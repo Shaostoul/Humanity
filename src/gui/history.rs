@@ -58,7 +58,7 @@ pub enum How {
     /// A page opened from inside another (the chat's cog to Server settings, Open in the Library,
     /// a notice to its page): Escape on it goes back to the page it was opened from.
     From,
-    /// A place the app opens by itself (the first screen, a redirect, the Profile alias): it takes
+    /// A place the app opens by itself (the first screen, a redirect): it takes
     /// the place of the step the history is on instead of adding one.
     Replace,
 }
@@ -70,7 +70,7 @@ pub enum At {
     Page,
     /// A Settings section, chosen (its sidebar or a link to it).
     Settings(SettingsCategory),
-    /// A Dev page section or a Profile (Real page) section, by id.
+    /// A Dev page section or a Profile page part, by id.
     Section(String),
     /// A chat channel or conversation on one server (`norm_server_url`). In memory only.
     Chat { server: String, channel: String },
@@ -189,11 +189,10 @@ impl History {
 }
 
 impl GuiState {
-    /// THE way to another page (section 10.2). `Profile` is the Real page's alias and lands on
-    /// it; the world and the title screen are never steps, so `None` and `MainMenu` go through
-    /// [`enter_world`](Self::enter_world) and [`show_title`](Self::show_title).
+    /// THE way to another page (section 10.2). The world and the title screen are never steps, so
+    /// `None` and `MainMenu` go through [`enter_world`](Self::enter_world) and
+    /// [`show_title`](Self::show_title).
     pub fn go(&mut self, page: GuiPage, how: How) {
-        let page = if page == GuiPage::Profile { GuiPage::Real } else { page };
         match page {
             GuiPage::None => return self.enter_world(),
             GuiPage::MainMenu => return self.show_title(),
@@ -340,7 +339,7 @@ impl GuiState {
                 self.settings.scroll_to_section = Some(*c);
             }
             At::Section(id) if place.page == GuiPage::Dev => self.active_dev_section = id.clone(),
-            At::Section(id) => self.active_real_section = id.clone(),
+            At::Section(id) => self.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
                 crate::gui::pages::files::sync_server(self);
@@ -423,7 +422,7 @@ impl GuiState {
             GuiPage::HowTo => self.how_to.open.clone().map_or(At::Page, At::HowTo),
             GuiPage::Maps => At::Maps(self.maps.view),
             GuiPage::Dev => At::Section(self.active_dev_section.clone()),
-            GuiPage::Real => At::Section(self.active_real_section.clone()),
+            GuiPage::Profile => At::Section(self.active_profile_section.clone()),
             _ => return None,
         })
     }

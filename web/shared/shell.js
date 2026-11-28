@@ -1211,7 +1211,6 @@
       mobileLink('/files',   'Files') +
       mobileLink('/wallet',    'Wallet') +
       mobileLink('/market',    'Market') +
-      mobileLink('/trade',     'Trade') +
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
       mobileLink('/orgs',      'Organisations') +
       mobileLink('/donate',    'Donate') +

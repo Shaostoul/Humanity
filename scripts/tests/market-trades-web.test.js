@@ -1,19 +1,26 @@
-// The web Trade page signs in as the person and reaches friends with their pass (2026-10-10).
+// The web Market's trades: the page signs in as the person, shows their trades in progress at the
+// top and their finished ones in the history, starts a trade from a listing or with a person, and
+// reaches friends with their pass (2026-10-10 as the Trade page's test; the Market's since
+// 2026-11-27, when the Trade page joined the Market, docs/design/page-audit-2026-11-24.md).
 //
-// Run: node --test scripts/tests/trade-page-web.test.js   (in `just rig-tests`)
+// Run: node --test scripts/tests/market-trades-web.test.js   (in `just rig-tests`)
 //
-// Before this, web/pages/trade-app.js sent `identify` with an old key (or a made-up
+// Before 2026-10-10, web/pages/trade-app.js sent `identify` with an old key (or a made-up
 // `viewer_...` one) and never answered the relay's `identify_challenge`, so its socket was never
 // signed in: the relay dropped every trade message, closed the socket after 30 seconds, and the
 // page reconnected every 3 seconds for ever. And since step B (docs/design/blocking-and-safe-mode.md
 // 10c, 10c-ii) a trade request reaches someone only with the friendship pass they gave the sender,
 // which the page never sent.
 //
+// (The Market's own socket had the same flaw until it joined the trades on one socket through
+// /shared/relay-session.js, BUG-411.)
+//
 // The page's scripts run as they do in the browser, in one shared global scope (node:vm), in
-// trade.html's order: the real /chat/pq.js (its `import(` of the vendored noble bundle pointed at
-// the same bundle, which node:vm cannot import by itself), /shared/pq-relay-auth.js,
-// /shared/reach.js, /chat/chat-dm-store.js (over a stand-in IndexedDB) and /pages/trade-app.js,
-// with the DOM, the WebSocket, fetch and the timers replaced by stand-ins the test drives. The
+// market.html's order: the words (i18n-en.js, i18n.js), roles.js, the real /chat/pq.js (its
+// `import(` of the vendored noble bundle pointed at the same bundle, which node:vm cannot import
+// by itself), /shared/pq-relay-auth.js, /shared/relay-session.js, /shared/reach.js,
+// /chat/chat-dm-store.js (over a stand-in IndexedDB), /pages/market-trades.js and
+// /pages/market-app.js (its marketConnect called as DOMContentLoaded would), with the DOM, the WebSocket, fetch and the timers replaced by stand-ins the test drives. The
 // identity is REAL: derived from a seed Chat's own crypto.js saved in this browser, and the
 // signatures are real ML-DSA-65, checked here the way the relay checks them. The friendship pass
 // is put in the store by Chat's own code (crypto.js getDmStoreKey and chat-dm-store.js, in a
@@ -22,11 +29,12 @@
 // of web/ (used to see each test red).
 //
 // What it proves:
-//  1. trade.html loads what the page needs, in order, and starts with the New trade button hidden.
+//  1. market.html loads what the page needs, in order, and starts with Trade with someone hidden.
 //  2. The page answers the challenge with a Dilithium3 signature over exactly
-//     "hum/identify/v1\n{nonce}\n{public_key}" that verifies under the key it identified with,
-//     which is the key derived from Chat's seed. Nothing else is sent before `peer_list`, the
-//     New trade button stays hidden until then, and no made-up or old key is ever sent.
+//     "hum/identify/v2\n{audience}\n{nonce}\n{public_key}" that verifies under the key it
+//     identified with, which is the key derived from Chat's seed. Nothing else is sent before
+//     `peer_list`, Trade with someone stays hidden until then, and no made-up or old key is ever
+//     sent; then the listings and the trades are asked for on the one socket.
 //  3. A refusal (a failed check, an erased account) closes the socket, stops the retry loop and
 //     says why, with Try again; a plain drop retries with a delay that doubles to a minute.
 //  4. With no identity in this browser the page opens no socket and says to open Chat first.
@@ -35,8 +43,13 @@
 //     none; a name is looked up to its key; the page never writes Chat's store.
 //  6. A refusal (`reach_refused`, kind "trade") shows the chat's sentence, REACH_REFUSED_TRADE.
 //  7. An order book sell order is signed the way the relay checks it.
+//  8. The band shows the trades in progress, a finished one drops into the history, and a request
+//     to you is answered from its card.
+//  9. An offer on a listing asks its seller to trade, with a note naming the listing in one short
+//     line, and the trade opens in the trade box when the server sends it back.
 //
-// Red first, 2026-10-10: see the end of this file for each deliberate break and what it tripped.
+// Red first, 2026-10-10 and 2026-11-27: see the end of this file for each deliberate break and
+// what it tripped.
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -136,7 +149,7 @@ function anything() {
   });
 }
 
-// The page's elements, created on first use. Elements trade.html hides with an inline
+// The page's elements, created on first use. Elements market.html hides with an inline
 // `display:none` start hidden, read from the page itself.
 function fakeDocument(htmlText) {
   const hidden = new Set();
@@ -153,13 +166,18 @@ function fakeDocument(htmlText) {
       disabled: false,
       children: [],
       listeners: {},
+      attrs: {},
+      dataset: {},
       _text: "",
       get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); },
       set textContent(v) { this._text = String(v); this.children = []; },
       appendChild(c) { this.children.push(c); return c; },
       addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      after() {},
+      click() { for (const f of this.listeners.click || []) f({}); },
       focus() {},
-      classList: { add() {}, remove() {} },
+      classList: { add() {}, remove() {}, toggle() {} },
     };
     return el;
   };
@@ -172,6 +190,7 @@ function fakeDocument(htmlText) {
     },
     createElement: (tag) => make("<" + tag + ">"),
     createTextNode: (t) => ({ textContent: String(t) }),
+    documentElement: { setAttribute() {} },
     querySelectorAll: () => [],
     addEventListener() {},
   };
@@ -276,11 +295,25 @@ async function realPass(issuer, grantee) {
   return fp.friendPassJson(AUD, serial, may, Buffer.from(sig).toString("base64"));
 }
 
-// ── The Trade page ──────────────────────────────────────────────────────
+// Every element under `el` (the page builds its cards with createElement).
+function descendants(el, out = []) {
+  for (const c of el.children || []) {
+    out.push(c);
+    descendants(c, out);
+  }
+  return out;
+}
 
-async function loadTradePage({ storage, idb, members }) {
+// The button under `el` whose words are `words`.
+function buttonSaying(el, words) {
+  return descendants(el).find((c) => c.id === "<button>" && c._text === words);
+}
+
+// ── The Market page ─────────────────────────────────────────────────────
+
+async function loadMarketPage({ storage, idb, members }) {
   const n = await noble();
-  const html = fs.readFileSync(path.join(WEB, "pages", "trade.html"), "utf8");
+  const html = fs.readFileSync(path.join(WEB, "pages", "market.html"), "utf8");
   const document = fakeDocument(html);
   const sockets = [];
   const timers = new Map();
@@ -290,7 +323,7 @@ async function loadTradePage({ storage, idb, members }) {
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     document,
-    location: { protocol: "https:", host: HOST, pathname: "/trade" },
+    location: { protocol: "https:", host: HOST, pathname: "/market" },
     localStorage: storage,
     indexedDB: idb,
     WebSocket: fakeWebSocketClass(sockets),
@@ -326,12 +359,20 @@ async function loadTradePage({ storage, idb, members }) {
     if (rewrite) src = rewrite(src);
     vm.runInContext(src, ctx, { filename: rel });
   };
-  // trade.html's own scripts, in its order (test 1 holds the page to this list).
+  // market.html's own scripts, in its order (test 1 holds the page to the trades' part of it).
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
+  run("shared/roles.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
   run("shared/pq-relay-auth.js");
+  run("shared/relay-session.js");
   run("shared/reach.js");
   run("chat/chat-dm-store.js");
-  run("pages/trade-app.js");
+  run("pages/market-trades.js");
+  run("pages/market-app.js");
+  // What DOMContentLoaded does for the socket (the listings' and the Directory's drawing need
+  // more of a page than this stand-in has, and are not what this file tests).
+  vm.runInContext("marketConnect()", ctx);
   const el = (id) => document.getElementById(id);
   const page = {
     ctx,
@@ -341,8 +382,8 @@ async function loadTradePage({ storage, idb, members }) {
     alerts,
     el,
     get ws() { return sockets[sockets.length - 1]; },
-    status: () => el("trade-status").textContent,
-    newTradeShown: () => el("trade-new-btn").style.display !== "none",
+    status: () => el("mt-status").textContent,
+    newTradeShown: () => el("mt-start-btn").style.display !== "none",
     call: (name, ...args) => vm.runInContext(name, ctx)(...args),
     // Every timer due now, as if the time passed.
     async runTimers() {
@@ -357,7 +398,7 @@ async function loadTradePage({ storage, idb, members }) {
 
 // A page signed in: identity derived, socket opened, challenge answered, peer_list received.
 async function signedInPage(opts) {
-  const page = await loadTradePage(opts);
+  const page = await loadMarketPage(opts);
   await until(() => page.sockets.length === 1, "the socket");
   page.ws.open();
   page.ws.receive({ type: "identify_challenge", nonce: "ab".repeat(32), server_did: SERVER });
@@ -376,16 +417,18 @@ function stringsIn(v, out = []) {
 
 // ── Tests ────────────────────────────────────────────────────────────────
 
-test("trade.html loads what the page needs, in order, with New trade hidden", () => {
-  const html = fs.readFileSync(path.join(WEB, "pages", "trade.html"), "utf8");
+test("market.html loads what the page needs, in order, with Trade with someone hidden", () => {
+  const html = fs.readFileSync(path.join(WEB, "pages", "market.html"), "utf8");
   const srcs = [...html.matchAll(/<script[^>]*\bsrc="?([^"\s>]+)/g)].map((m) => m[1].replace(/\?.*$/, ""));
-  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/pages/trade-app.js"];
+  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/pages/market-trades.js", "/pages/market-app.js"];
   const at = need.map((s) => srcs.indexOf(s));
-  assert.ok(at.every((i) => i >= 0), "trade.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
+  assert.ok(at.every((i) => i >= 0), "market.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in that order, the page last");
   assert.ok(!srcs.includes("/chat/crypto.js"), "not Chat's crypto.js: the page reads the store with its own copy of the key");
-  const btn = html.match(/<button[^>]*id="trade-new-btn"[^>]*>/);
-  assert.ok(btn && /display:\s*none/.test(btn[0]), "the New trade button starts hidden");
+  const btn = html.match(/<button[^>]*id="mt-start-btn"[^>]*>/);
+  assert.ok(btn && /display:\s*none/.test(btn[0]), "Trade with someone starts hidden");
+  assert.ok(/id="market-trades"/.test(html) && html.indexOf('id="market-trades"') < html.indexOf('id="market-section-directory"'),
+    "the trades sit above the listings, where the person sees them first");
 });
 
 test("the page answers the challenge with a real signature over the exact words, and sends nothing else before peer_list", async () => {
@@ -394,7 +437,7 @@ test("the page answers the challenge with a real signature over the exact words,
   const idb = fakeIndexedDB();
   await chatKeeps({ storage, idb, me });
   storage.setItem("humanity_key", OLD_KEY); // what the page used to send
-  const page = await loadTradePage({ storage, idb });
+  const page = await loadMarketPage({ storage, idb });
   await until(() => page.sockets.length === 1, "the socket");
   const ws = page.ws;
   assert.equal(ws.url, "wss://" + HOST + "/ws");
@@ -436,8 +479,9 @@ test("the page answers the challenge with a real signature over the exact words,
 
   ws.receive({ type: "peer_list", peers: [] });
   await settle();
-  assert.ok(page.newTradeShown(), "New trade shows once signed in");
-  assert.deepEqual(ws.sent.map((m) => m.type), ["identify", "identify_response", "trade_list_request"], "then the trade list is asked for");
+  assert.ok(page.newTradeShown(), "Trade with someone shows once signed in");
+  assert.deepEqual(ws.sent.map((m) => m.type), ["identify", "identify_response", "listing_browse", "trade_list_request", "server_settings_request"],
+    "then the listings and the trade list are asked for, on the one socket");
 
   const all = stringsIn(ws.sent);
   assert.ok(!all.some((s) => s.startsWith("viewer_")), "no made-up viewer_ key");
@@ -451,7 +495,7 @@ test("a refusal closes the socket, stops the retry loop and says why; a plain dr
   await chatKeeps({ storage, idb, me });
 
   // The relay's check fails: the page stops.
-  const page = await loadTradePage({ storage, idb });
+  const page = await loadMarketPage({ storage, idb });
   await until(() => page.sockets.length === 1, "the socket");
   page.ws.open();
   page.ws.receive({ type: "identify_challenge", nonce: "ab".repeat(32), server_did: SERVER });
@@ -466,9 +510,9 @@ test("a refusal closes the socket, stops the retry loop and says why; a plain dr
   assert.equal(page.sockets.length, 1, "no retry after a refusal");
 
   // Try again starts over.
-  const retry = page.el("trade-status").children.find((c) => typeof c.onclick === "function");
+  const retry = page.el("mt-status").children.find((c) => ((c.listeners && c.listeners.click) || []).length > 0);
   assert.ok(retry, "the Try again button");
-  retry.onclick();
+  retry.click();
   await until(() => page.sockets.length === 2, "the socket Try again opens");
 
   // An erased account is a refusal too.
@@ -480,7 +524,7 @@ test("a refusal closes the socket, stops the retry loop and says why; a plain dr
   assert.equal(page.sockets.length, 2, "no retry after an erased account either");
 
   // A plain drop retries, each wait twice the last, up to a minute.
-  const page2 = await loadTradePage({ storage, idb });
+  const page2 = await loadMarketPage({ storage, idb });
   await until(() => page2.sockets.length === 1, "the socket");
   const waits = [];
   for (let i = 0; i < 6; i++) {
@@ -499,7 +543,7 @@ test("a refusal closes the socket, stops the retry loop and says why; a plain dr
 test("with no identity in this browser, no socket opens, no key is made up, and the page says to open Chat", async () => {
   const storage = fakeStorage();
   storage.setItem("humanity_key", OLD_KEY);
-  const page = await loadTradePage({ storage, idb: fakeIndexedDB() });
+  const page = await loadMarketPage({ storage, idb: fakeIndexedDB() });
   await until(() => /Open Chat in this browser first/.test(page.status()), "the help line");
   for (let i = 0; i < 4; i++) await page.runTimers();
   assert.equal(page.sockets.length, 0, "no socket, so nothing sent under any key");
@@ -630,3 +674,116 @@ test("an order book sell order is signed the way the relay checks it", async () 
 //    page's key being decrypt-only ("The requested operation is not valid for the provided key"),
 //    the second guard. With both taken away (the key also allowed to encrypt), at "a write
 //    through the page's read-only store is refused".
+
+// ── The merged Market (2026-11-27): the band, the history, an offer on a listing ──────────────
+
+// A trade record as the relay sends it (TradeDataPayload).
+function tradeRecord(id, from, to, status, extra) {
+  return Object.assign({
+    id, initiator_key: from, recipient_key: to, status,
+    initiator_items: [], recipient_items: [], initiator_confirmed: false, recipient_confirmed: false,
+    created_at: 1, message: "",
+  }, extra || {});
+}
+
+test("the band shows the trades in progress, a finished one drops into the history, and a request to you is answered from its card", async () => {
+  const me = await person(9);
+  const ann = await person(1);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const page = await signedInPage({ storage, idb });
+  const ws = page.ws;
+  const asked = tradeRecord("t-asked", ann.key, me.key, "pending", { message: "Your axe for my seeds?" });
+  const making = tradeRecord("t-making", me.key, ann.key, "active", { initiator_items: [{ item_type: "goods", name: "Wheat", quantity: 20, description: "" }] });
+  const done = tradeRecord("t-done", me.key, ann.key, "completed");
+  ws.receive({ type: "system", message: "__trade_list__:" + JSON.stringify({ trades: [asked, making, done] }) });
+  await settle();
+
+  const cards = page.el("mt-list").children;
+  assert.equal(cards.length, 2, "the two trades in progress are cards in the band; the finished one is not");
+  const words = cards.map((c) => c.textContent);
+  assert.ok(words[0].includes("Asks to trade with you") && words[0].includes("\"Your axe for my seeds?\""), "the request to me, in words from my side, with its note");
+  assert.ok(words[1].includes("Making offers") && words[1].includes("You give 1, you get 0"), "the trade under way, with what each side offers");
+  assert.equal(page.el("mt-count").textContent, "2", "the count beside the heading");
+  assert.equal(page.el("mt-history-summary").textContent, "Your trade history (1)", "the finished trade is counted in the history");
+  const hist = page.el("mt-history-list").children;
+  assert.equal(hist.length, 1);
+  assert.ok(hist[0].textContent.includes("Done"), "and listed there");
+
+  // Accept, right on the request's card.
+  const accept = buttonSaying(cards[0], "Accept");
+  assert.ok(accept, "a request to me has Accept on its card");
+  assert.ok(!buttonSaying(cards[1], "Accept"), "a trade I am already in does not");
+  const before = ws.sent.length;
+  accept.click();
+  assert.deepEqual(ws.sent.slice(before), [{ type: "trade_response", trade_id: "t-asked", accepted: true }]);
+
+  // Open shows the trade box with both offers.
+  buttonSaying(cards[1], "Open").click();
+  assert.equal(page.el("trade-detail-modal").style.display, "", "the trade box opens");
+  const box = page.el("trade-detail-content").textContent;
+  assert.ok(box.includes("Your offer") && box.includes("Wheat x20") && box.includes("Their offer"), "with what each side offers");
+});
+
+test("an offer on a listing asks its seller to trade, names the listing in one short line, and opens the trade when it arrives", async () => {
+  const me = await person(9);
+  const ann = await person(1);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  const annPass = await realPass(ann, me);
+  await chatKeeps({ storage, idb, me, passes: { [ann.key]: annPass } });
+  const page = await signedInPage({ storage, idb });
+  const ws = page.ws;
+  const long = "Hand-forged felling axe, hickory handle, sharpened and oiled, with a leather sheath";
+  vm.runInContext("(ls) => { marketListings = ls; }", page.ctx)([
+    { id: "l-axe", title: "Felling axe", seller_key: ann.key, seller_name: "Ann" },
+    { id: "l-long", title: long, seller_key: ann.key, seller_name: "Ann" },
+    { id: "l-mine", title: "My spade", seller_key: me.key, seller_name: "Me" },
+  ]);
+
+  // The listing's box offers it (not on my own listing).
+  assert.ok(buttonSaying(page.call("mtListingTradeSection", { id: "l-axe", seller_key: ann.key }), "Make an offer"), "Make an offer on Ann's listing");
+  assert.equal(page.call("mtListingTradeSection", { id: "l-mine", seller_key: me.key }).children.length, 0, "nothing on my own listing");
+
+  let before = ws.sent.length;
+  await page.call("mtOfferOnListing", "l-axe");
+  await settle();
+  assert.deepEqual(ws.sent.slice(before), [{ type: "trade_request", target_key: ann.key, message: "An offer on your listing: Felling axe", friend_cert: annPass }],
+    "a trade request to the seller, naming the listing, with the pass she gave me");
+  assert.match(page.status(), /Offer sent to the seller/);
+
+  // The relay sends the trade back: it opens by itself.
+  ws.receive({ type: "system", message: "__trade_data__:" + JSON.stringify({ trade: tradeRecord("t-offer", me.key, ann.key, "pending", { message: "An offer on your listing: Felling axe" }) }) });
+  await settle();
+  assert.equal(page.el("trade-detail-modal").style.display, "", "the new trade opens in the trade box");
+  assert.match(page.el("trade-detail-content").textContent, /Waiting for them to accept/);
+  assert.equal(page.el("mt-list").children.length, 1, "and is in the band");
+
+  // With a trade under way with her, her other listing opens that trade instead of a second one.
+  const sec = page.call("mtListingTradeSection", { id: "l-long", seller_key: ann.key });
+  assert.ok(buttonSaying(sec, "Open the trade") && !buttonSaying(sec, "Make an offer"), "Open the trade, not a second offer");
+  before = ws.sent.length;
+  await page.call("mtOfferOnListing", "l-long");
+  await settle();
+  assert.equal(ws.sent.length, before, "no second request to the same seller");
+
+  // A long title is cut to the relay's one short line (80 characters).
+  const note = page.call("mtOfferNote", long);
+  assert.ok(note.length <= 80 && note.endsWith("...") && note.startsWith("An offer on your listing: Hand-forged"), "cut to 80 with an ellipsis: " + note);
+});
+
+// Red first, 2026-11-27 (the merged Market). Each break made in the tree, seen to fail at the
+// assertion quoted, then put back (each in a copy of web/, HOS_WEB_DIR):
+//  - renderTradeBand listing every trade in the band (no mtInProgress filter): "the band shows the
+//    trades in progress..." failed at "the two trades in progress are cards in the band".
+//  - tradeCard without its Accept and Decline for a request to me: the same test, at "a request to
+//    me has Accept on its card".
+//  - handleTradeMessage without the open-when-it-arrives branch: "an offer on a listing..." failed
+//    at "the new trade opens in the trade box".
+//  - mtOfferOnListing without its mtInProgressWith check: the same test, at "no second request to
+//    the same seller".
+//  - mtOfferNote returning the whole note: the same test, at "cut to 80 with an ellipsis".
+//  - market-app.js as it was before the merge (its own unsigned socket, BUG-411): all seven socket
+//    tests failed, the first at its wait for a signed sign-in ("timed out waiting for the
+//    identify_response": the old page never answered the challenge).

@@ -21,9 +21,9 @@
 
 use super::pages::{
     apps, browser, bugs, calculator, calendar, chat, crafting, donate, governance,
-    dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile, quests,
-    files, real, relay_control, server_settings, settings, studio, tasks, testing,
-    trade, wallet, watch,
+    dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
+    files, relay_control, server_settings, settings, studio, tasks, testing,
+    wallet, watch,
 };
 use super::theme::Theme;
 use super::{GuiPage, GuiState};
@@ -53,8 +53,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Chat => chat::draw(ctx, theme, state),
         GuiPage::Tasks => tasks::draw(ctx, theme, state),
         GuiPage::Market => market::draw(ctx, theme, state),
-        GuiPage::Profile => profile::draw(ctx, theme, state),
-        GuiPage::Real => real::draw(ctx, theme, state),
+        GuiPage::Profile => profile_page::draw(ctx, theme, state),
         GuiPage::Dev => dev_tab::draw(ctx, theme, state),
         GuiPage::Humanity => humanity::draw(ctx, theme, state),
         GuiPage::Library => library::draw(ctx, theme, state),
@@ -65,7 +64,6 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Crafting => crafting::draw(ctx, theme, state),
         GuiPage::Wallet => wallet::draw(ctx, theme, state),
         GuiPage::Orgs => orgs::draw(ctx, theme, state),
-        GuiPage::Trade => trade::draw(ctx, theme, state),
         GuiPage::BugReport => bugs::draw(ctx, theme, state),
         GuiPage::Donate => donate::draw(ctx, theme, state),
         GuiPage::Studio => studio::draw(ctx, theme, state),
@@ -109,7 +107,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Tasks => "tasks",
         GuiPage::Market => "market",
         GuiPage::Profile => "profile",
-        GuiPage::Real => "real",
         GuiPage::Dev => "dev",
         GuiPage::Humanity => "humanity",
         GuiPage::Library => "library",
@@ -120,7 +117,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Crafting => "crafting",
         GuiPage::Wallet => "wallet",
         GuiPage::Orgs => "orgs",
-        GuiPage::Trade => "trade",
         GuiPage::BugReport => "bugs",
         GuiPage::Donate => "donate",
         GuiPage::Studio => "studio",
@@ -164,7 +160,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Tasks,
     GuiPage::Market,
     GuiPage::Profile,
-    GuiPage::Real,
     GuiPage::Dev,
     GuiPage::Humanity,
     GuiPage::Library,
@@ -175,7 +170,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Crafting,
     GuiPage::Wallet,
     GuiPage::Orgs,
-    GuiPage::Trade,
     GuiPage::BugReport,
     GuiPage::Donate,
     GuiPage::Studio,

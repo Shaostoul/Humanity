@@ -638,7 +638,7 @@ and documents were read on 4 October 2026.
 
 ### Inside this project
 
-- The Trade page: `src/gui/pages/trade.rs` (the optional message on a
+- The Market's trades (the Trade page until 2026-11-27): `src/gui/pages/market_trades.rs` (the optional message on a
   trade request; offers listed from your own backpack; confirming only
   while carrying what you offered) and `src/relay/storage/trading.rs`
   (any change to an offer resets both confirmations; a trade completes

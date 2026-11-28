@@ -1,15 +1,15 @@
-//! From gui/pages/trade.rs (`trade_moves_tests`): a trade settles once into the home a save load
+//! From gui/pages/market_trades.rs (`trade_moves_tests`; pages/trade.rs until 2026-11-27): a trade settles once into the home a save load
 //! puts back, through the engine's save and load (`save_load`).
 
-use crate::gui::pages::trade::*;
+use crate::gui::pages::market_trades::*;
 use crate::gui::GuiState;
-use crate::gui::pages::trade::trade_moves_tests::carry;
-use crate::gui::pages::trade::trade_moves_tests::frames;
-use crate::gui::pages::trade::trade_moves_tests::full_player;
-use crate::gui::pages::trade::trade_moves_tests::hammer_for_wheat;
-use crate::gui::pages::trade::trade_moves_tests::held;
-use crate::gui::pages::trade::trade_moves_tests::op;
-use crate::gui::pages::trade::trade_moves_tests::queued;
+use crate::gui::pages::market_trades::trade_moves_tests::carry;
+use crate::gui::pages::market_trades::trade_moves_tests::frames;
+use crate::gui::pages::market_trades::trade_moves_tests::full_player;
+use crate::gui::pages::market_trades::trade_moves_tests::hammer_for_wheat;
+use crate::gui::pages::market_trades::trade_moves_tests::held;
+use crate::gui::pages::market_trades::trade_moves_tests::op;
+use crate::gui::pages::market_trades::trade_moves_tests::queued;
 use humanity_systems::inventory::Inventory;
 use humanity_systems::inventory::TradeSettlements;
 

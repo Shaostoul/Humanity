@@ -953,8 +953,8 @@
     },
     {
       "id": "trading", "family": "community", "name": "Trading", "skills": ["trading"], "status": "live",
-      "evidence": ["src/gui/pages/trade.rs", "src/gui/pages/vendor.rs", "crates/humanity-systems/src/economy/mod.rs"],
-      "features_heading": "Trade Page",
+      "evidence": ["src/gui/pages/market_trades.rs", "src/gui/pages/vendor.rs", "crates/humanity-systems/src/economy/mod.rs"],
+      "features_heading": "Trades in the Market (the Trade page until 2026-11-27)",
       "design_doc": "docs/design/economy_model.md", "levels_setting": null, "tier": "T3",
       "real_life_twin": "The Market page is the real marketplace; Library guide on trading fairly",
       "real_life_twin_path": "data/library/trading_fairly.md",

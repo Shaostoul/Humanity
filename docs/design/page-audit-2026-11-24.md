@@ -16,6 +16,13 @@ script that counted, for each web page, which other files link to it. Nothing wa
 
 ## 1. The answer in numbers
 
+**Done since, 2026-11-27** (approved by the operator on 2026-11-24, "Let's do this." and "Let's go
+with Market."): the placeholder page module deleted; the Profile alias deleted and `GuiPage::Real`
+renamed `Profile` (`pages/real.rs` became `pages/profile_page.rs`, page id `profile`); Market and
+Trade merged into one Market page in both apps (section 5, item 1). The counts below are the audit's
+as of 2026-11-24; after these the desktop has 35 pages (36 variants with `None`) and the website 44
+standalone pages (47 files).
+
 | Count | Number | Which |
 |---|---|---|
 | Native pages | 37 (38 variants with the in-world `None`) | 34 are placed in the menu by `navigation.json`; 3 are placed "outside" it (title screen, Profile alias, Servers you run) |
@@ -93,7 +100,7 @@ No native page is unreachable. Two are weakly placed:
 | Page | Today | Fix |
 |---|---|---|
 | Servers you run (`RelayControl`) | one tooltip-only icon in the chat's left list; `navigation.json` lists it "outside" | give it its own row: the planned Servers page (rung 7) as an item of the Chat category; until then add it to the Chat row as "Servers", and the Menu page's Chat chapter lists it |
-| Profile alias | a variant that only forwards | delete the variant and point its few callers (`profile.rs`, `server_settings.rs`, onboarding) at the real page |
+| Profile alias | a variant that only forwards | delete the variant and point its few callers (`profile.rs`, `server_settings.rs`, onboarding) at the real page. **Done 2026-11-27**: the alias is gone and the real page took its name, `GuiPage::Profile` |
 
 Shortcut-only entries: none. The one key that opens a page is I (Inventory); Esc leaves.
 
@@ -120,9 +127,9 @@ reachable but easy to miss; the Menu page replaces both.
 
 | Item | Where | What to do |
 |---|---|---|
-| Unused placeholder page | `src/gui/pages/placeholder.rs` ("Native version coming soon.") is declared in `pages/mod.rs` and used by no page | Delete it (KISS, CLAUDE.md 2026-11-24). Nothing draws it |
+| Unused placeholder page | `src/gui/pages/placeholder.rs` ("Native version coming soon.") is declared in `pages/mod.rs` and used by no page | Delete it (KISS, CLAUDE.md 2026-11-24). Nothing draws it. **Done 2026-11-27** |
 | "Live exchange rates coming soon" | `data/i18n/en.json` `calculator.currency_notice`, shown on web `calculator.html` | Say what works (manual rate entry) without a promise, or build the rates |
-| Enum name opposite to the screen | `GuiPage::Real` is the page shown as Profile; `GuiPage::Homes` is the page shown as Home or Life | Operator rule 2026-10-19 (rename internals to match what people see): rename `Real` to `Profile` once the alias variant goes, and settle Life versus Home (question 1 of the navigation design) before renaming `Homes` |
+| Enum name opposite to the screen | `GuiPage::Real` is the page shown as Profile; `GuiPage::Homes` is the page shown as Home or Life | Operator rule 2026-10-19 (rename internals to match what people see): rename `Real` to `Profile` once the alias variant goes, and settle Life versus Home (question 1 of the navigation design) before renaming `Homes`. **`Real` done 2026-11-27** (variant, file `profile_page.rs`, page id, `active_profile_section`); `Homes` still waits for Life versus Home |
 | Names that differ between the two apps | Quests / Onboarding; Browser / Bookmarks (`/web`); Directory / Identity; Life / Home / Real | One word each, in `navigation.json`, then both apps |
 | Rows that exist in the data and draw nothing | Mission, People, Rules, Roadmap, Devlog, Worlds, Servers on the desktop (`new: true`) | Intended: waiting for rung 7. The Menu page must not list them until built |
 | Stale registry text | `docs/PAGES.md` still carries the "Natural groupings" nav-category table and a "Re-audited 2026-06-30" heading | Refresh after the Menu lands; this file is the current audit |
@@ -136,10 +143,10 @@ Quests page.
 
 | # | Group | Why they are one job | Recommendation |
 |---|---|---|---|
-| 1 | Market and Trade | Listings and escrowed peer trades are both "swap things with another person" | Merge into one page, Market, with two parts: Listings and Trades. Both apps. Saves a page and a row |
+| 1 | Market and Trade | Listings and escrowed peer trades are both "swap things with another person" | Merge into one page, Market, with two parts: Listings and Trades. Both apps. Saves a page and a row. **Done 2026-11-27**, by the flow rather than as two parts (the operator, 2026-11-27, about another merge: "How do you propose combining it without just adding 3 tabs?"): the listings are the page, your trades in progress sit at its top, a trade starts from a listing (Make an offer) or with a person (Trade with someone), a finished one drops into your trade history; `/trade` and the Trade page are gone |
 | 2 | Watch, Studio and Files (and Music) | Watching, going live and sharing media are the same server's spaces | Fold into the Community hub as spaces of one server. Studio becomes the "Go live" part of Watch (desktop only) |
 | 3 | Servers you run and Server Settings | Both are "manage a server" | One Servers page: Yours (health, control, config) and a server's rules and admin. Already the rung 7 plan; do it, with the Chat row entry |
-| 4 | Profile alias and Real | One page, two variants | Delete the alias variant |
+| 4 | Profile alias and Real | One page, two variants | Delete the alias variant. **Done 2026-11-27** |
 | 5 | Mission, Civilization and the Humanity page | The Mission Dashboard has three addresses | Delete `/mission` (301 to the Library essay) and keep `/civilization` as an alias of `/humanity` until the dashboard mirror lands, then 301 it |
 | 6 | Quests (desktop) and Onboarding (web) | The learn-by-doing chains and the game quests are "one page, two kinds" on the desktop and two names on the web | Name the website page Quests, keep one name in `navigation.json` |
 | 7 | Tasks, Calendar and Notes | Three personal organisers, kept on the device | Candidate, not a recommendation to cut yet: a single Organiser page with the three as parts would remove two rows. Ask the operator (his call: "people remember fewer pages") |
@@ -171,7 +178,7 @@ Studio, Testing, Dev Performance, Planet Tuner, Journal, AI, and Play's Enter th
 1. `/music` on the website: add to the drawer, the Apps page and the sitemap.
 2. Servers you run: a Chat-row item "Servers".
 3. `/mission` page: replace by a redirect.
-4. Profile alias: delete the variant.
+4. Profile alias: delete the variant. **Done 2026-11-27.**
 5. `/widgets`: show in the drawer's Developer and operator group.
-6. `GuiPage::Real`, `GuiPage::Homes`: rename to what people see once the Life or Home question is answered.
-7. `placeholder.rs`: delete.
+6. `GuiPage::Real`, `GuiPage::Homes`: rename to what people see once the Life or Home question is answered. **`Real` renamed `Profile` 2026-11-27**; `Homes` still waits.
+7. `placeholder.rs`: delete. **Done 2026-11-27.**

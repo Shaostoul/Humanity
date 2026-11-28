@@ -93,7 +93,8 @@ fn every_page_in_the_rows_exists() {
         ("humanity", vec!["directory", "governance", "laws", "donate"]),
         ("play", vec!["characters", "quests", "inventory", "crafting"]),
         ("chat", vec!["watch", "studio", "files", "orgs"]),
-        ("own_life", vec!["profile", "tasks", "maps", "wallet", "market", "trade"]),
+        // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
+        ("own_life", vec!["profile", "tasks", "maps", "wallet", "market"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "browser"]),
         ("library", vec!["how_to"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),

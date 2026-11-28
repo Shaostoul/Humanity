@@ -136,7 +136,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     // completed trade a save load undid settled again into the loaded home.
     let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-    crate::gui::pages::trade::tick(&mut state.gui_state, &mut state.game_world.world, known);
+    crate::gui::pages::market_trades::tick(&mut state.gui_state, &mut state.game_world.world, known);
 }
 
 /// What a frame asks of the engine beyond the GUI state: done right after [`on_frame`] returns, in
@@ -650,7 +650,7 @@ pub(crate) fn on_frame(
                 // wrappers arrive HERE; they only ever reached the
                 // private arm below, which never runs, and so were
                 // printed into chat. The Trade page takes them.
-                if crate::gui::pages::trade::route_trade_frame(gs, world, known, val) {
+                if crate::gui::pages::market_trades::route_trade_frame(gs, world, known, val) {
                     return;
                 }
                 if msg.starts_with("__sync_data__")
@@ -1523,7 +1523,7 @@ pub(crate) fn on_frame(
                     return;
                 }
                 // P2P trades: same bridge as the system arm.
-                if crate::gui::pages::trade::route_trade_frame(gs, world, known, val) {
+                if crate::gui::pages::market_trades::route_trade_frame(gs, world, known, val) {
                     return;
                 }
                 // Filter out profile validation noise (not relevant to chat)

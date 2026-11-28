@@ -1040,7 +1040,6 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // is the icon, "Humanity" is the label, so the old separate brand button
         // is retired (operator: "only have a single H/Humanity page").
         P::Humanity => paint_humanity,
-        P::Real     => paint_person,
         P::Dev      => paint_wrench,
         P::Library  => paint_scroll,
         P::HowTo    => paint_stairs,

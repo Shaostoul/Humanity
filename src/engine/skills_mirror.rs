@@ -8,12 +8,10 @@
 //! in one page frame. The rows have two readers, found by reading every use of `GuiState::skills`
 //! (2026-11-21):
 //!
-//! - the skill sheet: the Skills section of the Real page (gui/pages/profile.rs `draw_skills`,
-//!   through pages/profile_skills.rs). On the main screen that is the Real page (or the Profile
-//!   page, its alias, frame_ui_run.rs) on its "skills" section; on a wall screen, the Profile
-//!   page on its Skills section (the bedroom's Profile screen beside the mirror, `profile::draw`;
-//!   the standing mirror itself until it became a real mirror on 2026-11-21) or the Real page
-//!   on the "skills" section;
+//! - the skill sheet: the Skills section of the Profile page (gui/pages/profile.rs `draw_skills`,
+//!   through pages/profile_skills.rs), the page open on its "skills" part, on the main screen or
+//!   on a wall screen (the bedroom's Profile screen beside the mirror; the standing mirror itself
+//!   until it became a real mirror on 2026-11-21);
 //! - the Crafting page: a recipe's skill level, the skill's name and the expected grade
 //!   (gui/pages/crafting.rs `player_skill_level`, `skill_display_name`).
 //!
@@ -46,7 +44,6 @@ use humanity_core::hot_reload::data_store::DataStore;
 use humanity_systems::skills::{PlayerSkills, SkillRegistry};
 
 use crate::engine::state::EngineState;
-use crate::gui::pages::profile::ProfileSection;
 use crate::gui::widgets::offscreen::KeyHasher;
 use crate::gui::{GuiPage, GuiSkill};
 
@@ -66,23 +63,18 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// The skill sheet (the Real page's Skills section) is drawn this frame: on the main screen
-/// (`main`, the open page) or on a wall screen framed last tick (`framed`). `real_section` is the
-/// Real page's open section, `profile_section` the one a wall screen's Profile page draws.
-pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], real_section: &str, profile_section: ProfileSection) -> bool {
-    let skills = real_section == "skills";
-    // The main screen draws the Profile page as the Real page, on the Real page's section.
-    let main_sheet = matches!(main, GuiPage::Real | GuiPage::Profile) && skills;
-    // A wall screen's Profile page draws its own section (`profile::draw`), its Real page the
-    // shared one.
-    let wall_sheet =
-        (framed.contains(&GuiPage::Profile) && profile_section == ProfileSection::Skills) || (framed.contains(&GuiPage::Real) && skills);
-    main_sheet || wall_sheet
+/// The skill sheet (the Profile page's Skills section) is drawn this frame: the Profile page on the
+/// main screen (`main`, the open page) or on a wall screen framed last tick (`framed`), open on the
+/// "skills" part (`profile_part`, the page's open part, `GuiState::active_profile_section`). Both
+/// draw the one Profile page against the one `GuiState`, so they show the same part. (Until
+/// 2026-11-27 a `Profile` alias drew its own section on a wall screen beside the `Real` page.)
+pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
+    profile_part == "skills" && crate::engine::screens::page_drawn(main, framed, GuiPage::Profile)
 }
 
 /// A page that reads the skill rows is drawn this frame: the skill sheet or the Crafting page.
-pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage], real_section: &str, profile_section: ProfileSection) -> bool {
-    sheet_drawn(main, framed, real_section, profile_section) || crate::engine::screens::page_drawn(main, framed, GuiPage::Crafting)
+pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
+    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Crafting)
 }
 
 /// The key of everything the rows are made from (the module notes).
@@ -151,7 +143,7 @@ pub(crate) fn frame(world: &hecs::World, data: &DataStore, out: &mut Vec<GuiSkil
 /// This frame's rows, for the main screen's page and the wall screens framed last tick.
 pub(crate) fn run(state: &mut EngineState) {
     let gs = &state.gui_state;
-    let read = read_this_frame(gs.active_page, &state.screens.framed_pages, &gs.active_real_section, gs.profile_section);
+    let read = read_this_frame(gs.active_page, &state.screens.framed_pages, &gs.active_profile_section);
     let reuse = humanity_core::reuse::enabled();
     KEPT.with(|k| frame(&state.game_world.world, &state.data_store, &mut state.gui_state.skills, &mut k.borrow_mut(), reuse, read));
 }

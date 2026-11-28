@@ -161,6 +161,71 @@
        scroll rather than stretch the modal. */
     .dir-key{font-family:monospace;font-size:0.66rem;color:var(--text-muted);word-break:break-all;background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm);margin:var(--space-sm) 0;max-height:5.5em;overflow-y:auto}
     .dir-empty{text-align:center;color:var(--text-muted);font-style:italic;padding:3rem var(--space-xl)}
+
+    /* =================================================================
+       Your trades (market-trades.js, 2026-11-27: the Trade page joined the
+       Market). The band at the top of the page, the trade box, the start form
+       and the Sell orders view.
+       ================================================================= */
+    .mt-band{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl)}
+    .mt-head{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
+    .mt-title{margin:0;font-size:1rem}
+    .mt-count{background:var(--accent);color:var(--bg);border-radius:10px;padding:0 var(--space-sm);font-size:0.75rem;font-weight:600}
+    .mt-flex{flex:1}
+    .mt-status{color:var(--text-muted);font-size:0.85rem;margin:var(--space-sm) 0}
+    .mt-status-warn{color:var(--warning)}
+    .mt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--space-md);margin-top:var(--space-md)}
+    .mt-empty{color:var(--text-muted);font-size:0.85rem;margin:var(--space-sm) 0}
+    .mt-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs);align-items:flex-start}
+    .mt-card-title{font-size:0.85rem;font-weight:600}
+    .mt-card-msg{font-size:0.8rem;color:var(--text-muted);word-break:break-word}
+    .mt-card-counts{font-size:0.75rem;color:var(--text-muted)}
+    .mt-card-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-top:var(--space-xs)}
+    .mt-history{margin-top:var(--space-md)}
+    .mt-history summary{cursor:pointer;color:var(--text-muted);font-size:0.85rem}
+    .mt-history-row{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;padding:var(--space-xs) 0;border-bottom:1px solid var(--border)}
+    .mt-history h4,.mt-col-title{margin:var(--space-md) 0 var(--space-sm) 0;font-size:0.85rem;color:var(--text-muted)}
+    .mt-detail-head{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-sm)}
+    .mt-confirmed{color:var(--success);font-size:0.8rem;margin:var(--space-sm) 0 0 0}
+    .status{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:600}
+    .status-pending{background:#553300;color:#ffaa33} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
+    .status-active{background:#003344;color:#44bbff} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
+    .status-completed{background:#003311;color:#44dd66} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
+    .status-cancelled,.status-rejected{background:#330011;color:#ff4466} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
+    .trade-view{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-xl);align-items:start;margin-top:var(--space-md)}
+    .trade-column{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:var(--space-lg);min-height:120px}
+    .trade-item{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) var(--space-md);background:var(--bg);border-radius:8px;margin-bottom:var(--space-sm)}
+    .trade-item .item-name{flex:1;font-size:.85rem}
+    .trade-actions{display:flex;gap:var(--space-md);margin-top:var(--space-xl);flex-wrap:wrap}
+    .btn-confirm{background:var(--accent);color:var(--bg);border:none;border-radius:8px;padding:var(--space-md) var(--space-2xl);font-weight:600;font-size:.85rem}
+    .btn-cancel{background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:8px;padding:var(--space-md) var(--space-2xl);font-size:.85rem}
+    .add-item-form{display:flex;gap:var(--space-sm);margin-top:var(--space-lg);flex-wrap:wrap}
+    .add-item-form input,.add-item-form select{flex:1;min-width:80px;font-size:.8rem}
+    .add-item-form .qty{max-width:70px}
+    .add-item-form .item-type{max-width:110px}
+    #trade-request-modal{display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);align-items:center;justify-content:center}
+    #trade-request-modal .modal-content{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);width:90%;max-width:420px}
+    .trade-request-label{font-size:.75rem;color:var(--text-muted)}
+    .trade-request-note{color:var(--text-muted);font-size:.75rem;margin:0 0 var(--space-lg) 0}
+    .trade-request-msg{color:var(--warning);font-size:.8rem;margin:0 0 var(--space-lg) 0}
+    .mt-field{width:100%;margin-bottom:var(--space-lg);font-size:.85rem}
+    .mt-form-actions{display:flex;gap:var(--space-md);justify-content:flex-end}
+    .ob-panel{margin-bottom:var(--space-xl)}
+    .ob-row{display:flex;gap:var(--space-md);flex-wrap:wrap;align-items:flex-end}
+    .ob-field{flex:1;min-width:120px}
+    .ob-field label{font-size:.75rem;color:var(--text-muted);display:block;margin-bottom:4px}
+    .ob-field input,.ob-field select{width:100%;font-size:.85rem}
+    .ob-note{font-size:.8rem;color:var(--text-muted);margin-top:var(--space-md)}
+    .ob-table{width:100%;border-collapse:collapse;font-size:.85rem}
+    .ob-table th{text-align:left;padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-weight:600;font-size:.75rem;border-bottom:1px solid var(--border)}
+    .ob-table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--border)}
+    .buy-btn{background:var(--accent);color:var(--bg);border:none;border-radius:6px;padding:2px 12px;font-size:.75rem}
+    .cancel-order-btn{background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:6px;padding:2px 10px;font-size:.75rem}
+    .ob-empty{color:var(--text-muted);text-align:center;padding:var(--space-xl)}
+    @media(max-width:700px){
+      .trade-view{grid-template-columns:1fr;gap:var(--space-md)}
+      .ob-table{display:block;overflow-x:auto}
+    }
 </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -179,12 +244,34 @@
 </div>
 <p class="page-hint" data-i18n="market.page_hint">The marketplace. Find things people are offering, or share something you'd like to give, trade, or sell. Browse stores and post your own listings.</p>
 <div id=page-app><div id="tab-market" class="tab-content" style="padding:var(--space-xl);overflow-y:auto;">
+  <!-- Your trades (market-trades.js): the person's trades in progress at the top, where they see
+       them first; Trade with someone; the finished ones folded into the history. The Trade page
+       joined the Market on 2026-11-27 (native: src/gui/pages/market_trades.rs draw_band). -->
+  <section id="market-trades" class="mt-band" aria-labelledby="mt-title">
+   <div class="mt-head">
+    <h2 id="mt-title" class="mt-title" data-i18n="market.trades.title">Your trades</h2>
+    <span id="mt-count" class="mt-count" style="display:none;"></span>
+    <span class="mt-flex"></span>
+    <button class="btn btn-clickable btn-sm" id="mt-start-btn" data-on-click="openTradeRequestModal()" data-i18n="market.trades.start" data-i18n-tip="market.trades.start_hint" data-tip-desc="Opens a short form to ask one person to trade with you." style="display:none;">Trade with someone</button>
+   </div>
+   <!-- Signing in, why the page cannot, or what the server said about a request (mtSay) -->
+   <p id="mt-status" class="mt-status" role="status" style="display:none;"></p>
+   <div id="mt-list" class="mt-list"><p class="mt-empty" data-i18n="market.trades.signing_in">Signing in to the server...</p></div>
+   <details id="mt-history" class="mt-history">
+    <summary id="mt-history-summary" data-i18n="market.trades.history_title" data-i18n-tip="market.trades.history_hint" data-tip-desc="Shows or hides your finished trades: the ones done, cancelled or declined.">Your trade history</summary>
+    <div id="mt-history-list"></div>
+    <h4 data-i18n="market.orders.history_title">Bought and sold from sell orders</h4>
+    <div id="ob-history-container"><p class="mt-empty" data-i18n="market.orders.history_empty">Nothing bought or sold from sell orders yet.</p></div>
+   </details>
+  </section>
+
   <!-- Sub-navigation -->
   <div style="display:flex;gap:var(--space-md);margin-bottom:var(--space-xl);flex-wrap:wrap;align-items:center;">
    <button class="btn btn-clickable" data-on-click="showMarketSection('directory')" id="market-nav-directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="grid" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_directory">Directory</span></button>
    <button class="btn" data-on-click="showMarketSection('marketplace')" id="market-nav-marketplace" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="market" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_classifieds">Classifieds</span></button>
    <button class="btn" data-on-click="showMarketSection('stores')" id="market-nav-stores" data-i18n-tip="market.tab_stores_hint" data-tip-desc="Shows a list of outside stores you can visit." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="storefront" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_stores">Stores</span></button>
    <button class="btn" data-on-click="showMarketSection('mylistings')" id="market-nav-mylistings" data-i18n-tip="market.tab_my_listings_hint" data-tip-desc="Shows only the listings you have put up." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="tasklist" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_my_listings">My Listings</span></button>
+   <button class="btn" data-on-click="showMarketSection('orders')" id="market-nav-orders" data-i18n-tip="market.orders.tab_hint" data-tip-desc="Shows open sell orders for game items, such as wood or iron, at a price per unit." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="coin" data-size="16" aria-hidden="true"></span> <span data-i18n="market.orders.tab">Sell orders</span></button>
    <span style="flex:1;"></span>
    <button class="btn btn-clickable" data-on-click="openListingModal()" id="market-create-btn" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" data-tip-desc="Opens a form to put up something you want to give, trade or sell." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:none;">+ Create Listing</button>
   </div>
@@ -257,6 +344,74 @@
   <div id="market-section-mylistings" style="display:none;">
    <div id="my-listings-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-xl);"></div>
    <div id="my-listings-empty" data-i18n="market.no_my_listings" style="text-align:center;color:var(--text-muted);font-style:italic;padding:3rem var(--space-xl);display:none;">You haven't listed anything yet.</div>
+  </div>
+
+  <!-- Sell orders (the order book, /api/trade/*; market-trades.js): game items at a price per
+       unit, one of the Market's listing views since the Trade page joined it (2026-11-27). What
+       the person bought and sold from them is in their trade history, under Your trades. -->
+  <div id="market-section-orders" style="display:none;">
+   <div class="panel ob-panel">
+    <h3 class="mt-col-title" data-i18n="market.orders.search_title">Find sell orders</h3>
+    <div class="ob-row">
+     <div class="ob-field">
+      <label for="ob-search-item" data-i18n="market.orders.item_type">Item type</label>
+      <input type="text" id="ob-search-item" data-i18n-placeholder="market.orders.item_placeholder" placeholder="e.g. wood, iron, food" data-i18n-tip="market.orders.item_hint" data-tip-desc="Type the kind of item to find sell orders for.">
+     </div>
+     <button class="btn btn-clickable btn-sm" data-on-click="searchOrderBook()" data-i18n="market.orders.search" data-i18n-tip="market.orders.search_hint" data-tip-desc="Shows the open sell orders for the item type you typed.">Search</button>
+    </div>
+    <div id="ob-market-price" class="ob-note" style="display:none;"></div>
+   </div>
+   <div id="ob-orders-container"><p class="ob-empty" data-i18n="market.orders.search_first">Search for an item type to see open sell orders.</p></div>
+   <div class="panel ob-panel" id="ob-create-section" style="display:none;">
+    <h3 class="mt-col-title" data-i18n="market.orders.create_title">Post a sell order</h3>
+    <div class="ob-row">
+     <div class="ob-field">
+      <label for="ob-create-item" data-i18n="market.orders.item_type">Item type</label>
+      <input type="text" id="ob-create-item" data-i18n-placeholder="market.orders.item_placeholder" placeholder="e.g. wood, iron, food" data-i18n-tip="market.orders.item_hint" data-tip-desc="Type the kind of item to find sell orders for.">
+     </div>
+     <div class="ob-field">
+      <label for="ob-create-qty" data-i18n="market.orders.quantity">Quantity</label>
+      <input type="number" id="ob-create-qty" value="1" min="1" data-i18n-tip="market.orders.quantity_hint" data-tip-desc="How many of the item you are selling.">
+     </div>
+     <div class="ob-field">
+      <label for="ob-create-price" data-i18n="market.orders.price_per_unit">Price per unit</label>
+      <input type="number" id="ob-create-price" value="1" min="0.01" step="0.01" data-i18n-tip="market.orders.price_hint" data-tip-desc="What one of the item costs.">
+     </div>
+     <div class="ob-field">
+      <label for="ob-create-currency" data-i18n="market.orders.currency">Currency</label>
+      <select id="ob-create-currency" data-i18n-tip="market.orders.currency_hint" data-tip-desc="Chooses what you are paid in.">
+       <option value="credits" data-i18n="market.orders.credits">Credits</option>
+       <option value="SOL" translate="no">SOL</option>
+      </select>
+     </div>
+     <button class="btn btn-clickable btn-sm" data-on-click="createSellOrder()" data-i18n="market.orders.post" data-i18n-tip="market.orders.post_hint" data-tip-desc="Puts your sell order up for others to buy from.">Post order</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- The trade box (market-trades.js renderTradeDetail): one trade, what each side offers, and
+       what is left to do. -->
+  <div id="trade-detail-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.trades.title" aria-label="Your trades" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeTradeDetail)">
+   <div style="max-width:720px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
+    <div id="trade-detail-content"></div>
+   </div>
+  </div>
+
+  <!-- Trade with someone (market-trades.js sendTradeRequest) -->
+  <div id="trade-request-modal" role="dialog" aria-modal="true" aria-labelledby="trade-request-title" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." data-on-click="hosOn.ifSelf(event, closeTradeRequestModal)">
+   <div class="modal-content">
+    <h3 id="trade-request-title" class="mt-title" data-i18n="market.trades.start_title">Start a trade</h3>
+    <label class="trade-request-label" for="trade-target-input" data-i18n="market.trades.their_name_or_key_label">Their name or public key</label>
+    <input type="text" id="trade-target-input" class="mt-field" data-i18n-placeholder="market.trades.their_name_or_key_placeholder" placeholder="Their name, or the key from their profile in Chat" data-i18n-tip="market.trades.their_name_or_key_hint" data-tip-desc="Type the other person's name as this server lists it, or paste their public key.">
+    <label class="trade-request-label" for="trade-message-input" data-i18n="market.trades.message_label">Message (optional)</label>
+    <input type="text" id="trade-message-input" class="mt-field" maxlength="200" data-i18n-placeholder="market.trades.message_placeholder" placeholder="What you are after, in one short line" data-i18n-tip="market.trades.message_hint" data-tip-desc="A short note they see with your request. People who have not befriended you see one short line of it.">
+    <p class="trade-request-note" data-i18n="market.trades.friends_note">Most people accept trade requests only from friends. A request to a friend carries the <span data-term="friendship pass">friendship pass</span> they gave you.</p>
+    <p id="trade-request-msg" class="trade-request-msg" role="alert" style="display:none;"></p>
+    <div class="mt-form-actions">
+     <button class="btn-cancel" data-on-click="closeTradeRequestModal()" data-i18n="common.cancel" data-i18n-tip="market.trades.cancel_form_hint" data-tip-desc="Closes this form without asking anyone.">Cancel</button>
+     <button class="btn-confirm" id="trade-send-btn" data-on-click="sendTradeRequest()" data-i18n="market.trades.send" data-i18n-tip="market.trades.send_hint" data-tip-desc="Asks them to trade. Nothing changes hands until both of you confirm.">Send request</button>
+    </div>
+   </div>
   </div>
 
   <!-- Seller Profile Modal -->
@@ -350,6 +505,19 @@
 
  <!-- Browse Tab --></div>
 <script src="/shared/roles.js?v=1"></script>
-<script src="/pages/market-app.js?v=1"></script>
+<script src="/shared/hold-confirm.js?v=1"></script>
+<!-- The page's one signed-in socket (market-app.js marketConnect): `pq.js` installs
+     window.pqSignMessage and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity and
+     getPqDmStoreKey, which read the seed from the localStorage backup Chat writes;
+     `relay-session.js` signs the relay's identify challenge with it. -->
+<script src="/chat/pq.js?v=20261122"></script>
+<script src="/shared/pq-relay-auth.js?v=20261121"></script>
+<script src="/shared/relay-session.js?v=20261123"></script>
+<!-- REACH_REFUSED_TRADE: the chat's sentence when a trade request is refused. -->
+<script src="/shared/reach.js?v=4"></script>
+<!-- Chat's local store, opened read-only for the friendship pass a friend gave you. -->
+<script src="/chat/chat-dm-store.js?v=20261122"></script>
+<script src="/pages/market-trades.js?v=20261127"></script>
+<script src="/pages/market-app.js?v=20261128"></script>
 </body>
 </html>

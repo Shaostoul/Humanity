@@ -1976,8 +1976,9 @@ mod tests {
     /// standing mirror in the bedroom, and its screen declares
     /// `source: "profile"`. Screens draw through `gui::dispatch::draw_tool_page`
     /// against the VERY SAME `GuiState` the main UI uses, and `profile::draw`
-    /// wrote `active_page = GuiPage::Real` as its way of aliasing itself onto the
-    /// Real page. So the moment the world drew, the mirror navigated the whole
+    /// (the `Profile` alias then) wrote `active_page = GuiPage::Real` as its way of
+    /// aliasing itself onto the Real page (since 2026-11-27 the one Profile page,
+    /// `profile_page::draw`). So the moment the world drew, the mirror navigated the whole
     /// application out of the world and onto the Profile page. Play was unusable
     /// for two releases, and nothing in the build said a word: the page rendered
     /// correctly, the world loaded correctly, and the only symptom was that the
@@ -1986,8 +1987,8 @@ mod tests {
     /// This walks the SHIPPED home rather than a hand-written list, so a screen
     /// anyone adds later is covered without anyone remembering this test exists.
     ///
-    /// PROVEN RED: put `state.active_page = GuiPage::Real;` back at the top of
-    /// `pages::profile::draw` and this fails, naming the Profile screen. Since
+    /// PROVEN RED: put `state.active_page = GuiPage::Profile;` at the top of
+    /// `pages::profile_page::draw` and this fails, naming the Profile screen. Since
     /// 2026-11-21 the standing mirror is a real mirror (docs/design/mirrors.md)
     /// and the Profile page has its own wall screen beside it, `profile_screen_1`,
     /// which is now the screen this test names.

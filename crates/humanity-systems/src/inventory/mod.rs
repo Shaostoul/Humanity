@@ -85,7 +85,7 @@ pub struct TransferOp {
 /// The player's record of finished P2P trades (2026-10-02), a component on
 /// the player entity beside its `Inventory`. A trade the relay completes is
 /// settled in each player's own game: what they offered leaves the backpack,
-/// what the other side offered arrives (`gui::pages::trade::settle_completed`
+/// what the other side offered arrives (`gui::pages::market_trades::settle_completed`
 /// queues it here, the InventorySystem applies it).
 ///
 /// WHY a component and not a set in the Trade page: the settled set has to

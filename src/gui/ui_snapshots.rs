@@ -5685,7 +5685,33 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
-page_snapshot!(snapshot_market, "market", market, 1280, 900);
+/// The Market (one page since 2026-11-27, when the Trade page joined it): your trades in progress at
+/// the top (a request to you with Accept and Decline, a trade under way), the history folded with
+/// one finished trade, then the listings.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_market() {
+    render_page_png("market", 1280, 900, |ctx, theme, state| {
+        if state.trades.is_empty() {
+            let me = state.profile_public_key.clone();
+            let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
+                id: id.into(),
+                initiator_key: from.into(),
+                recipient_key: to.into(),
+                status: status.into(),
+                ..Default::default()
+            };
+            let mut asked = trade("t-1", "ada-key-7f3c9e21", &me, "pending");
+            asked.message = "An offer on your listing: Helix Wide 60 tower".into();
+            let mut making = trade("t-2", &me, "ben-key-2d81aa07", "active");
+            let item = |name: &str, n: u32| crate::gui::GuiTradeItem { name: name.into(), quantity: n, ..Default::default() };
+            making.initiator_items = vec![item("Wheat", 20)];
+            making.recipient_items = vec![item("Hand axe", 1)];
+            state.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
+        }
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+}
 
 /// The Maps page's Galaxy view (v0.1145): the real HYG catalog rendered
 /// top-down, proving the load + magnitude-ladder draw path headlessly.
@@ -6016,15 +6042,15 @@ fn snapshot_market_publish() {
         crate::gui::pages::market::draw(ctx, theme, state);
     });
 }
-page_snapshot!(snapshot_profile, "profile", profile, 1280, 900);
+page_snapshot!(snapshot_profile, "profile", profile_page, 1280, 900);
 /// The Profile page's Skills section (skills rung 1, 2026-11-14): the base set by family, each
 /// practised skill's stage in words, its "I can" list and the bar to the next stage.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_profile_skills() {
     render_page_png("profile_skills", 1280, 1400, |ctx, theme, state| {
-        state.profile_section = crate::gui::ProfileSection::Skills;
-        crate::gui::pages::profile::draw(ctx, theme, state);
+        state.active_profile_section = "skills".to_string();
+        crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
 page_snapshot!(snapshot_crafting, "crafting", crafting, 1280, 900);

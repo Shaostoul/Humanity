@@ -167,7 +167,7 @@ pub trait System: Send + Sync {
 | pages/notes.rs | 315 | **Working** | Notes/journal |
 | pages/wallet.rs | 292 | **Working** | Wallet |
 | pages/files.rs | 289 | **Working** | File browser |
-| pages/trade.rs | 348 | **Working** | P2P trading |
+| pages/market_trades.rs | 1590 | **Working** | P2P trading, part of the Market page since 2026-11-27 (was pages/trade.rs) |
 | pages/donate.rs | 414 | **Working** | Donation page |
 | pages/apps.rs | | **Working** | Apps: games, HumanityOS tools, other programs, help and services |
 | pages/bugs.rs | 245 | **Working** | Bug reporter |
@@ -176,7 +176,6 @@ pub trait System: Send + Sync {
 | pages/resources.rs | 228 | **Working** | Resources page |
 | pages/hud.rs | 179 | **Working** | In-game HUD overlay |
 | pages/passphrase_modal.rs | 280 | **Working** | Recovery phrase modal |
-| pages/placeholder.rs | 32 | **Working** | Generic placeholder page |
 
 ### Game Systems (`systems/`, 4,662 LOC)
 

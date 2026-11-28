@@ -1463,10 +1463,20 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading with Escrow
-Direct player-to-player item exchange with dual confirmation.
-- Web: `web/pages/trade.html`, `web/pages/trade-app.js`
+### P2P Trading with Escrow (part of the Market since 2026-11-27)
+Direct player-to-player item exchange with dual confirmation. Since 2026-11-27 it is part of the
+Market page, not a page of its own (page audit 2026-11-24, section 5 item 1): your trades in progress
+at the top of the Market, Trade with someone, Make an offer on a listing (a trade request to the
+seller naming the listing, opened by itself when the relay sends it back), the trade box, and the
+finished trades in your trade history. The website's order book (sell orders, `/api/trade/*`) is the
+Market's Sell orders view, and what you bought and sold from it sits in the same history. The web
+page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
+- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, the offer on a listing, and the
+  relay flow: `tick`, `route_trade_frame`, `settle_completed`), `src/gui/pages/market.rs`
+- Web: `web/pages/market.html`, `web/pages/market-trades.js`, `web/pages/market-app.js`
 - Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
+- Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
+  `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
 
 ---
 
@@ -2483,8 +2493,10 @@ orbits, v0.647.0).
   which the app writes (`the_web_ship_plan_is_current`).
 
 ### Profile Page
-User profile view/edit.
-- Native: `src/gui/pages/profile.rs`
+Your own page: a section_nav over the profile's privacy-tiered sections plus Wallet, Market and
+Organisations. `GuiPage::Profile` (the variant was `Real` until 2026-11-27, when the `Profile` alias
+that forwarded to it was deleted and it took the name people see).
+- Native: `src/gui/pages/profile_page.rs` (the page), `src/gui/pages/profile.rs` (the sections)
 
 ### Tasks Page
 The Tasks page in native UI: My tasks and this server's board side by side (2026-11-02,
@@ -2511,8 +2523,9 @@ Wallet management in native UI.
 - Native: `src/gui/pages/wallet.rs`
 
 ### Market Page
-Two tabs: the Directory (default) and free-form Classifieds.
-- Native: `src/gui/pages/market.rs`
+Your trades in progress at the top (since 2026-11-27, when the Trade page joined it), then the
+listings: the Directory (default) and free-form Classifieds.
+- Native: `src/gui/pages/market.rs`, `src/gui/pages/market_trades.rs`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -2963,13 +2976,13 @@ a shared ship, only the backpack counts, and the page says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
-### Trade Page
-P2P trading interface. Since v0.1433.0 a trade moves real items: an offer line
-names an item you carry (by name or id), Confirm waits until you carry the whole
-offer, and when the trade completes each player's game hands over its side, with
-the item's wear and grade (`trade::settle_completed`). The web page's offers are
-text and do not move.
-- Native: `src/gui/pages/trade.rs`, types in `src/gui/trade_types.rs`
+### Trades in the Market (the Trade page until 2026-11-27)
+P2P trading, part of the Market page since 2026-11-27 (see P2P Trading with Escrow). Since v0.1433.0
+a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
+you carry the whole offer, and when the trade completes each player's game hands over its side, with
+the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do
+not move.
+- Native: `src/gui/pages/market_trades.rs`, types in `src/gui/trade_types.rs`
 
 ### Studio Page
 Content creation / streaming rehearsal tools: scenes, sources, resolution/bitrate/FPS,

@@ -1,16 +1,16 @@
 //! Profile section content: the editors for your character / identity.
 //!
 //! This module owns the SECTIONS, not a page. The one profile editor is the
-//! **Real** page (`pages::real`), whose section_nav renders these through
-//! [`draw_section_content`]. Sections are grouped by privacy level:
+//! Profile page (`GuiPage::Profile`, `pages::profile_page`), whose section_nav renders these
+//! through [`draw_section_content`]. Sections are grouped by privacy level:
 //! - PRIVATE (red): Body & Measurements, Identity, Private Notes
 //! - PERSONAL (orange): Network Profile, Interests, Skills
 //! - PUBLIC (green): Social Links, Streaming
 //!
-//! `GuiPage::Profile` used to be a SECOND full editor over the same GuiState
-//! fields, and the two had already drifted (this page kept Streaming after the
-//! Real tab dropped it). It is now an alias that lands on the Real page, see
-//! [`draw`].
+//! A SECOND full editor over the same GuiState fields (the old `GuiPage::Profile`) drifted
+//! against the page (it kept Streaming after the page dropped it), became an alias that forwarded
+//! to the page, and was deleted on 2026-11-27 (page audit 2026-11-24, section 4), when the page's
+//! own variant, `Real`, took the name Profile that people see.
 
 /// Profile page sidebar sections (moved here from gui/mod.rs on 2026-11-06; `crate::gui::ProfileSection`
 /// still names it).
@@ -37,34 +37,11 @@ use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 
-// Privacy-tier dot colors moved to theme tokens at the call site (real.rs uses
+// Privacy-tier dot colors moved to theme tokens at the call site (profile_page.rs uses
 // nav_legacy_red / accent / success) so the theme editor can restyle them.
 
-/// `GuiPage::Profile` is an ALIAS for the canonical editor, not a second one.
-/// Two page-level editors over one set of fields is a drift generator, so a
-/// caller that asks for `GuiPage::Profile` (onboarding's "profile" step, an
-/// older nav push, a wall screen whose source is `profile`) gets the Real page
-/// with the profile section it last had open already selected.
-///
-/// **It draws. It does NOT navigate.** This used to set
-/// `state.active_page = GuiPage::Real` right here, which was harmless while
-/// the only caller was the main UI and became a trap the moment a wall screen
-/// could show a page. The bedroom's standing mirror declared `source:
-/// "profile"` (since 2026-11-21 the Profile screen beside it does), screens draw through this same dispatch against this same
-/// `GuiState`, so entering the world drew the mirror, the mirror set the app's
-/// page, and the player was thrown straight back out of the world onto the
-/// Profile page every time they pressed Play (v0.1322.1, reported by the
-/// operator, who could not get into the game at all). A page draw may not
-/// steer the app. The nav-alias normalisation now happens once, in the main
-/// UI's own frame in `lib.rs`, where which page the app is on is that code's
-/// business and no screen can reach it.
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    state.active_real_section = section_id(state.profile_section).to_string();
-    super::real::draw(ctx, theme, state);
-}
-
 /// Render the currently-selected Profile section's content into `ui`. The
-/// **Real** tab composes Profile's sections alongside Wallet / Market / Trade /
+/// Profile page composes these sections alongside Wallet / Market /
 /// Organisations in ONE unified section_nav page. The caller supplies the panel + scroll
 /// area.
 pub fn draw_section_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

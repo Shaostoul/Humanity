@@ -1,18 +1,27 @@
-//! Profile — your character / identity tab (renamed from "Real" v0.378; page carve v0.358).
+//! Profile, your own page (`GuiPage::Profile`): your character / identity tab (page carve v0.358;
+//! its label became Profile in v0.378, and on 2026-11-27 its variant, this file and its state field
+//! followed, from `Real`, `real.rs` and `active_real_section`: CLAUDE.md 2026-10-19, internals take
+//! the name people see).
 //!
 //! ONE page with a `section_nav` sidebar that folds in Profile's sections
 //! (Body / Identity / Notes / Network / Interests / Skills / Social /
-//! Streaming) PLUS Wallet, Market, Trade, Organisations — per the operator's call to
+//! Streaming) PLUS Wallet, Market (its trades too, since 2026-11-27), Organisations — per the operator's call to
 //! merge Profile's sidebar in rather than special-case it.
 //!
-//! This IS the profile editor. `GuiPage::Profile` is only an alias that forwards
-//! here (`pages::profile::draw`); there is no second page-level editor, because
-//! the two used to drift against each other over the same GuiState fields.
+//! This IS the profile editor, the only one. A second page-level editor over the same GuiState
+//! fields (the old `GuiPage::Profile`, an alias by then) was deleted on 2026-11-27 (page audit
+//! 2026-11-24, section 4); the sections it drew live in `pages::profile`.
+//!
+//! **A page draw does not navigate.** The bedroom's standing mirror (`screen_source: "profile"`,
+//! data/machines/home.ron) draws this page on a wall screen through the same dispatch against the
+//! same `GuiState`; when the old alias set `active_page` from inside its draw, entering the world
+//! drew the mirror and threw the player straight back onto this page (v0.1322.1). Nothing here
+//! touches `active_page`.
 //!
 //! The content area to the right delegates: Profile sections render Profile's
 //! section content directly; the other sections delegate to the existing page's
 //! `draw` (its CentralPanel renders beside this sidebar, so no page rewrite was
-//! needed). Replaces six separate top-nav buttons with a single "Real" tab —
+//! needed). It replaced six separate top-nav buttons with this one page:
 //! the sidebar IS the operator's section_nav table-of-contents.
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
@@ -20,12 +29,12 @@ use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, SectionNavItem};
 use super::profile;
-use super::{wallet, market, trade, orgs};
+use super::{wallet, market, orgs};
 use humanity_core::i18n::t;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── Unified left section-nav sidebar (the TOC) ──
-    egui::SidePanel::left("real_section_nav")
+    egui::SidePanel::left("profile_section_nav")
         .default_width(210.0)
         .min_width(170.0)
         .max_width(280.0)
@@ -68,8 +77,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // had been stranded (only reachable via the removed category
                 // overview pages) since the v0.196 nav rewrite. Guilds retired into
                 // Organisations on 2026-11-15 (docs/design/organisations.md, "Decided"),
-                // so the place Guilds held leads to the Organisations page.
-                SectionNavItem::new("trade", "Trade", life),
+                // so the place Guilds held leads to the Organisations page; Trade
+                // joined the Market on 2026-11-27, so its trades are under Market.
                 SectionNavItem::new("orgs", t("nav.orgs"), life),
             ];
             // Profile selector at the top (operator 2026-06-07: "add a profile
@@ -79,20 +88,19 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_sm);
 
             if let Some(clicked) =
-                widgets::section_nav(ui, theme, Some("Profile"), &items, &state.active_real_section)
+                widgets::section_nav(ui, theme, Some("Profile"), &items, &state.active_profile_section)
             {
-                state.active_real_section = clicked;
+                state.active_profile_section = clicked;
             }
         });
 
     // ── Content: delegate to the selected section ──
     // Clone the id so the match doesn't hold a borrow of `state` while the
     // delegate mutates it.
-    let section = state.active_real_section.clone();
+    let section = state.active_profile_section.clone();
     match section.as_str() {
         "wallet" => wallet::draw(ctx, theme, state),
         "market" => market::draw(ctx, theme, state),
-        "trade" => trade::draw(ctx, theme, state),
         "orgs" => orgs::draw(ctx, theme, state),
         // Anything else is a Profile section — point Profile at it + render.
         other => {

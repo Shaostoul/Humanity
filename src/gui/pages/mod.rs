@@ -24,7 +24,6 @@ pub mod keymap;
 pub mod diagnostics;
 pub mod weather_panel;
 pub mod cloud_dev;
-pub mod placeholder;
 pub mod tasks;
 pub mod privacy;
 /// This person's own profile on their server: which copy is theirs, and the whole profile every
@@ -42,8 +41,10 @@ pub mod safety_group_reports;
 /// away (2026-11-20).
 pub mod safety_content_policy;
 pub mod profile;
+/// The Profile page itself (`GuiPage::Profile`; `real.rs` until 2026-11-27): the section_nav over
+/// the profile's sections (`profile`) and the pages it folds in.
+pub mod profile_page;
 pub mod profile_skills;
-pub mod real;
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the
 /// world. (An older play module, the v0.360 Crafting/Studio fold, went in v0.415.0.)
 pub mod play;
@@ -70,6 +71,11 @@ pub mod herd;
 pub mod market;
 pub mod market_directory;
 pub mod market_publish;
+/// The Market's trades (the Trade page until 2026-11-27, when it joined the Market): the band at the
+/// Market's top, the open trade, an offer on a listing, and the relay flow that runs page open or not.
+pub mod market_trades;
+#[cfg(test)]
+mod market_trades_tests;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;
@@ -84,7 +90,6 @@ pub mod preserving_panel;
 pub mod medbay;
 // Guilds retired into Organisations (orgs) on 2026-11-15: docs/design/organisations.md, "Decided".
 pub mod orgs;
-pub mod trade;
 pub mod bugs;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;

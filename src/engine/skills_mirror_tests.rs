@@ -5,7 +5,6 @@
 //! frame function the engine runs (`frame`), counting the builds.
 
 use super::{frame, read_this_frame, sheet_drawn, Kept};
-use crate::gui::pages::profile::ProfileSection;
 use crate::gui::{GuiPage, GuiSkill};
 use humanity_core::ecs::components::Controllable;
 use humanity_core::hot_reload::data_store::DataStore;
@@ -108,32 +107,30 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
     assert_eq!(kept.builds, 4, "and a frame that draws no reader still builds none");
 }
 
-/// THE READERS. The skill sheet is the Real page's Skills section: on the main screen the Real page
-/// (or the Profile page, its alias) on the "skills" section; on a wall screen the Profile page on
-/// its own Skills section (the bedroom's Profile screen) or the Real page on the "skills" section. The rows'
+/// THE READERS. The skill sheet is the Profile page's Skills section: the Profile page open on its
+/// "skills" part, on the main screen or on a wall screen (the bedroom's Profile screen). The rows'
 /// other reader is the Crafting page, on either. Nothing else reads them.
 ///
 /// Seen red 2026-11-21 against practice_view.rs's old rule for the sheet (`page_drawn(main, framed,
-/// Profile)`, which the main screen never meets past its first frame: frame_ui_run.rs turns the
-/// Profile page into the Real page): "the main screen's Real page on its Skills section".
+/// Profile)`, which the main screen never met past its first frame while frame_ui_run.rs turned the
+/// Profile alias into the Real page): "the main screen's Real page on its Skills section". Since
+/// 2026-11-27 there is one Profile page (the alias went, `Real` took its name); seen red then with
+/// `sheet_drawn` reading only `main`: "a wall screen's Profile page on the Skills part".
 #[test]
 fn the_readers_are_the_skill_sheet_and_the_crafting_page() {
-    use GuiPage::{Crafting, Inventory, Profile, Quests, Real};
+    use GuiPage::{Crafting, Inventory, Profile, Quests};
     let none = GuiPage::None;
-    let (body, skills) = (ProfileSection::BodyMeasurements, ProfileSection::Skills);
     // The main screen.
-    assert!(sheet_drawn(Real, &[], "skills", body), "the main screen's Real page on its Skills section");
-    assert!(sheet_drawn(Profile, &[], "skills", body), "the main screen's Profile page, drawn as the Real page on its section");
-    assert!(!sheet_drawn(Real, &[], "body", skills), "the main screen's Real page on another section");
+    assert!(sheet_drawn(Profile, &[], "skills"), "the main screen's Profile page on its Skills part");
+    assert!(!sheet_drawn(Profile, &[], "body"), "the main screen's Profile page on another part");
     // A wall screen.
-    assert!(sheet_drawn(none, &[Profile], "body", skills), "a wall screen's Profile page on its Skills section");
-    assert!(!sheet_drawn(none, &[Profile], "skills", body), "a wall screen's Profile page draws its own section, here another");
-    assert!(sheet_drawn(none, &[Quests, Real], "skills", body), "a wall screen's Real page on the Skills section");
-    assert!(!sheet_drawn(Inventory, &[Quests], "skills", skills), "neither page drawn");
+    assert!(sheet_drawn(none, &[Quests, Profile], "skills"), "a wall screen's Profile page on the Skills part");
+    assert!(!sheet_drawn(none, &[Profile], "body"), "a wall screen's Profile page on another part");
+    assert!(!sheet_drawn(Inventory, &[Quests], "skills"), "neither page drawn");
     // The Crafting page, and nothing else.
-    assert!(read_this_frame(Crafting, &[], "body", body), "the main screen's Crafting page");
-    assert!(read_this_frame(none, &[Crafting], "body", body), "a wall screen's Crafting page");
-    assert!(read_this_frame(Real, &[], "skills", body), "the sheet reads them too");
-    assert!(!read_this_frame(none, &[], "skills", skills), "in the world with no page open, nothing reads them");
-    assert!(!read_this_frame(Inventory, &[Quests], "body", skills), "nor on pages that do not show them");
+    assert!(read_this_frame(Crafting, &[], "body"), "the main screen's Crafting page");
+    assert!(read_this_frame(none, &[Crafting], "body"), "a wall screen's Crafting page");
+    assert!(read_this_frame(Profile, &[], "skills"), "the sheet reads them too");
+    assert!(!read_this_frame(none, &[], "skills"), "in the world with no page open, nothing reads them");
+    assert!(!read_this_frame(Inventory, &[Quests], "body"), "nor on pages that do not show them");
 }

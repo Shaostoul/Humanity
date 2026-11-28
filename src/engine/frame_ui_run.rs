@@ -40,23 +40,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
     let full_output = state.egui_ctx.run(raw_input, |ctx| {
-        // `GuiPage::Profile` is an ALIAS for the Real page. Normalise
-        // it HERE, inside the app's own frame, so the nav bar
-        // highlights the tab the person is actually looking at.
-        //
-        // This used to live inside `profile::draw`, which reads as the
-        // natural home for it right up until something OTHER than the
-        // main UI draws that page. In-world wall screens draw pages
-        // through the same dispatch against this same GuiState, and the
-        // bedroom's standing mirror was `source: "profile"` (its own
-        // Profile screen since 2026-11-21) -- so from
-        // v0.1322.0 every attempt to enter the world drew the mirror,
-        // the mirror set `active_page`, and the player was thrown back
-        // out onto the Profile page. Play was unusable. A page draw may
-        // not steer the app; this line is the one place that may.
-        if state.gui_state.active_page == GuiPage::Profile {
-            state.gui_state.go(GuiPage::Real, crate::gui::How::Replace);
-        }
+        // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
+        // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
+        // Profile page and nothing to normalise. A page draw still may not steer the app: the
+        // bedroom mirror draws the Profile page on a wall screen, v0.1322.1.)
         // Files dropped on the window this frame, held for whichever page or
         // window takes them (gui/drop_files.rs; routed at the frame's end).
         crate::gui::drop_files::begin_frame(ctx);

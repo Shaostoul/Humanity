@@ -193,11 +193,14 @@ test('5. a sign-in names the address the page opened, and only a relay\'s nonce 
   assert.strictEqual(await p.ctx.pqIdentifyResponse(new Uint8Array(4), 'ab12', 'not an address', nonce), null, 'no address, no sign-in');
   assert.strictEqual(p.signed.length, 0, 'nothing else was handed to the signer');
   // Every page that answers a challenge does it through pq.js (or relay-session.js's twin), with the socket's own URL.
-  for (const rel of ['chat/app.js', 'pages/tasks-app.js', 'pages/trade-app.js']) {
+  for (const rel of ['chat/app.js', 'pages/tasks-app.js']) {
     const src = read(rel);
     assert.ok(/pqIdentifyResponse\(/.test(src), rel + ' answers the challenge through pqIdentifyResponse');
     assert.ok(!/hum\/identify\/v1/.test(src), rel + ' builds no old sign-in words');
   }
+  // The Market (its trades since the Trade page joined it, 2026-11-27) signs in through relay-session.js.
+  const market = read('pages/market-app.js');
+  assert.ok(/createRelaySession\(/.test(market) && !/hum\/identify\/v1/.test(market), 'pages/market-app.js signs in through relay-session.js');
   const session = read('shared/relay-session.js');
   assert.ok(/IDENTIFY_DOMAIN = 'hum\/identify\/v2'/.test(session) && /o\.location && o\.location\.host/.test(session), 'relay-session.js signs for the address it opened');
 });

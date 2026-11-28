@@ -480,7 +480,7 @@ These keep "it makes logistical sense" true as the ship grows. They are also wha
 **An item sits in exactly one place:** a locker, someone's hands, a carrier, or a shop. Trades stop teleporting.
 
 What exists today:
-- A completed trade only flips a status (src/relay/storage/trading.rs:175-186). Each client then edits its own backpack (src/gui/pages/trade.rs:564-581).
+- A completed trade only flips a status (src/relay/storage/trading.rs:175-186). Each client then edits its own backpack (src/gui/pages/market_trades.rs:564-581).
 - The header comment at trading.rs:1-3, "Items are locked in DB", is wrong, because the relay holds no items. Correct it.
 - `TransportationSystem` exists (crates/humanity-systems/src/transportation.rs) but is never constructed.
 - The mining drone, with its away-time catch-up (crates/humanity-systems/src/mining.rs:358), is the one working carrier with a travel time. It is the precedent for courier robots.
@@ -1187,7 +1187,7 @@ Files:
 - NEW `src/relay/storage/holdings.rs`;
 - `src/relay/storage/trading.rs`;
 - `src/relay/handlers/msg_handlers.rs` (2796-2846);
-- `src/gui/pages/trade.rs`.
+- `src/gui/pages/market_trades.rs`.
 
 ### Increment 9: shipments, version 1
 

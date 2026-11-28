@@ -43,7 +43,6 @@
     { "file": "web/pages/rules.html", "path": "/rules", "description": "page_meta.rules" },
     { "file": "web/pages/settings.html", "path": "/settings", "description": "page_meta.settings" },
     { "file": "web/pages/tasks.html", "path": "/tasks", "description": "page_meta.tasks" },
-    { "file": "web/pages/trade.html", "path": "/trade", "description": "page_meta.trade" },
     { "file": "web/pages/wallet.html", "path": "/wallet", "description": "page_meta.wallet" },
     { "file": "web/pages/wallet-guide.html", "path": "/wallet-guide", "description": "page_meta.wallet_guide" },
     { "file": "web/pages/watch.html", "path": "/watch", "description": "page_meta.watch" },

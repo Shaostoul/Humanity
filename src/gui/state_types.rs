@@ -453,7 +453,7 @@ mod listing_mapping_tests {
     /// wrapper (a serialized TradeData frame behind the prefix) parses into a
     /// GuiTrade. The wrapper reaches the client inside a `system` frame (the
     /// relay turns every targeted Private into one), and
-    /// `gui::pages::trade::route_trade_frame` takes it there (2026-10-02; this
+    /// `gui::pages::market_trades::route_trade_frame` takes it there (2026-10-02; this
     /// used to say lib.rs's private-message arm, which never receives it).
     #[test]
     fn relay_trade_wrapper_round_trips_to_gui() {

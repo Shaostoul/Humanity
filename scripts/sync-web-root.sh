@@ -45,6 +45,9 @@ rm -f "$DST/platform.html"
 # Retired 2026-11-15: Guilds retired into Organisations (/orgs; nginx sends /guilds there). The
 # page had no script of its own.
 rm -f "$DST/guilds.html"
+# Retired 2026-11-27: the Trade page joined the Market (its trades and sell orders are on /market,
+# market-trades.js); /trade went with no redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/trade.html" "$DST/pages/trade-app.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 

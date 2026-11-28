@@ -1,7 +1,11 @@
-//! Marketplace — browse, search, and create listings.
+//! The Market: your trades, then the listings.
 //!
-//! Left sidebar: category filter. Center: search bar, sort dropdown, listing card grid.
-//! Detail view on click. "Create Listing" form.
+//! Top of the center: your trades in progress, where you see them first, with Trade with someone
+//! and your trade history folded beneath (`market_trades::draw_band`; the Trade page joined the
+//! Market on 2026-11-27, by the flow a person follows rather than as a tab). Below it the listings:
+//! left sidebar category filter; center search bar, sort dropdown, listing card grid; detail view on
+//! click, with Make an offer (a trade with the seller) beside Message the seller; "Create Listing"
+//! form. An open trade takes the place of the listings until Back (`market_trades::draw_open_trade`).
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Vec2};
 use crate::gui::{GuiState, GuiListing};
@@ -244,6 +248,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(ctx, |ui| {
+            // Your trades first, where you see them (2026-11-27), then the open trade in place of
+            // the listings, or the listings.
+            super::market_trades::draw_band(ui, theme, state);
+            ui.separator();
+            if super::market_trades::draw_open_trade(ui, theme, state) {
+                return;
+            }
             // Tab strip: Directory (signed catalog) | Classifieds (free-form).
             let mut tab = with_state(|ps| ps.tab);
             ui.horizontal(|ui| {
@@ -470,6 +481,37 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         }
 
+                        // ── Trade (2026-11-27, the Trade page joined the Market) ── an offer
+                        // on someone else's listing is a trade request to the seller naming the
+                        // listing; the trade opens in place of the listings when the relay sends
+                        // it back. With a trade already under way with this seller, open that one.
+                        if listing.seller_key != my_key && connected {
+                            ui.add_space(theme.spacing_sm);
+                            widgets::card(ui, theme, |ui| {
+                                match super::market_trades::in_progress_with(state, &listing.seller_key) {
+                                    Some(id) => {
+                                        ui.label(RichText::new(t("market.trades.with_seller")).color(theme.text_secondary()).size(theme.font_size_small));
+                                        if widgets::Button::primary(t("market.trades.open_with_seller"))
+                                            .hint("market.trades.open_with_seller_hint")
+                                            .show(ui, theme)
+                                        {
+                                            super::market_trades::open(&id);
+                                            close_detail = true;
+                                        }
+                                    }
+                                    None => {
+                                        if widgets::Button::primary(t("market.trades.make_offer"))
+                                            .hint("market.trades.make_offer_hint")
+                                            .show(ui, theme)
+                                            && super::market_trades::offer_on_listing(state, &listing.seller_key, &listing.title)
+                                        {
+                                            close_detail = true;
+                                        }
+                                    }
+                                }
+                            });
+                        }
+
                         // ── Contact (2026-08-23) ── the old server-stored
                         // listing thread was plaintext AND broadcast; contact
                         // now rides the sealed-sender E2EE DM system, so the
@@ -514,8 +556,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                         ui.add_space(theme.spacing_md);
 
-                        // Your own listing can be removed; escrow buying still
-                        // waits for the trade-flow follow-up (no dead buttons).
+                        // Your own listing can be removed (an offer on someone else's is the
+                        // Trade card above).
                         if listing.seller_key == my_key {
                             if widgets::Button::secondary(t("market.delete_listing"))
                                 .hint("market.delete_listing_hint")

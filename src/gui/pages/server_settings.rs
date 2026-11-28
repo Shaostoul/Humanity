@@ -269,11 +269,10 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
                           federated servers.")
                 .show(ui, theme)
             {
-                // The Real page IS the profile editor (GuiPage::Profile is only an
-                // alias for it), so land there directly on the Identity section.
-                // How::From, so Escape returns to ServerSettings.
-                state.active_real_section = "identity".to_string();
-                state.go(GuiPage::Real, crate::gui::How::From);
+                // The Profile page IS the profile editor, so land there directly on the
+                // Identity section. How::From, so Escape returns to ServerSettings.
+                state.active_profile_section = "identity".to_string();
+                state.go(GuiPage::Profile, crate::gui::How::From);
             }
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary("Notification preferences")

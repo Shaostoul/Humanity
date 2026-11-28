@@ -79,7 +79,8 @@ const LEGACY_OFFENDERS: &[&str] = &[
     "src/gui/pages/maps.rs",
     "src/gui/pages/market.rs",
     // profile.rs migrated 2026-07-16: the PRIVATE/PERSONAL/PUBLIC_DOT consts moved to
-    // theme tokens (nav_legacy_red / accent / success) at real.rs's call site.
+    // theme tokens (nav_legacy_red / accent / success) at real.rs's call site (profile_page.rs
+    // since 2026-11-27).
     // server_settings.rs migrated 2026-07-16: the USER/MOD/ADMIN section-tier consts
     // (#e74c3c / #2ecc71 / #3498db) now come from theme tokens (nav_legacy_red /
     // success / nav_legacy_blue) at the call sites; the one remaining literal is the

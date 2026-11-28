@@ -1,11 +1,11 @@
-//! P2P Trading page - live escrow trades against the connected relay
-//! (v0.756, closure ladder rung 5). The relay stores the whole flow
-//! (request, accept/reject, per-side item offers, dual confirm, cancel)
-//! and delivers state through targeted `__trade_data__:` / `__trade_list__:`
-//! private wrappers that lib.rs routes into GuiState.trades. This page
-//! renders that live state and sends the typed WS requests back - the
-//! round-trip is the truth, no local echo. (Replaced the hardcoded
-//! Alice/Bob/Carol mock that shipped with the first page skeleton.)
+//! The Market's trades: live escrow trades against the connected relay (v0.756, closure ladder
+//! rung 5; the Trade page, `pages/trade.rs`, until 2026-11-27, when it joined the Market page,
+//! docs/design/page-audit-2026-11-24.md section 5 item 1). The relay stores the whole flow
+//! (request, accept/reject, per-side item offers, dual confirm, cancel) and delivers state through
+//! targeted `__trade_data__:` / `__trade_list__:` private wrappers that the relay pump routes into
+//! GuiState.trades. The Market renders that live state ([`draw_band`] at its top, [`draw_open_trade`]
+//! in place of its listings, [`offer_on_listing`] from a listing's detail) and sends the typed WS
+//! requests back - the round-trip is the truth, no local echo.
 //!
 //! TRADES MOVE ITEMS (2026-09-29). An offer line names an item you carry (typed
 //! by name or id, resolved against your backpack, refused otherwise) and carries
@@ -38,9 +38,11 @@
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint;
 use crate::gui::{GuiItemSlot, GuiState, GuiTrade, GuiTradeItem};
+use humanity_core::i18n::{t, t_marked, tf};
 use humanity_systems::inventory::{Inventory, TradeSettlements, TransferOp};
-use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Vec2};
+use egui::{Color32, RichText, ScrollArea, Vec2};
 
 /// Colour for a relay trade status string.
 fn status_color(theme: &Theme, status: &str) -> Color32 {
@@ -120,7 +122,7 @@ fn carried_count(inv: &[Option<GuiItemSlot>], item_id: &str) -> u32 {
 /// of it. Lines of the same item are added up before counting.
 fn offer_shortfall(inv: &[Option<GuiItemSlot>], offer: &[GuiTradeItem]) -> Option<String> {
     if let Some(i) = offer.iter().find(|i| i.reference_id.is_none()) {
-        return Some(format!("\"{}\" is text, not an item from your backpack: remove it and add the item by name.", i.name));
+        return Some(tf("market.trades.text_line", &[("name", &i.name)]));
     }
     carried_shortfall(inv, offer)
 }
@@ -140,7 +142,7 @@ fn carried_shortfall(inv: &[Option<GuiItemSlot>], offer: &[GuiTradeItem]) -> Opt
     }
     wanted.into_iter().find_map(|(id, name, q)| {
         let have = carried_count(inv, id);
-        (have < q).then(|| format!("You offer {q} x {name} but carry {have}."))
+        (have < q).then(|| tf("market.trades.carry_short", &[("q", &q), ("name", &name), ("have", &have)]))
     })
 }
 
@@ -238,7 +240,7 @@ fn guard_confirmed_offers(gs: &mut GuiState) {
                 ws.send(&msg);
             }
             // As a notice too (2026-10-02): `trade_status` shows only on the
-            // Trade page, which is usually closed when the backpack changes.
+            // Market (the Trade page then), which is usually closed when the backpack changes.
             gs.pending_notices.push(line.clone());
             gs.trade_status = line;
         }
@@ -608,11 +610,16 @@ pub(crate) fn route_trade_frame(
     false
 }
 
-/// Page-local UI state: selection + form drafts. The live trade data itself
-/// lives in GuiState (bridged from the relay), never here.
-struct TradePageState {
-    /// Selected trade by ID (broadcasts reorder the vector).
+/// The Market's trades state (2026-11-27; the Trade page's `TradePageState` until that page joined
+/// the Market): which trade is open, who a request just went to, and the form drafts. The live
+/// trade data itself lives in GuiState (bridged from the relay), never here.
+struct TradesState {
+    /// The open trade by ID (broadcasts reorder the vector). While one is open the Market draws it
+    /// in place of the listings ([`draw_open_trade`]).
     selected: Option<String>,
+    /// The person an offer or a request just went to (their key): the trade the relay sends back
+    /// for it opens by itself ([`open_when_it_arrives`]), so the person sees where it went.
+    open_next_with: Option<String>,
     show_new: bool,
     new_recipient: String,
     new_message: String,
@@ -633,10 +640,11 @@ struct TradePageState {
     reported: std::collections::HashSet<String>,
 }
 
-impl Default for TradePageState {
+impl Default for TradesState {
     fn default() -> Self {
         Self {
             selected: None,
+            open_next_with: None,
             show_new: false,
             new_recipient: String::new(),
             new_message: String::new(),
@@ -651,438 +659,483 @@ impl Default for TradePageState {
     }
 }
 
-fn with_state<R>(f: impl FnOnce(&mut TradePageState) -> R) -> R {
+fn with_state<R>(f: impl FnOnce(&mut TradesState) -> R) -> R {
     use std::cell::RefCell;
     thread_local! {
-        static STATE: RefCell<TradePageState> = RefCell::new(TradePageState::default());
+        static STATE: RefCell<TradesState> = RefCell::new(TradesState::default());
     }
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // The trade list is fetched on every connect by `tick` (2026-10-02),
-    // page open or not; the relay-pump bridge keeps it current.
-    let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    let my_key = state.profile_public_key.clone();
+// ── The Market's trades (2026-11-27) ────────────────────────────────────────────────────────
+//
+// The Trade page joined the Market by the flow a person follows (operator, 2026-11-24: "Let's go
+// with Market."; and, about another merge, 2026-11-27: "How do you propose combining it without
+// just adding 3 tabs?"). So there is no Trades tab: the listings are the page; your trades in
+// progress sit at its top, where you see them first ([`draw_band`]); a trade starts from a listing
+// (an offer on it, [`offer_on_listing`]) or with a person from the one Trade with someone button;
+// a finished trade drops into your trade history under the band; an open trade takes the place of
+// the listings until Back ([`draw_open_trade`]).
 
-    egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
-            // Header
-            ui.horizontal(|ui| {
-                // Heading matches the Profile sidebar label ("Trade").
-                ui.label(
-                    RichText::new("Trade")
-                        .size(theme.font_size_title)
-                        .color(theme.text_primary()),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    with_state(|ts| {
-                        if widgets::primary_button(ui, theme, "New Trade") {
-                            ts.show_new = !ts.show_new;
-                        }
-                    });
-                    if connected && widgets::secondary_button(ui, theme, "Refresh") {
-                        if let Some(ws) = &state.ws_client {
-                            ws.send(&serde_json::json!({"type": "trade_list_request"}).to_string());
-                        }
-                    }
-                });
-            });
-            if !connected {
-                ui.label(
-                    RichText::new("Offline - connect to a server (Chat page) to trade.")
-                        .color(theme.warning())
-                        .size(theme.font_size_small),
-                );
+/// The longest note an offer on a listing carries: the relay keeps a trade note to one short line
+/// (80 characters) for people who have not befriended the sender (`TRADE_NOTE_MAX_CHARS_NON_FRIEND`
+/// in src/relay/handlers/msg_handlers.rs), so the note is cut here, where its end can say so,
+/// rather than by the relay.
+const OFFER_NOTE_MAX: usize = 80;
+
+/// A trade still under way: asked (pending) or being offered on (active). Every other status
+/// (completed, cancelled, rejected) is finished and belongs in the history.
+pub(crate) fn in_progress(tr: &GuiTrade) -> bool {
+    tr.status == "pending" || tr.status == "active"
+}
+
+/// The other party to a trade, from `me`'s side.
+fn partner<'a>(tr: &'a GuiTrade, me: &str) -> &'a str {
+    if tr.initiator_key == me {
+        &tr.recipient_key
+    } else {
+        &tr.initiator_key
+    }
+}
+
+/// Where a trade stands, in words from my side.
+fn status_words(tr: &GuiTrade, me: &str) -> &'static str {
+    match tr.status.as_str() {
+        "pending" if tr.initiator_key == me => t("market.trades.status_waiting_them"),
+        "pending" => t("market.trades.status_asked_you"),
+        "active" => t("market.trades.status_active"),
+        "completed" => t("market.trades.status_completed"),
+        "rejected" => t("market.trades.status_rejected"),
+        _ => t("market.trades.status_cancelled"),
+    }
+}
+
+/// What each side offers, counted from my side: (I give, I get).
+fn counts(tr: &GuiTrade, me: &str) -> (usize, usize) {
+    if tr.initiator_key == me {
+        (tr.initiator_items.len(), tr.recipient_items.len())
+    } else {
+        (tr.recipient_items.len(), tr.initiator_items.len())
+    }
+}
+
+/// My trade in progress with `key`, if there is one: the listing's detail opens it instead of
+/// offering a second one.
+pub(crate) fn in_progress_with(gs: &GuiState, key: &str) -> Option<String> {
+    let me = gs.profile_public_key.as_str();
+    gs.trades.iter().find(|tr| in_progress(tr) && partner(tr, me) == key).map(|tr| tr.id.clone())
+}
+
+/// Open a trade: the Market draws it in place of the listings until Back.
+pub(crate) fn open(id: &str) {
+    with_state(|ts| ts.selected = Some(id.to_string()));
+}
+
+/// The note an offer on a listing carries: it names the listing, in one short line
+/// ([`OFFER_NOTE_MAX`]).
+pub(crate) fn offer_note(title: &str) -> String {
+    let full = tf("market.trades.offer_note", &[("title", &title)]);
+    if full.chars().count() <= OFFER_NOTE_MAX {
+        return full;
+    }
+    let mut cut: String = full.chars().take(OFFER_NOTE_MAX - 3).collect();
+    cut.push_str("...");
+    cut
+}
+
+/// Make an offer on a listing: ask its seller to trade, with a note naming the listing. The trade
+/// the relay sends back opens by itself. False (with the reason in `trade_status`) when nothing
+/// was sent.
+pub(crate) fn offer_on_listing(gs: &mut GuiState, seller_key: &str, title: &str) -> bool {
+    let sent = send_request(gs, seller_key, &offer_note(title));
+    if sent {
+        gs.trade_status = t("market.trades.offer_sent").to_string();
+    }
+    sent
+}
+
+/// Ask `target` to trade, with `note`. The target's friendship pass rides along when we hold one,
+/// so a friend's request is not a stranger's knock and its note is kept whole (passes v2,
+/// engine/dm.rs). False, with the reason in `trade_status`, when nothing was sent.
+fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
+    let target = target.trim().to_string();
+    if target.is_empty() {
+        return false;
+    }
+    if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
+        gs.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
+        return false;
+    }
+    let connected = gs.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    if !connected {
+        gs.trade_status = t("market.trades.needs_server").to_string();
+        return false;
+    }
+    let mut req = serde_json::json!({
+        "type": "trade_request",
+        "target_key": target,
+        "message": note.trim(),
+    });
+    if let Some(pass) = crate::engine::dm::pass_for(gs, &target) {
+        req["friend_cert"] = serde_json::Value::String(pass);
+    }
+    if let Some(ws) = &gs.ws_client {
+        ws.send(&req.to_string());
+    }
+    with_state(|ts| ts.open_next_with = Some(target));
+    true
+}
+
+/// The trade an offer or a request just asked for opens as soon as the relay sends it back: the
+/// first pending trade I started with that person.
+fn open_when_it_arrives(gs: &GuiState) {
+    let me = gs.profile_public_key.as_str();
+    with_state(|ts| {
+        let Some(who) = ts.open_next_with.as_deref() else { return };
+        if let Some(tr) = gs.trades.iter().find(|tr| tr.status == "pending" && tr.initiator_key == me && tr.recipient_key == who) {
+            ts.selected = Some(tr.id.clone());
+            ts.open_next_with = None;
+        }
+    });
+}
+
+fn send_frame(gs: &GuiState, frame: serde_json::Value) {
+    if let Some(ws) = &gs.ws_client {
+        ws.send(&frame.to_string());
+    }
+}
+
+/// THE TOP OF THE MARKET: your trades in progress, where you see them first; the one clear button
+/// that starts a trade with a person; and your finished trades folded into a history beneath.
+/// The trade list itself is fetched on every connect by `tick`, page open or not.
+pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    open_when_it_arrives(state);
+    let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+    let me = state.profile_public_key.clone();
+    let (live, done): (Vec<GuiTrade>, Vec<GuiTrade>) = state.trades.iter().cloned().partition(in_progress);
+
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(t("market.trades.title")).size(theme.font_size_heading).color(theme.text_primary()));
+        if !live.is_empty() {
+            widgets::badge_sm(ui, theme, &live.len().to_string(), theme.accent());
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if widgets::Button::primary(t("market.trades.start")).hint("market.trades.start_hint").show(ui, theme) {
+                with_state(|ts| ts.show_new = !ts.show_new);
             }
-            if !state.trade_status.is_empty() {
-                ui.label(
-                    RichText::new(&state.trade_status)
-                        .color(theme.text_secondary())
-                        .size(theme.font_size_small),
-                );
+            if connected && widgets::Button::secondary(t("common.refresh")).hint("market.trades.refresh_hint").show(ui, theme) {
+                send_frame(state, serde_json::json!({"type": "trade_list_request"}));
             }
-            ui.separator();
+        });
+    });
+    if !connected {
+        ui.label(RichText::new(t("market.trades.offline")).color(theme.warning()).size(theme.font_size_small));
+    }
+    if !state.trade_status.is_empty() {
+        ui.label(RichText::new(&state.trade_status).color(theme.text_secondary()).size(theme.font_size_small));
+    }
+    draw_start_form(ui, theme, state);
 
-            // New trade form: ask another player (by public key) to trade.
-            with_state(|ts| {
-                if ts.show_new {
-                    widgets::card(ui, theme, |ui| {
-                        ui.label(
-                            RichText::new("Start New Trade")
-                                .size(theme.font_size_body)
-                                .color(theme.accent()),
-                        );
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new("Their key:").color(theme.text_secondary()));
-                            ui.add(
-                                egui::TextEdit::singleline(&mut ts.new_recipient)
-                                    .hint_text("paste the other player's public key")
-                                    .desired_width(320.0),
-                            );
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new("Message:").color(theme.text_secondary()));
-                            ui.add(
-                                egui::TextEdit::singleline(&mut ts.new_message)
-                                    .hint_text("optional greeting / what you are after")
-                                    .desired_width(320.0),
-                            );
-                        });
-                        ui.horizontal(|ui| {
-                            if widgets::primary_button(ui, theme, "Send request")
-                                && !ts.new_recipient.trim().is_empty()
-                            {
-                                if crate::engine::warnings::holds_own_phrase(state, &[&ts.new_message]) {
-                                    state.trade_status = crate::net::warnings::GUARD_LINE.to_string(); // step F's guard
-                                } else if connected {
-                                    if let Some(ws) = &state.ws_client {
-                                        let target = ts.new_recipient.trim();
-                                        let mut req = serde_json::json!({
-                                            "type": "trade_request",
-                                            "target_key": target,
-                                            "message": ts.new_message.trim(),
-                                        });
-                                        // The target's friendship pass, when we hold one, so a
-                                        // friend's request is not a stranger's knock and its note
-                                        // is kept whole (passes v2, engine/dm.rs).
-                                        if let Some(pass) = crate::engine::dm::pass_for(state, target) {
-                                            req["friend_cert"] = serde_json::Value::String(pass);
-                                        }
-                                        ws.send(&req.to_string());
-                                    }
-                                    state.trade_status = "Trade request sent.".to_string();
-                                    ts.new_recipient.clear();
-                                    ts.new_message.clear();
-                                    ts.show_new = false;
-                                } else {
-                                    state.trade_status =
-                                        "Connect to a server to send trade requests.".to_string();
-                                }
-                            }
-                            if widgets::secondary_button(ui, theme, "Cancel") {
-                                ts.show_new = false;
-                            }
-                        });
-                    });
-                    ui.add_space(theme.spacing_sm);
-                }
-            });
-
-            if state.trades.is_empty() {
-                ui.add_space(theme.spacing_xl);
-                ui.vertical_centered(|ui| {
-                    ui.label(
-                        RichText::new("No trades")
-                            .size(theme.font_size_heading)
-                            .color(theme.text_muted()),
-                    );
-                    let hint = if connected {
-                        "Start one with New Trade - you need the other player's public key."
-                    } else {
-                        "Connect to a server to see your trades."
-                    };
-                    ui.label(RichText::new(hint).color(theme.text_secondary()));
-                });
-                return;
-            }
-
-            // List + detail
-            ui.columns(2, |cols| {
-                // Left: my trades, newest first (relay order).
-                cols[0].label(
-                    RichText::new("Trades")
-                        .size(theme.font_size_body)
-                        .color(theme.text_secondary()),
-                );
-                let rows: Vec<(String, String, String, usize, usize, bool)> = state
-                    .trades
-                    .iter()
-                    .map(|t| {
-                        let partner = if t.initiator_key == my_key {
-                            &t.recipient_key
-                        } else {
-                            &t.initiator_key
-                        };
-                        (
-                            t.id.clone(),
-                            key_label(partner),
-                            t.status.clone(),
-                            t.initiator_items.len(),
-                            t.recipient_items.len(),
-                            t.initiator_key == my_key,
-                        )
-                    })
-                    .collect();
-                ScrollArea::vertical().id_salt("trade_list").show(&mut cols[0], |ui| {
-                    with_state(|ts| {
-                        for (id, partner, status, init_n, recv_n, i_started) in &rows {
-                            let selected = ts.selected.as_deref() == Some(id.as_str());
-                            let fill = if selected { theme.bg_card() } else { Color32::TRANSPARENT };
-                            egui::Frame::NONE
-                                .fill(fill)
-                                .corner_radius(CornerRadius::same(theme.border_radius as u8))
-                                .inner_margin(8.0)
-                                .show(ui, |ui| {
-                                    let resp = ui.horizontal(|ui| {
-                                        ui.label(RichText::new(partner).color(theme.text_primary()));
-                                        egui::Frame::NONE
-                                            .fill(status_color(theme, status))
-                                            .corner_radius(CornerRadius::same(3))
-                                            .inner_margin(Vec2::new(6.0, 2.0))
-                                            .show(ui, |ui| {
-                                                ui.label(
-                                                    RichText::new(status.as_str())
-                                                        .size(theme.font_size_small)
-                                                        .color(Color32::WHITE),
-                                                );
-                                            });
-                                        let (mine, theirs) = if *i_started {
-                                            (init_n, recv_n)
-                                        } else {
-                                            (recv_n, init_n)
-                                        };
-                                        ui.label(
-                                            RichText::new(format!("{mine} for {theirs} items"))
-                                                .color(theme.text_muted())
-                                                .size(theme.font_size_small),
-                                        );
-                                    });
-                                    if resp.response.interact(egui::Sense::click()).clicked() {
-                                        ts.selected = Some(id.clone());
-                                    }
-                                });
-                        }
-                    });
-                });
-
-                // Right: selected trade detail + actions.
-                let sel_id = with_state(|ts| ts.selected.clone()).unwrap_or_default();
-                let trade: Option<GuiTrade> =
-                    state.trades.iter().find(|t| t.id == sel_id).cloned();
-                if let Some(t) = trade {
-                    let i_am_initiator = t.initiator_key == my_key;
-                    let (my_items, their_items) = if i_am_initiator {
-                        (&t.initiator_items, &t.recipient_items)
-                    } else {
-                        (&t.recipient_items, &t.initiator_items)
-                    };
-                    let (my_confirmed, their_confirmed) = if i_am_initiator {
-                        (t.initiator_confirmed, t.recipient_confirmed)
-                    } else {
-                        (t.recipient_confirmed, t.initiator_confirmed)
-                    };
-                    let partner = if i_am_initiator { &t.recipient_key } else { &t.initiator_key };
-
-                    // Seed / reseed the offer draft when the selection changes.
-                    with_state(|ts| {
-                        if ts.draft_for != t.id {
-                            ts.draft_for = t.id.clone();
-                            ts.draft_items = my_items.iter().map(OfferLine::from_item).collect();
-                            ts.new_item_name.clear();
-                            ts.new_item_qty = "1".to_string();
-                        }
-                    });
-
-                    let ui = &mut cols[1];
-                    ui.label(
-                        RichText::new(format!("Trade with {}", key_label(partner)))
-                            .size(theme.font_size_body)
-                            .color(theme.accent()),
-                    );
-                    if !t.message.is_empty() {
-                        ui.label(
-                            RichText::new(format!("\"{}\"", t.message))
-                                .color(theme.text_muted())
-                                .size(theme.font_size_small),
-                        );
-                    }
-                    ui.add_space(theme.spacing_sm);
-
-                    // Their offer (read-only).
-                    ui.label(RichText::new("Their offer:").color(theme.text_secondary()));
-                    if their_items.is_empty() {
-                        ui.label(RichText::new("  (nothing yet)").color(theme.text_muted()));
-                    }
-                    for item in their_items {
-                        ui.label(
-                            RichText::new(format!("  {} x{}", item.name, item.quantity))
-                                .color(theme.text_primary()),
-                        );
-                    }
-                    ui.add_space(theme.spacing_sm);
-
-                    // My offer: editable while the trade is active.
-                    ui.label(RichText::new("Your offer:").color(theme.text_secondary()));
-                    if t.status == "active" {
-                        with_state(|ts| {
-                            let mut remove: Option<usize> = None;
-                            for (i, line) in ts.draft_items.iter_mut().enumerate() {
-                                ui.horizontal(|ui| {
-                                    // A text line (from before offers named items)
-                                    // shows in the warning colour: it cannot move.
-                                    let color = if line.item_id.is_empty() { theme.warning() } else { theme.text_primary() };
-                                    ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(color)));
-                                    ui.add(egui::TextEdit::singleline(&mut line.qty).desired_width(40.0));
-                                    if widgets::secondary_button(ui, theme, "x") {
-                                        remove = Some(i);
-                                    }
-                                });
-                            }
-                            if let Some(i) = remove {
-                                ts.draft_items.remove(i);
-                            }
-                            ui.horizontal(|ui| {
-                                ui.add(
-                                    egui::TextEdit::singleline(&mut ts.new_item_name)
-                                        .hint_text("an item you carry")
-                                        .desired_width(160.0),
-                                );
-                                ui.add(
-                                    egui::TextEdit::singleline(&mut ts.new_item_qty)
-                                        .desired_width(40.0),
-                                );
-                                if widgets::secondary_button(ui, theme, "Add")
-                                    && !ts.new_item_name.trim().is_empty()
-                                {
-                                    match resolve_carried(&state.inventory_items, &ts.new_item_name) {
-                                        Some(slot) => {
-                                            ts.draft_items.push(OfferLine {
-                                                item_id: slot.item_id,
-                                                name: slot.name,
-                                                qty: ts.new_item_qty.trim().to_string(),
-                                                wear: slot.wear,
-                                                quality: slot.quality,
-                                            });
-                                            ts.new_item_name.clear();
-                                            ts.new_item_qty = "1".to_string();
-                                        }
-                                        None => {
-                                            state.trade_status = format!(
-                                                "You aren't carrying anything called \"{}\".",
-                                                ts.new_item_name.trim()
-                                            );
-                                        }
-                                    }
-                                }
-                            });
-                            if widgets::secondary_button(ui, theme, "Update offer") {
-                                let items: Vec<serde_json::Value> = ts
-                                    .draft_items
-                                    .iter()
-                                    .filter(|l| !l.name.trim().is_empty())
-                                    .map(OfferLine::to_json)
-                                    .collect();
-                                if let Some(ws) = &state.ws_client {
-                                    ws.send(
-                                        &serde_json::json!({
-                                            "type": "trade_update_items",
-                                            "trade_id": t.id,
-                                            "items": items,
-                                        })
-                                        .to_string(),
-                                    );
-                                }
-                                state.trade_status = "Offer updated.".to_string();
-                            }
-                        });
-                    } else {
-                        if my_items.is_empty() {
-                            ui.label(RichText::new("  (nothing yet)").color(theme.text_muted()));
-                        }
-                        for item in my_items {
-                            ui.label(
-                                RichText::new(format!("  {} x{}", item.name, item.quantity))
-                                    .color(theme.text_primary()),
-                            );
-                        }
-                    }
-                    ui.add_space(theme.spacing_sm);
-
-                    // Confirmations + actions per status.
-                    match t.status.as_str() {
-                        "pending" => {
-                            if i_am_initiator {
-                                ui.label(
-                                    RichText::new("Waiting for them to accept.")
-                                        .color(theme.text_muted())
-                                        .size(theme.font_size_small),
-                                );
-                                if widgets::secondary_button(ui, theme, "Cancel request") {
-                                    if let Some(ws) = &state.ws_client {
-                                        ws.send(&serde_json::json!({"type": "trade_cancel", "trade_id": t.id}).to_string());
-                                    }
-                                }
-                            } else {
-                                ui.horizontal(|ui| {
-                                    if widgets::primary_button(ui, theme, "Accept") {
-                                        if let Some(ws) = &state.ws_client {
-                                            ws.send(&serde_json::json!({"type": "trade_response", "trade_id": t.id, "accepted": true}).to_string());
-                                        }
-                                    }
-                                    if widgets::secondary_button(ui, theme, "Reject") {
-                                        if let Some(ws) = &state.ws_client {
-                                            ws.send(&serde_json::json!({"type": "trade_response", "trade_id": t.id, "accepted": false}).to_string());
-                                        }
-                                    }
-                                });
-                            }
-                        }
-                        "active" => {
-                            let conf = format!(
-                                "You: {}   Them: {}",
-                                if my_confirmed { "confirmed ✓" } else { "not confirmed" },
-                                if their_confirmed { "confirmed ✓" } else { "not confirmed" },
-                            );
-                            ui.label(
-                                RichText::new(conf)
-                                    .color(theme.text_secondary())
-                                    .size(theme.font_size_small),
-                            );
-                            let shortfall = offer_shortfall(&state.inventory_items, my_items);
-                            ui.horizontal(|ui| {
-                                if !my_confirmed
-                                    && shortfall.is_none()
-                                    && widgets::primary_button(ui, theme, "Confirm trade")
-                                {
-                                    if let Some(ws) = &state.ws_client {
-                                        ws.send(&serde_json::json!({"type": "trade_confirm", "trade_id": t.id}).to_string());
-                                    }
-                                }
-                                if widgets::secondary_button(ui, theme, "Cancel trade") {
-                                    if let Some(ws) = &state.ws_client {
-                                        ws.send(&serde_json::json!({"type": "trade_cancel", "trade_id": t.id}).to_string());
-                                    }
-                                }
-                            });
-                            if let Some(why) = &shortfall {
-                                ui.label(RichText::new(why).color(theme.warning()).size(theme.font_size_small));
-                            }
-                            if my_confirmed && !their_confirmed {
-                                ui.label(
-                                    RichText::new("Confirmed - waiting on them. Changing items resets confirmations.")
-                                        .color(theme.text_muted())
-                                        .size(theme.font_size_small),
-                                );
-                            }
-                        }
-                        other => {
-                            ui.label(
-                                RichText::new(format!("This trade is {other}."))
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                        }
-                    }
-                } else {
-                    cols[1].label(
-                        RichText::new("Select a trade to view it.")
-                            .color(theme.text_muted()),
-                    );
+    if live.is_empty() {
+        // Offline, the line above already says how to see them (the first snapshot said it twice).
+        if connected {
+            ui.label(RichText::new(t("market.trades.none")).color(theme.text_muted()).size(theme.font_size_small));
+        }
+    } else {
+        ScrollArea::vertical().id_salt("market_trades_live").max_height(230.0).show(ui, |ui| {
+            // A wrapping row with the cards' tops in line (horizontal_wrapped centres them).
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true), |ui| {
+                for tr in &live {
+                    trade_card(ui, theme, state, tr, &me);
                 }
             });
         });
+    }
+
+    let header = tf("market.trades.history", &[("n", &done.len())]);
+    egui::CollapsingHeader::new(RichText::new(header).color(theme.text_secondary()).size(theme.font_size_small))
+        .id_salt("market_trade_history")
+        .default_open(false)
+        .show(ui, |ui| {
+            if done.is_empty() {
+                ui.label(RichText::new(t("market.trades.history_empty")).color(theme.text_muted()).size(theme.font_size_small));
+            }
+            for tr in &done {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(tf("market.trades.with", &[("name", &key_label(partner(tr, &me)))])).color(theme.text_primary()));
+                    widgets::badge_sm(ui, theme, status_words(tr, &me), status_color(theme, &tr.status));
+                    let (give, get) = counts(tr, &me);
+                    ui.label(RichText::new(tf("market.trades.counts", &[("give", &give), ("get", &get)])).color(theme.text_muted()).size(theme.font_size_small));
+                    if widgets::Button::ghost(t("market.trades.open")).hint("market.trades.open_hint").show(ui, theme) {
+                        open(&tr.id);
+                    }
+                });
+            }
+        })
+        .header_response
+        .hint("market.trades.history_hint");
+}
+
+/// One trade in progress, as a card in the band: who with, where it stands, what each side
+/// offers, its note, and what you can do now (Accept or Decline a request to you; Open).
+fn trade_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tr: &GuiTrade, me: &str) {
+    ui.allocate_ui(Vec2::new(250.0, 0.0), |ui| {
+        // A column inside the card: the band lays its cards out in a wrapping row, and a card's own
+        // lines would otherwise flow along that row (the first snapshot, 2026-11-27).
+        widgets::card(ui, theme, |ui| ui.vertical(|ui| {
+            ui.set_width(230.0);
+            ui.label(RichText::new(tf("market.trades.with", &[("name", &key_label(partner(tr, me)))])).color(theme.text_primary()));
+            widgets::badge_sm(ui, theme, status_words(tr, me), status_color(theme, &tr.status));
+            let (give, get) = counts(tr, me);
+            ui.label(RichText::new(tf("market.trades.counts", &[("give", &give), ("get", &get)])).color(theme.text_muted()).size(theme.font_size_small));
+            if !tr.message.is_empty() {
+                let note: String = tr.message.chars().take(60).collect();
+                let more = if tr.message.chars().count() > 60 { "..." } else { "" };
+                ui.label(RichText::new(format!("\"{note}{more}\"")).color(theme.text_muted()).size(theme.font_size_small));
+            }
+            ui.horizontal(|ui| {
+                if tr.status == "pending" && tr.initiator_key != me {
+                    if widgets::Button::primary(t("market.trades.accept")).hint("market.trades.accept_hint").show(ui, theme) {
+                        send_frame(state, serde_json::json!({"type": "trade_response", "trade_id": tr.id, "accepted": true}));
+                    }
+                    if widgets::Button::secondary(t("market.trades.decline")).hint("market.trades.decline_hint").show(ui, theme) {
+                        send_frame(state, serde_json::json!({"type": "trade_response", "trade_id": tr.id, "accepted": false}));
+                    }
+                }
+                if widgets::Button::secondary(t("market.trades.open")).hint("market.trades.open_hint").show(ui, theme) {
+                    open(&tr.id);
+                }
+            });
+        }).inner);
+    });
+}
+
+/// Trade with someone: ask one person (by public key) to trade. The form opens under the band's
+/// heading.
+fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let (open_form, mut recipient, mut note) = with_state(|ts| (ts.show_new, ts.new_recipient.clone(), ts.new_message.clone()));
+    if !open_form {
+        return;
+    }
+    let mut send = false;
+    let mut cancel = false;
+    widgets::card_with_header(ui, theme, t("market.trades.start_title"), |ui| {
+        widgets::form_row(ui, theme, t("market.trades.their_key_label"), |ui| {
+            ui.add(egui::TextEdit::singleline(&mut recipient).hint_text(t("market.trades.their_key_placeholder")).desired_width(320.0))
+                .hint("market.trades.their_key_hint");
+        });
+        widgets::form_row(ui, theme, t("market.trades.message_label"), |ui| {
+            ui.add(egui::TextEdit::singleline(&mut note).hint_text(t("market.trades.message_placeholder")).desired_width(320.0))
+                .hint("market.trades.message_hint");
+        });
+        widgets::glossary_words(ui, theme, t_marked("market.trades.friends_note"), theme.font_size_small, theme.text_muted());
+        ui.horizontal(|ui| {
+            send = widgets::Button::primary(t("market.trades.send")).hint("market.trades.send_hint").show(ui, theme);
+            cancel = widgets::Button::secondary(t("common.cancel")).hint("market.trades.cancel_form_hint").show(ui, theme);
+        });
+    });
+    ui.add_space(theme.spacing_sm);
+    with_state(|ts| {
+        ts.new_recipient = recipient.clone();
+        ts.new_message = note.clone();
+    });
+    if send && !recipient.trim().is_empty() && send_request(state, &recipient, &note) {
+        state.trade_status = t("market.trades.sent").to_string();
+        with_state(|ts| {
+            ts.new_recipient.clear();
+            ts.new_message.clear();
+            ts.show_new = false;
+        });
+    }
+    if cancel {
+        with_state(|ts| ts.show_new = false);
+    }
+}
+
+/// THE OPEN TRADE, in place of the listings: what they offer, your offer (editable while the trade
+/// is active), and what is left to do. True when a trade is open and was drawn; false when none is
+/// (the Market then draws its listings).
+pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
+    let Some(sel_id) = with_state(|ts| ts.selected.clone()) else { return false };
+    let Some(tr) = state.trades.iter().find(|x| x.id == sel_id).cloned() else {
+        // It went from the list (a reconnect, a block): nothing to show.
+        with_state(|ts| ts.selected = None);
+        return false;
+    };
+    let my_key = state.profile_public_key.clone();
+    let i_am_initiator = tr.initiator_key == my_key;
+    let (my_items, their_items) = if i_am_initiator {
+        (&tr.initiator_items, &tr.recipient_items)
+    } else {
+        (&tr.recipient_items, &tr.initiator_items)
+    };
+    let (my_confirmed, their_confirmed) = if i_am_initiator {
+        (tr.initiator_confirmed, tr.recipient_confirmed)
+    } else {
+        (tr.recipient_confirmed, tr.initiator_confirmed)
+    };
+
+    // Seed / reseed the offer draft when the selection changes.
+    with_state(|ts| {
+        if ts.draft_for != tr.id {
+            ts.draft_for = tr.id.clone();
+            ts.draft_items = my_items.iter().map(OfferLine::from_item).collect();
+            ts.new_item_name.clear();
+            ts.new_item_qty = "1".to_string();
+        }
+    });
+
+    ScrollArea::vertical().id_salt("market_open_trade").show(ui, |ui| {
+        if widgets::Button::secondary(t("market.trades.back")).hint("market.trades.back_hint").show(ui, theme) {
+            with_state(|ts| ts.selected = None);
+        }
+        ui.add_space(theme.spacing_sm);
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(tf("market.trades.detail_title", &[("name", &key_label(partner(&tr, &my_key)))]))
+                    .size(theme.font_size_title)
+                    .color(theme.accent()),
+            );
+            widgets::badge_sm(ui, theme, status_words(&tr, &my_key), status_color(theme, &tr.status));
+        });
+        if !tr.message.is_empty() {
+            ui.label(RichText::new(format!("\"{}\"", tr.message)).color(theme.text_muted()).size(theme.font_size_small));
+        }
+        ui.add_space(theme.spacing_sm);
+
+        ui.columns(2, |cols| {
+            // Their offer (read-only).
+            widgets::card_with_header(&mut cols[0], theme, t("market.trades.their_offer"), |ui| {
+                if their_items.is_empty() {
+                    ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
+                }
+                for item in their_items {
+                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &item.quantity)])).color(theme.text_primary()));
+                }
+                if their_confirmed {
+                    ui.label(RichText::new(t("market.trades.they_confirmed")).color(theme.success()).size(theme.font_size_small));
+                }
+            });
+            // My offer: editable while the trade is active.
+            widgets::card_with_header(&mut cols[1], theme, t("market.trades.your_offer"), |ui| {
+                if tr.status == "active" {
+                    draw_offer_editor(ui, theme, state, &tr.id);
+                } else {
+                    if my_items.is_empty() {
+                        ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
+                    }
+                    for item in my_items {
+                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &item.quantity)])).color(theme.text_primary()));
+                    }
+                }
+                if my_confirmed {
+                    ui.label(RichText::new(t("market.trades.you_confirmed")).color(theme.success()).size(theme.font_size_small));
+                }
+            });
+        });
+        ui.add_space(theme.spacing_sm);
+
+        // What is left to do, per status.
+        match tr.status.as_str() {
+            "pending" if i_am_initiator => {
+                ui.label(RichText::new(t("market.trades.waiting_accept")).color(theme.text_muted()).size(theme.font_size_small));
+                if widgets::Button::secondary(t("market.trades.cancel_request")).hint("market.trades.cancel_request_hint").show(ui, theme) {
+                    send_frame(state, serde_json::json!({"type": "trade_cancel", "trade_id": tr.id}));
+                }
+            }
+            "pending" => {
+                ui.horizontal(|ui| {
+                    if widgets::Button::primary(t("market.trades.accept")).hint("market.trades.accept_hint").show(ui, theme) {
+                        send_frame(state, serde_json::json!({"type": "trade_response", "trade_id": tr.id, "accepted": true}));
+                    }
+                    if widgets::Button::secondary(t("market.trades.decline")).hint("market.trades.decline_hint").show(ui, theme) {
+                        send_frame(state, serde_json::json!({"type": "trade_response", "trade_id": tr.id, "accepted": false}));
+                    }
+                });
+            }
+            "active" => {
+                let shortfall = offer_shortfall(&state.inventory_items, my_items);
+                ui.horizontal(|ui| {
+                    if !my_confirmed
+                        && shortfall.is_none()
+                        && widgets::Button::primary(t("market.trades.confirm")).hint("market.trades.confirm_hint").show(ui, theme)
+                    {
+                        send_frame(state, serde_json::json!({"type": "trade_confirm", "trade_id": tr.id}));
+                    }
+                    if widgets::Button::secondary(t("market.trades.cancel_trade")).hint("market.trades.cancel_trade_hint").show(ui, theme) {
+                        send_frame(state, serde_json::json!({"type": "trade_cancel", "trade_id": tr.id}));
+                    }
+                });
+                if let Some(why) = &shortfall {
+                    ui.label(RichText::new(why).color(theme.warning()).size(theme.font_size_small));
+                }
+                if my_confirmed && !their_confirmed {
+                    ui.label(RichText::new(t("market.trades.waiting_them_confirm")).color(theme.text_muted()).size(theme.font_size_small));
+                }
+            }
+            _ => {
+                ui.label(
+                    RichText::new(tf("market.trades.finished", &[("status", &status_words(&tr, &my_key))]))
+                        .color(theme.text_muted())
+                        .size(theme.font_size_small),
+                );
+            }
+        }
+    });
+    true
+}
+
+/// My offer while the trade is active: the lines I offer (each an item I carry, its quantity
+/// editable, removable), a box to add an item by name, and Update offer to send it.
+fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, trade_id: &str) {
+    with_state(|ts| {
+        let mut remove: Option<usize> = None;
+        for (i, line) in ts.draft_items.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                // A text line (from before offers named items) shows in the warning colour: it
+                // cannot move.
+                let color = if line.item_id.is_empty() { theme.warning() } else { theme.text_primary() };
+                ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(color)));
+                ui.add(egui::TextEdit::singleline(&mut line.qty).desired_width(40.0)).hint("market.trades.qty_hint");
+                if widgets::Button::ghost(t("market.trades.remove")).hint("market.trades.remove_hint").show(ui, theme) {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = remove {
+            ts.draft_items.remove(i);
+        }
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut ts.new_item_name).hint_text(t("market.trades.add_item_placeholder")).desired_width(160.0))
+                .hint("market.trades.add_item_hint");
+            ui.add(egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(40.0)).hint("market.trades.qty_hint");
+            if widgets::Button::secondary(t("market.trades.add")).hint("market.trades.add_hint").show(ui, theme) && !ts.new_item_name.trim().is_empty() {
+                match resolve_carried(&state.inventory_items, &ts.new_item_name) {
+                    Some(slot) => {
+                        ts.draft_items.push(OfferLine {
+                            item_id: slot.item_id,
+                            name: slot.name,
+                            qty: ts.new_item_qty.trim().to_string(),
+                            wear: slot.wear,
+                            quality: slot.quality,
+                        });
+                        ts.new_item_name.clear();
+                        ts.new_item_qty = "1".to_string();
+                    }
+                    None => {
+                        state.trade_status = tf("market.trades.not_carrying", &[("name", &ts.new_item_name.trim())]);
+                    }
+                }
+            }
+        });
+        if widgets::Button::secondary(t("market.trades.update_offer")).hint("market.trades.update_offer_hint").show(ui, theme) {
+            let items: Vec<serde_json::Value> = ts.draft_items.iter().filter(|l| !l.name.trim().is_empty()).map(OfferLine::to_json).collect();
+            if let Some(ws) = &state.ws_client {
+                ws.send(&serde_json::json!({"type": "trade_update_items", "trade_id": trade_id, "items": items}).to_string());
+            }
+            state.trade_status = t("market.trades.offer_updated").to_string();
+        }
+    });
 }
 
 /// TRADES MOVE ITEMS (2026-09-29). Red checks, run: settling twice moves the

@@ -334,7 +334,15 @@ pub enum GuiPage {
     Inventory,
     Tasks,
     Maps,
+    /// The Market (one page since 2026-11-27, when the Trade page and its `Trade` variant joined it,
+    /// page audit 2026-11-24): the listings, your trades in progress at the top, a trade started from
+    /// a listing or with a person, the finished ones in your history. pages/market.rs, its trades part
+    /// pages/market_trades.rs.
     Market,
+    /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
+    /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
+    /// notes, network, interests, skills, social links, streaming) plus Wallet, Market and
+    /// Organisations. pages/profile.rs.
     Profile,
     // v0.1147: GuiPage::Civilization removed (its Mission Dashboard lives in the Humanity tab; docs/PAGES.md).
     Chat,
@@ -344,7 +352,6 @@ pub enum GuiPage {
     Calendar,
     Crafting,
     Wallet,
-    Trade,
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)
@@ -405,10 +412,6 @@ pub enum GuiPage {
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
     Browser,
-    /// Real — the merged "your actual life" tab (v0.358): one page with a
-    /// section_nav sidebar folding in Profile's sections + Inventory, Wallet,
-    /// Tasks, Map, Market. Replaces six separate nav buttons. See pages/real.rs.
-    Real,
     /// Play's own page, the game's hub (navigation rung 2, 2026-11-03; the hub, 2026-11-11): the
     /// world you will enter with its Enter the world button, and a card for each page of the Play
     /// row (Characters, Quests, Inventory, Crafting) with what is in it now. A press on Play opens
@@ -1115,10 +1118,10 @@ pub struct GuiState {
     /// (`own_home::refresh_own_home`), so a backpack that paid for a machine is never saved
     /// beside a home without it.
     pub own_home_live: bool,
-    /// Which section the merged Real tab shows — either a Profile section id
-    /// ("body"/"identity"/"notes"/…) or a page id ("inventory"/"wallet"/
-    /// "tasks"/"maps"/"market"). Drives `real::draw`'s delegate.
-    pub active_real_section: String,
+    /// Which part the Profile page shows: a profile section id ("body", "identity", "notes", ...)
+    /// or a page it folds in ("wallet", "market", "orgs"). Drives `profile::draw`'s delegate.
+    /// (`profile_section` is the profile part's own enum, set from this when it names one.)
+    pub active_profile_section: String,
     /// The Dev page's open part, an id from `pages::dev_tab::SECTIONS` (the Dev row's items open
     /// them since navigation rung 2; the Humanity page has no parts since then).
     pub active_dev_section: String,
@@ -1164,9 +1167,9 @@ pub struct GuiState {
     /// Review form drafts (detail view).
     pub review_rating_draft: i32,
     pub review_comment_draft: String,
-    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::trade::route_trade_frame).
+    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::market_trades::route_trade_frame).
     pub trades: Vec<GuiTrade>,
-    /// Set once trade_list_request has been sent this connection (by pages::trade::tick since 2026-10-02).
+    /// Set once trade_list_request has been sent this connection (by pages::market_trades::tick since 2026-10-02).
     pub trades_synced: bool,
     /// One-line trade feedback ("Trade completed", errors).
     pub trade_status: String,
@@ -3440,10 +3443,10 @@ impl Default for GuiState {
             creative_mode: crate::config::PlayMode::default().allows(crate::config::Capability::FreeResources),
             own_home: None,
             own_home_live: false,
-            // Must be an id that EXISTS in real.rs's section_nav list, or the
+            // Must be an id that EXISTS in profile_page.rs's section_nav list, or the
             // Profile page opens with no sidebar item highlighted (the old
             // "inventory" default was removed from the list long ago).
-            active_real_section: "body".to_string(),
+            active_profile_section: "body".to_string(),
             active_dev_section: crate::gui::pages::dev_tab::FIRST_SECTION.to_string(),
             map_selected_planet: None,
             map_zoom: 1.0,

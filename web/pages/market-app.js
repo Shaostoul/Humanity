@@ -1,11 +1,11 @@
 // The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings.
-// Listings ride the chat WebSocket; the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
-// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app.
+// Listings and trades ride ONE signed-in socket (marketConnect, /shared/relay-session.js); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
+// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app, or makes an offer (market-trades.js, the trades part since the Trade page joined the Market on 2026-11-27).
 const API_BASE = '';
-let marketWs = null;
+/** The page's signed-in connection (relay-session.js createRelaySession), or null before it starts. */
+let marketSession = null;
 let marketListings = [];
 let marketMyKey = '';
-let marketMyName = 'Visitor';
 let marketMyRole = '';
 /** Whether this identity's role may publish classifieds listings (set on peer_list). */
 var marketCanList = false;
@@ -166,17 +166,18 @@ async function fetchListingReviews(listingId) {
 
 function showMarketSection(section) {
   _marketSection = section;
-  ['directory','marketplace','stores','mylistings'].forEach(function(s) {
+  ['directory','marketplace','stores','mylistings','orders'].forEach(function(s) {
     var el = document.getElementById('market-section-' + s);
     if (el) el.style.display = s === section ? '' : 'none';
     var btn = document.getElementById('market-nav-' + s);
     if (btn) { btn.classList.toggle('btn-clickable', s === section); }
   });
   // Create Listing publishes a classifieds listing, not a directory offering
-  // (those are signed objects, published by the importer), so hide it here.
+  // (those are signed objects, published by the importer) nor a sell order
+  // (its own form in the Sell orders view), so hide it there.
   var createBtn = document.getElementById('market-create-btn');
   if (createBtn) {
-    createBtn.style.display = (section !== 'directory' && marketCanList) ? 'inline-flex' : 'none';
+    createBtn.style.display = (section !== 'directory' && section !== 'orders' && marketCanList) ? 'inline-flex' : 'none';
   }
   if (section === 'directory') loadDirectory(false);
   if (section === 'marketplace') renderMarketListings();
@@ -248,18 +249,19 @@ function handleMarketMessage(msg) {
       }
       refreshDetailReviews(lid2);
     }
-  } else if (msg.type === 'peer_list') {
-    if (msg.peers && marketMyKey) {
-      var me = msg.peers.find(function(p) { return p.public_key_hex === marketMyKey || p.public_key === marketMyKey; });
-      if (me) { marketMyRole = me.role || ''; }
-    }
-    // Who may list for sale, as the relay's listing gate: staff (the owner too, /shared/roles.js), verified, donor.
-    marketCanList = HosRoles.isStaffRole(marketMyRole) || marketMyRole === 'verified' || marketMyRole === 'donor';
-    var btn = document.getElementById('market-create-btn');
-    var onDirectory = _marketSection === 'directory';
-    if (btn) btn.style.display = (marketCanList && !onDirectory) ? 'inline-flex' : 'none';
-    if (marketWs && marketWs.readyState === 1) marketWs.send(JSON.stringify({ type: 'listing_browse' }));
+  } else if (msg.type === 'private' && msg.message) {
+    marketPrivate(msg.message);
   }
+}
+
+/** The person's role, as the relay's listing gate reads it: staff (the owner too, /shared/roles.js),
+ *  verified and donor may list for sale. Shows Create Listing where it applies. */
+function marketTakeRole(role) {
+  marketMyRole = role || '';
+  marketCanList = HosRoles.isStaffRole(marketMyRole) || marketMyRole === 'verified' || marketMyRole === 'donor';
+  var btn = document.getElementById('market-create-btn');
+  var listingView = _marketSection !== 'directory' && _marketSection !== 'orders';
+  if (btn) btn.style.display = (marketCanList && listingView) ? 'inline-flex' : 'none';
 }
 
 function openListingModal(editId) {
@@ -290,12 +292,12 @@ function openListingModal(editId) {
 function editListing(id) { openListingModal(id); }
 
 function markListingSold(id) {
-  if (marketWs && marketWs.readyState === 1) marketWs.send(JSON.stringify({ type: 'listing_update', id: id, status: 'sold' }));
+  marketSend({ type: 'listing_update', id: id, status: 'sold' });
 }
 
 function deleteListing(id) {
   if (!confirm(i18n.t('market.confirm_delete_listing'))) return;
-  if (marketWs && marketWs.readyState === 1) marketWs.send(JSON.stringify({ type: 'listing_delete', id: id }));
+  marketSend({ type: 'listing_delete', id: id });
 }
 
 /** Currently displayed listing ID in detail modal (for live review updates). */
@@ -338,7 +340,7 @@ function showListingDetail(id) {
       '<h4 class="detail-section-title">' + escHtml(i18n.t('market.contact')) + '</h4>' +
       (isMine
         ? '<div class="detail-empty">' + i18n.html('market.contact_note_own_web') + '</div>'
-        : marketMyKey && marketMyKey.indexOf('viewer_') !== 0
+        : marketMyKey
           ? '<button ' + hosOn.attr('click', 'messageSeller(' + hosArg(l.id) + ')') + ' class="btn btn-clickable btn-sm" data-i18n-tip="market.message_seller_hint">' + escHtml(i18n.t('market.message_seller')) + '</button>' +
             '<div class="detail-empty">' + i18n.html('market.contact_note') + '</div>'
           : '<div class="detail-empty">' + escHtml(i18n.t('market.contact_note_signin')) + '</div>') +
@@ -348,6 +350,11 @@ function showListingDetail(id) {
       '<div id="listing-reviews-loading" class="detail-empty">' + escHtml(i18n.t('market.loading_reviews')) + '</div>' +
       '<div id="listing-reviews-list"></div>' +
     '</div>';
+  // Make an offer, or Open the trade with this seller (market-trades.js), under the contact part.
+  if (typeof mtListingTradeSection === 'function') {
+    var contact = document.getElementById('listing-contact-section');
+    if (contact) contact.after(mtListingTradeSection(l));
+  }
   i18n.apply(content);
 
   modal.style.display = '';
@@ -366,7 +373,7 @@ function renderDetailReviews(listingId, data) {
   var reviews = data.reviews || listingReviews[listingId] || [];
   var isAdmin = HosRoles.isStaffRole(marketMyRole);
   var alreadyReviewed = reviews.some(function(r) { return r.reviewer_key === marketMyKey; });
-  var canReview = !isMine && !alreadyReviewed && marketMyKey && marketMyKey.indexOf('viewer_') !== 0;
+  var canReview = !isMine && !alreadyReviewed && !!marketMyKey;
 
   var sortedReviews = reviews.slice();
   var sortSel = document.getElementById('review-sort-select');
@@ -464,25 +471,21 @@ function submitReview(listingId) {
   }
   var commentEl = document.getElementById('review-comment');
   var comment = commentEl ? commentEl.value.trim() : '';
-  if (marketWs && marketWs.readyState === 1) {
-    marketWs.send(JSON.stringify({
-      type: 'review_create',
-      listing_id: listingId,
-      rating: _reviewRating,
-      comment: comment,
-    }));
-  }
+  marketSend({
+    type: 'review_create',
+    listing_id: listingId,
+    rating: _reviewRating,
+    comment: comment,
+  });
 }
 
 function deleteReview(listingId, reviewId) {
   if (!confirm(i18n.t('market.confirm_delete_review'))) return;
-  if (marketWs && marketWs.readyState === 1) {
-    marketWs.send(JSON.stringify({
-      type: 'review_delete',
-      listing_id: listingId,
-      review_id: reviewId,
-    }));
-  }
+  marketSend({
+    type: 'review_delete',
+    listing_id: listingId,
+    review_id: reviewId,
+  });
 }
 
 function closeListingDetail() {
@@ -490,59 +493,90 @@ function closeListingDetail() {
   document.getElementById('listing-detail-modal').style.display = 'none';
 }
 
-function streamHandleMessage(msg) { /* WebRTC streaming not yet implemented in market view */ }
-
-function marketConnect() {
-  var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  marketWs = new WebSocket(proto + '//' + location.host + '/ws');
-  marketWs.onopen = function() {
-    var storedKey = localStorage.getItem('humanity_key');
-    if (!storedKey) {
-      try {
-        var backup = JSON.parse(localStorage.getItem('humanity_key_backup') || 'null');
-        if (backup && backup.publicKeyHex) storedKey = backup.publicKeyHex;
-      } catch(e) {}
-    }
-    var storedName = localStorage.getItem('humanity_name');
-    if (storedKey) {
-      marketMyKey = storedKey;
-      marketMyName = storedName;
-      marketWs.send(JSON.stringify({ type: 'identify', public_key: storedKey, display_name: storedName || null }));
-    } else {
-      marketMyKey = 'viewer_' + Math.random().toString(36).slice(2, 10);
-      marketWs.send(JSON.stringify({ type: 'identify', public_key: marketMyKey, display_name: null }));
-    }
-  };
-  ws = marketWs;
-  window._humanityWs = marketWs;
-  marketWs.onmessage = function(e) {
+/** A skill check someone asked of this person, or their answer to one of ours. */
+function marketPrivate(text) {
+  if (text.startsWith('__skill_verify_req__:')) {
     try {
-      var msg = JSON.parse(e.data);
-      handleMarketMessage(msg);
-      if (msg.type && msg.type.startsWith('stream_')) {
-        streamHandleMessage(msg);
+      var payload = JSON.parse(text.slice('__skill_verify_req__:'.length));
+      if (confirm(i18n.t('market.skill_verify_confirm', { name: payload.from_name, skill: payload.skill_id, level: payload.level }))) {
+        var note = prompt(i18n.t('market.skill_verify_note')) || i18n.t('market.skill_verify_default');
+        marketSend({ type: 'skill_verify_response', skill_id: payload.skill_id, to_key: payload.from_key, approved: true, note: note });
       }
-      if (msg.type === 'private' && msg.message) {
-        if (msg.message.startsWith('__skill_verify_req__:')) {
-          try {
-            var payload = JSON.parse(msg.message.slice('__skill_verify_req__:'.length));
-            if (confirm(i18n.t('market.skill_verify_confirm', { name: payload.from_name, skill: payload.skill_id, level: payload.level }))) {
-              var note = prompt(i18n.t('market.skill_verify_note')) || i18n.t('market.skill_verify_default');
-              window._humanityWs.send(JSON.stringify({ type: 'skill_verify_response', skill_id: payload.skill_id, to_key: payload.from_key, approved: true, note: note }));
-            }
-          } catch(e2) {}
-        }
-        if (msg.message.startsWith('__skill_verify_resp__:')) {
-          try {
-            var payload2 = JSON.parse(msg.message.slice('__skill_verify_resp__:'.length));
-            if (window._sdHandleVerifyResponse) window._sdHandleVerifyResponse(payload2);
-          } catch(e3) {}
-        }
-      }
-    } catch(ex) {}
-  };
-  marketWs.onclose = function() { setTimeout(marketConnect, 3000); };
-  marketWs.onerror = function() {};
+    } catch (e) { /* not a skill check */ }
+  }
+  if (text.startsWith('__skill_verify_resp__:')) {
+    try {
+      var payload2 = JSON.parse(text.slice('__skill_verify_resp__:'.length));
+      if (window._sdHandleVerifyResponse) window._sdHandleVerifyResponse(payload2);
+    } catch (e) { /* not an answer */ }
+  }
+}
+
+/** Is the page's socket signed in as this person right now? */
+function marketSignedIn() {
+  return !!marketSession && marketSession.state.status === 'bound';
+}
+
+/** Send one frame on the signed-in socket; false, sending nothing, when it is not signed in. */
+function marketSend(frame) {
+  return !!marketSession && marketSession.send(frame);
+}
+
+/** Try again pressed (market-trades.js mtSay): an earlier refusal gets one more try. */
+function marketRetry() {
+  if (marketSession) marketSession.retry();
+  else marketConnect();
+}
+
+/** This page's key (hex), or null before the identity is read. */
+function marketMe() {
+  return marketSession ? marketSession.me() : null;
+}
+
+/** This page's identity ({dilithiumPublicHex, dilithiumSecret}), for signed REST requests. */
+var _marketIdentity = null;
+function marketIdentity() {
+  return _marketIdentity;
+}
+
+/**
+ * Sign in, once, through /shared/relay-session.js (BUG-411): the page used to send `identify`
+ * with an old key (or a made-up `viewer_...` one) and never answer the relay's identify challenge,
+ * so its socket was never signed in, the relay dropped every listing message, and it reconnected
+ * every 3 seconds for ever. Now the identity is the one Chat keeps in this browser
+ * (getPqIdentity, /shared/pq-relay-auth.js); with none, the page opens no socket and says to open
+ * Chat first (market-trades.js mtSessionState).
+ */
+function marketConnect() {
+  if (marketSession || typeof window.createRelaySession !== 'function') return;
+  marketSession = window.createRelaySession({
+    getIdentity: async function() {
+      if (typeof window.getPqIdentity !== 'function') return null;
+      try { _marketIdentity = await window.getPqIdentity(); } catch (e) { _marketIdentity = null; }
+      return _marketIdentity;
+    },
+    signBytes: function(secret, bytes) { return window.pqSignMessage(secret, bytes); },
+    WebSocket: window.WebSocket, location: window.location, storage: window.localStorage,
+  });
+  var wasBound = false;
+  marketSession.subscribe(function(ev, st) {
+    if (ev.type === 'frame') {
+      handleMarketMessage(ev.msg);
+      if (typeof handleTradeMessage === 'function') handleTradeMessage(ev.msg);
+      return;
+    }
+    var bound = st.status === 'bound';
+    if (bound && !wasBound) {
+      marketMyKey = st.key;
+      marketSend({ type: 'listing_browse' });
+      if (typeof mtSignedInNow === 'function') mtSignedInNow();
+    }
+    if (!bound) marketMyKey = '';
+    wasBound = bound;
+    marketTakeRole(st.role);
+    if (typeof mtSessionState === 'function') mtSessionState(st);
+  });
+  marketSession.start();
 }
 
 function renderMarketListings() {
@@ -633,11 +667,11 @@ function submitListing() {
   if (editId) {
     data.type = 'listing_update';
     data.id = editId;
-    if (marketWs && marketWs.readyState === 1) marketWs.send(JSON.stringify(data));
+    marketSend(data);
   } else {
     data.type = 'listing_create';
     data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    if (marketWs && marketWs.readyState === 1) marketWs.send(JSON.stringify(data));
+    marketSend(data);
   }
   closeListingModal();
 }

@@ -438,7 +438,7 @@ The game has two ways to trade, and both teach something.
   game hands over its own side. A worn tool arrives worn and a graded
   item keeps its grade, so trading is not a free repair. Food is the
   exception: a trade carries no food's age, so it arrives fresh however
-  old it was (`src/gui/pages/trade.rs`). The server
+  old it was (`src/gui/pages/market_trades.rs`). The server
   records the trade, but it does not hold the goods; the check that
   you still carry what you offered is the guard.
 - **What the Trade page does not show you.** It lists the other
@@ -461,7 +461,7 @@ skill exists in the skill list, but nothing in the game levels it yet.
 The trading post's prices are in `crates/humanity-systems/src/economy/mod.rs`,
 `crates/humanity-systems/src/economy/parts.rs` (what a better grade fetches) and
 `src/gui/pages/vendor.rs`, and the player-to-player trade in
-`src/gui/pages/trade.rs` and `src/relay/storage/trading.rs`.
+`src/gui/pages/market_trades.rs` and `src/relay/storage/trading.rs`.
 
 ## You own this when
 
@@ -599,7 +599,7 @@ public domain. Web pages were read on 3 October 2026.
   and `crates/humanity-systems/src/crafting/quality.rs`; what the post pays for a
   better grade, and the parts' price that limits it,
   `crates/humanity-systems/src/economy/parts.rs`.
-- Player-to-player trades: `src/gui/pages/trade.rs`,
+- Player-to-player trades: `src/gui/pages/market_trades.rs`,
   `src/gui/trade_types.rs` and `src/relay/storage/trading.rs` (any
   change to an offer clears both confirmations).
 - The starting balance of 10,000 credits until a birth date is known:
