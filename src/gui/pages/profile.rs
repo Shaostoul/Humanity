@@ -93,7 +93,7 @@ fn field_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String) 
     // Strip a trailing colon if present — form_row owns the visual style.
     let clean_label = label.trim_end_matches(':');
     widgets::form_row(ui, theme, clean_label, |ui| {
-        ui.add(egui::TextEdit::singleline(value).desired_width(220.0));
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(value).desired_width(220.0));
     });
 }
 
@@ -158,7 +158,7 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new("Bio:").color(theme.text_secondary()));
-        ui.add(egui::TextEdit::multiline(&mut state.profile_bio)
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_bio)
             .desired_width(ui.available_width().min(400.0))
             .desired_rows(4)
             .hint_text("Tell us about yourself..."));
@@ -195,7 +195,7 @@ fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("These notes are stored locally and never shared.").color(theme.text_muted()).size(theme.font_size_small));
     ui.add_space(theme.spacing_md);
 
-    ui.add(egui::TextEdit::multiline(&mut state.profile_private_notes)
+    crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_private_notes)
         .desired_width(ui.available_width().min(600.0))
         .desired_rows(16)
         .hint_text("Write private notes here..."));
@@ -227,7 +227,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // word (widgets/over_limit.rs; the website's Profile page does the same).
         let bio_max = humanity_protocol::profile_copy::BIO_MAX_CHARS;
         let mut bio_layout = widgets::over_limit::layouter(theme, bio_max, false);
-        ui.add(egui::TextEdit::multiline(&mut state.profile_network_bio)
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_network_bio)
             .layouter(&mut bio_layout)
             .desired_width(ui.available_width().min(400.0))
             .desired_rows(3)
@@ -330,7 +330,7 @@ fn draw_interests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "New interest", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.profile_interest_input)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_interest_input)
                 .desired_width(200.0)
                 .hint_text("Add interest..."));
             ui.add_space(theme.spacing_sm);
@@ -360,7 +360,7 @@ fn draw_interests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         ui.label(RichText::new(interest).color(theme.text_primary()).size(theme.font_size_small));
-                        if ui.small_button("x").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                             to_remove = Some(i);
                         }
                     });
@@ -493,12 +493,12 @@ fn draw_social_links(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "Platform", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.profile_social_platform)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_social_platform)
                 .desired_width(120.0)
                 .hint_text("e.g. Mastodon"));
         });
         widgets::form_row(ui, theme, "URL", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.profile_social_url)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_social_url)
                 .desired_width(220.0)
                 .hint_text("https://..."));
             ui.add_space(theme.spacing_sm);
@@ -523,7 +523,7 @@ fn draw_social_links(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{}:", platform)).color(theme.text_secondary()).strong());
                 ui.label(RichText::new(url).color(theme.accent()).size(theme.font_size_small));
-                if ui.small_button("Remove").clicked() {
+                if crate::gui::widgets::touch::small_button(ui, "Remove").clicked() {
                     to_remove = Some(i);
                 }
             });

@@ -78,13 +78,18 @@ pub fn glossary_words(ui: &mut Ui, theme: &Theme, marked: &str, size: f32, color
         }
     }
     let galley = ui.fonts(|f| f.layout_job(job));
-    let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::hover());
+    // On a phone a finger cannot rest on a word (no hover): a TAP on a marked word opens its card,
+    // and the next tap anywhere closes it (docs/design/phone-tester-path.md). The words take the tap
+    // without becoming a Tab stop: they are text in a sentence, not a control.
+    let touch = super::touch::target(ui.ctx()).is_some() && !spans.is_empty();
+    let (rect, resp) = ui.allocate_exact_size(galley.size(), if touch { Sense::CLICK } else { Sense::hover() });
     // A screen reader reads the words, without the marks.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, plain.clone()));
     if ui.is_rect_visible(rect) {
         ui.painter().galley(rect.min, galley.clone(), color);
     }
-    if let Some(pos) = resp.hover_pos() {
+    // The marked word under `pos`, if any.
+    let span_at = |pos: egui::Pos2| {
         let rel = pos - rect.min;
         let cursor = galley.cursor_from_pos(rel);
         let left = galley.pos_from_cursor(&cursor).min.x;
@@ -92,14 +97,44 @@ pub fn glossary_words(ui: &mut Ui, theme: &Theme, marked: &str, size: f32, color
         if rel.x < left && idx > 0 {
             idx -= 1;
         }
-        if let Some(span) = spans.iter().find(|s| idx >= s.start && idx < s.end) {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Help);
-            if let Some(entry) = gl.lookup(&span.term) {
-                let category = gl.category_name(&entry.category).unwrap_or("").to_string();
-                egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), resp.id.with(("term", span.start)), |ui| {
-                    definition_card(ui, theme, &entry.term, &category, &entry.definition, &entry.link);
-                });
+        spans.iter().find(|s| idx >= s.start && idx < s.end)
+    };
+    let card = |span: &TermSpan, at: Option<egui::Pos2>| {
+        if let Some(entry) = gl.lookup(&span.term) {
+            let category = gl.category_name(&entry.category).unwrap_or("").to_string();
+            let id = resp.id.with(("term", span.start));
+            let add = |ui: &mut Ui| definition_card(ui, theme, &entry.term, &category, &entry.definition, &entry.link);
+            match at {
+                Some(pos) => {
+                    egui::show_tooltip_at(ui.ctx(), ui.layer_id(), id, pos, add);
+                }
+                None => {
+                    egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), id, add);
+                }
             }
+        }
+    };
+    if touch {
+        let open_id = resp.id.with("term_open");
+        if resp.clicked() {
+            let tapped = resp.interact_pointer_pos().and_then(|p| span_at(p).map(|s| (s.start, p)));
+            ui.ctx().data_mut(|d| match tapped {
+                Some(open) => d.insert_temp(open_id, open),
+                None => d.remove::<(usize, egui::Pos2)>(open_id),
+            });
+        } else if ui.input(|i| i.pointer.any_click()) {
+            ui.ctx().data_mut(|d| d.remove::<(usize, egui::Pos2)>(open_id));
+        }
+        let open: Option<(usize, egui::Pos2)> = ui.ctx().data(|d| d.get_temp(open_id));
+        if let Some((start, pos)) = open {
+            if let Some(span) = spans.iter().find(|s| s.start == start) {
+                card(span, Some(pos + egui::vec2(0.0, theme.font_size_body)));
+            }
+        }
+    } else if let Some(pos) = resp.hover_pos() {
+        if let Some(span) = span_at(pos) {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Help);
+            card(span, None);
         }
     }
     resp

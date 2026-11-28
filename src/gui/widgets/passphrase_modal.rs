@@ -99,7 +99,9 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
     }
 
-    ui.horizontal(|ui| {
+    // Wrapped: on a phone the second button goes under the first instead of past the window's edge
+    // (2026-11-27, docs/design/phone-tester-path.md). Every button row in this window does the same.
+    ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.encrypt_key")) {
             if state.passphrase_input.is_empty() {
                 state.passphrase_status = t("passphrase.empty").to_string();
@@ -210,7 +212,7 @@ fn draw_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if state.passphrase_unlocking {
             // Mid-unlock: spinner instead of the button, so the click can't
             // re-fire and the user sees the work is happening.
@@ -341,7 +343,7 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
     }
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.change_title")) {
             if state.passphrase_input.is_empty() {
                 state.passphrase_status = t("passphrase.new_empty").to_string();
@@ -559,7 +561,7 @@ fn draw_pin_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
     }
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.pin_set")) {
             // Validation
             if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.pin_input) {
@@ -690,7 +692,7 @@ fn draw_pin_unlock(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if state.pin_unlocking {
             ui.add(egui::Spinner::new());
             ui.label(RichText::new(t("passphrase.unlocking"))
@@ -769,7 +771,7 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
     }
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if widgets::primary_button(ui, theme, t("passphrase.pin_change_title")) {
             if let Err(msg) = humanity_core::auto_unlock::validate_pin(&state.pin_input) {
                 state.pin_status = msg;

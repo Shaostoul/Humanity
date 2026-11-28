@@ -172,6 +172,16 @@ pub fn keep_in_view(ui: &egui::Ui, response: &egui::Response) {
     ui.scroll_to_rect(view_target(ui, response.rect, screen.height()), None);
 }
 
+/// Add a text box a phone can use: a finger's height there (`widgets::touch::TouchField`) and kept
+/// above the keyboard once tapped ([`keep_in_view`]). The one call for a box on a page a phone shows
+/// (docs/design/phone-tester-path.md); on a desktop it is `ui.add(text_box)`.
+pub fn add_kept(ui: &mut egui::Ui, text_box: egui::TextEdit<'_>) -> egui::Response {
+    use crate::gui::widgets::TouchField;
+    let response = ui.add(text_box.touch(ui));
+    keep_in_view(ui, &response);
+    response
+}
+
 /// The rectangle [`keep_in_view`] scrolls to: the box and a line under it, or, for a box too tall
 /// for that, the line being typed (egui's keyboard rectangle for the focused box, the cursor) and a
 /// line under it.
@@ -277,3 +287,8 @@ static LAST: std::sync::Mutex<Option<CoveredPx>> = std::sync::Mutex::new(None);
 #[cfg(test)]
 #[path = "visible_area_tests.rs"]
 mod tests;
+
+/// The sweep over every page a tester meets on a phone (docs/design/phone-tester-path.md).
+#[cfg(test)]
+#[path = "phone_path_tests.rs"]
+mod phone_path_tests;

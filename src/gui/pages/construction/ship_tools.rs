@@ -73,7 +73,7 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
                     }
                 }
             });
-        if ui.small_button("Add zone").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Add zone").clicked() {
             if let Some(ship) = state.ship_structure.as_mut() {
                 let idx = ship.add_zone("New Zone", "commons");
                 switch_to = Some(idx);
@@ -144,7 +144,7 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
         ui.horizontal(|ui| {
             if state.construction_zone_delete_arm {
                 ui.label(RichText::new("Delete this zone?").size(theme.font_size_small).color(theme.warning()));
-                if ui.small_button(RichText::new("Confirm delete").color(theme.danger())).clicked() {
+                if crate::gui::widgets::touch::small_button(ui, RichText::new("Confirm delete").color(theme.danger())).clicked() {
                     let removed = state
                         .ship_structure
                         .as_mut()
@@ -158,10 +158,10 @@ pub(super) fn draw_ship_zone_selector(ui: &mut egui::Ui, theme: &Theme, state: &
                         state.construction_structure_dirty = true;
                     }
                 }
-                if ui.small_button("Cancel").clicked() {
+                if crate::gui::widgets::touch::small_button(ui, "Cancel").clicked() {
                     state.construction_zone_delete_arm = false;
                 }
-            } else if ui.small_button(RichText::new("Delete zone").color(theme.danger())).clicked() {
+            } else if crate::gui::widgets::touch::small_button(ui, RichText::new("Delete zone").color(theme.danger())).clicked() {
                 state.construction_zone_delete_arm = true;
             }
         });
@@ -289,7 +289,7 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         ui.horizontal(|ui| {
             // The home's own corridor is its plot's door, rebuilt from the plot on every load
             // (increment 1a), so it is changed under Plots below, never deleted here.
-            if !*plot_door && ui.small_button("X").on_hover_text("Delete this corridor").clicked() {
+            if !*plot_door && crate::gui::widgets::touch::small_button(ui, "X").on_hover_text("Delete this corridor").clicked() {
                 delete = Some(i);
             }
             let color = if err.is_some() { theme.warning() } else { theme.text_primary() };
@@ -347,8 +347,7 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
         {
             clear_error = true;
         }
-        if ui
-            .small_button("Center")
+        if crate::gui::widgets::touch::small_button(ui, "Center")
             .on_hover_text("Snap the centreline to the middle of the two zones' shared span")
             .clicked()
         {
@@ -382,7 +381,7 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
                 .suffix(" m"),
         );
         ui.checkbox(&mut state.construction_corridor_glass, RichText::new("Glass top").size(theme.font_size_small));
-        create = ui.small_button("Create").clicked();
+        create = crate::gui::widgets::touch::small_button(ui, "Create").clicked();
     });
     if clear_error {
         state.construction_corridor_error.clear();
@@ -510,7 +509,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                         title.push_str("  (offline)");
                     }
                     ui.label(RichText::new(title).size(theme.font_size_small).strong().color(theme.text_primary()));
-                    if p.id != own && ui.small_button("x").on_hover_text("Remove this plot").clicked() {
+                    if p.id != own && crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this plot").clicked() {
                         act = Some(Act::Remove(p.id.clone()));
                     }
                 });
@@ -580,7 +579,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                         }
                     });
                 if let Some(last) = add_model.as_ref() {
-                    if ui.small_button("Add plot").on_hover_text(format!("A copy of {last}, past it")).clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "Add plot").on_hover_text(format!("A copy of {last}, past it")).clicked() {
                         act = Some(Act::AddLike(last.clone()));
                     }
                 }
@@ -631,7 +630,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(zone_label(type_id)).size(theme.font_size_small).strong().color(theme.text_primary()));
                     ui.label(RichText::new(id).size(theme.font_size_small).color(theme.text_muted()));
-                    if ui.small_button("x").on_hover_text("Remove this district").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this district").clicked() {
                         act = Some(Act::RemoveDistrict(id.clone()));
                     }
                 });

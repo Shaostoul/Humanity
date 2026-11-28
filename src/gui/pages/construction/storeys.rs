@@ -280,7 +280,7 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
             remove = true;
         }
     }
-    if ui.small_button("Deselect").clicked() {
+    if crate::gui::widgets::touch::small_button(ui, "Deselect").clicked() {
         state.construction_storeys.slab_selected = None;
     }
     if remove {

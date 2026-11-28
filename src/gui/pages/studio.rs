@@ -156,7 +156,7 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             // Delete button for custom scenes
                             if !scene.is_default {
-                                if ui.small_button(RichText::new("x").color(theme.text_muted())).clicked() {
+                                if crate::gui::widgets::touch::small_button(ui, RichText::new("x").color(theme.text_muted())).clicked() {
                                     delete_scene = Some(i);
                                 }
                             }
@@ -270,13 +270,13 @@ fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.section_gap);
             ui.horizontal(|ui| {
                 if sel > 0 {
-                    if ui.small_button(RichText::new("Up").size(theme.font_size_small)).clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Up").size(theme.font_size_small)).clicked() {
                         state.studio.sources.swap(sel, sel - 1);
                         state.studio.selected_source_index = Some(sel - 1);
                     }
                 }
                 if sel + 1 < state.studio.sources.len() {
-                    if ui.small_button(RichText::new("Down").size(theme.font_size_small)).clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Down").size(theme.font_size_small)).clicked() {
                         state.studio.sources.swap(sel, sel + 1);
                         state.studio.selected_source_index = Some(sel + 1);
                     }

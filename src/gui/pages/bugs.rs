@@ -16,6 +16,7 @@
 //! mpsc + `try_recv` pattern the Files page uses, so the UI never blocks.
 
 use egui::{Color32, Frame, RichText, ScrollArea};
+use crate::gui::widgets::TouchField;
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -342,39 +343,47 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(t("bugs.report_a_bug"))
-                        .size(theme.font_size_title)
-                        .color(theme.text_primary()),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if with_hint(ui, "bugs.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
-                        with_state(|bs| {
-                            let staff = if bs.show_details { staff_auth(&server, seed.as_deref(), &my_key) } else { None };
-                            spawn_list_fetch(bs, &server, staff);
-                        });
-                    }
-                    // Who sent each report, for the admins and moderators (BUG-280).
-                    if with_hint(ui, "bugs.show_details_hint", |ui| widgets::secondary_button(ui, theme, t("bugs.show_details"))) {
-                        with_state(|bs| match staff_auth(&server, seed.as_deref(), &my_key) {
-                            Some(auth) => {
-                                bs.show_details = true;
-                                spawn_list_fetch(bs, &server, Some(auth));
-                            }
-                            None => bs.status_message = t("bugs.details_no_identity").to_string(),
-                        });
-                    }
-                });
-            });
-            ui.label(
-                RichText::new(tf("bugs.version", &[("version", &env!("CARGO_PKG_VERSION"))]))
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-            ui.add_space(theme.spacing_sm);
-
+            // The whole page scrolls, its header too, the way the website's Bugs page does
+            // (2026-11-27). Turned sideways on a phone with the keyboard up, the visible area is about
+            // 198 points high; the top menu's rows took 89 of them and a header held above the scroll
+            // area about 70 more, leaving the form 26 points, less than one text box, so a tapped box
+            // could never be scrolled above the keyboard (gui/phone_path_tests.rs, red on
+            // 2026-11-27: "page_bugs sideways: KEYBOARD: the text box ... at [[13.0 198.0] - [854.0
+            // 242.0]] is not above the keyboard (visible [[0.0 24.0] - [867.0 222.0]])", the same
+            // for the description box).
             ScrollArea::vertical().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(t("bugs.report_a_bug"))
+                            .size(theme.font_size_title)
+                            .color(theme.text_primary()),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if with_hint(ui, "bugs.refresh_hint", |ui| widgets::secondary_button(ui, theme, t("common.refresh"))) {
+                            with_state(|bs| {
+                                let staff = if bs.show_details { staff_auth(&server, seed.as_deref(), &my_key) } else { None };
+                                spawn_list_fetch(bs, &server, staff);
+                            });
+                        }
+                        // Who sent each report, for the admins and moderators (BUG-280).
+                        if with_hint(ui, "bugs.show_details_hint", |ui| widgets::secondary_button(ui, theme, t("bugs.show_details"))) {
+                            with_state(|bs| match staff_auth(&server, seed.as_deref(), &my_key) {
+                                Some(auth) => {
+                                    bs.show_details = true;
+                                    spawn_list_fetch(bs, &server, Some(auth));
+                                }
+                                None => bs.status_message = t("bugs.details_no_identity").to_string(),
+                            });
+                        }
+                    });
+                });
+                ui.label(
+                    RichText::new(tf("bugs.version", &[("version", &env!("CARGO_PKG_VERSION"))]))
+                        .size(theme.font_size_small)
+                        .color(theme.text_muted()),
+                );
+                ui.add_space(theme.spacing_sm);
+
                 with_state(|bs| {
                     let submitting = bs.submit_rx.is_some();
 
@@ -382,21 +391,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     widgets::card(ui, theme, |ui| {
                         // Title
                         ui.label(RichText::new(t("bugs.title_label")).color(theme.text_secondary()));
-                        ui.add(
-                            egui::TextEdit::singleline(&mut bs.title)
+                        let title_box = ui.add(
+                            egui::TextEdit::singleline(&mut bs.title).touch(ui)
                                 .desired_width(f32::INFINITY)
                                 .hint_text(t("bugs.title_placeholder")),
                         ).hint("bugs.title_hint");
+                        // Above the phone's keyboard once tapped (gui/visible_area.rs).
+                        crate::gui::visible_area::keep_in_view(ui, &title_box);
                         ui.add_space(theme.spacing_xs);
 
                         // Description
                         ui.label(RichText::new(t("bugs.description")).color(theme.text_secondary()));
-                        ui.add(
-                            egui::TextEdit::multiline(&mut bs.description)
+                        let description_box = ui.add(
+                            egui::TextEdit::multiline(&mut bs.description).touch(ui)
                                 .desired_width(f32::INFINITY)
                                 .desired_rows(4)
                                 .hint_text(t("bugs.description_placeholder")),
                         ).hint("bugs.description_hint");
+                        crate::gui::visible_area::keep_in_view(ui, &description_box);
                         ui.add_space(theme.spacing_xs);
 
                         // Severity + Category dropdowns (lists from data/bugs/taxonomy.json)
@@ -433,6 +445,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                         // What goes with the report, and who sees it (BUG-280).
                         ui.label(RichText::new(t("bugs.who_sees")).size(theme.font_size_small).color(theme.text_muted()));
+                        ui.add_space(theme.spacing_xs);
+                        // A report carries no picture yet: how a tester shows a screenshot, from a
+                        // phone too (docs/design/phone-tester-path.md, "Reporting a bug").
+                        ui.label(RichText::new(t("bugs.screenshot_note")).size(theme.font_size_small).color(theme.text_muted()));
                         ui.add_space(theme.spacing_xs);
 
                         // Submit: goes to the server, not to a local list.

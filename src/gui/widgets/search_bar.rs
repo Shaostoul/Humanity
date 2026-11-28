@@ -2,6 +2,7 @@
 //! Used by: inventory, market, tasks, chat, files, recipes.
 
 use egui::{Color32, RichText, CornerRadius, Stroke, Ui, Vec2};
+use crate::gui::widgets::TouchField;
 use crate::gui::theme::Theme;
 
 /// A toggleable filter chip displayed below the search input.
@@ -36,7 +37,7 @@ pub fn search_bar(
         // Text input
         let resp = ui.add_sized(
             Vec2::new(ui.available_width() - 30.0, theme.input_height),
-            egui::TextEdit::singleline(query)
+            egui::TextEdit::singleline(query).touch(ui)
                 .hint_text(placeholder)
                 .desired_width(f32::INFINITY),
         );

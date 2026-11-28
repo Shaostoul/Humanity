@@ -4,6 +4,7 @@
 //! Returning user: shows the main hub with quick-access buttons.
 
 use egui::{Align2, Color32, RichText, Vec2};
+use crate::gui::widgets::TouchField;
 use crate::gui::{connect_target, GuiPage, GuiState, OFFICIAL_SERVER, VERSION};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -199,7 +200,7 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.onboarding_step = 1;
         }
         ui.add_space(8.0);
-        if ui.small_button("Skip setup (offline mode)").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Skip setup (offline mode)").clicked() {
             skip_setup(state);
             crate::config::AppConfig::from_gui_state(state).save();
         }
@@ -301,7 +302,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(side_pad(ui));
         let response = ui.add_sized(
             Vec2::new(field_width(ui), 30.0),
-            egui::TextEdit::singleline(&mut state.server_url)
+            egui::TextEdit::singleline(&mut state.server_url).touch(ui)
                 .hint_text(OFFICIAL_SERVER),
         );
         // Above a phone's keyboard once it opens (gui/visible_area.rs).
@@ -320,10 +321,8 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
-        ui.add_space(side_pad(ui));
-        ui.label(RichText::new(empty_field_note()).size(11.0).color(theme.text_muted()));
-    });
+    // Wrapped to the card (a plain label in a row ran past a phone's edge, 2026-11-27).
+    indented_note(ui, RichText::new(empty_field_note()).size(11.0).color(theme.text_muted()));
 
     ui.add_space(16.0);
 
@@ -376,11 +375,11 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
         ui.add_space(8.0);
-        if ui.small_button("Skip (stay offline)").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Skip (stay offline)").clicked() {
             skip_server_step(state);
         }
         ui.add_space(4.0);
-        if ui.small_button("Back").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
             state.onboarding_step = 0;
         }
     });
@@ -646,7 +645,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(side_pad(ui));
         let name = ui.add_sized(
             Vec2::new(field_width(ui), 30.0),
-            egui::TextEdit::singleline(&mut state.user_name)
+            egui::TextEdit::singleline(&mut state.user_name).touch(ui)
                 .hint_text("Enter your name"),
         );
         crate::gui::visible_area::keep_in_view(ui, &name);
@@ -740,7 +739,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // ── Restore from Recovery Phrase ──
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        if ui.small_button(
+        if crate::gui::widgets::touch::small_button(ui, 
             if state.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
         ).clicked() {
             state.settings.seed_phrase_show_recover = !state.settings.seed_phrase_show_recover;
@@ -753,7 +752,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             ui.vertical(|ui| {
-                let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.settings.seed_phrase_input)
+                let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.settings.seed_phrase_input).touch(ui)
                     .id(egui::Id::new(PHRASE_BOX_ID))
                     .desired_width(field_width(ui))
                     .desired_rows(2)
@@ -851,7 +850,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .size(12.0).color(theme.warning()));
         }
         ui.add_space(4.0);
-        if ui.small_button("Back").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
             state.onboarding_step = 1;
         }
     });
@@ -890,10 +889,14 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
 
         ui.add_space(30.0);
-        ui.label(RichText::new(
-            "Press Escape anytime to open the menu.\n\
-             Press Enter to toggle chat."
-        ).size(12.0).color(theme.text_muted()));
+        // The keys are the 3D world's: a phone has neither the world nor the keys
+        // (docs/design/phone-tester-path.md).
+        if humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
+            ui.label(RichText::new(
+                "Press Escape anytime to open the menu.\n\
+                 Press Enter to toggle chat."
+            ).size(12.0).color(theme.text_muted()));
+        }
     });
 }
 
@@ -902,6 +905,12 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Settings does not quietly join a shared world either. The caller saves the config.
 pub(crate) fn skip_setup(state: &mut GuiState) {
     state.onboarding_complete = true;
+    // A phone has no 3D world (Android rung A1): skipping lands on the pages, as Finish Setup does
+    // there (docs/design/phone-tester-path.md; before 2026-11-27 it entered a world a phone never builds).
+    if !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
+        state.go(GuiPage::Chat, crate::gui::How::Beside);
+        return;
+    }
     state.start_at_home_alone();
     state.enter_world();
 }
@@ -942,6 +951,10 @@ pub(crate) fn finish_onboarding(state: &mut GuiState) {
 /// Where Enter puts the player, said on the ready step before they press it (first-hour audit
 /// 2026-10-04, Blocker 1: the shared world used to be joined without a word).
 fn where_you_start(state: &GuiState) -> &'static str {
+    // A phone has no 3D world yet: Finish Setup opens the Chat page there (finish_onboarding).
+    if !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
+        return humanity_core::i18n::t("onboarding.phone_start");
+    }
     if state.server_connected {
         "Your character will play in this server's shared world."
     } else {

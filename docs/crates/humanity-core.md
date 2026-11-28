@@ -23,7 +23,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 21,753 lines in 69 files, 922 of them in 4 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 42, `test-support` 9, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** engine 826, gui 814, systems 494, renderer 103, relay 68, net 65, ship 65, animation 21, terrain 5.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** engine 826, gui 822, systems 494, renderer 103, relay 68, net 65, ship 65, animation 21, terrain 5.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 255 tests, and this runs exactly them, checked against every test's name:
 
@@ -36,7 +36,7 @@ just test-lib --crate humanity-core
 | Item | References | From |
 |---|---:|---|
 | `hot_reload::data_store::DataStore` | 150 | systems 87, engine 59, gui 2, net 1, ship 1 |
-| `i18n::t` | 141 | gui 128, engine 11, net 1, systems 1 |
+| `i18n::t` | 143 | gui 130, engine 11, net 1, systems 1 |
 | `i18n` | 104 | gui 100, engine 3, net 1 |
 | `storage::data_dir` | 99 | gui 54, systems 25, engine 11, ship 5, relay 3, net 1 |
 | `text::prefix` | 92 | gui 53, relay 27, net 8, engine 3, systems 1 |
@@ -51,7 +51,7 @@ just test-lib --crate humanity-core
 | `vertex::Vertex` | 44 | engine 19, renderer 14, ship 8, terrain 3 |
 | `ecs::systems::System` | 43 | systems 41, engine 1, net 1 |
 
-And 305 more items, 1,242 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 305 more items, 1,248 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

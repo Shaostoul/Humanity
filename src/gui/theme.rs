@@ -824,6 +824,22 @@ impl Theme {
         self.emoji_outline_width = default_emoji_outline_width();
     }
 
+    /// A phone's touch sizes (Android rung A1; docs/design/phone-tester-path.md): every control at
+    /// least `touch_target` high AND wide (egui's least width for a checkbox, a radio button, a
+    /// drag value or a collapsing header), a scroll bar wide enough to hold, and the controls egui
+    /// does not raise (a small button, a text box, a one-word button) raised by widgets/touch.rs.
+    /// [`Self::apply_to_egui`] sets them on a phone; the phone tests set them on their own context
+    /// (gui/phone_path_tests.rs), without the process-wide phone switch.
+    pub fn touch_style(&self, ctx: &Context) {
+        let t = self.touch_target;
+        ctx.style_mut(|style| {
+            style.spacing.interact_size.y = style.spacing.interact_size.y.max(t);
+            style.spacing.interact_size.x = style.spacing.interact_size.x.max(t);
+            style.spacing.scroll.bar_width = style.spacing.scroll.bar_width.max(t * 0.25);
+        });
+        crate::gui::widgets::touch::set(ctx, Some(t));
+    }
+
     /// Apply this theme to an egui Context (sets visuals, spacing).
     /// Colors are matched to the web theme.css for visual consistency.
     pub fn apply_to_egui(&self, ctx: &Context) {
@@ -877,12 +893,6 @@ impl Theme {
         let mut style = (*ctx.style()).clone();
         style.spacing.item_spacing = Vec2::new(self.spacing_sm, self.spacing_sm);
         style.spacing.button_padding = Vec2::new(self.button_padding_h, self.button_pad_y);
-        // A phone is worked with a finger (Android rung A1): every control at least `touch_target`
-        // high, and a scroll bar wide enough to hold. A desktop keeps its slim controls.
-        if humanity_core::platform::device::phone() {
-            style.spacing.interact_size.y = style.spacing.interact_size.y.max(self.touch_target);
-            style.spacing.scroll.bar_width = style.spacing.scroll.bar_width.max(self.touch_target * 0.25);
-        }
         // egui defaults `debug.show_unaligned` ON in debug builds, painting an orange
         // "Unaligned" marker over any Ui whose rect isn't pixel-aligned. That bleeds
         // into dev runs and the headless UI snapshots (release builds never show it),
@@ -895,6 +905,11 @@ impl Theme {
         // The emoji outline (docs/design/emoji.md "The outline"): every picture this context draws
         // from now on carries it, and a changed outline draws the pictures again.
         crate::gui::widgets::emoji::outline::set_tokens(ctx, self.emoji_outline_tokens());
+        // A phone is worked with a finger (Android rung A1): `touch_style`. A desktop keeps its
+        // slim controls.
+        if humanity_core::platform::device::phone() {
+            self.touch_style(ctx);
+        }
     }
 }
 

@@ -21,6 +21,10 @@ pub mod alert;
 pub mod dialog;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
+// A finger's controls on a phone: the small button, text boxes and short buttons at the touch
+// target (docs/design/phone-tester-path.md).
+pub mod touch;
+pub use touch::TouchField;
 pub mod tree;
 pub mod body_pill;
 // The level picker (Maps increment 3, 2026-10-22): a multi-level place's levels top to bottom, yours

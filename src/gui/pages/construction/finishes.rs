@@ -199,7 +199,7 @@ pub(super) fn zone_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut
     let default = catalog().default_for(z.room_type.as_deref());
     let mut f = z.finish.clone();
     let mut changed = finish_pickers(ui, theme, &mut f, &default, &format!("zone_finish_{zone_id}"), "construction.finish_inherit_default");
-    if !f.is_empty() && ui.small_button(t("construction.finish_reset")).hint("construction.finish_reset_hint").clicked() {
+    if !f.is_empty() && crate::gui::widgets::touch::small_button(ui, t("construction.finish_reset")).hint("construction.finish_reset_hint").clicked() {
         f = Finish::default();
         changed = true;
     }
@@ -248,7 +248,7 @@ fn shell_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
                 changed |= finish_pickers(ui, theme, side, &inherited, &format!("shell_finish_{e}"), "construction.finish_inherit_rooms");
                 profile_preview(ui, theme, &side.over(&inherited));
             }
-            if !sf.is_empty() && ui.small_button(t("construction.finish_shell_reset")).hint("construction.finish_shell_reset_hint").clicked() {
+            if !sf.is_empty() && crate::gui::widgets::touch::small_button(ui, t("construction.finish_shell_reset")).hint("construction.finish_shell_reset_hint").clicked() {
                 sf = Default::default();
                 changed = true;
             }
@@ -313,7 +313,7 @@ pub(super) fn wall_finish_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut
         changed |= finish_pickers(ui, theme, side, &inherited, &format!("wall_finish_{sel}_{left}"), "construction.finish_inherit_room");
         profile_preview(ui, theme, &side.over(&inherited));
     }
-    if !fin.is_empty() && ui.small_button(t("construction.finish_wall_reset")).hint("construction.finish_wall_reset_hint").clicked() {
+    if !fin.is_empty() && crate::gui::widgets::touch::small_button(ui, t("construction.finish_wall_reset")).hint("construction.finish_wall_reset_hint").clicked() {
         fin = Default::default();
         changed = true;
     }

@@ -322,6 +322,11 @@
       z-index: var(--z-page-float);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
     }
+    /* On a touch screen the footer's tab is a finger's size and stands centred on the strip: the bar
+       stands above it, so neither button lies under the tab (2026-11-27, docs/design/phone-tester-path.md). */
+    @media (pointer: coarse) {
+      #settings-action-bar { bottom: calc(var(--hos-wip-h, 0px) + var(--touch-target)); }
+    }
     #settings-action-bar .btn-reset {
       background: transparent;
       border: 1px solid var(--danger);
@@ -2425,7 +2430,7 @@
   <button id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> Save Settings</button>
 </div>
 
-<script src="/shared/phrase-cover.js?v=1"></script>
+<script src="/shared/phrase-cover.js?v=2"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <script src="/chat/crypto.js?v=20261122"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->

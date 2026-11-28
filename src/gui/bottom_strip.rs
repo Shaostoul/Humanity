@@ -44,7 +44,7 @@
 //! Colours are theme tokens (`warning_bg`, `warning`, `text_primary`, `text_muted`; their contrast
 //! is checked in scripts/tests/contrast.test.js).
 
-use egui::{Align, Layout, RichText, Sense, Stroke};
+use egui::{Align, Layout, RichText, Stroke};
 
 use humanity_core::i18n::{t, t_marked, tf};
 use crate::gui::theme::Theme;
@@ -140,7 +140,11 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     }
     // A mute hides it, except on the title screen and on its own page (mute::always_here).
     let muted = mute::muted(state.wip_mute.as_ref(), version, now) && !mute::always_here(state);
-    if wip_shown(version) && !muted {
+    // On a phone, while a text box is typed in, the keyboard takes half the screen (most of it turned
+    // sideways): the warning steps aside until the box is left, so the box shows (2026-11-27,
+    // docs/design/phone-tester-path.md; the website's strip does the same, web/shared/theme.css).
+    let typing_on_phone = crate::gui::widgets::touch::target(ctx).is_some() && ctx.wants_keyboard_input();
+    if wip_shown(version) && !muted && !typing_on_phone {
         draw_warning(ctx, theme, state, version, now);
     }
     // A new version of HumanityOS, when there is one to offer (update_offer.rs, 2026-11-27): on
@@ -148,7 +152,13 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     let offer = update_offer::draw(ctx, theme, state);
     add_height(ctx, offer);
     // The chat footer stands on the warning (on the window's bottom while the warning is muted).
-    let footer = chat_footer::draw(ctx, theme, state);
+    // Folded, it holds no text box, so on a phone it steps aside with the warning while a box on
+    // the page is typed in, as the website's footer tab does (web/shared/theme.css); unfolded, it
+    // holds its own box and stays. Red without it (gui/phone_path_tests.rs, a joined tester's
+    // state, 2026-11-27): turned sideways with the keyboard up, the folded line took the room the
+    // Bugs page's form needed, and its description box showed only 56 of its 72 points.
+    let footer_aside = typing_on_phone && state.chat_footer.mode == chat_footer::Mode::Folded;
+    let footer = if footer_aside { 0.0 } else { chat_footer::draw(ctx, theme, state) };
     add_height(ctx, footer);
     if details_window_open(ctx) {
         if in_first_run_setup(state) {
@@ -162,7 +172,8 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 
 /// The warning: one line on a dark amber ground across the whole width, its words on the left, What
 /// this means, Mute and the version on the right. On a narrow window the words wrap onto a second
-/// line rather than being cut off, since a warning cut short says less than it should.
+/// line rather than being cut off, since a warning cut short says less than it should; on a phone
+/// held upright the controls go on a row under the words.
 fn draw_warning(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, version: &str, now: i64) {
     let size = theme.font_size_small;
     let panel = egui::TopBottomPanel::bottom(WARNING_PANEL)
@@ -173,32 +184,52 @@ fn draw_warning(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, versio
         .show(ctx, |ui| {
             let edge = ui.max_rect().expand2(egui::vec2(8.0, 3.0));
             ui.painter().hline(edge.x_range(), edge.top() + 0.5, Stroke::new(1.0_f32, theme.warning()));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(tf("wip.version", &[("version", &version)])).size(size).color(theme.text_muted()));
-                ui.add_space(theme.spacing_md);
-                // Not during the first-run setup: a person who has just arrived is still setting up,
-                // and the setup's screen shows the bar whatever the mute.
-                if !in_first_run_setup(state) {
-                    mute::draw_control(ui, theme, state, version, now, size);
-                    ui.add_space(theme.spacing_md);
-                }
-                let more_hint = if in_first_run_setup(state) { "wip.more_setup_hint" } else { "wip.more_hint" };
-                let more = ui
-                    .add(egui::Label::new(RichText::new(t("wip.more")).size(size).color(theme.warning()).underline()).sense(Sense::click()))
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .hint(more_hint);
-                if more.clicked() {
-                    open_details(ctx, state);
-                }
-                ui.add_space(theme.spacing_md);
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    // The warning sign is one of the glyphs the app's font draws (tests/icon_glyph_lint.rs).
-                    ui.label(RichText::new("⚠").size(size).color(theme.warning()));
-                    widgets::glossary_words(ui, theme, t_marked("wip.line"), size, theme.text_primary());
+            // On a narrow window (a phone held upright: under window_fit::SMALL points) the words
+            // take the whole width and the controls a row under them. Beside them, the controls left
+            // the words a column about 65 points wide on the operator's phone, 15 lines, and the
+            // strip took 166 to 245 of its 915 points on every page (2026-11-27,
+            // tests/snapshots/phone_settings.png; the test below).
+            if ui.available_width() < widgets::window_fit::SMALL {
+                ui.horizontal(|ui| warning_words(ui, theme, size));
+                ui.horizontal(|ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| warning_controls(ui, theme, state, version, now, size));
                 });
-            });
+            } else {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    warning_controls(ui, theme, state, version, now, size);
+                    ui.add_space(theme.spacing_md);
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| warning_words(ui, theme, size));
+                });
+            }
         });
     add_height(ctx, panel.response.rect.height());
+}
+
+/// The warning's words: the sign and the line, wrapping in the width they are given.
+fn warning_words(ui: &mut egui::Ui, theme: &Theme, size: f32) {
+    // The warning sign is one of the glyphs the app's font draws (tests/icon_glyph_lint.rs).
+    ui.label(RichText::new("⚠").size(size).color(theme.warning()));
+    widgets::glossary_words(ui, theme, t_marked("wip.line"), size, theme.text_primary());
+}
+
+/// The warning's controls, laid out right to left: the version, Mute, What this means.
+fn warning_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, version: &str, now: i64, size: f32) {
+    ui.label(RichText::new(tf("wip.version", &[("version", &version)])).size(size).color(theme.text_muted()));
+    ui.add_space(theme.spacing_md);
+    // Not during the first-run setup: a person who has just arrived is still setting up, and the
+    // setup's screen shows the bar whatever the mute.
+    if !in_first_run_setup(state) {
+        mute::draw_control(ui, theme, state, version, now, size);
+        ui.add_space(theme.spacing_md);
+    }
+    let more_hint = if in_first_run_setup(state) { "wip.more_setup_hint" } else { "wip.more_hint" };
+    let more = widgets::touch::link(ui, RichText::new(t("wip.more")).size(size).color(theme.warning()).underline())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .hint(more_hint);
+    if more.clicked() {
+        let ctx = ui.ctx().clone();
+        open_details(&ctx, state);
+    }
 }
 
 /// Add a layer's height to the strip's for this frame ([`height`]): the warning's, then the footer's.
@@ -458,5 +489,36 @@ mod tests {
         state.onboarding_complete = true;
         open_details(&ctx, &mut state);
         assert_eq!(state.active_page, GuiPage::Library);
+    }
+
+    /// On a phone held upright (the operator's, 412 points wide, the phone's touch sizes on) the
+    /// warning stays a few lines tall: its words take the strip's width, its controls a row under
+    /// them. Red on 2026-11-27 (tests/snapshots/phone_settings.png): the controls stood beside the
+    /// words and left them a column about 65 points wide, 15 lines, and the strip took about 245 of
+    /// the phone's 915 points on every page.
+    #[test]
+    fn on_a_phone_held_upright_the_warning_stays_a_few_lines_tall() {
+        let theme = crate::gui::theme::load_theme();
+        let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 915.0));
+        let ctx = egui::Context::default();
+        crate::gui::install_fonts(&ctx);
+        theme.apply_to_egui(&ctx);
+        theme.touch_style(&ctx);
+        let mut state = GuiState::default();
+        state.onboarding_complete = true;
+        state.active_page = GuiPage::Settings;
+        let mut bottom = 0.0;
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let _ = ctx.run(input, |ctx| {
+                draw_for_version(ctx, &theme, &mut state, "0.1547.0");
+                bottom = ctx.available_rect().bottom();
+            });
+        }
+        let taken = screen.bottom() - bottom;
+        // Four lines of its words, a finger-tall row of controls and the margins: about 120 points,
+        // under a seventh of the phone's height.
+        assert!(taken > 10.0, "the warning took no room on a phone: {taken}");
+        assert!(taken <= 130.0, "the warning takes {taken:.0} of the phone's 915 points (at most 130: its words the whole width, its controls under them)");
     }
 }

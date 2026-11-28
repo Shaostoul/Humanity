@@ -4,6 +4,7 @@
 //! Graphics, Controls, Privacy, Data, Updates.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
+use crate::gui::widgets::TouchField;
 use crate::gui::{GuiState, SettingsCategory, WalletNetwork};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -181,7 +182,49 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Credits", SettingsCategory::Credits),
 ];
 
+/// The sections on a narrow screen: their names in one box across the top, a tap jumps to one (the
+/// sidebar's job on a wider screen, and a step of the history the same way).
+fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
+    egui::TopBottomPanel::top("settings_sections_narrow")
+        .frame(Frame::NONE
+            .fill(theme.bg_sidebar())
+            .inner_margin(egui::Margin::symmetric(8, 6))
+            .stroke(Stroke::new(1.0_f32, theme.border())))
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
+                let current = SECTIONS.iter().find(|(_, c)| *c == state.settings.category).map_or("", |(l, _)| *l);
+                let mut chosen = None;
+                egui::ComboBox::from_id_salt("settings_section_pick")
+                    .selected_text(current)
+                    .width(ui.available_width() - ui.spacing().item_spacing.x)
+                    .show_ui(ui, |ui| {
+                        for (label, cat) in SECTIONS {
+                            if ui.selectable_label(state.settings.category == *cat, *label).hint("settings.section_option_hint").clicked() {
+                                chosen = Some(*cat);
+                            }
+                        }
+                    })
+                    .response
+                    .hint("settings.section_pick_hint");
+                if let Some(cat) = chosen {
+                    state.go_to(crate::gui::history::Place::settings(cat), crate::gui::How::Beside);
+                }
+            });
+        });
+}
+
 pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+    // On a phone held upright, or any window narrower than widgets::window_fit::SMALL points, the
+    // sections are one list at the top instead of a column beside them, so each section gets the
+    // whole width (2026-11-27, docs/design/phone-tester-path.md: at 412 points the column left the
+    // sections about 200, and their words ran past the right edge).
+    let narrow = ctx.screen_rect().width() < crate::gui::widgets::window_fit::SMALL;
+    if narrow {
+        draw_sections_narrow(ctx, theme, state);
+    }
     // Left sidebar: Table of Contents with jump links
     egui::SidePanel::left("settings_sidebar")
         .default_width(180.0)
@@ -191,7 +234,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             .fill(theme.bg_sidebar())
             .inner_margin(egui::Margin::symmetric(8, 12))
             .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show(ctx, |ui| {
+        .show_animated(ctx, !narrow, |ui| {
             ui.label(RichText::new("Settings").size(theme.font_size_heading).color(theme.text_primary()));
             ui.add_space(theme.spacing_md);
 
@@ -713,7 +756,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         }
         ui.horizontal(|ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut state.account_delete_confirm_input)
+                egui::TextEdit::singleline(&mut state.account_delete_confirm_input).touch(ui)
                     .hint_text("type your name to confirm")
                     .desired_width(180.0),
             );
@@ -740,7 +783,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     widgets::subsection_header(ui, theme, accent, "Identity", "");
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "Display name", |ui| {
-            let resp = ui.add(egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0));
+            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0));
             // Commit on Enter or the Save button. WITHOUT this the name was
             // session-only: it never saved to config (so a restart bounced to a
             // DesktopUser_NNNN default) and never re-registered with the relay, so
@@ -1046,7 +1089,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // .font(). Typing 24 recovery words is the highest-stakes text
             // entry in the product and it belongs in a face where the
             // letterforms separate.
-            let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.settings.seed_phrase_input)
+            let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.settings.seed_phrase_input)
                 .font(egui::FontId::monospace(theme.font_size_small))
                 .desired_width(ui.available_width())
                 .desired_rows(3)
@@ -1274,13 +1317,13 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
         // Legacy fields (kept for backward compatibility)
         widgets::form_row(ui, theme, "Solana (SOL)", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.donate_solana_address)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_solana_address)
                 .desired_width(280.0)
                 .hint_text("Base58 Solana address"));
         });
 
         widgets::form_row(ui, theme, "Bitcoin (BTC)", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.donate_btc_address)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_btc_address)
                 .desired_width(280.0)
                 .hint_text("Bitcoin address (bc1...)"));
         });
@@ -1308,17 +1351,17 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
                     ui.vertical(|ui| {
                         widgets::form_row(ui, theme, "Network", |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut addr.network)
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
                                 .desired_width(150.0)
                                 .hint_text("e.g. Ethereum (ETH)"));
                         });
                         widgets::form_row(ui, theme, "Value", |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut addr.value)
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
                                 .desired_width(250.0)
                                 .hint_text("Address or URL"));
                         });
                         widgets::form_row(ui, theme, "Label", |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut addr.label)
+                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
                                 .desired_width(200.0)
                                 .hint_text("Short description"));
                         });
@@ -1334,10 +1377,10 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     });
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("X").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "X").clicked() {
                             remove_idx = Some(i);
                         }
-                        if i > 0 && ui.small_button("Up").clicked() {
+                        if i > 0 && crate::gui::widgets::touch::small_button(ui, "Up").clicked() {
                             swap_up_idx = Some(i);
                         }
                     });
@@ -1360,17 +1403,17 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.label(RichText::new("Add Address").color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_xs);
         widgets::form_row(ui, theme, "Network", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.donate_new_network)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_network)
                 .desired_width(150.0)
                 .hint_text("e.g. Monero (XMR)"));
         });
         widgets::form_row(ui, theme, "Value", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.donate_new_value)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_value)
                 .desired_width(250.0)
                 .hint_text("Address or URL"));
         });
         widgets::form_row(ui, theme, "Label", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.donate_new_label)
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.donate_new_label)
                 .desired_width(200.0)
                 .hint_text("Short description"));
         });
@@ -3653,7 +3696,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "ffmpeg path", |ui| {
             let resp = ui.add(
-                egui::TextEdit::singleline(&mut state.settings.ffmpeg_path)
+                egui::TextEdit::singleline(&mut state.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
                     .hint_text("auto-detect (PATH and the usual install folders)"),
             );

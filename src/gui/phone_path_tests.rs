@@ -1,0 +1,504 @@
+//! Every page a tester meets on a phone is usable there (2026-11-27; docs/design/phone-tester-path.md).
+//!
+//! WHY. The operator, 2026-11-27: "We still want to work on the phone since we need it to be usable
+//! to have people test it for us." Testers with an Android phone use this app; it has to fit the
+//! phone, take a finger and keep a text box above the keyboard on every page they walk through,
+//! from the first open to sending a bug report.
+//!
+//! WHAT. One sweep over the tester's path (the first-run card's steps, the passphrase window, the
+//! guided tour, and every page the phone's top menu offers, Settings' sections each on their own),
+//! drawn headless (no GPU) at the operator's phone (a OnePlus 9 Pro, 412 x 915 points) upright and
+//! turned sideways, with Android's bars taken off the screen the way the frame loop takes them
+//! (`visible_area::apply`) and the phone's touch sizes set the way the theme sets them on a phone
+//! (`Theme::touch_style`). Three kinds of fault are measured on what egui actually laid out:
+//! - FIT: a word drawn past the side of the visible area, or cut off by the edge of what holds it
+//!   (no sideways scrolling on a phone);
+//! - TAP: a control a finger cannot hit: smaller than the theme's `touch_target` (44 points) either
+//!   way. 44 points is Apple's minimum ("Provide ample touch targets for interactive elements. Try
+//!   to maintain a minimum tappable area of 44x44 pt for all controls", Human Interface Guidelines,
+//!   Accessibility, read 2026-11-27) and WCAG 2.2's 2.5.5 Target Size (Enhanced), 44 by 44 CSS
+//!   pixels; Android's own is 48 dp (Material Design, "Touch targets", about 7 to 10 mm). egui
+//!   draws a control and takes a tap on the same rectangle, so the rectangle is the target;
+//! - KEYBOARD: a text box tapped with the keyboard down, then the keyboard coming up over it: the
+//!   box must end up above the keyboard (`visible_area::keep_in_view`).
+//!
+//! The first-run steps, the passphrase, the tour, Settings > Account, Profile and Bugs (what a
+//! tester cannot test without: making a key, writing down its phrase, the passphrase, a name,
+//! joining a server, sending a report) are held at NO fault. Every other page the menu offers is
+//! held to its count in `tests/fixtures/phone-path-budget.txt`, which only goes down (a rise fails
+//! with the new faults listed; a fall fails asking for the lower number). The same two write modes
+//! as the words ratchet (tests/i18n_lint.rs): `PHONE_PATH_RATCHET_WRITE=1` locks a win in (lowers
+//! counts, never raises one); `PHONE_PATH_RATCHET_WRITE=init` writes the current counts, raising
+//! included, which is for installing the ratchet (2026-11-27) and for an operator decision recorded
+//! in the commit message, never to make red go green. Held scenes fail in every mode. The chat page
+//! is phonechat's lane and left out here.
+
+use crate::gui::theme::Theme;
+use crate::gui::visible_area::{self, Covered};
+use crate::gui::{GuiPage, GuiState};
+
+/// The operator's phone upright, in points.
+const PORTRAIT: egui::Vec2 = egui::vec2(412.0, 915.0);
+/// The same phone turned sideways.
+const LANDSCAPE: egui::Vec2 = egui::vec2(915.0, 412.0);
+
+/// One way the phone is held, and what of Android's covers the screen then (gui/visible_area.rs).
+#[derive(Clone, Copy)]
+struct View {
+    name: &'static str,
+    screen: egui::Vec2,
+    /// The bars alone: the status bar and the navigation bar's buttons.
+    bars: Covered,
+    /// The bars and the keyboard up (about 330 points upright and 190 sideways, as on his phone).
+    keyboard: Covered,
+}
+
+const VIEWS: [View; 2] = [
+    View {
+        name: "upright",
+        screen: PORTRAIT,
+        bars: Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 },
+        keyboard: Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 330.0 + 48.0 },
+    },
+    View {
+        name: "sideways",
+        screen: LANDSCAPE,
+        bars: Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 0.0 },
+        keyboard: Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 190.0 },
+    },
+];
+
+/// Frames drawn before a scene is measured: long enough for egui's animated scrolling to finish (at
+/// most 0.3 s, `style::ScrollAnimation`; a headless frame is 1/60 s), so a Settings scene is measured
+/// at its own section. Measured after 5 frames (2026-11-27), each Settings scene stood part of the
+/// way down the long page, where that depended on the height of every section above (some show
+/// live state other tests change), so `just verify` counted settings_updates 12 where the sweep run
+/// alone counted 11, and settings_controls listed Appearance's theme rows as its own.
+const SETTLE: usize = 24;
+
+/// Scenes drawn and reported but held to no number: part of what they show is state the whole test
+/// process shares and other tests change while the sweep runs, so their count is not the page's.
+/// Settings > Data lists the data files "not used this run" (`embedded_data::builtin_copies_this_run`),
+/// which the data loaders' own tests fill with their temp folders' broken files: in `just verify`
+/// (2026-11-27) it counted 19 faults where the sweep alone counted 8, every extra one a path under
+/// a test's temp folder. Never a held scene.
+const SHARED_STATE: &[&str] = &["settings_data"];
+
+/// One thing a tester meets: its name, how the app gets there, and what is drawn each frame.
+struct Scene {
+    name: String,
+    /// Held at no fault (the path a tester cannot test without).
+    held: bool,
+    setup: Box<dyn Fn(&mut GuiState)>,
+    draw: Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)>,
+}
+
+fn headless() -> (egui::Context, Theme) {
+    let ctx = egui::Context::default();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    // The phone's touch sizes, exactly as the theme sets them on a phone, without the process-wide
+    // phone switch every test shares.
+    theme.touch_style(&ctx);
+    (ctx, theme)
+}
+
+/// One headless frame of `scene` on `view`'s screen with `covered` taken off it.
+fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, scene: &Scene, view: View, covered: Covered) -> egui::FullOutput {
+    let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, view.screen)), ..Default::default() };
+    visible_area::apply(ctx, &mut input, covered);
+    ctx.run(input, |ctx| (scene.draw)(ctx, theme, state))
+}
+
+/// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
+fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
+    Box::new(move |ctx, theme, state| {
+        state.active_page = page;
+        crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+        crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-phone");
+        crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+    })
+}
+
+/// The first-run card as a phone shows it (the title screen, no top menu).
+fn first_run_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
+    Box::new(|ctx, theme, state| {
+        state.active_page = GuiPage::MainMenu;
+        crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-phone");
+        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        if state.passphrase_needed {
+            crate::gui::pages::passphrase_modal::draw(ctx, theme, state);
+        }
+    })
+}
+
+fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
+    Scene {
+        name: name.into(),
+        held: true,
+        setup: Box::new(move |s| {
+            s.onboarding_complete = false;
+            setup(s);
+        }),
+        draw: first_run_draw(),
+    }
+}
+
+/// Every scene on the tester's path.
+fn scenes() -> Vec<Scene> {
+    let mut out = vec![
+        first_run("first_run_welcome", |s| s.onboarding_step = 0),
+        first_run("first_run_server", |s| s.onboarding_step = 1),
+        first_run("first_run_identity", |s| s.onboarding_step = 2),
+        first_run("first_run_phrase", |s| {
+            s.onboarding_step = 2;
+            s.settings.seed_phrase_visible = true;
+            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.profile_public_key = "ab".repeat(32);
+        }),
+        first_run("first_run_restore", |s| {
+            s.onboarding_step = 2;
+            s.settings.seed_phrase_show_recover = true;
+        }),
+        first_run("first_run_passphrase", |s| {
+            s.onboarding_step = 2;
+            s.settings.seed_phrase_visible = true;
+            s.private_key_bytes = Some(vec![7u8; 32]);
+            s.passphrase_needed = true;
+            s.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+        }),
+        first_run("first_run_ready", |s| s.onboarding_step = 3),
+        Scene {
+            name: "first_minutes".into(),
+            held: true,
+            setup: Box::new(|s| {
+                s.onboarding_complete = true;
+                s.first_minutes.start();
+            }),
+            draw: Box::new(|ctx, theme, state| {
+                (page_draw(GuiPage::Humanity))(ctx, theme, state);
+                crate::gui::first_minutes::draw(ctx, theme, state);
+            }),
+        },
+    ];
+    // Settings, each section on its own.
+    for &(name, cat) in crate::gui::pages::settings::SECTIONS {
+        out.push(Scene {
+            name: format!("settings_{}", name.to_lowercase()),
+            held: cat == crate::gui::SettingsCategory::Account,
+            // Settings is one long scroll of every section: each scene scrolls to its own.
+            setup: Box::new(move |s| {
+                s.settings.category = cat;
+                s.settings.scroll_to_section = Some(cat);
+            }),
+            draw: page_draw(GuiPage::Settings),
+        });
+    }
+    // Every other page the phone's top menu offers (the menu is the desktop's: escape_menu.rs).
+    let menu = crate::gui::navigation::menu();
+    let mut seen: Vec<GuiPage> = vec![GuiPage::Settings, GuiPage::Chat, GuiPage::None, GuiPage::MainMenu];
+    for cat in &menu.desktop {
+        for b in std::iter::once(&cat.button).chain(cat.items.iter()) {
+            if seen.contains(&b.page) {
+                continue;
+            }
+            seen.push(b.page);
+            let page = b.page;
+            let held = matches!(page, GuiPage::Real | GuiPage::Profile | GuiPage::BugReport);
+            out.push(Scene {
+                name: format!("page_{}", crate::gui::dispatch::page_id(page)),
+                held,
+                // A tester who has joined a server: connected, a room open, so the chat footer
+                // (folded, its default) stands at the bottom of every page as it does on his phone.
+                setup: Box::new(move |s| {
+                    s.connected_server_url = "https://united-humanity.us".into();
+                    s.server_connected = true;
+                    s.chat_active_channel = "general".into();
+                    s.go(page, crate::gui::How::Replace);
+                }),
+                draw: page_draw(page),
+            });
+        }
+    }
+    out
+}
+
+/// A control a finger could tap: what egui laid out last pass that takes a click and keyboard focus,
+/// is enabled, has something left after clipping, and is the topmost thing at its centre (a button
+/// under an open window is not offered). Its whole rectangle and the part not clipped away.
+struct Target {
+    id: egui::Id,
+    rect: egui::Rect,
+    shown: egui::Rect,
+}
+
+fn targets(ctx: &egui::Context) -> Vec<Target> {
+    let mut raw: Vec<(egui::LayerId, egui::Id, egui::Rect, egui::Rect)> = Vec::new();
+    ctx.viewport(|v| {
+        for (layer, rects) in v.prev_pass.widgets.layers() {
+            for w in rects {
+                if w.enabled && w.sense.senses_click() && w.sense.is_focusable() && w.interact_rect.is_positive() {
+                    raw.push((*layer, w.id, w.rect, w.interact_rect));
+                }
+            }
+        }
+    });
+    let mut out = Vec::new();
+    for (layer, id, rect, shown) in raw {
+        let (rect, shown) = match ctx.layer_transform_to_global(layer) {
+            Some(t) => (t * rect, t * shown),
+            None => (rect, shown),
+        };
+        if ctx.layer_id_at(shown.center()).is_some_and(|top| top != layer) {
+            continue;
+        }
+        if out.iter().any(|t: &Target| t.id == id) {
+            continue;
+        }
+        out.push(Target { id, rect, shown });
+    }
+    out
+}
+
+/// Every text drawn: its words, where, and the rectangle it is clipped to.
+fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Rect)> {
+    fn walk(shape: &egui::Shape, clip: egui::Rect, found: &mut Vec<(String, egui::Rect, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => {
+                let words = t.galley.text().trim().to_string();
+                if !words.is_empty() {
+                    found.push((words, t.galley.rect.translate(t.pos.to_vec2()), clip));
+                }
+            }
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, found)),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for cs in &out.shapes {
+        walk(&cs.shape, cs.clip_rect, &mut found);
+    }
+    found
+}
+
+/// The words drawn inside `rect` (to name a control in a fault), or its id.
+fn name_of(texts: &[(String, egui::Rect, egui::Rect)], t: &Target) -> String {
+    texts
+        .iter()
+        .find(|(_, r, _)| t.rect.contains(r.center()))
+        .map(|(w, _, _)| w.chars().take(40).collect())
+        .unwrap_or_else(|| format!("{:?}", t.id))
+}
+
+/// Whether `id` is a text box (egui keeps a text box's state under its id).
+fn is_text_box(ctx: &egui::Context, id: egui::Id) -> bool {
+    egui::text_edit::TextEditState::load(ctx, id).is_some()
+}
+
+/// The FIT and TAP faults of the last frame drawn (`out`) of a scene on a screen whose visible
+/// part is `visible`, below the top menu's rows (`below`: they scroll sideways by design,
+/// docs/design/navigation.md section 7).
+fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rect, below: f32, touch: f32) -> Vec<String> {
+    let mut faults = Vec::new();
+    let words = texts(out);
+    let all = targets(ctx);
+    let boxes: Vec<egui::Rect> = all.iter().filter(|t| is_text_box(ctx, t.id)).map(|t| t.rect).collect();
+    for (w, r, clip) in &words {
+        if r.max.y <= below + 0.5 || r.height() <= 0.0 {
+            continue;
+        }
+        // What is typed in a text box scrolls inside it by design.
+        if boxes.iter().any(|b| b.expand(1.0).contains_rect(*clip) || b.expand(1.0).contains(r.center())) {
+            continue;
+        }
+        let name: String = w.chars().take(40).collect();
+        let shown_x = clip.intersect(visible);
+        // Clipped out of sight vertically (a scroll area's rows below its end) is not a fault.
+        if r.max.y < clip.min.y || r.min.y > clip.max.y {
+            continue;
+        }
+        if r.min.x < visible.min.x - 1.0 || r.max.x > visible.max.x + 1.0 {
+            faults.push(format!("FIT: {name:?} at x {:.0}..{:.0} runs off the screen's {:.0}..{:.0}", r.min.x, r.max.x, visible.min.x, visible.max.x));
+        } else if r.min.x < shown_x.min.x - 1.0 || r.max.x > shown_x.max.x + 1.0 {
+            faults.push(format!("FIT: {name:?} at x {:.0}..{:.0} is cut off at {:.0}..{:.0}", r.min.x, r.max.x, shown_x.min.x, shown_x.max.x));
+        }
+    }
+    let bar = ctx.style().spacing.scroll.bar_width + 1.0;
+    for t in &all {
+        if t.rect.max.y <= below + 0.5 {
+            continue;
+        }
+        // A scroll bar: a finger scrolls by dragging what is in the area (egui's drag to scroll),
+        // not by holding the bar.
+        if t.rect.width().min(t.rect.height()) <= bar && t.rect.width().max(t.rect.height()) >= 2.0 * touch {
+            continue;
+        }
+        // A window or another area's own background, or a scroll area's surface a finger drags:
+        // a holder of other controls, not a control.
+        if ctx.memory(|m| m.area_rect(t.id)).is_some() || all.iter().any(|o| o.id != t.id && t.rect.contains_rect(o.rect)) {
+            continue;
+        }
+        let name = name_of(&words, t);
+        if t.shown.min.x > t.rect.min.x + 1.0 || t.shown.max.x < t.rect.max.x - 1.0 || t.rect.max.x > visible.max.x + 1.0 || t.rect.min.x < visible.min.x - 1.0 {
+            faults.push(format!("FIT: the control {name:?} at x {:.0}..{:.0} is cut off at the side", t.rect.min.x, t.rect.max.x));
+        }
+        // A control partly scrolled out of its area is measured by its whole rectangle.
+        if t.rect.height() < touch - 0.5 || t.rect.width() < touch - 0.5 {
+            faults.push(format!("TAP: {name:?} is {:.0} x {:.0} points (a finger needs {touch:.0} x {touch:.0})", t.rect.width(), t.rect.height()));
+        }
+    }
+    faults
+}
+
+/// The KEYBOARD faults of a scene on a view: each text box (at most the four lowest), tapped with
+/// the keyboard down and the keyboard then coming up, must lie above the keyboard once settled.
+fn keyboard_faults(scene: &Scene, view: View) -> Vec<String> {
+    let (ctx, mut theme) = headless();
+    let mut state = GuiState::default();
+    (scene.setup)(&mut state);
+    for _ in 0..SETTLE {
+        frame(&ctx, &mut theme, &mut state, scene, view, view.bars);
+    }
+    let mut boxes: Vec<(egui::Id, egui::Rect)> = targets(&ctx).into_iter().filter(|t| is_text_box(&ctx, t.id)).map(|t| (t.id, t.rect)).collect();
+    boxes.sort_by(|a, b| b.1.max.y.total_cmp(&a.1.max.y));
+    boxes.truncate(4);
+    let mut faults = Vec::new();
+    for (id, _) in boxes {
+        let (ctx, mut theme) = headless();
+        let mut state = GuiState::default();
+        (scene.setup)(&mut state);
+        for _ in 0..SETTLE {
+            frame(&ctx, &mut theme, &mut state, scene, view, view.bars);
+        }
+        ctx.memory_mut(|m| m.request_focus(id));
+        for _ in 0..2 {
+            frame(&ctx, &mut theme, &mut state, scene, view, view.bars);
+        }
+        let mut visible = egui::Rect::NOTHING;
+        for _ in 0..30 {
+            frame(&ctx, &mut theme, &mut state, scene, view, view.keyboard);
+            visible = ctx.screen_rect();
+        }
+        let Some(resp) = ctx.read_response(id) else { continue };
+        if !resp.has_focus() {
+            continue; // the box went away (a step that hides it): nothing to keep in view
+        }
+        if !visible.expand(1.0).contains_rect(resp.rect) {
+            faults.push(format!("KEYBOARD: the text box {id:?} at {:?} is not above the keyboard (visible {:?})", resp.rect, visible));
+        } else if resp.interact_rect.height() < resp.rect.height() - 1.0 || resp.interact_rect.width() < resp.rect.width() - 1.0 {
+            // Inside the screen is not enough: the box must show whole, not clipped by what holds it.
+            // A scroll area given less room than egui's least scrolled height (64 points) overflows
+            // its panel, and a box scrolled into that overflow lies inside the screen but is clipped
+            // under whatever stands below. Red on 2026-11-27, Bugs turned sideways with the keyboard
+            // up and the folded chat footer still showing, which passed the screen check alone:
+            // "the text box 4E34 at [[13.0 112.2] - [854.0 184.3]] shows only [[13.0 116.0] - [854.0
+            // 172.0]] above the keyboard (cut by what holds it)".
+            faults.push(format!("KEYBOARD: the text box {id:?} at {:?} shows only {:?} above the keyboard (cut by what holds it)", resp.rect, resp.interact_rect));
+        }
+    }
+    faults
+}
+
+/// All faults of `scene`, both views.
+fn scene_faults(scene: &Scene) -> Vec<String> {
+    let mut faults = Vec::new();
+    for view in VIEWS {
+        let (ctx, mut theme) = headless();
+        let mut state = GuiState::default();
+        (scene.setup)(&mut state);
+        let mut out = None;
+        for _ in 0..SETTLE {
+            out = Some(frame(&ctx, &mut theme, &mut state, scene, view, view.bars));
+        }
+        let out = out.expect("frames ran");
+        let visible = ctx.screen_rect();
+        let below = if matches!(state.active_page, GuiPage::MainMenu) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&theme) };
+        for f in layout_faults(&ctx, &out, visible, below, theme.touch_target) {
+            faults.push(format!("{}: {f}", view.name));
+        }
+        for f in keyboard_faults(scene, view) {
+            faults.push(format!("{}: {f}", view.name));
+        }
+    }
+    faults.sort();
+    faults.dedup();
+    faults
+}
+
+fn budget_path() -> std::path::PathBuf {
+    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests").join("fixtures").join("phone-path-budget.txt")
+}
+
+fn read_budget() -> std::collections::BTreeMap<String, usize> {
+    let mut out = std::collections::BTreeMap::new();
+    if let Ok(text) = std::fs::read_to_string(budget_path()) {
+        for line in text.lines() {
+            let line = line.trim();
+            if line.starts_with('#') || line.is_empty() {
+                continue;
+            }
+            if let Some((n, name)) = line.split_once(' ') {
+                if let Ok(n) = n.parse() {
+                    out.insert(name.trim().to_string(), n);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// THE TESTER'S PATH ON A PHONE: every scene upright and sideways, the held ones at no fault, the
+/// rest at no more than their budget (module notes).
+#[test]
+fn every_page_on_the_testers_path_fits_a_phone() {
+    let budget = read_budget();
+    let mode = std::env::var("PHONE_PATH_RATCHET_WRITE").unwrap_or_default();
+    let mut counts = std::collections::BTreeMap::new();
+    let mut failures = Vec::new();
+    let mut report = Vec::new();
+    for scene in scenes() {
+        let faults = scene_faults(&scene);
+        let shared = !scene.held && SHARED_STATE.contains(&scene.name.as_str());
+        let kind = if scene.held { "held" } else if shared { "shared state, not counted" } else { "budget" };
+        report.push(format!("{} {} ({kind})", faults.len(), scene.name));
+        if scene.held {
+            if !faults.is_empty() {
+                failures.push(format!("{} (held at no fault):\n    {}", scene.name, faults.join("\n    ")));
+            }
+            continue;
+        }
+        if shared {
+            continue;
+        }
+        let allowed = budget.get(&scene.name).copied().unwrap_or(0);
+        if mode == "init" {
+            counts.insert(scene.name.clone(), faults.len());
+            continue;
+        }
+        if faults.len() > allowed {
+            failures.push(format!("{}: {} faults, budget {allowed}:\n    {}", scene.name, faults.len(), faults.join("\n    ")));
+        } else if faults.len() < allowed && mode != "1" {
+            failures.push(format!("{}: {} faults, budget {allowed}: lower it to {} (PHONE_PATH_RATCHET_WRITE=1)", scene.name, faults.len(), faults.len()));
+        }
+        // Mode 1 never raises a count: a page over its budget keeps the budget (and failed above).
+        counts.insert(scene.name.clone(), faults.len().min(allowed));
+    }
+    if mode == "1" || mode == "init" {
+        let total: usize = counts.values().sum();
+        let mut text = String::from(
+            "# The phone ratchet (src/gui/phone_path_tests.rs): how many faults each page the phone's menu\n\
+             # offers still has at 412 x 915 upright and sideways (FIT, TAP, KEYBOARD). Only goes DOWN; a\n\
+             # page not listed has a budget of zero, and the tester's own path is held at zero in the test.\n",
+        );
+        text.push_str(&format!("# Faults: {total}\n"));
+        for (name, n) in &counts {
+            if *n > 0 {
+                text.push_str(&format!("{n} {name}\n"));
+            }
+        }
+        std::fs::write(budget_path(), text).expect("writes the budget");
+    }
+    println!("phone path:\n  {}", report.join("\n  "));
+    assert!(failures.is_empty(), "pages a phone cannot use:\n  {}", failures.join("\n  "));
+}

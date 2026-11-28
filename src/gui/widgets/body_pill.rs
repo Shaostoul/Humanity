@@ -451,7 +451,7 @@ pub fn paint_card_extension(
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
-                        if ui.small_button("Close").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "Close").clicked() {
                             response.closed = true;
                         }
                     },

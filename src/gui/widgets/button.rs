@@ -314,10 +314,14 @@ impl<'a> Button<'a> {
             .fill(fill)
             .stroke(stroke)
             .corner_radius(CornerRadius::same(theme.border_radius as u8));
+        // On a phone at least a finger's size both ways (widgets/touch.rs); nothing on a desktop.
+        let least = super::touch::min(ui);
         if self.full_width {
-            btn = btn.min_size(Vec2::new(ui.available_width(), 0.0));
+            btn = btn.min_size(Vec2::new(ui.available_width(), 0.0).max(least));
         } else if let Some(h) = self.min_height {
-            btn = btn.min_size(Vec2::new(0.0, h));
+            btn = btn.min_size(Vec2::new(0.0, h).max(least));
+        } else if least != Vec2::ZERO {
+            btn = btn.min_size(least);
         }
 
         let response = if self.disabled {
@@ -436,7 +440,7 @@ pub fn compact_button(ui: &mut Ui, theme: &Theme, label: &str, variant: ButtonVa
         .fill(fill)
         .stroke(stroke)
         .corner_radius(CornerRadius::same(theme.border_radius as u8))
-        .min_size(Vec2::new(0.0, theme.compact_button_height));
+        .min_size(Vec2::new(0.0, theme.compact_button_height).max(super::touch::min(ui)));
     let r = ui.add(btn);
     ui.spacing_mut().button_padding = prev;
     let r = super::hint::apply_pending(ui, r);

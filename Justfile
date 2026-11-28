@@ -673,6 +673,18 @@ verify-relay:
 verify-browser-webrtc:
     node scripts/lib-tests.js --crate humanity-engine crossing_tests::webrtc_browser:: --ignored --nocapture --test-threads=1
 
+# The website at the operator's phone size (2026-11-27, docs/design/phone-tester-path.md): each page a
+# tester walks (scripts/lib/phone-path.json) in a headless Chromium emulating his OnePlus 9 Pro (412 x
+# 915, touch), upright and sideways: what does not fit, what a finger cannot hit (44 x 44), words cut
+# off, and a text box the keyboard hides. The pages are served on 127.0.0.1 by the script (no server
+# reached); the browser runs on a throwaway profile, never the operator's. Fails when a held page has
+# a fault. `--shots <dir>` also writes each page's picture. The native app's twin is
+# src/gui/phone_path_tests.rs (in `just test-lib`).
+#
+# Check every page a tester meets on a phone, on the website
+verify-phone-web *args:
+    node scripts/phone-web.js {{args}}
+
 # The BOOT half of verification, and the answer to "ten releases panicked on
 # world entry while verify stayed green". Boots target/release/HumanityOS.exe in
 # a portable probe rig, enters the world through autopilot, and visits three

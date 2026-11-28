@@ -2142,6 +2142,17 @@ steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pr
 - Touch: theme token `touch_target` (44 points, Settings > Widgets) as the smallest control height on
   a phone. `HUMANITY_PHONE_PREVIEW=1` shows the phone's view on a desktop; a test lays one thread out
   as a phone with `device::set_phone_preview_here` (2026-11-27).
+- The tester's path on a phone (2026-11-27, docs/design/phone-tester-path.md): `Theme::touch_style`
+  (controls a touch target tall AND wide) and `src/gui/widgets/touch.rs` (`small_button`, `link`,
+  `TouchField::touch` for text boxes, the universal Button's least size; `tests/touch_widgets_lint.rs`
+  refuses egui's small button); `visible_area::add_kept` (a text box a finger's height, kept above the
+  keyboard); Settings' sections as one box across the top on a narrow screen; glossary words opened by
+  a TAP on a phone; Skip setup lands on the Chat page on a phone. Measured by the sweep
+  `src/gui/phone_path_tests.rs` (every first-run step, the tour, Settings' sections and every menu page
+  at 412 x 915 upright and sideways: FIT, TAP, KEYBOARD; budget `tests/fixtures/phone-path-budget.txt`)
+  and on the website by `scripts/phone-web.js` (`just verify-phone-web`, pages in
+  `scripts/lib/phone-path.json`) with the "pointer: coarse" rules in `web/shared/theme.css`
+  (`--touch-target`). The Bugs page in both apps says how to send a screenshot (`bugs.screenshot_note`).
 - The Chat page's phone layout (2026-11-27, docs/design/chat-layout.md "The phone layout"): ONE header
   row over the conversation (`src/gui/pages/chat/phone_header.rs`: the Rooms arrow, "server / # room"
   with the connection dot and the description under it, the room menu with Copy link, Switch server,

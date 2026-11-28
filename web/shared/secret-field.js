@@ -74,7 +74,8 @@
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'hos-secret-toggle';
-    button.style.cssText = 'margin-left:4px;min-width:36px;min-height:36px;padding:4px;'
+    // Its size is theme.css's .hos-secret-toggle (36 px; a finger's --touch-target on a touch screen).
+    button.style.cssText = 'margin-left:4px;padding:4px;'
       + 'background:transparent;border:1px solid var(--border, transparent);border-radius:var(--radius, 4px);'
       + 'color:var(--text-secondary);cursor:pointer;vertical-align:middle;line-height:0;';
     let shown = false;

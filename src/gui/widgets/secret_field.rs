@@ -19,6 +19,7 @@
 //! there has the same button.
 
 use egui::{Context, Id, Response, Sense, Ui, Vec2};
+use crate::gui::widgets::TouchField;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::Hint;
@@ -99,10 +100,14 @@ impl<'t> SecretField<'t> {
         let side = theme.input_height.max(ui.spacing().interact_size.y);
         let inner = ui
             .horizontal(|ui| {
-                let box_w = (total - side - ui.spacing().item_spacing.x).max(60.0);
+                // A text box is its desired width plus its own margin (egui's default, 4 points
+                // each side): without taking that off too, the row was 8 points wider than the
+                // room and the eye ran past a phone window's edge (2026-11-27).
+                let box_margin = egui::Margin::symmetric(4, 2).sum().x;
+                let box_w = (total - side - ui.spacing().item_spacing.x - box_margin).max(60.0);
                 let edit = match rows {
-                    Some(rows) => egui::TextEdit::multiline(text).desired_rows(rows), // hint-exempt: added below with secret_field.box_hint
-                    None => egui::TextEdit::singleline(text), // hint-exempt: added below with secret_field.box_hint
+                    Some(rows) => egui::TextEdit::multiline(text).touch(ui).desired_rows(rows), // hint-exempt: added below with secret_field.box_hint
+                    None => egui::TextEdit::singleline(text).touch(ui), // hint-exempt: added below with secret_field.box_hint
                 };
                 let mut edit = edit.id(id).password(!shown).desired_width(box_w);
                 if let Some(words) = hint_text {

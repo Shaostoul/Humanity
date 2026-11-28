@@ -1063,6 +1063,9 @@ const QUALIFIED_CONTROLS: &[(&str, &str)] = &[
     ("DragValue", "new"), ("TextEdit", "singleline"), ("TextEdit", "multiline"), ("ComboBox", "from_id_salt"),
     ("ComboBox", "from_label"), ("ComboBox", "from_id_source"), ("Checkbox", "new"), ("SelectableLabel", "new"),
     ("RadioButton", "new"), ("Hyperlink", "new"), ("Hyperlink", "from_label_and_url"), ("ImageButton", "new"),
+    // The phone's touch helpers (src/gui/widgets/touch.rs): egui's small button and a clickable
+    // label, a finger's size on a phone.
+    ("touch", "small_button"), ("touch", "link"),
 ];
 const FN_CONTROLS: &[&str] = &[
     "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger", "btn_icon",
@@ -1524,6 +1527,20 @@ fn draw(ui: &mut Ui) {
     let (total, missing) = hint_coverage(more);
     assert_eq!(total, 4);
     assert_eq!(missing, vec![10], "only the last click area has no hint");
+
+    // The phone's touch helpers (src/gui/widgets/touch.rs, 2026-11-27) are controls like egui's
+    // own. Before they were listed, the pages that moved `ui.small_button` to `touch::small_button`
+    // read as having fewer controls, not more hints ("page construction: 235 without a hint,
+    // budget 280: lower it to 235").
+    let touch = r#"
+fn draw(ui: &mut Ui) {
+    if crate::gui::widgets::touch::small_button(ui, "X").clicked() { go(); }
+    if widgets::touch::link(ui, t("y")).hint("x.y_hint").clicked() { go(); }
+}
+"#;
+    let (total, missing) = hint_coverage(touch);
+    assert_eq!(total, 2, "both touch helpers are controls");
+    assert_eq!(missing, vec![3], "the bare small button has no hint");
 }
 
 // ── The scanner's own checks (each must be able to fail) ────────────────────

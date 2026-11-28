@@ -29,7 +29,7 @@
 
 use std::sync::OnceLock;
 
-use egui::{RichText, Sense};
+use egui::RichText;
 use serde::{Deserialize, Serialize};
 
 use humanity_core::i18n::{t, t_dyn, tf};
@@ -202,8 +202,8 @@ pub(crate) fn draw_control(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     let in_force = muted(state.wip_mute.as_ref(), version, now);
     let (label, hint) = if in_force { (t("wip.muted"), "wip.muted_hint") } else { (t("wip.mute"), "wip.mute_hint") };
     let menu = egui::Id::new(MENU);
-    let open = ui
-        .add(egui::Label::new(RichText::new(label).size(size).color(theme.warning()).underline()).sense(Sense::click()))
+    // A finger's size on a phone (widgets/touch.rs).
+    let open = crate::gui::widgets::touch::link(ui, RichText::new(label).size(size).color(theme.warning()).underline())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .hint(hint);
     #[cfg(test)]

@@ -711,7 +711,8 @@
     "1": "653624a71da17d6e2c8baba97738d6ce09481afd066e52d388944d8dee357a2a"
   },
   "shared/phrase-cover.js": {
-    "1": "9607f10c2e738a779c2010446c71a7893cf4896baf32b2f4bf74a968a63cb9f7"
+    "1": "9607f10c2e738a779c2010446c71a7893cf4896baf32b2f4bf74a968a63cb9f7",
+    "2": "9053bf5f694a9ddcf10b58d0c0f23fe56d028794efa673110babb55ac3a0bf79"
   },
   "shared/pq-relay-auth.js": {
     "1": "git:62f4c4a79fba",

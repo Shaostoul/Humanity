@@ -213,7 +213,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Search").color(theme.text_secondary()));
                 ui.text_edit_singleline(&mut state.dev_spawn_filter);
-                if !state.dev_spawn_filter.is_empty() && ui.small_button("clear").clicked() {
+                if !state.dev_spawn_filter.is_empty() && crate::gui::widgets::touch::small_button(ui, "clear").clicked() {
                     state.dev_spawn_filter.clear();
                 }
             });
@@ -356,7 +356,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         humanity_core::dev_travel::format_multiplier(v as f32)
                     }),
             );
-            if ui.small_button("1x").on_hover_text("Reset to walking speed.").clicked() {
+            if crate::gui::widgets::touch::small_button(ui, "1x").on_hover_text("Reset to walking speed.").clicked() {
                 state.dev_fly_speed_mult = 1.0;
             }
         });
@@ -508,15 +508,13 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         {
                             go = Some(id.clone());
                         }
-                        if ui
-                            .small_button("x")
+                        if crate::gui::widgets::touch::small_button(ui, "x")
                             .on_hover_text(format!("Delete bookmark {id} (cannot be undone)."))
                             .clicked()
                         {
                             del = Some(id.clone());
                         }
-                        if ui
-                            .small_button(">")
+                        if crate::gui::widgets::touch::small_button(ui, ">")
                             .on_hover_text(
                                 "Move this bookmark into the category typed in the box above.",
                             )

@@ -61,11 +61,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             //    rooms are created on the active level; multistory homes + the mall stack in Y.
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Level").size(theme.font_size_small).color(theme.text_muted()));
-                if ui.small_button("-").clicked() { state.construction_level -= 1; }
+                if crate::gui::widgets::touch::small_button(ui, "-").clicked() { state.construction_level -= 1; }
                 let lvl = state.construction_level;
                 let lbl = if lvl == 0 { "Ground".to_string() } else { format!("{lvl}") };
                 ui.label(RichText::new(lbl).strong().color(theme.accent()));
-                if ui.small_button("+").clicked() { state.construction_level += 1; }
+                if crate::gui::widgets::touch::small_button(ui, "+").clicked() { state.construction_level += 1; }
             });
             let active_level = state.construction_level;
             let here = state.construction_rooms.iter().filter(|r| r.level == active_level).count();
@@ -171,14 +171,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // height; adjacency is level-aware so a stacked room never cuts a door downward.
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Storey").size(theme.font_size_small).color(theme.text_muted()));
-                        if ui.small_button("-").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "-").clicked() {
                             state.construction_rooms[ri].level -= 1;
                             state.construction_dirty = true;
                         }
                         let rl = state.construction_rooms[ri].level;
                         let rlbl = if rl == 0 { "Ground".to_string() } else { format!("Level {rl}") };
                         ui.label(RichText::new(rlbl).color(theme.text_secondary()));
-                        if ui.small_button("+").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "+").clicked() {
                             state.construction_rooms[ri].level += 1;
                             state.construction_dirty = true;
                         }
@@ -281,7 +281,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                         }
                                     }
                                 });
-                            if ui.small_button(RichText::new("Remove").color(theme.danger())).clicked() {
+                            if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").color(theme.danger())).clicked() {
                                 remove_op = Some(oi);
                             }
                         });
@@ -421,7 +421,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             for (idx, label) in &in_room {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary()));
-                                    if ui.small_button(RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
                                         remove_idx = Some(*idx);
                                     }
                                 });
@@ -473,7 +473,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             for (ci, from_d, to_d, kind) in &conns_here {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(format!("{from_d}  ->  {to_d}  ({kind})")).size(theme.font_size_small).color(theme.text_secondary()));
-                                    if ui.small_button(RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, RichText::new("Remove").size(theme.font_size_small).color(theme.danger())).clicked() {
                                         remove_conn_idx = Some(*ci);
                                     }
                                 });
@@ -779,7 +779,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Place at height").size(theme.font_size_small).color(theme.text_muted()));
                         ui.add(egui::DragValue::new(&mut state.construction_structure_place_y).speed(0.1).range(0.0..=200.0).suffix(" m"));
-                        if ui.small_button("floor").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "floor").clicked() {
                             state.construction_structure_place_y = 0.0;
                         }
                     });
@@ -792,7 +792,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Search").size(theme.font_size_small).color(theme.text_muted()));
                     ui.add(egui::TextEdit::singleline(&mut state.construction_object_filter).hint_text("object name...").desired_width(150.0));
-                    if ui.small_button("clear").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "clear").clicked() {
                         state.construction_object_filter.clear();
                     }
                 });
@@ -825,7 +825,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             ui.horizontal(|ui| {
                                 ui.label(RichText::new("Hour of day").size(theme.font_size_small).color(theme.text_muted()));
                                 crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut state.construction_sun_override_hour, 0.0..=24.0).suffix("h"));
-                                if ui.small_button("noon").clicked() {
+                                if crate::gui::widgets::touch::small_button(ui, "noon").clicked() {
                                     state.construction_sun_override_hour = 12.0;
                                 }
                             });
@@ -1039,7 +1039,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         changed = true;
                     }
                     ui.label(RichText::new(format!("({:.0} cm)", t * 100.0)).size(theme.font_size_small).color(theme.text_muted()));
-                    if wall.thickness.is_some() && ui.small_button("auto").clicked() {
+                    if wall.thickness.is_some() && crate::gui::widgets::touch::small_button(ui, "auto").clicked() {
                         wall.thickness = None;
                         changed = true;
                     }
@@ -1069,9 +1069,9 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ui.label(RichText::new(mname).size(theme.font_size_small).color(theme.text_primary()));
                         changed |= ui.add(egui::DragValue::new(&mut wall.layers[li].thickness_m)
                             .speed(0.002).range(0.001..=1.0).suffix(" m").fixed_decimals(3)).changed();
-                        if li > 0 && ui.small_button("up").clicked() { mv_layer = Some((li, li - 1)); }
-                        if li + 1 < nlayers && ui.small_button("dn").clicked() { mv_layer = Some((li, li + 1)); }
-                        if ui.small_button("x").clicked() { rm_layer = Some(li); }
+                        if li > 0 && crate::gui::widgets::touch::small_button(ui, "up").clicked() { mv_layer = Some((li, li - 1)); }
+                        if li + 1 < nlayers && crate::gui::widgets::touch::small_button(ui, "dn").clicked() { mv_layer = Some((li, li + 1)); }
+                        if crate::gui::widgets::touch::small_button(ui, "x").clicked() { rm_layer = Some(li); }
                     });
                 }
                 if let Some(i) = rm_layer { wall.layers.remove(i); changed = true; }
@@ -1138,7 +1138,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         };
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(kind_label).strong().color(theme.accent()));
-                            if ui.small_button("Remove").clicked() {
+                            if crate::gui::widgets::touch::small_button(ui, "Remove").clicked() {
                                 remove_op = Some(oi);
                             }
                         });
@@ -1215,7 +1215,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                                 }
                                             }
                                         });
-                                    if ui.small_button("x").clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                                         remove_lock = Some(li);
                                     }
                                 });
@@ -1387,7 +1387,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.1).prefix("x ").suffix(" m")).changed();
                     changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.1).prefix("y ").suffix(" m")).changed();
                     changed |= ui.add(egui::DragValue::new(&mut p.2).speed(0.1).prefix("z ").suffix(" m")).changed();
-                    if ui.small_button("x").on_hover_text("Remove this point").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").on_hover_text("Remove this point").clicked() {
                         remove_pt = Some(pi);
                     }
                 });
@@ -1666,7 +1666,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if ui.add(egui::DragValue::new(&mut rot).speed(1.0).suffix(" deg").range(0.0..=360.0)).changed() {
                 apply = Some(rot.rem_euclid(360.0));
             }
-            if ui.small_button("+90").clicked() {
+            if crate::gui::widgets::touch::small_button(ui, "+90").clicked() {
                 apply = Some((inst.rotation + 90.0).rem_euclid(360.0));
             }
             if let Some(r) = apply {
@@ -2129,7 +2129,7 @@ fn draw_zones_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(zone_label(type_id)).size(theme.font_size_small).strong().color(col));
                     ui.label(RichText::new(id).size(theme.font_size_small).color(theme.text_muted()));
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         remove = Some(id.clone());
                     }
                 });
@@ -2212,7 +2212,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     if ch {
                         set_pos = Some((id.clone(), p));
                     }
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         remove_node = Some(id.clone());
                     }
                 });
@@ -2245,7 +2245,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             for (i, (fr, to, k)) in edges.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{fr} -> {to} ({k})")).size(theme.font_size_small).color(theme.text_muted()));
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         remove_edge = Some(i);
                     }
                 });
@@ -2353,7 +2353,7 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         ui.horizontal(|ui| {
             ui.label(RichText::new("yaw").size(theme.font_size_small).color(theme.text_muted()));
             changed |= ui.add(egui::DragValue::new(&mut ps.rot_deg).speed(5.0).range(0.0..=360.0).suffix(" deg")).changed();
-            if ui.small_button("rotate 90").clicked() {
+            if crate::gui::widgets::touch::small_button(ui, "rotate 90").clicked() {
                 ps.rot_deg = (ps.rot_deg + 90.0) % 360.0;
                 changed = true;
             }
@@ -2440,7 +2440,7 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m"));
                         ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m"));
                     }
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         rm_node = Some(id);
                     }
                 });
@@ -2482,7 +2482,7 @@ fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 };
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("N{f} -> N{t}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         rm_edge = Some(i);
                     }
                 });
@@ -2530,7 +2530,7 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         changed |= ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).changed();
                         changed |= ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).changed();
                     }
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         rm_node = Some(id);
                     }
                 });
@@ -2585,7 +2585,7 @@ fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 };
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("N{f}->N{t}  {cls}")).size(theme.font_size_small).color(theme.text_secondary()));
-                    if ui.small_button("x").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                         rm_edge = Some(i);
                     }
                 });
@@ -2728,13 +2728,13 @@ fn draw_zone_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xs);
     let (mut dup, mut rem, mut deselect) = (false, false, false);
     ui.horizontal(|ui| {
-        if ui.small_button("Duplicate").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Duplicate").clicked() {
             dup = true;
         }
         if ui.button(RichText::new("Remove").color(theme.danger())).clicked() {
             rem = true;
         }
-        if ui.small_button("Deselect").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, "Deselect").clicked() {
             deselect = true;
         }
     });
@@ -3025,7 +3025,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(format!("LOCKED (can't click in 3D): {}", names.join(", ")))
                         .size(theme.font_size_small).strong().color(theme.warning()));
-                    if ui.small_button("Unlock all").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "Unlock all").clicked() {
                         act = Some(Act::UnlockAll);
                     }
                 });
@@ -3034,20 +3034,20 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if !multi.is_empty() {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{} selected", multi.len())).strong().color(theme.accent()));
-                    if ui.small_button("Delete").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "Delete").clicked() {
                         act = Some(Act::DeleteMulti);
                     }
-                    if ui.small_button("Clear").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "Clear").clicked() {
                         act = Some(Act::ClearMulti);
                     }
                 });
                 // Nudge the whole set on the floor by 0.5 m (keeps each object's height/Y).
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Nudge").size(theme.font_size_small).color(theme.text_muted()));
-                    if ui.small_button("-X").clicked() { act = Some(Act::NudgeMulti(-0.5, 0.0)); }
-                    if ui.small_button("+X").clicked() { act = Some(Act::NudgeMulti(0.5, 0.0)); }
-                    if ui.small_button("-Z").clicked() { act = Some(Act::NudgeMulti(0.0, -0.5)); }
-                    if ui.small_button("+Z").clicked() { act = Some(Act::NudgeMulti(0.0, 0.5)); }
+                    if crate::gui::widgets::touch::small_button(ui, "-X").clicked() { act = Some(Act::NudgeMulti(-0.5, 0.0)); }
+                    if crate::gui::widgets::touch::small_button(ui, "+X").clicked() { act = Some(Act::NudgeMulti(0.5, 0.0)); }
+                    if crate::gui::widgets::touch::small_button(ui, "-Z").clicked() { act = Some(Act::NudgeMulti(0.0, -0.5)); }
+                    if crate::gui::widgets::touch::small_button(ui, "+Z").clicked() { act = Some(Act::NudgeMulti(0.0, 0.5)); }
                 });
             }
             // Filter comes from the box at the TOP of the left panel (v0.603). NO inner scroll area --
@@ -3087,10 +3087,10 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             // Per-type LOCK + HIDE toggles (v0.614/v0.636): a locked type can't be picked
                             // in the viewport; a hidden type's meshes + gizmos are skipped (declutter).
                             ui.horizontal(|ui| {
-                                if ui.small_button(if is_locked { "Unlock type" } else { "Lock type" }).clicked() {
+                                if crate::gui::widgets::touch::small_button(ui, if is_locked { "Unlock type" } else { "Lock type" }).clicked() {
                                     act = Some(Act::ToggleLock(tag.to_string()));
                                 }
-                                if ui.small_button(if is_hidden { "Show" } else { "Hide" }).clicked() {
+                                if crate::gui::widgets::touch::small_button(ui, if is_hidden { "Show" } else { "Hide" }).clicked() {
                                     act = Some(Act::ToggleHidden(tag.to_string()));
                                 }
                             });
@@ -3122,7 +3122,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                     }
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         if row.removable && !is_locked {
-                                            if ui.small_button("x").clicked() {
+                                            if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                                                 act = Some(Act::Remove(row.key.clone()));
                                             }
                                         }
@@ -3462,7 +3462,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     if ui.button(format!("Upgrade {power_runs} power run(s) to superconductor")).clicked() {
                         bulk_spec = Some(Some("sc_room_temp".to_string()));
                     }
-                    if ui.small_button("Reset to auto").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, "Reset to auto").clicked() {
                         bulk_spec = Some(None);
                     }
                 });
@@ -3547,7 +3547,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                                                 }
                                             });
                                     }
-                                    if ui.small_button("x").clicked() {
+                                    if crate::gui::widgets::touch::small_button(ui, "x").clicked() {
                                         remove_conn = Some(i);
                                     }
                                 });

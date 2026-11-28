@@ -273,7 +273,7 @@ fn draw_skill(ui: &mut egui::Ui, theme: &Theme, sk: &GuiSkill) -> Option<String>
                 ui.add_space(theme.spacing_xs);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tf("skills_page.guide_for_stage", &[("title", title)])).size(theme.font_size_small).color(theme.text_secondary()));
-                    if ui.small_button(t("skills_page.guide_open")).hint("skills_page.guide_open_hint").clicked() {
+                    if crate::gui::widgets::touch::small_button(ui, t("skills_page.guide_open")).hint("skills_page.guide_open_hint").clicked() {
                         open = Some(slug.clone());
                     }
                 });

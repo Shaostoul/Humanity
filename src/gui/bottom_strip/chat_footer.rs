@@ -300,9 +300,9 @@ fn line(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, unfolded: bool) 
 }
 
 /// A link-styled word on the line (the warning's What this means is the same): text height, so the
-/// folded line stays one line tall.
+/// folded line stays one line tall; on a phone a finger's size (widgets/touch.rs).
 fn link(ui: &mut egui::Ui, theme: &Theme, words: &str, size: f32, hint: &'static str) -> egui::Response {
-    ui.add(egui::Label::new(RichText::new(words).size(size).color(theme.accent()).underline()).sense(Sense::click()))
+    crate::gui::widgets::touch::link(ui, RichText::new(words).size(size).color(theme.accent()).underline())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .hint(hint)
 }

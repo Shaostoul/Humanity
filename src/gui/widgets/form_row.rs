@@ -16,6 +16,8 @@ use super::super::theme::Theme;
 /// settings.rs Appearance and Account sections.
 const LABEL_WIDTH: f32 = 140.0;
 const LABEL_WIDTH_WIDE: f32 = 200.0;
+/// The least room a control needs beside its label; with less the row stacks (`form_row_inner`).
+const NARROW_CONTROL: f32 = 200.0;
 
 /// Render a label-on-the-left, control-on-the-right form row.
 ///
@@ -52,6 +54,18 @@ fn form_row_inner(
     label_width: f32,
     content: impl FnOnce(&mut Ui),
 ) {
+    // Too narrow for the label column and a usable control beside it (a phone held upright, a
+    // page beside its sidebar): the label above, the control under it with the whole width
+    // (2026-11-27, docs/design/phone-tester-path.md: Profile's boxes were squeezed to 32 points).
+    if ui.available_width() < label_width + NARROW_CONTROL {
+        ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
+        if let Some(h) = help {
+            ui.label(RichText::new(h).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        content(ui);
+        ui.add_space(theme.spacing_sm);
+        return;
+    }
     ui.horizontal(|ui| {
         ui.allocate_ui_with_layout(
             egui::vec2(label_width, 0.0),

@@ -223,6 +223,9 @@ function buildCss(tokens) {
   lines.push('  /* Widget sizing */');
   lines.push(`  --button-height: ${n(t.button_height, 24)}px;`);
   lines.push(`  --input-height: ${n(t.input_height, 24)}px;`);
+  // The least a finger can hit (Settings > Widgets > Touch target): on a touch screen every control
+  // is at least this tall and wide (theme.css, "pointer: coarse"; docs/design/phone-tester-path.md).
+  lines.push(`  --touch-target: ${n(t.touch_target, 44)}px;`);
   lines.push(`  --sidebar-width: ${n(t.sidebar_width, 240)}px;`);
   lines.push(`  --modal-width: ${n(t.modal_width, 440)}px;`);
   lines.push(`  --row-height: ${n(t.row_height, 18)}px;`);
