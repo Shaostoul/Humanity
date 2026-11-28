@@ -205,7 +205,7 @@ fn scenes() -> Vec<Scene> {
             }
             seen.push(b.page);
             let page = b.page;
-            let held = matches!(page, GuiPage::Real | GuiPage::Profile | GuiPage::BugReport);
+            let held = matches!(page, GuiPage::Profile | GuiPage::BugReport);
             out.push(Scene {
                 name: format!("page_{}", crate::gui::dispatch::page_id(page)),
                 held,
