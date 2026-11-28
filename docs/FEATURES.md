@@ -2130,7 +2130,22 @@ steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pr
   `set_unlock_mode` in `src/gui/widgets/passphrase_modal.rs`; at start-up `auto_unlock::start_up`
   treats a mode whose secret is gone as Always ask, so Remember works again in one click.
 - Touch: theme token `touch_target` (44 points, Settings > Widgets) as the smallest control height on
-  a phone. `HUMANITY_PHONE_PREVIEW=1` shows the phone's view on a desktop.
+  a phone. `HUMANITY_PHONE_PREVIEW=1` shows the phone's view on a desktop; a test lays one thread out
+  as a phone with `device::set_phone_preview_here` (2026-11-27).
+- The Chat page's phone layout (2026-11-27, docs/design/chat-layout.md "The phone layout"): ONE header
+  row over the conversation (`src/gui/pages/chat/phone_header.rs`: the Rooms arrow, "server / # room"
+  with the connection dot and the description under it, the room menu with Copy link, Switch server,
+  About this room and the room's notification setting; a DM's Report, Block and Mute; a group's Copy
+  invite), the server strip folded into it (`server_strip::draw_folded`, `short_label`); the box the
+  bar's whole width with Attach, the message tools (search, pins, the commands' help) and Send in a row
+  under it (`chat/composer_tools.rs`, who can read the room between them, `access::draw_audience_compact`);
+  the top menu's second row with no More of its own, sliding sideways (`escape_menu::secondary_tab`);
+  and on a phone turned with the keyboard up the conversation takes the screen
+  (`chat::typing_on_short_screen`, used by `engine/frame_ui_run.rs` and `gui/bottom_strip.rs`). The rows
+  above the messages went from 257 of 843 points to 137 on the operator's phone (measured,
+  `chat/phone_layout_tests.rs`; the website 209 to 86 CSS pixels). The website mirrors it under 640 px: `web/chat/phone.css`,
+  `web/chat/chat-phone.js` (the room bar, its menu, the message tools), held by
+  `scripts/tests/chat-phone-web.test.js`.
 - Pages-only start (2026-11-20): `src/engine/renderer_slot.rs` (`RendererSlot`: the pages' GPU always,
   the 3D world's renderer built on a worker thread or on demand, installed on the frame with
   `poll_world`; a stray reach logged by its source line; `pipeline_counts` from wgpu's own report) and

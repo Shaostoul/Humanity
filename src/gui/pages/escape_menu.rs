@@ -537,30 +537,33 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
             let bh = theme.nav_secondary_button_height.min(theme.nav_secondary_height);
             let size = theme.nav_secondary_font_size;
             let widths: Vec<f32> = cat.items.iter().map(|b| button_width(ui, t_dyn(&b.label), size, None, true)).collect();
+            // ON A PHONE the row keeps no More of its own (2026-11-27, docs/design/chat-layout.md,
+            // "The phone layout", target 2: the operator's phone showed a More in each row): the
+            // primary row's More is the one More, and this row shows its tabs from its left edge,
+            // sliding sideways under the finger for any that do not fit.
+            if humanity_core::platform::device::phone() {
+                let total = widths.iter().sum::<f32>() + GAP * widths.len().saturating_sub(1) as f32;
+                egui::ScrollArea::horizontal()
+                    .id_salt("nav_secondary_scroll")
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                    .show(ui, |ui| {
+                        let (strip, _) = ui.allocate_exact_size(Vec2::new(total, full.height()), Sense::hover());
+                        let mut x = strip.left();
+                        for (ii, b) in cat.items.iter().enumerate() {
+                            let r = Rect::from_min_size(egui::pos2(x, strip.center().y - bh / 2.0), Vec2::new(widths[ii], bh));
+                            secondary_tab(ui, theme, state, r, b, here == Some(ii), col, size);
+                            x = r.right() + GAP;
+                        }
+                    });
+                return;
+            }
             let more_w = button_width(ui, t("nav.more"), size, None, true) + GAP;
             let x0 = first_x.max(full.left());
             let fit = fitting(&widths, (full.right() - x0).max(0.0), more_w);
             let mut x = x0;
             for (ii, b) in cat.items.iter().enumerate().take(fit) {
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(widths[ii], bh));
-                let is_here = here == Some(ii);
-                let id = Id::new(("nav_secondary", b.id.as_str()));
-                let words = t_dyn(&b.label);
-                let resp = named(ui.interact(r, id, Sense::click()), true, Some(is_here), words);
-                let painter = ui.painter();
-                if is_here {
-                    painter.rect_filled(r, CornerRadius::same(5), tint(col, 40));
-                    painter.rect_filled(Rect::from_min_size(egui::pos2(r.left() + 6.0, r.bottom() - 3.0), Vec2::new(r.width() - 12.0, 3.0)), CornerRadius::same(1), col);
-                } else if resp.hovered() {
-                    painter.rect_filled(r, CornerRadius::same(5), tint(col, 24));
-                }
-                let ink = if is_here || resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
-                let g = painter.layout_no_wrap(words.to_string(), FontId::proportional(size), ink);
-                painter.galley(egui::pos2(r.left() + PAD, cy - g.size().y / 2.0), g, ink);
-                // Its hint under both rows, so it never covers the buttons beside it.
-                if resp.hint_dyn_below(rows_height(theme), &b.hint).clicked() {
-                    open(state, b);
-                }
+                secondary_tab(ui, theme, state, r, b, here == Some(ii), col, size);
                 x = r.right() + GAP;
             }
             if fit < cat.items.len() {
@@ -571,6 +574,28 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
             }
         });
     rect
+}
+
+/// One page's tab in the secondary row at `r`: marked when it is the page on screen, its hint under
+/// both rows, so it never covers the buttons beside it.
+#[allow(clippy::too_many_arguments)]
+fn secondary_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, b: &NavButton, is_here: bool, col: Color32, size: f32) {
+    let id = Id::new(("nav_secondary", b.id.as_str()));
+    let words = t_dyn(&b.label);
+    let resp = named(ui.interact(r, id, Sense::click()), true, Some(is_here), words);
+    let painter = ui.painter();
+    if is_here {
+        painter.rect_filled(r, CornerRadius::same(5), tint(col, 40));
+        painter.rect_filled(Rect::from_min_size(egui::pos2(r.left() + 6.0, r.bottom() - 3.0), Vec2::new(r.width() - 12.0, 3.0)), CornerRadius::same(1), col);
+    } else if resp.hovered() {
+        painter.rect_filled(r, CornerRadius::same(5), tint(col, 24));
+    }
+    let ink = if is_here || resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
+    let g = painter.layout_no_wrap(words.to_string(), FontId::proportional(size), ink);
+    painter.galley(egui::pos2(r.left() + PAD, r.center().y - g.size().y / 2.0), g, ink);
+    if resp.hint_dyn_below(rows_height(theme), &b.hint).clicked() {
+        open(state, b);
+    }
 }
 
 /// Pin the second row's preview on a category (the snapshots: a picture has no pointer to rest).

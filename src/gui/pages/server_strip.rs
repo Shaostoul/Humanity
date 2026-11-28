@@ -66,9 +66,46 @@ pub(crate) const STAY: &str = "Stay here";
 /// How wide Switch's list is, and each of its rows.
 const LIST_WIDTH: f32 = 320.0;
 
-/// Whether `page` shows the strip.
+/// Whether `page` shows the strip. Chat on a phone folds it into its one header row
+/// (pages/chat/phone_header.rs, 2026-11-27: the server's name in the title, Switch server in the
+/// room's menu, [`draw_folded`]).
 pub(crate) fn shown_on(page: GuiPage) -> bool {
-    PAGES.contains(&page)
+    PAGES.contains(&page) && !(page == GuiPage::Chat && humanity_core::platform::device::phone())
+}
+
+/// The server's words for a header's title: its own name (or the name it was saved under), else
+/// its host; "No server chosen" when there is none.
+pub(crate) fn short_label(state: &GuiState) -> String {
+    let here = state.active_server();
+    if here.is_empty() {
+        return NO_SERVER.to_string();
+    }
+    let name = server_name(state, &here);
+    if name.is_empty() {
+        host_of(&here)
+    } else {
+        name
+    }
+}
+
+/// The strip folded into a page's header (Chat on a phone): its Switch list, opened from the
+/// header's menu under `open_at` (the menu button) and kept there while it is open, and its
+/// question; the server's own name is learnt as the strip learns it.
+pub(crate) fn draw_folded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, open_at: Option<egui::Rect>) {
+    let here = state.active_server();
+    learn_name(ctx, state, &here);
+    let anchor_id = Id::new("server_strip_folded_anchor");
+    let mut open: bool = ctx.data(|d| d.get_temp(open_id())).unwrap_or(false);
+    if let Some(r) = open_at {
+        open = true;
+        ctx.data_mut(|d| d.insert_temp(anchor_id, r));
+    }
+    if open {
+        let anchor = ctx.data(|d| d.get_temp::<egui::Rect>(anchor_id)).unwrap_or(egui::Rect::from_min_size(ctx.screen_rect().right_top(), egui::Vec2::ZERO));
+        open = draw_list(ctx, theme, state, &here, anchor, open_at.is_some());
+    }
+    ctx.data_mut(|d| d.insert_temp(open_id(), open));
+    draw_question(ctx, theme, state);
 }
 
 /// The host of a server's address: "united-humanity.us" for "https://united-humanity.us/", and

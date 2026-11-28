@@ -228,6 +228,9 @@
     "18": "git:e15466f87b72",
     "19": "bbb3307bb3d05a4558274d9c9e259270b70a51056bddfa772a5c268d1bb8bd48"
   },
+  "chat/chat-phone.js": {
+    "1": "b4c7065a7aba4ec7e2f558dfc66f14b9baeb27559bca245f23c19312c405387a"
+  },
   "chat/chat-privacy.js": {
     "1": "git:b32b168f9c60",
     "2": "git:5f7730204b59",
@@ -668,7 +671,8 @@
     "1": "7d6fc173cac19d5ac86ac72479a85c93d25b30c24d836b3e7b6bd8e584d0780f"
   },
   "shared/icons.js": {
-    "1": "d1831a1c4aac442ae8778fd411f3b93326e720d2a60cd334be6ae856ddb7e99d"
+    "1": "d1831a1c4aac442ae8778fd411f3b93326e720d2a60cd334be6ae856ddb7e99d",
+    "2": "a3c53ccf4a577e4e87c032d616fcf05f00d308676cfa75539596ffe23ef61967"
   },
   "shared/kept-files.js": {
     "1": "3c9008fad75aa9d57f424860530e977dbb1729b389e3af9cced62dcb43b2135b"

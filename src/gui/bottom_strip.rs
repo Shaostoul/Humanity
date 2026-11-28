@@ -133,7 +133,9 @@ pub(crate) fn draw_for_version(ctx: &egui::Context, theme: &Theme, state: &mut G
 /// [`draw_for_version`] at a given time, `now` in seconds since 1970, so a test can stand on either
 /// side of a mute's end.
 pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, version: &str, now: i64) {
-    if !shown_on(state.active_page) {
+    // Not on the first-person world; nor while a phone's Chat is typed in on a screen too short for
+    // it (the phone turned, the keyboard up: pages/chat/phone.rs), until the keyboard goes down.
+    if !shown_on(state.active_page) || crate::gui::pages::chat::typing_on_short_screen(ctx, theme, state.active_page) {
         return;
     }
     // A mute hides it, except on the title screen and on its own page (mute::always_here).

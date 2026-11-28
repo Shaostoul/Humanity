@@ -75,14 +75,17 @@ fn the_chat_page_has_no_go_live_or_open_studio() {
     }
 }
 
-/// THE CHANNEL'S DESCRIPTION NEVER RUNS UNDER COPY LINK: on a 412-point phone, a room whose
-/// description is longer than the header shows it cut short with an ellipsis before Copy link, and
-/// Copy link stays whole on the screen.
+/// THE CHANNEL'S DESCRIPTION NEVER RUNS UNDER THE ROOM MENU: on a 412-point phone, a room whose
+/// description is longer than the header shows it cut short with an ellipsis inside the title's
+/// place, before the room's menu (which holds Copy link since the one-row header of 2026-11-27,
+/// chat/phone_header.rs), and the menu stays whole on the screen.
 ///
 /// Seen red 2026-11-23 with the description laid out at its full length (not cut short): "the
 /// description [[133.2 51.5] - [888.9 67.5]] runs under Copy link [[318.4 46.0] - [387.0 68.0]]".
+/// Seen red again 2026-11-27 with the one-row header's description laid out without its one-line
+/// width: "the description [...] runs under the room menu [...]".
 #[test]
-fn the_channel_description_stops_before_copy_link() {
+fn the_channel_description_stops_before_the_room_menu() {
     let (ctx, theme) = headless();
     let mut state = GuiState::default();
     state.chat_channels = vec![crate::gui::state_types::ChatChannel {
@@ -96,11 +99,10 @@ fn the_channel_description_stops_before_copy_link() {
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), false));
         super::phone::columns(ctx, &theme, &mut state);
     });
-    let copy = humanity_core::i18n::t("chat.copy_link");
-    let link = drawn(&out, copy).unwrap_or_else(|| panic!("{copy:?} is drawn"));
-    let desc = drawn_starting(&out, "  |  Talk about anything").expect("the description is drawn");
-    assert!(desc.right() <= link.left() + 0.5, "the description {desc:?} runs under Copy link {link:?}");
-    assert!(link.right() <= PHONE.x + 0.5, "Copy link {link:?} runs off the {}-point screen", PHONE.x);
+    let menu = super::phone::drawn(&ctx, "room_menu").expect("the room menu is drawn");
+    let desc = drawn_starting(&out, "Talk about anything").expect("the description is drawn");
+    assert!(desc.right() <= menu.left() + 0.5, "the description {desc:?} runs under the room menu {menu:?}");
+    assert!(menu.right() <= PHONE.x + 0.5, "the room menu {menu:?} runs off the {}-point screen", PHONE.x);
 }
 
 /// THE TOP MENU'S CORNER ON A PHONE: help ("?") and the notices bell with its count stand inside the
@@ -202,7 +204,8 @@ fn chat_opens_on_a_conversation() {
         let mut state = rooms_state();
         state.chat_active_channel = room.into();
         let out = settle(&ctx, &theme, &mut state);
-        assert!(drawn(&out, humanity_core::i18n::t("chat.phone.rooms")).is_some(), "a fresh phone Chat ({room}) shows the rooms list, not the conversation");
+        let _ = &out;
+        assert!(super::phone::drawn(&ctx, "rooms").is_some(), "a fresh phone Chat ({room}) shows the rooms list, not the conversation");
         assert!(drawn(&out, humanity_core::i18n::t("chat.phone.close")).is_none(), "the list's Close is drawn over the conversation of {room}");
     }
 }
@@ -219,14 +222,15 @@ fn tapping_the_selected_room_opens_it() {
     state.chat_active_channel = "scratchpad".into();
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), true));
     let out = settle(&ctx, &theme, &mut state);
-    assert!(drawn(&out, humanity_core::i18n::t("chat.phone.rooms")).is_none(), "the list is up to begin with");
+    assert!(super::phone::drawn(&ctx, "rooms").is_none(), "the list is up to begin with");
     // The scratchpad is a room row that is always listed (a server's rooms need a saved, connected
     // server); its tap takes the same path as any room's (left_panel.rs calls phone::room_tapped).
     let row = drawn_containing(&out, "scratchpad").expect("the scratchpad row is listed");
     phone_frame(&ctx, &theme, &mut state, tap(row.center()));
     let out = settle(&ctx, &theme, &mut state);
     assert_eq!(state.chat_active_channel, "scratchpad");
-    assert!(drawn(&out, humanity_core::i18n::t("chat.phone.rooms")).is_some(), "tapping the selected room left the rooms list up");
+    let _ = &out;
+    assert!(super::phone::drawn(&ctx, "rooms").is_some(), "tapping the selected room left the rooms list up");
 }
 
 /// THE ROOMS LIST CLOSES WITHOUT SWITCHING ROOMS (operator: "I have no way of closing the rooms list
@@ -245,7 +249,8 @@ fn the_rooms_list_has_a_close_button() {
     phone_frame(&ctx, &theme, &mut state, tap(close.center()));
     let out = settle(&ctx, &theme, &mut state);
     assert_eq!(state.chat_active_channel, "garden", "Close switched rooms");
-    assert!(drawn(&out, humanity_core::i18n::t("chat.phone.rooms")).is_some(), "Close left the rooms list up");
+    let _ = &out;
+    assert!(super::phone::drawn(&ctx, "rooms").is_some(), "Close left the rooms list up");
 }
 
 /// NO DESKTOP SHORTCUTS "?" ON A PHONE (operator: "the mobile shows the ? button at the top right

@@ -407,8 +407,10 @@ pub(crate) fn render_page_png_covered(
         let strips = [
             egui::Rect::from_min_max(whole.min, egui::pos2(whole.max.x, whole.min.y + cover.top)),
             egui::Rect::from_min_max(egui::pos2(whole.min.x, whole.max.y - cover.bottom), whole.max),
+            egui::Rect::from_min_max(egui::pos2(whole.max.x - cover.right, whole.min.y + cover.top), egui::pos2(whole.max.x, whole.max.y - cover.bottom)),
+            egui::Rect::from_min_max(egui::pos2(whole.min.x, whole.min.y + cover.top), egui::pos2(whole.min.x + cover.left, whole.max.y - cover.bottom)),
         ];
-        for strip in strips.into_iter().filter(|r| r.height() > 0.0) {
+        for strip in strips.into_iter().filter(|r| r.height() > 0.0 && r.width() > 0.0) {
             painter.rect_filled(strip, 0.0, theme.text_muted().gamma_multiply(0.35));
             painter.rect_stroke(strip, 0.0, egui::Stroke::new(1.0_f32, theme.text_muted()), egui::StrokeKind::Inside);
         }
@@ -4270,21 +4272,57 @@ fn restore_on_phone(state: &mut GuiState) {
 
 /// The Chat page on a phone (412 x 915 points, drawn at 2x, the status and navigation bars painted
 /// as grey strips) with a room open, as the app's frame draws it: the top menu with the notices
-/// bell (four unseen) and help, the server strip, the room's header with a long description cut
-/// short before Copy link, and no live strip (Go Live is the Studio page's) (2026-11-23,
-/// chat/phone_tests.rs).
+/// bell (four unseen), its second row with no More of its own; ONE header row (the Rooms arrow,
+/// "server / # room" over the description cut short, the room menu); four messages; the box the
+/// bar's whole width with Attach, the message tools and Send under it; the warning (2026-11-27,
+/// the phone layout, chat/phone_layout_tests.rs).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_chat_phone() {
-    chat_on_phone("chat_phone", false);
+    chat_on_phone("chat_phone", false, PHONE_UPRIGHT, PHONE_BARS, false);
 }
 
-/// The same with the rooms list showing (the Rooms button opens it; its Close button leaves it; a
+/// The same with the rooms list showing (the Rooms arrow opens it; its Close button leaves it; a
 /// phone's Chat opens on the conversation, `snapshot_chat_phone`).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_chat_phone_rooms() {
-    chat_on_phone("chat_phone_rooms", true);
+    chat_on_phone("chat_phone_rooms", true, PHONE_UPRIGHT, PHONE_BARS, false);
+}
+
+/// The same with the room menu open: Copy link, Switch server, About this room, then Mute room and
+/// Notify me about.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_phone_menu() {
+    chat_on_phone("chat_phone_menu", false, PHONE_UPRIGHT, PHONE_BARS, true);
+}
+
+/// Upright with the keyboard up (about 343 points over the navigation bar, grey): the menus stay,
+/// the header keeps its row without the description, and the messages keep their room above the box.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_phone_keyboard() {
+    let keys = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 343.0 + 48.0 };
+    chat_on_phone("chat_phone_keyboard", false, PHONE_UPRIGHT, keys, false);
+}
+
+/// Turned (915 x 412 points, the navigation bar at the side): the same rows across the width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_phone_landscape() {
+    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 0.0 };
+    chat_on_phone("chat_phone_landscape", false, PHONE_TURNED, bars, false);
+}
+
+/// Turned with the keyboard up (about 200 points): too short for the menus, the header, the box
+/// and four lines together, so the conversation takes the screen until the keyboard goes down
+/// (`chat::typing_on_short_screen`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_phone_landscape_keyboard() {
+    let keys = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 200.0 };
+    chat_on_phone("chat_phone_landscape_keyboard", false, PHONE_TURNED, keys, false);
 }
 
 /// The first-run card on a phone with the 24 recovery words showing (412 x 915 points, drawn at 2x,
@@ -4303,12 +4341,29 @@ fn snapshot_main_menu_phrase_phone() {
     });
 }
 
-fn chat_on_phone(name: &str, rooms: bool) {
-    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+/// The operator's phone in pixels at 2x: upright and turned.
+const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
+const PHONE_TURNED: (u32, u32) = (1830, 824);
+/// Its status bar and navigation bar, upright.
+const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+
+/// The Chat page on the phone at `px` with `cover` over it, as the app's frame draws a page
+/// (engine/frame_ui_run.rs: the top menu unless the conversation takes a short screen, the bottom
+/// strip, the page), a room with four messages; the rooms list up when `rooms`, the room menu open
+/// when `menu`.
+fn chat_on_phone(name: &str, rooms: bool, px: (u32, u32), cover: crate::gui::visible_area::Covered, menu: bool) {
+    struct PreviewOff;
+    impl Drop for PreviewOff {
+        fn drop(&mut self) {
+            humanity_core::platform::device::set_phone_preview(false);
+        }
+    }
     humanity_core::platform::device::set_phone_preview(true);
-    render_page_png_covered(name, 824, 1830, 200.0, bars, |ctx, theme, state| {
+    let _off = PreviewOff;
+    render_page_png_covered(name, px.0, px.1, 200.0, cover, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Chat;
         seed_notices(state);
+        state.connected_server_url = "https://united-humanity.us".into();
         state.chat_channels = vec![crate::gui::state_types::ChatChannel {
             id: "general".into(),
             name: "general".into(),
@@ -4316,12 +4371,30 @@ fn chat_on_phone(name: &str, rooms: bool) {
             ..Default::default()
         }];
         state.chat_active_channel = "general".into();
+        state.chat_messages.clear();
+        {
+            for (i, (who, words)) in [("Ann", "Morning, everyone."), ("Ben", "The tomatoes are up."), ("Cy", "Who has spare seed trays?"), ("Ann", "I do, two of them.")].iter().enumerate() {
+                state.chat_messages.push(crate::gui::state_types::ChatMessage {
+                    sender_name: who.to_string(),
+                    sender_key: format!("k{who}"),
+                    content: words.to_string(),
+                    timestamp: format!("09:0{i}"),
+                    timestamp_ms: 1_760_000_000_000 + i as u64 * 60_000,
+                    channel: "general".into(),
+                    ..Default::default()
+                });
+            }
+        }
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), rooms));
-        crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+        if menu {
+            ctx.memory_mut(|m| m.open_popup(egui::Id::new("chat_phone_room_menu_list")));
+        }
+        if !crate::gui::pages::chat::typing_on_short_screen(ctx, theme, crate::gui::GuiPage::Chat) {
+            crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+        }
+        crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::dispatch::draw_tool_page(ctx, crate::gui::GuiPage::Chat, theme, state);
-        crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
     });
-    humanity_core::platform::device::set_phone_preview(false);
 }
 
 /// The Attach window on a phone (412 x 915 points, drawn at 2x, the bars painted as grey strips),

@@ -87,6 +87,13 @@ pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_
     // Once the bar has been drawn, it reserves exactly its own parts plus the box: no fixed floor,
     // so no empty band under the box. The first frame has nothing measured yet and uses the old
     // fixed estimate.
+    // On a phone's short screen (turned, the keyboard up) the bar is one row whatever its text (the
+    // box keeps one line and scrolls inside): it reserves exactly its height as last drawn.
+    if ctx.data(|d| d.get_temp::<bool>(place.id(SHORT_ID))).unwrap_or(false) {
+        if let Some(bar) = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(super::phone::INPUT_BAR_RECT_ID))) {
+            return (bar.height().min(area_h * place.max_share()), 0.0);
+        }
+    }
     let input_height = if bar_rest > 0.0 {
         bar_rest + box_needed
     } else {
@@ -101,6 +108,19 @@ pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: Place, input_rect: egui::Rect, composer_cap: f32) {
     // The bar's top and bottom padding (see the frame below), also added to its drawn height.
     let bar_pad_v = theme.spacing_xs.round().clamp(0.0, 40.0);
+    // ON A PHONE the Chat page's box takes the bar's whole width, with Attach, the message tools and
+    // Send in one row under it (chat/composer_tools.rs; docs/design/chat-layout.md, "The phone
+    // layout", target 3), the rows packed close so the bar stays within a tenth of the screen. On a
+    // phone turned with the keyboard up the screen is too short for two rows (`short`): the box and
+    // those tools share one row across its width (chat/phone.rs `typing_on_short_screen`).
+    let phone = place == Place::Page && humanity_core::platform::device::phone();
+    // (One row only on a wide screen, where the box keeps two thirds of the bar beside Attach, the
+    // tools and Send, about 200 points: a narrow one stacks even then.)
+    let short = phone && input_rect.width() >= 600.0 && super::phone::typing_on_short_screen(ui.ctx(), theme, crate::gui::GuiPage::Chat);
+    let stacked = phone && !short;
+    ui.ctx().data_mut(|d| d.insert_temp(place.id(SHORT_ID), short));
+    // (A short screen's box grows no taller than its row of tools, a finger tall, then scrolls.)
+    let composer_cap = if short { (theme.touch_target - COMPOSER_ONE_LINE_H).max(0.0) } else { composer_cap };
     let input_bar = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(input_rect), |ui| {
         Frame::NONE
             .fill(theme.bg_sidebar_dark())
@@ -109,6 +129,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
             // edge and under the bar's top line rather than 8 px off each (operator, 2026-10-14).
             .inner_margin(egui::Margin::symmetric(16, bar_pad_v as i8))
             .show(ui, |ui| {
+                if phone {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                }
                 // Reply banner — only shown when a reply context is active.
                 if let Some(ref target) = reply::made_in(state, &state.chat_active_channel) {
                     ui.horizontal(|ui| {
@@ -164,8 +187,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     }
                 }
 
-                // Who can read this channel, and what I may post here (chat/access.rs).
-                access::draw_audience_line(ui, theme, state);
+                // Who can read this channel, and what I may post here (chat/access.rs); on a phone
+                // it stands in the row under the box instead.
+                if !phone {
+                    access::draw_audience_line(ui, theme, state);
+                }
                 // How long the line is against the server's limit, near and past it, as the
                 // website's counter shows it (chat/line_limit.rs).
                 if let Some(limit) = line_limit::limit_here(state) {
@@ -176,13 +202,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     }
                 }
 
-                Frame::NONE
+                let typed = Frame::NONE
                     // The message text field is a raised input surface -> the
                     // tertiary/extreme-bg token (what egui uses for text edits).
                     .fill(theme.bg_tertiary())
                     .corner_radius(CornerRadius::same(theme.border_radius_lg as u8))
                     .stroke(Stroke::new(1.0_f32, theme.border()))
-                    .inner_margin(egui::Margin::symmetric(12, 8))
+                    .inner_margin(if phone { egui::Margin::symmetric(8, 0) } else { egui::Margin::symmetric(12, 8) })
                     .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let hint = if state.chat_active_channel.starts_with("dm:") {
@@ -233,7 +259,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         .ctx()
                         .data(|d| d.get_temp::<f32>(composer_overhead_id))
                         .unwrap_or(210.0);
-                    let composer_text_w = (composer_row_w - composer_overhead).max(120.0);
+                    let composer_text_w = if stacked { composer_row_w } else { (composer_row_w - composer_overhead).max(120.0) };
                     // Stable id (v0.972, operator: the "is typing" indicator
                     // appearing made the box lose focus): egui auto-ids
                     // derive from layout position, and the indicator row
@@ -513,81 +539,55 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
 
                     // The Chat page's own tools (search, pins, the help, Attach) open its own panels;
                     // the footer leaves them out, Open in Chat beside it (gui/bottom_strip/chat_footer.rs).
-                    if place == Place::Page {
-                        // Search button — opens the message search modal.
-                        if widgets::Button::ghost("🔍").tooltip_above(humanity_core::i18n::t("chat.search_tip"), input_rect.top()).show(ui, theme) {
-                            state.chat_search_open = true;
-                        }
-
-                        // Pins button — shows pin count + opens the pins modal.
-                        let pin_count = state.chat_pins.get(&state.chat_active_channel).map(|p| p.len()).unwrap_or(0);
-                        let pin_label = if pin_count > 0 { format!("📌 {}", pin_count) } else { "📌".to_string() };
-                        if widgets::Button::ghost(&pin_label).tooltip_above(humanity_core::i18n::t("chat.pins_tip"), input_rect.top()).show(ui, theme) {
-                            state.chat_pins_open = true;
-                        }
-
-                        // Help button (?) - opens slash commands reference
-                        if widgets::Button::ghost("?").tooltip_above(humanity_core::i18n::t("chat.help_tip"), input_rect.top()).show(ui, theme) {
-                            state.show_help_modal = !state.show_help_modal;
-                        }
-
-                        // In-app file attach (v0.708, all-in-one direction: our
-                        // OWN browser widget, not an OS dialog).
-                        let attach_limit = attach_send::limit_for(attach_send::Limits::of(state), attach_send::Destination::of(&state.chat_active_channel));
-                        let attach_tip = format!(
-                            "Attach a file from your computer (images, documents, video, 3D models - up to {} MB here). \
-                             3D files from a server's room are also published to its Shared Files library.",
-                            attach_limit / (1024 * 1024)
-                        );
-                        // Hidden in a DM or a group when the person turned it off ("receive only").
-                        if !attach_step::attach_off_here(state) && widgets::Button::secondary(humanity_core::i18n::t("chat.attach")).tooltip_above(&attach_tip, input_rect.top()).show(ui, theme) {
-                            // A phone opens Android's own document picker (Photos, Downloads, Drive):
-                            // the app's folder browser cannot see the phone's pictures under scoped
-                            // storage (2026-11-23, chat/attach_android.rs).
-                            #[cfg(target_os = "android")]
-                            super::attach_android::open(state, attach_limit);
-                            #[cfg(not(target_os = "android"))]
-                            {
-                                state.chat_attach_picker = Some(
-                                    crate::gui::widgets::file_browser::FilePickerState::new(ATTACH_EXTS, attach_limit).multiple(),
-                                );
-                            }
-                        }
+                    // A phone has them in the row under the box (chat/composer_tools.rs).
+                    if place == Place::Page && !phone {
+                        super::composer_tools::inline(ui, theme, state, input_rect.top());
                     }
-                    let send_clicked = widgets::Button::primary(humanity_core::i18n::t("chat.send"))
-                        .tooltip_above(humanity_core::i18n::t("chat.send_tip"), input_rect.top())
-                        .show(ui, theme);
+                    if short {
+                        super::composer_tools::phone_tools(ui, theme, state, input_rect.top());
+                    }
+                    let send = (!stacked).then(|| {
+                        ui.scope(|ui| {
+                            widgets::Button::primary(humanity_core::i18n::t("chat.send"))
+                                .tooltip_above(humanity_core::i18n::t("chat.send_tip"), input_rect.top())
+                                .show(ui, theme)
+                        })
+                    });
+                    if let (true, Some(s)) = (short, send.as_ref()) {
+                        super::phone::note_drawn(ui.ctx(), "send", s.response.rect);
+                    }
+                    let send_clicked = send.is_some_and(|s| s.inner);
                     // Everything on this row that is not the text area: the
                     // box's own margins beyond its desired width, the spacing,
                     // and the five buttons. Next frame's box is sized from it.
-                    let row_used = ui.min_rect().right() - response.rect.left();
+                    // (A phone's box has the row to itself.)
+                    // (On a phone's short screen from the row's own start, so the box's left margin
+                    // is counted and the row ends inside the bar.)
+                    let row_used = if short { ui.min_rect().width() } else { ui.min_rect().right() - response.rect.left() };
                     let overhead = (row_used - composer_text_w).max(0.0);
-                    if (overhead - composer_overhead).abs() > 0.5 {
+                    if !stacked && (overhead - composer_overhead).abs() > 0.5 {
                         ui.ctx().data_mut(|d| d.insert_temp(composer_overhead_id, overhead));
                         ui.ctx().request_repaint();
                     }
 
-                    if (enter_pressed || send_clicked) && !state.chat_input.trim().is_empty() {
-                        let content = state.chat_input.trim().to_string();
-                        // ALL content routing (P2P group / scratchpad / E2EE
-                        // DM / group / channel + the local echo) lives in
-                        // send_composed_content -- the single authority
-                        // shared with the clipboard-paste and file-attach
-                        // flows so the three paths can never drift. (The web
-                        // client had exactly that drift as the DM-attachment
-                        // privacy leak, fixed v0.698.2; native's clipboard
-                        // flow had the same class of bug until v0.708.)
-                        if send_composed_content(state, &content) {
-                            state.chat_input.clear();
-                            response.request_focus();
-                        }
+                    if enter_pressed || send_clicked {
+                        send_typed(state, &response);
                     }
 
                     if enter_pressed {
                         response.request_focus();
                     }
-                });
-                });
+                    stacked.then(|| response.clone())
+                })
+                .inner
+                })
+                .inner;
+                // A phone's row under the box: Attach, the message tools, Send.
+                if let Some(response) = typed {
+                    if super::composer_tools::phone_row(ui, theme, state, input_rect.top()) {
+                        send_typed(state, &response);
+                    }
+                }
                 // The height of what was DRAWN in the bar, not of the space it was given. The
                 // frame's own rect stretches to fill the reservation, so measuring that read the
                 // reservation back as the bar's height: every new line grew it and nothing shrank
@@ -599,6 +599,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
             .inner
             + 2.0 * bar_pad_v
     });
+    // The Chat page's bar as drawn, for the layout tests (chat/phone_layout_tests.rs).
+    if place == Place::Page {
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(super::phone::INPUT_BAR_RECT_ID), input_bar.response.rect));
+    }
     // The bar's height as drawn this frame less its text box: next frame's reservation (see
     // `bar_rest` above). A change bigger than half a pixel asks for one more frame to settle.
     let box_h = ui.ctx().data(|d| d.get_temp::<f32>(place.id(INPUT_BOX_H_ID))).unwrap_or(0.0);
@@ -609,6 +613,22 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
         ui.ctx().request_repaint();
     }
 }
+
+/// Send what is typed and keep the box focused. ALL content routing (P2P group / scratchpad /
+/// E2EE DM / group / channel + the local echo) lives in send_composed_content -- the single
+/// authority shared with the clipboard-paste and file-attach flows so the three paths can never
+/// drift. (The web client had exactly that drift as the DM-attachment privacy leak, fixed
+/// v0.698.2; native's clipboard flow had the same class of bug until v0.708.)
+fn send_typed(state: &mut GuiState, response: &egui::Response) {
+    let content = state.chat_input.trim().to_string();
+    if !content.is_empty() && send_composed_content(state, &content) {
+        state.chat_input.clear();
+        response.request_focus();
+    }
+}
+
+/// Where a place keeps whether its bar was drawn as one row for a phone's short screen.
+const SHORT_ID: &str = "chat_input_bar_short";
 
 /// Where the chat's input bar keeps its height as last drawn WITHOUT its text box (toolbar,
 /// margins, reply banner, typing line), so the reservation fits the bar at any text size.

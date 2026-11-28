@@ -105,7 +105,7 @@ Each step is screenshot-verified by the operator (UI is judged on a real
 build). Accessibility (ARIA roles, labels, keyboard, focus) is built in per
 component, not bolted on after.
 
-## The phone layout (planned 2026-11-23; not built yet)
+## The phone layout (planned 2026-11-23; built 2026-11-27)
 
 The operator, 2026-11-23, on his OnePlus 9 Pro (412 x 915 points) with v0.1571.0: "the chat page
 UI needs work ... the go live and open studio buttons could be hidden in the studio page instead
@@ -120,7 +120,7 @@ the bell; planned 2026-11-23 in `docs/design/navigation-redesign.md`). Built 202
 on a conversation, the rooms list has Close and a tap on the selected room closes it, and no "?" on
 a phone.
 
-### What a phone shows today, top to bottom
+### What a phone showed on 2026-11-23, top to bottom
 
 | Row | Height (points) | What |
 |---|---|---|
@@ -174,3 +174,49 @@ More twice (once in each row) and the message box sharing its row with five butt
 What it costs: nothing per frame beyond today's (the rows are the same widgets, fewer of them); no
 new data shapes (the menus list existing actions; a room's information is what the room already
 carries); no network change.
+
+### Built (2026-11-27)
+
+The operator, 2026-11-27: "We still want to work on the phone since we need it to be usable to have
+people test it for us." The navigation redesign (the top bar's Menu button and breadcrumb) is on
+hold, so the top bar keeps its two rows and the rows below it changed, as the list above says.
+
+| | Before | After |
+|---|---|---|
+| Rows above the messages, upright (843 points visible; measured from what egui drew) | 257 | 137 |
+| The input bar under them | 166 (and 4 points past the right edge) | 83.5 |
+| The website's rows above the messages (412 x 843 CSS pixels, headless Chrome) | 209 | 86 |
+
+- **One header row** (`chat/phone_header.rs`): the Rooms arrow, "server / # room" after the server
+  strip's connection dot, the description under it (one line, cut short; gone while the keyboard
+  is up), and the room menu: Copy link, Switch server (the strip's own list,
+  `server_strip::draw_folded`), About this room (the whole description, the server, who can read
+  and post), Mute room and Notify me about. A direct message's menu holds Report, Block and Mute
+  conversation; a group's, Copy invite. A tap on the title opens About this room. The server strip
+  is not drawn on a phone's Chat (`server_strip::shown_on`).
+- **One More** (`pages/escape_menu.rs`): on a phone the second row shows its tabs from its left
+  edge and slides sideways for any that do not fit; the primary row's More is the only one.
+- **The box on its own row** (`chat/composer.rs`, `chat/composer_tools.rs`): the box takes the
+  bar's whole width; one row under it holds Attach, the message tools (search, the pins, the
+  commands' help, each with its hint) and Send, with who can read the room between them (the line
+  that stands above the box on a desktop).
+- **The keyboard**: upright, the menus stay, the header keeps its row without the description,
+  and the list keeps 131.5 points of messages (four lines are about 114).
+- **Turned (landscape)**: the same rows across the width. With the keyboard up the screen is too
+  short for the menus, the header, the box, the warning and four lines together (about 188 points
+  tall with a 200-point keyboard), so while the keyboard is up there the conversation takes the
+  screen (`chat::typing_on_short_screen`: the app's frame leaves out the top menu and the bottom
+  strip, the page its header, and the box shares one row with Attach, the tools and Send, the
+  screen being wide) and they come back when the keyboard goes down. A fifth of a turned
+  phone's 388 points is 78, less than the top menu's two rows alone (89), so a fifth cannot hold
+  turned while those rows stay; the turned test holds four lines of messages and one header row
+  instead. The navigation redesign's one-row top bar is what would bring a turned phone to a fifth.
+- **The website** under 640 px (`web/chat/phone.css`, `web/chat/chat-phone.js`): the page's own
+  header row and the server strip fold into the room bar (the same arrow, title, description and
+  menu, the menu holding the room header's own buttons plus Switch server, About this room, the
+  notification sounds, the people and the account); the box on its own row with Attach, the message
+  tools (search, pins, the commands' help, the quick actions) and Send under it.
+- Tests: `chat/phone_layout_tests.rs` (the whole page at the operator's phone size upright and
+  turned, keyboard up and down, measured from what egui drew), `chat/phone_tests.rs`,
+  `scripts/tests/chat-phone-web.test.js`; snapshots `chat_phone`, `chat_phone_rooms`,
+  `chat_phone_menu`, `chat_phone_keyboard`, `chat_phone_landscape`, `chat_phone_landscape_keyboard`.

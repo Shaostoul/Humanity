@@ -41,8 +41,13 @@ use left_panel::draw_left_panel;
 /// The people surfaces: the Friends/Members right rail and the live strip.
 /// See `chat/right_panel.rs`.
 mod right_panel;
-// Chat on a phone: one column at a time (Android rung A1, 2026-11-14).
+// Chat on a phone: one column at a time (Android rung A1, 2026-11-14); its one header row and the
+// conversation taking a short screen while typed in (the phone layout, 2026-11-27).
 mod phone;
+mod phone_header;
+pub(crate) use phone::typing_on_short_screen;
+// The page's tools around the box: beside it on a desktop, in a row under it on a phone.
+mod composer_tools;
 use right_panel::draw_right_panel;
 
 /// The overlays drawn on top of the panels: pins, search, the user profile,
@@ -164,6 +169,8 @@ mod self_mail_tests; // my copy of a DM leaves apart from the recipient's (BUG-2
 mod emoji_tests; // emoji pictures in reaction pills; Copy text gives the real emoji (2026-11-20)
 #[cfg(test)]
 mod phone_tests; // no Go Live on the Chat page; the room's description stops before Copy link (2026-11-23)
+#[cfg(test)]
+mod phone_layout_tests; // the phone layout over the whole page: one header row, one More, a fifth (2026-11-27)
 
 // Maximum messages kept in the local chat buffer (was hardcoded, now uses theme.max_messages if needed).
 
@@ -426,6 +433,14 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if protected::draws_hidden_room(ui, theme, state) {
         return; // step G: a public room the protected setup leaves out shows one line instead
     }
+    draw_channel_header(ui, theme, state);
+    draw_conversation(ui, theme, state);
+}
+
+/// The open room's own header on a desktop: the room's name and description with Copy link, a
+/// direct message's or a group's name with Back and their actions. A phone draws its one header
+/// row instead (chat/phone_header.rs).
+fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // ── Channel header ──
     // Lock buttons moved OUT of the header in v0.189.x — operator wanted
     // them tucked into the actual panel CORNERS, not next to the channel
@@ -579,7 +594,11 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
             });
         });
+}
 
+/// The conversation under the header, on a desktop and a phone alike: a direct message's notices,
+/// the message list and the input bar.
+fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // A message to this person was refused by their "who can reach me" (step B): say so, with
     // Send request, above the conversation.
     if let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
@@ -607,7 +626,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
     // row (it puts the offset back at the end every frame the list was at its end).
     let going_to_row = state.chat_video.go_to.is_some();
-    ui.allocate_new_ui(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
+    let list = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
         ScrollArea::vertical()
             .id_salt("chat_messages_scroll")
             .stick_to_bottom(!going_to_row)
@@ -615,8 +634,12 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 rows::draw(ui, theme, state, &active_channel, None);
-            });
+            })
+            .inner_rect
     });
+    // The list's rectangle as egui drew it, for the layout tests (chat/phone_layout_tests.rs: the
+    // rows above it and the bar under it are measured against it).
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(phone::MESSAGES_RECT_ID), list.inner));
 
     // ── Input bar ──
     let input_rect = egui::Rect::from_min_size(

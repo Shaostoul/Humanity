@@ -72,6 +72,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Show RGB nav bar on all pages except None and MainMenu
         match state.gui_state.active_page {
             GuiPage::None | GuiPage::MainMenu => {}
+            // A phone's Chat being typed in on a screen too short for the menus (the phone turned,
+            // the keyboard up) leaves them out until the keyboard goes down (pages/chat/phone.rs).
+            page if crate::gui::pages::chat::typing_on_short_screen(ctx, &state.theme, page) => {}
             _ => {
                 escape_menu::draw_nav_bar(ctx, &state.theme, &mut state.gui_state);
             }

@@ -30,18 +30,37 @@ pub const ANDROID: bool = cfg!(target_os = "android");
 /// A test's phone preview (see the module docs).
 static PREVIEW: AtomicBool = AtomicBool::new(false);
 
+thread_local! {
+    /// ONE THREAD's phone preview (2026-11-27, the chat page's phone layout): a test that lays a
+    /// whole page out as a phone (the top menu, the page, the bottom strip) sets it for its own
+    /// thread, so the tests running beside it, each on a thread of its own, keep the view they
+    /// asked for. `Some(on)` answers [`phone`] on this thread (an Android build stays a phone);
+    /// `None`, the default, leaves it to the process-wide preview and the environment.
+    static HERE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
 /// Lay the pages out as a phone, and show the phone's notices: an Android build, or a desktop in
 /// the phone preview (the module docs).
 pub fn phone() -> bool {
     static ENV: OnceLock<bool> = OnceLock::new();
-    ANDROID
-        || PREVIEW.load(Ordering::Relaxed)
-        || *ENV.get_or_init(|| std::env::var("HUMANITY_PHONE_PREVIEW").map(|v| v == "1").unwrap_or(false))
+    if ANDROID {
+        return true;
+    }
+    if let Some(on) = HERE.with(|h| h.get()) {
+        return on;
+    }
+    PREVIEW.load(Ordering::Relaxed) || *ENV.get_or_init(|| std::env::var("HUMANITY_PHONE_PREVIEW").map(|v| v == "1").unwrap_or(false))
 }
 
 /// Turn the phone preview on or off (tests and snapshots; the module docs).
 pub fn set_phone_preview(on: bool) {
     PREVIEW.store(on, Ordering::Relaxed);
+}
+
+/// Turn the phone preview on or off for THIS THREAD only, or back to the process's answer with
+/// `None` (a test's own thread; see `HERE`).
+pub fn set_phone_preview_here(on: Option<bool>) {
+    HERE.with(|h| h.set(on));
 }
 
 /// Something a desktop does that a phone build may not.
@@ -98,6 +117,25 @@ mod tests {
             assert!(!has(c), "{c:?} in the phone preview");
         }
         set_phone_preview(false);
+    }
+
+    /// One thread's preview answers for that thread and no other, and `None` hands the answer back.
+    /// Seen red 2026-11-27 with `set_phone_preview_here` storing nothing: "this thread asked for
+    /// the phone's view".
+    #[test]
+    fn a_thread_preview_answers_for_its_own_thread_only() {
+        if ANDROID {
+            return;
+        }
+        let before = phone();
+        set_phone_preview_here(Some(true));
+        assert!(phone(), "this thread asked for the phone's view");
+        let other = std::thread::spawn(phone).join().expect("the other thread ran");
+        assert_eq!(other, before, "another thread's answer moved with this thread's preview");
+        set_phone_preview_here(Some(false));
+        assert!(!phone(), "this thread asked for the desktop's view");
+        set_phone_preview_here(None);
+        assert_eq!(phone(), before, "None hands the answer back");
     }
 
     /// Every capability's notice names a key under `device.`, distinct from the others.

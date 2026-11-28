@@ -333,6 +333,17 @@ pub fn paint_arrow_left(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.line_segment([Pos2::new(c.x - s * 0.3, c.y + s * 0.6), Pos2::new(c.x - s, c.y)], stroke);
 }
 
+/// Three dots one above another inside `rect`: a menu of more choices (the chat's room menu and
+/// message tools on a phone, 2026-11-27). Painted: the font has no glyph for it that does not tofu.
+pub fn paint_dots_vertical(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let c = rect.center();
+    let s = rect.width().min(rect.height());
+    let r = (s * 0.09).max(1.5);
+    for dy in [-0.32, 0.0, 0.32] {
+        painter.circle_filled(Pos2::new(c.x, c.y + dy * s), r, color);
+    }
+}
+
 /// Draw a double-headed (both-ways) arrow inside `rect` — the "mutual
 /// follow" badge (v0.721). Heads on both ends of one shaft.
 pub fn paint_arrow_both(painter: &egui::Painter, rect: Rect, color: Color32) {

@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="/chat/modals.css?v=6">
   <link rel="stylesheet" href="/chat/voice.css?v=4">
   <link rel="stylesheet" href="/chat/inputs.css?v=9">
+  <link rel="stylesheet" href="/chat/phone.css?v=1">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
   <!-- Emoji pictures from this server's own copies (2026-11-20): OpenMoji's SVGs in
        /assets/emoji/, CC BY-SA 4.0. Until then the chat ran Twemoji, whose pictures every
@@ -72,7 +73,7 @@
   <script src="/chat/index-preflight.js"></script>
 </head>
 <body>
-  <script src="/shared/icons.js?v=1"></script>
+  <script src="/shared/icons.js?v=2"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
   <script src="/shared/shell.js?v=20261129" data-active="chat"></script>
@@ -359,7 +360,19 @@
           </div>
           <div id="search-results"></div>
         </div>
-        <div id="channel-header"></div>
+        <!-- The room bar (2026-11-27, chat-phone.js and phone.css): on a desktop only the room
+             header inside it shows; on a phone one row of the Rooms arrow, "server / # room" with
+             the description under it, and the room menu, as the desktop app's chat/phone_header.rs. -->
+        <div id="room-bar">
+          <button id="room-bar-rooms" class="room-bar-btn" type="button" aria-label="Rooms" data-i18n-aria-label="chat.phone.rooms" data-i18n-tip="chat.phone.rooms_hint" data-tip-desc="Back to the list of rooms and conversations. Pick one to open it."><span class="pg-ico" data-icon="arrow-left" data-size="20"></span></button>
+          <div id="room-bar-title" role="button" tabindex="0" aria-labelledby="room-bar-line" data-i18n-tip="chat.phone.title_hint" data-tip-desc="The server you are on and the room you are in. Tap to read all about the room.">
+            <span id="room-bar-line"></span>
+            <span id="room-bar-desc" hidden></span>
+          </div>
+          <div id="channel-header"></div>
+          <button id="room-bar-menu" class="room-bar-btn" type="button" aria-label="Room menu" aria-haspopup="menu" aria-expanded="false" aria-controls="room-bar-list" data-i18n-aria-label="chat.phone.menu" data-i18n-tip="chat.phone.menu_hint" data-tip-desc="Opens this room's menu: copy its link, switch servers, read about the room, and choose which messages notify you."><span class="pg-ico" data-icon="dots-vertical" data-size="20"></span></button>
+          <div id="room-bar-list" class="phone-menu" role="menu" hidden></div>
+        </div>
         <div id="call-bar">
           <div class="call-info">
             <span>🔊</span>
@@ -442,6 +455,9 @@
               data-tip-desc="Sends your message to the current channel."
               data-tip-detail="Shift + Enter inserts a new line instead of sending"
               disabled>Send</button>
+            <!-- On a phone (phone.css): the message tools in one menu, between Attach and Send. -->
+            <button id="composer-tools-btn" class="composer-ghost" type="button" aria-label="Message tools" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-tools-list" data-i18n-aria-label="chat.phone.tools" data-i18n-tip="chat.phone.tools_hint" data-tip-desc="Opens the message tools: search the messages, see the pinned ones, and the list of commands you can type."><span class="pg-ico" data-icon="dots-vertical" data-size="18"></span></button>
+            <div id="composer-tools-list" class="phone-menu" role="menu" hidden></div>
           </div>
         </div>
       </div>
@@ -893,6 +909,10 @@
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js for contact card QR codes -->
   <script src="/shared/qrcode.js?v=4"></script>
   <script src="/chat/chat-p2p.js?v=19"></script>
+
+  <!-- The chat on a phone (2026-11-27): the room bar's one row, its menu, and the message tools
+       under the box (phone.css holds the layout; the desktop app's chat/phone_header.rs). -->
+  <script src="/chat/chat-phone.js?v=1"></script>
 
   <!-- Populate pg-ico spans once icons.js is loaded (shell.js loads it dynamically) -->
   <script src="/chat/index-icons.js"></script>
