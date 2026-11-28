@@ -23,7 +23,7 @@ use super::pages::{
     apps, browser, bugs, calculator, calendar, chat, crafting, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, music, notes, orgs, play, profile_page, quests,
     files, relay_control, server_settings, settings, studio, tasks, testing,
-    wallet, watch,
+    wallet, watch, ship_status,
 };
 use super::theme::Theme;
 use super::{GuiPage, GuiState};
@@ -82,6 +82,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Testing => testing::draw(ctx, theme, state),
         GuiPage::Browser => browser::draw(ctx, theme, state),
         GuiPage::Play => play::draw(ctx, theme, state),
+        GuiPage::ShipStatus => ship_status::draw(ctx, theme, state),
     }
     true
 }
@@ -135,6 +136,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Testing => "testing",
         GuiPage::Browser => "browser",
         GuiPage::Play => "play",
+        GuiPage::ShipStatus => "ship_status",
     }
 }
 
@@ -188,6 +190,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Testing,
     GuiPage::Browser,
     GuiPage::Play,
+    GuiPage::ShipStatus,
 ];
 
 /// The pages that need `EngineState` to draw and therefore cannot be shown on

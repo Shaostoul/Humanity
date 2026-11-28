@@ -3866,7 +3866,7 @@
             id: "chair_9",
             machine: "chair",
             room: "room-bedroom",
-            offset: (37.6, 3.0, 36.9),
+            offset: (36.6, 3.0, 35.7),
             rotation: 0.0,
             zone: "home",
         ),
@@ -3874,7 +3874,7 @@
             id: "side_table_4",
             machine: "side_table",
             room: "room-bedroom",
-            offset: (39.0, 3.0, 36.9),
+            offset: (37.9, 3.0, 35.7),
             rotation: 0.0,
             zone: "home",
         ),
@@ -5542,6 +5542,51 @@
             spacing: (2.6, 2.2),
             id_prefix: "mushfan",
             zone: "home",
+        ),
+    ],
+    // THE BEDROOM'S SCREEN WALLS (in-world screens rung 3, the control room, 2026-11-27;
+    // docs/design/in-world-screens.md section 6): the operator, 2026-11-21, "We can treat the bedroom
+    // as the battlestation/command center for one player. So, we can setup multiple TVs to cover all
+    // the game menu pages." Each entry expands at load into one ordinary wall screen per page
+    // (crates/humanity-ship/src/machines/screen_walls.rs), ids `<id_prefix>_<page>`: the first cell
+    // is `origin` (its base centre, home-local), the columns step along `along`, the rows step down,
+    // the pages fill the top row first. The first edit to a cell turns its wall into ordinary
+    // instances that save. Every picture is 1.92 x 1.08 m (87 inches, 16:9; 1280 x 720 surfaces),
+    // the size at which a page's body text reads from the middle of the 8 m room.
+    //  - South wall (z 38, the hall side), facing north into the room: two rows of three, x 34.15
+    //    to 40.29, clear of the door at x 40.55 to 41.45; bottom row 0.5 to 1.64 m over the floor,
+    //    top row 1.74 to 2.88 m. Read left to right facing it, which runs west (`along` -x).
+    //  - West wall (x 34), facing east: one row of three over the bed, 1.3 to 2.44 m over the floor
+    //    (the bed is 0.68 m tall, the nightstands 0.55 m), z 30.93 to 37.07, read facing it, which
+    //    runs north (`along` -z).
+    // The Profile page (the body and health, and the Skills section) keeps its own screen by the
+    // mirror on the east wall (profile_screen_1), so no wall names it again.
+    screen_walls: [
+        (
+            id_prefix: "bedroom",
+            machine: "wall_screen",
+            zone: "home",
+            room: "room-bedroom",
+            origin: (39.3, 4.74, 37.92),
+            along: (-1.0, 0.0, 0.0),
+            rotation: 0.0,
+            size_m: Some((1.92, 1.08)),
+            gap_m: 0.1,
+            rows: 2,
+            pages: ["inventory", "crafting", "quests", "maps", "ship_status", "homes"],
+        ),
+        (
+            id_prefix: "bedroom",
+            machine: "wall_screen",
+            zone: "home",
+            room: "room-bedroom",
+            origin: (34.08, 4.3, 36.08),
+            along: (0.0, 0.0, -1.0),
+            rotation: 270.0,
+            size_m: Some((1.92, 1.08)),
+            gap_m: 0.1,
+            rows: 1,
+            pages: ["chat", "tasks", "calendar"],
         ),
     ],
     connections: [

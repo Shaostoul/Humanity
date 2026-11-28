@@ -91,7 +91,7 @@ fn every_page_in_the_rows_exists() {
     let drawn: Vec<(&str, Vec<&str>)> = menu.desktop.iter().map(|c| (c.id.as_str(), c.items.iter().map(|b| b.id.as_str()).collect())).collect();
     let want: Vec<(&str, Vec<&str>)> = vec![
         ("humanity", vec!["directory", "governance", "laws", "donate"]),
-        ("play", vec!["characters", "quests", "inventory", "crafting"]),
+        ("play", vec!["characters", "quests", "inventory", "crafting", "ship_status"]),
         ("chat", vec!["watch", "studio", "files", "orgs"]),
         // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
         ("own_life", vec!["profile", "tasks", "maps", "wallet", "market"]),

@@ -43,6 +43,11 @@ pub(crate) fn json(gs: &GuiState) -> serde_json::Value {
     })
 }
 
+/// The Ship status page shows every reading here (in-world screens rung 3, 2026-11-27).
+#[cfg(test)]
+#[path = "home_probe_page_tests.rs"]
+mod page_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;

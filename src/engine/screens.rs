@@ -399,6 +399,44 @@ pub(crate) fn page_turns(waiting: &[usize], drawn_at: &[Option<u64>], budget: us
     order.into_iter().take(budget).map(|(_, si)| si).collect()
 }
 
+/// The screens in view and in range that are framed this tick, before the turns (`ranked`: surface
+/// index and distance, nearest first; `has_provider`: whether that surface has a provider;
+/// `on_screen`: whether its picture is inside the camera's view). A screen whose picture is outside
+/// the view is not framed at all: a camera screen downstairs that the old "in front of the camera"
+/// test framed rendered the world for a picture nobody could see (1.85 ms of `cpu.screen_scene` in
+/// the Bedroom's corner, measured 2026-11-27).
+pub(crate) fn framed_in_view(ranked: &[(usize, f32)], has_provider: impl Fn(usize) -> bool, on_screen: impl Fn(usize) -> bool) -> Vec<usize> {
+    let mut providers = 0usize;
+    ranked
+        .iter()
+        .filter_map(|&(si, _)| {
+            if !on_screen(si) {
+                None
+            } else if has_provider(si) {
+                // A provider draws its own frame every time it is framed: the nearest four in view.
+                providers += 1;
+                (providers <= MAX_FRAMES_PER_TICK).then_some(si)
+            } else {
+                // A page screen in view takes turns with every other one, one page draw a frame.
+                Some(si)
+            }
+        })
+        .collect()
+}
+
+/// Whether a screen whose centre is `to` from the eye (and whose picture reaches `radius` metres from
+/// that centre) is inside a view looking along `fwd` with `right` and `up`, `tan_half_v` the tangent
+/// of half the lens's height and `aspect` its width over height.
+pub(crate) fn in_view(to: Vec3, fwd: Vec3, right: Vec3, up: Vec3, tan_half_v: f32, aspect: f32, radius: f32) -> bool {
+    let z = to.dot(fwd);
+    if z <= -radius {
+        return false;
+    }
+    let z = z.max(0.0);
+    // The cone widened by the picture's own size, so a screen half in view still counts.
+    to.dot(right).abs() <= z * tan_half_v * aspect + radius && to.dot(up).abs() <= z * tan_half_v + radius
+}
+
 /// Whether surface `si` is drawn every frame instead of taking turns: a screen with a provider
 /// (video, camera, web), the hovered one, the dev-IPC target, and the one holding keyboard focus,
 /// so a key typed into it shows at once and `wants_keyboard` lets game keys go the frame its field
@@ -960,12 +998,23 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     let right = state.camera.right();
     let so = state.station_off;
     let mut ranked: Vec<(usize, f32)> = Vec::new();
+    // Which screens' pictures are inside the view (rung 3, the control room): every PAGE screen in
+    // view takes turns, so one off to the side or behind the lens's edge does not take a turn from
+    // one the player can see.
+    let up = right.cross(fwd).normalize_or_zero();
+    let tan_half_v = (state.camera.fov_degrees.to_radians() * 0.5).tan();
+    let aspect = state.camera.aspect.max(0.1);
+    let mut on_screen = vec![false; state.screens.surfaces.len()];
     for q in &state.screens.quads {
         let centre = q.geom.origin + (q.geom.u_axis + q.geom.v_axis) * 0.5 + so;
         let to = centre - cam;
         let dist = to.length();
         if dist <= FRAME_RANGE_M && to.dot(fwd) > 0.0 {
             ranked.push((q.surface, dist));
+            let radius = (q.geom.u_axis + q.geom.v_axis).length() * 0.5;
+            if let Some(v) = on_screen.get_mut(q.surface) {
+                *v = in_view(to, fwd, right, up, tan_half_v, aspect, radius);
+            }
         }
     }
     // The world context for EVERY surface with a provider, framed or not: a
@@ -1006,7 +1055,10 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
         }
     }
     ranked.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-    let mut chosen: Vec<usize> = ranked.iter().take(MAX_FRAMES_PER_TICK).map(|(si, _)| *si).collect();
+    let mut chosen: Vec<usize> = {
+        let surfaces = &state.screens.surfaces;
+        framed_in_view(&ranked, |si| surfaces.get(si).is_some_and(|s| s.provider().is_some()), |si| on_screen.get(si).copied().unwrap_or(false))
+    };
     if let Some((si, _)) = state.screens.hover {
         if !chosen.contains(&si) {
             chosen.push(si);
@@ -1160,6 +1212,10 @@ pub(crate) fn chat_videos_one_at_a_time(screens: &mut Screens) {
 #[path = "screens_sound_tests.rs"]
 mod sound_tests;
 
+#[cfg(test)]
+#[path = "screens/control_room_tests.rs"]
+mod control_room_tests;
+
 /// Whether a screen showing `source` has data of its own built on a frame that draws it: the
 /// Inventory page's Garden rows (engine/garden_mirror.rs, built in `frame_surfaces` before the
 /// screens draw), whose first build, every grow area at once, is a turn of its own on the screen's
@@ -1245,6 +1301,76 @@ mod tests {
         assert_eq!(page_turns(&waiting, &drawn_at, 1, false), waiting.to_vec());
         // A surface index past the record (surfaces just rebuilt) counts as never drawn.
         assert_eq!(page_turns(&[5, 0], &[Some(1)], 1, true), vec![5]);
+    }
+
+    /// TWELVE PAGE SCREENS IN VIEW ARE ALL LIVE (in-world screens rung 3, the control room,
+    /// 2026-11-27): every page screen in view and in range joins the turns, one page draw a frame,
+    /// so twelve of them are each redrawn within twelve frames and none is frozen; the screens with
+    /// a provider (a video, a camera, the web view), drawn by their providers every frame, keep the
+    /// nearest-four cap. With the Dev page's "turn off all reuse" switch every one of the twelve is
+    /// redrawn every frame.
+    ///
+    /// Seen red 2026-11-27 with `framed_in_view` keeping today's nearest four of any kind: "the
+    /// provider screens keep the nearest-four cap: [12, 0, 1, 2]" (left 1, right 4): the old rule
+    /// framed four screens in all, so eight of the twelve page screens never had a turn.
+    /// The provider half (a provider screen outside the view is not framed either) seen red the same
+    /// day with providers exempt from the view test: the line naming surface 12 failed, 12 framed.
+    #[test]
+    fn twelve_page_screens_in_view_are_each_redrawn_within_twelve_frames() {
+        // Twelve page screens 1 to 12 m away, and five provider screens among them.
+        let mut ranked: Vec<(usize, f32)> = (0..12).map(|si| (si, 1.0 + si as f32)).collect();
+        ranked.extend((12..17).map(|si| (si, 0.5 + (si - 12) as f32 * 2.5)));
+        ranked.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+        let provider = |si: usize| si >= 12;
+        let all = |_: usize| true;
+        let framed = framed_in_view(&ranked, provider, all);
+        assert_eq!(framed.iter().filter(|si| provider(**si)).count(), MAX_FRAMES_PER_TICK, "the provider screens keep the nearest-four cap: {framed:?}");
+        // A page screen outside the lens's view (in front, but off to the side) takes no turn.
+        let off_side = framed_in_view(&ranked, provider, |si| si != 5 && si != 12);
+        assert!(!off_side.contains(&5) && off_side.contains(&6), "{off_side:?}");
+        // Nor does a provider screen outside it; the next one in view takes its place in the four.
+        assert!(!off_side.contains(&12) && off_side.iter().filter(|si| provider(**si)).count() == MAX_FRAMES_PER_TICK, "{off_side:?}");
+        // The frame loop as frame_surfaces runs it: the page screens wait for their turns.
+        let run = |reuse: bool, frames: u64| -> (Vec<Option<u64>>, usize) {
+            let mut at: Vec<Option<u64>> = vec![None; 17];
+            let mut most = 0;
+            for tick in 0..frames {
+                let framed = framed_in_view(&ranked, provider, all);
+                let waiting: Vec<usize> = framed.iter().copied().filter(|&si| !drawn_every_frame(si, provider(si), None, None, None)).collect();
+                let turns = page_turns(&waiting, &at, PAGE_FRAMES_PER_TICK, reuse);
+                most = most.max(turns.len());
+                for si in turns {
+                    at[si] = Some(tick);
+                }
+            }
+            (at, most)
+        };
+        let (at, most) = run(true, 12);
+        let frozen: Vec<usize> = (0..12).filter(|&si| at[si].is_none()).collect();
+        assert!(frozen.is_empty(), "{} of 12 page screens never redrawn in 12 frames: {frozen:?}", frozen.len());
+        assert_eq!(most, PAGE_FRAMES_PER_TICK, "still one page draw a frame, however many are in view");
+        // Reuse off: every page screen in view, every frame.
+        let (at, most) = run(false, 1);
+        assert_eq!(most, 12, "the reuse switch redraws all twelve every frame");
+        assert!((0..12).all(|si| at[si] == Some(0)));
+    }
+
+    /// A SCREEN IS IN VIEW WHEN ITS PICTURE IS INSIDE THE LENS (rung 3): straight ahead, or off to
+    /// the side within the lens's width (a 90-degree-tall lens at 16:9 is 121 degrees wide), or half
+    /// in view at the edge; not behind the eye, nor above the lens's top.
+    ///
+    /// Seen red 2026-11-27 with `in_view` answering true for everything: "a screen behind the eye is
+    /// not in view".
+    #[test]
+    fn a_screen_is_in_view_when_its_picture_is_inside_the_lens() {
+        let (fwd, right, up) = (Vec3::NEG_Z, Vec3::X, Vec3::Y);
+        let iv = |to: Vec3| in_view(to, fwd, right, up, 1.0, 16.0 / 9.0, 0.5);
+        assert!(iv(Vec3::new(0.0, 0.0, -5.0)), "straight ahead");
+        assert!(iv(Vec3::new(8.0, 0.0, -5.0)), "off to the side, inside the lens's width");
+        assert!(iv(Vec3::new(9.3, 0.0, -5.0)), "half in view at the edge");
+        assert!(!iv(Vec3::new(0.0, 0.0, 5.0)), "a screen behind the eye is not in view");
+        assert!(!iv(Vec3::new(10.0, 0.0, -5.0)), "past the lens's side edge");
+        assert!(!iv(Vec3::new(0.0, 6.0, -5.0)), "above the lens's top");
     }
 
     /// THE SCREENS THAT NEVER WAIT FOR A TURN (2026-10-31, the seams review): a provider's, the

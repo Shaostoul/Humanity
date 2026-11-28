@@ -2666,6 +2666,15 @@ fn machine_types_of(home: &humanity_ship::machines::MachineHome, ids: &[&str]) -
             }
         }
     }
+    // A screen wall's cells (in-world screens rung 3): a handful of screens, each named
+    // "<prefix>_<page>", only those the wall really made (a page it refused makes none).
+    if !home.screen_walls.is_empty() {
+        for cell in humanity_ship::machines::screen_walls::expand(&home.screen_walls, &home.instances, &home.catalog).0 {
+            if wanted.contains(cell.id.as_str()) {
+                out.insert(cell.id, cell.machine);
+            }
+        }
+    }
     out
 }
 

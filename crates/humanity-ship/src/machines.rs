@@ -26,6 +26,11 @@ pub mod day_energy;
 pub mod owner;
 pub use owner::{Owner, ShipShare};
 
+/// Screen walls (in-world screens rung 3, the control room, 2026-11-27): one entry expands at load
+/// into one placed screen per page, the way `arrays` expands into machines.
+pub mod screen_walls;
+pub use screen_walls::ScreenWall;
+
 /// Default placement-palette category for an untagged machine type. (v0.527)
 fn default_category() -> String {
     "Machines".to_string()
@@ -1025,6 +1030,10 @@ pub struct MachineHome {
     /// Dense grids expanded into instances at load time. Optional so an older RON parses.
     #[serde(default)]
     pub arrays: Vec<MachineArray>,
+    /// Walls of page screens expanded into one placed screen per page at load (in-world screens
+    /// rung 3, the control room, `screen_walls`). Written only when there is one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screen_walls: Vec<ScreenWall>,
     pub connections: Vec<MachineConnection>,
     /// The coupled self-sufficiency loops (energy/water/food/nutrients). Optional so an
     /// older RON without it still parses.
@@ -1069,6 +1078,8 @@ pub struct HouseholdMachines {
     pub instances: Vec<MachineInstance>,
     #[serde(default)]
     pub arrays: Vec<MachineArray>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screen_walls: Vec<ScreenWall>,
     #[serde(default)]
     pub connections: Vec<MachineConnection>,
     #[serde(default)]
@@ -1632,7 +1643,18 @@ impl MachineHome {
                 ),
             }
         }
+        // A page a screen wall names twice is refused (its cell is left empty), said once here.
+        for problem in h.screen_wall_problems() {
+            log::warn!("machines: {}: {problem}", path.display());
+        }
         Some(h)
+    }
+
+    /// Every page the screen walls refuse, one sentence each (`screen_walls::expand`): a page named
+    /// twice, or one an ordinary screen in the same room already shows. Logged at load and checked
+    /// by `just validate-data`.
+    pub fn screen_wall_problems(&self) -> Vec<String> {
+        screen_walls::expand(&self.screen_walls, &self.instances, &self.catalog).1
     }
 
     /// One machine file exactly as written: disk first, else the embedded copy by file name,
@@ -1673,6 +1695,7 @@ impl MachineHome {
         }
         self.instances.extend(ship.instances);
         self.arrays.extend(ship.arrays);
+        self.screen_walls.extend(ship.screen_walls);
         self.connections.extend(ship.connections);
         self.ship_part.loops.extend(ship.loops.iter().map(|l| l.name.clone()));
         self.loops.extend(ship.loops);
@@ -1751,6 +1774,7 @@ impl MachineHome {
         let mut home = self.clone();
         home.instances.retain(|i| !Self::is_ship_zone(&i.zone));
         home.arrays.retain(|a| !Self::is_ship_zone(&a.zone));
+        home.screen_walls.retain(|w| !Self::is_ship_zone(&w.zone));
         home.connections.retain(|c| !touches_ship(c));
         home.catalog.retain(|k, _| !ship_catalog.contains(k));
         home.loops.retain(|l| !ship_loop(l));
@@ -1762,6 +1786,7 @@ impl MachineHome {
             catalog: self.catalog.iter().filter(|(k, _)| ship_catalog.contains(*k)).map(|(k, v)| (k.clone(), v.clone())).collect(),
             instances: self.instances.iter().filter(|i| Self::is_ship_zone(&i.zone)).cloned().collect(),
             arrays: self.arrays.iter().filter(|a| Self::is_ship_zone(&a.zone)).cloned().collect(),
+            screen_walls: self.screen_walls.iter().filter(|w| Self::is_ship_zone(&w.zone)).cloned().collect(),
             connections: self.connections.iter().filter(|c| touches_ship(c)).cloned().collect(),
             loops: self.loops.iter().filter(|l| ship_loop(l)).cloned().collect(),
             conduit_nodes: self.conduit_nodes.iter().filter(|n| ship_node(n)).cloned().collect(),
@@ -1829,6 +1854,7 @@ impl MachineHome {
         HouseholdMachines {
             instances: home.instances,
             arrays: home.arrays,
+            screen_walls: home.screen_walls,
             connections: home.connections,
             conduit_nodes: home.conduit_nodes,
             conduit_edges: home.conduit_edges,
@@ -1859,6 +1885,7 @@ impl MachineHome {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
         });
@@ -1868,6 +1895,7 @@ impl MachineHome {
         };
         let mut instances: Vec<MachineInstance> = rows.instances.into_iter().filter(|i| !self.is_ship_row_zone(&i.zone)).collect();
         let mut arrays: Vec<MachineArray> = rows.arrays.into_iter().filter(|a| !self.is_ship_row_zone(&a.zone)).collect();
+        let mut screen_walls: Vec<ScreenWall> = rows.screen_walls.into_iter().filter(|w| !self.is_ship_row_zone(&w.zone)).collect();
         let mut connections: Vec<MachineConnection> =
             rows.connections.into_iter().filter(|c| !(ship_ids.contains(&c.from) && ship_ids.contains(&c.to))).collect();
         let mut conduit_nodes: Vec<ConduitNode> = rows.conduit_nodes.into_iter().filter(|n| !ship_nodes.contains(&n.id)).collect();
@@ -1877,11 +1905,13 @@ impl MachineHome {
         // The household's rows first, the ship's after them, the order `load` merges them in.
         instances.extend(ship.instances);
         arrays.extend(ship.arrays);
+        screen_walls.extend(ship.screen_walls);
         connections.extend(ship.connections);
         conduit_nodes.extend(ship.conduit_nodes);
         conduit_edges.extend(ship.conduit_edges);
         self.instances = instances;
         self.arrays = arrays;
+        self.screen_walls = screen_walls;
         self.connections = connections;
         self.conduit_nodes = conduit_nodes;
         self.conduit_edges = conduit_edges;
@@ -1996,9 +2026,24 @@ impl MachineHome {
     /// or selection referencing a cell stays valid and nothing visually jumps. A direct instance (or an
     /// unknown id) returns false. This is what makes "drag a grain tray that's part of an array" work --
     /// the editor calls it the moment such a cell is actually dragged. (v0.625)
+    ///
+    /// A SCREEN WALL's cell does the same (in-world screens rung 3, 2026-11-27): the whole wall
+    /// becomes one instance per cell with the ids, places, sizes and pages it expanded to, so the
+    /// build editor's handles and a screen's cog have an instance to change and the change saves.
     pub fn detach_array_member(&mut self, id: &str) -> bool {
         if self.instances.iter().any(|i| i.id == id) {
             return false; // already a direct, movable instance
+        }
+        if let Some(wall_idx) = self.screen_walls.iter().position(|w| w.pages.iter().any(|p| w.cell_id(p) == id)) {
+            // Expanded with the walls before it, so a page an earlier wall already named stays
+            // refused exactly as it was on screen.
+            let (before, after) = (
+                screen_walls::expand(&self.screen_walls[..wall_idx], &self.instances, &self.catalog).0.len(),
+                screen_walls::expand(&self.screen_walls[..=wall_idx], &self.instances, &self.catalog).0,
+            );
+            self.instances.extend(after.into_iter().skip(before));
+            self.screen_walls.remove(wall_idx);
+            return true;
         }
         let Some(arr_idx) = self.arrays.iter().position(|arr| {
             let count = (arr.rows * arr.cols) as usize;
@@ -2159,14 +2204,16 @@ impl MachineHome {
     /// and has no room-delete action, so the gap does not manifest there. A geometric
     /// remove-in-AABB is a follow-up if box homes ever gain room deletion.
     pub fn remove_room(&mut self, room_id: &str) -> bool {
-        let before = self.instances.len() + self.arrays.len() + self.connections.len();
+        let count = |h: &Self| h.instances.len() + h.arrays.len() + h.screen_walls.len() + h.connections.len();
+        let before = count(self);
         self.instances.retain(|i| i.room != room_id);
         self.arrays.retain(|a| a.room != room_id);
+        self.screen_walls.retain(|w| w.room != room_id);
         // Prune connections whose endpoints no longer exist among the surviving machines.
         let live: std::collections::HashSet<String> =
             self.all_instances().into_iter().map(|i| i.id).collect();
         self.connections.retain(|c| live.contains(&c.from) && live.contains(&c.to));
-        self.instances.len() + self.arrays.len() + self.connections.len() != before
+        count(self) != before
     }
 
     /// Add a connection (pipe/cable) between two existing machines. Refuses a self-loop, an
@@ -3149,6 +3196,9 @@ impl MachineHome {
                 }
             }
         }
+        // Every screen wall's cells, one ordinary screen per page (a page named twice refused;
+        // `screen_wall_problems` says which).
+        out.extend(screen_walls::expand(&self.screen_walls, &self.instances, &self.catalog).0);
         out
     }
 
@@ -3322,11 +3372,15 @@ mod tests {
                 arr.machine
             );
         }
-        // Expanded instances = explicit + every array grid, all referencing known types.
+        // Expanded instances = explicit + every array grid + every screen wall's cells (a refused
+        // page makes none: `screen_wall_problems` is empty for the shipped file), all referencing
+        // known types.
         let all = home.all_instances();
+        assert!(home.screen_wall_problems().is_empty(), "{:?}", home.screen_wall_problems());
         let expected: usize = home.instances.len()
-            + home.arrays.iter().map(|a| (a.rows * a.cols) as usize).sum::<usize>();
-        assert_eq!(all.len(), expected, "all_instances() should expand every array grid");
+            + home.arrays.iter().map(|a| (a.rows * a.cols) as usize).sum::<usize>()
+            + home.screen_walls.iter().map(|w| w.pages.len()).sum::<usize>();
+        assert_eq!(all.len(), expected, "all_instances() should expand every array grid and screen wall");
         let mut seen_ids = std::collections::HashSet::new();
         for inst in &all {
             assert!(
@@ -3577,6 +3631,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3620,6 +3675,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3671,6 +3727,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3710,6 +3767,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3750,6 +3808,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3788,6 +3847,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3819,6 +3879,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3856,6 +3917,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3893,6 +3955,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3919,6 +3982,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -3963,6 +4027,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
         };
@@ -4264,6 +4329,7 @@ mod tests {
                 loops: Vec::new(),
                 conduit_nodes: Vec::new(),
                 conduit_edges: Vec::new(),
+                screen_walls: Vec::new(),
                 grown: Default::default(),
                 paid: Default::default(),
             }
@@ -4371,6 +4437,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -4404,6 +4471,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -4715,6 +4783,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -4746,6 +4815,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -4768,6 +4838,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -4814,6 +4885,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 }
@@ -5516,6 +5588,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 }
@@ -5606,6 +5679,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -5657,6 +5731,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -5688,6 +5763,7 @@ mod tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
 };
@@ -5934,6 +6010,7 @@ mod screen_size_tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
         };

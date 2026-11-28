@@ -1400,10 +1400,72 @@ and the ship's status. The ship's status has no page of its own yet (the HUD's h
 power, water and air, is its seed, `game_home_state` reads the same numbers); a page for it is part
 of this rung.
 
-**Where it sits** (recommendation, coordinated with
+**Where it sits: the upstairs Bedroom (operator, 2026-11-21; built 2026-11-27).** Verbatim: "Let's
+have the default player home be the fibonacci home that way each room has it's concerns isolated to
+itself. We can treat the bedroom as the battlestation/command center for one player. So, we can
+setup multiple TVs to cover all the game menu pages." Then: "Yeah, for now we'll just default to the
+full fibonacci homestead." So the control room is the Homestead's Bedroom (`room-bedroom`, x 34 to
+42, z 30 to 38, 8 x 3 x 8 m, over the dining room), not the screens den the recommendation below
+named first: a room whose concern is one player's own command of the game. The screens den keeps
+its screens as they were (the television, the garden camera, the reading screen with the web, the
+den desk's chat monitor), because they are the household's shared screens, and the home's other
+page screens stay where a person already stands when they want that page (the Entry's inventory,
+the forge's crafting, the hall's quests: [player-home.md](player-home.md), "The screens"). The
+bedroom's walls are the one place that has all the game's pages at once.
+
+**What is on its walls** (data/machines/home.ron and home_solo.ron, `screen_walls`, both of the
+Homestead's households):
+
+| Wall | Cells, read left to right facing it | Size and height |
+|---|---|---|
+| South (the hall side, z 38), facing north | top row: Inventory, Crafting, Quests; bottom row: Maps, Ship status, Home | two rows of three, x 34.15 to 40.29 (clear of the door at 40.55 to 41.45); bottom row 0.5 to 1.64 m over the floor, top row 1.74 to 2.88 m |
+| West (x 34), facing east | Chat, Tasks, Calendar | one row over the bed (the bed is 0.68 m tall), 1.3 to 2.44 m over the floor, z 30.93 to 37.07 |
+| East (x 42) | the Profile page's own screen beside the mirror (`profile_screen_1`, kept as it was) | 1.14 x 0.64 m, 1.2 m up |
+
+Every cell's picture is 1.92 x 1.08 m (87 inches, 16:9), so each surface is 1280 x 720. The north
+wall has the two windows and the respawn pod, and the east wall the mirror, the Profile screen, the
+shelf and the dressing room door, so neither carries a wall; the coffee table and the chair that
+stood 1 m in front of the south wall moved back to about 1.9 m and west, where they face it and
+leave the walk in from the hall door clear (the storeys rig walks it: scripts/tests/storeys-judge.test.js).
+
+**Which pages, and why** (enumerated from the code, data/gui/navigation.json and docs/PAGES.md, not
+from memory). The game's own menu is the top menu's Play row (Play, Characters, Worlds, Servers,
+Quests, Inventory, Crafting, and now Ship status) and the I key (Inventory); the brief added the
+map, skills, the body and health page, chat, tasks, calendar and the Home page.
+
+- On the walls: Inventory, Crafting, Quests, Maps, Ship status, Home (the Homes page), Chat, Tasks,
+  Calendar; nine cells.
+- The body and health page, and Skills: the Profile page (`profile`, `GuiPage::Profile` since the page cleanup of 2026-11-27,
+  whose sections are Body, Identity, Skills and the rest). It already has its own screen beside the
+  mirror, so no wall names it again: the rule refuses a page an ordinary screen in the same room
+  already shows. Skills is a section of that page, not a page of its own; a screen shows a page, so a
+  Skills-only screen waits for a source that names a page's section.
+- Left out: Play (the game's hub: its job is entering the world and summarising the pages that are
+  on these walls already, and its Enter the world has nothing to do on a wall inside the world);
+  Characters (the character picker is drawn by the engine, not by the page table, so no screen can
+  show it); Worlds and Servers (no desktop page yet: navigation.json's `page: null`). The other
+  categories' pages (Humanity, Apps, Library, Dev, Settings, and Chat's Watch, Studio, Files,
+  Organisations) are the person's real life and the app's own, reached from the app's menu; any of
+  them goes on a wall with the cog.
+
+**Reading them.** A page draws at one point per pixel (section 5), so how big its words look is
+the picture's size over the distance. The game's lens is 90 degrees tall (`settings.fov`, the
+default), so on the operator's 2560 x 1440 frame a 14-pixel line of a page on a 1.08 m tall picture
+d metres away is about 14 x 1.08 / d pixels tall, and his 65-inch TV at about 4 ft makes one pixel
+about 1.6 minutes of arc. Body text reads comfortably at 8 pixels or more (about 13 minutes of arc),
+so from about 1.9 m; a page's headings (about 20 pixels) from 2.7 m, and the Ship status page's
+large figures (about 38 pixels) from the middle of the room. Bigger pictures did not fit: two rows of
+100-inch screens need 2.7 m of the 3 m wall and three of them 7 m of the south wall's 6.4 m. So the
+walls are laid for seeing everything at once from the middle of the room and reading the one you
+step up to; a text size per screen (drawing its page at more than one pixel per point, so a wall
+seen from across a room reads at the same picture size) is the refinement for later, in rung 4's
+settings.
+
+**Earlier recommendation, kept for the ship** (coordinated with
 [mothership-master-plan.md](mothership-master-plan.md)):
 
-1. **In the player's home**: the Homestead design's screens den (the great room's east end) already holds six screens
+1. **In the player's home** (superseded for the home by the operator's 2026-11-21 direction above):
+   the Homestead design's screens den (the great room's east end) already holds six screens
    (inventory, tasks, the garden camera, the live stream, the video, the web: section "Shipped
    data" above), so it becomes the home's control room rather than a new room being added: its
    walls are re-laid as a screen wall, one page each. A Cabin, 3.15 x 2.5 m, has room for one
@@ -1453,6 +1515,44 @@ screen's last draw time measured), so cheap pages refresh more often; both obey 
 "turn off all reuse" switch, which redraws every screen every frame as before. Memory: a 1280 x
 720 surface is 3.7 MB of texture, twelve are 44 MB.
 
+**Built 2026-11-27** (`engine::screens::framed_in_view`, `in_view`): every PAGE screen within
+40 m whose picture is inside the lens (the camera's own height and aspect, widened by the
+picture's size so one half in view counts) joins the turns; one off to the side takes no turn
+from one the player can see. A screen outside the lens is not framed at all, providers included:
+the old "in front of the camera" test framed the screens den's camera screen, downstairs, from the
+Bedroom's corner, and it rendered the world for a picture nobody could see (1.85 ms of
+`cpu.screen_scene` in a 5.0 ms screens stage, measured on v0.1573.0). The screens with a provider
+keep the nearest-four cap among those in view, because each of them draws every frame it is
+framed. The hovered, focused, dev-IPC and edited screens draw every frame as before. The Bedroom's nine cells add 9 x 3.7 = 33 MB of texture to the home's
+screens (each 1280 x 720 surface, made once when the home loads, whether in view or not).
+**Measured 2026-11-27** in the Bedroom's north-east corner looking south-west with all nine cells
+in view (rig vantage `ctrl-bedroom-all`, pose 41.3, 4.7, 30.8, yaw -2.348; 2560 x 1387, the
+operator's client size; `HUMANITY_FRAME_COSTS=1`). Every capture was marked CONTAMINATED: other
+agents were compiling on the same machine throughout, so the absolute numbers are inflated; the
+comparison is between captures taken the same evening.
+
+| | before: v0.1573.0, no walls, the nearest four | after: nine cells, every page screen in view takes turns | after, reuse switch off |
+|---|---|---|---|
+| `cpu.span.screens` | 4.99 ms | 4.74 ms | 50.3 ms |
+| of it, page draws (`cpu.screen_ui`) | 1.19 ms | 3.27 ms | 35.1 ms |
+| of it, a camera screen's world render (`cpu.screen_scene`) | 1.85 ms (the den's, downstairs, unseen) | 0 | 0 |
+| GPU passes, summed | 39.95 ms | 39.0 ms | |
+| `cpu.frame_total` | 40.0 ms | 53.7 ms, of which 16.1 ms `cpu.span.tail` | 249.8 ms (every reuse in the game off) |
+
+What it says: the screens stage costs the same with nine live page screens as it did before (4.7
+against 5.0 ms), because it is still one page draw a frame; that draw is a heavier page on
+average (the Bedroom's Inventory, Crafting, Maps and Chat at about 3.3 ms against the den's mix at
+1.2 ms), and the unseen camera render it no longer does pays for it. With the reuse switch off
+every page screen in view draws every frame, 35 ms of page draws (about 3.9 ms each across nine),
+which is what the turns save. The after column's `cpu.span.tail` (the frame's tail: the screenshot
+capture, the play journal, the movie and the live broadcast, none of it screen code) is most
+likely the rig's own screenshot capture falling inside the measured window: its worst frame, 73 to
+126 ms in every after capture, is a capture's readback on a loaded machine, and the before captures
+have none; without it the after frame is 37.6 ms against 40.0. Not proven: a run of the same build
+with the walls emptied was taken to settle it and came back six times contaminated (3 fps), so it
+was discarded. A clean re-measure on a quiet machine is worth taking before any number here is quoted as a
+reading.
+
 ### The rungs
 
 1. **Aim assist** (built 2026-11-06): the cone, the hysteresis, the line and the outline, reach by
@@ -1462,9 +1562,18 @@ screen's last draw time measured), so cheap pages refresh more often; both obey 
    the wall, the grid snap, size presets, and the cog's panel with "a HumanityOS page" and "a
    camera" wired to the existing sources. With it (built 2026-11-06): a wall screen's full views
    (a chat video's Full window, the picture viewer, the 3D view) open on that screen, per screen.
-3. **The control room**: `screen_walls` in the home file, every page screen in view taking turns,
-   the home's screens den re-laid as one, a ship's status page, and the model viewer's GPU pieces
-   in each surface so the 3D view draws on a wall.
+3. **The control room** (built 2026-11-27, except its last item): `screen_walls` in the home file
+   (crates/humanity-ship/src/machines/screen_walls.rs: each wall expands at load into ordinary
+   placed screens, a page named twice or already on a screen in the same room refused with a
+   warning, the first edit to a cell turning its wall into ordinary instances that save), every page
+   screen in view taking turns (`engine::screens::framed_in_view`), the Bedroom laid as the control
+   room (the operator's 2026-11-21 direction; the screens den keeps its screens), and the Ship status
+   page (pages/ship_status.rs). LEFT FOR LATER, its own rung: the model viewer's GPU pieces in each
+   surface's renderer so the 3D view draws on a wall. It is not small: the viewer's pipelines,
+   bind groups and its offscreen target live in the app screen's egui renderer
+   (`gui/model_view/`), so each surface needs its own set (or a shared one keyed by surface) and a
+   budget for N walls each holding a model, which is a renderer change with its own runtime check;
+   until then a wall says in its own words that the 3D view needs the app's graphics.
 4. **Rules without the platforms**: the web address, our own live streams, the schedule, the
    allowlist, sound and volume, who may change it.
 5. **Live channels**, after the embedded-browser host ships and a dated finding on each

@@ -44,7 +44,8 @@
           "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." },
         { "id": "quests", "label": "nav.quests", "hint": "nav.quests_hint", "icon": "compass", "page": "quests", "web": null, "desktop_only": true },
         { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" },
-        { "id": "crafting", "label": "nav.crafting", "hint": "nav.crafting_hint", "icon": "crafting", "page": "crafting", "web": "/crafting" }
+        { "id": "crafting", "label": "nav.crafting", "hint": "nav.crafting_hint", "icon": "crafting", "page": "crafting", "web": "/crafting" },
+        { "id": "ship_status", "label": "nav.ship_status", "hint": "nav.ship_status_hint", "icon": "rocket", "page": "ship_status", "web": null, "desktop_only": true }
       ]
     },
     {

@@ -162,7 +162,8 @@ off.
 **Upper hall**, a 2.5 m gallery over the ground hall's north half, an oak
 balustrade along the stairwell. The **Bedroom**, the old bedroom's 8 by 8 m
 exactly over the dining room, has the bed against the west wall, a desk under the
-north window and a standing mirror; its north windows look out over the court's
+north window, a standing mirror and, since 2026-11-27, a wall of screens with every game page
+(the command center, below); its north windows look out over the court's
 glass roof. Through the bedroom's east door is the **Dressing room**, a 3 by 8 m
 walk-through with three wardrobes, and 3.5 m along the hall the **Wet room**, with
 the **Bathroom** through it. That is the classic sequence: bed, clothes, water,
@@ -275,6 +276,20 @@ get one. How screens work at all is [in-world-screens.md](in-world-screens.md).
 | `desk_monitor_2` | Great room (screens den) | `page:chat` | On the den's desk. Comms at the comms station. |
 | `standing_mirror_1` | Bedroom | `page:profile` | The operator's own example. A 1 by 2 m portrait panel beside the bedroom door. Since 2026-11-21 a real mirror (docs/design/mirrors.md); the Profile page moved to `profile_screen_1` beside it. |
 | `profile_screen_1` | Bedroom | `profile` | Added 2026-11-21 when the standing mirror became a real mirror: a wall screen on the east wall south of the mirror, 1.2 m up. |
+| `bedroom_inventory`, `_crafting`, `_quests`, `_maps`, `_ship_status`, `_homes` | Bedroom, south wall | one page each | The command center (2026-11-27), two rows of three 87-inch screens on the hall-side wall, clear of the door. |
+| `bedroom_chat`, `_tasks`, `_calendar` | Bedroom, west wall | one page each | One row over the bed. |
+
+**The Bedroom is the command center (operator, 2026-11-21).** Verbatim: "We can treat the
+bedroom as the battlestation/command center for one player. So, we can setup multiple TVs to
+cover all the game menu pages." So the one-screen-where-you-stand rule above has one deliberate
+exception: the Bedroom carries every game page at once, nine screens in two `screen_walls`
+entries (data/machines/home.ron and home_solo.ron) plus the Profile screen by the mirror. The
+south wall (the hall side) has two rows of three, the west wall one row over the bed; the north
+wall keeps its windows and the respawn pod, the east wall its mirror, shelf and dressing room door.
+The chair and the coffee table moved back to face the south wall from about 1.9 m, west of the
+walk in from the hall door. Which pages, why some
+are left out, how far each reads, and what the frame pays for nine live screens:
+[in-world-screens.md](in-world-screens.md), section 6. The screens den keeps its own screens.
 
 There is no `wall_screen_8`; the number was skipped rather than shuffling the
 others, because `1`, `2` and `6` are named by `scripts/verify-screens.js` and
@@ -298,7 +313,7 @@ over a doll's-house desk. See the model-scale entry in the known gaps below.
 
 **Rooms deliberately left without a screen:** the bathroom, the wet room, the
 dressing room, the pantry, the plant room, the service way, the vehicle bay, the
-fields and the barn. A bedroom has one only because it is a mirror. The
+fields and the barn. The second bedroom has none; the Bedroom's are the command center above. The
 temptation with a page registry this large is to hang one of everything on a
 wall, and that is exactly the showroom the brief is trying to get away from.
 

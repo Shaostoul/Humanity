@@ -4075,6 +4075,7 @@ mod multi_select_tests {
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
+            screen_walls: Vec::new(),
             grown: Default::default(),
             paid: Default::default(),
         }

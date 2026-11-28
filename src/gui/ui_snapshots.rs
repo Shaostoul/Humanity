@@ -6376,6 +6376,9 @@ fn snapshot_curriculum() {
 page_snapshot!(snapshot_identity, "identity", identity, 1280, 900);
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 page_snapshot!(snapshot_quests, "quests", quests, 1280, 900);
+// The Ship status page at a wall screen's 1280 x 720 (in-world screens rung 3, 2026-11-27), from
+// the sample state's live power, water and air above.
+page_snapshot!(snapshot_ship_status, "ship_status", ship_status, 1280, 720);
 
 /// The shipped quests (data/quests), for the Quests page's snapshots.
 fn shipped_quests() -> humanity_systems::quests::QuestRegistry {

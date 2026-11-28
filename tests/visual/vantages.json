@@ -1054,6 +1054,29 @@
       }
     },
     {
+      "id": "home-bedroom-command-center",
+      "desc": "The Bedroom's command center (in-world screens rung 3, 2026-11-27, docs/design/in-world-screens.md section 6) from its north-east corner looking south-west: all nine page screens of its two screen walls in view.",
+      "expect": "Left of the far corner, on the south wall past the hall door: two rows of three page screens (Inventory, Crafting, Quests over Maps, Ship status, Home). Right of it, on the west wall: Chat, Tasks and Calendar in one row above the bed, their bottoms clear of its headboard. Every screen shows its page (none blank or white); nothing overlaps the bed, the door or the mirror.",
+      "_why": "The operator, 2026-11-21: \"We can treat the bedroom as the battlestation/command center for one player. So, we can setup multiple TVs to cover all the game menu pages.\" Nine page screens in view is the case the old nearest-four framing froze; the frame-cost pose of the 2026-11-27 measurement.",
+      "regressions": [
+        "every page screen in view is drawn (taking turns), none frozen",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 20.15,
+        "pose": "41.3,4.7,30.8,-2.348,-0.03"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0",
+        "reduce_motion": "1"
+      },
+      "settle_s": 12
+    },
+    {
       "id": "home-bedroom-mirror-nobody",
       "desc": "The bedroom's mirror from the home-bedroom-mirror pose with the player left out of the reflection from the start (showcase mirror_me 0; 2026-11-21, docs/design/mirrors.md).",
       "expect": "The same view as home-bedroom-mirror, the room in the glass with nobody standing in it.",

@@ -2004,6 +2004,23 @@
         ),
     ],
 
+    // The bedroom's screen walls, the same as home.ron's (in-world screens rung 3, the control room,
+    // 2026-11-27; home.ron says where each cell stands and why): one wall screen per game page.
+    screen_walls: [
+        (
+            id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
+            origin: (39.3, 4.74, 37.92), along: (-1.0, 0.0, 0.0), rotation: 0.0,
+            size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 2,
+            pages: ["inventory", "crafting", "quests", "maps", "ship_status", "homes"],
+        ),
+        (
+            id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
+            origin: (34.08, 4.3, 36.08), along: (0.0, 0.0, -1.0), rotation: 270.0,
+            size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 1,
+            pages: ["chat", "tasks", "calendar"],
+        ),
+    ],
+
     // Connections mirror home.ron's topology exactly (homestead-solo-design.md: "copy the
     // connections topology from home.ron -- it's already correct, just fewer instances"),
     // scaled to 2 batteries instead of 8 and no fuel-refinery link (dropped for solo scope).
