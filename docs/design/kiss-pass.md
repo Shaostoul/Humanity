@@ -250,8 +250,15 @@ during this pass. "Evidence" is how it was found to be unused; "risk" is what re
   relies on (`ml-kem`'s `getrandom`). `humanity-animation` declares `log` and never uses it.
 - **`docs/contributor/ENGINE_REFERENCE.md`** is dated 2026-04-01 (engine v0.88, "32,361 LOC
   across 97 Rust files"; the tree is about 880,000 lines now) and still calls itself the "Source of
-  truth for AI agents". docs/ai/code-map.md and the crate cards replaced it. Proposal: move it to
-  docs/history/ (a doc-truth task).
+  truth for AI agents". docs/ai/code-map.md and the crate cards replaced it. **Done 2026-11-29**
+  (the orchestrator, at merge): moved to docs/history/2026-04-01-engine-reference.md under a
+  "superseded" header, with its references repointed (docs/contributor/README.md,
+  multi-agent-development.md), and the April hand-off file `.claude/next-session-prompt.md`, which
+  nothing read and which named a path that no longer exists, removed. docs/design/multi-agent-development.md
+  went the same way (docs/history/2026-04-25-multi-agent-development.md): it told agents to read
+  and update the old reference, named the identity algorithm the project replaced, listed removed
+  modules and asked for a version bump per Rust change; README.md and storage-architecture.md now
+  point at docs/ai/orchestrator.md.
 - **A backwards-compatibility test before v1.0**: `transit.rs`'s
   `the_repos_own_home_still_reads_in_an_older_build` keeps the repo's home readable by an OLDER
   build. Under the no-compatibility rule it may go; it guards a persisted format, so it is the

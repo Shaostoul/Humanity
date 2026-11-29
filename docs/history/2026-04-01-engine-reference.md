@@ -1,7 +1,13 @@
-# HumanityOS Native Engine Reference
+# HumanityOS Native Engine Reference (April 2026, superseded)
 
-> **Source of truth for AI agents and developers working on `src/`.**
-> Updated: 2026-04-01 | Engine version: 0.88.0 | 32,361 LOC across 97 Rust files
+> **A historical record, not a guide.** Moved here from docs/contributor/ on 2026-11-29 by the
+> Keep It Stupid Simple pass (docs/design/kiss-pass.md): it describes engine v0.88 (about 32,000
+> lines in 97 files; the tree is about 880,000 lines now), and its instructions are out of date
+> (`just play` is the operator's recipe, never an agent's). Where code lives today:
+> docs/ai/code-map.md (generated) and the crate cards, docs/crates/README.md.
+>
+> Original header: "Source of truth for AI agents and developers working on `src/`. Updated:
+> 2026-04-01 | Engine version: 0.88.0 | 32,361 LOC across 97 Rust files"
 
 ## Quick Start for AI Agents
 

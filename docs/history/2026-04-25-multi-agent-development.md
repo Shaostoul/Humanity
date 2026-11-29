@@ -1,8 +1,17 @@
-# Multi-Agent Development System
+# Multi-Agent Development System (April 2026, superseded)
 
-> **Last updated:** v0.116.0 (2026-04-25). Agent coordination now has a runtime
+> **A historical record, not a guide.** Moved here from docs/design/ on 2026-11-29 by the Keep It
+> Stupid Simple pass (docs/design/kiss-pass.md). It describes the April 2026 way of working and
+> much of it no longer holds: it sends agents to the old engine reference (now
+> docs/history/2026-04-01-engine-reference.md), names an identity algorithm the project has since
+> replaced (the canonical table is docs/reference/cryptography.md), lists modules since removed,
+> and asks for a version bump per Rust change where releases are now batched. How the AI works
+> today: docs/ai/orchestrator.md (dispatching, reviewing and merging agents, the session's duties),
+> CLAUDE.md, and docs/ai/code-map.md for where code lives.
+>
+> Original header: "Last updated: v0.116.0 (2026-04-25). Agent coordination now has a runtime
 > SQLite layer (`agent_sessions` table) backing the design below. See
-> `data/coordination/agent_registry.ron` for the canonical scope assignments.
+> `data/coordination/agent_registry.ron` for the canonical scope assignments."
 
 ## Overview
 

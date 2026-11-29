@@ -166,7 +166,7 @@ This project is built in the open by a two-person team: one human (Shaostoul) an
 
 - **[Agent registry](data/coordination/agent_registry.ron)** - who owns what; rules for claiming a scope
 - **[Orchestrator state](data/coordination/orchestrator_state.json)** - running session journal that survives across chat sessions
-- **[Multi-agent design doc](docs/design/multi-agent-development.md)** - how it all fits together
+- **[Orchestrator handbook](docs/ai/orchestrator.md)** - how it all fits together: how helper agents are dispatched, reviewed by a critic, and merged
 
 Every AI decision is documented. AI agents are **first-class citizens** with the same rules as humans (no extra authority), mandatory transparency, and humans always retain the right to refuse AI interaction.
 

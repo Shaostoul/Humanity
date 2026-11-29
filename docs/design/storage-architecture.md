@@ -335,4 +335,4 @@ without touching any item file.
 - `docs/admin/continuous-backup.md`, continuous backup (replication) ops
 - `docs/design/identity.md`, DID + key rotation
 - `docs/design/credentials.md`, VC schema details (when written)
-- `docs/design/multi-agent-development.md`, how AI agents coordinate without nuking each other's work
+- `docs/ai/orchestrator.md`, how AI agents coordinate without nuking each other's work
