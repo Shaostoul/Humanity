@@ -134,10 +134,11 @@ is held):
    section. A few budgeted sections show this computer's own state (Settings > AI lists the models
    installed here, Audio the sound devices, Media whether ffmpeg is found), so installing or removing
    one can move that section's count: re-measure it then, never loosen a held scene.
-   Settings > Data is drawn and reported but held to no number: its list of data files "not
-   used this run" is shared by the whole test process, and the data loaders' own tests fill it
-   with their temp folders' broken files (19 faults inside `just verify` where the sweep alone
-   counts 8).
+   Settings > Data draws its list of data files "not used this run" from a fixed sample while the
+   sweep measures it (2026-11-29, data_folder.rs `not_used_here`): the real list is shared by the
+   whole test process, and the data loaders' own tests fill it with their temp folders' broken files
+   (19 faults inside `just verify` where the sweep alone counted 8), so until then the section was
+   held to no number and its phone layout went unmeasured.
 3. **Help on a phone.** The help panel lists a desktop's keys and is not drawn on a phone (no F1,
    2026-11-23); the planned Menu holds help for phones (`docs/design/navigation-redesign.md`).
 4. **Hint mode Hover** shows a control's words only while the pointer rests on it, which a finger

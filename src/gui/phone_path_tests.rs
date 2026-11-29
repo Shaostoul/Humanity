@@ -80,13 +80,13 @@ const VIEWS: [View; 2] = [
 /// alone counted 11, and settings_controls listed Appearance's theme rows as its own.
 const SETTLE: usize = 24;
 
-/// Scenes drawn and reported but held to no number: part of what they show is state the whole test
-/// process shares and other tests change while the sweep runs, so their count is not the page's.
-/// Settings > Data lists the data files "not used this run" (`embedded_data::builtin_copies_this_run`),
-/// which the data loaders' own tests fill with their temp folders' broken files: in `just verify`
-/// (2026-11-27) it counted 19 faults where the sweep alone counted 8, every extra one a path under
-/// a test's temp folder. Never a held scene.
-const SHARED_STATE: &[&str] = &["settings_data"];
+/// The files "not used this run" Settings > Data lists while the sweep draws it: a fixed sample
+/// (data_folder.rs `not_used_here`, `not_used_sample`), so its count is the page's. The process's own
+/// list (`embedded_data::builtin_copies_this_run`) is filled by the data loaders' own tests with their
+/// temp folders' broken files: in `just verify` (2026-11-27) it counted 19 faults where the sweep alone
+/// counted 8, so the scene was held to no number until 2026-11-29 (the critic's third look: then its
+/// phone layout went unmeasured; data_folder.rs also measures those lines at a phone's width, wherever
+/// the scene's scroll leaves them).
 
 /// One thing a tester meets: its name, how the app gets there, and what is drawn each frame.
 struct Scene {
@@ -104,7 +104,7 @@ impl Drop for PhoneHere {
     fn drop(&mut self) {
         humanity_core::platform::device::set_phone_preview_here(None);
         crate::release_update::set_release_key_path_here(None);
-        crate::gui::pages::settings::data_folder::hide_not_used_here(false);
+        crate::gui::pages::settings::data_folder::not_used_here(None);
         crate::gui::pages::maps::set_clock_for_snapshot(None);
         crate::gui::pages::calendar::set_today_for_tests(None);
     }
@@ -137,10 +137,11 @@ fn headless() -> (egui::Context, Theme) {
     // is absent). A path that is never made; a scene that wants the key gives its own (`standin_key`).
     let absent = humanity_core::test_temp::path("no_release_key");
     crate::release_update::set_release_key_path_here(Some(absent.join("release-signing-key.enc")));
-    // Settings > Data without the process-wide list of data files not used this run, which other tests
-    // fill with their temp folders' paths (BUG-432, 2026-11-29: its lines moved the counts of the scenes
-    // near Settings > Data from run to run, once those scenes were laid out within the phone).
-    crate::gui::pages::settings::data_folder::hide_not_used_here(true);
+    // Settings > Data's data files not used this run from a fixed list, not the process-wide one, which
+    // other tests fill with their temp folders' paths (BUG-432, 2026-11-29: its lines moved the counts
+    // of the scenes near Settings > Data from run to run, once those scenes were laid out within the
+    // phone).
+    crate::gui::pages::settings::data_folder::not_used_here(Some(crate::gui::pages::settings::data_folder::not_used_sample()));
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
@@ -573,16 +574,12 @@ fn every_page_on_the_testers_path_fits_a_phone() {
     let mut report = Vec::new();
     for scene in scenes() {
         let faults = scene_faults(&scene);
-        let shared = !scene.held && SHARED_STATE.contains(&scene.name.as_str());
-        let kind = if scene.held { "held" } else if shared { "shared state, not counted" } else { "budget" };
+        let kind = if scene.held { "held" } else { "budget" };
         report.push(format!("{} {} ({kind})", faults.len(), scene.name));
         if scene.held {
             if !faults.is_empty() {
                 failures.push(format!("{} (held at no fault):\n    {}", scene.name, faults.join("\n    ")));
             }
-            continue;
-        }
-        if shared {
             continue;
         }
         let allowed = budget.get(&scene.name).copied().unwrap_or(0);

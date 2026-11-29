@@ -29,17 +29,29 @@ enum Asked {
 
 #[cfg(test)]
 thread_local! {
-    /// ONE TEST THREAD draws the block without the files "not used this run" (2026-11-29, BUG-432): the
-    /// list is the whole process's (embedded_data.rs `builtin_copies_this_run`), and the data loaders' own
-    /// tests fill it with their temp folders' paths, so the phone sweep's counts of the scenes near
-    /// Settings > Data moved with whichever tests ran beside it (gui/phone_path_tests.rs).
-    static NOT_USED_HIDDEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// ONE TEST THREAD draws the files "not used this run" from a fixed list (2026-11-29, BUG-432): the
+    /// real list is the whole process's (embedded_data.rs `builtin_copies_this_run`), and the data
+    /// loaders' own tests fill it with their temp folders' paths, so the phone sweep's counts of
+    /// Settings > Data moved with whichever tests ran beside it (gui/phone_path_tests.rs). A fixed list,
+    /// not none, so the sweep still measures how those lines lay out on a phone (the critic's third look).
+    static NOT_USED_HERE: std::cell::RefCell<Option<Vec<(String, String)>>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Draw the block without the files not used, on this thread (`NOT_USED_HIDDEN`), or with them again.
+/// Draw the files not used this run from `list` on this thread (`NOT_USED_HERE`), or (None) from the
+/// process's own list again.
 #[cfg(test)]
-pub(crate) fn hide_not_used_here(hidden: bool) {
-    NOT_USED_HIDDEN.with(|h| h.set(hidden));
+pub(crate) fn not_used_here(list: Option<Vec<(String, String)>>) {
+    NOT_USED_HERE.with(|h| *h.borrow_mut() = list);
+}
+
+/// The fixed files not used that the phone sweep draws (gui/phone_path_tests.rs) and the width test
+/// below measures: two lines as a player meets them, one with a long path.
+#[cfg(test)]
+pub(crate) fn not_used_sample() -> Vec<(String, String)> {
+    vec![
+        ("status_effects.csv".to_string(), "this version cannot read line 21: a column it does not know".to_string()),
+        ("ships/hulls/long_range_hauler_with_a_very_long_file_name_that_runs_on.ron".to_string(), "it names a part this version does not have".to_string()),
+    ]
 }
 
 /// The block, drawn inside Settings > Data's card. Nothing when there is no data folder yet.
@@ -48,8 +60,8 @@ pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
     #[allow(unused_mut)]
     let mut not_used = humanity_core::embedded_data::builtin_copies_this_run();
     #[cfg(test)]
-    if NOT_USED_HIDDEN.with(|h| h.get()) {
-        not_used.clear();
+    if let Some(fixed) = NOT_USED_HERE.with(|h| h.borrow().clone()) {
+        not_used = fixed;
     }
     let result_id = egui::Id::new("data_folder_result");
     ui.add_space(theme.spacing_lg);
@@ -190,6 +202,46 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// THE FILES NOT USED THIS RUN FIT A PHONE'S WIDTH (2026-11-29, the critic's third look: the phone
+    /// sweep stopped drawing them, since their real list is the whole test process's, so their layout
+    /// on a phone went unmeasured): drawn from the fixed sample on a phone's 412-point screen, every line
+    /// of the block, the long path included, stays within the panel's room (measured unclipped: a line
+    /// cut off at the screen's edge still counts its whole length).
+    ///
+    /// Seen red 2026-11-29 with the block's lines laid out on one line each (`Label::extend`): "a line
+    /// runs past the phone's room".
+    #[test]
+    fn the_files_not_used_fit_a_phones_width() {
+        fn visit(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, out)),
+                _ => {}
+            }
+        }
+        let theme = crate::gui::theme::load_theme();
+        let ctx = egui::Context::default();
+        crate::gui::install_fonts(&ctx);
+        theme.apply_to_egui(&ctx);
+        let view = View { dir: std::path::PathBuf::from("data"), left_alone: Some("it is a source tree's own data folder".into()), version: None, stamped: false, last_update: None };
+        let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 2000.0));
+        let (mut out, mut room) = (None, f32::MAX);
+        for _ in 0..2 {
+            out = Some(ctx.run(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    room = ui.max_rect().right();
+                    draw_view(ui, &theme, HintDisplay::Full, &view, &not_used_sample());
+                });
+            }));
+        }
+        let mut texts = Vec::new();
+        out.as_ref().unwrap().shapes.iter().for_each(|c| visit(&c.shape, &mut texts));
+        assert!(texts.iter().any(|(t, _)| t.contains("long_range_hauler")), "the sample was not drawn: {texts:?}");
+        for (t, r) in &texts {
+            assert!(r.right() <= room + 0.5, "a line runs past the phone's room ({} > {room}): {t}", r.right());
+        }
     }
 
     /// The person sees which files the last update brought up to date and which it KEPT because
