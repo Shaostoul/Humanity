@@ -901,14 +901,22 @@ world follows with its own lighter settings.
        manifest for ever, and every download by itself waited minutes each start). A file the folder
        does not have is fetched, whether the release adds it or the install never had it (a bare
        program), unless an update wrote it there before (then the person removed it).
-     - **A move is safe to run twice, and one copy of the app moves at a time** (the fifth look). What a
-       move changes (the files it replaced, those it added, what it wrote, the program before it) is
-       written down before any copy moves, and a re-run (a start that died part-way, a removal that
-       failed) goes on from it; only other releases' copies are dropped. A start takes the system's file
-       lock on the updates folder for its whole move, so a second copy of the app waits. A roll back
-       keeps any file edited after the move (in `kept-edits/v<version>-put-back/`) before it puts the
-       copies back, and goes on only while the version before that move runs (a later version drops
-       it; no sync plans while it is pending).
+     - **A move and a put back converge from any interruption, and one copy of the app moves at a
+       time** (the fifth and sixth looks). Until every file is in, a move is all or nothing (a rename that
+       fails puts every file back, and a moved file the person changed since stays, its earlier copy
+       kept); once every file is in, a moved mark is written and the move is only ever finished from
+       then on, never undone (a re-run once undid a finished move whose folder had stayed, and every file
+       went with it). What a move changes is written down before any copy moves, each later step looks at
+       what is already done, the record is written before the staging folder goes, and that folder goes
+       last (a removal that fails is logged, and the next start finishes). A put back takes each file by
+       what is still to do (a file whose kept copy is gone is back already, never taken for an edit),
+       keeps any file the person edited after the move in `kept-edits/v<version>-put-back/`, and is
+       finished at any start but the held version's own (no update plans while it is pending). Every
+       disk operation of both goes through one place, so data_sync_tests.rs `every_interruption_converges`
+       stops them after each operation in turn (a crash; one operation failing alone, as a file held open
+       does; and that with a crash inside the undo it causes) and checks the next start: no file lost,
+       the record matching the folder, every edit of the person's in place or kept. A start holds the
+       system's file lock on the updates folder for its whole move, so a second copy of the app waits.
      - **Files never hold the program back.** The changed files come one by one from GitHub's raw file
        host; when that host cannot serve them, or serves bytes that are not the signed ones, or a release
        changes more than 2,000 of them, they come from the release's data archive

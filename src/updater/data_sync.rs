@@ -210,10 +210,6 @@ pub struct Ready {
     pub files: Vec<DataFile>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keep_edits: Vec<String>,
-    /// The program that ran when the files were staged (a desktop's: the version a roll back of this
-    /// release goes back to, [`Replaced::from`]); empty on a phone.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub from: String,
 }
 
 /// Beside the app's data folder: the person's own copies of files an update replaced, one folder per
@@ -278,16 +274,12 @@ pub const PUT_BACK_NAME: &str = "data-put-back.txt";
 pub const MOVE_LOCK_NAME: &str = "data-move.lock";
 
 /// What a desktop's move changed: the files it replaced (their copies kept), the files it added (none
-/// was there), what it wrote at each, the program that ran before it, and the record of the folder
-/// before it. Written down BEFORE any copy moves, and read back by a re-run of the move, so a move that
+/// was there), what it wrote at each, and the record of the folder before it. Written down BEFORE any copy moves, and read back by a re-run of the move, so a move that
 /// is done twice (a start that died part-way, a removal that failed, two copies of the app at once)
 /// never works it out again from a folder half changed (the critic's fifth look).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Replaced {
     pub version: String,
-    /// The program that ran before the move (the version a roll back goes back to); empty: unknown.
-    #[serde(default)]
-    pub from: String,
     pub replaced: Vec<String>,
     pub added: Vec<String>,
     /// What the move wrote at each path: a file found otherwise at a put back was edited since.
@@ -337,38 +329,38 @@ pub fn put_back_pending(updates: &Path) -> bool {
 
 /// At a desktop's start, before anything reads the folder: when a held version was rolled back
 /// ([`mark_put_back`]), the files its move brought in go and the copies they replaced come back
-/// ([`put_back`]), but only while the program that ran before that move runs (`running`): a put back
-/// that stopped part-way (a file held open) goes on at its next start, never under a later version,
-/// whose own plan saw the folder as it was (the critic's fifth look); under another version the mark
-/// is dropped. While the held version itself still starts (its roll back could not take its place),
-/// the mark waits.
+/// ([`put_back`]). At any start but the held version's own (its roll back could not take its place: the
+/// mark waits): no update plans while the mark is pending (desktop.rs `sync`), so finishing it under a
+/// later version converges too (the critic's sixth look: dropping it there left the files already put
+/// back counted as the person's edits, stale for good). A put back that stopped part-way goes on at the
+/// next start; the mark goes once it is done.
 pub fn put_back_marked(updates: &Path, root: &Path, running: &str) {
     let Ok(version) = std::fs::read_to_string(updates.join(PUT_BACK_NAME)) else { return };
-    let (version, running) = (version.trim().to_string(), running.trim_start_matches('v'));
-    if running == version {
-        return;
-    }
-    let from = replaced_of(updates, &version).map(|r| r.from).unwrap_or_default();
-    if !from.is_empty() && from != running {
-        log::warn!("Updater: the files of the held v{version} were to go back under v{from}, but v{running} runs; they are left as they are");
-        let _ = std::fs::remove_file(updates.join(PUT_BACK_NAME));
+    let version = version.trim().to_string();
+    if running.trim_start_matches('v') == version {
         return;
     }
     match put_back(updates, root, &version) {
         Ok(n) => {
             log::warn!("Updater: v{version} was held back; the {n} files its update changed are as they were before it");
-            let _ = std::fs::remove_file(updates.join(PUT_BACK_NAME));
+            if let Err(e) = disk_remove(&updates.join(PUT_BACK_NAME)) {
+                log::warn!("Updater: the mark of v{version}'s put back could not be removed ({e}); the next start finds nothing left to do");
+            }
         }
         Err(e) => log::warn!("Updater: the files of the held v{version} could not all go back ({e}); the next start goes on, and no update plans meanwhile"),
     }
 }
 
-/// Undo a desktop's move of `version`'s files: a file in place that is no longer what the move wrote
-/// (edited since) is kept first in `kept-edits/v<version>-put-back/` (the critic's fifth look: a roll back
-/// destroyed edits made after the move); then each copy the move replaced goes back in its place, each
-/// file it added is removed, and the record of the folder is as it was before. Never through a link. A
-/// file already back (a put back an earlier start began) is passed over, so it can go on after a stop.
-/// Answers how many files it changed; with no copies kept for `version`, nothing.
+/// Undo a desktop's move of `version`'s files, safe to stop after any disk operation and run again
+/// (2026-11-29, the critic's sixth look: a put back that went on after a stop took each file it had
+/// already put back, old bytes in place, for an edit, kept it aside and left the place empty). Per file,
+/// by what is still to do: a replaced file whose kept copy is still there (in `replaced-<version>/files/`,
+/// or beside its place) is not back yet: the file in its place goes (the person's edit since the move,
+/// not what the move wrote, is kept first in `kept-edits/v<version>-put-back/`), then the copy goes in; a
+/// replaced file whose copy is gone is back already, and is never touched again. An added file still
+/// there goes (the person's edit kept first); one gone is done. Then the record of the folder is as it
+/// was before the move, and the folder of copies goes. Never through a link. Answers how many files it
+/// changed this time; with no copies kept for `version`, nothing.
 pub fn put_back(updates: &Path, root: &Path, version: &str) -> Result<usize, String> {
     let dir = replaced_dir(updates, version);
     let Some(r) = replaced_of(updates, version) else { return Ok(0) };
@@ -379,45 +371,46 @@ pub fn put_back(updates: &Path, root: &Path, version: &str) -> Result<usize, Str
         }
     }
     let kept_root = root.join(KEPT_EDITS_DIR).join(format!("v{}-put-back", r.version));
-    let mut kept = 0usize;
-    for rel in r.replaced.iter().chain(&r.added) {
-        let to = root.join(rel);
-        let edited = to.is_file() && r.wrote.get(rel).is_some_and(|w| file_sha256(&to).is_some_and(|h| !h.eq_ignore_ascii_case(w)));
-        if edited {
-            let keep = kept_root.join(rel);
-            keep.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&to, &keep)).map_err(|e| format!("{}: {e}", to.display()))?;
-            kept += 1;
-        }
-    }
+    let what_it_wrote = |rel: &str, at: &Path| r.wrote.get(rel).is_some_and(|w| file_sha256(at).is_some_and(|h| h.eq_ignore_ascii_case(w)));
     let mut changed = 0usize;
     for rel in &r.replaced {
-        let (copy, to) = (base.join(rel), root.join(rel));
-        if !copy.is_file() {
-            continue;
-        }
+        let to = root.join(rel);
+        let Some(copy) = [base.join(rel), before_of(&to)].into_iter().find(|p| p.is_file()) else { continue };
         if to.is_file() {
-            std::fs::remove_file(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+            if what_it_wrote(rel, &to) {
+                disk_remove(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+            } else {
+                keep_aside(&to, &kept_root.join(rel)).map_err(|e| format!("{}: {e}", to.display()))?;
+            }
         }
-        std::fs::rename(&copy, &to).map_err(|e| format!("{}: {e}", to.display()))?;
+        disk_rename(&copy, &to).map_err(|e| format!("{}: {e}", to.display()))?;
         changed += 1;
     }
     for rel in &r.added {
         let to = root.join(rel);
-        if to.is_file() {
-            std::fs::remove_file(&to).map_err(|e| format!("{}: {e}", to.display()))?;
-            changed += 1;
+        if !to.is_file() {
+            continue;
         }
+        if what_it_wrote(rel, &to) {
+            disk_remove(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+        } else {
+            keep_aside(&to, &kept_root.join(rel)).map_err(|e| format!("{}: {e}", to.display()))?;
+        }
+        changed += 1;
     }
     match &r.held_before {
         Some(h) => write_held(updates, h)?,
-        None => {
-            let _ = std::fs::remove_file(updates.join(HELD_NAME));
-        }
+        None if updates.join(HELD_NAME).is_file() => disk_remove(&updates.join(HELD_NAME)).map_err(|e| format!("{HELD_NAME}: {e}"))?,
+        None => {}
     }
+    // Said once: every copy of the person's this put back kept, over every run of it.
+    let kept = r.replaced.iter().chain(&r.added).filter(|rel| kept_root.join(rel.as_str()).is_file()).count();
     if kept > 0 {
-        let _ = std::fs::write(updates.join(KEPT_NAME), format!("{kept}\n{}", kept_root.display()));
+        note(&updates.join(KEPT_NAME), &format!("{kept}\n{}", kept_root.display()));
     }
-    let _ = std::fs::remove_dir_all(&dir);
+    if let Err(e) = disk_remove_dir(&dir) {
+        log::warn!("Updater: the copies of v{version} could not be removed ({e}); the next move removes them");
+    }
     Ok(changed)
 }
 
@@ -439,14 +432,12 @@ pub enum StageError {
 /// so staging continues across restarts. When all are in, the ready mark is written, naming `program`.
 /// `progress` is told the bytes done of all files and answers whether to go on.
 pub fn stage(tag: &str, program: &str, files: &[DataFile], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
-    stage_keeping(tag, program, "", files, &[], staging, sources, progress)
+    stage_keeping(tag, program, files, &[], staging, sources, progress)
 }
 
 /// [`stage`], the ready mark naming `keep_edits`: the files whose replaced copy is the person's own
-/// edit, kept when the files move in ([`Ready::keep_edits`]), and `from`, the program running now
-/// ([`Ready::from`]).
-#[allow(clippy::too_many_arguments)]
-pub fn stage_keeping(tag: &str, program: &str, from: &str, files: &[DataFile], keep_edits: &[String], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
+/// edit, kept when the files move in ([`Ready::keep_edits`]).
+pub fn stage_keeping(tag: &str, program: &str, files: &[DataFile], keep_edits: &[String], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
     let source = sources.first().copied().unwrap_or(SOURCE);
     let base = staging.join(FILES_DIR);
     // One agent for every file, so its connections stay open between them (fetch.rs `to_part_with`).
@@ -490,7 +481,7 @@ pub fn stage_keeping(tag: &str, program: &str, from: &str, files: &[DataFile], k
     // The folder exists even when no file needed fetching (a release of files only whose files the app
     // already holds): its ready mark still says the release is in.
     std::fs::create_dir_all(staging).map_err(|e| StageError::Failed(format!("{}: {e}", staging.display())))?;
-    let ready = Ready { version: tag.trim_start_matches('v').to_string(), program: program.trim_start_matches('v').to_string(), files: files.to_vec(), keep_edits: keep_edits.to_vec(), from: from.trim_start_matches('v').to_string() };
+    let ready = Ready { version: tag.trim_start_matches('v').to_string(), program: program.trim_start_matches('v').to_string(), files: files.to_vec(), keep_edits: keep_edits.to_vec() };
     write_whole(&staging.join(READY_NAME), &serde_json::to_vec_pretty(&ready).unwrap_or_default()).map_err(StageError::Failed)
 }
 
@@ -498,8 +489,81 @@ pub fn stage_keeping(tag: &str, program: &str, from: &str, files: &[DataFile], k
 /// or the new one, never half of one.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    std::fs::write(&tmp, bytes).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    disk_write(&tmp, bytes).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    disk_rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+// EVERY CHANGE A MOVE, AN UNDO OR A PUT BACK MAKES TO THE DISK goes through these five (2026-11-29, the
+// critic's sixth look), so a test can stop the work after any one of them, as a crash or a file held
+// open would, and check that the next start converges (data_sync_tests.rs `every_interruption_converges`:
+// it stops each after every operation in turn, the record's writes included). Folders are made directly
+// (making one twice changes nothing).
+#[cfg(test)]
+thread_local! {
+    /// A test's fault on this thread ([`Fault`]) and the operations counted since it was set.
+    static FAULT: std::cell::Cell<Option<Fault>> = const { std::cell::Cell::new(None) };
+    static OPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Which disk operations a test makes fail, counted from 1 when it is set ([`fault`]): `alone` fails by
+/// itself (a file held open), and from `crash` on every one fails (the app ended there).
+#[cfg(test)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Fault {
+    pub alone: Option<usize>,
+    pub crash: Option<usize>,
+}
+
+/// Set (or clear) this thread's fault, counting from nothing.
+#[cfg(test)]
+pub(crate) fn fault(f: Option<Fault>) {
+    FAULT.with(|c| c.set(f));
+    OPS.with(|o| o.set(0));
+}
+
+/// The disk operations done (or failed) since the fault was last set.
+#[cfg(test)]
+pub(crate) fn disk_ops() -> usize {
+    OPS.with(|o| o.get())
+}
+
+fn disk_op() -> std::io::Result<()> {
+    #[cfg(test)]
+    {
+        let n = OPS.with(|o| {
+            o.set(o.get() + 1);
+            o.get()
+        });
+        if FAULT.with(|c| c.get()).is_some_and(|f| f.alone == Some(n) || f.crash.is_some_and(|at| n >= at)) {
+            return Err(std::io::Error::other("a test's fault"));
+        }
+    }
+    Ok(())
+}
+
+fn disk_rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    disk_op()?;
+    std::fs::rename(from, to)
+}
+
+fn disk_remove(path: &Path) -> std::io::Result<()> {
+    disk_op()?;
+    std::fs::remove_file(path)
+}
+
+fn disk_remove_dir(path: &Path) -> std::io::Result<()> {
+    disk_op()?;
+    std::fs::remove_dir_all(path)
+}
+
+fn disk_copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    disk_op()?;
+    std::fs::copy(from, to).map(|_| ())
+}
+
+fn disk_write(path: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
+    disk_op()?;
+    std::fs::write(path, bytes)
 }
 
 /// The ready mark of the staging folder `staging`, when all its files arrived.
@@ -610,6 +674,12 @@ pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commi
     let mut decided = false;
     for (version, dir) in folders {
         let ready = ready_of(&dir);
+        // A move that reached its last file is finished, never undone or dropped (the critic's sixth look).
+        if let Some(r) = ready.as_ref().filter(|_| moved(&dir)) {
+            decided |= r.program == running;
+            outcome = move_in(r, &dir, updates, root, running, at.desktop);
+            continue;
+        }
         match &ready {
             // For this program: the newest is moved in; an older one is superseded by it.
             Some(r) if r.program == running && !decided => {
@@ -634,7 +704,9 @@ pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commi
                 match &ready {
                     Some(r) => drop_folder(r, &dir, root),
                     None => {
-                        let _ = std::fs::remove_dir_all(&dir);
+                        if let Err(e) = disk_remove_dir(&dir) {
+                            log::warn!("Updater: {} could not be removed ({e})", dir.display());
+                        }
                     }
                 }
             }
@@ -644,24 +716,37 @@ pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commi
     outcome
 }
 
-/// Whether an earlier start left a move of this folder half done: a file already in its place with its
-/// staged copy gone, or a kept copy beside a place.
+/// Whether an earlier start left a move of this folder half done or finished it to its last file: its
+/// moved mark ([`MOVED_NAME`]), a kept copy beside a place, or a file whose staged copy is gone (only a
+/// move takes a staged copy away).
 fn half_moved(ready: &Ready, dir: &Path, root: &Path) -> bool {
     let base = dir.join(FILES_DIR);
-    ready.files.iter().filter(|f| safe_path(&f.path)).any(|f| {
-        let to = root.join(&f.path);
-        before_of(&to).is_file() || (!base.join(&f.path).is_file() && holds(&to, f))
-    })
+    moved(dir) || ready.files.iter().filter(|f| safe_path(&f.path)).any(|f| before_of(&root.join(&f.path)).is_file() || !base.join(&f.path).is_file())
 }
 
-/// Drop a staging folder, any half-done move of it undone first; never while that undo could not
-/// finish (the next start tries again).
+/// In a staging folder: written once every file of the move is in its place, BEFORE anything else of it
+/// (2026-11-29, the critic's sixth look). From then on the move is never undone, only finished: a re-run
+/// once undid a finished move whose folder had stayed (its removal failed) because the person had since
+/// edited one moved file, and with the kept copies already gone, every other file went with the folder.
+pub const MOVED_NAME: &str = "moved.json";
+
+/// Whether the move of the staging folder `dir` reached its last file ([`MOVED_NAME`]).
+fn moved(dir: &Path) -> bool {
+    dir.join(MOVED_NAME).is_file()
+}
+
+/// Drop a staging folder: one whose move reached its last file only goes (its files are in, never
+/// undone); otherwise any half-done move of it is undone first, and never while that undo could not
+/// finish (the next start tries again). A removal that fails is logged, and the next start goes on.
 fn drop_folder(ready: &Ready, dir: &Path, root: &Path) {
-    match undo(ready, dir, root) {
-        Ok(()) => {
-            let _ = std::fs::remove_dir_all(dir);
+    if !moved(dir) {
+        if let Err(e) = undo(ready, dir, root) {
+            log::warn!("Updater: v{}'s half-done move could not be undone ({e}); its folder stays for the next start", ready.version);
+            return;
         }
-        Err(e) => log::warn!("Updater: v{}'s half-done move could not be undone ({e}); its folder stays for the next start", ready.version),
+    }
+    if let Err(e) = disk_remove_dir(dir) {
+        log::warn!("Updater: v{}'s staging folder could not be removed ({e}); the next start goes on", ready.version);
     }
 }
 
@@ -670,13 +755,42 @@ fn before_of(to: &Path) -> PathBuf {
     PathBuf::from(format!("{}{BEFORE_SUFFIX}", to.display()))
 }
 
-/// Put back a half-done move: every file in its place whose staged copy is gone goes back to the
-/// staging folder, then the copy it replaced (kept beside it) back to its place; a place left empty with
-/// a kept copy beside it (a start that died between the two renames) gets the copy back. It stops at
-/// the first rename that fails and never puts a kept copy over a new file that could not go back, so
-/// nothing is lost; the next start goes on from there.
+/// `path`, or the first of `path.1`, `path.2`, ... that is free: a copy kept for the person never goes
+/// over one kept before.
+fn free_place(path: &Path) -> PathBuf {
+    if !path.exists() {
+        return path.to_path_buf();
+    }
+    (1..).map(|n| PathBuf::from(format!("{}.{n}", path.display()))).find(|p| !p.exists()).unwrap_or_else(|| path.to_path_buf())
+}
+
+/// Move the person's file at `from` into `keep` (a free place there), its folder made.
+fn keep_aside(from: &Path, keep: &Path) -> std::io::Result<()> {
+    if let Some(dir) = keep.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    disk_rename(from, &free_place(keep))
+}
+
+/// Copy `from` to `to` whole: beside it first, then renamed (a stop leaves no half copy).
+fn copy_whole(from: &Path, to: &Path) -> std::io::Result<()> {
+    if let Some(dir) = to.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = PathBuf::from(format!("{}.tmp", to.display()));
+    disk_copy(from, &tmp)?;
+    disk_rename(&tmp, to)
+}
+
+/// Put back a move that did not reach its last file: every file in its place whose staged copy is gone
+/// and that is still the release's goes back to the staging folder, then the copy it replaced (kept
+/// beside it) back to its place. A moved file the person changed since (after an earlier start died
+/// part-way) stays in place, and its kept copy goes to `kept-edits/v<version>-undone/`, so a place is never
+/// left empty and nothing is lost (the critic's sixth look). It stops at the first operation that
+/// fails; the next start goes on from there.
 fn undo(ready: &Ready, dir: &Path, root: &Path) -> Result<(), String> {
     let base = dir.join(FILES_DIR);
+    let kept = root.join(KEPT_EDITS_DIR).join(format!("v{}-undone", ready.version));
     for f in ready.files.iter().rev().filter(|f| safe_path(&f.path)) {
         let (from, to) = (base.join(&f.path), root.join(&f.path));
         let before = before_of(&to);
@@ -684,10 +798,14 @@ fn undo(ready: &Ready, dir: &Path, root: &Path) -> Result<(), String> {
             if let Some(parent) = from.parent() {
                 let _ = std::fs::create_dir_all(parent);
             }
-            std::fs::rename(&to, &from).map_err(|e| format!("{}: {e}", to.display()))?;
+            disk_rename(&to, &from).map_err(|e| format!("{}: {e}", to.display()))?;
         }
-        if before.is_file() && !to.exists() {
-            std::fs::rename(&before, &to).map_err(|e| format!("{}: {e}", before.display()))?;
+        if before.is_file() {
+            if to.exists() {
+                keep_aside(&before, &kept.join(&f.path)).map_err(|e| format!("{}: {e}", before.display()))?;
+            } else {
+                disk_rename(&before, &to).map_err(|e| format!("{}: {e}", before.display()))?;
+            }
         }
     }
     Ok(())
@@ -697,128 +815,149 @@ fn undo(ready: &Ready, dir: &Path, root: &Path) -> Result<(), String> {
 /// move that fails part-way can put every file back, [`move_in`]).
 const BEFORE_SUFFIX: &str = ".hos-before-update";
 
-/// [`commit`]'s move of one ready staging folder: ALL OR NOTHING (2026-11-29, the critic: a rename
-/// that failed part-way left the start running on a mix of old and new files). Every file is checked
-/// first, nothing moved until all pass; then each takes its place, the file it replaces kept beside
-/// it; if any rename fails, every file moved so far goes back to the staging folder and every kept
-/// file back to its place, the ready mark stays for the next start, and a note says so
-/// ([`UNFINISHED_NAME`], the line's words). A start that dies part-way (no chance to put back) finishes
-/// the move at the next start: what moved already counts as in place.
+/// [`commit`]'s move of one ready staging folder, safe to stop after ANY disk operation and run again
+/// (2026-11-29, the critic's sixth look; data_sync_tests.rs `every_interruption_converges` stops it after
+/// each one in turn). Until every file is in its place it is ALL OR NOTHING: each file still staged is
+/// checked first; then each takes its place, the file it replaces kept beside it; a rename that fails
+/// puts every file back ([`undo`]) and the next start tries again. A file whose staged copy is gone was
+/// moved by an earlier start, and counts as in whatever the person did to it since. Once every file is
+/// in, the moved mark is written ([`MOVED_NAME`]) and the move is only ever finished from then on, by
+/// steps that each look at what is already done: the person's edited copies kept, on a desktop what the
+/// move changes written down before any copy moves ([`Replaced`]), the copies it replaced kept and the
+/// record of the folder written ([`Held`]), on a phone the copies dropped; the staging folder goes last,
+/// only once all of that is done, and a removal that fails is logged and finished at the next start.
 fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str, desktop: bool) -> Commit {
     let base = dir.join(FILES_DIR);
     if let Some(bad) = ready.files.iter().find(|f| !safe_path(&f.path)) {
         return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", bad.path));
     }
-    // Never through a link (2026-11-29, the critic): a rig's data folder whose subfolders are junctions
-    // into a checkout would have had a release's files moved into the checkout. A place reached
-    // through a link (any folder on its way, or the file itself) stops the whole move before anything
-    // moves, and the folder is dropped (any half-done move of it undone first).
-    if let Some(bad) = ready.files.iter().find(|f| through_link(root, &f.path)) {
-        let why = format!("{} is reached through a link, which an update never follows", bad.path);
-        log::warn!("Updater: {why}; the files of v{} are dropped, never moved in", ready.version);
-        if undo(ready, dir, root).is_ok() {
-            let _ = std::fs::remove_dir_all(dir);
-        }
-        // Said on the line too (the critic's fifth look: it was only in the log).
-        let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
-        return Commit::Unfinished(why);
-    }
-    // 1. Every file checked: staged and still its hash, or already in its place (moved by an earlier
-    //    start that died). One that is neither (changed after its check, or gone) means the folder
-    //    cannot be moved in: whatever an earlier start moved goes back first (2026-11-29, the critic's
-    //    second look: the folder was dropped with some new files in place and their kept copies
-    //    left), and the folder is dropped only once that is done.
-    if let Some(bad) = ready.files.iter().find(|f| {
-        let (from, to) = (base.join(&f.path), root.join(&f.path));
-        if from.is_file() { !holds(&from, f) } else { !holds(&to, f) }
-    }) {
-        let why = format!("{} no longer matches its hash, or is in neither the staging folder nor its place", bad.path);
-        return match undo(ready, dir, root) {
-            Ok(()) => {
-                let _ = std::fs::remove_dir_all(dir);
-                Commit::Unfinished(why)
+    if !moved(dir) {
+        // Copies of this release kept before its moved mark can only be a finished put back's, left
+        // when their folder's removal failed (step 3, which writes them, runs only after the mark):
+        // never a re-run's to go on from.
+        let stale = replaced_dir(updates, &ready.version);
+        if stale.is_dir() {
+            if let Err(e) = disk_remove_dir(&stale) {
+                return Commit::Unfinished(format!("{} could not be removed ({e}); the next start goes on", stale.display()));
             }
-            Err(e) => {
-                let why = format!("{why}; putting the earlier files back stopped at {e}");
-                let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
-                Commit::Unfinished(why)
-            }
-        };
-    }
-    // 2. Each staged file into its place, the file it replaces kept beside it until all are in. If any
-    //    rename fails, the whole move is undone, the files earlier starts moved too.
-    for f in &ready.files {
-        let (from, to) = (base.join(&f.path), root.join(&f.path));
-        if !from.is_file() {
-            continue;
         }
-        if let Some(parent) = to.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let before = before_of(&to);
-        let step = (if to.is_file() && !before.exists() { std::fs::rename(&to, &before) } else { Ok(()) }).and_then(|()| std::fs::rename(&from, &to));
-        if let Err(e) = step {
-            let mut why = format!("{}: {e}", to.display());
-            if let Err(u) = undo(ready, dir, root) {
-                why = format!("{why}; putting the files back stopped at {u}, and the next start goes on");
-            }
-            let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
+        // Never through a link (2026-11-29, the critic): a rig's data folder whose subfolders are
+        // junctions into a checkout would have had a release's files moved into the checkout. A place
+        // reached through a link (any folder on its way, or the file itself) stops the whole move before
+        // anything moves, and the folder is dropped (any half-done move of it undone first).
+        if let Some(bad) = ready.files.iter().find(|f| through_link(root, &f.path)) {
+            let why = format!("{} is reached through a link, which an update never follows", bad.path);
+            log::warn!("Updater: {why}; the files of v{} are dropped, never moved in", ready.version);
+            drop_folder(ready, dir, root);
+            // Said on the line too (the critic's fifth look: it was only in the log).
+            note(&updates.join(UNFINISHED_NAME), &why);
             return Commit::Unfinished(why);
         }
-    }
-    // 3. All in. A copy that is the person's own edit is kept beside the data folder (KEPT_EDITS_DIR)
-    //    and named once. On a desktop every copy the move replaced is kept until the next move
-    //    (REPLACED_PREFIX, for a held version rolled back) and what the folder now holds is written
-    //    (Held); on a phone the copies go (also those an earlier start that died left).
-    let kept_root = root.join(KEPT_EDITS_DIR).join(format!("v{}", ready.version));
-    let mut kept = 0usize;
-    let mut keep_edit = |f: &DataFile, before: &Path| {
-        if ready.keep_edits.iter().any(|p| *p == f.path) {
-            let keep = kept_root.join(&f.path);
-            match keep.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(before, &keep).map(|_| ())) {
-                Ok(()) => kept += 1,
-                Err(e) => log::warn!("Updater: the person's copy of {} could not be kept ({e})", f.path),
+        // 1. Every file still staged checked against its hash. One that no longer matches means the
+        //    folder cannot be moved in: whatever an earlier start moved goes back first, and the folder
+        //    is dropped only once that is done.
+        if let Some(bad) = ready.files.iter().find(|f| {
+            let from = base.join(&f.path);
+            from.is_file() && !holds(&from, f)
+        }) {
+            let why = format!("{} no longer matches its hash", bad.path);
+            return match undo(ready, dir, root) {
+                Ok(()) => {
+                    if let Err(e) = disk_remove_dir(dir) {
+                        log::warn!("Updater: v{}'s staging folder could not be removed ({e})", ready.version);
+                    }
+                    Commit::Unfinished(why)
+                }
+                Err(e) => {
+                    let why = format!("{why}; putting the earlier files back stopped at {e}");
+                    note(&updates.join(UNFINISHED_NAME), &why);
+                    Commit::Unfinished(why)
+                }
+            };
+        }
+        // 2. Each staged file into its place, the file it replaces kept beside it until all are in. If
+        //    any rename fails, the whole move is undone, the files earlier starts moved too.
+        for f in &ready.files {
+            let (from, to) = (base.join(&f.path), root.join(&f.path));
+            if !from.is_file() {
+                continue;
+            }
+            if let Some(parent) = to.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let before = before_of(&to);
+            let step = (if to.is_file() && !before.exists() { disk_rename(&to, &before) } else { Ok(()) }).and_then(|()| disk_rename(&from, &to));
+            if let Err(e) = step {
+                let mut why = format!("{}: {e}", to.display());
+                if let Err(u) = undo(ready, dir, root) {
+                    why = format!("{why}; putting the files back stopped at {u}, and the next start goes on");
+                }
+                note(&updates.join(UNFINISHED_NAME), &why);
+                return Commit::Unfinished(why);
             }
         }
-    };
+        // Every file is in: from here the move is finished, never undone.
+        if let Err(e) = write_whole(&dir.join(MOVED_NAME), b"{}") {
+            return Commit::Unfinished(format!("every file is in, but the moved mark could not be written ({e}); the next start goes on"));
+        }
+        note(&updates.join(UPDATED_NAME), &ready.version);
+    }
+    // 3. Finished, each part looking at what is already done (a re-run of this step goes on from there).
+    let mut done = true;
+    // The person's edited copies, kept beside the data folder (KEPT_EDITS_DIR) and named once. Taken
+    // from beside the place, or from the replaced copies an earlier run kept.
+    let kept_root = root.join(KEPT_EDITS_DIR).join(format!("v{}", ready.version));
+    let replaced_root = replaced_dir(updates, &ready.version);
+    for f in ready.files.iter().filter(|f| ready.keep_edits.contains(&f.path)) {
+        let keep = kept_root.join(&f.path);
+        if keep.is_file() {
+            continue;
+        }
+        let source = [before_of(&root.join(&f.path)), replaced_root.join(FILES_DIR).join(&f.path)].into_iter().find(|p| p.is_file());
+        if let Some(source) = source {
+            if let Err(e) = copy_whole(&source, &keep) {
+                log::warn!("Updater: the person's copy of {} could not be kept ({e}); the next start tries again", f.path);
+                done = false;
+            }
+        }
+    }
     if desktop {
-        // What this move changes is written down first, and a re-run of this step goes on from it,
-        // never working it out again from a folder half changed: a re-run once dropped the copies the
-        // first run had kept and called every file "added", so a roll back deleted files the version
-        // before had shipped (the critic's fifth look). Only OTHER releases' copies are dropped.
+        // What this move changes, written down before any copy moves, and read back by a re-run, never
+        // worked out again from a folder half changed (the critic's fifth look). Only OTHER releases'
+        // copies are dropped.
         drop_replaced_except(updates, &ready.version);
-        let replaced_root = replaced_dir(updates, &ready.version);
-        let mut record = replaced_of(updates, &ready.version)
-            .unwrap_or_else(|| Replaced { version: ready.version.clone(), from: ready.from.clone(), held_before: held_of(updates), ..Default::default() });
+        let mut record = replaced_of(updates, &ready.version).unwrap_or_else(|| Replaced { version: ready.version.clone(), held_before: held_of(updates), ..Default::default() });
+        let before_record = record.clone();
         for f in &ready.files {
-            let has_copy = before_of(&root.join(&f.path)).is_file();
-            if record.replaced.contains(&f.path) {
-                // Its copy was kept by an earlier run (or is still beside it).
-            } else if has_copy {
+            let has_copy = before_of(&root.join(&f.path)).is_file() || replaced_root.join(FILES_DIR).join(&f.path).is_file();
+            if has_copy && !record.replaced.contains(&f.path) {
                 record.added.retain(|p| *p != f.path);
                 record.replaced.push(f.path.clone());
-            } else if !record.added.contains(&f.path) {
+            } else if !has_copy && !record.replaced.contains(&f.path) && !record.added.contains(&f.path) {
                 record.added.push(f.path.clone());
             }
             record.wrote.insert(f.path.clone(), f.sha256.to_ascii_lowercase());
         }
-        let noted = std::fs::create_dir_all(replaced_root.join(FILES_DIR)).map_err(|e| e.to_string()).and_then(|()| write_whole(&replaced_root.join(REPLACED_NAME), &serde_json::to_vec_pretty(&record).unwrap_or_default()));
-        if let Err(e) = &noted {
-            log::warn!("Updater: what v{}'s move replaced could not be noted ({e}); a roll back cannot put its files back", ready.version);
+        if record != before_record || !replaced_root.join(REPLACED_NAME).is_file() {
+            let noted = std::fs::create_dir_all(replaced_root.join(FILES_DIR)).map_err(|e| e.to_string()).and_then(|()| write_whole(&replaced_root.join(REPLACED_NAME), &serde_json::to_vec_pretty(&record).unwrap_or_default()));
+            if let Err(e) = noted {
+                log::warn!("Updater: what v{}'s move replaced could not be noted ({e}); the next start goes on", ready.version);
+                return Commit::Moved { version: ready.version.clone(), files: ready.files.len() };
+            }
         }
         for f in &ready.files {
             let before = before_of(&root.join(&f.path));
             if !before.is_file() {
                 continue;
             }
-            keep_edit(f, &before);
             let copy = replaced_root.join(FILES_DIR).join(&f.path);
-            let kept_copy = noted.is_ok() && !copy.exists() && copy.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&before, &copy)).is_ok();
-            if !kept_copy {
-                let _ = std::fs::remove_file(&before);
+            let kept_copy = copy.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| disk_rename(&before, &copy));
+            if let Err(e) = kept_copy {
+                log::warn!("Updater: the copy {} replaced could not be kept yet ({e}); the next start goes on", f.path);
+                done = false;
             }
         }
-        // The record of the folder: as it was before this move (never the half-written one a first
+        // The record of the folder: as it was before this move (never the half-written one an earlier
         // run left), with what this move wrote. A folder with no record yet counts as the running
         // program's release (desktop.rs writes one at every start, so this is a folder whose updates
         // folder was cleared).
@@ -826,30 +965,51 @@ fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str
         for f in &ready.files {
             held.files.insert(f.path.clone(), f.sha256.to_ascii_lowercase());
         }
-        if let Err(e) = write_held(updates, &held) {
-            log::warn!("Updater: what the folder holds after v{} could not be noted ({e})", ready.version);
+        if held_of(updates).as_ref() != Some(&held) {
+            if let Err(e) = write_held(updates, &held) {
+                log::warn!("Updater: what the folder holds after v{} could not be noted ({e}); the next start goes on", ready.version);
+                done = false;
+            }
         }
     } else {
+        // A phone keeps no copies (also those an earlier start that died left).
         for f in &ready.files {
             let before = before_of(&root.join(&f.path));
             if before.is_file() {
-                keep_edit(f, &before);
-                let _ = std::fs::remove_file(before);
+                if let Err(e) = disk_remove(&before) {
+                    log::warn!("Updater: {} could not be removed yet ({e}); the next start goes on", before.display());
+                    done = false;
+                }
             }
         }
     }
-    if kept > 0 {
-        let _ = std::fs::write(updates.join(KEPT_NAME), format!("{kept}\n{}", kept_root.display()));
+    // Said once: how many of the person's copies this move keeps (every run's, not only this one's).
+    let kept = ready.keep_edits.iter().filter(|p| kept_root.join(p.as_str()).is_file()).count();
+    if kept > 0 && !updates.join(KEPT_NAME).is_file() && done {
+        note(&updates.join(KEPT_NAME), &format!("{kept}\n{}", kept_root.display()));
     }
     if ready.version != running {
         let v = DataVersion { data: ready.version.clone(), program: running.to_string() };
         if let Err(e) = write_whole(&updates.join(DATA_VERSION_NAME), &serde_json::to_vec(&v).unwrap_or_default()) {
             log::warn!("Updater: could not note the files' release {}: {e}", ready.version);
+            done = false;
         }
     }
-    let _ = std::fs::write(updates.join(UPDATED_NAME), &ready.version);
-    let _ = std::fs::remove_dir_all(dir);
+    // 4. The staging folder goes last, only once all of the above is done; a removal that fails is said
+    //    in the log (the critic's sixth look: it was silent), and the next start finishes it.
+    if done {
+        if let Err(e) = disk_remove_dir(dir) {
+            log::warn!("Updater: v{}'s staging folder could not be removed ({e}); the next start finishes the move", ready.version);
+        }
+    }
     Commit::Moved { version: ready.version.clone(), files: ready.files.len() }
+}
+
+/// Write a note for the line (best kept; a note that could not be written is logged).
+fn note(path: &Path, text: &str) {
+    if let Err(e) = disk_write(path, text) {
+        log::warn!("Updater: the note {} could not be written ({e})", path.display());
+    }
 }
 
 /// Remove the replaced-copies folders a desktop kept for releases other than `version` (its move
@@ -859,7 +1019,9 @@ fn drop_replaced_except(updates: &Path, version: &str) {
     let Ok(entries) = std::fs::read_dir(updates) else { return };
     for e in entries.flatten() {
         if e.file_name().to_string_lossy().starts_with(REPLACED_PREFIX) && e.path().is_dir() && e.path() != own {
-            let _ = std::fs::remove_dir_all(e.path());
+            if let Err(err) = disk_remove_dir(&e.path()) {
+                log::warn!("Updater: {} could not be removed ({err})", e.path().display());
+            }
         }
     }
 }
@@ -916,16 +1078,27 @@ pub fn take_updated(updates: &Path) -> Option<String> {
 /// Remove the staging folders of releases older than `tag` from the updates folder, before `tag`'s
 /// files are staged (2026-11-29, the critic): `tag`'s plan was made against the app's folder as it is
 /// now, so an older release's files still waiting (a release of files only, say, staged and not yet
-/// moved in) are superseded; moved in later, they would put back content `tag` changed back.
+/// moved in) are superseded; moved in later, they would put back content `tag` changed back. A folder
+/// whose move has begun (its moved mark, or a staged copy gone) is never removed here: only a start
+/// finishes or undoes it (the critic's sixth look: removed here, a move cut off half done would have left
+/// copies beside their places and a record that no longer matched the folder).
 pub fn drop_older_staging(updates: &Path, tag: &str) {
     let Ok(entries) = std::fs::read_dir(updates) else { return };
     for e in entries.flatten() {
         let Ok(name) = e.file_name().into_string() else { continue };
-        if let Some(v) = name.strip_prefix(STAGING_PREFIX) {
-            if super::is_newer(tag.trim_start_matches('v'), v) && e.path().is_dir() {
-                log::info!("Updater: dropped the files of v{v} still waiting: {tag} supersedes them");
-                let _ = std::fs::remove_dir_all(e.path());
-            }
+        let Some(v) = name.strip_prefix(STAGING_PREFIX) else { continue };
+        let dir = e.path();
+        if !super::is_newer(tag.trim_start_matches('v'), v) || !dir.is_dir() {
+            continue;
+        }
+        let begun = moved(&dir) || ready_of(&dir).is_some_and(|r| r.files.iter().any(|f| safe_path(&f.path) && !dir.join(FILES_DIR).join(&f.path).is_file()));
+        if begun {
+            log::info!("Updater: v{v}'s move has begun; its folder stays for a start to finish");
+            continue;
+        }
+        log::info!("Updater: dropped the files of v{v} still waiting: {tag} supersedes them");
+        if let Err(err) = disk_remove_dir(&dir) {
+            log::warn!("Updater: {} could not be removed ({err})", dir.display());
         }
     }
 }

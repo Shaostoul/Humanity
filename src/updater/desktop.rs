@@ -288,7 +288,7 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     // Thousands of single files: the archive is the better download (data_sync.rs MAX_FILES).
     if wanted.files.len() <= data_sync::MAX_FILES {
         let sources: Vec<&str> = job.sources.iter().map(String::as_str).collect();
-        match data_sync::stage_keeping(&job.tag, &job.tag, &job.running, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
+        match data_sync::stage_keeping(&job.tag, &job.tag, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
             Ok(()) => return staged,
             Err(data_sync::StageError::Stopped) => return skipped(fetch::STOPPED),
             // The raw file host failed, or served bytes that are not the signed ones (the bad file
@@ -326,7 +326,7 @@ fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &
     for url in &job.archive_urls {
         match read_archive(url, job.archive_size, files, staging, progress) {
             Ok(()) => {
-                return data_sync::stage_keeping(&job.tag, &job.tag, &job.running, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
+                return data_sync::stage_keeping(&job.tag, &job.tag, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
             }
             Err(ArchiveError::Stopped) => return Err(ArchiveError::Stopped),
             Err(ArchiveError::Failed(e)) => {

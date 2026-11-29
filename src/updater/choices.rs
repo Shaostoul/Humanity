@@ -149,12 +149,17 @@ fn public_v4(v4: std::net::Ipv4Addr) -> bool {
 /// old compatible `::a.b.c.d`) is judged as that address; refused are loopback and unspecified, unique
 /// local (fc00::/7), link-local (fe80::/10) and site-local (fec0::/10), multicast (ff00::/8), the
 /// translation and tunnel prefixes that lead to IPv4 addresses (NAT64 64:ff9b::/96 and 64:ff9b:1::/48,
-/// 6to4 2002::/16, Teredo 2001::/32), and documentation (2001:db8::/32) (the critic's fifth look).
+/// 6to4 2002::/16, Teredo 2001::/32), documentation (2001:db8::/32), and discard-only (100::/64) (the
+/// critic's fifth and sixth looks; IPv4-translated `::ffff:0:a.b.c.d` is judged as its IPv4 address).
 fn public_v6(v6: std::net::Ipv6Addr) -> bool {
     if let Some(v4) = v6.to_ipv4_mapped() {
         return public_v4(v4);
     }
     let s = v6.segments();
+    // ::ffff:0:a.b.c.d (IPv4-translated) and ::a.b.c.d (IPv4-compatible) are that IPv4 address.
+    if s[..4] == [0, 0, 0, 0] && s[4] == 0xffff && s[5] == 0 {
+        return public_v4(std::net::Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8));
+    }
     if s[..6] == [0, 0, 0, 0, 0, 0] && !(v6.is_loopback() || v6.is_unspecified()) {
         return public_v4(std::net::Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8));
     }
@@ -167,7 +172,8 @@ fn public_v6(v6: std::net::Ipv6Addr) -> bool {
         || (s[0] == 0x0064 && s[1] == 0xff9b)
         || s[0] == 0x2002
         || (s[0] == 0x2001 && s[1] == 0x0000)
-        || (s[0] == 0x2001 && s[1] == 0x0db8);
+        || (s[0] == 0x2001 && s[1] == 0x0db8)
+        || (s[0] == 0x0100 && s[1] == 0 && s[2] == 0 && s[3] == 0);
     !special
 }
 

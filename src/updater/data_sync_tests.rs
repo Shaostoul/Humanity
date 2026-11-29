@@ -100,7 +100,7 @@ fn staging_checks_every_file_and_marks_ready_only_when_all_arrived() {
 
     stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("every file right");
     let ready = ready_of(&staging).expect("marked ready once every file arrived");
-    assert_eq!(ready, Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new(), from: String::new() });
+    assert_eq!(ready, Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new() });
     assert!(good.ranges_for(&format!("/{tag}/data/a.bin")).is_empty(), "a.bin, already staged and checked by the first attempt, was fetched again");
     let before = good.seen.lock().unwrap().len();
     stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("staging again");
@@ -147,12 +147,12 @@ fn the_move_at_start_is_whole_and_finishes_after_a_crash() {
         write(&staging.join(FILES_DIR), &f.path, bytes);
     }
     write(&root, "data/a.bin", b"old a");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new() }).unwrap()).unwrap();
     // A newer program's ready folder (waiting for its install), and an older program's.
     let ready_folder = |version: &str| {
         let folder = staging_dir(&updates, version);
         std::fs::create_dir_all(&folder).unwrap();
-        write_whole(&folder.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files: vec![], keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+        write_whole(&folder.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files: vec![], keep_edits: Vec::new() }).unwrap()).unwrap();
         folder
     };
     let (newer, older) = (ready_folder("0.1590.0"), ready_folder("0.1570.0"));
@@ -183,7 +183,7 @@ fn a_file_changed_after_it_was_checked_is_not_moved_in() {
     let files = vec![listed("data/a.bin", &a)];
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/a.bin", b"changed after the check");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     write(&root, "data/a.bin", b"the app's own copy");
     assert!(matches!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Unfinished(_)));
     assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), b"the app's own copy", "a file that no longer matched was moved in");
@@ -206,7 +206,7 @@ fn the_move_is_all_or_nothing() {
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/a.txt", &a);
     write(&staging.join(FILES_DIR), "data/b.txt", &b);
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     write(&root, "data/a.txt", b"a of v1");
     // b's place is a folder with something in it: the rename cannot take it.
     write(&root, "data/b.txt/inside", b"x");
@@ -237,7 +237,7 @@ fn an_older_releases_files_are_dropped_when_a_newer_one_is_staged() {
     let updates = dir.path().join("updates");
     let older = staging_dir(&updates, "0.1580.0");
     std::fs::create_dir_all(&older).unwrap();
-    write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![], keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![], keep_edits: Vec::new() }).unwrap()).unwrap();
     let plan = Plan { files: vec![], file_bytes: 0, apk: None, program: "0.1579.0".into() };
     download_with(&plan, "v0.1581.0", &updates, &[], &mut |_| true).expect("an empty plan stages");
     assert!(!older.exists(), "v0.1580.0's files, superseded, still wait");
@@ -254,7 +254,7 @@ fn a_release_that_changes_only_files_counts_as_installed() {
     let a = sample(64);
     let staging = staging_dir(&updates, "0.1581.0");
     write(&staging.join(FILES_DIR), "data/a.bin", &a);
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
     mark_gated(&updates, "0.1581.0", now_secs());
     assert_eq!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Moved { version: "0.1581.0".into(), files: 1 });
     assert_eq!(data_version(&updates, "0.1580.0"), Some("0.1581.0".into()));
@@ -280,7 +280,7 @@ fn a_release_of_files_only_moves_in_only_after_a_fresh_hold_read() {
     let stage_it = |version: &str| {
         let staging = staging_dir(&updates, version);
         write(&staging.join(FILES_DIR), "data/a.bin", &a);
-        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
         staging
     };
     let staging = stage_it("0.1582.0");
@@ -314,7 +314,7 @@ fn a_start_undoes_a_half_done_move_before_dropping_a_broken_folder() {
     let files = vec![listed("data/a.txt", &a), listed("data/b.txt", &b)];
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/b.txt", b"b changed after its check");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     // The earlier start's half: a.txt moved in, its old copy kept beside it.
     write(&root, "data/a.txt", &a);
     write(&root, "data/a.txt.hos-before-update", b"a of v1");
@@ -352,7 +352,7 @@ fn a_held_programs_files_are_never_moved_in_at_a_desktops_start() {
         let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
         let staging = staging_dir(&updates, "0.1583.0");
         write(&staging.join(FILES_DIR), "data/a.bin", &a);
-        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1583.0".into(), program: "0.1583.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1583.0".into(), program: "0.1583.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
         (dir, root, updates, staging)
     };
     let (_dir, root, updates, staging) = stage_it("data_sync_held_desktop");
@@ -395,7 +395,7 @@ fn the_move_never_follows_a_link() {
     write(&staging.join(FILES_DIR), "data/b.bin", &b);
     write(&staging.join(FILES_DIR), "linked/a.bin", &a);
     let files = vec![listed("data/b.bin", &b), listed("linked/a.bin", &a)];
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1584.0".into(), program: "0.1584.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1584.0".into(), program: "0.1584.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     let got = commit(&updates, &root, "0.1584.0", &at_start());
     assert!(!outside.join("a.bin").exists(), "a release's file was moved through a link into {}", outside.join("a.bin").display());
     assert!(matches!(&got, Commit::Unfinished(why) if why.contains("link")), "the move did not stop at the link: {got:?}");
@@ -425,7 +425,7 @@ fn a_held_versions_files_go_back_after_a_roll_back() {
         write(&staging.join(FILES_DIR), "data/a.bin", &new_a);
         write(&staging.join(FILES_DIR), "data/b.bin", &new_b);
         let files = vec![listed("data/a.bin", &new_a), listed("data/b.bin", &new_b)];
-        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1585.0".into(), program: "0.1585.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1585.0".into(), program: "0.1585.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     };
     stage_it(&updates);
     let desktop = AtStart { held: &nothing_held, now: now_secs(), desktop: true };
@@ -450,13 +450,13 @@ fn a_held_versions_files_go_back_after_a_roll_back() {
     assert!(std::fs::read_dir(&updates).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().starts_with(REPLACED_PREFIX)), "a phone's move kept what it replaced");
 }
 
-/// Stage release `version` for its own program (staged by `from`): a.bin replaced and b.bin added.
-fn stage_ab(updates: &Path, version: &str, from: &str, a: &[u8], b: &[u8]) {
+/// Stage release `version` for its own program: a.bin replaced and b.bin added.
+fn stage_ab(updates: &Path, version: &str, a: &[u8], b: &[u8]) {
     let staging = staging_dir(updates, version);
     write(&staging.join(FILES_DIR), "data/a.bin", a);
     write(&staging.join(FILES_DIR), "data/b.bin", b);
     let files = vec![listed("data/a.bin", a), listed("data/b.bin", b)];
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files, keep_edits: Vec::new(), from: from.into() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
 }
 
 fn desktop_start() -> AtStart<'static> {
@@ -476,13 +476,15 @@ fn a_rerun_of_a_move_keeps_the_copies_it_replaced() {
     let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
     let (old_a, new_a, new_b) = (sample(50), sample(51), sample(52));
     write(&root, "data/a.bin", &old_a);
-    stage_ab(&updates, "0.1586.0", "", &new_a, &new_b);
+    stage_ab(&updates, "0.1586.0", &new_a, &new_b);
     assert_eq!(commit(&updates, &root, "0.1586.0", &desktop_start()), Commit::Moved { version: "0.1586.0".into(), files: 2 });
-    // The removal of the staging folder failed: its ready mark is back, its files are gone.
+    // The removal of the staging folder failed: its ready and moved marks are back (a removal that fails
+    // leaves the folder with both), its files are gone.
     let staging = staging_dir(&updates, "0.1586.0");
     std::fs::create_dir_all(staging.join(FILES_DIR)).unwrap();
     let files = vec![listed("data/a.bin", &new_a), listed("data/b.bin", &new_b)];
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1586.0".into(), program: "0.1586.0".into(), files, keep_edits: Vec::new(), from: String::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1586.0".into(), program: "0.1586.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
+    write_whole(&staging.join(MOVED_NAME), b"{}").unwrap();
     assert_eq!(commit(&updates, &root, "0.1586.0", &desktop_start()), Commit::Moved { version: "0.1586.0".into(), files: 2 });
     put_back(&updates, &root, "0.1586.0").expect("the put back");
     assert_eq!(std::fs::read(root.join("data/a.bin")).ok(), Some(old_a), "a.bin was deleted by the roll back");
@@ -524,7 +526,7 @@ fn a_put_back_keeps_edits_made_after_the_move() {
     let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
     let (old_a, new_a, new_b) = (sample(60), sample(61), sample(62));
     write(&root, "data/a.bin", &old_a);
-    stage_ab(&updates, "0.1587.0", "0.1586.9", &new_a, &new_b);
+    stage_ab(&updates, "0.1587.0", &new_a, &new_b);
     assert_eq!(commit(&updates, &root, "0.1587.0", &desktop_start()), Commit::Moved { version: "0.1587.0".into(), files: 2 });
     write(&root, "data/a.bin", b"the person's a, after the move");
     write(&root, "data/b.bin", b"the person's b, after the move");
@@ -538,28 +540,296 @@ fn a_put_back_keeps_edits_made_after_the_move() {
     assert!(take_kept(&updates).is_some_and(|(n, _)| n == 2), "the line was not told");
 }
 
-/// A PUT BACK GOES ON ONLY WHILE THE VERSION BEFORE THE MOVE RUNS (2026-11-29, the critic's fifth look: a
-/// mark that stopped part-way was applied at a later version's start, after that version planned
-/// against a half-restored folder): under the held version itself the mark waits; under a later version
-/// it is dropped and nothing goes back; under the version before the move it goes back.
+/// A PUT BACK WAITS ONLY WHILE THE HELD VERSION ITSELF RUNS, AND IS FINISHED UNDER ANY OTHER (the critic's
+/// fifth and sixth looks): under the held version the mark waits; under a later version it is finished,
+/// never dropped (dropping it left files already put back counted as the person's edits, stale for good;
+/// no update plans while it is pending, so finishing it there converges).
 ///
-/// Seen red 2026-11-29 with the version not asked: "a later version's start put the held version's files
-/// back".
+/// Seen red 2026-11-29 with the mark dropped under a later version: "a later version's start left the
+/// held version's files in place".
 #[test]
-fn a_put_back_goes_on_only_while_the_version_before_runs() {
+fn a_put_back_waits_only_while_the_held_version_runs() {
     let dir = humanity_core::test_temp::dir("data_sync_put_back_when");
     let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
     let (old_a, new_a, new_b) = (sample(70), sample(71), sample(72));
     write(&root, "data/a.bin", &old_a);
-    stage_ab(&updates, "0.1588.0", "0.1587.9", &new_a, &new_b);
+    stage_ab(&updates, "0.1588.0", &new_a, &new_b);
     assert_eq!(commit(&updates, &root, "0.1588.0", &desktop_start()), Commit::Moved { version: "0.1588.0".into(), files: 2 });
     mark_put_back(&updates, "0.1588.0");
     put_back_marked(&updates, &root, "0.1588.0");
     assert!(put_back_pending(&updates) && std::fs::read(root.join("data/a.bin")).unwrap() == new_a, "the held version's own start put its files back, or dropped the mark");
     put_back_marked(&updates, &root, "0.1589.0");
-    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), new_a, "a later version's start put the held version's files back");
-    assert!(!put_back_pending(&updates), "the mark stayed under a later version");
-    mark_put_back(&updates, "0.1588.0");
-    put_back_marked(&updates, &root, "0.1587.9");
-    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), old_a, "the version before did not get its files back");
+    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), old_a, "a later version's start left the held version's files in place");
+    assert!(!root.join("data/b.bin").exists() && !put_back_pending(&updates));
+}
+
+// ── THE FAULT SWEEP (2026-11-29, the critic's sixth look) ────────────────────────────────────────────
+// A move, its undo and a put back are stopped after EVERY disk operation in turn (data_sync.rs `fault`:
+// a crash, from that operation on; or one operation failing alone, as a file held open does; or one
+// failing alone and a crash some operations later, inside the undo it caused), then run again, and the
+// folder must come out the same each time: no file lost, the record matching the folder, every edit of
+// the person's in place or kept, and the files the version the program expects. Rounds four to six of
+// the critic's looks each found one interruption point that broke this; this test tries them all.
+
+const SW_FROM: &str = "0.1590.0";
+const SW_TO: &str = "0.1591.0";
+const OLD_A: &[u8] = b"a of v0.1590.0";
+const OLD_C: &[u8] = b"c of v0.1590.0";
+const EDIT_C: &[u8] = b"the person's c, from before the update";
+const OLD_D: &[u8] = b"d of v0.1590.0";
+const NEW_A: &[u8] = b"a of v0.1591.0";
+const NEW_B: &[u8] = b"b of v0.1591.0";
+const NEW_C: &[u8] = b"c of v0.1591.0";
+const LATER_A: &[u8] = b"the person's a, after the move";
+const LATER_B: &[u8] = b"the person's b, after the move";
+
+/// A folder holding v0.1590.0's files (a.bin untouched; c.bin the person's edit of a file the release
+/// changes; d.bin untouched, not in the release), its record saying so, and v0.1591.0 staged for its own
+/// program: a.bin and c.bin replaced (c.bin's edit to be kept), b.bin added.
+fn sweep_folder() -> (humanity_core::test_temp::TempPath, PathBuf, PathBuf) {
+    let dir = humanity_core::test_temp::dir("data_sync_sweep");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    write(&root, "data/a.bin", OLD_A);
+    write(&root, "data/c.bin", EDIT_C);
+    write(&root, "data/d.bin", OLD_D);
+    write_held(&updates, &sweep_record()).unwrap();
+    let staging = staging_dir(&updates, SW_TO);
+    for (p, b) in [("data/a.bin", NEW_A), ("data/b.bin", NEW_B), ("data/c.bin", NEW_C)] {
+        write(&staging.join(FILES_DIR), p, b);
+    }
+    let files = vec![listed("data/a.bin", NEW_A), listed("data/b.bin", NEW_B), listed("data/c.bin", NEW_C)];
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: SW_TO.into(), program: SW_TO.into(), files, keep_edits: vec!["data/c.bin".into()] }).unwrap()).unwrap();
+    (dir, root, updates)
+}
+
+/// The record of the folder before the move.
+fn sweep_record() -> Held {
+    let base_files = [("data/a.bin", OLD_A), ("data/c.bin", OLD_C), ("data/d.bin", OLD_D)].into_iter().map(|(p, b)| (p.to_string(), sha256_hex(b))).collect();
+    Held { base_files, ..Default::default() }
+}
+
+fn read(root: &Path, rel: &str) -> Option<Vec<u8>> {
+    std::fs::read(root.join(rel)).ok()
+}
+
+/// Every file under `dir` whose name ends in `end`.
+fn files_ending(dir: &Path, end: &str) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.to_string_lossy().ends_with(end) {
+                found.push(p);
+            }
+        }
+    }
+    found
+}
+
+/// The folder after the move: v0.1591.0's files (a.bin `a`: the release's, or the person's edit made
+/// after it moved in), d.bin untouched, the person's c kept, the copies the move replaced kept for a roll
+/// back, the record naming what the move wrote, no copy left beside a place, the staging folder gone.
+fn moved_ok(root: &Path, updates: &Path, a: &[u8]) -> Result<(), String> {
+    let want = |rel: &str, bytes: &[u8]| if read(root, rel).as_deref() == Some(bytes) { Ok(()) } else { Err(format!("{rel} is {:?}", read(root, rel).map(|b| String::from_utf8_lossy(&b).to_string()))) };
+    want("data/a.bin", a)?;
+    want("data/b.bin", NEW_B)?;
+    want("data/c.bin", NEW_C)?;
+    want("data/d.bin", OLD_D)?;
+    want(&format!("{KEPT_EDITS_DIR}/v{SW_TO}/data/c.bin"), EDIT_C).map_err(|e| format!("the person's c was not kept: {e}"))?;
+    let held = held_of(updates).ok_or("no record")?;
+    for (rel, bytes) in [("data/a.bin", NEW_A), ("data/b.bin", NEW_B), ("data/c.bin", NEW_C)] {
+        if held.files.get(rel) != Some(&sha256_hex(bytes)) {
+            return Err(format!("the record does not name what the move wrote at {rel}: {held:?}"));
+        }
+    }
+    if held.base_files != sweep_record().base_files {
+        return Err(format!("the record lost what the install came with: {held:?}"));
+    }
+    let r = replaced_of(updates, SW_TO).ok_or("what the move replaced was not noted")?;
+    if !(r.replaced.contains(&"data/a.bin".to_string()) && r.replaced.contains(&"data/c.bin".to_string()) && r.added == vec!["data/b.bin".to_string()]) {
+        return Err(format!("what the move replaced is noted wrong: {r:?}"));
+    }
+    let copies = updates.join(format!("{REPLACED_PREFIX}{SW_TO}")).join(FILES_DIR);
+    if read(&copies, "data/a.bin").as_deref() != Some(OLD_A) || read(&copies, "data/c.bin").as_deref() != Some(EDIT_C) {
+        return Err("the copies the move replaced were not kept for a roll back".into());
+    }
+    let beside = files_ending(root, BEFORE_SUFFIX);
+    if !beside.is_empty() {
+        return Err(format!("copies left beside their places: {beside:?}"));
+    }
+    if staging_dir(updates, SW_TO).exists() {
+        return Err("the staging folder stayed".into());
+    }
+    Ok(())
+}
+
+/// The folder after the put back: v0.1590.0's files again (c.bin the person's own), b.bin gone, the
+/// person's edit of b made after the move kept, the record as it was, the copies and the mark gone.
+fn put_back_ok(root: &Path, updates: &Path) -> Result<(), String> {
+    let want = |rel: &str, bytes: &[u8]| if read(root, rel).as_deref() == Some(bytes) { Ok(()) } else { Err(format!("{rel} is {:?}", read(root, rel).map(|b| String::from_utf8_lossy(&b).to_string()))) };
+    want("data/a.bin", OLD_A)?;
+    want("data/c.bin", EDIT_C)?;
+    want("data/d.bin", OLD_D)?;
+    if root.join("data/b.bin").exists() {
+        return Err("b.bin, which the held version added, stayed".into());
+    }
+    want(&format!("{KEPT_EDITS_DIR}/v{SW_TO}-put-back/data/b.bin"), LATER_B).map_err(|e| format!("the person's b was not kept: {e}"))?;
+    let kept_a = format!("{KEPT_EDITS_DIR}/v{SW_TO}-put-back/data/a.bin");
+    if root.join(&kept_a).exists() {
+        return Err("a.bin, put back already, was taken for the person's edit".into());
+    }
+    if held_of(updates) != Some(sweep_record()) {
+        return Err(format!("the record is not as it was: {:?}", held_of(updates)));
+    }
+    // (The copies folder may stay when its removal failed: harmless, and the next move removes it.)
+    if put_back_pending(updates) {
+        return Err("the mark stayed".into());
+    }
+    Ok(())
+}
+
+fn sweep_commit(root: &Path, updates: &Path) -> Commit {
+    commit(updates, root, SW_TO, &desktop_start())
+}
+
+/// The disk operations a run of `work` takes from a fresh sweep folder, uninterrupted.
+fn ops_of(work: impl Fn(&Path, &Path)) -> usize {
+    let (_dir, root, updates) = sweep_folder();
+    fault(Some(Fault { alone: None, crash: None }));
+    work(&root, &updates);
+    let n = disk_ops();
+    fault(None);
+    n
+}
+
+/// EVERY INTERRUPTION OF A MOVE, ITS UNDO OR A PUT BACK CONVERGES AT THE NEXT START (2026-11-29, the
+/// critic's sixth look; the sweep above). For each disk operation of a move in turn: a crash there; a
+/// crash there and the person then editing a file already moved in (a finished move whose folder stayed
+/// must never be undone); that one operation failing alone (the move is undone, then tried again); and it
+/// failing alone with a crash at each of the undo's operations after it. Then for each operation of a put
+/// back: a crash there, and it failing alone. Each is run again, and the folder must be the same.
+///
+/// Seen red 2026-11-29 against the move and the put back before this look: the put back that went on
+/// after a crash "a crash in the put back ... crash: Some(3) }: data/a.bin is None" (the file it had put
+/// back taken for an edit, its place left empty); the finished move run again after an edit "a crash in
+/// the move, then an edit ... crash: Some(3) }: data/b.bin is None" (undone, its files gone with the
+/// staging folder).
+#[test]
+fn every_interruption_converges() {
+    let move_ops = ops_of(|root, updates| {
+        sweep_commit(root, updates);
+    });
+    assert!(move_ops > 8, "the move took only {move_ops} disk operations: the sweep would test little");
+    let run = |what: &str, f: Fault, edit_after: bool| {
+        let (_dir, root, updates) = sweep_folder();
+        fault(Some(f));
+        sweep_commit(&root, &updates);
+        fault(None);
+        let a = if edit_after && read(&root, "data/a.bin").as_deref() == Some(NEW_A) {
+            std::fs::write(root.join("data/a.bin"), LATER_A).unwrap();
+            LATER_A
+        } else {
+            NEW_A
+        };
+        sweep_commit(&root, &updates);
+        sweep_commit(&root, &updates);
+        if let Err(e) = moved_ok(&root, &updates, a) {
+            panic!("{what} {f:?}: {e}");
+        }
+    };
+    for n in 1..=move_ops + 1 {
+        run("a crash in the move", Fault { alone: None, crash: Some(n) }, false);
+        run("a crash in the move, then an edit", Fault { alone: None, crash: Some(n) }, true);
+        run("one operation of the move failing", Fault { alone: Some(n), crash: None }, false);
+        for m in n + 1..=n + 16 {
+            run("one operation failing, then a crash in its undo", Fault { alone: Some(n), crash: Some(m) }, false);
+        }
+    }
+
+    // The put back, from a finished move whose b.bin the person then edited.
+    let ready_for_put_back = || {
+        let (dir, root, updates) = sweep_folder();
+        sweep_commit(&root, &updates);
+        moved_ok(&root, &updates, NEW_A).expect("the move before the put back");
+        std::fs::write(root.join("data/b.bin"), LATER_B).unwrap();
+        mark_put_back(&updates, SW_TO);
+        (dir, root, updates)
+    };
+    let put_back_ops = {
+        let (_dir, root, updates) = ready_for_put_back();
+        fault(Some(Fault { alone: None, crash: None }));
+        put_back_marked(&updates, &root, SW_FROM);
+        let n = disk_ops();
+        fault(None);
+        put_back_ok(&root, &updates).expect("an uninterrupted put back");
+        n
+    };
+    for p in 1..=put_back_ops + 1 {
+        for (what, f) in [("a crash in the put back", Fault { alone: None, crash: Some(p) }), ("one operation of the put back failing", Fault { alone: Some(p), crash: None })] {
+            let (_dir, root, updates) = ready_for_put_back();
+            fault(Some(f));
+            put_back_marked(&updates, &root, SW_FROM);
+            fault(None);
+            // The next start may be a later version's (no update planned meanwhile).
+            put_back_marked(&updates, &root, "0.1592.0");
+            put_back_marked(&updates, &root, SW_FROM);
+            if let Err(e) = put_back_ok(&root, &updates) {
+                panic!("{what} {f:?}: {e}");
+            }
+        }
+    }
+}
+
+/// A FINISHED MOVE WHOSE STAGING FOLDER STAYED IS NEVER UNDONE (the critic's sixth look: the folder's
+/// removal failed in silence, the person edited one moved file, and the next start undid the move, the
+/// other files going with the folder): the person's edit stays, every other file stays the release's.
+///
+/// Seen red 2026-11-29 against the move before this look: "b.bin went with the undone move".
+#[test]
+fn a_finished_move_whose_folder_stayed_is_never_undone() {
+    let (_dir, root, updates) = sweep_folder();
+    // Every operation but the staging folder's removal: the last one.
+    let all = ops_of(|root, updates| {
+        sweep_commit(root, updates);
+    });
+    fault(Some(Fault { alone: Some(all), crash: None }));
+    sweep_commit(&root, &updates);
+    fault(None);
+    assert!(staging_dir(&updates, SW_TO).exists(), "the sweep's last operation is not the staging folder's removal");
+    std::fs::write(root.join("data/a.bin"), LATER_A).unwrap();
+    sweep_commit(&root, &updates);
+    assert_eq!(read(&root, "data/b.bin").as_deref(), Some(NEW_B), "b.bin went with the undone move");
+    moved_ok(&root, &updates, LATER_A).unwrap();
+}
+
+/// A NEWER RELEASE'S STAGING NEVER REMOVES AN OLDER FOLDER WHOSE MOVE HAS BEGUN (the critic's sixth look:
+/// only a start finishes or undoes a move; removed while staging a newer release, a move cut off half done
+/// would have left copies beside their places and a record that no longer matched the folder): a folder
+/// whose move reached its last file, and one with a staged copy gone, stay; one only waiting goes.
+///
+/// Seen red 2026-11-29 with every older folder removed: "a folder whose move had begun was removed".
+#[test]
+fn staging_a_newer_release_never_removes_a_move_begun() {
+    let dir = humanity_core::test_temp::dir("data_sync_older_begun");
+    let updates = dir.path().join("updates");
+    let (a, b) = (sample(80), sample(81));
+    let stage = |version: &str| {
+        let staging = staging_dir(&updates, version);
+        write(&staging.join(FILES_DIR), "data/a.bin", &a);
+        write(&staging.join(FILES_DIR), "data/b.bin", &b);
+        let files = vec![listed("data/a.bin", &a), listed("data/b.bin", &b)];
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
+        staging
+    };
+    let finished = stage("0.1593.0");
+    write_whole(&finished.join(MOVED_NAME), b"{}").unwrap();
+    let half = stage("0.1593.1");
+    std::fs::remove_file(half.join(FILES_DIR).join("data/a.bin")).unwrap();
+    let waiting = stage("0.1593.2");
+    drop_older_staging(&updates, "v0.1594.0");
+    assert!(finished.exists() && half.exists(), "a folder whose move had begun was removed");
+    assert!(!waiting.exists(), "a folder only waiting stayed");
 }

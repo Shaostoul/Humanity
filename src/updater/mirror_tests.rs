@@ -163,6 +163,8 @@ fn a_server_on_this_computer_or_a_private_network_is_refused() {
         "https://192.0.0.1/{name}",
         "https://224.0.0.1/{name}",
         "https://192.0.2.7/{name}",
+        "https://[::ffff:0:7f00:1]/{name}",
+        "https://[100::1]/{name}",
     ] {
         assert!(choices::parse_mirrors(&file(url)).is_err(), "{url} was taken");
     }
