@@ -322,8 +322,37 @@ fn sign_with_seeds(manifest_bytes: &[u8], seeds: ([u8; 32], [u8; 32])) -> Result
 /// The vault file the release key lives in, in the source folder (`just gen-release-key` writes it
 /// there, gitignored): the release-hold form shows only where it exists (Settings > Updates).
 pub fn release_key_here() -> Option<std::path::PathBuf> {
-    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("release-signing-key.enc");
+    let path = release_key_path();
     path.is_file().then_some(path)
+}
+
+/// Where [`release_key_here`] looks: the source folder's `release-signing-key.enc`, or, in a test
+/// that asked for it, the test's own path (`set_release_key_path_here`).
+fn release_key_path() -> std::path::PathBuf {
+    #[cfg(test)]
+    if let Some(path) = KEY_PATH_HERE.with(|k| k.borrow().clone()) {
+        return path;
+    }
+    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("release-signing-key.enc")
+}
+
+#[cfg(test)]
+thread_local! {
+    /// ONE TEST THREAD's answer to "is the release key here" (2026-11-29): the path looked at instead
+    /// of the source folder's, so a test of a page that shows the release-hold form gets the same
+    /// answer on every machine. Before it, the phone sweep (gui/phone_path_tests.rs) drew the form,
+    /// and counted its faults, only on the computer whose checkout holds the real key: 9 faults on
+    /// Settings > Updates there against a budget of 2 written where the file is absent. A test points
+    /// it at a path of its own, a stand-in file it made (nothing secret is read or copied) or one
+    /// that does not exist; the same `is_file` check as in the app then decides.
+    static KEY_PATH_HERE: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Look for the release key at `path` on THIS THREAD, or back at the source folder with `None`
+/// (tests only; see `KEY_PATH_HERE`).
+#[cfg(test)]
+pub(crate) fn set_release_key_path_here(path: Option<std::path::PathBuf>) {
+    KEY_PATH_HERE.with(|k| *k.borrow_mut() = path);
 }
 
 /// A statement holding back (or, `held` false, lifting the hold on) `version`, with `reason`, signed

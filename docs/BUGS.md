@@ -8731,6 +8731,14 @@ he noticed the "2+ hour task".
 - **Seen**: `move_in` replaces each changed file by renaming the staged copy onto its place. When a release replaces a file with a folder of the same name, or a folder with a file, the rename cannot take the place (a file cannot replace a folder, nor a folder hold the new file's path while the old file is there), so every start puts the whole move back (all or nothing) and says so once (`app_update.files_unfinished`), and the phone keeps the older files until a whole-APK install writes them. The data manifest lists files only, so the sync never learns that a path changed kind. No release has done this so far.
 - **The fix, planned**: the data manifest names paths removed since the release before (or the sync removes local files under a path the new manifest uses as a folder), and `move_in` moves such a file or folder aside with the other kept copies before it moves the new one in, putting it back with them on a failure.
 
+## BUG-432: Settings is laid out about 1,380 points wide on a phone, so its words run past the screen's edge (OPEN, found 2026-11-29)
+
+- **Found by**: the release-hold form's phone work (src/gui/phone_path_tests.rs), measuring why the form, which fits a phone's width on its own at no fault, made 6 faults inside Settings.
+- **Seen**: on the sweep's own frames (412 x 915 upright, the phone preview, Settings > Updates), the Settings page's scroll content (src/gui/pages/settings.rs, `settings_scroll`) is 1,383 points wide in every one of 24 frames, with the release-hold form drawn or without it (no release key). Lines lay out at their one-line length and are cut off at the screen's edge: checkbox and radio rows of 1,000 points and more in the earlier sections, and on Settings > Updates the line under "Look for updates" at x 30..527 (`app_update.look_note`).
+- **Why it hid**: the sweep counts only what shows at each Settings scene's own scroll position, and each section's count went into its budget (tests/fixtures/phone-path-budget.txt).
+- **Not yet known**: which element takes the width first. One element laid out wider than the room widens egui's region for every element after it, and the vertical scroll area follows its content's width, but the earliest sections are wide in the first frame already, so the cause may be carried between frames rather than in the order sections are drawn.
+- **The fix, planned**: find the element (draw Settings in the sweep's phone frame with sections left out one at a time, the content's width the measure), bound it to the room it is given, and lower the Settings budgets the fix frees.
+
 ## BUG-433: the walk-up card's Auto-build pick was lost on every reload: each automated machine came back making its data's recipe (FIXED 2026-11-29, found 2026-11-29)
 
 - **Reported**: found building companion play rung 2 (docs/design/companion-play.md), which needed somewhere to keep what a person sets on a machine.

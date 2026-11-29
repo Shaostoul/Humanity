@@ -6,6 +6,14 @@
 //! beside the source, `release_update::release_key_here`): everywhere else there is nothing it could
 //! do. GUI-first (CLAUDE.md): the in-app way to do what `just hold-release` does underneath.
 //!
+//! NEVER AT A PHONE'S LAYOUT (2026-11-29): judged as every page judges it, `device::phone()` (an
+//! Android build, or a desktop in the phone preview, a test's own thread included), not the updater's
+//! target alone, which is the phone only on an Android build. Before, the phone sweep
+//! (gui/phone_path_tests.rs) drew the form on the computer whose checkout holds the key and counted 9
+//! faults on Settings > Updates against a budget of 2. The form fits a narrow window anyway (its
+//! words wrap, its boxes take the width they are given, at a finger's height on a touch screen), held
+//! by the sweep's `settings_release_hold_form` scene at no fault.
+//!
 //! - **Version**: a release from the list the updater read (the newest first), or typed.
 //! - **Why**: optional, one line, shown on every app's update line ("held back: <why>"), so people
 //!   see what is wrong instead of a missing update.
@@ -27,10 +35,23 @@ use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 
 /// The passphrase box's name (its egui state is forgotten when a job starts).
-const PASSPHRASE_BOX: &str = "release_hold_passphrase";
+pub(crate) const PASSPHRASE_BOX: &str = "release_hold_passphrase";
 
+/// The version box's width when there is room for it (a version is short).
+const VERSION_BOX_W: f32 = 140.0;
+
+/// The form under Settings > Updates: only where the release key is, never at a phone's layout
+/// (module notes).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if humanity_core::platform::device::phone() || state.updater.target == crate::updater::UpdateTarget::Phone {
+        return;
+    }
     let Some(vault) = crate::release_update::release_key_here() else { return };
+    form(ui, theme, state, vault);
+}
+
+/// The form itself, the release key's vault at `vault`, laid out to fit whatever width `ui` gives it.
+pub(crate) fn form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, vault: std::path::PathBuf) {
     let form = &mut state.updater.hold_form;
     form.poll();
     let versions: Vec<String> = state.updater.available_releases.iter().filter(|r| !r.draft && r.tag_name.starts_with('v')).map(|r| r.tag_name.clone()).take(12).collect();
@@ -40,7 +61,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("release_hold.version")).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut form.version).desired_width(140.0).hint_text("v0.0.0")).hint("release_hold.version_hint");
+            // The box's own margin (4 points each side) comes off the room too, or a window narrower
+            // than the box ran it past the edge; a finger's height and kept above the keyboard on a
+            // touch screen (visible_area::add_kept).
+            let w = VERSION_BOX_W.min(ui.available_width() - egui::Margin::symmetric(4, 2).sum().x).max(48.0);
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut form.version).desired_width(w).hint_text("v0.0.0")).hint("release_hold.version_hint");
             for v in &versions {
                 if ui.selectable_label(form.version == *v, RichText::new(v).size(theme.font_size_small)).hint("release_hold.pick_hint").clicked() {
                     form.version = v.clone();
@@ -49,7 +74,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("release_hold.reason")).color(theme.text_secondary()));
-        ui.add(egui::TextEdit::singleline(&mut form.reason).char_limit(humanity_protocol::release_hold::REASON_MAX_CHARS).desired_width(f32::INFINITY))
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut form.reason).char_limit(humanity_protocol::release_hold::REASON_MAX_CHARS).desired_width(f32::INFINITY))
             .hint("release_hold.reason_hint");
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("release_hold.passphrase")).color(theme.text_secondary()));

@@ -786,7 +786,11 @@ world follows with its own lighter settings.
      swapped in before the hold was read stays swapped (the picker installs an earlier version); a
      rollback of that swap is a later rung.
    - *Setting it, GUI-first:* Settings > Updates, "Hold back a release", shown only on the computer
-     that holds the release key (`release-signing-key.enc` beside the source): the version (picked
+     that holds the release key (`release-signing-key.enc` beside the source), and never at a phone's
+     layout (`device::phone()`, the phone preview included; it still fits a narrow window, its words
+     wrapping and its boxes taking the width given, held by the phone sweep's
+     `settings_release_hold_form` scene; since 2026-11-29, when the sweep counted the form's faults on
+     Settings > Updates only on the computer that has the key): the version (picked
      from the release list or typed), one line saying why, the key's passphrase in a hidden box (typed
      each time, taken out of the form the moment the job starts, the form's copy zeroed and the box's
      undo history dropped, since egui keeps plain-text snapshots for undo even in a password box;
@@ -801,7 +805,7 @@ world follows with its own lighter settings.
      src/updater/hold_tests.rs (a held release neither offered nor installed and the line saying why; a
      held version already downloaded never installed; a hold not yet read offering nothing; a forged
      hold holding nothing; a hold remembered through a list without it, kept across a restart, and freed
-     only by a later signed lift; the latest statement counting; since the review of 2026-11-29, through the real flow, a hold published after the download stopping the install by itself, a hold unreadable at the hand-off waiting a minute, the holds read hourly while a version waits, the desktop never downloading a release held meanwhile, and the version picker never installing a held older release; since the second look of 2026-11-29, an unreadable hold never deleting a finished download, the hand-off's wait doubling while the hold stays unreadable, and the desktop keeping its checked download when the hold cannot be read before the swap), src/gui/widgets/secret_field_tests.rs (the box's undo history forgotten), src/release_update.rs (the statement
+     only by a later signed lift; the latest statement counting; since the review of 2026-11-29, through the real flow, a hold published after the download stopping the install by itself, a hold unreadable at the hand-off waiting a minute, the holds read hourly while a version waits, the desktop never downloading a release held meanwhile, and the version picker never installing a held older release; since the second look of 2026-11-29, an unreadable hold never deleting a finished download, the hand-off's wait doubling while the hold stays unreadable, and the desktop keeping its checked download when the hold cannot be read before the swap), src/gui/phone_path_tests.rs (the form never drawn at a phone's layout with the key present, the sweep the same whether the machine running it has the key or not, the form alone fitting a phone's width at no fault), src/gui/widgets/secret_field_tests.rs (the box's undo history forgotten), src/release_update.rs (the statement
      signed with the release key unlocked by the passphrase typed, a wrong passphrase signing nothing).
      Only a phone shows the line on a real held release.
 

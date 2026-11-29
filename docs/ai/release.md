@@ -328,7 +328,8 @@ Android cannot roll an app back, and phones install updates by themselves (docs/
 rung A2), so a release that turns out to be bad is HELD BACK until a fixed release is out:
 
 1. **Hold it back.** In the app on the computer that holds the release key: Settings > Updates, "Hold
-   back a release" (shown only where `release-signing-key.enc` sits beside the source): the version,
+   back a release" (shown only where `release-signing-key.enc` sits beside the source, and never in
+   the phone's layout): the version,
    one line saying why (every app's update line shows it), the release key's passphrase (typed each
    time, never kept), **Hold back**. Underneath, `just hold-release v0.X.Y "why"` does the same
    (`HUMANITY_SIGNING_PASSPHRASE` set). Either signs `release-hold.json` with the release keys

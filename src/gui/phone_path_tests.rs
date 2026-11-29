@@ -25,7 +25,10 @@
 //!
 //! The first-run steps, the passphrase, the tour, Settings > Account, Profile and Bugs (what a
 //! tester cannot test without: making a key, writing down its phrase, the passphrase, a name,
-//! joining a server, sending a report) are held at NO fault. Every other page the menu offers is
+//! joining a server, sending a report) are held at NO fault, and so is the release-hold form drawn
+//! on its own in a phone's width (never on a phone, but it fits a narrow window). Whether the
+//! release key is on the machine running the sweep changes nothing: each scene looks for it at a
+//! path of the test's own (`release_update::set_release_key_path_here`). Every other page the menu offers is
 //! held to its count in `tests/fixtures/phone-path-budget.txt`, which only goes down (a rise fails
 //! with the new faults listed; a fall fails asking for the lower number). The same two write modes
 //! as the words ratchet (tests/i18n_lint.rs): `PHONE_PATH_RATCHET_WRITE=1` locks a win in (lowers
@@ -100,6 +103,7 @@ struct PhoneHere;
 impl Drop for PhoneHere {
     fn drop(&mut self) {
         humanity_core::platform::device::set_phone_preview_here(None);
+        crate::release_update::set_release_key_path_here(None);
         crate::gui::pages::maps::set_clock_for_snapshot(None);
         crate::gui::pages::calendar::set_today_for_tests(None);
     }
@@ -126,11 +130,26 @@ fn headless() -> (egui::Context, Theme) {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     crate::gui::pages::maps::set_clock_for_snapshot(Some(MAPS_CLOCK));
     crate::gui::pages::calendar::set_today_for_tests(Some(CALENDAR_TODAY));
+    // No release key, whatever the machine running the sweep holds (2026-11-29): the release-hold
+    // form's place under Settings > Updates was drawn, and counted, only on the computer whose
+    // checkout has `release-signing-key.enc` (9 faults there against a budget of 2 written where it
+    // is absent). A path that is never made; a scene that wants the key gives its own (`standin_key`).
+    let absent = humanity_core::test_temp::path("no_release_key");
+    crate::release_update::set_release_key_path_here(Some(absent.join("release-signing-key.enc")));
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     (ctx, theme)
+}
+
+/// A stand-in for the release key's vault at a temporary path of the test's own, removed when
+/// dropped: a few plain words, never the real key or a copy of it. Only whether a file is there is
+/// asked (`release_update::release_key_here`); nothing is unlocked with it.
+fn standin_key() -> humanity_core::test_temp::TempPath {
+    let key = humanity_core::test_temp::file("release_key_standin", "enc");
+    std::fs::write(&key, b"a stand-in for the release key's vault, not a key").expect("writes the stand-in key file");
+    key
 }
 
 /// One headless frame of `scene` on `view`'s screen with `covered` taken off it.
@@ -224,6 +243,64 @@ fn scenes() -> Vec<Scene> {
             draw: page_draw(GuiPage::Settings),
         });
     }
+    // Settings > Updates on the computer that holds the release key (2026-11-29), the key a stand-in
+    // file at the test's own temporary path (nothing secret is read or copied): the release-hold form
+    // is never drawn at a phone's layout, so this scene counts what settings_updates counts, on every
+    // machine. Red with the form drawn there: 9 faults against settings_updates' 2.
+    let key = standin_key();
+    out.push(Scene {
+        name: "settings_updates_release_key".into(),
+        held: false,
+        setup: Box::new(move |s| {
+            crate::release_update::set_release_key_path_here(Some(key.to_path_buf()));
+            s.settings.category = crate::gui::SettingsCategory::Updates;
+            s.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
+        }),
+        draw: page_draw(GuiPage::Settings),
+    });
+    // The release-hold form itself in a phone's width, with a finger's sizes (2026-11-29): never drawn
+    // on a phone, it still fits any narrow window (its words wrap, its boxes take the width given,
+    // a finger's height, above the keyboard once tapped), held at no fault. A release list to pick
+    // from and a long failure line, so the picks wrap and the words under the buttons do too. Drawn
+    // on its own, not inside Settings: Settings' content is laid out about 1,380 points wide on a
+    // phone with the form or without it (BUG-432), which no form can fit. Seen red 2026-11-29 with
+    // the old boxes (a fixed 140-point version box, both added plainly): 6 faults, the boxes 21
+    // points high and, sideways, under the keyboard.
+    let vault = standin_key();
+    out.push(Scene {
+        name: "settings_release_hold_form".into(),
+        held: true,
+        setup: Box::new(|s| {
+            // Nothing above the form: FIT is measured from the top of the screen.
+            s.active_page = GuiPage::MainMenu;
+            s.updater.available_releases = ["v0.1582.0", "v0.1581.2", "v0.1581.1", "v0.1581.0", "v0.1580.0", "v0.1579.3"]
+                .iter()
+                .map(|tag| crate::updater::ReleaseInfo {
+                    tag_name: tag.to_string(),
+                    name: String::new(),
+                    body: String::new(),
+                    published_at: String::new(),
+                    assets: Vec::new(),
+                    prerelease: false,
+                    draft: false,
+                })
+                .collect();
+            s.updater.hold_form.last = Some(Err(
+                "gh release upload v0.1582.0 release-hold.json release-hold.json.sig.json: HTTP 404: Not Found (https://uploads.github.com/repos/Shaostoul/Humanity/releases)".into(),
+            ));
+        }),
+        // Held as Settings holds its sections (pages/settings.rs): a panel with a 16-point margin, one
+        // vertical scroll, each section in a frame with the card's padding.
+        draw: Box::new(move |ctx, theme, state| {
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    egui::Frame::NONE.inner_margin(theme.card_padding).show(ui, |ui| {
+                        crate::gui::pages::settings::release_hold::form(ui, theme, state, vault.to_path_buf());
+                    });
+                });
+            });
+        }),
+    });
     // Every other page the phone's top menu offers (the menu is the desktop's: escape_menu.rs).
     let menu = crate::gui::navigation::menu();
     let mut seen: Vec<GuiPage> = vec![GuiPage::Settings, GuiPage::Chat, GuiPage::None, GuiPage::MainMenu];
@@ -533,4 +610,39 @@ fn every_page_on_the_testers_path_fits_a_phone() {
     }
     println!("phone path:\n  {}", report.join("\n  "));
     assert!(failures.is_empty(), "pages a phone cannot use:\n  {}", failures.join("\n  "));
+}
+
+/// THE RELEASE-HOLD FORM IS NEVER AT A PHONE'S LAYOUT (2026-11-29): with the release key here (a
+/// stand-in at the test's own path, `standin_key`), Settings > Updates draws the form on a desktop and
+/// not in the phone preview, judged by `device::phone()` as every page is, not by the updater's
+/// target (the phone only on an Android build). The desktop half proves the check sees the form at
+/// all. Seen red 2026-11-29 with the form gated on the updater's target alone (as before): drawn in
+/// the phone preview.
+#[test]
+fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
+    let _phone = PhoneHere;
+    let key = standin_key();
+    let passphrase_box = egui::Id::new(crate::gui::pages::settings::release_hold::PASSPHRASE_BOX).with("secret_field");
+    let scene = Scene {
+        name: "settings_updates_release_key".into(),
+        held: false,
+        setup: Box::new(|_| {}),
+        draw: page_draw(GuiPage::Settings),
+    };
+    // Tall enough that the form, under the Updates card, is on the screen either way.
+    let view = View { name: "tall", screen: egui::vec2(1280.0, 4000.0), bars: Covered::default(), keyboard: Covered::default() };
+    for phone in [false, true] {
+        let (ctx, mut theme) = headless();
+        humanity_core::platform::device::set_phone_preview_here(Some(phone));
+        crate::release_update::set_release_key_path_here(Some(key.to_path_buf()));
+        let mut state = GuiState::default();
+        state.settings.category = crate::gui::SettingsCategory::Updates;
+        state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Updates);
+        for _ in 0..SETTLE {
+            frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
+        }
+        let drawn = ctx.read_response(passphrase_box).is_some();
+        let layout = if phone { "in the phone preview" } else { "on a desktop" };
+        assert_eq!(drawn, !phone, "the release-hold form drawn {layout}: {drawn}");
+    }
 }

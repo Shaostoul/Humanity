@@ -166,9 +166,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         }
     });
 
-    // Hold back a release (2026-11-28): only on the computer that holds the release key, and never in
-    // the phone app.
-    if !phone {
-        super::release_hold::draw(ui, theme, state);
-    }
+    // Hold back a release (2026-11-28): only on the computer that holds the release key, and never at a
+    // phone's layout (release_hold.rs judges both).
+    super::release_hold::draw(ui, theme, state);
 }

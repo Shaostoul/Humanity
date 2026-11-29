@@ -61,8 +61,9 @@ pub(crate) mod sound_levels;
 mod updates;
 use updates::draw_updates_content;
 /// Settings > Updates, "Hold back a release" (2026-11-28, src/updater/hold.rs): on the computer that
-/// holds the release key only.
-mod release_hold;
+/// holds the release key only, never at a phone's layout. Crate-wide for the phone sweep, which
+/// draws the form itself in a phone's width (gui/phone_path_tests.rs).
+pub(crate) mod release_hold;
 #[cfg(test)]
 mod identity_tests;
 
