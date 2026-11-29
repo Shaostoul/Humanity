@@ -392,6 +392,11 @@ fn tick(state: &mut EngineState, now: Instant) {
     if state.gui_state.updater.poll() {
         state.gui_state.update_toast_visible = true;
     }
+    // A signed release record seen for the first time is kept on the device (config.json
+    // `update_signed_seen`), saved now, before an install by itself can end the app.
+    if state.gui_state.updater.take_unsaved() {
+        crate::config::AppConfig::from_gui_state(&state.gui_state).save();
+    }
     state.gui_state.updater.install_if_away();
 }
 

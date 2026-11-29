@@ -348,7 +348,9 @@ fn only_an_install_by_itself_asks_android_for_no_question() {
 /// "UpdateInstall.java has no method \"public static String stage(\""; and, once the batch critic's
 /// second review asked for the signed hash in both modes, a failed hand-off dropped and leftovers
 /// cleared at start, against the first two-step UpdateInstall.java: "stage does not compare the
-/// streamed bytes' hash with the signed one in both modes".
+/// streamed bytes' hash with the signed one in both modes"; and, once the third look asked that a
+/// committed session waiting for the person be left alone, against the clear() that dropped every
+/// session: "clear must leave committed sessions alone (SessionInfo.isCommitted, API 29)".
 #[test]
 fn staging_takes_only_the_signed_bytes_and_hands_nothing_over() {
     let java = update_install_java();
@@ -369,7 +371,14 @@ fn staging_takes_only_the_signed_bytes_and_hands_nothing_over() {
     // text-cut-ok: `caught` is where `find` matched ASCII, so on a character boundary
     assert!(commit[caught..].contains("abandonSession(id)"), "a failed hand-off must drop its session, not leave it holding the APK:\n{commit}");
     let clear = java_method(&java, "public static void clear(");
-    assert!(clear.contains("getMySessions()") && clear.contains("abandonSession("), "clear must drop every session left from an earlier run:\n{clear}");
+    assert!(clear.contains("getMySessions()") && clear.contains("abandonSession("), "clear must drop the sessions left from an earlier run:\n{clear}");
+    // Only sessions streamed and never handed over: a committed one may be waiting for the person's
+    // confirmation (the batch critic's third look); before API 29 a committed one cannot be told
+    // apart, so none is touched then.
+    let committed = clear.find("isCommitted()").expect("clear must leave committed sessions alone (SessionInfo.isCommitted, API 29)");
+    let dropped = clear.find("abandonSession(").expect("clear drops sessions");
+    assert!(committed < dropped, "clear must ask isCommitted() before it drops a session:\n{clear}");
+    assert!(clear.contains("SDK_INT < 29"), "before API 29 clear cannot tell a committed session and must leave all alone:\n{clear}");
 }
 
 /// THE SIGNED RELEASE MANIFEST LISTS THE APK (2026-11-28): an install without asking needs the APK's
@@ -403,7 +412,9 @@ fn the_signed_release_manifest_lists_the_apk() {
 /// whose signed manifest does not list the APK passed: Ok(())"; then, naming the hash, with the
 /// signatures not verified: "the manifest of another version passed"; and in this form, with the
 /// signatures not verified before reading what the manifest lists: "an unverified manifest was trusted
-/// to say what it lists".
+/// to say what it lists"; and against the vet_with that read the listing before the version (the batch
+/// critic's third look): "another version's signed manifest, APK not listed, was read as this
+/// release's: NotListed".
 #[test]
 fn what_a_releases_signed_manifest_says_about_the_apk() {
     use base64::Engine;
@@ -438,6 +449,10 @@ fn what_a_releases_signed_manifest_says_about_the_apk() {
     let desktop_only = br#"{"version":"0.1580.0","artifacts":[{"name":"HumanityOS-windows-x64.exe","sha256":"00","size":1}]}"#.to_vec();
     let desktop_sig = sign(&desktop_only);
     assert_eq!(vet_with(&desktop_only, &desktop_sig, "v0.1580.0", &keys), Vetted::NotListed, "a signed manifest without the APK must say so");
+    // Another release's real signed pair copied onto a newer release says nothing about that release
+    // (the batch critic's third look): refused, not "does not list the APK".
+    let got = vet_with(&desktop_only, &desktop_sig, "v0.1581.0", &keys);
+    assert!(matches!(got, Vetted::Refused(ref why) if why.contains("0.1580.0")), "another version's signed manifest, APK not listed, was read as this release's: {got:?}");
     // An unsigned manifest that does not list the APK is not "not listed": it is not the project's.
     assert!(matches!(vet_with(&desktop_only, &sig, "v0.1580.0", &keys), Vetted::Refused(_)), "an unverified manifest was trusted to say what it lists");
     assert_eq!(vet("v0.1580.0", None, None), Vetted::NoManifest, "a release without a manifest must say so");
@@ -470,4 +485,35 @@ fn updated_to_names_only_the_version_the_hand_off_installed() {
     assert_eq!(updated_to("0.1580.0", "0.1579.0"), None, "the hand-off did not install");
     assert_eq!(updated_to("0.1580.0", "0.1581.0"), None, "a newer version was installed by hand meanwhile");
     assert_eq!(updated_to("", "0.1580.0"), None);
+}
+
+/// A RELEASE'S MANIFEST OR SIGNATURE IS READ ONLY UP TO A MEBIBYTE (2026-11-28, the batch critic's
+/// third look): both are a few kilobytes (protocol `MANIFEST_MAX_BYTES` 64 KiB, `SIGNATURE_MAX_BYTES`
+/// 16 KiB), so an answer larger than 1 MiB is not a manifest and is refused rather than read whole
+/// into memory, as the checksum file is capped (`SUM_MAX_BYTES`).
+///
+/// Seen red 2026-11-28 against the http_get_bytes with no cap: "a 2 MiB answer was read whole for a
+/// manifest: 2097152 bytes".
+#[test]
+fn a_manifest_larger_than_a_mebibyte_is_not_read() {
+    let base = serve(vec![("/big", vec![b'x'; 2 * 1024 * 1024]), ("/small", b"{}".to_vec())]);
+    let got = crate::updater::http_get_bytes(&format!("{base}/big"));
+    assert!(got.is_err(), "a 2 MiB answer was read whole for a manifest: {} bytes", got.as_ref().map(|b| b.len()).unwrap_or(0));
+    assert_eq!(crate::updater::http_get_bytes(&format!("{base}/small")).expect("a small answer is read"), b"{}".to_vec());
+}
+
+/// THE WORDS FOR A RELEASE WITHOUT A SIGNED RECORD SAY WHAT PROTECTS IT (2026-11-28, the batch
+/// critic's third look): only Android's same-key check, said plainly, not as routine; and Settings'
+/// note promises nothing its next clause takes back.
+///
+/// Seen red 2026-11-28 against the words before: "app_update.offer_unverified does not say only
+/// Android's same-key check protects it".
+#[test]
+fn the_unsigned_words_say_only_the_same_key_check_protects_it() {
+    for key in ["app_update.offer_unverified", "app_update.fallback_unverified", "app_update.suspect_unsigned"] {
+        let words = humanity_core::i18n::t_dyn(key);
+        assert!(words.contains("same key") || words.contains("same-key"), "{key} does not say only Android's same-key check protects it: {words}");
+    }
+    let note = humanity_core::i18n::t("app_update.install_note");
+    assert!(!note.contains("only ever handed the version the project signed"), "install_note promises what its next clause takes back: {note}");
 }

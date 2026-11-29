@@ -2285,10 +2285,15 @@ download says why with Try again. Not yet run on a phone.
   `engine/tray_window.rs`), never while they left words behind (`src/gui/drafts.rs`, one list of every
   draft read from each page's state, held by a test that fails on an unlisted multi-line text box),
   streamed first and handed over only if, asked again then, they are still away and unwatching
-  (`stage`, `commit`, `abandon`; failed hand-offs and leftovers dropped, `clear` at start). In BOTH
+  (`stage`, `commit`, `abandon`; failed hand-offs and leftovers never handed over dropped, `clear` at
+  start, which leaves a committed session waiting for the person alone). In BOTH
   modes the release's signed manifest is read before any install: when it lists the APK, Android is
-  handed only those bytes and a mismatch is refused and deleted; a manifest that does not check out is
-  refused; only no manifest or one not listing the APK asks without a hash, saying which. Not now holds
+  handed only those bytes and a mismatch is refused and deleted; a manifest that does not check out
+  (another version included, checked before what it lists) is refused; only no manifest or one not
+  listing the APK asks without a hash, saying which and that only Android's same-key check protects
+  it. Once a signed record was seen (config.json `update_signed_seen`) such a release is suspect: never
+  by itself, warned before any asked install. Install reads the manifest again unless it was signed;
+  an unreadable one (or a version missing from the release list) is retried once a minute. Not now holds
   the version for the run; with Stay connected on a notice says it stops. Otherwise, and when Android
   wants the person anyway (Android 11 and older, "Install unknown apps" off, Android asking), it asks
   and the line says why as Android's rule.

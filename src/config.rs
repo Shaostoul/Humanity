@@ -901,6 +901,11 @@ pub struct AppConfig {
     /// day: "for people with unlimited data they can have it auto-update on mobile data."
     #[serde(default)]
     pub update_mobile_data: bool,
+    /// The phone has seen a release whose signed manifest lists the APK (2026-11-28, src/updater.rs
+    /// `signed_seen`): after that, a release without such a record is suspect. False in a config from
+    /// before the setting, and on a fresh install.
+    #[serde(default)]
+    pub update_signed_seen: bool,
     /// Planet close-range surface detail (v0.816): animated ocean waves +
     /// land micro-texture on imagery planets (Earth). Orbit view identical
     /// either way (anti-alias faded); applies live via the per-frame
@@ -1757,6 +1762,7 @@ impl AppConfig {
             update_channel: state.updater.channel,
             update_install: state.updater.install_mode,
             update_mobile_data: state.updater.on_mobile_data,
+            update_signed_seen: state.updater.signed_seen,
             planet_surface_detail: state.settings.planet_surface_detail,
             water_fft: state.settings.water_fft,
             water_clarity: state.settings.water_clarity,
@@ -2110,6 +2116,7 @@ impl AppConfig {
         state.updater.channel = self.update_channel;
         state.updater.install_mode = self.update_install;
         state.updater.on_mobile_data = self.update_mobile_data;
+        state.updater.signed_seen = self.update_signed_seen;
         state.settings.planet_surface_detail = self.planet_surface_detail;
         state.settings.water_fft = self.water_fft;
         state.settings.water_clarity = self.water_clarity;

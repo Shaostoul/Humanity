@@ -425,12 +425,18 @@ world follows with its own lighter settings.
    minute or the screen is still off (the screen can time out, the stream start, and the person wake
    and unlock the phone before the app returns to the screen); otherwise the session is dropped
    (`abandon`). A failed hand-off drops its session too, and each start drops any left from an earlier
-   run (`UpdateInstall.clear`), since each holds a whole APK. "Words behind": a text box with the
+   run that was streamed and never handed over (`UpdateInstall.clear`), since each holds a whole APK;
+   a session already handed over is left alone, because it may be waiting for the person's
+   confirmation (Android 10 and later, where `SessionInfo.isCommitted` tells them apart; on Android 8
+   and 9 none is touched). "Words behind": a text box with the
    keyboard, or words typed and not yet sent or saved anywhere in the app, read from each page's own
    state by one list, `src/gui/drafts.rs` (a chat message, a message being edited, a report's note, a
-   bug report, a new event, task, proposal or Market listing, a shop or offer form, a Files form or
-   takedown note, a file in the app's folder being edited, a recovery phrase being restored, an
-   organisation's About, a profile bio not saved, a server description, test notes); a test fails
+   bug report, a new event, task, proposal or Market listing (its title alone too) or a review's
+   comment, a shop or offer form, a Files form or takedown note, a file in the app's folder being
+   edited, a recovery phrase being restored, an organisation's name, About or new role, a profile bio
+   not saved or an interest or link typed and not added, server settings or a new channel, test
+   notes); one-line boxes of words count on those pages, and server settings being edited while the
+   saved copy is unknown count too (fail safe). A test fails
    when a file gains a multi-line text box and is in neither that list nor its list of boxes that hold
    nothing to lose (Notes, saved as typed; a pasted code; a secret). Not now on the line means not
    now: that version neither downloads nor installs by itself until the next start. With Stay
@@ -508,10 +514,20 @@ world follows with its own lighter settings.
      and Android's one generic "update this app?" would have installed a file swapped after the
      manifest was made, and "Ask me first" never read the manifest at all). A manifest that does not
      check out (a signature that does not verify, another version, not a manifest) is a refusal too
-     (`release_record_invalid`). Only a release with no manifest, or whose signed manifest does not
-     list the APK, is installed by asking without a hash, and the line says which
-     (`fallback_unverified`, `offer_unverified`, the reason in small type under it); a manifest that
-     cannot be fetched is tried again in a minute and nothing installs meanwhile.
+     (`release_record_invalid`); its version is checked before what it lists, so another release's
+     real signed pair copied onto a newer one is refused, not read as "does not list the APK". Only a
+     release with no manifest, or whose signed manifest does not list the APK, is installed by asking
+     without a hash, and the line says which and says plainly that then only Android's same-key
+     check protects the person (`fallback_unverified`, `offer_unverified`, the reason in small type
+     under it). Once the phone has seen a signed manifest listing the APK (config.json
+     `update_signed_seen`, kept on the device), a release without one is suspect: it never downloads
+     or installs by itself, the line warns before any asked install (`suspect_unsigned`,
+     `suspect_offer`), and an Install tapped before that warning was on the line shows it and hands
+     Android nothing (the orchestrator's call, 2026-11-28; the operator may overrule it). Any verdict
+     but "signed" is read again when Install is tapped (a release's manifest is signed and uploaded
+     after its build), and a version missing from the release list counts as unreadable, not
+     unsigned. A manifest that cannot be fetched (or is over a mebibyte) is tried again once a
+     minute, an Install waiting too, and nothing installs meanwhile (`check_unreachable`).
      `scripts/make-release-manifest.js` and `just sign-release` list the APK beside the desktop
      binaries since that day. What it does and does not stop: the manifest records whatever APK is on
      the release when the manifest is made and signed, so it stops an APK swapped on the release, a
@@ -539,10 +555,15 @@ world follows with its own lighter settings.
    only unless mobile data is allowed, and a download moved onto mobile data waits for Wi-Fi; a file
    the signed manifest contradicts refused in either mode, Ask me first reading the manifest before
    installing, a manifest that does not check out refused; a release without a signed listing, or
-   Android asking anyway, falls back to asking; Not now holds; the notice before it; leftovers dropped
-   at start; no second download), `src/gui/drafts.rs`'s tests (every multi-line text box listed or
-   excused; words not yet sent counted), `tests/android_manifest_lint.rs` and the JNI signature test.
+   Android asking anyway, falls back to asking, and is suspect once a signed record was seen; Install
+   reading the manifest again unless it was signed; an unreadable manifest retried once a minute;
+   Not now holds; the notice before it; leftovers dropped at start; no second download),
+   `src/gui/drafts.rs`'s tests (every multi-line text box listed or excused; words not yet sent
+   counted, one-line boxes too; an edit whose saved copy is unknown counted),
+   `tests/android_manifest_lint.rs` and the JNI signature test.
    Only the phone shows: Android's installer taking the session and installing without a question;
+   a committed session left alone at start while Android's question waits (only when the app starts
+   again with "update this app?" still open, which is hard to arrange by hand);
    the metered and screen answers; whether the cached-app freezer stops the app before its minute
    (lock the phone with HumanityOS open and see the install; leave it with Home and see whether it
    installs within a few minutes, with Stay connected off and on); the notice surviving the update;

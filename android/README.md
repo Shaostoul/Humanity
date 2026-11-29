@@ -62,7 +62,9 @@ open HumanityOS again to stay connected. Before any install, asked or not, the a
 release's manifest, signed off GitHub with the project's keys: when it lists the APK, Android is
 handed only the bytes it names, and a download that does not match is deleted and refused, never
 offered. A release without such a record downloads only when you tap Download and installs only by
-asking, and the line says why.
+asking, and the line says why: then only Android's same-key check protects you. Once your phone has
+seen a release with a signed record, one without it is treated as suspect, and the line warns you
+before you install it.
 Android keeps some questions for you by its own rule (Google's): every update on Android 11 and
 older, allowing HumanityOS to install apps the first time (turn on **Allow from this source** once,
 with Install), and whenever it decides to ask; the line then says so and Install asks as before. What
@@ -167,7 +169,9 @@ Six small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
   install session, asking Android for no question for Install by itself (USER_ACTION_NOT_REQUIRED,
   Android 12 and later) and then taking only the bytes whose SHA-256 the signed release manifest
   names; `commit` hands the session to Android once the app checked again that the person is still
-  away, `abandon` drops it; the class is the broadcast receiver Android sends the session's answer to
+  away, `abandon` drops it, and `clear` at start drops sessions left from an earlier run that were
+  never handed over (a committed one may be waiting for the person, so it stays; Android 10 and
+  later, `SessionInfo.isCommitted`); the class is the broadcast receiver Android sends the session's answer to
   (not exported), kept for `take`. `metered` and `screenOn` answer whether the network is mobile data
   and whether the screen is on. The manifest asks for REQUEST_INSTALL_PACKAGES,
   UPDATE_PACKAGES_WITHOUT_USER_ACTION and ACCESS_NETWORK_STATE for it. Until 2026-11-28 it was a

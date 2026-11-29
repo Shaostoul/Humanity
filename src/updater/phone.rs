@@ -367,6 +367,12 @@ pub fn vet_with(manifest: &[u8], signature: &[u8], version: &str, keys: &humanit
         Ok(m) => m,
         Err(e) => return Vetted::Refused(format!("malformed manifest: {e}")),
     };
+    // Its version before what it lists (the batch critic's third look, 2026-11-28): another
+    // release's real signed pair copied onto this one says nothing about this release, so it is
+    // refused, not read as "does not list the APK" (which would install by asking).
+    if listed.version.trim_start_matches('v') != version.trim_start_matches('v') {
+        return Vetted::Refused(format!("manifest version '{}' does not match the release being installed '{version}'", listed.version));
+    }
     let Some(sha256) = listed.artifacts.iter().find(|a| a.name == APK_NAME).map(|a| a.sha256.to_ascii_lowercase()) else {
         return Vetted::NotListed;
     };
@@ -487,10 +493,12 @@ pub struct Android {
     pub tell_updating: fn(&str),
     /// Drop every session of the app's own left from an earlier run ([`clear`]).
     pub clear: fn(),
+    /// Fetch and check the release's signed manifest ([`vet`]); a test hands in a verdict of its own.
+    pub vet: fn(&str, Option<&str>, Option<&str>) -> Vetted,
 }
 
 /// The real calls into the app's Java.
-pub const ANDROID: Android = Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear };
+pub const ANDROID: Android = Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear, vet };
 
 /// Stream the checked download of `version` into Android's session (UpdateInstall.java), without
 /// committing it: `by_itself` without a question, where Android allows it, taking only the bytes
@@ -514,9 +522,12 @@ pub fn commit() -> Result<(), Refusal> {
     }
 }
 
-/// At start: drop every install session of the app's own left from an earlier run (a hand-off that
-/// failed, or the app ended between streaming and handing over). None can install, but each holds a
-/// whole APK, about 170 MB, until dropped (2026-11-28, the batch critic's second review).
+/// At start: drop the install sessions of the app's own left from an earlier run that were streamed
+/// and never handed over (a hand-off that failed, or the app ended between streaming and handing
+/// over). None can install, but each holds a whole APK, about 170 MB, until dropped (2026-11-28, the
+/// batch critic's second review). A session already handed over is left alone, since it may be
+/// waiting for the person's confirmation (the third look; UpdateInstall.java `clear`, Android 10 and
+/// later, which can tell them apart).
 pub fn clear() {
     if let Err(e) = android::clear() {
         log::warn!("Updater: could not drop the update sessions left from an earlier run: {e}");

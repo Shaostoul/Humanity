@@ -225,14 +225,25 @@ public final class UpdateInstall extends BroadcastReceiver {
         }
     }
 
-    // At start: drop every session of the app's own left from an earlier run (a hand-off that failed,
-    // or the app ended between stage and commit). None can install, but each holds a whole APK.
+    // At start: drop the sessions of the app's own left from an earlier run that were streamed and
+    // never handed over (a hand-off that failed, or the app ended between stage and commit). None can
+    // install, but each holds a whole APK. A COMMITTED session is left alone (the batch critic's third
+    // look, 2026-11-28): it was handed to Android and may be waiting for the person's confirmation,
+    // and abandoning it would close Android's question under them. SessionInfo.isCommitted() came in
+    // API 29; before that a committed session cannot be told apart, so none is touched there (a
+    // leftover keeps its space on Android 8 to 9, the smaller harm).
     public static void clear(final Context context) {
         synchronized (LOCK) {
             staged = -1;
         }
+        if (Build.VERSION.SDK_INT < 29) {
+            return;
+        }
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo old : installer.getMySessions()) {
+            if (old.isCommitted()) {
+                continue;
+            }
             try {
                 installer.abandonSession(old.getSessionId());
             } catch (RuntimeException e) {

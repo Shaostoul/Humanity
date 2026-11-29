@@ -72,6 +72,8 @@ pub struct OrgsPage {
     role_rank: u64,
     role_perms: BTreeSet<String>,
     set_name: String,
+    /// What the name said when the Settings tab took it, or when it was last sent (as `set_about_was`).
+    set_name_was: String,
     set_about: String,
     /// What the About said when the Settings tab took it, or when it was last sent: an About that
     /// differs is an edit not yet saved (src/gui/drafts.rs, 2026-11-28).
@@ -111,6 +113,7 @@ impl Default for OrgsPage {
             role_rank: 20,
             role_perms: BTreeSet::new(),
             set_name: String::new(),
+            set_name_was: String::new(),
             set_about: String::new(),
             set_about_was: String::new(),
             set_directory: Directory::Members,
@@ -389,11 +392,18 @@ fn my_key(state: &GuiState) -> Vec<u8> {
     hex::decode(&state.profile_public_key).unwrap_or_default()
 }
 
-/// Whether the page holds words not yet sent: a new organisation's About, a pasted card or invitation,
-/// or an About edited in Settings and not saved (src/gui/drafts.rs, which keeps the phone's install
-/// by itself from starting over them, 2026-11-28).
+/// Whether the page holds words not yet sent: a new organisation's name or About, a pasted card or
+/// invitation, a role being added, or a name or About edited in Settings and not saved
+/// (src/gui/drafts.rs, which keeps the phone's install by itself from starting over them, 2026-11-28;
+/// the one-line boxes since the batch critic's third look).
 pub(crate) fn unsent(page: &OrgsPage) -> bool {
-    !page.found_about.trim().is_empty() || !page.paste.trim().is_empty() || page.set_about != page.set_about_was
+    let typed = |text: &str| !text.trim().is_empty();
+    typed(&page.found_name)
+        || typed(&page.found_about)
+        || typed(&page.paste)
+        || typed(&page.role_name)
+        || page.set_name != page.set_name_was
+        || page.set_about != page.set_about_was
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -635,6 +645,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
                 page.tab = tab;
                 if tab == Tab::Settings {
                     page.set_name = st.name.clone();
+                    page.set_name_was = st.name.clone();
                     page.set_about = st.about.clone();
                     page.set_about_was = st.about.clone();
                     page.set_directory = st.directory;
@@ -881,6 +892,7 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], pag
     let changed = page.set_name.trim() != st.name || page.set_about != st.about || page.set_directory != st.directory;
     ui.add_enabled_ui(changed && !page.set_name.trim().is_empty(), |ui| {
         if widgets::Button::primary(t("orgs.settings_submit")).hint("orgs.settings_submit_hint").show(ui, theme) {
+            page.set_name_was = page.set_name.clone();
             page.set_about_was = page.set_about.clone();
             *todo = Some(Act::Settings {
                 name: (page.set_name.trim() != st.name).then(|| page.set_name.trim().to_string()),

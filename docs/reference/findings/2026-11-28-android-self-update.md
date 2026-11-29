@@ -294,9 +294,17 @@ and Settings, Updates says so in its note.
   Android is handed only the bytes with the hash it names, in either mode, and other bytes are
   refused (a generic Android confirmation is no protection against a swapped file); a manifest that
   does not check out is refused; only a release with no manifest, or one that does not list the APK,
-  is installed by asking without a hash, and the line says which. The manifest records the APK that is on the release when the
+  is installed by asking without a hash, and the line says which, and that only Android's
+  same-key check then protects the person. The manifest records the APK that is on the release when the
   manifest is made and signed, so it protects against a file swapped after that, not against one
-  replaced before it.
+  replaced before it. Once the phone has seen a signed manifest listing the APK, a release without
+  one is treated as suspect (never by itself, warned before any asked install); this was the
+  orchestrator's call on the batch critic's third look, not the operator's, and he may overrule it.
+- Leave alone, at start, an install session the app already handed to Android (committed): it may
+  be waiting for the person's confirmation. `PackageInstaller.SessionInfo.isCommitted()` tells a
+  committed session apart; the reference marks it "Added in API level 29" (read 2026-11-28 at
+  https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionInfo), so on
+  Android 8 and 9 (the app's minimum is API 26) no leftover session is touched.
 - When Android asks anyway, the line says it is Android's rule (Google's, the platform holder's),
   per CLAUDE.md "Saying what we will not build, and why".
 

@@ -14,6 +14,13 @@
 //! A box whose words are kept as typed (Notes) or that holds no words of the person's own (a pasted
 //! code, a secret) is listed in the tests' `NOT_DRAFTS` with why. The test below fails when a file gains a
 //! multi-line text box and is in neither list, so a new draft cannot be missed silently.
+//!
+//! One-line boxes hold words too (the batch critic's third look: a Market listing's title alone was
+//! not counted). Each check covers the one-line boxes of words on its page as well (a title, a name,
+//! a role, an interest or link not yet added, a review's comment); boxes of numbers, times and search
+//! terms are left out, since nothing is lost with them. A state the check cannot compare (a copy of
+//! the server's settings being edited while the saved copy is unknown) counts as unsent: the update
+//! waits rather than guess.
 
 use crate::gui::GuiState;
 
@@ -52,7 +59,11 @@ pub(crate) static DRAFTS: &[Draft] = &[
         files: &["src/gui/pages/governance.rs"],
         unsent: |gs| words(&gs.governance_new_title) || words(&gs.governance_new_body),
     },
-    Draft { name: "new Market listing", files: &["src/gui/pages/market.rs"], unsent: |gs| words(&gs.listing_new_description) },
+    Draft {
+        name: "new Market listing or review",
+        files: &["src/gui/pages/market.rs"],
+        unsent: |gs| words(&gs.listing_new_title) || words(&gs.listing_new_description) || words(&gs.review_comment_draft),
+    },
     Draft { name: "Market shop or offer", files: &["src/gui/pages/market_publish.rs"], unsent: |_| crate::gui::pages::market_publish::unsent() },
     Draft {
         name: "Files form (add, edit or suggest)",
@@ -71,15 +82,28 @@ pub(crate) static DRAFTS: &[Draft] = &[
         unsent: |gs| words(&gs.settings.seed_phrase_input),
     },
     Draft { name: "organisation's About or pasted card", files: &["src/gui/pages/orgs.rs"], unsent: |gs| crate::gui::pages::orgs::unsent(&gs.orgs_page) },
-    Draft { name: "profile on this server", files: &["src/gui/pages/profile.rs"], unsent: |gs| crate::gui::pages::own_profile::unsent_bio(gs) },
     Draft {
-        name: "server description",
+        name: "profile on this server, or an interest or link typed and not added",
+        files: &["src/gui/pages/profile.rs"],
+        unsent: |gs| {
+            crate::gui::pages::own_profile::unsent_bio(gs)
+                || words(&gs.profile_interest_input)
+                || words(&gs.profile_social_platform)
+                || words(&gs.profile_social_url)
+        },
+    },
+    Draft {
+        name: "server settings or a new channel",
         files: &["src/gui/pages/server_settings.rs"],
         unsent: |gs| {
-            gs.server_settings_draft
-                .as_ref()
-                .zip(gs.server_settings.as_ref())
-                .is_some_and(|(draft, saved)| draft.server_description != saved.server_description)
+            let new_channel = words(&gs.server_settings_new_channel.name) || words(&gs.server_settings_new_channel.description);
+            // A copy being edited whose saved settings are not known counts (fail safe).
+            let edited = match (&gs.server_settings_draft, &gs.server_settings) {
+                (Some(draft), Some(saved)) => draft != saved,
+                (Some(_), None) => true,
+                (None, _) => false,
+            };
+            new_channel || edited
         },
     },
     Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.qa_test_note.values().any(|n| words(n)) },
@@ -167,7 +191,10 @@ mod tests {
     ///
     /// Seen red 2026-11-28 with unsent_words seeing only the review: "a chat message not yet sent is
     /// not words left behind"; and, in this list's form, with the new task's check answering no: "a
-    /// new task not yet added is not words left behind".
+    /// new task not yet added is not words left behind"; and with only the listing's description
+    /// counted: "a Market listing's title alone is not words left behind"; and with the profile's link
+    /// box left out (a RED-CHECK): "a link typed on the profile and not added is not words left
+    /// behind".
     #[test]
     fn words_not_yet_sent_count_wherever_they_are_typed() {
         let mut state = crate::gui::GuiState::default();
@@ -179,9 +206,34 @@ mod tests {
         state.task_new_description = "Water the beans".into();
         assert!(unsent_words(&state), "a new task not yet added is not words left behind");
         state.task_new_description.clear();
+        // A single-line box holds words too: a Market listing's title alone (the third look).
+        state.listing_new_title = "Ladder to lend".into();
+        assert!(unsent_words(&state), "a Market listing's title alone is not words left behind");
+        state.listing_new_title.clear();
+        state.profile_social_url = "https://example.org/me".into();
+        assert!(unsent_words(&state), "a link typed on the profile and not added is not words left behind");
+        state.profile_social_url.clear();
         crate::gui::pages::bugs::set_draft_for_test("It crashed when", "");
         assert!(unsent_words(&state), "a bug report being written is not words left behind");
         crate::gui::pages::bugs::set_draft_for_test("", "");
         assert!(!unsent_words(&state), "everything sent, yet words left behind");
+    }
+
+    /// AN EDIT WHOSE SAVED COPY IS UNKNOWN COUNTS (2026-11-28, the batch critic's third look: make an
+    /// unknown state fail safe): a copy of the server's settings being edited while the saved copy is
+    /// not known (the connection dropped) keeps the install by itself waiting, rather than guessing
+    /// nothing was changed; opened and not changed, it keeps nothing waiting.
+    ///
+    /// Seen red 2026-11-28 in a RED-CHECK of the comparison made only when both copies were known (the
+    /// check before): "server settings being edited with no saved copy to compare were taken for
+    /// nothing typed".
+    #[test]
+    fn an_edit_whose_saved_copy_is_unknown_counts() {
+        let mut state = crate::gui::GuiState::default();
+        let saved = crate::relay::storage::ServerSettings::default();
+        state.server_settings_draft = Some(saved.clone());
+        assert!(unsent_words(&state), "server settings being edited with no saved copy to compare were taken for nothing typed");
+        state.server_settings = Some(saved);
+        assert!(!unsent_words(&state), "server settings opened and not changed were taken for words left behind");
     }
 }

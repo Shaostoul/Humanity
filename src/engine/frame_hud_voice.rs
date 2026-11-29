@@ -155,5 +155,10 @@ pub(crate) fn run(state: &mut EngineState) {
         // An update just became available -- show toast
         state.gui_state.update_toast_visible = true;
     }
+    // A signed release record seen for the first time is kept on the device (config.json
+    // `update_signed_seen`): saved with the settings.
+    if state.gui_state.updater.take_unsaved() {
+        state.gui_state.settings_dirty = true;
+    }
 
 }

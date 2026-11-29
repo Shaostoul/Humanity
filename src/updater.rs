@@ -309,6 +309,14 @@ pub struct Updater {
     /// Stay connected is on (rung A4): the engine says so as the person leaves the app, so an install
     /// by itself first posts a notice that staying connected stops until the app is opened again.
     pub stay_connected: bool,
+    /// This phone has seen a release whose signed manifest lists the APK (config.json
+    /// `update_signed_seen`, 2026-11-28, the orchestrator's call on the batch critic's third look):
+    /// after that, a release without one is suspect, not installed by itself, and the line warns
+    /// before any asked install.
+    pub signed_seen: bool,
+    /// [`Self::signed_seen`] changed and is not saved yet: the frame takes it ([`Self::take_unsaved`])
+    /// and saves the settings.
+    unsaved: bool,
     /// The version whose install by itself fell back to asking (the release check did not pass,
     /// Android wanted the person, or cannot install without them): Install asks Android, and the line
     /// says why. Only for that version; a newer one tries by itself again.
@@ -378,6 +386,8 @@ impl Updater {
             install_mode: InstallMode::default(),
             on_mobile_data: false,
             stay_connected: false,
+            signed_seen: false,
+            unsaved: false,
             ask_this_time: None,
             note: None,
             release_check: ReleaseCheck::None,
@@ -566,14 +576,15 @@ impl Updater {
     /// without a question when "Install by itself" is chosen and this version may
     /// ([`Self::installs_without_asking`]), otherwise asking. Never before the release's signed
     /// manifest has been read (2026-11-28, the batch critic's second review): when it lists the APK,
-    /// Android is handed only those bytes in either mode; when the check is not done yet, Install
-    /// waits for it and goes on by itself once it answers. The state stays Ready, so a person who
+    /// Android is handed only those bytes in either mode; when the check is not done yet, or found
+    /// anything but a signed listing (read again then, the third look), Install waits for it and goes
+    /// on by itself once it answers. The state stays Ready, so a person who
     /// closed Android's question can tap Install again; a failure says why on the line.
     pub fn install_downloaded(&mut self) {
         let UpdateState::Ready { version } = &self.state else { return };
         let version = version.clone();
         match &self.release_check {
-            ReleaseCheck::Done(v, phone::Vetted::Signed(_) | phone::Vetted::NoManifest | phone::Vetted::NotListed) if *v == version => {
+            ReleaseCheck::Done(v, phone::Vetted::Signed(_)) if *v == version => {
                 let by_itself = self.installs_without_asking(&version);
                 self.hand_over(&version, by_itself);
             }
@@ -583,8 +594,13 @@ impl Updater {
                 self.install_when_checked = Some(version.clone());
                 self.say(&version, "app_update.checking_release", String::new(), false);
             }
+            // Any verdict but "signed" is read again first, a few kilobytes (the batch critic's
+            // third look, 2026-11-28): a release's manifest is signed and uploaded after its build,
+            // so an early "no manifest" may be stale by the time the person taps Install; and a tap
+            // tries an unreachable manifest at once, not at the next minute.
             _ => {
                 self.install_when_checked = Some(version.clone());
+                self.next_release_check = None;
                 self.say(&version, "app_update.checking_release", String::new(), false);
                 self.start_release_check(&version);
             }
@@ -788,9 +804,12 @@ impl Updater {
     ///   network, or on mobile data too when the person allowed it, otherwise the line offers it with
     ///   its size and Download, saying why;
     /// - no manifest, or one that does not list the APK: it can only be installed by asking, and the
-    ///   line says which (the check's own words, small, under it);
+    ///   line says which (the check's own words, small, under it); once this phone has seen a signed
+    ///   listing ([`Self::signed_seen`]) such a release is suspect: the line warns instead, and an
+    ///   Install tapped before the warning showed waits for the next;
     /// - a manifest that does not check out: refused, its file deleted, nothing offered to install;
-    /// - a manifest that could not be read: tried again in a minute; nothing installs meanwhile.
+    /// - a manifest that could not be read: tried again in a minute (an Install waiting too);
+    ///   nothing installs meanwhile.
     fn settle_by_itself(&mut self) {
         if self.target != UpdateTarget::Phone {
             return;
@@ -822,7 +841,10 @@ impl Updater {
                 return;
             }
             phone::Vetted::Unreachable(why) => {
-                if self.next_release_check.is_some_and(|t| now >= t) || install_waiting {
+                // Once a minute, an Install waiting too (the batch critic's third look, 2026-11-28:
+                // a waiting Install re-fetched on every poll, a tight loop, and the line never said
+                // why). A tap on Install tries at once (install_downloaded).
+                if self.next_release_check.is_some_and(|t| now >= t) {
                     self.next_release_check = None;
                     self.start_release_check(&version);
                 } else if self.next_release_check.is_none() {
@@ -834,19 +856,34 @@ impl Updater {
                 return;
             }
             phone::Vetted::NoManifest | phone::Vetted::NotListed => {
-                if self.ask_this_time.as_deref() != Some(version.as_str()) {
+                let first = self.ask_this_time.as_deref() != Some(version.as_str());
+                // Suspect once this phone has seen a signed record listing the APK (the
+                // orchestrator's call on the batch critic's third look, 2026-11-28): the project's
+                // releases carry one, so a release without one is not normal.
+                let suspect = self.signed_seen;
+                if first {
                     let which = if vetted == phone::Vetted::NoManifest {
                         "this release carries no signed release manifest".to_string()
                     } else {
                         format!("this release's signed manifest does not list {}", phone::APK_NAME)
                     };
-                    log::warn!("Updater: {version}: {which}; it can only be installed by asking");
-                    let key = if offered { "app_update.offer_unverified" } else { "app_update.fallback_unverified" };
+                    log::warn!("Updater: {version}: {which}; it can only be installed by asking{}", if suspect { " (suspect: this phone has seen signed releases)" } else { "" });
+                    let key = match (suspect, offered) {
+                        (true, true) => "app_update.suspect_offer",
+                        (true, false) => "app_update.suspect_unsigned",
+                        (false, true) => "app_update.offer_unverified",
+                        (false, false) => "app_update.fallback_unverified",
+                    };
                     self.say(&version, key, which, true);
                 }
                 if install_waiting {
                     self.install_when_checked = None;
-                    self.hand_over(&version, false);
+                    // A suspect release is handed to Android only after its warning was on the line:
+                    // an Install tapped before the check answered shows the warning, and the next
+                    // Install asks Android.
+                    if !(suspect && first) {
+                        self.hand_over(&version, false);
+                    }
                 }
                 return;
             }
@@ -882,14 +919,27 @@ impl Updater {
     /// fetched and checked, before anything large is downloaded by itself and before any install.
     fn start_release_check(&mut self, version: &str) {
         self.release_check = ReleaseCheck::Running(version.to_string());
-        let release = self.available_releases.iter().find(|r| r.tag_name == version);
-        let manifest_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME));
-        let sig_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_SIG_NAME));
-        let (reply, ver) = (self.reply(), version.to_string());
+        let Some(release) = self.available_releases.iter().find(|r| r.tag_name == version) else {
+            // No entry for this version in the release list (the batch critic's third look,
+            // 2026-11-28): whether it carries a signed manifest is unknown, not "none", so it is
+            // tried again in a minute and nothing installs without the hash on a guess.
+            let why = format!("{version} is not in the release list read from GitHub");
+            self.reply().send(UpdateMsg::Checked(version.to_string(), phone::Vetted::Unreachable(why)));
+            return;
+        };
+        let manifest_url = find_asset_url(&release.assets, MANIFEST_NAME);
+        let sig_url = find_asset_url(&release.assets, MANIFEST_SIG_NAME);
+        let (reply, vet, ver) = (self.reply(), self.android.vet, version.to_string());
         std::thread::spawn(move || {
-            let vetted = phone::vet(&ver, manifest_url.as_deref(), sig_url.as_deref());
+            let vetted = vet(&ver, manifest_url.as_deref(), sig_url.as_deref());
             reply.send(UpdateMsg::Checked(ver, vetted));
         });
+    }
+
+    /// Whether something kept with the settings changed on its own since the last call (a signed
+    /// record seen, [`Self::signed_seen`]): the frame then saves the settings (frame_hud_voice.rs).
+    pub fn take_unsaved(&mut self) -> bool {
+        std::mem::take(&mut self.unsaved)
     }
 
     /// Close on the "Updated to" line.
@@ -903,6 +953,7 @@ impl Updater {
         self.updated_to = phone::take_updated(&self.current_version);
         // Sessions of the app's own left from an earlier run (a failed hand-off, or the app ended
         // between streaming and handing over) cannot install but each holds a whole APK: dropped.
+        // One handed over is left alone: it may be waiting for the person (phone.rs `clear`).
         if self.target == UpdateTarget::Phone {
             (self.android.clear)();
         }
@@ -1051,6 +1102,12 @@ impl Updater {
                 UpdateMsg::Checked(ver, vetted) => {
                     if self.release_check == ReleaseCheck::Running(ver.clone()) {
                         log::info!("Updater: the release check of {ver}: {vetted:?}");
+                        if matches!(vetted, phone::Vetted::Signed(_)) && !self.signed_seen {
+                            // Kept on the device from now on (config.json `update_signed_seen`;
+                            // the frame saves the settings when it takes this, take_unsaved).
+                            self.signed_seen = true;
+                            self.unsaved = true;
+                        }
                         self.release_check = ReleaseCheck::Done(ver, vetted);
                     }
                 }
@@ -1324,11 +1381,21 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
         .set("User-Agent", "HumanityOS-Updater")
         .call()
         .map_err(|e| format!("HTTP error: {e}"))?;
+    // At most a mebibyte, one byte more to tell (the batch critic's third look, 2026-11-28): a
+    // manifest or its signature is a few kilobytes, and an answer of any size was read whole into
+    // memory, as the phone's checksum read is capped (phone.rs `SUM_MAX_BYTES`).
     let mut buf = Vec::new();
-    std::io::Read::read_to_end(&mut resp.into_reader(), &mut buf)
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_reader(), SMALL_ASSET_MAX_BYTES + 1), &mut buf)
         .map_err(|e| format!("read error: {e}"))?;
+    if buf.len() as u64 > SMALL_ASSET_MAX_BYTES {
+        return Err(format!("{url} is larger than {SMALL_ASSET_MAX_BYTES} bytes, too large for a release manifest or its signature"));
+    }
     Ok(buf)
 }
+
+/// The most [`http_get_bytes`] reads: a release manifest or its signature is a few kilobytes.
+#[cfg(feature = "native")]
+const SMALL_ASSET_MAX_BYTES: u64 = 1024 * 1024;
 
 /// Download a binary and replace the running executable.
 /// Reports progress via the channel. On success, the current exe has been
@@ -1880,6 +1947,29 @@ mod tests {
         CALLS.with(|c| c.borrow_mut().push("abandon".into()));
     }
 
+    /// A release check's verdicts for a test (no network): signed, no manifest, not listed.
+    fn vet_signed(_: &str, _: Option<&str>, _: Option<&str>) -> phone::Vetted {
+        phone::Vetted::Signed(SIGNED.into())
+    }
+
+    fn vet_no_manifest(_: &str, _: Option<&str>, _: Option<&str>) -> phone::Vetted {
+        phone::Vetted::NoManifest
+    }
+
+    fn vet_not_listed(_: &str, _: Option<&str>, _: Option<&str>) -> phone::Vetted {
+        phone::Vetted::NotListed
+    }
+
+    /// Poll until a release check under way has answered (at most two seconds).
+    fn until_checked(u: &mut Updater) {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        u.poll();
+        while matches!(u.release_check, ReleaseCheck::Running(_)) && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            u.poll();
+        }
+    }
+
     fn clearing() {
         CALLS.with(|c| c.borrow_mut().push("clear".into()));
     }
@@ -1923,6 +2013,7 @@ mod tests {
             screen_on: screen_is_on,
             tell_updating: telling,
             clear: clearing,
+            vet: vet_signed,
         }
     }
 
@@ -2095,7 +2186,11 @@ mod tests {
         until_handed(&mut u);
         assert!(staged(v).is_empty(), "a release that did not pass the release check installed by itself: {:?}", staged(v));
         u.came_back();
+        // Install reads the manifest again first (the batch critic's third look); it still does not list it.
+        u.available_releases = vec![phone_release(v)];
+        u.android.vet = vet_not_listed;
         u.install_downloaded();
+        until_checked(&mut u);
         until_handed(&mut u);
         assert_eq!(staged(v), vec![(false, String::new())], "Install must ask Android, with no signed hash, for a release that did not pass the check");
         assert_eq!(calls(), vec!["commit".to_string()], "an install the person asked for is handed over at once");
@@ -2321,7 +2416,10 @@ mod tests {
         u.poll();
         let note = u.note_shown();
         assert!(note.is_some_and(|(_, d)| d.contains("no signed release manifest")), "the line must say there is no signed manifest: {note:?}");
+        u.available_releases = vec![phone_release(v)];
+        u.android.vet = vet_no_manifest;
         u.install_downloaded();
+        until_checked(&mut u);
         until_handed(&mut u);
         assert_eq!(staged(v), vec![(false, String::new())], "with no signed manifest, Install asks Android with no hash");
     }
@@ -2395,6 +2493,155 @@ mod tests {
         u.android = test_android();
         u.take_updated_at_start();
         assert_eq!(calls(), vec!["clear".to_string()], "the start did not drop leftover sessions: {:?}", calls());
+    }
+
+    /// AN OFFLINE INSTALL WAITS A MINUTE BETWEEN TRIES (2026-11-28, the batch critic's third look): a
+    /// manifest that cannot be fetched is tried again once a minute even while an Install waits for
+    /// it, and the line says so; before, the waiting Install re-fetched on every poll, a tight loop that
+    /// woke the frame and logged each time, and the line never said why.
+    ///
+    /// Seen red 2026-11-28 against the settle_by_itself that re-fetched while an Install waited: "an
+    /// Install waiting on an unreachable manifest fetched it again at once: Running(...)".
+    #[test]
+    fn an_offline_install_waits_a_minute_between_tries() {
+        let v = "v0.1596.0";
+        let offline = phone::Vetted::Unreachable("HTTP error: offline".into());
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, offline.clone());
+        u.install_when_checked = Some(v.to_string());
+        for _ in 0..3 {
+            u.poll();
+            assert_eq!(u.release_check, ReleaseCheck::Done(v.into(), offline.clone()), "an Install waiting on an unreachable manifest fetched it again at once: {:?}", u.release_check);
+        }
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.check_unreachable"), "the line does not say the record could not be read");
+        assert!(staged(v).is_empty(), "nothing may install while the manifest cannot be read");
+    }
+
+    /// INSTALL READS THE MANIFEST AGAIN UNLESS IT WAS SIGNED (2026-11-28, the batch critic's third
+    /// look): a manifest uploaded after an early check (the release's signing comes after its build)
+    /// is used, a few kilobytes fetched again before Android is handed anything; a verdict of "signed"
+    /// is kept.
+    ///
+    /// Seen red 2026-11-28 against the Install that trusted an early "no manifest": "Install handed the
+    /// update over on an early \"no manifest\" without reading the manifest again: [(false, \"\")]".
+    #[test]
+    fn install_reads_the_manifest_again_unless_it_was_signed() {
+        let v = "v0.1596.1";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.available_releases = vec![phone_release(v)];
+        u.android.vet = vet_signed;
+        u.install_downloaded();
+        until_checked(&mut u);
+        until_handed(&mut u);
+        assert_eq!(
+            staged(v),
+            vec![(false, SIGNED.to_string())],
+            "Install handed the update over on an early \"no manifest\" without reading the manifest again: {:?}",
+            staged(v)
+        );
+    }
+
+    /// A VERSION MISSING FROM THE RELEASE LIST IS UNREACHABLE, NOT UNSIGNED (2026-11-28, the batch
+    /// critic's third look): with no release entry the app cannot know whether it carries a signed
+    /// manifest, so it says it could not read one, and nothing installs without the hash on a guess.
+    ///
+    /// Seen red 2026-11-28 against the start_release_check that asked about no entry at all: "a version
+    /// missing from the release list was taken for one without a manifest: Done(..., NoManifest)".
+    #[test]
+    fn a_version_missing_from_the_release_list_is_unreachable_not_unsigned() {
+        let v = "v0.1596.2";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.android.vet = vet_no_manifest;
+        u.start_release_check(v);
+        until_checked(&mut u);
+        assert!(
+            matches!(&u.release_check, ReleaseCheck::Done(_, phone::Vetted::Unreachable(_))),
+            "a version missing from the release list was taken for one without a manifest: {:?}",
+            u.release_check
+        );
+    }
+
+    /// "A SIGNED RECORD WAS SEEN" IS KEPT ACROSS A RESTART, AND UNSEEN BY DEFAULT (2026-11-28,
+    /// config.json `update_signed_seen`).
+    ///
+    /// Seen red 2026-11-28 with apply_to_gui_state not reading it back: "the signed record seen came
+    /// back unseen after a restart".
+    #[test]
+    fn the_signed_record_seen_is_kept_and_unseen_by_default() {
+        assert!(!Updater::new("0.1578.0").signed_seen, "a fresh install has seen no signed record");
+        let mut state = crate::gui::GuiState::default();
+        state.updater.signed_seen = true;
+        let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
+        let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
+        let mut fresh = crate::gui::GuiState::default();
+        reloaded.apply_to_gui_state(&mut fresh);
+        assert!(fresh.updater.signed_seen, "the signed record seen came back unseen after a restart");
+        let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
+        assert!(!old.update_signed_seen, "a config from before the setting has seen no signed record");
+    }
+
+    /// ONCE A SIGNED RECORD WAS SEEN, A RELEASE WITHOUT ONE IS SUSPECT (2026-11-28, the orchestrator's
+    /// call on the batch critic's third look; the operator may overrule): a release check that finds a
+    /// signed manifest listing the APK marks the phone; after that, a release without such a record is
+    /// neither downloaded nor installed by itself, and its line warns plainly before any asked install
+    /// (`app_update.suspect_unsigned`, `suspect_offer`) instead of the ordinary fallback words.
+    ///
+    /// Seen red 2026-11-28 before the rule: "a signed record listing the APK did not mark the phone";
+    /// and in a RED-CHECK with the mark kept but suspect releases treated as ordinary ones: "after a
+    /// signed record was seen, a release without one was not marked suspect:
+    /// Some((\"app_update.fallback_unverified\", ...))".
+    #[test]
+    fn once_a_signed_record_was_seen_a_release_without_one_is_suspect() {
+        let v = "v0.1596.3";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.release_check = ReleaseCheck::Running(v.to_string());
+        u.tx.send(UpdateMsg::Checked(v.to_string(), phone::Vetted::Signed(SIGNED.into()))).unwrap();
+        u.poll();
+        assert!(u.signed_seen, "a signed record listing the APK did not mark the phone");
+
+        let v = "v0.1596.4";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::NotListed);
+        u.signed_seen = true;
+        u.poll();
+        assert_eq!(
+            u.note_shown().map(|(k, _)| k),
+            Some("app_update.suspect_unsigned"),
+            "after a signed record was seen, a release without one was not marked suspect: {:?}",
+            u.note_shown()
+        );
+        assert!(!u.installs_without_asking(v), "a suspect release must never install by itself");
+
+        let mut u = offered_on_phone("v0.1596.5", InstallMode::ByItself, phone::Vetted::NoManifest);
+        u.signed_seen = true;
+        u.poll();
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.suspect_offer"), "a suspect offer must warn: {:?}", u.note_shown());
+        assert!(matches!(u.state, UpdateState::Available { .. }), "a suspect release must not download by itself: {:?}", u.state);
+    }
+
+    /// A SUSPECT RELEASE IS HANDED OVER ONLY AFTER ITS WARNING WAS ON THE LINE (2026-11-28, the
+    /// orchestrator's call on the batch critic's third look): an Install tapped while the release
+    /// check was still running, on a phone that has seen signed releases, shows the warning when the
+    /// check finds no signed record, and hands Android nothing; the next Install, with the warning in
+    /// front of the person, asks Android (the record read again first).
+    ///
+    /// Seen red 2026-11-28 in a RED-CHECK with suspect releases treated as ordinary ones: "a suspect
+    /// release was handed to Android before its warning was on the line".
+    #[test]
+    fn a_suspect_release_is_handed_over_only_after_its_warning() {
+        let v = "v0.1596.6";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.signed_seen = true;
+        u.available_releases = vec![phone_release(v)];
+        u.android.vet = vet_no_manifest;
+        u.release_check = ReleaseCheck::Running(v.to_string());
+        u.install_downloaded();
+        u.tx.send(UpdateMsg::Checked(v.to_string(), phone::Vetted::NoManifest)).unwrap();
+        u.poll();
+        assert!(!u.handing && staged(v).is_empty(), "a suspect release was handed to Android before its warning was on the line: {:?}", staged(v));
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.suspect_unsigned"), "the warning is not on the line: {:?}", u.note_shown());
+        u.install_downloaded();
+        until_checked(&mut u);
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(false, String::new())], "Install after the warning did not ask Android: {:?}", staged(v));
     }
 
     #[test]
