@@ -324,10 +324,11 @@ fn gate_on_thread(gate: HoldGate, version: &str, reply: &Reply) -> hold::Gate {
     hold::gate(&read)
 }
 
-/// How many times in a row a desktop's download by itself tries again for the release's files when
-/// they could not be fetched (desktop.rs `Synced::Skipped` `again`), before it installs the program
-/// without them (2026-11-29, the critic's fourth look: one failed request installed the program
-/// without its files). The next update catches them up either way (data_sync.rs `Held`).
+/// How many times a desktop's download by itself tries again for a release's files when they could not
+/// be fetched (desktop.rs `Synced::Skipped` `again`), counted across starts (desktop.rs `files_tries`),
+/// before it installs the program without them (2026-11-29, the critic's fourth look: one failed request
+/// installed the program without its files; the fifth: counted in memory, every start waited minutes
+/// again). The next update catches them up either way (data_sync.rs `Held`).
 #[cfg(feature = "native")]
 const FILES_TRIES: u32 = 3;
 
@@ -737,7 +738,7 @@ impl Updater {
             keys: humanity_protocol::release_signature::embedded_pubkeys(),
             exe_path: self.exe_path.clone(),
             charging: (by_itself && self.charging_only).then_some(self.power),
-            files_must_come: by_itself && self.retry_failures < FILES_TRIES,
+            files_must_come: by_itself && desktop_updates_folder().is_some_and(|dir| desktop::files_tries(&dir, version) < FILES_TRIES),
             gate: self.hold_gate,
             notes: self.notes_job(version),
             files: if release.is_some() { self.desktop_job(version) } else { None },
@@ -1407,7 +1408,6 @@ impl Updater {
             root,
             updates,
             sources: vec![data_sync::SOURCE.to_string()],
-            keys: humanity_protocol::release_signature::embedded_pubkeys(),
             running,
         })
     }
@@ -1731,8 +1731,10 @@ impl Updater {
     /// downloaded of it is deleted on a phone (a download under way, when it ends), and what is offered
     /// is worked out again, passing it over. A desktop's exe already swapped in (Ready) is swapped back
     /// (desktop.rs `undo_swap`), and a held version already running is rolled back (desktop.rs
-    /// `roll_back`): the exe a swap replaced is kept until a hold read of the new version comes back
-    /// clear (the critic's third look, 2026-11-29: before, a hold read after the swap was too late).
+    /// `roll_back`, its files at the next start): the exe a swap replaced and the copies its files
+    /// replaced are kept until the next update replaces them (the critic's third and fourth looks,
+    /// 2026-11-29: before, a hold read after the swap, and then one published after a first clear read,
+    /// was too late).
     fn obey_holds(&mut self) {
         // On a phone, whatever was downloaded of a held release goes, whatever the updater's step: it
         // will never be installed (phone::discard; nothing on a desktop, which has no such folder).
@@ -1837,7 +1839,11 @@ impl Updater {
                 UpdateMsg::FilesSkipped(ver, why) => self.files_skipped = Some((ver, why)),
                 UpdateMsg::Applied(ver) => {
                     // A desktop whose files could not come: the line says they stayed as they were.
+                    // A desktop whose data folder is not its own to change: its files are left as they are.
                     self.note = self.files_skipped.take().filter(|(v, _)| self.target == UpdateTarget::Desktop && *v == ver).map(|(v, why)| (v, "app_update.ready_desktop_files_skipped", why));
+                    if self.note.is_none() && self.target == UpdateTarget::Desktop && self.files_left_alone {
+                        self.note = Some((ver.clone(), "app_update.ready_desktop_files_left_alone", String::new()));
+                    }
                     self.swapped_this_run |= self.target == UpdateTarget::Desktop;
                     self.state = UpdateState::Ready { version: ver };
                     self.retry_failures = 0;
@@ -2489,6 +2495,7 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
             desktop::Synced::Staged { files, kept } => log::info!("Updater: {files} changed files of {version} are staged ({kept} of them over the person's own edit, kept)"),
             desktop::Synced::Skipped { .. } if unplugged.get() => return Err(stopped()),
             desktop::Synced::Skipped { why, again: true } if d.files_must_come => {
+                desktop::note_files_try(&job.updates, version);
                 return Err(format!("the release's changed files could not be fetched ({why}); they are tried again").into());
             }
             desktop::Synced::Skipped { why, .. } => {
@@ -2603,13 +2610,24 @@ pub fn desktop_updates_folder() -> Option<PathBuf> {
     updates_folder_for(&humanity_core::storage::data_dir())
 }
 
-/// [`desktop_updates_folder`] for the data folder `data`.
+/// [`desktop_updates_folder`] for the data folder `data`. Also None when a folder inside it, or the
+/// assets folder beside it or a folder inside that, is a link (2026-11-29, the critic's fifth look: only
+/// the data folder itself was asked, so an update staged files whose every move was then refused at a
+/// link, in silence, and staged them again at every update); Settings and the update line say the
+/// files are left as they are (`Updater::files_left_alone`).
 #[cfg(feature = "native")]
 pub fn updates_folder_for(data: &std::path::Path) -> Option<PathBuf> {
     if humanity_core::storage::refresh::why_left_alone(data, &[]).is_some() {
         return None;
     }
-    data.parent().map(|above| above.join("updates"))
+    let above = data.parent()?;
+    let is_link = |p: &std::path::Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
+    let assets = above.join("assets");
+    let linked_inside = |dir: &std::path::Path| std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| is_link(&e.path()));
+    if is_link(&assets) || linked_inside(data) || linked_inside(&assets) {
+        return None;
+    }
+    Some(above.join("updates"))
 }
 
 /// The desktop's hold read once more right before its exe is swapped ([`download_and_apply`]): held,
@@ -2818,8 +2836,8 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
         let _ = std::fs::set_permissions(update_path, std::fs::Permissions::from_mode(0o755));
     }
 
-    // The exe it replaces is kept (desktop.rs `old_exe`) until a hold read of the new version comes back
-    // clear, so a hold that comes after the swap can put it back (2026-11-29).
+    // The exe it replaces is kept (desktop.rs `old_exe`) until the next swap replaces it, so a hold that
+    // comes after the swap can put it back (2026-11-29).
     let old_path = desktop::old_exe(exe_path);
     let _ = std::fs::remove_file(&old_path);
     if let Err(e) = std::fs::rename(exe_path, &old_path) {

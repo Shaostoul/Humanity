@@ -7,12 +7,14 @@
 //!   fetched and checked into `updates/data-<version>/files/` beside the data folder ([`sync`]), BEFORE
 //!   the exe is downloaded. They take their places at the next start, before anything reads them
 //!   ([`commit_at_start`], data_sync.rs `commit`: all or nothing, as on the phone, never through a link).
-//! - **Against what the folder holds, not the running release** (the critic's fourth look,
-//!   2026-11-29). data_sync.rs `Held` records the release a fresh install's files came from and the hash
-//!   of every file an update wrote since ([`held_files`]); a file whose bytes match it is untouched, any
-//!   other bytes are the person's. So a sync that was skipped (the program updated without its files)
-//!   is caught up at the next update, and a held version rolled back after its files moved in leaves
-//!   no file behind that a later update would not correct.
+//! - **Against what the folder holds, not the running release** (the critic's fourth and fifth looks,
+//!   2026-11-29). data_sync.rs `Held` records the files of the release a fresh install came with (from
+//!   that release's data manifest, [`held_files`]) and the hash of every file an update wrote since; a
+//!   file whose bytes match it is untouched, any other bytes are the person's. So a sync that was
+//!   skipped (the program updated without its files) is caught up at the next update, and a held
+//!   version rolled back after its files moved in leaves no file behind that a later update would not
+//!   correct. A release whose data manifest cannot be had never stops a sync: a file the record cannot
+//!   account for is replaced with a copy kept.
 //! - **A person's edits stay.** A file the person edited that the release does not change (from what the
 //!   folder holds) is never touched. One the release does change gets the new version, and the person's
 //!   copy is kept in `kept-edits/v<version>/` beside the data folder; the line says so once. Without the
@@ -38,12 +40,11 @@
 //!   start (data_sync.rs `put_back_marked`), and a held version's files are never moved in.
 
 use std::cell::Cell;
-use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use super::data_sync::{self, DataFile, DataManifest, Held, Wanted};
-use super::{fetch, http_get_bytes};
+use super::fetch;
 
 /// A build that never updates by itself ([`never_by_itself`] for this process). Download on the line
 /// still works.
@@ -72,13 +73,14 @@ fn holds(path: &Path, f: &DataFile) -> bool {
 
 /// The desktop's files to fetch, and which of them replace the person's own edit (the module docs):
 /// the 3D world's included, the compiled-in ones left to the program's own refresh. `held` is what the
-/// folder `root` holds untouched (path to SHA-256, [`held_files`]). A file the folder already holds as
-/// the release lists it is left. Absent: fetched when `held` does not name it (new to this folder), not
-/// filled in when it does (the person removed it). Present: replaced when its bytes are what `held`
-/// names (untouched); otherwise it is the person's (an edit, or a file of their own where the release
-/// puts one), left alone when the release does not change what `held` names, else replaced with its
-/// copy kept.
-pub fn plan(manifest: &DataManifest, held: &BTreeMap<String, String>, root: &Path) -> (Wanted, Vec<String>) {
+/// folder `root` holds untouched ([`held_files`]). A file the folder already holds as the release lists
+/// it is left. Absent: fetched, unless an update wrote it there before (then the person removed it, and
+/// it is not filled in again; a file the install came with that the person removed comes back once, and
+/// is respected from then on). Present: replaced when its bytes are what `held` names (untouched);
+/// left alone when they are not but the release does not change what `held` names (the person's edit);
+/// otherwise replaced with the person's copy kept (an edit the release changes, or a file the record
+/// cannot account for: an install whose own release's data manifest could not be had).
+pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> (Wanted, Vec<String>) {
     let mut wanted = Wanted::default();
     let mut keep = Vec::new();
     for f in &manifest.files {
@@ -89,14 +91,17 @@ pub fn plan(manifest: &DataManifest, held: &BTreeMap<String, String>, root: &Pat
         if holds(&at, f) {
             continue;
         }
-        let expected = held.get(&f.path);
         if !at.is_file() {
-            if expected.is_none() {
+            // 2026-11-29, the critic's fifth look: every file the install's release listed counted as
+            // held, so a folder that never had some (a bare program, holding only what it unpacks
+            // itself) never got them. Only a file an update wrote counts as removed when it is gone.
+            if !held.files.contains_key(&f.path) {
                 wanted.bytes += f.size;
                 wanted.files.push(f.clone());
             }
             continue;
         }
+        let expected = held.expected(&f.path);
         let now = data_sync::file_sha256(&at).unwrap_or_default();
         let untouched = expected.is_some_and(|e| e.eq_ignore_ascii_case(&now));
         if !untouched {
@@ -116,14 +121,13 @@ pub fn plan(manifest: &DataManifest, held: &BTreeMap<String, String>, root: &Pat
 #[derive(Debug, Clone)]
 pub struct Job {
     /// The release's tag (`v0.1600.8`) and the version running (`0.1600.7`: what a folder with no
-    /// record yet counts as holding).
+    /// record yet counts as having come with).
     pub tag: String,
     pub running: String,
     /// The release's data manifest on the release.
     pub data_manifest_url: Option<String>,
     /// Where any release's own files are: `<releases>/v<version>/<name>` (GitHub's release host; a
-    /// test's server), for the signed manifest and data manifest of the release the folder's record
-    /// names ([`held_files`]).
+    /// test's server), for the data manifest of the release the install came with ([`held_files`]).
     pub releases: String,
     /// The release's data archive: its addresses (GitHub's release host, then the project's servers)
     /// and its size from the release's asset list (never more is read).
@@ -134,8 +138,6 @@ pub struct Job {
     pub updates: PathBuf,
     /// Where the files are fetched one by one (data_sync.rs `SOURCE`; a test's server).
     pub sources: Vec<String>,
-    /// The release keys the record's release manifest is checked with (the compiled-in ones).
-    pub keys: humanity_protocol::release_signature::SigningPubkeys,
 }
 
 /// What a sync came to.
@@ -145,8 +147,8 @@ pub enum Synced {
     Staged { files: usize, kept: usize },
     /// Nothing staged: why (said small on the line, logged), and whether trying again later may bring
     /// them (a host or the network failed, or a stop) rather than never (the release has no data
-    /// manifest). A download by itself tries again a few times; then the program updates anyway, and
-    /// the next update catches the files up (the folder's record still says what it holds).
+    /// manifest). A download by itself tries again a few times, counted across starts
+    /// ([`files_tries`]); then the program updates anyway, and the next update catches the files up.
     Skipped { why: String, again: bool },
 }
 
@@ -159,46 +161,97 @@ fn listed_sha(manifest: &humanity_protocol::release_signature::ReleaseManifest, 
     manifest.artifacts.iter().find(|a| a.name == name).map(|a| a.sha256.to_ascii_lowercase())
 }
 
-/// Release `version`'s data manifest, when its signed manifest can be read, checks out (both
-/// signatures, its version that one) and lists it, and the file matches.
-fn release_data_manifest(job: &Job, version: &str) -> Result<DataManifest, String> {
-    let version = version.trim_start_matches('v');
-    let file = |name: &str| format!("{}/v{version}/{name}", job.releases.trim_end_matches('/'));
-    let manifest = http_get_bytes(&file(super::MANIFEST_NAME))?;
-    let sig = http_get_bytes(&file(super::MANIFEST_SIG_NAME))?;
-    let sig: humanity_protocol::release_signature::ManifestSignature = serde_json::from_slice(&sig).map_err(|e| format!("its signature does not read: {e}"))?;
-    humanity_protocol::release_signature::verify_manifest_bytes_with(&manifest, &sig, &job.keys)?;
-    let m: humanity_protocol::release_signature::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| format!("it does not read: {e}"))?;
-    if m.version.trim_start_matches('v') != version {
-        return Err(format!("it is of {}, not {version}", m.version));
-    }
-    let name = format!("data-manifest-v{version}.json");
-    let sha = listed_sha(&m, &name).ok_or("it lists no data manifest")?;
-    data_sync::parse_manifest(&data_sync::get_capped(&file(&name))?, &sha, version)
+/// Why the data manifest of the release an install came with is not to hand ([`held_files`]).
+enum Base {
+    /// It is not there (the release never had one, or was never published): never asked again.
+    Missing(String),
+    /// The network: asked again at the next update.
+    Failed(String),
 }
 
-/// What this desktop's folder holds untouched, path to SHA-256 (data_sync.rs `Held`). A folder with no
-/// record yet counts as holding the running release's files (a fresh install), and that is written
-/// down at once, so an update that installs its program without its files leaves the folder still
-/// counted as that release's. A record that names its release is written out from that release's
-/// signed data manifest, the files updates wrote since laid over it.
-pub fn held_files(job: &Job) -> Result<BTreeMap<String, String>, String> {
-    let record = match data_sync::held_of(&job.updates) {
-        Some(h) => h,
-        None => {
-            let h = Held { base: Some(job.running.trim_start_matches('v').to_string()), files: BTreeMap::new() };
-            data_sync::write_held(&job.updates, &h)?;
-            h
-        }
+/// The data manifest of the release an install came with, from the release host. WHY NOT ITS SIGNED
+/// MANIFEST (the critic's fifth look, 2026-11-29: requiring it, an install of a release that carries
+/// none, v0.1576.0 among many, never got a data file again, and its every download by itself waited
+/// minutes): this manifest only tells the person's edits from the files the install came with (whether
+/// a differing file is replaced silently, left alone, or replaced with a copy kept); every byte an
+/// update installs is still checked against the TARGET release's signed manifest. A host that lied in
+/// it could at most leave a file stale or keep a needless copy, which it could do by not answering.
+/// WHY NOT A COPY INSIDE THE DOWNLOAD: the program alone (the in-app update's download, and a bare-exe
+/// install) can carry no such list (it is a megabyte, of files hashed across a gigabyte), while the
+/// release host serves every published release's, the same file the release's signed manifest names
+/// when it has one.
+fn base_manifest(job: &Job, version: &str) -> Result<DataManifest, Base> {
+    let version = version.trim_start_matches('v');
+    let url = format!("{}/v{version}/data-manifest-v{version}.json", job.releases.trim_end_matches('/'));
+    let response = match fetch::agent().get(&url).set("User-Agent", "HumanityOS-Updater").call() {
+        Ok(r) => r,
+        Err(ureq::Error::Status(404 | 410, _)) => return Err(Base::Missing(format!("{url} is not there"))),
+        Err(e) => return Err(Base::Failed(format!("{url}: {e}"))),
     };
-    let Some(base) = &record.base else { return Ok(record.files) };
-    let manifest = release_data_manifest(job, base).map_err(|e| format!("the data manifest of v{base}, which this folder holds, could not be read ({e})"))?;
-    let mut files: BTreeMap<String, String> = manifest.files.iter().filter(|f| !f.compiled_in && data_sync::safe_path(&f.path)).map(|f| (f.path.clone(), f.sha256.to_ascii_lowercase())).collect();
-    files.extend(record.files);
-    if let Err(e) = data_sync::write_held(&job.updates, &Held { base: None, files: files.clone() }) {
-        log::warn!("Updater: what this folder holds could not be written out ({e}); it is read again next time");
+    let mut bytes = Vec::new();
+    response.into_reader().take(data_sync::MANIFEST_MAX_BYTES + 1).read_to_end(&mut bytes).map_err(|e| Base::Failed(format!("{url}: {e}")))?;
+    if bytes.len() as u64 > data_sync::MANIFEST_MAX_BYTES {
+        return Err(Base::Missing(format!("{url} is larger than any data manifest")));
     }
-    Ok(files)
+    // Its own hash: read for what it says, not vouched for (above).
+    let own = {
+        use sha2::Digest;
+        hex::encode(sha2::Sha256::digest(&bytes))
+    };
+    data_sync::parse_manifest(&bytes, &own, version).map_err(Base::Missing)
+}
+
+/// What this desktop's folder holds (data_sync.rs `Held`). A folder with no record yet counts as having
+/// come with the running release (a fresh install), and that is written down at once, so an update that
+/// installs its program without its files leaves the folder still counted as that release's. While the
+/// record names that release, its data manifest is read ([`base_manifest`]): found, it is written into
+/// the record; not there (a release that never had one, a version never published), the record stops
+/// asking for good and counts only what updates wrote; not reachable just now, it is asked again at the
+/// next update and this one plans with what it has. It never stops a sync: a file the record cannot
+/// account for is replaced with a copy kept (plan), so nothing is lost and nothing waits for ever.
+pub fn held_files(job: &Job) -> Held {
+    let mut record = data_sync::held_of(&job.updates).unwrap_or_else(|| Held { base: Some(job.running.trim_start_matches('v').to_string()), ..Default::default() });
+    if let Some(base) = record.base.clone() {
+        match base_manifest(job, &base) {
+            Ok(m) => {
+                record.base_files = m.files.iter().filter(|f| !f.compiled_in && data_sync::safe_path(&f.path)).map(|f| (f.path.clone(), f.sha256.to_ascii_lowercase())).collect();
+                record.base = None;
+            }
+            Err(Base::Missing(why)) => {
+                log::warn!("Updater: the data manifest of v{base}, which this install came with, cannot be had ({why}); files no update wrote are kept as copies when an update replaces them");
+                record.base = None;
+            }
+            Err(Base::Failed(why)) => log::info!("Updater: the data manifest of v{base} could not be read just now ({why}); asked again at the next update"),
+        }
+    }
+    if let Err(e) = data_sync::write_held(&job.updates, &record) {
+        log::warn!("Updater: what this folder holds could not be written down ({e})");
+    }
+    record
+}
+
+/// In a desktop's updates folder: how many times a download by itself found a release's files could
+/// not come ([`note_files_try`]), counted across starts (the critic's fifth look: counted in memory, each
+/// start waited minutes again, and a short one never installed the program).
+pub const FILES_TRIES_NAME: &str = "data-files-tries.txt";
+
+/// How many times the files of `version` could not come, across starts.
+pub fn files_tries(updates: &Path, version: &str) -> u32 {
+    let text = std::fs::read_to_string(updates.join(FILES_TRIES_NAME)).unwrap_or_default();
+    let mut lines = text.lines();
+    match (lines.next(), lines.next()) {
+        (Some(v), Some(n)) if v.trim() == version.trim_start_matches('v') => n.trim().parse().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// Count one more time the files of `version` could not come.
+pub fn note_files_try(updates: &Path, version: &str) {
+    let n = files_tries(updates, version) + 1;
+    let _ = std::fs::create_dir_all(updates);
+    if let Err(e) = std::fs::write(updates.join(FILES_TRIES_NAME), format!("{}\n{n}\n", version.trim_start_matches('v'))) {
+        log::warn!("Updater: the tries of {version}'s files could not be counted ({e})");
+    }
 }
 
 /// Fetch and check the files of the release `job` names that this desktop needs ([`plan`]) into its
@@ -220,12 +273,12 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
         Ok(m) => m,
         Err(e) => return skipped(format!("its data manifest is not the signed one ({e})")),
     };
-    // Without what the folder holds, an edit cannot be told from an old file: nothing is overwritten
-    // blind; the files wait.
-    let held = match held_files(job) {
-        Ok(h) => h,
-        Err(e) => return skipped(format!("{e}, so no file is replaced blind")),
-    };
+    // Never against a folder half put back (a held version's files still going back: the critic's
+    // fifth look); the files wait for the start that finishes it.
+    if data_sync::put_back_pending(&job.updates) {
+        return skipped("the files of a held version are still going back, so nothing is planned against a folder half put back");
+    }
+    let held = held_files(job);
     let (wanted, keep) = plan(&manifest, &held, &job.root);
     log::info!("Updater: {} brings {} files ({} bytes) to this desktop, {} of them over the person's own edit", job.tag, wanted.files.len(), wanted.bytes, keep.len());
     let staging = data_sync::staging_dir(&job.updates, &job.tag);
@@ -235,7 +288,7 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     // Thousands of single files: the archive is the better download (data_sync.rs MAX_FILES).
     if wanted.files.len() <= data_sync::MAX_FILES {
         let sources: Vec<&str> = job.sources.iter().map(String::as_str).collect();
-        match data_sync::stage_keeping(&job.tag, &job.tag, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
+        match data_sync::stage_keeping(&job.tag, &job.tag, &job.running, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
             Ok(()) => return staged,
             Err(data_sync::StageError::Stopped) => return skipped(fetch::STOPPED),
             // The raw file host failed, or served bytes that are not the signed ones (the bad file
@@ -273,7 +326,7 @@ fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &
     for url in &job.archive_urls {
         match read_archive(url, job.archive_size, files, staging, progress) {
             Ok(()) => {
-                return data_sync::stage_keeping(&job.tag, &job.tag, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
+                return data_sync::stage_keeping(&job.tag, &job.tag, &job.running, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
             }
             Err(ArchiveError::Stopped) => return Err(ArchiveError::Stopped),
             Err(ArchiveError::Failed(e)) => {
@@ -387,9 +440,10 @@ const NAME_ENTRY_MAX: u64 = 64 * 1024;
 /// Walk a tar stream (GNU tar's, as `tar czf` writes the release's data archive): `entry(name, len,
 /// reader)` for each regular file, which must read exactly `len` bytes and answers whether to go on.
 /// GNU long names (`L`) and pax headers (`x`, a `path=` record) name the entry after them, each at most
-/// [`NAME_ENTRY_MAX`] bytes and UTF-8 (never read lossily); folders and global pax headers are read
-/// past; links and every other kind are refused (an update never writes one). The end is two zero
-/// blocks, or the end of the stream.
+/// [`NAME_ENTRY_MAX`] bytes and UTF-8 (never read lossily). A name in the header itself (its name and
+/// prefix fields, at most 255 bytes) is read lossily: one that is not UTF-8 matches no listed file and
+/// is read past. Folders and global pax headers are read past; links and every other kind are refused
+/// (an update never writes one). The end is two zero blocks, or the end of the stream.
 fn for_each_entry<R: Read>(reader: &mut R, entry: &mut dyn FnMut(&str, u64, &mut dyn Read) -> Result<bool, ArchiveError>) -> Result<(), ArchiveError> {
     let failed = |e: String| ArchiveError::Failed(e);
     let mut header = [0u8; BLOCK as usize];
@@ -546,9 +600,18 @@ pub fn commit_at_start(data: &Path) {
     }
     let Some(updates) = super::updates_folder_for(data) else { return };
     let Some(root) = data.parent() else { return };
-    data_sync::put_back_marked(&updates, root);
+    // One copy of the app at a time moves files (the critic's fifth look: two started at once could
+    // run the same move twice); a second waits here until the first is done, then finds nothing to do.
+    let _lock = match data_sync::MoveLock::take(&updates) {
+        Ok(lock) => lock,
+        Err(e) => {
+            log::warn!("Updater: the updates folder could not be locked ({e}); no files are moved this start");
+            return;
+        }
+    };
+    data_sync::put_back_marked(&updates, root, env!("CARGO_PKG_VERSION"));
     if data_sync::held_of(&updates).is_none() {
-        let fresh = Held { base: Some(env!("CARGO_PKG_VERSION").to_string()), files: BTreeMap::new() };
+        let fresh = Held { base: Some(env!("CARGO_PKG_VERSION").to_string()), ..Default::default() };
         if let Err(e) = data_sync::write_held(&updates, &fresh) {
             log::warn!("Updater: what this folder holds could not be noted ({e})");
         }

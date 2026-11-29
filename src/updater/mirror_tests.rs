@@ -119,8 +119,9 @@ fn the_phones_whole_apk_comes_from_the_server_when_github_fails() {
 /// ureq uses), not by its spelling; a public name or address is taken. (Where a name leads in DNS is
 /// not checked: choices.rs says why.)
 ///
-/// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken"; and with the
-/// spelling checked: "https://127.1/{name} was taken".
+/// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken"; with the
+/// spelling checked: "https://127.1/{name} was taken"; and without the special-purpose ranges:
+/// "https://[64:ff9b::a00:1]/{name} was taken".
 #[test]
 fn a_server_on_this_computer_or_a_private_network_is_refused() {
     let file = |url: &str| format!(r#"{{"mirrors":[{{"id":"x","name":"x","url":"{url}"}}]}}"#);
@@ -149,6 +150,19 @@ fn a_server_on_this_computer_or_a_private_network_is_refused() {
         "https://192.168.1/{name}",
         "https://localhost./{name}",
         "https://foo.local./{name}",
+        // Special-purpose ranges (the critic's fifth look).
+        "https://[64:ff9b::a00:1]/{name}",
+        "https://[::127.0.0.1]/{name}",
+        "https://[2002:7f00:1::]/{name}",
+        "https://[fec0::1]/{name}",
+        "https://[ff02::1]/{name}",
+        "https://[2001:db8::1]/{name}",
+        "https://0.1.2.3/{name}",
+        "https://198.18.0.1/{name}",
+        "https://240.0.0.1/{name}",
+        "https://192.0.0.1/{name}",
+        "https://224.0.0.1/{name}",
+        "https://192.0.2.7/{name}",
     ] {
         assert!(choices::parse_mirrors(&file(url)).is_err(), "{url} was taken");
     }

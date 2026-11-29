@@ -113,14 +113,7 @@ pub fn public_host(url: &str) -> bool {
     let Ok(parsed) = url::Url::parse(url) else { return false };
     match parsed.host() {
         Some(url::Host::Ipv4(v4)) => public_v4(v4),
-        Some(url::Host::Ipv6(v6)) => match v6.to_ipv4_mapped() {
-            // ::ffff:127.0.0.1 is 127.0.0.1.
-            Some(v4) => public_v4(v4),
-            None => {
-                let first = v6.segments()[0];
-                !(v6.is_loopback() || v6.is_unspecified() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80)
-            }
-        },
+        Some(url::Host::Ipv6(v6)) => public_v6(v6),
         Some(url::Host::Domain(name)) => {
             let name = name.trim_end_matches('.').to_ascii_lowercase();
             let local_names = [".localhost", ".local", ".lan", ".internal", ".home", ".home.arpa"];
@@ -130,10 +123,52 @@ pub fn public_host(url: &str) -> bool {
     }
 }
 
-/// [`public_host`] for an IPv4 address.
+/// [`public_host`] for an IPv4 address: none of this computer (127/8), "this network" (0/8), private
+/// (10/8, 172.16/12, 192.168/16), shared (100.64/10), link-local (169.254/16), the protocol assignments
+/// (192.0.0/24), the documentation blocks (192.0.2/24, 198.51.100/24, 203.0.113/24), benchmarking
+/// (198.18/15), multicast (224/4), or reserved and broadcast (240/4) (the critic's fifth look added the
+/// last seven).
 fn public_v4(v4: std::net::Ipv4Addr) -> bool {
-    let [a, b, ..] = v4.octets();
-    !(v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified() || v4.is_broadcast() || (a == 100 && (64..128).contains(&b)))
+    let [a, b, c, _] = v4.octets();
+    let special = a == 0
+        || a == 127
+        || a == 10
+        || (a == 172 && (16..32).contains(&b))
+        || (a == 192 && b == 168)
+        || (a == 100 && (64..128).contains(&b))
+        || (a == 169 && b == 254)
+        || (a == 192 && b == 0 && (c == 0 || c == 2))
+        || (a == 198 && b == 51 && c == 100)
+        || (a == 203 && b == 0 && c == 113)
+        || (a == 198 && (18..20).contains(&b))
+        || a >= 224;
+    !special
+}
+
+/// [`public_host`] for an IPv6 address: an IPv4 address written as IPv6 (mapped `::ffff:a.b.c.d`, or the
+/// old compatible `::a.b.c.d`) is judged as that address; refused are loopback and unspecified, unique
+/// local (fc00::/7), link-local (fe80::/10) and site-local (fec0::/10), multicast (ff00::/8), the
+/// translation and tunnel prefixes that lead to IPv4 addresses (NAT64 64:ff9b::/96 and 64:ff9b:1::/48,
+/// 6to4 2002::/16, Teredo 2001::/32), and documentation (2001:db8::/32) (the critic's fifth look).
+fn public_v6(v6: std::net::Ipv6Addr) -> bool {
+    if let Some(v4) = v6.to_ipv4_mapped() {
+        return public_v4(v4);
+    }
+    let s = v6.segments();
+    if s[..6] == [0, 0, 0, 0, 0, 0] && !(v6.is_loopback() || v6.is_unspecified()) {
+        return public_v4(std::net::Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8));
+    }
+    let special = v6.is_loopback()
+        || v6.is_unspecified()
+        || (s[0] & 0xfe00) == 0xfc00
+        || (s[0] & 0xffc0) == 0xfe80
+        || (s[0] & 0xffc0) == 0xfec0
+        || (s[0] & 0xff00) == 0xff00
+        || (s[0] == 0x0064 && s[1] == 0xff9b)
+        || s[0] == 0x2002
+        || (s[0] == 0x2001 && s[1] == 0x0000)
+        || (s[0] == 0x2001 && s[1] == 0x0db8);
+    !special
 }
 
 /// How often the app may look, read once this run.

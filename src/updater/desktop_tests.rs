@@ -17,14 +17,17 @@ fn manifest(version: &str, files: Vec<DataFile>) -> DataManifest {
 
 /// THE DESKTOP FETCHES WHAT DIFFERS FROM WHAT ITS FOLDER HOLDS, NOTHING ELSE, AND KNOWS A PERSON'S EDIT
 /// (`held`: what the folder holds untouched, data_sync.rs `Held`): an untouched file the release
-/// changes is fetched; a file new to the folder is fetched; a file the person edited that the release
-/// does not change is left alone; a file the record names and the folder no longer holds is not filled
-/// in; the compiled-in files are the program's; the 3D world's files are the desktop's. A file the
-/// person edited that the release does change is fetched, and named to be kept.
+/// changes is fetched; a file the folder does not have is fetched, whether new to the release or one
+/// the install never had (the critic's fifth look: those were never fetched), unless an update wrote it
+/// there before (the person removed it); a file the person edited that the release does not change is
+/// left alone; the compiled-in files are the program's; the 3D world's files are the desktop's. A file
+/// the person edited that the release does change is fetched, and named to be kept.
 ///
 /// Seen red 2026-11-29 with plan fetching every file the folder lacks or holds differently: "an update
-/// filled in a file this install never held: [\"assets/models/never_installed.glb\"]"; and with the keep
-/// list left empty: "the person's edit of a changed file is not kept: []".
+/// filled in a file this install never held: [\"assets/models/never_installed.glb\"]"; with the keep
+/// list left empty: "the person's edit of a changed file is not kept: []"; and with every file the
+/// install's release listed counted as held: "a file this install never had was not fetched, ..." (the
+/// fifth look; the never-installed model is now fetched).
 #[test]
 fn the_desktop_fetches_what_changed_between_the_releases() {
     let root = humanity_core::test_temp::dir("desktop_plan");
@@ -38,6 +41,8 @@ fn the_desktop_fetches_what_changed_between_the_releases() {
     write("data/edited_and_changed.json", b"the person's own words");
     write("assets/world/tree.glb", b"old tree");
     write("data/same.json", b"same");
+    // An update wrote this one, and the person removed it.
+    let removed = listed("data/removed.json", b"an update's words");
     let mut world = listed("assets/world/tree.glb", b"new tree");
     world.world = true;
     let mut compiled = listed("data/items.csv", b"new items");
@@ -51,11 +56,12 @@ fn the_desktop_fetches_what_changed_between_the_releases() {
             listed("data/brand_new.json", b"hello"),
             listed("assets/models/never_installed.glb", b"glb v2"),
             listed("data/same.json", b"same"),
+            removed.clone(),
             world,
             compiled,
         ],
     );
-    let held: std::collections::BTreeMap<String, String> = [
+    let base_files: std::collections::BTreeMap<String, String> = [
         listed("data/changed.json", b"old words"),
         listed("data/edited.json", b"shipped words"),
         listed("data/edited_and_changed.json", b"old shipped words"),
@@ -66,12 +72,13 @@ fn the_desktop_fetches_what_changed_between_the_releases() {
     .into_iter()
     .map(|f| (f.path, f.sha256))
     .collect();
+    let held = Held { base: None, base_files, files: [(removed.path.clone(), removed.sha256.clone())].into_iter().collect() };
     let (wanted, keep) = plan(&new, &held, root.path());
     let got: Vec<String> = wanted.files.into_iter().map(|f| f.path).collect();
     assert_eq!(
         got,
-        vec!["data/changed.json", "data/edited_and_changed.json", "data/brand_new.json", "assets/world/tree.glb"],
-        "an update filled in a file this install never held, or touched one that did not change: {got:?}"
+        vec!["data/changed.json", "data/edited_and_changed.json", "data/brand_new.json", "assets/models/never_installed.glb", "assets/world/tree.glb"],
+        "a file this install never had was not fetched, a removed one was filled in again, or one that did not change was touched: {got:?}"
     );
     assert_eq!(keep, vec!["data/edited_and_changed.json"], "the person's edit of a changed file is not kept: {keep:?}");
 }
@@ -113,23 +120,18 @@ struct Setup {
     root: humanity_core::test_temp::TempPath,
 }
 
-/// A desktop at v0.1600.8 whose folder holds `held` (path, bytes), the running release listing `own`,
-/// the new release v0.1600.9 listing `new`; the server also answers `extra`. The running release's
-/// signed manifest is served only when `own_readable`.
-fn setup(tag: &str, held: &[(&str, &[u8])], own: &[(&str, &[u8])], new: &[(&str, &[u8])], extra: Vec<(&'static str, Vec<u8>)>, own_readable: bool) -> Setup {
-    let (pubs, sign) = keys();
+/// A desktop at v0.1600.8 whose folder holds `held` (path, bytes), the release it came with (the
+/// running one) listing `own`, the new release v0.1600.9 listing `new`; the server also answers
+/// `extra`. The data manifest of the release it came with is served only when `base_served` (no signed
+/// manifest for it: many releases carry none, and the base needs none).
+fn setup(tag: &str, held: &[(&str, &[u8])], own: &[(&str, &[u8])], new: &[(&str, &[u8])], extra: Vec<(&'static str, Vec<u8>)>, base_served: bool) -> Setup {
     let new_files: Vec<DataFile> = new.iter().map(|(p, b)| listed(p, b)).collect();
     let own_files: Vec<DataFile> = own.iter().map(|(p, b)| listed(p, b)).collect();
     let new_dm = data_manifest("0.1600.9", &new_files);
     let own_dm = data_manifest("0.1600.8", &own_files);
-    let own_manifest = release_manifest("0.1600.8", &[("data-manifest-v0.1600.8.json", &own_dm)]);
-    let mut files = vec![
-        (leak("/v0.1600.9/data-manifest-v0.1600.9.json".into()), new_dm.clone()),
-        (leak("/v0.1600.8/data-manifest-v0.1600.8.json".into()), own_dm),
-    ];
-    if own_readable {
-        files.push((leak("/v0.1600.8/release-manifest.json".into()), own_manifest.clone()));
-        files.push((leak("/v0.1600.8/release-manifest.json.sig.json".into()), sign(&own_manifest)));
+    let mut files = vec![(leak("/v0.1600.9/data-manifest-v0.1600.9.json".into()), new_dm.clone())];
+    if base_served {
+        files.push((leak("/v0.1600.8/data-manifest-v0.1600.8.json".into()), own_dm));
     }
     files.extend(extra);
     let server = serve(files, Mode::Ranges);
@@ -149,7 +151,6 @@ fn setup(tag: &str, held: &[(&str, &[u8])], own: &[(&str, &[u8])], new: &[(&str,
         root: root.path().to_path_buf(),
         updates: root.path().join("updates"),
         sources: vec![server.base.clone()],
-        keys: pubs,
     };
     let signed = serde_json::from_slice(&release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &new_dm)])).unwrap();
     Setup { job, signed, server, root }
@@ -214,14 +215,16 @@ fn a_persons_edit_of_a_replaced_file_is_kept() {
     assert_eq!(data_sync::take_kept(&s.job.updates), None, "said twice");
 }
 
-/// WITHOUT THE MANIFEST OF THE RELEASE THE FOLDER HOLDS NOTHING IS REPLACED BLIND (2026-11-29, the
-/// critic's third look): an edit cannot be told from an old file then, so the sync stages nothing, says
-/// why (to be tried again), and the folder stays as it is.
+/// AN INSTALL WHOSE RELEASE HAS NO DATA MANIFEST STILL UPDATES ITS FILES, NOTHING REPLACED BLIND, AND
+/// NEVER ASKS FOR IT AGAIN (2026-11-29, the critic's fifth look: the sync waited for that release's
+/// manifest for ever, so such an install never got a data file again, and every download by itself
+/// waited minutes): the release it came with has no data manifest (a 404), so the record stops asking;
+/// the file it cannot account for is replaced with the person's copy kept; a second sync asks for the
+/// base no more.
 ///
-/// Seen red 2026-11-29 with an unreadable manifest taken as an empty one: "a file was replaced blind:
-/// Ok(Staged { files: 1, kept: 0 })".
+/// Seen red 2026-11-29 with a missing base asked for again: "the record still asks for the missing base".
 #[test]
-fn without_the_running_releases_manifest_nothing_is_replaced_blind() {
+fn an_install_whose_release_has_no_data_manifest_settles_and_never_waits() {
     let s = setup(
         "desktop_blind",
         &[("data/a.json", b"my own words")],
@@ -231,10 +234,15 @@ fn without_the_running_releases_manifest_nothing_is_replaced_blind() {
         false,
     );
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert!(matches!(&got, Synced::Skipped { why, again: true } if why.contains("blind")), "a file was replaced blind: {got:?}");
-    assert!(data_sync::ready_of(&data_sync::staging_dir(&s.job.updates, &s.job.tag)).is_none(), "something was staged");
-    assert_eq!(move_in(&s), data_sync::Commit::Nothing);
-    assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"my own words");
+    assert_eq!(got, Synced::Staged { files: 1, kept: 1 }, "an install whose release has no data manifest did not update its files: {got:?}");
+    assert_eq!(data_sync::held_of(&s.job.updates).and_then(|h| h.base), None, "the record still asks for the missing base");
+    assert_eq!(move_in(&s), data_sync::Commit::Moved { version: "0.1600.9".into(), files: 1 });
+    assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"new words");
+    let kept = s.root.path().join(data_sync::KEPT_EDITS_DIR).join("v0.1600.9").join("data/a.json");
+    assert_eq!(std::fs::read(kept).ok().as_deref(), Some(&b"my own words"[..]), "the file nobody could account for was replaced blind");
+    let _ = sync(&s.job, &s.signed, &mut |_| true);
+    let asked = s.server.ranges_for("/v0.1600.8/data-manifest-v0.1600.8.json").len();
+    assert_eq!(asked, 1, "the missing base was asked for again: {asked} requests");
 }
 
 /// One tar header (ustar), as GNU tar writes the release's data archive.
@@ -466,7 +474,9 @@ fn the_desktop_installs_by_itself_by_default_never_in_a_developers_build() {
 /// source tree), which a data folder moved to another drive behind a link also is.
 ///
 /// Seen red 2026-11-29 with the variable not asked: "a rig's boot would update itself"; and with the
-/// data folder asked: "an installed copy whose data folder is a link was called a developer's build".
+/// data folder asked (this test runs from a source tree, whose data folder is not one to change): "an
+/// installed copy whose data folder is a link was called a developer's build". What a linked data
+/// folder does instead: a_linked_folder_inside_leaves_the_files_alone.
 #[test]
 fn a_boot_a_script_started_never_updates_by_itself() {
     let installed = humanity_core::test_temp::dir("installed_copy");
@@ -475,7 +485,7 @@ fn a_boot_a_script_started_never_updates_by_itself() {
     std::fs::create_dir_all(tree.path().join("target/release")).unwrap();
     assert!(never_by_itself(installed.path(), Some("1")), "a rig's boot would update itself");
     assert!(never_by_itself(&tree.path().join("target/release"), None), "a build in a source tree would update itself");
-    assert!(!never_by_itself(installed.path(), None), "an installed copy whose data folder is a link was called a developer's build");
+    assert!(!never_by_itself(installed.path(), None), "an installed copy was called a developer's build");
     assert!(!never_by_itself(installed.path(), Some("0")), "an installed copy never updates by itself");
 }
 
@@ -749,7 +759,7 @@ fn release_files(version: &str, files: &[(&str, &[u8])], sign: &impl Fn(&[u8]) -
 /// skipped was never caught up: Staged { files: 0, kept: 0 }".
 #[test]
 fn a_skipped_sync_is_caught_up_at_the_next_update() {
-    let (pubs, sign) = keys();
+    let (_, sign) = keys();
     let (a, x) = (b"the words of v0.1600.7".to_vec(), b"the words of v0.1600.8 and v0.1600.9".to_vec());
     let mut files = release_files("0.1600.7", &[("data/f.json", &a)], &sign);
     files.extend(release_files("0.1600.8", &[("data/f.json", &x)], &sign));
@@ -760,7 +770,7 @@ fn a_skipped_sync_is_caught_up_at_the_next_update() {
     std::fs::create_dir_all(root.path().join("data")).unwrap();
     std::fs::write(root.path().join("data/f.json"), &a).unwrap();
     let updates = root.path().join("updates");
-    data_sync::write_held(&updates, &Held { base: Some("0.1600.7".into()), files: Default::default() }).unwrap();
+    data_sync::write_held(&updates, &Held { base: Some("0.1600.7".into()), ..Default::default() }).unwrap();
     let job = Job {
         tag: "v0.1600.9".into(),
         running: "0.1600.8".into(),
@@ -771,7 +781,6 @@ fn a_skipped_sync_is_caught_up_at_the_next_update() {
         root: root.path().to_path_buf(),
         updates: updates.clone(),
         sources: vec![server.base.clone()],
-        keys: pubs,
     };
     let dm = data_manifest("0.1600.9", &[listed("data/f.json", &x)]);
     let signed = serde_json::from_slice(&release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &dm)])).unwrap();
@@ -790,7 +799,8 @@ fn a_skipped_sync_is_caught_up_at_the_next_update() {
 /// by the person), the program goes in and the line is told its files stayed.
 ///
 /// Seen red 2026-11-29 with the tries not asked: "a download by itself installed the program without
-/// its files: Ok(())".
+/// its files: Ok(())"; and with the try counted only in memory: "the try was not counted where the next
+/// start sees it" (the fifth look).
 #[test]
 fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
     let (pubs, sign) = keys();
@@ -829,7 +839,6 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
                 root: dir.path().to_path_buf(),
                 updates: dir.path().join("updates"),
                 sources: vec![server.base.clone()],
-                keys: pubs.clone(),
             }),
         };
         let (r, rx) = reply();
@@ -837,6 +846,7 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
         if must {
             assert!(matches!(&got, Err(f) if f.key == "app_update.failed_download"), "a download by itself installed the program without its files: {got:?}");
             assert_eq!(std::fs::read(&exe).unwrap(), b"v0.1600.8", "the program went in");
+            assert_eq!(files_tries(&dir.path().join("updates"), "v0.1600.9"), 1, "the try was not counted where the next start sees it");
         } else {
             assert!(got.is_ok(), "with no tries left the program did not go in: {got:?}");
             assert_eq!(std::fs::read(&exe).unwrap(), p);
@@ -927,4 +937,76 @@ fn a_stop_on_the_archive_route_stops_every_host() {
     });
     assert_eq!(got, Synced::Skipped { why: fetch::STOPPED.to_string(), again: true }, "the archive route went on after a stop: {got:?}");
     assert!(s.server.ranges_for("/two/data.tar.gz").is_empty(), "a stop on one host sent the download on to the next");
+}
+
+/// THE TRIES FOR A RELEASE'S FILES ARE COUNTED ACROSS STARTS, PER RELEASE (2026-11-29, the critic's fifth
+/// look): two tries of v0.1600.9 count two, as a new start would read them; another release counts
+/// from nothing.
+#[test]
+fn the_tries_for_a_releases_files_are_counted_across_starts() {
+    let dir = humanity_core::test_temp::dir("files_tries");
+    let updates = dir.path().join("updates");
+    assert_eq!(files_tries(&updates, "v0.1600.9"), 0);
+    note_files_try(&updates, "v0.1600.9");
+    note_files_try(&updates, "0.1600.9");
+    assert_eq!(files_tries(&updates, "v0.1600.9"), 2);
+    assert_eq!(files_tries(&updates, "v0.1601.0"), 0, "another release's tries were counted");
+}
+
+/// NO SYNC PLANS WHILE A HELD VERSION'S FILES ARE STILL GOING BACK (2026-11-29, the critic's fifth look:
+/// a later version planned against a folder half put back): with the put-back mark pending, the sync
+/// stages nothing and is tried again later.
+///
+/// Seen red 2026-11-29 without the check: "a sync planned against a folder half put back: Staged { ... }".
+#[test]
+fn no_sync_plans_while_a_held_versions_files_go_back() {
+    let s = setup("desktop_put_back_pending", &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![(leak("/v0.1600.9/data/a.json".into()), b"new words".to_vec())], true);
+    data_sync::mark_put_back(&s.job.updates, "0.1600.5");
+    let got = sync(&s.job, &s.signed, &mut |_| true);
+    assert!(matches!(&got, Synced::Skipped { again: true, .. }), "a sync planned against a folder half put back: {got:?}");
+}
+
+/// Make `link` a junction (Windows; a symlink elsewhere) to the folder `target`.
+fn link_dir(link: &std::path::Path, target: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        let out = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(target).output().expect("run mklink");
+        assert!(out.status.success(), "mklink /J failed: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).expect("make the link");
+}
+
+/// A LINKED FOLDER INSIDE THE DATA OR ASSETS FOLDER LEAVES THE FILES ALONE, AND THE LINE SAYS SO
+/// (2026-11-29, the critic's fifth look: only the data folder itself was asked, so files were staged
+/// and every start's move was refused at the link, in silence): a folder inside data/, assets/ itself,
+/// or a folder inside assets/, as a link, leaves no updates folder (nothing staged); a plain layout has
+/// one; and a desktop with its files left alone is told so on the line when its program is in.
+///
+/// Seen red 2026-11-29 with only the data folder asked: "a linked folder inside data/ still got an
+/// updates folder".
+#[test]
+fn a_linked_folder_inside_leaves_the_files_alone() {
+    for (tag, linked) in [("linked_data_sub", "data/maps"), ("linked_assets", "assets"), ("linked_assets_sub", "assets/models")] {
+        let dir = humanity_core::test_temp::dir(tag);
+        let elsewhere = dir.path().join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::create_dir_all(dir.path().join("data")).unwrap();
+        let place = linked.split('/').fold(dir.path().to_path_buf(), |p, part| p.join(part));
+        std::fs::create_dir_all(place.parent().unwrap()).unwrap();
+        link_dir(&place, &elsewhere);
+        assert_eq!(updates_folder_for(&dir.path().join("data")), None, "{tag}: a linked folder inside data/ still got an updates folder");
+    }
+    let plain = humanity_core::test_temp::dir("linked_none");
+    std::fs::create_dir_all(plain.path().join("data/maps")).unwrap();
+    std::fs::create_dir_all(plain.path().join("assets/models")).unwrap();
+    assert_eq!(updates_folder_for(&plain.path().join("data")), Some(plain.path().join("updates")));
+
+    let mut u = Updater::new("0.1600.8");
+    u.target = UpdateTarget::Desktop;
+    u.files_left_alone = true;
+    u.state = UpdateState::Downloading { version: "v0.1600.9".into(), progress: 1.0 };
+    u.tx.send(UpdateMsg::Applied("v0.1600.9".into())).unwrap();
+    u.poll();
+    assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.ready_desktop_files_left_alone"), "the line does not say the files are left alone");
 }

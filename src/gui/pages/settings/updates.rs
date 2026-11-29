@@ -234,3 +234,37 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // phone's layout (release_hold.rs judges both).
     super::release_hold::draw(ui, theme, state);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// SETTINGS SAYS A LINKED FOLDER'S FILES ARE LEFT ALONE (2026-11-29, the critic's fifth look: the words had
+    /// no test): Settings > Updates on a desktop whose data or assets folder is reached through a link says
+    /// so; without it, it does not.
+    ///
+    /// Seen red 2026-11-29 with the line left out of Settings: "Settings does not say the files are left
+    /// alone".
+    #[test]
+    fn settings_say_a_linked_folders_files_are_left_alone() {
+        let words = |left_alone: bool| {
+            let theme = crate::gui::theme::load_theme();
+            let ctx = egui::Context::default();
+            crate::gui::install_fonts(&ctx);
+            theme.apply_to_egui(&ctx);
+            let mut state = GuiState::default();
+            state.updater.target = UpdateTarget::Desktop;
+            state.updater.files_left_alone = left_alone;
+            let mut out = None;
+            for _ in 0..2 {
+                out = Some(ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| draw_updates_content(ui, &theme, &mut state));
+                }));
+            }
+            crate::gui::pages::apps::tests::texts(out.as_ref().unwrap()).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ")
+        };
+        let said = |w: &str| w.contains("reached through a link");
+        assert!(said(&words(true)), "Settings does not say the files are left alone: {}", words(true));
+        assert!(!said(&words(false)), "Settings says it with no link");
+    }
+}

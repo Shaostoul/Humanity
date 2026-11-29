@@ -886,13 +886,29 @@ world follows with its own lighter settings.
        version before it. So a held version never runs on, as long as the version before it is still
        kept: it is, until the next update. Restart to apply shows only while the version waiting may be
        installed.
-     - **Against what the folder holds, not the running release** (the fourth look). A desktop keeps
-       a record of what its folder holds (`updates/data-held.json`, data_sync.rs `Held`): the release a
-       fresh install's files came from, written at its first start, read out from that release's signed
-       data manifest at the first update, and the hash of every file an update wrote since. A file whose
-       bytes match the record is untouched; any other bytes are the person's. Planned against it, a sync
-       that was skipped is caught up at the next update, and nothing the updater wrote is ever called
-       the person's edit.
+     - **Against what the folder holds, not the running release** (the fourth and fifth looks). A
+       desktop keeps a record of what its folder holds (`updates/data-held.json`, data_sync.rs `Held`):
+       the files of the release a fresh install came with (named at its first start, read from that
+       release's data manifest on the release host at the first update) and the hash of every file an
+       update wrote since. A file whose bytes match the record is untouched; any other bytes are the
+       person's. Planned against it, a sync that was skipped is caught up at the next update, and
+       nothing the updater wrote is ever called the person's edit. That data manifest is read without
+       its release's signed manifest (many releases carry none): it only decides how a differing file is
+       treated, never which bytes are installed, which every file's check against the TARGET release's
+       signed manifest decides. A release whose data manifest is not there (never published) is asked
+       for once and never again: its install's files that no update wrote are then replaced with a copy
+       kept, so nothing is lost and nothing waits for ever (the fifth look: the sync waited for that
+       manifest for ever, and every download by itself waited minutes each start). A file the folder
+       does not have is fetched, whether the release adds it or the install never had it (a bare
+       program), unless an update wrote it there before (then the person removed it).
+     - **A move is safe to run twice, and one copy of the app moves at a time** (the fifth look). What a
+       move changes (the files it replaced, those it added, what it wrote, the program before it) is
+       written down before any copy moves, and a re-run (a start that died part-way, a removal that
+       failed) goes on from it; only other releases' copies are dropped. A start takes the system's file
+       lock on the updates folder for its whole move, so a second copy of the app waits. A roll back
+       keeps any file edited after the move (in `kept-edits/v<version>-put-back/`) before it puts the
+       copies back, and goes on only while the version before that move runs (a later version drops
+       it; no sync plans while it is pending).
      - **Files never hold the program back.** The changed files come one by one from GitHub's raw file
        host; when that host cannot serve them, or serves bytes that are not the signed ones, or a release
        changes more than 2,000 of them, they come from the release's data archive
@@ -902,8 +918,9 @@ world follows with its own lighter settings.
        pax entry over 64 KiB, or not UTF-8, ends that archive unread. One host's bad bytes are that host
        failing, never a refusal of the release (the fourth look: a mirror serving the wrong archive
        blocked the program's update for good). When no route can, a download by itself tries again
-       later, three times in a row, and then the program updates anyway; the line says its files stayed
-       as they were (`app_update.ready_desktop_files_skipped`), and the next update catches them up.
+       later, three times for a release, counted across starts (`updates/data-files-tries.txt`), and
+       then the program updates anyway; the line says its files stayed as they were
+       (`app_update.ready_desktop_files_skipped`), and the next update catches them up.
      - **A refusal is final, never "the connection dropped".** The signed manifest is read and checked
        before the program downloads: one that does not check out, or does not list this computer's
        program, costs no download. Program bytes that are not the signed ones (from every host) and a
@@ -920,7 +937,9 @@ world follows with its own lighter settings.
        release's list) names; every request gives up on a host that does not connect within 30 s or
        goes silent for 60 s (ureq has no read timeout of its own); a server in data/updates/mirrors.json
        on this computer or a private network is refused, judged by the address the URL parser ureq uses
-       reads (`127.1` is loopback to it), and How often cannot be set under an hour. Where a NAME leads
+       reads (`127.1` is loopback to it), with the special-purpose ranges besides (benchmarking,
+       reserved, multicast, documentation, and the IPv6 prefixes that lead to IPv4: NAT64, 6to4, Teredo,
+       IPv4-compatible), and How often cannot be set under an hour. Where a NAME leads
        is not checked: a public-looking name whose DNS answer is this computer passes. That is no hole
        in what is installed (every byte is checked against the signed record); the check only limits
        what a hostile local edit of the file can make the app contact.
@@ -928,9 +947,10 @@ world follows with its own lighter settings.
        way to every file, and the whole move stops at a link (a rig's data folder is a junction into
        the checkout). A boot a script started to check one exe (every rig and `just launch-bg` set
        `HUMANITY_NO_HANDOFF`, held by scripts/tests/rig-boot.test.js) never updates by itself. A data
-       folder a person moved to another drive behind a link is no developer's build (the fourth look:
-       Settings called it one): its program updates by itself, and Settings says its files are left as
-       they are (`app_update.files_left_alone`).
+       or assets folder a person moved to another drive behind a link (or a folder inside one) is no
+       developer's build (the fourth look: Settings called it one): its program updates by itself, its
+       files are left as they are, asked up front so nothing is staged for a move a link would refuse
+       (the fifth look), and Settings and the update line say so (`app_update.files_left_alone`).
      - **Only while charging stops the desktop's download too** when the charger comes out (its part
        kept), asked at least every second and every megabyte, files read past in the data archive
        included, and a stop stops every host (the fourth look: the archive route went on unasked); on
