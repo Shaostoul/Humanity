@@ -647,6 +647,16 @@ world follows with its own lighter settings.
      start, and the line says so once (`app_update.files_unfinished`); a start that dies part-way
      finishes the move at the next one, and a staged file that changed after its check is not moved in.
      So a stop halfway leaves the old files with the old program, never a half-written file or a mix.
+     Since the second look of 2026-11-29, a start finishes or wholly undoes a move an earlier start left
+     half done (the kept `.hos-before-update` copies put back) before anything else, and a staging folder
+     is never removed while that undo could not finish (it stays for the next start). A release of files
+     only moves in at a start only if its hold was read, and found clear, within the last two hours
+     (`gated.json` beside its files, written when the hold is read after the download, again with the
+     hourly read while it waits, and when the app goes to the background), and never once a hold for it
+     is saved: its files are dropped instead (`data_sync::commit`, given the saved holds). A program
+     release needs no such stamp: Android installs its APK only after the hand-off's own read. Not
+     handled, said plainly: a release that turns a file into a folder, or a folder into a file, is
+     never moved in by this sync (BUG-431).
      Staging a release drops the files of older releases still waiting (a release of files only staged
      and not yet moved in): the new release was planned against the folder as it is, and the older
      files, moved in later, would put back what it changed back. The plan is made on the download's own
@@ -705,7 +715,12 @@ world follows with its own lighter settings.
    APK anyway or more than 2,000 files (`data_sync::MAX_FILES`); a smaller route that cannot be fetched
    from this network (GitHub's raw file host refused, as by a school's, an office's or a country's
    filter, while the release-asset host answers) falls back to the whole APK at once, and the line says
-   so (`app_update.smaller_fell_back`; the review of 2026-11-29: such a network never updated); and
+   so (`app_update.smaller_fell_back`; the review of 2026-11-29: such a network never updated). Only
+   then: since the second look of 2026-11-29 a failed fetch first asks whether the release-asset host
+   answers at all (the release's checksum address, `reaches`), and when it does not, the phone is
+   simply offline or the connection dropped, which is a plain failed download, tried again later with
+   the wait doubling, its partial files kept to continue, the smaller route kept (a dropped connection
+   once sent every later update to the whole APK); and
    when a file, the data manifest or the update APK is not the one the signed release names
    (after one whole fetch of a continued file), the update is refused and the line says so
    (`app_update.file_mismatch`), and Try again downloads the whole APK instead, which is checked on its
@@ -720,7 +735,7 @@ world follows with its own lighter settings.
    its files never offered; Android handed the update APK's own hash; a release of files only handing
    Android nothing; the offer naming the real size), scripts/tests/program-fingerprint.test.js (equal
    across a version bump and a changed page file, different for a source, a compiled-in data file, the
-   phone build, a dependency's version); since the review of 2026-11-29 also a smaller route that cannot be fetched falling back to the whole APK, nothing planned on mobile data that waits for Wi-Fi, an update APK without its signed hash refused, the wait doubling, the move all or nothing, older staged files dropped, and a nearly whole smaller update taking the whole APK. Only a phone shows the update APK installing over the full one
+   phone build, a dependency's version); since the review of 2026-11-29 also a smaller route that cannot be fetched falling back to the whole APK, nothing planned on mobile data that waits for Wi-Fi, an update APK without its signed hash refused, the wait doubling, the move all or nothing, older staged files dropped, and a nearly whole smaller update taking the whole APK; since the second look that day, a release of files only moving in only after a fresh read of its hold and dropped once held, a start undoing a half-done move before it drops a broken folder, a dropped connection retried rather than sent to the whole APK, and a release of files only marked as read for its hold when it arrives. Only a phone shows the update APK installing over the full one
    and the files moving in at its first start.
 
    **Holding back a bad release. BUILT 2026-11-29, waiting on the phone and on a first real use.**
@@ -748,7 +763,11 @@ world follows with its own lighter settings.
      hold is read AGAIN at its fixed address on the release (`hold::read_release`, not through the
      list) right before every download, every hand-off to Android and every swap of the desktop's exe
      (`hold::gate`): held, the step stops; unreadable, the step waits and is tried again (a hand-off
-     in a minute, `app_update.hold_unreadable`). Before that review of 2026-11-29 the holds were read
+     after a minute, the wait doubling up to an hour while it stays unreadable,
+     `app_update.hold_unreadable`), and what was downloaded is kept: a finished phone download stays
+     waiting rather than being discarded (only a hold actually read and saved discards it), and the
+     desktop's checked download goes back to its partial file, so the next attempt only checks it
+     again. Before that review of 2026-11-29 the holds were read
      only with the release list, which is read only while nothing is offered or waiting, so a phone
      that downloaded a release before its hold could install it by itself after. Holds are kept for
      every release, older ones included, so the desktop's version picker never installs a held one.
@@ -782,7 +801,7 @@ world follows with its own lighter settings.
      src/updater/hold_tests.rs (a held release neither offered nor installed and the line saying why; a
      held version already downloaded never installed; a hold not yet read offering nothing; a forged
      hold holding nothing; a hold remembered through a list without it, kept across a restart, and freed
-     only by a later signed lift; the latest statement counting; since the review of 2026-11-29, through the real flow, a hold published after the download stopping the install by itself, a hold unreadable at the hand-off waiting a minute, the holds read hourly while a version waits, the desktop never downloading a release held meanwhile, and the version picker never installing a held older release), src/gui/widgets/secret_field_tests.rs (the box's undo history forgotten), src/release_update.rs (the statement
+     only by a later signed lift; the latest statement counting; since the review of 2026-11-29, through the real flow, a hold published after the download stopping the install by itself, a hold unreadable at the hand-off waiting a minute, the holds read hourly while a version waits, the desktop never downloading a release held meanwhile, and the version picker never installing a held older release; since the second look of 2026-11-29, an unreadable hold never deleting a finished download, the hand-off's wait doubling while the hold stays unreadable, and the desktop keeping its checked download when the hold cannot be read before the swap), src/gui/widgets/secret_field_tests.rs (the box's undo history forgotten), src/release_update.rs (the statement
      signed with the release key unlocked by the passphrase typed, a wrong passphrase signing nothing).
      Only a phone shows the line on a real held release.
 

@@ -414,6 +414,8 @@ pub struct Updater {
     last_hold_read: std::time::Instant,
     /// When a hand-off whose hold could not be read may be tried again.
     hold_retry_at: Option<std::time::Instant>,
+    /// Hand-offs in a row whose hold could not be read (the wait before the next doubles).
+    hold_failures: u32,
     /// Downloads by itself that failed in a row (the wait before the next doubles, [`RETRY_MAX`]).
     retry_failures: u32,
     /// The version whose smaller route could not be fetched and is downloading whole instead, and why.
@@ -503,6 +505,7 @@ impl Updater {
             hold_gate: hold::read_release,
             last_hold_read: std::time::Instant::now(),
             hold_retry_at: None,
+            hold_failures: 0,
             retry_failures: 0,
             smaller_fell_back: None,
             held_closed: false,
@@ -869,6 +872,7 @@ impl Updater {
         self.handing = false;
         match result {
             Ok(phone::Handoff::Staged) => {
+                self.hold_failures = 0;
                 let still_waiting = matches!(&self.state, UpdateState::Ready { version: v } if *v == version);
                 let still_away = self.away.is_some_and(|a| !a.busy) && self.held.as_deref() != Some(version.as_str());
                 // Asked again now, not trusted from before the stream (2026-11-28, the batch critic's
@@ -914,7 +918,11 @@ impl Updater {
             // a minute (an install by itself) or at the next Install.
             Err(r @ phone::Refusal::HoldUnreadable(_)) => {
                 log::info!("Updater: {version} waits: {}", r.detail());
-                self.hold_retry_at = Some(std::time::Instant::now() + NETWORK_RECHECK);
+                // A minute, then two, four ... up to an hour while it stays unreadable (the critic's
+                // second look: every minute, without end).
+                let wait = NETWORK_RECHECK.saturating_mul(1u32 << self.hold_failures.min(6)).min(RETRY_MAX);
+                self.hold_failures += 1;
+                self.hold_retry_at = Some(std::time::Instant::now() + wait);
                 self.say(&version, r.words_key(), r.detail(), false);
             }
             // Not the release that was signed: deleted, and nothing offered to install, in either
@@ -954,6 +962,7 @@ impl Updater {
     /// (src/gui/drafts.rs `unsent_words`), which Android ending the app would lose.
     pub fn left_app(&mut self, busy: bool) {
         self.away = Some(Away { since: std::time::Instant::now(), busy });
+        self.regate_files_only();
         self.install_if_away();
     }
 
@@ -1340,11 +1349,31 @@ impl Updater {
         std::thread::spawn(move || reply.send(UpdateMsg::Holds(reader(listed))));
     }
 
+    /// A release of files only waiting for the next start (phone::Waiting::FilesOnly): its hold read
+    /// afresh on a thread, and when nothing holds it the mark of that read written beside its files
+    /// (data_sync.rs `mark_gated`), which the next start requires before it moves them in; held, the
+    /// statement comes back and the files are dropped (2026-11-29, the critic's second look). Run when
+    /// the person leaves the app (Android often ends it then) and on the hourly read.
+    fn regate_files_only(&mut self) {
+        if !self.waiting_files_only() {
+            return;
+        }
+        let UpdateState::Ready { version } = &self.state else { return };
+        let Some(folder) = phone::folder() else { return };
+        let (reply, gate, ver) = (self.reply(), self.hold_gate, version.clone());
+        std::thread::spawn(move || {
+            if gate_on_thread(gate, &ver, &reply) == hold::Gate::Go {
+                data_sync::mark_gated(&folder, &ver, data_sync::now_secs());
+            }
+        });
+    }
+
     /// The hourly read of the holds while a version is offered, downloading, waiting or stopped (the
     /// regular check, which reads them with the release list, runs only while nothing is): the
     /// release list fetched on a thread for its listed holds alone, the updater's step left as it is.
     fn refresh_holds(&mut self) {
         self.last_hold_read = std::time::Instant::now();
+        self.regate_files_only();
         let (reply, feed, reader) = (self.reply(), self.feed, self.hold_reader);
         std::thread::spawn(move || {
             if let Ok(releases) = feed() {
@@ -1405,10 +1434,15 @@ impl Updater {
                 }
             }
         }
+        // Only a statement that holds the version deletes or throws anything away. A hold that could
+        // not be read (pending) blocks the offer, the download and the hand-off until it is read, and
+        // deletes nothing (2026-11-29, the critic's second look: one timed-out read deleted a finished
+        // download of up to 169 MB).
+        let held = |v: &str| hold::held(&self.holds, v).is_some();
         let version = match &self.state {
             UpdateState::Available { version, .. } | UpdateState::Ready { version } | UpdateState::Failed { version, .. } => version.clone(),
             UpdateState::Downloading { version, .. } => {
-                if !self.may_install(version) {
+                if held(version) {
                     self.discard_when_done = Some(version.clone());
                 }
                 return;
@@ -1418,20 +1452,17 @@ impl Updater {
                 return;
             }
         };
-        if self.may_install(&version) {
-            if matches!(self.state, UpdateState::Available { .. } | UpdateState::Failed { .. }) {
-                // A lifted hold, or one read as not checking out: the list is worked out again.
-                self.evaluate_update();
-            }
-            return;
-        }
         if matches!(self.state, UpdateState::Ready { .. }) {
-            if self.target == UpdateTarget::Desktop {
+            // Waiting: kept unless held (a pending hold blocks Install through may_install). A
+            // desktop's exe already swapped stays.
+            if !held(&version) || self.target == UpdateTarget::Desktop {
                 return;
             }
             phone::discard(&version);
+            self.note = None;
         }
-        self.note = None;
+        // Offered or stopped, or a held one dropped: the list is worked out again (a held or pending
+        // version is passed over; a lifted one offered again).
         self.evaluate_update();
     }
 
@@ -1796,6 +1827,11 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
             // unreachable from this network, a school or work filter, a country's): the whole
             // APK, from the release-asset host, checked on its own, right away (the critic,
             // 2026-11-29: until then such a network never updated and asked every minute).
+            // Only when the release-asset host answers while the raw file host does not (a filter on
+            // one host); a connection that is simply down is a drop like any other, retried later
+            // from the parts kept, the smaller route still chosen (2026-11-29, the critic's second
+            // look: a Wi-Fi drop sent the next try to the whole 169 MB APK).
+            Err(phone::Refusal::Download(why)) if !reaches(&sum_url) => Err(phone::Refusal::Download(why)),
             Err(phone::Refusal::Download(why)) => {
                 log::warn!("Updater: {ver}'s changed files could not be fetched ({why}); downloading the whole APK instead");
                 reply.send(UpdateMsg::SmallerFailed(ver.clone(), why));
@@ -1807,9 +1843,29 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
         },
         None => phone::download_apk(&apk_url, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ()),
     };
+    // A release of files only is moved in at a later start with no network: its hold is read again
+    // now that its files are in, and the mark of that read written beside them (data_sync.rs
+    // `mark_gated`; a start moves them in only with a fresh mark and no kept hold).
+    if done.is_ok() && smaller.as_ref().is_some_and(|p| p.apk.is_none()) {
+        match gate_on_thread(gate_fn, &ver, reply) {
+            hold::Gate::Go => data_sync::mark_gated(&folder, &ver, data_sync::now_secs()),
+            hold::Gate::Held(_) => return reply.send(UpdateMsg::Withdrawn(ver)),
+            hold::Gate::Wait(why) => log::info!("Updater: {ver}'s hold could not be read after its files arrived ({why}); they wait for the next read"),
+        }
+    }
     match done {
         Ok(()) => reply.send(UpdateMsg::Applied(ver)),
         Err(r) => reply.send(UpdateMsg::Failed(r.words_key(), r.detail())),
+    }
+}
+
+/// Whether `url` answers at all (any HTTP answer, a refusal included; not a connection that fails):
+/// the probe that tells a filtered host from a network that is down ([`phone_download`]).
+#[cfg(feature = "native")]
+fn reaches(url: &str) -> bool {
+    match ureq::get(url).set("User-Agent", "HumanityOS-Updater").timeout(std::time::Duration::from_secs(20)).call() {
+        Ok(_) | Err(ureq::Error::Status(..)) => true,
+        Err(ureq::Error::Transport(_)) => false,
     }
 }
 
@@ -2047,14 +2103,30 @@ fn download_and_apply(
     }
 
     // The hold once more, right before the swap: the download may have taken minutes.
-    if let Err(e) = held_now() {
-        let _ = std::fs::remove_file(&update_path);
-        return Err(e);
-    }
+    swap_gate(gate, version, reply, &update_path, &part_path)?;
     // Apply the update by replacing the running executable
     apply_update(&exe_path, &update_path)?;
 
     Ok(())
+}
+
+/// The desktop's hold read once more right before its exe is swapped ([`download_and_apply`]): held,
+/// the download is deleted; unreadable, it is KEPT, put back as the part file, which the next try
+/// judges by its hash as it is, with nothing fetched again (2026-11-29, the critic's second look: an
+/// unreadable read deleted a finished download).
+#[cfg(feature = "native")]
+fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::Path, part: &std::path::Path) -> Result<(), String> {
+    match gate_on_thread(gate, version, reply) {
+        hold::Gate::Go => Ok(()),
+        hold::Gate::Held(_) => {
+            let _ = std::fs::remove_file(update);
+            Err(HELD_BACK.to_string())
+        }
+        hold::Gate::Wait(why) => {
+            let _ = std::fs::rename(update, part);
+            Err(format!("whether the project held this version back could not be read ({why}); the download is kept, and the next try goes on from it"))
+        }
+    }
 }
 
 /// What [`download_and_apply`] answers when the release was found held back (the thread then

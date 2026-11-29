@@ -392,6 +392,106 @@ fn a_smaller_route_that_cannot_be_fetched_falls_back_to_the_whole_apk() {
     assert_eq!(std::fs::read(dir.path().join(phone::file_name("v0.1596.5"))).unwrap(), apk, "the whole APK, checked, waits");
 }
 
+/// An address nothing listens on (a refused connection).
+fn refused_base() -> String {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let a = l.local_addr().unwrap();
+    drop(l);
+    format!("http://{a}")
+}
+
+/// Run a phone download and say what it answered (progress left out).
+fn answers(d: PhoneDownload) -> Vec<String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let reply = Reply { tx, waker: Waker::default() };
+    phone_download(d, &reply);
+    rx.try_iter()
+        .filter(|m| !matches!(m, UpdateMsg::DownloadProgress(_)))
+        .map(|m| match m {
+            UpdateMsg::SmallerFailed(..) => "SmallerFailed".to_string(),
+            UpdateMsg::Applied(v) => format!("Applied({v})"),
+            UpdateMsg::Withdrawn(v) => format!("Withdrawn({v})"),
+            UpdateMsg::Failed(k, _) => format!("Failed({k})"),
+            UpdateMsg::Holds(_) => "Holds".to_string(),
+            _ => "other".to_string(),
+        })
+        .collect()
+}
+
+/// A NETWORK DROP IS RETRIED, NOT SENT TO THE WHOLE APK (2026-11-29, the critic's second look: a Wi-Fi
+/// drop during the smaller download fell back at once, the whole APK's checksum then failed as "no
+/// checksum", nothing retried, and Try again took the whole 169 MB): with both hosts unreachable the
+/// download answers a plain download failure (which a download by itself retries with its backoff, the
+/// parts kept), and does not fall back.
+///
+/// Seen red 2026-11-29 against the fall-back that did not ask whether the release-asset host answered:
+/// "a network drop fell back to the whole APK: [\"SmallerFailed\", \"Failed(app_update.no_checksum)\"]".
+#[test]
+fn a_network_drop_is_retried_not_sent_to_the_whole_apk() {
+    let down = refused_base();
+    let dir = humanity_core::test_temp::dir("smaller_drop");
+    let got = answers(PhoneDownload {
+        ver: "v0.1596.7".into(),
+        apk_url: format!("{down}/apk"),
+        sum_url: format!("{down}/apk.sha256"),
+        whole_size: 80_000,
+        folder: dir.path().to_path_buf(),
+        planned: Some(Plan { files: vec![listed("data/a.txt", b"new words")], file_bytes: 9, apk: Some(data_sync::ApkPart { url: down.clone(), sha256: UPDATE_SHA.into(), size: 10 }), program: "0.1596.7".into() }),
+        job: None,
+        sources: vec![down.clone()],
+        plan_fn: counting_plan,
+        gate_fn: |_| hold::Read::NoHold,
+        metered: || false,
+        watch_network: false,
+    });
+    assert_eq!(got, vec!["Failed(app_update.failed_download)".to_string()], "a network drop fell back to the whole APK: {got:?}");
+}
+
+/// A RELEASE OF FILES ONLY IS MARKED AS READ FOR ITS HOLD ONCE ITS FILES ARE IN, OR WITHDRAWN WHEN HELD
+/// (2026-11-29, the critic's second look): the next start moves it in only with that fresh mark.
+///
+/// Seen red 2026-11-29 against the download that wrote no mark: "no fresh mark of a hold read beside
+/// the files".
+#[test]
+fn a_release_of_files_only_is_marked_as_read_for_its_hold() {
+    let words = b"new words".to_vec();
+    let tag = "v0.1596.8";
+    let server = serve(vec![(leak(format!("/{tag}/data/a.txt")), words.clone())], Mode::Ranges);
+    let run = |gate: HoldGate, dir: &humanity_core::test_temp::TempPath| {
+        answers(PhoneDownload {
+            ver: tag.into(),
+            apk_url: String::new(),
+            sum_url: String::new(),
+            whole_size: 1,
+            folder: dir.path().to_path_buf(),
+            planned: Some(Plan { files: vec![listed("data/a.txt", &words)], file_bytes: words.len() as u64, apk: None, program: "0.1578.0".into() }),
+            job: None,
+            sources: vec![server.base.clone()],
+            plan_fn: counting_plan,
+            gate_fn: gate,
+            metered: || false,
+            watch_network: false,
+        })
+    };
+    let dir = humanity_core::test_temp::dir("smaller_files_only_mark");
+    assert_eq!(run(|_| hold::Read::NoHold, &dir), vec![format!("Applied({tag})")]);
+    assert!(data_sync::gated_fresh(&data_sync::staging_dir(dir.path(), tag), tag, data_sync::now_secs()), "no fresh mark of a hold read beside the files");
+    let held_dir = humanity_core::test_temp::dir("smaller_files_only_held");
+    let got = run(
+        |v| {
+            // The gate at the download's start lets it through; the one after the files are in finds it held.
+            static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            if CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) % 2 == 0 {
+                hold::Read::NoHold
+            } else {
+                hold::Read::Checked(humanity_protocol::release_hold::ReleaseHold::new(v, true, "", 1))
+            }
+        },
+        &held_dir,
+    );
+    assert_eq!(got, vec!["Holds".to_string(), format!("Withdrawn({tag})")], "a release held after its files arrived was applied: {got:?}");
+}
+
 /// A DOWNLOAD BY ITSELF THAT KEEPS FAILING WAITS LONGER EACH TIME (2026-11-29, the critic: a network
 /// that could never reach the host was asked every minute, for ever): a minute, then two, then four,
 /// up to an hour.

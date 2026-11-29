@@ -349,10 +349,13 @@ pub fn discard(version: &str) {
 /// continued file that does not match its checksum is deleted and fetched whole once (its old bytes may
 /// be the fault); a whole file that does not match is refused and deleted ([`Refusal::Mismatch`]).
 pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, Refusal> {
-    let response = ureq::get(sum_url)
-        .set("User-Agent", "HumanityOS-Updater")
-        .call()
-        .map_err(|e| Refusal::NoChecksum(format!("{sum_url}: {e}")))?;
+    // A connection that fails is a network drop, retried like any download (2026-11-29, the critic's
+    // second look: it read as "no checksum", which nothing retried); an answer that is not the
+    // checksum (a 404, a page) is no checksum.
+    let response = ureq::get(sum_url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| match e {
+        ureq::Error::Transport(t) => Refusal::Download(format!("{sum_url}: {t}")),
+        other => Refusal::NoChecksum(format!("{sum_url}: {other}")),
+    })?;
     let mut text = String::new();
     response
         .into_reader()

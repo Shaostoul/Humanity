@@ -312,13 +312,58 @@ pub enum Commit {
     Unfinished(String),
 }
 
+/// The mark, beside a staging folder's ready mark, that a fresh read of the release's hold let a
+/// release of files only through, and when ([`mark_gated`]).
+pub const GATED_NAME: &str = "gated.json";
+
+/// How fresh that mark must be for a start to move a release of files only in: two hours. A hold
+/// published after the last read and before a start within that window is the residual this cannot
+/// close without asking the network before the first frame (written down in platforms.md).
+pub const GATE_FRESH_SECS: u64 = 2 * 3600;
+
+/// The seconds since 1970 now (0 if the clock is before it).
+pub fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// Note, beside the staging folder of `version`, that a fresh read of its hold let it through at `at`
+/// (the updater, on the thread that read it: after staging, when the person leaves the app, and on the
+/// hourly read; 2026-11-29, the critic's second look: a release of files only held after its download
+/// was moved in at the next start with no hold check at all).
+pub fn mark_gated(updates: &Path, version: &str, at: u64) {
+    let dir = staging_dir(updates, version);
+    if dir.is_dir() {
+        let mark = serde_json::json!({ "version": version.trim_start_matches('v'), "at": at });
+        let _ = write_whole(&dir.join(GATED_NAME), mark.to_string().as_bytes());
+    }
+}
+
+/// Whether the staging folder `dir` of `version` carries a gate mark no older than [`GATE_FRESH_SECS`]
+/// at `now` (and not from the future, a clock set back).
+pub fn gated_fresh(dir: &Path, version: &str, now: u64) -> bool {
+    let Some(mark) = std::fs::read(dir.join(GATED_NAME)).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return false };
+    let at = mark.get("at").and_then(|a| a.as_u64()).unwrap_or(0);
+    mark.get("version").and_then(|v| v.as_str()) == Some(version.trim_start_matches('v')) && at <= now && now - at <= GATE_FRESH_SECS
+}
+
+/// What a start knows besides the folders ([`commit`]): the holds the app has read and kept (config.json
+/// `update_holds`), and the time.
+pub struct AtStart<'a> {
+    pub held: &'a dyn Fn(&str) -> bool,
+    pub now: u64,
+}
+
 /// Move the files of a ready staging folder in `updates` into `root`, the app's own folder, when they
 /// belong to the program `running` (the module docs). Each file is checked against its hash and
-/// moved by a rename; one already in place (an earlier start moved it before it died) counts as moved.
-/// When all are in: after a release that changed only files, [`DATA_VERSION_NAME`] names it; the
-/// version is noted for the line's "Updated to" ([`UPDATED_NAME`]); the staging folder goes. Staging
-/// folders of no use any more (for another program, not newer than this one) go too.
-pub fn commit(updates: &Path, root: &Path, running: &str) -> Commit {
+/// moved by a rename, all or nothing ([`move_in`]); a half-done move an earlier start left is always
+/// finished or fully undone first. A release of files only (the running program's, not its own
+/// version) is moved in only when no kept hold holds it (one that does is dropped, never moved in) and
+/// a fresh read of its hold let it through ([`gated_fresh`]); otherwise it waits for the running app to
+/// read its hold again. When all are in: after a release that changed only files, [`DATA_VERSION_NAME`]
+/// names it; the version is noted for the line's "Updated to" ([`UPDATED_NAME`]); the staging folder
+/// goes. Staging folders of no use any more (for another program, not newer than this one) go too, any
+/// half-done move of theirs undone first.
+pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commit {
     let running = running.trim_start_matches('v');
     let Ok(entries) = std::fs::read_dir(updates) else { return Commit::Nothing };
     let mut folders: Vec<(String, PathBuf)> = entries
@@ -332,29 +377,92 @@ pub fn commit(updates: &Path, root: &Path, running: &str) -> Commit {
     // The newest first: when two are ready for this program, the newer one's files win.
     folders.sort_by(|a, b| if super::is_newer(&a.0, &b.0) { std::cmp::Ordering::Less } else { std::cmp::Ordering::Greater });
     let mut outcome = Commit::Nothing;
+    // The newest ready folder for this program decides; an older one is superseded by it, also when the
+    // newest waits for a fresh read of its hold.
+    let mut decided = false;
     for (version, dir) in folders {
-        match ready_of(&dir) {
+        let ready = ready_of(&dir);
+        match &ready {
             // For this program: the newest is moved in; an older one is superseded by it.
-            Some(ready) if ready.program == running => {
-                if outcome == Commit::Nothing {
-                    outcome = move_in(&ready, &dir, updates, root, running);
+            Some(r) if r.program == running && !decided => {
+                decided = true;
+                let files_only = r.version != running;
+                let outstanding = half_moved(r, &dir, root);
+                if files_only && (at.held)(&r.version) {
+                    log::warn!("Updater: v{} was held back by the project; its files are dropped, never moved in", r.version);
+                    drop_folder(r, &dir, root);
+                } else if files_only && !outstanding && !gated_fresh(&dir, &r.version, at.now) {
+                    log::info!("Updater: v{}'s files wait: their hold was not read freshly enough before this start", r.version);
                 } else {
-                    let _ = std::fs::remove_dir_all(&dir);
+                    outcome = move_in(r, &dir, updates, root, running);
                 }
             }
+            Some(r) if r.program == running => drop_folder(r, &dir, root),
             // For a program older than this one: never of use again.
-            Some(ready) if !super::is_newer(&ready.program, running) => {
-                let _ = std::fs::remove_dir_all(&dir);
-            }
+            Some(r) if !super::is_newer(&r.program, running) => drop_folder(r, &dir, root),
             // Waiting for its newer program, or still arriving: kept while its release is newer than
             // this program, removed once this program is as new.
             _ if !super::is_newer(&version, running) => {
-                let _ = std::fs::remove_dir_all(&dir);
+                match &ready {
+                    Some(r) => drop_folder(r, &dir, root),
+                    None => {
+                        let _ = std::fs::remove_dir_all(&dir);
+                    }
+                }
             }
             _ => {}
         }
     }
     outcome
+}
+
+/// Whether an earlier start left a move of this folder half done: a file already in its place with its
+/// staged copy gone, or a kept copy beside a place.
+fn half_moved(ready: &Ready, dir: &Path, root: &Path) -> bool {
+    let base = dir.join(FILES_DIR);
+    ready.files.iter().filter(|f| safe_path(&f.path)).any(|f| {
+        let to = root.join(&f.path);
+        before_of(&to).is_file() || (!base.join(&f.path).is_file() && holds(&to, f))
+    })
+}
+
+/// Drop a staging folder, any half-done move of it undone first; never while that undo could not
+/// finish (the next start tries again).
+fn drop_folder(ready: &Ready, dir: &Path, root: &Path) {
+    match undo(ready, dir, root) {
+        Ok(()) => {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        Err(e) => log::warn!("Updater: v{}'s half-done move could not be undone ({e}); its folder stays for the next start", ready.version),
+    }
+}
+
+/// Where a file waits beside its place while a staged copy takes it ([`BEFORE_SUFFIX`]).
+fn before_of(to: &Path) -> PathBuf {
+    PathBuf::from(format!("{}{BEFORE_SUFFIX}", to.display()))
+}
+
+/// Put back a half-done move: every file in its place whose staged copy is gone goes back to the
+/// staging folder, then the copy it replaced (kept beside it) back to its place; a place left empty with
+/// a kept copy beside it (a start that died between the two renames) gets the copy back. It stops at
+/// the first rename that fails and never puts a kept copy over a new file that could not go back, so
+/// nothing is lost; the next start goes on from there.
+fn undo(ready: &Ready, dir: &Path, root: &Path) -> Result<(), String> {
+    let base = dir.join(FILES_DIR);
+    for f in ready.files.iter().rev().filter(|f| safe_path(&f.path)) {
+        let (from, to) = (base.join(&f.path), root.join(&f.path));
+        let before = before_of(&to);
+        if !from.is_file() && holds(&to, f) {
+            if let Some(parent) = from.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            std::fs::rename(&to, &from).map_err(|e| format!("{}: {e}", to.display()))?;
+        }
+        if before.is_file() && !to.exists() {
+            std::fs::rename(&before, &to).map_err(|e| format!("{}: {e}", before.display()))?;
+        }
+    }
+    Ok(())
 }
 
 /// The end of the name a file waits under, beside its place, while the staged copy takes it (so a
@@ -370,55 +478,55 @@ const BEFORE_SUFFIX: &str = ".hos-before-update";
 /// the move at the next start: what moved already counts as in place.
 fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str) -> Commit {
     let base = dir.join(FILES_DIR);
-    // 1. Every file checked: staged and still its hash, or already in its place.
-    let mut to_move = Vec::new();
-    for f in &ready.files {
-        if !safe_path(&f.path) {
-            return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", f.path));
-        }
-        let (from, to) = (base.join(&f.path), root.join(&f.path));
-        if from.is_file() {
-            if !holds(&from, f) {
-                // Changed after it was checked: not moved in. The folder is dropped, and the next
-                // update fetches the file again.
-                let _ = std::fs::remove_dir_all(dir);
-                return Commit::Unfinished(format!("{} no longer matches its hash", f.path));
-            }
-            to_move.push((from, to));
-        } else if !holds(&to, f) {
-            let _ = std::fs::remove_dir_all(dir);
-            return Commit::Unfinished(format!("{} is in neither the staging folder nor its place", f.path));
-        }
+    if let Some(bad) = ready.files.iter().find(|f| !safe_path(&f.path)) {
+        return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", bad.path));
     }
-    // 2. Each into its place, the file it replaces kept beside it until all are in.
-    let before = |to: &Path| PathBuf::from(format!("{}{BEFORE_SUFFIX}", to.display()));
-    let mut moved: Vec<(&PathBuf, &PathBuf, bool)> = Vec::new();
-    for (from, to) in &to_move {
+    // 1. Every file checked: staged and still its hash, or already in its place (moved by an earlier
+    //    start that died). One that is neither (changed after its check, or gone) means the folder
+    //    cannot be moved in: whatever an earlier start moved goes back first (2026-11-29, the critic's
+    //    second look: the folder was dropped with some new files in place and their kept copies
+    //    left), and the folder is dropped only once that is done.
+    if let Some(bad) = ready.files.iter().find(|f| {
+        let (from, to) = (base.join(&f.path), root.join(&f.path));
+        if from.is_file() { !holds(&from, f) } else { !holds(&to, f) }
+    }) {
+        let why = format!("{} no longer matches its hash, or is in neither the staging folder nor its place", bad.path);
+        return match undo(ready, dir, root) {
+            Ok(()) => {
+                let _ = std::fs::remove_dir_all(dir);
+                Commit::Unfinished(why)
+            }
+            Err(e) => {
+                let why = format!("{why}; putting the earlier files back stopped at {e}");
+                let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
+                Commit::Unfinished(why)
+            }
+        };
+    }
+    // 2. Each staged file into its place, the file it replaces kept beside it until all are in. If any
+    //    rename fails, the whole move is undone, the files earlier starts moved too.
+    for f in &ready.files {
+        let (from, to) = (base.join(&f.path), root.join(&f.path));
+        if !from.is_file() {
+            continue;
+        }
         if let Some(parent) = to.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let kept = to.is_file();
-        let step = (if kept { std::fs::rename(to, before(to)) } else { Ok(()) }).and_then(|()| std::fs::rename(from, to));
+        let before = before_of(&to);
+        let step = (if to.is_file() && !before.exists() { std::fs::rename(&to, &before) } else { Ok(()) }).and_then(|()| std::fs::rename(&from, &to));
         if let Err(e) = step {
-            // Put everything back: this file's kept copy, then every file moved, newest first.
-            if kept && !to.is_file() {
-                let _ = std::fs::rename(before(to), to);
+            let mut why = format!("{}: {e}", to.display());
+            if let Err(u) = undo(ready, dir, root) {
+                why = format!("{why}; putting the files back stopped at {u}, and the next start goes on");
             }
-            for (from, to, kept) in moved.iter().rev() {
-                let _ = std::fs::rename(to, from);
-                if *kept {
-                    let _ = std::fs::rename(before(to), to);
-                }
-            }
-            let why = format!("{}: {e}", to.display());
             let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
             return Commit::Unfinished(why);
         }
-        moved.push((from, to, kept));
     }
     // 3. All in: the kept copies go (also those an earlier start that died left).
     for f in &ready.files {
-        let _ = std::fs::remove_file(before(&root.join(&f.path)));
+        let _ = std::fs::remove_file(before_of(&root.join(&f.path)));
     }
     if ready.version != running {
         let v = DataVersion { data: ready.version.clone(), program: running.to_string() };
@@ -626,7 +734,11 @@ pub fn download_with(plan: &Plan, tag: &str, updates: &Path, sources: &[&str], p
 /// ([`commit`]), and say what happened in the log.
 pub fn commit_at_start(root: &Path) {
     let Some(updates) = super::phone::folder() else { return };
-    match commit(&updates, root, env!("CARGO_PKG_VERSION")) {
+    // The holds this app has read and kept (config.json `update_holds`): a release of files only one of
+    // them holds is never moved in.
+    let holds = crate::config::AppConfig::load().update_holds;
+    let held = |v: &str| super::hold::held(&holds, v).is_some();
+    match commit(&updates, root, env!("CARGO_PKG_VERSION"), &AtStart { held: &held, now: now_secs() }) {
         Commit::Nothing => {}
         Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
         Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),

@@ -14,6 +14,15 @@ fn write(root: &Path, rel: &str, bytes: &[u8]) {
     std::fs::write(p, bytes).unwrap();
 }
 
+/// Nothing held, the time now: a start with no hold kept.
+fn nothing_held(_: &str) -> bool {
+    false
+}
+
+fn at_start() -> AtStart<'static> {
+    AtStart { held: &nothing_held, now: now_secs() }
+}
+
 fn leak(s: String) -> &'static str {
     Box::leak(s.into_boxed_str())
 }
@@ -150,7 +159,7 @@ fn the_move_at_start_is_whole_and_finishes_after_a_crash() {
     // The crash: the first file was moved, then the app ended.
     std::fs::rename(staging.join(FILES_DIR).join("data/a.bin"), root.join("data/a.bin")).unwrap();
 
-    let got = commit(&updates, &root, "0.1580.0");
+    let got = commit(&updates, &root, "0.1580.0", &at_start());
     assert_eq!(got, Commit::Moved { version: "0.1580.0".into(), files: 3 }, "a start after a crash did not finish the move: {got:?}");
     for (f, bytes) in files.iter().zip([&a, &b, &c]) {
         assert_eq!(&std::fs::read(root.join(&f.path)).unwrap(), bytes, "{} is not the release's", f.path);
@@ -160,7 +169,7 @@ fn the_move_at_start_is_whole_and_finishes_after_a_crash() {
     assert!(!older.exists(), "an older program's staging folder was kept");
     assert_eq!(take_updated(&updates), Some("0.1580.0".into()));
     assert_eq!(take_updated(&updates), None, "\"Updated to\" said twice");
-    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Nothing, "a second start moved something again");
+    assert_eq!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Nothing, "a second start moved something again");
 }
 
 /// A FILE CHANGED AFTER IT WAS CHECKED IS NOT MOVED IN: the move checks each staged file's hash again;
@@ -176,7 +185,7 @@ fn a_file_changed_after_it_was_checked_is_not_moved_in() {
     write(&staging.join(FILES_DIR), "data/a.bin", b"changed after the check");
     write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
     write(&root, "data/a.bin", b"the app's own copy");
-    assert!(matches!(commit(&updates, &root, "0.1580.0"), Commit::Unfinished(_)));
+    assert!(matches!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Unfinished(_)));
     assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), b"the app's own copy", "a file that no longer matched was moved in");
     assert!(!staging.exists(), "the folder with a changed file was kept");
 }
@@ -201,7 +210,7 @@ fn the_move_is_all_or_nothing() {
     write(&root, "data/a.txt", b"a of v1");
     // b's place is a folder with something in it: the rename cannot take it.
     write(&root, "data/b.txt/inside", b"x");
-    let got = commit(&updates, &root, "0.1580.0");
+    let got = commit(&updates, &root, "0.1580.0", &at_start());
     assert!(matches!(got, Commit::Unfinished(_)), "{got:?}");
     let a_now = std::fs::read(root.join("data/a.txt")).unwrap();
     assert_eq!(a_now, b"a of v1", "the first file stayed moved in while the second failed: {:?}", String::from_utf8_lossy(&a_now));
@@ -211,7 +220,7 @@ fn the_move_is_all_or_nothing() {
     assert!(take_unfinished(&updates).is_some(), "nothing says the move was put back");
     // The obstacle gone, the next start moves both in and clears the kept copies.
     std::fs::remove_dir_all(root.join("data/b.txt")).unwrap();
-    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Moved { version: "0.1580.0".into(), files: 2 });
+    assert_eq!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Moved { version: "0.1580.0".into(), files: 2 });
     assert_eq!(std::fs::read(root.join("data/a.txt")).unwrap(), a);
     assert!(!root.join("data/a.txt.hos-before-update").exists());
 }
@@ -246,9 +255,75 @@ fn a_release_that_changes_only_files_counts_as_installed() {
     let staging = staging_dir(&updates, "0.1581.0");
     write(&staging.join(FILES_DIR), "data/a.bin", &a);
     write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)] }).unwrap()).unwrap();
-    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Moved { version: "0.1581.0".into(), files: 1 });
+    mark_gated(&updates, "0.1581.0", now_secs());
+    assert_eq!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Moved { version: "0.1581.0".into(), files: 1 });
     assert_eq!(data_version(&updates, "0.1580.0"), Some("0.1581.0".into()));
     assert_eq!(data_version(&updates, "0.1582.0"), None, "a program installed since makes the note moot");
+}
+
+fn held_1582(v: &str) -> bool {
+    v.trim_start_matches('v') == "0.1582.0"
+}
+
+/// A RELEASE OF FILES ONLY IS MOVED IN ONLY AFTER A FRESH READ OF ITS HOLD, AND NEVER WHEN A KEPT HOLD
+/// HOLDS IT (2026-11-29, the critic's second look: staged at 23:00, held at 23:30, a morning start
+/// moved it in before any check): with no mark of a read it waits; with a mark older than two hours it
+/// waits; held, its folder is dropped and nothing moves; with a fresh mark and no hold it moves in.
+///
+/// Seen red 2026-11-29 against the commit that asked neither: "a release of files only with no read of
+/// its hold was moved in: Moved { ... }".
+#[test]
+fn a_release_of_files_only_moves_in_only_after_a_fresh_hold_read() {
+    let dir = humanity_core::test_temp::dir("data_sync_files_only_gate");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let a = sample(64);
+    let stage_it = |version: &str| {
+        let staging = staging_dir(&updates, version);
+        write(&staging.join(FILES_DIR), "data/a.bin", &a);
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)] }).unwrap()).unwrap();
+        staging
+    };
+    let staging = stage_it("0.1582.0");
+    let now = now_secs();
+    let got = commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now });
+    assert_eq!(got, Commit::Nothing, "a release of files only with no read of its hold was moved in: {got:?}");
+    assert!(staging.exists() && !root.join("data/a.bin").exists());
+    mark_gated(&updates, "0.1582.0", now - GATE_FRESH_SECS - 60);
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now }), Commit::Nothing, "a stale read let it in");
+    mark_gated(&updates, "0.1582.0", now);
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &held_1582, now }), Commit::Nothing, "a held release of files only was moved in");
+    assert!(!staging.exists(), "a held release's files were kept");
+    assert!(!root.join("data/a.bin").exists());
+    stage_it("0.1582.0");
+    mark_gated(&updates, "0.1582.0", now);
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now }), Commit::Moved { version: "0.1582.0".into(), files: 1 });
+}
+
+/// A START FINISHES OR FULLY UNDOES A HALF-DONE MOVE BEFORE ANYTHING ELSE (2026-11-29, the critic's
+/// second look): an earlier start moved a.txt in (its old copy kept beside it) and died; now b.txt's
+/// staged copy fails its hash, so the folder cannot be moved in: a.txt goes back to the staging folder,
+/// its old copy back to its place, no kept copy is left, and only then is the folder dropped.
+///
+/// Seen red 2026-11-29 against the move that dropped the folder at once: "a.txt stayed the new one
+/// with the folder gone: \"a of v2\"".
+#[test]
+fn a_start_undoes_a_half_done_move_before_dropping_a_broken_folder() {
+    let dir = humanity_core::test_temp::dir("data_sync_half_move");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let (a, b) = (b"a of v2".to_vec(), b"b of v2".to_vec());
+    let files = vec![listed("data/a.txt", &a), listed("data/b.txt", &b)];
+    let staging = staging_dir(&updates, "0.1580.0");
+    write(&staging.join(FILES_DIR), "data/b.txt", b"b changed after its check");
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    // The earlier start's half: a.txt moved in, its old copy kept beside it.
+    write(&root, "data/a.txt", &a);
+    write(&root, "data/a.txt.hos-before-update", b"a of v1");
+    std::fs::create_dir_all(staging.join(FILES_DIR).join("data")).unwrap();
+    assert!(matches!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Unfinished(_)));
+    let a_now = std::fs::read(root.join("data/a.txt")).unwrap();
+    assert_eq!(a_now, b"a of v1", "a.txt stayed the new one with the folder gone: {:?}", String::from_utf8_lossy(&a_now));
+    assert!(!root.join("data/a.txt.hos-before-update").exists(), "the kept copy was left");
+    assert!(!staging.exists(), "the broken folder was kept after the undo finished");
 }
 
 /// A file's address on the release's tag.

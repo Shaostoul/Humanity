@@ -365,3 +365,75 @@ fn the_version_picker_never_installs_a_held_release() {
     assert!(!matches!(u.state, UpdateState::Downloading { .. }), "the picker downloaded the held, older v0.1597.4: {:?}", u.state);
     assert!(!u.may_install("v0.1597.4"));
 }
+
+/// AN UNREADABLE HOLD NEVER DELETES A FINISHED DOWNLOAD (2026-11-29, the critic's second look: one
+/// timed-out read during the hourly refresh deleted a download of up to 169 MB): the version waiting
+/// stays waiting, and only its hand-off waits until the hold is read.
+///
+/// Seen red 2026-11-29 against obey_holds treating a pending hold as a hold: "an unreadable hold took
+/// the waiting version away: UpToDate".
+#[test]
+fn an_unreadable_hold_never_deletes_a_finished_download() {
+    fn feed_with_hold() -> Result<Vec<ReleaseInfo>, String> {
+        Ok(vec![release("v0.1597.6", true)])
+    }
+    let v = "v0.1597.6";
+    let mut u = waiting_phone(v, |_| Read::NoHold);
+    u.feed = feed_with_hold;
+    u.hold_reader = unreachable;
+    u.check_interval = 0.0;
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    u.poll();
+    while u.holds_pending.is_empty() && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        u.poll();
+    }
+    assert!(!u.holds_pending.is_empty(), "the hourly read never came back");
+    assert!(matches!(&u.state, UpdateState::Ready { version } if version == v), "an unreadable hold took the waiting version away: {:?}", u.state);
+    u.left_app(false);
+    until_handed(&mut u);
+    assert!(!handed(v), "a version whose hold could not be read was handed to Android");
+}
+
+/// A HAND-OFF WAITING ON AN UNREADABLE HOLD BACKS OFF: a minute, then two (2026-11-29, the critic's
+/// second look: it tried every minute, without end).
+///
+/// Seen red 2026-11-29 with the wait fixed at a minute: "the second unreadable read waited 60 s again".
+#[test]
+fn a_hand_off_waiting_on_an_unreadable_hold_backs_off() {
+    let v = "v0.1597.7";
+    let mut u = waiting_phone(v, gate_unreadable);
+    let mut waits = Vec::new();
+    for _ in 0..2 {
+        u.handing = true;
+        u.tx.send(UpdateMsg::Handed(v.into(), true, Err(super::super::phone::Refusal::HoldUnreadable("timed out".into())))).unwrap();
+        let before = std::time::Instant::now();
+        u.poll();
+        waits.push(u.hold_retry_at.map_or(0, |t| t.duration_since(before).as_secs()));
+    }
+    assert!(waits[0] >= 55 && waits[0] <= 61, "the first wait: {waits:?}");
+    assert!(waits[1] >= 115, "the second unreadable read waited {} s again", waits[1]);
+}
+
+/// THE DESKTOP KEEPS ITS DOWNLOAD WHEN THE HOLD CANNOT BE READ BEFORE THE SWAP (2026-11-29, the
+/// critic's second look: it was deleted): the finished download goes back to the part file, for the
+/// next try to judge as it is; a hold that holds it deletes it; no hold lets the swap go on.
+///
+/// Seen red 2026-11-29 against the swap gate that deleted on any refusal: "an unreadable hold deleted
+/// the finished download".
+#[test]
+fn the_desktop_keeps_its_download_when_the_hold_cannot_be_read_before_the_swap() {
+    let dir = humanity_core::test_temp::dir("swap_gate");
+    let (update, part) = (dir.path().join("HumanityOS.exe.update"), dir.path().join("HumanityOS.exe.update-0.1597.8.part"));
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let reply = super::super::Reply { tx, waker: super::super::Waker::default() };
+    std::fs::write(&update, b"the new exe").unwrap();
+    assert!(super::super::swap_gate(gate_unreadable, "v0.1597.8", &reply, &update, &part).is_err());
+    assert_eq!(std::fs::read(&part).ok().as_deref(), Some(&b"the new exe"[..]), "an unreadable hold deleted the finished download");
+    std::fs::rename(&part, &update).unwrap();
+    assert!(super::super::swap_gate(gate_held, "v0.1597.8", &reply, &update, &part).is_err());
+    assert!(!update.exists() && !part.exists(), "a held release's download was kept");
+    std::fs::write(&update, b"the new exe").unwrap();
+    assert!(super::super::swap_gate(|_| Read::NoHold, "v0.1597.8", &reply, &update, &part).is_ok());
+    assert!(update.exists());
+}
