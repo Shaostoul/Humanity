@@ -272,6 +272,11 @@ in two pieces, rejoined here); the SDK licence was also read in its installed co
 - Every Windows release since v0.865.0 (2026-07-16, the one commit that added the copy to the
   workflow; it has not changed since) shipped the SDK tools folder's copies of `dxcompiler.dll` and
   `dxil.dll`, which are not on the SDK's redistribution list, with no notice of any kind beside them.
+  **Removed 2026-11-28** (the operator: "Yes." to deleting them): the Windows bundles that held the
+  pair, `HumanityOS-windows-x64.zip` and `.tar.gz`, were deleted from all 1,191 releases v0.865.0
+  to v0.1565.0 (2,381 files, none failed). Each release keeps its bare `HumanityOS-windows-x64.exe`,
+  which loads the pair from beside it and never held it, and every other platform's files; from
+  v0.1566.0 on the bundles carry the self-built pair with its licence and stay.
 - The SDK licence allows redistributing only listed files, and attaches to them conditions (end users
   agreeing to protective terms, indemnifying Microsoft) that our open download does not meet today.
 - DXC's open-source licence is NCSA, not MIT. NCSA allows redistributing binaries if its copyright
