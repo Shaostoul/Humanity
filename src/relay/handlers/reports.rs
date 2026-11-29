@@ -607,7 +607,7 @@ pub async fn handle_report(state: &Arc<RelayState>, reporter: &str, raw: &Value,
 /// the reporter erased their account, and `reporter_name`); a moderator gets only
 /// `reporter_name: "a member"`, and a direct message's `to` and signature are left out of the
 /// evidence they are sent, since either names the reporter.
-pub fn item_json(state: &RelayState, r: &ReportRow, for_admin: bool) -> Value {
+pub fn item_json(state: &RelayState, r: &ReportRow, for_admin: bool, held: usize) -> Value {
     let mut evidence: Vec<Value> = serde_json::from_str(&r.evidence).unwrap_or_default();
     if !for_admin {
         for item in evidence.iter_mut() {
@@ -634,6 +634,9 @@ pub fn item_json(state: &RelayState, r: &ReportRow, for_admin: bool) -> Value {
         "decided_by_name": r.decided_by.as_deref().map(|k| name_of(state, k)),
         "decided_at": r.decided_at,
         "reporter_name": A_MEMBER,
+        // How many of its posts hide and keep holds (the ninth review, M2): the apps say what a
+        // Dismiss leaves held.
+        "held": held,
     });
     if for_admin {
         let name = name_of(state, &r.reporter_key);
@@ -666,7 +669,8 @@ pub fn handle_list(state: &Arc<RelayState>, me: &str, raw: &Value) {
         tracing::error!("Reports: could not read the {want} reports: {e}");
         Vec::new()
     });
-    let items = rows.iter().map(|r| item_json(state, r, is_admin(&role))).collect();
+    let waiting = state.db.held_waiting_posts_in(Folders::live());
+    let items = rows.iter().map(|r| item_json(state, r, is_admin(&role), state.db.report_held(r.id, &waiting).map(|h| h.count()).unwrap_or(0))).collect();
     // Whether "Hide and keep" can seal a copy here (rung 5): the apps offer it only then, and
     // otherwise show the relay's own sentence and what works instead.
     let card = state.db.owner_card();
@@ -674,8 +678,9 @@ pub fn handle_list(state: &Arc<RelayState>, me: &str, raw: &Value) {
     let _ = state.broadcast_tx.send(RelayMessage::Reports { to: me.to_string(), state: want.to_string(), items, can_keep, cannot_keep_why });
 }
 
-/// The public posts of `target` a report's evidence names: (author, timestamp).
-fn posts_of(r: &ReportRow) -> Vec<(String, u64)> {
+/// The public posts of `target` a report's evidence names: (author, timestamp), in the report's
+/// order.
+pub(crate) fn posts_of(r: &ReportRow) -> Vec<(String, u64)> {
     let evidence: Vec<Value> = serde_json::from_str(&r.evidence).unwrap_or_default();
     evidence
         .iter()
@@ -791,7 +796,22 @@ pub async fn handle_decide_in(state: &Arc<RelayState>, me: &str, raw: &Value, fo
         }
         _ => {} // dismiss: nothing to carry out
     }
-    record_decision(state, me, id, decision, note, None);
+    // A report some of whose posts an earlier hide and keep holds (a run that stopped part-way):
+    // any other decision leaves them held, and says so (the owner branch's ninth review, M2).
+    let held = state.db.report_held(id, &state.db.held_waiting_posts_in(folders)).unwrap_or_default();
+    record_decision(state, me, id, decision, note, (held.count() > 0).then(|| held_stay_words(&held)));
+}
+
+/// What a decision other than hide and keep says about the `held` posts an earlier hide and keep
+/// of the same report holds: they stay held, how (sealed, or waiting for an owner change: the
+/// round-10 critic), how long, and who can put them back.
+pub(crate) fn held_stay_words(held: &crate::relay::storage::reports::HeldPosts) -> String {
+    format!(
+        "The {} post(s) of this report an earlier hide and keep took out of view stay held, {}: this decision does not put them back. They are deleted {} days after they were held unless the owner places a legal hold, and only the owner can restore them (Held copies).",
+        held.count(),
+        crate::relay::handlers::held::held_kept_words(held.sealed.len(), held.waiting.len()),
+        crate::relay::storage::held::HELD_KEEP_DAYS
+    )
 }
 
 /// Record `decision` on report `id` by `me` with its note, once carried out, and tell `me`, with
@@ -856,7 +876,7 @@ pub async fn handle_slash(state: &Arc<RelayState>, me: &str, cmd: &str) {
             let now = now_ms();
             let mut lines = vec!["Recent reports (open them in Reports to see the evidence):".to_string()];
             for r in &rows {
-                let item = item_json(state, r, is_admin(&role));
+                let item = item_json(state, r, is_admin(&role), 0); // `held` is not shown here
                 let about = match name_of(state, &r.target_key) {
                     n if n.is_empty() => r.target_key.chars().take(8).collect::<String>(),
                     n => n,

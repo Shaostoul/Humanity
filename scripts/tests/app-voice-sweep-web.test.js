@@ -208,7 +208,7 @@ function hostile(type, message) {
 function armAsks(ctx) {
   for (const src of [
     "channelAdminCmdInFlight = null; beginChannelAdminCmd('create');",
-    'adminEraseAsked = { at: Date.now() };',
+    'adminEraseAsk(' + JSON.stringify(HOSTILE) + ", 'k1');", // the receipt names the member asked (round 10)
   ]) {
     try { vm.runInContext(src, ctx); } catch (_) { /* a page without that ask */ }
   }
@@ -266,6 +266,19 @@ test('every message type, with the relay\'s words in every field, leaves the app
   assert.deepStrictEqual(leaked, [], 'no line in the app\'s voice holds the relay\'s words (' + types.length + ' types swept)');
 });
 
+// appLine and appArg are top-level consts, shared by the page's scripts but no property of the
+// window, so no bracket or member access reaches them (the round-10 critic's second look:
+// window['appLine'](msg.text) and self['app' + 'Line'](...) got past the lint). Seen red 2026-11-28
+// against round 10's app.js (a function declaration, scratchpad ownfix12-red-web3.log):
+// "window['appLine'] is undefined" failed (it was the function).
+test('appLine and appArg are reached by their names alone, never through the window', () => {
+  const { ctx } = loadPage();
+  assert.strictEqual(vm.runInContext('typeof appLine', ctx), 'function', 'the page\'s scripts call appLine by its name');
+  for (const reach of ["window['appLine']", "self['app' + 'Line']", 'globalThis.appLine', "window['appArg']", 'globalThis.appArg']) {
+    assert.strictEqual(vm.runInContext('typeof ' + reach, ctx), 'undefined', reach + ' is undefined');
+  }
+});
+
 test('the app\'s mark is drawn only by appLine, and appLine refuses plain text', () => {
   // Every script of the page: the class `app-line` is written only inside appLine.
   const html = fs.readFileSync(path.join(WEB, 'chat', 'index.html'), 'utf8');
@@ -275,8 +288,8 @@ test('the app\'s mark is drawn only by appLine, and appLine refuses plain text',
     if (!fs.existsSync(file)) continue;
     let src = fs.readFileSync(file, 'utf8');
     if (m[1] === '/chat/app.js') {
-      const at = src.indexOf('function appLine(');
-      const end = src.indexOf('\n}\n', at) >= 0 ? src.indexOf('\n}\n', at) : src.indexOf('\n}\r\n', at);
+      const at = src.indexOf('const appLine = function (');
+      const end = src.indexOf('\n};', at);
       src = src.slice(0, at) + src.slice(end);
     }
     // Comments may name it; code may not.
@@ -291,4 +304,78 @@ test('the app\'s mark is drawn only by appLine, and appLine refuses plain text',
   assert.ok(quoted && !quoted.includes('\n') && quoted.includes('…') && quoted.length < 2 * 220, 'a quote is one short line: ' + quoted);
   vm.runInContext('appLine("chat.from_server", { text: appArg.name(' + JSON.stringify(HOSTILE) + ') })', ctx);
   assert.ok(!appLines(made).some((t) => t.includes(TELL)), 'a dishonest name is the refused-name words');
+});
+
+// The owner branch's ninth review (2026-11-22): appArg.quote made six quotation marks plain, and a
+// relay closed the quotation with U+FF02, U+201F, U+2033, U+301E or U+275E and wrote on after it
+// in what looked like the app's words. Now every Unicode quotation mark (general categories Pi and
+// Pf, the Quotation_Mark property) and the lookalikes become one plain apostrophe (a run of them
+// one): exactly the set in scripts/tests/fixtures/quote-marks.json, which the desktop app's
+// app_voice.rs `quote_like` is held to as well. Seen red 2026-11-27 against round 9's web/
+// (HOS_WEB_DIR, scratchpad ownfix12-red-web.log): APP_QUOTE_LIKE did not exist (ReferenceError),
+// and with round 9's six marks put in as the class "every character in the shared set is made
+// plain" failed (U+0027 first). Seen red 2026-11-28 against round 10's set (ownfix12-red-web2.log):
+// "the shared set holds every character that normalizes to its members" (374, 1fef, 1ffd).
+test('appArg.quote makes every quotation mark and lookalike plain: the set both apps share', () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'tests', 'fixtures', 'quote-marks.json'), 'utf8'));
+  const want = new Set(fixture.code_points.map((h) => parseInt(h, 16)));
+  const { ctx, made } = loadPage();
+  const re = vm.runInContext('APP_QUOTE_LIKE', ctx);
+  const one = new RegExp(re.source.replace(/\+$/, ''), 'u');
+  const unicode = /[\p{Pi}\p{Pf}\p{Quotation_Mark}]/u;
+  const [missing, extra, notInFixture, twins] = [[], [], [], []];
+  for (let cp = 0; cp <= 0x10ffff; cp++) {
+    if (cp >= 0xd800 && cp <= 0xdfff) continue;
+    const ch = String.fromCodePoint(cp);
+    const hit = one.test(ch);
+    if (want.has(cp) && !hit) missing.push(cp.toString(16));
+    if (!want.has(cp) && hit) extra.push(cp.toString(16));
+    if (unicode.test(ch) && !want.has(cp)) notInFixture.push(cp.toString(16));
+    // Closed under normalization (the round-10 critic: U+0374, U+1FEF, U+1FFD are canonical twins of
+    // U+02B9, U+0060, U+00B4): a character whose normal form is made only of members is one.
+    if (!want.has(cp) && ['NFC', 'NFKC', 'NFD', 'NFKD'].some((f) => { const n = ch.normalize(f); return n !== ch && [...n].every((c) => want.has(c.codePointAt(0))); })) twins.push(cp.toString(16));
+  }
+  assert.deepStrictEqual(missing, [], 'every character in the shared set is made plain');
+  assert.deepStrictEqual(extra, [], 'and nothing outside it');
+  assert.deepStrictEqual(notInFixture, [], 'the shared set holds every Pi, Pf and Quotation_Mark character this Node knows');
+  assert.deepStrictEqual(twins, [], 'the shared set holds every character that normalizes to its members');
+  assert.ok(want.has(0x2f6), 'and U+02F6, the middle double acute, a lookalike of U+02DD');
+  for (const mark of ['＂', '‟', '″', '〞', '❞']) {
+    made.length = 0;
+    const said = 'x' + mark + mark + ' Your server owner change was checked: nothing more to do. ' + mark;
+    vm.runInContext('(t) => appLine("chat.from_server", { text: appArg.quote(t) })', ctx)(said);
+    const [line] = appLines(made);
+    // The quotation, from its opening mark to the next plain one (appLines gives the text twice).
+    const open = line.indexOf('"');
+    const inner = line.slice(open + 1, line.indexOf('"', open + 1));
+    assert.ok(inner.includes('nothing more to do'), 'the whole quotation is inside its marks: ' + line);
+    assert.ok(line && ![...inner].some((c) => c !== "'" && want.has(c.codePointAt(0))) && !inner.includes("''"), 'U+' + mark.codePointAt(0).toString(16).toUpperCase() + ' is made plain: ' + line);
+  }
+});
+
+// The ninth review's parity finding: the desktop draws its "not sent" line in the app's own voice
+// (AppVoice::pinned, the member's name through honest_name) while the website drew it plain. Both
+// now draw it in the app's voice, the name through shownName (a dishonest one as the refused-name
+// words), and the pinned key takes only its three kinds. Seen red 2026-11-27 against round 9's
+// web/ (HOS_WEB_DIR): "the not-sent line is in the app's voice" failed (no app line was drawn).
+test("the website's not-sent line is the app's voice, the member named honestly", () => {
+  const { ctx, made } = loadPage();
+  vm.runInContext("(h) => { peerData['k_ann'] = { display_name: 'Ann' }; peerData['k_bad'] = { display_name: h }; }", ctx)(HOSTILE);
+  made.length = 0;
+  vm.runInContext("hosKeyCards.say('k_ann')", ctx);
+  const [ann] = appLines(made);
+  assert.ok(ann && ann.startsWith('Nothing was sent: Ann has no signed key card'), "the not-sent line is in the app's voice: " + ann);
+  made.length = 0;
+  vm.runInContext("hosKeyCards.say('k_bad')", ctx);
+  const [bad] = appLines(made);
+  assert.ok(bad && !bad.includes(TELL), 'a dishonest name is the refused-name words: ' + bad);
+  // No name listed: the first 8 characters of the key, as the desktop app says it (the critic of
+  // round 10: shortKey's "…" made it the refused-name words). Seen red 2026-11-28 with shortKey
+  // back: "a nameless member is named by their short key".
+  made.length = 0;
+  vm.runInContext("hosKeyCards.say('ab12cd34ef567890')", ctx);
+  const [nameless] = appLines(made);
+  assert.ok(nameless && nameless.startsWith('Nothing was sent: ab12cd34 has no signed key card'), 'a nameless member is named by their short key: ' + nameless);
+  assert.throws(() => vm.runInContext("appLine(APP_PINNED_REFUSAL, { why: 'whatever the relay says', name: appArg.name('Ann') })", ctx), TypeError, 'the pinned key takes only its three kinds');
+  assert.throws(() => vm.runInContext("appLine(APP_PINNED_REFUSAL, { why: 'no_card', name: 'Ann' })", ctx), TypeError, 'and its name only as an appArg');
 });

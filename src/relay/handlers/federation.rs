@@ -36,13 +36,34 @@ pub fn sign_with_server_key(db: &Storage, message: &str) -> Option<String> {
 /// content. Before BUG-191 no app signed a profile, so every copy was refused here; each person's
 /// own app signs from this release. CPU-bound: run it off the async pool.
 pub fn should_accept_profile_gossip(public_key_hex: &str, copy: &PublicCopy, timestamp: u64, signature_hex: &str) -> bool {
+    profile_gossip_refusal(public_key_hex, copy, timestamp, signature_hex).is_none()
+}
+
+/// Why a profile copy is refused, in words for the log, or None when it is kept: no signature, a
+/// limit broken (which one, profile_copy.rs `limits_refusal`), or a signature that does not verify
+/// over the words this version signs (`hum/profile/v1`). The log said "over the limits or the
+/// signature did not verify" until 2026-11-27, which hid the cause of public.guide refusing the
+/// same copy from united-humanity.us on every link up since v0.1570.0: a copy signed before the
+/// signed-words domain changed from `profile_v1` to `hum/profile/v1` (2026-11-22, the signed
+/// requests round) no longer verifies, and its server kept sending it ([`send_own_copies_again`]
+/// now leaves such a copy out).
+pub fn profile_gossip_refusal(public_key_hex: &str, copy: &PublicCopy, timestamp: u64, signature_hex: &str) -> Option<String> {
     // No signature, no cache write. The old fail-open here meant an empty signature was a
     // skeleton key: any message shaped like gossip could overwrite any cached profile (closed
     // 2026-08-13, federation repair).
     if signature_hex.is_empty() {
-        return false;
+        return Some("it carries no signature".to_string());
     }
-    profile_copy::within_limits(public_key_hex, copy) && profile_copy::verify_copy(public_key_hex, copy, timestamp, signature_hex)
+    if let Some(which) = profile_copy::limits_refusal(public_key_hex, copy) {
+        return Some(format!("over the limits ({which})"));
+    }
+    if !profile_copy::verify_copy(public_key_hex, copy, timestamp, signature_hex) {
+        return Some(format!(
+            "the signature does not verify over the words {} signs (a copy signed before 2026-11-22 under the old words never does)",
+            profile_copy::COPY_TAG
+        ));
+    }
+    None
 }
 
 /// The words a server signs for a chat line it sends its links, and a receiver checks: domain
@@ -675,18 +696,18 @@ pub async fn handle_peer_message(
         // as they are. A withdrawal for a key never held is kept nowhere.
         RelayMessage::ProfileGossip { public_key, name, bio, avatar_url, banner_url, socials, pronouns, location, website, timestamp, signature } => {
             let copy = PublicCopy { name, bio, avatar_url, banner_url, socials, pronouns, location, website };
-            // The Dilithium3 verify inside should_accept_profile_gossip is CPU-bound; run it OFF
-            // the async worker pool so a gossip burst can't starve tokio. A panicked/cancelled
-            // verify task fails closed (refused).
-            let accept = {
+            // The Dilithium3 verify inside profile_gossip_refusal is CPU-bound; run it OFF the
+            // async worker pool so a gossip burst can't starve tokio. A panicked/cancelled verify
+            // task fails closed (refused).
+            let refusal = {
                 let (pk, c, sg) = (public_key.clone(), copy.clone(), signature.clone());
-                tokio::task::spawn_blocking(move || should_accept_profile_gossip(&pk, &c, timestamp, &sg))
+                tokio::task::spawn_blocking(move || profile_gossip_refusal(&pk, &c, timestamp, &sg))
                     .await
-                    .unwrap_or(false)
+                    .unwrap_or_else(|e| Some(format!("the check stopped ({e})")))
             };
-            if !accept {
+            if let Some(why) = refusal {
                 tracing::warn!(
-                    "Federation: refused a profile copy for {} from {}: over the limits or the signature did not verify",
+                    "Federation: refused a profile copy for {} from {}: {why}",
                     key_in_log(&public_key),
                     key_in_log(source_server_id)
                 );
@@ -955,6 +976,32 @@ pub async fn send_own_copies_again(state: &Arc<RelayState>, peer_id: &str) -> us
             return 0;
         }
     };
+    // Only a copy this server would keep itself (2026-11-27): one signed under the words before
+    // 2026-11-22 (`profile_v1`) no longer verifies anywhere, and sending it had public.guide log a
+    // refusal on every link up. It stays held until its person's next save signs it again. The
+    // Dilithium3 verifies run off the async pool, as a received copy's do.
+    let checked = tokio::task::spawn_blocking(move || {
+        let mut left_out = Vec::new();
+        let keep: Vec<_> = copies
+            .into_iter()
+            .filter(|row| match profile_gossip_refusal(&row.public_key, &row.copy(), row.timestamp, &row.signature) {
+                None => true,
+                Some(why) => {
+                    left_out.push(format!("{}: {why}", key_in_log(&row.public_key)));
+                    false
+                }
+            })
+            .collect();
+        (keep, left_out)
+    })
+    .await;
+    let Ok((copies, left_out)) = checked else {
+        tracing::error!("Federation: checking the profile copies to send {} stopped; none sent", key_in_log(peer_id));
+        return 0;
+    };
+    for line in &left_out {
+        tracing::info!("Federation: not sending {} a profile copy held here that would be refused ({line}); its person's next save signs it again", key_in_log(peer_id));
+    }
     let connections = state.federation_connections.read().await;
     let Some(conn) = connections.get(peer_id) else {
         return 0;
@@ -1294,6 +1341,44 @@ mod receiving_tests {
         let mut again = link(&state, "peer-c").await;
         assert_eq!(send_own_copies(&state, "peer-c").await, 2, "the next link to the same server is sent them again");
         assert_eq!(sent(&mut again).len(), 2);
+    }
+
+    /// A COPY HELD HERE THAT A RECEIVER WOULD REFUSE IS NOT SENT, AND A REFUSAL SAYS WHICH CHECK
+    /// (2026-11-27). public.guide refused the same copy from united-humanity.us on every link up
+    /// from v0.1570.0 on (2026-11-22 14:02 UTC, before round 9's federated-name rule was deployed),
+    /// logged as "over the limits or the signature did not verify". It was a copy signed over the
+    /// words before the signed-requests round (`profile_v1`), which never verifies over
+    /// `hum/profile/v1`; its server kept it and sent it on every link up.
+    ///
+    /// Seen red 2026-11-27 with the link-up filter keeping every copy (scratchpad
+    /// ownfix12-red-rust.log): "only the copy a receiver keeps is counted" (left 2, right 1).
+    #[tokio::test]
+    async fn a_copy_signed_under_the_old_words_is_not_sent_and_a_refusal_says_which() {
+        let state = Arc::new(RelayState::new(Storage::open_temp("fed_old_words")));
+        let (ann, bo) = ([71u8; 32], [72u8; 32]);
+        let (ann_key, bo_key) = (key_of(&ann), key_of(&bo));
+        state.db.register_name("Ann", &ann_key).unwrap();
+        state.db.register_name("Bo", &bo_key).unwrap();
+        let t = recently();
+        keep(&state, &ann, &ann_key, &copy_of("Ann", "Lisbon"), t);
+        let bos = copy_of("Bo", "Porto");
+        let old_words = profile_copy::copy_text(&bo_key, &bos, t).replacen(profile_copy::COPY_TAG, "profile_v1", 1);
+        let old_sig = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&bo)).sign(old_words.as_bytes()));
+        assert!(state.db.store_signed_profile(&bo_key, &bos, t + 1, &old_sig).unwrap(), "test setup: the old copy is held");
+
+        let why = profile_gossip_refusal(&bo_key, &bos, t + 1, &old_sig).expect("the old words are refused");
+        assert!(why.contains("signature does not verify") && why.contains(profile_copy::COPY_TAG), "the refusal names the signature: {why}");
+        assert_eq!(profile_gossip_refusal(&bo_key, &bos, t, "").as_deref(), Some("it carries no signature"));
+        let spaced = copy_of("B o", "Porto");
+        let why = profile_gossip_refusal(&bo_key, &spaced, t, &sign_copy(&bo, &bo_key, &spaced, t)).expect("a spaced name is refused");
+        assert!(why.starts_with("over the limits (the name"), "the refusal names the name: {why}");
+        assert!(profile_gossip_refusal(&ann_key, &copy_of("Ann", "Lisbon"), t, &sign_copy(&ann, &ann_key, &copy_of("Ann", "Lisbon"), t)).is_none());
+
+        let mut rx = link(&state, "peer-d").await;
+        assert_eq!(send_own_copies(&state, "peer-d").await, 1, "only the copy a receiver keeps is counted");
+        let keys: Vec<String> = sent(&mut rx).iter().map(|f| f["public_key"].as_str().unwrap_or("").to_string()).collect();
+        assert!(!keys.contains(&bo_key), "the copy signed under the old words went out on link up");
+        assert_eq!(keys, [ann_key], "the good copy still goes");
     }
 
     /// A COPY KEPT FOR ONE OF OURS GOES ON TO THE OTHER LINKS AND NOT BACK: Ann has an account

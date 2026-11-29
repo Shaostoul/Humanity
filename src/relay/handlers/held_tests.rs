@@ -794,3 +794,6 @@ fn a_seal_during_a_quick_change_uses_the_recipients_of_then() {
 
 #[path = "held_round8_tests.rs"]
 mod round8;
+
+#[path = "held_round10_tests.rs"]
+mod round10;

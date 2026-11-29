@@ -96,7 +96,7 @@ function makePage() {
       .filter((n) => ['addSystemMessage', 'addServerMessage', 'handleSkillVerifyResponse', 'handleSkillVerifyRequest'].includes(n) || app.includes('function ' + n + '(')).map((n) => body(app, n)).join('\n')
     // The app's voice (appLine, the one way to its mark since the eighth review) and its helpers,
     // or, in an app.js from before it, the helpers alone.
-    + '\n' + (app.includes('function appLine(') ? require('./app-line-real.js').appVoiceSource()
+    + '\n' + (app.includes('function appLine(') || app.includes('const appLine = function (') ? require('./app-line-real.js').appVoiceSource()
       : ['serverWords', 'shownName', 'formatCountdown'].filter((n) => app.includes('function ' + n + '(')).map((n) => body(app, n)).join('\n'))
     + '\nvar handleMessage = async function (msg) { switch (msg.type) { ' + sysCase + ' } };', ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/chat/chat-game-admin.js'), 'utf8'), ctx);
@@ -120,7 +120,7 @@ function allMarked(page, needle) {
 // the plain style, whoever calls it (app-voice-sweep-web.test.js sweeps every message type).
 test('the app\'s own line carries the app\'s mark; a plain system frame is the server\'s, marked and without it', async () => {
   const page = makePage();
-  page.ctx.appLine('owner.claim_help');
+  vm.runInContext("appLine('owner.claim_help')", page.ctx); // a const shared by the page's scripts, no property of window
   assert.ok(page.drawn[0].className.split(' ').includes('app-line'), page.drawn[0].className);
   page.ctx.addSystemMessage('Scratch pad has 3 message(s).');
   assert.ok(!page.drawn[1].className.split(' ').includes('app-line'), 'addSystemMessage draws no mark: ' + page.drawn[1].className);

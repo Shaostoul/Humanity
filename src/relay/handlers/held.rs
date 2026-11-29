@@ -96,8 +96,26 @@ pub async fn hide_and_keep_in(state: &Arc<RelayState>, me: &str, report: &Report
     }
     let now = crate::relay::storage::now_millis() as i64;
     let waits = sealing.is_none();
+    // The durable mark that this run is under way (storage/held_runs.rs, after the round-10 critic):
+    // written before anything is hidden, dropped once its words are written (or, on success, by the
+    // decision's record), so a start acts on this run only if a stop really cut it short.
+    let run = match state.db.hide_run_begin(report.id, me, now) {
+        Ok(id) => id,
+        Err(e) => return Err(format!("the server could not note the hide's start ({e}). Nothing was hidden.")),
+    };
+    let end_run = || {
+        if let Err(e) = state.db.hide_run_end(run) {
+            tracing::error!("Hide and keep: report #{}: the run's mark could not be dropped: {e}", report.id);
+        }
+    };
+    // The posts an earlier run of this report's hide took out of view and holds (a run that stopped
+    // part-way): this run finds them gone, and its words must not say nothing was ever hidden (the
+    // owner branch's ninth review, M5 edge cases).
+    let before = state.db.report_held(report.id, &state.db.held_waiting_posts_in(folders)).unwrap_or_default();
+    let held_before = before.count();
     let (mut hidden, mut files, mut left) = (0usize, 0usize, Vec::new());
     let total = posts.len();
+    let order = posts.clone(); // the report's posts in its order, for what it holds after this run
     let mut hidden_at: Vec<usize> = Vec::new(); // which of the report's posts (1-based) were hidden
     for (at, (author, stamp)) in posts.into_iter().enumerate() {
         // Hiding a post seals its files (whole files read and written): on a blocking thread, never
@@ -128,26 +146,59 @@ pub async fn hide_and_keep_in(state: &Arc<RelayState>, me: &str, report: &Report
             Ok(None) => {} // already gone: its author deleted it, or it expired
             Err(e) => {
                 tracing::error!("Hide and keep: report #{}: a post could not be hidden: {e}", report.id);
+                if hidden == 0 && held_before > 0 {
+                    end_run();
+                    return Err(format!(
+                        "a post could not be hidden: {e}. Nothing more was hidden; the {held_before} post(s) an earlier hide and keep of this report took out of view stay held."
+                    ));
+                }
                 if hidden == 0 {
+                    end_run();
                     return Err(format!("a post could not be hidden: {e}. Nothing was hidden."));
                 }
                 // Part-way (the owner branch's eighth review, M5): what WAS done goes on the report,
-                // which stays OPEN with those true words, so the moderator can decide it again and
-                // the next start never "completes" it with words saying every post is out of view.
-                let words = partial_hide_words(&hidden_at, total, files, at + 1, &e.to_string());
+                // which stays OPEN with those true words (after an earlier run's, never in their
+                // place: the ninth review), so the moderator can decide it again and the next start
+                // never "completes" it with words saying every post is out of view. The posts it did
+                // hide were hidden under the moderator's signed action, so that is recorded too,
+                // FIRST, and the run's mark notes it: a stop before the words are written leaves the
+                // mark, and the next start says truly whether the record landed. The words end with
+                // what the report holds now (`held_summary`); the mark is dropped once they are written.
+                if record(state, me, &signed, &json) {
+                    let _ = state.db.hide_run_recorded(run);
+                }
+                let now_held = state.db.report_held(report.id, &state.db.held_waiting_posts_in(folders)).unwrap_or_default();
+                let words = format!("{} {}", partial_hide_words(&hidden_at, total, files, at + 1, &e.to_string()), held_summary(&order, &now_held));
                 match state.db.report_note_open(report.id, &words) {
                     Ok(_) => {}
                     Err(db) => tracing::error!("Hide and keep: report #{}: what was hidden could not be noted on it: {db}", report.id),
                 }
+                end_run();
                 return Err(words);
             }
         }
     }
     drop(sealing);
+    if hidden == 0 && held_before > 0 {
+        // A run after one that stopped part-way, finding every post either held already or gone:
+        // nothing of the report is in view any more, so the decision is carried out (the ninth
+        // review: this said the posts were "no longer on this server" while earlier ones were held).
+        // It hid nothing, so it records no signed action: the public count of hides counts runs
+        // that hid something (the round-10 critic: two runs over one post counted 2).
+        return Ok(format!(
+            "Nothing more to hide: {held_before} post(s) of this report were taken out of view by an earlier hide and keep and stay held, {}, and its other posts are no longer on this server (deleted by their author, or expired).",
+            held_kept_words(before.sealed.len(), before.waiting.len())
+        ));
+    }
     if hidden == 0 {
+        end_run();
         return Err("its posts are no longer on this server (deleted by their author, or expired), so there was nothing to hide.".to_string());
     }
-    record(state, me, &signed, &json);
+    // Success: the mark stays until the caller records the decision (reports.rs record_decision,
+    // whose `report_record_decision` drops every mark of the report), so a stop before that is seen.
+    if record(state, me, &signed, &json) {
+        let _ = state.db.hide_run_recorded(run);
+    }
     let mut words = if waits {
         // Said on the moderator's screen (S3): the copy is not sealed yet, and why.
         format!(
@@ -171,7 +222,46 @@ pub async fn hide_and_keep_in(state: &Arc<RelayState>, me: &str, report: &Report
     if !left.is_empty() {
         words.push_str(&format!(" {} file(s) could not be taken out of the uploads folder; the server's log names them.", left.len()));
     }
+    if held_before > 0 {
+        words.push_str(&format!(" The {held_before} post(s) an earlier hide and keep of this report took out of view stay held."));
+    }
     Ok(words)
+}
+
+/// What a report holds now, as the sentence every part-way note ends with: "Held now: post(s) 1, 3
+/// of the report's 4." (places in `order`, the report's posts in its order), so a moderator reading
+/// several runs' words sees at a glance what the last of them left held.
+pub(crate) fn held_summary(order: &[(String, u64)], held: &crate::relay::storage::reports::HeldPosts) -> String {
+    let at: Vec<String> = order.iter().enumerate().filter(|(_, (a, s))| held.holds(a, *s)).map(|(i, _)| (i + 1).to_string()).collect();
+    if at.is_empty() {
+        return format!("Held now: none of the report's {} post(s).", order.len());
+    }
+    format!("Held now: post(s) {} of the report's {}.", at.join(", "), order.len())
+}
+
+/// How held posts are kept, truly: sealed to the owner's key card, or (for a hide made while an
+/// owner change was in progress) waiting unsealed, out of view, until it ends (the round-10 critic:
+/// a waiting copy was said to be sealed).
+pub(crate) fn held_kept_words(sealed: usize, waiting: usize) -> String {
+    match (sealed, waiting) {
+        (_, 0) => "sealed to the owner's key card".to_string(),
+        (0, _) => "out of view and waiting, unsealed, for the owner change in progress, then sealed to whoever holds the role".to_string(),
+        (s, w) => format!("{s} sealed to the owner's key card and {w} waiting, unsealed and out of view, for the owner change in progress"),
+    }
+}
+
+/// The words a start puts on a report whose hide and keep a stop cut short with some of its posts
+/// still in view (the owner branch's ninth review, M5 edge cases: such a report was completed with
+/// words saying the post was out of view, as decided): which are still in view, whether the run's
+/// signed record was lost (`lost`), then [`held_summary`]. Begins with
+/// [`crate::relay::storage::reports::PARTIAL_HIDE_PREFIX`].
+pub(crate) fn stopped_hide_words(in_view_at: &[usize], lost: bool, summary: &str) -> String {
+    let list = in_view_at.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ");
+    format!(
+        "{}: the server stopped during it. Post(s) {list} in the report's order are still in view.{} The report stays open: decide it again to hide the rest. {summary}",
+        crate::relay::storage::reports::PARTIAL_HIDE_PREFIX,
+        if lost { " The moderator's signed record of the run that stopped was lost with the stop and cannot be signed again." } else { "" }
+    )
 }
 
 /// The words for a hide and keep that stopped at post `failed` (1-based) of the report's `total`
@@ -225,42 +315,90 @@ pub const UNFINISHED_HIDE_NOTE: &str = "Completed when the server started again:
 /// The same, when the moderator's signed record of it was lost with the stop.
 pub const UNFINISHED_HIDE_NOTE_NO_RECORD: &str = "Completed when the server started again: it had stopped part-way through this hide and keep. The copy is held and the post out of view, as decided, but the moderator's signed record of it was lost with the stop and cannot be signed again.";
 
-/// At start (the owner branch's seventh review, L2): every hide and keep a stop cut short, its copy
-/// sealed and its post out of view but its report still open, is completed: the report's decision
-/// is recorded under the moderator who held it, with words saying it was completed at this start
-/// (and that the signed record was lost, when it was: it cannot be signed again), the log says so,
-/// and the linked servers' delete is queued again for each of its posts. Graceful shutdown waits for
-/// hides in flight (owner.rs `wait_for_hides`), so this is for a crash or a kill. Returns how many
-/// reports it completed.
+/// At start (the owner branch's seventh review, L2): every hide and keep run a stop cut short is
+/// finished in words. A run is cut short only when its durable mark is still there
+/// (storage/held_runs.rs; after the round-10 critic: inferring it from what a report holds was
+/// fooled by the owner's Destroy now, Restore and the year's expiry, and recorded decisions nobody
+/// made). For each mark, on exactly the posts that run hid (its held items carry its time):
+/// - its report decided, or the run hid nothing before the stop: the mark goes, nothing else;
+/// - none of the report's posts left in view: the decision is recorded under THAT run's moderator,
+///   with words saying it was completed at this start (and that its signed record was lost, when
+///   it was: it cannot be signed again);
+/// - a post still in view: the report stays open with [`stopped_hide_words`] (the ninth review:
+///   such a report was completed with words saying the post was out of view).
+///
+/// The log says so, and the linked servers' delete is queued again for each post the run hid.
+/// Graceful shutdown waits for hides in flight (owner.rs `wait_for_hides`), so this is for a crash
+/// or a kill. Returns how many reports it completed.
 pub async fn complete_unfinished_hides(state: &Arc<RelayState>) -> usize {
-    let rows = match state.db.held_unfinished_hides() {
+    let runs = match state.db.hide_runs() {
         Ok(r) => r,
         Err(e) => {
-            tracing::error!("Hide and keep: could not look for hides a stop cut short: {e}");
+            tracing::error!("Hide and keep: could not look for runs a stop cut short: {e}");
             return 0;
         }
     };
+    let waiting = state.db.held_waiting_posts_in(Folders::live());
     let mut completed = 0;
-    for h in rows {
-        let note = if h.recorded { UNFINISHED_HIDE_NOTE } else { UNFINISHED_HIDE_NOTE_NO_RECORD };
-        match state.db.report_record_decision(h.report_id, &h.held_by, "hide_and_keep", note, now_ms()) {
-            Ok(true) => {
-                completed += 1;
-                tracing::warn!("Hide and keep: report #{}: {note}", h.report_id);
+    for run in &runs {
+        let end = |why: &str| {
+            if let Err(e) = state.db.hide_run_end(run.id) {
+                tracing::error!("Hide and keep: report #{}: a run's mark could not be dropped ({why}): {e}", run.report_id);
             }
-            Ok(false) => {}
-            Err(e) => tracing::error!("Hide and keep: report #{}: its decision could not be recorded at start: {e}", h.report_id),
+        };
+        let report = state.db.report_by_id(run.report_id).ok().flatten();
+        let Some(report) = report.filter(|r| r.state == "open") else {
+            end("its report is decided or gone");
+            continue;
+        };
+        let hid = state.db.hide_run_posts(run).unwrap_or_default();
+        if hid.is_empty() {
+            end("it hid nothing before the stop");
+            continue;
         }
-        federation_log::after_delete(state, &h.author, h.stamp, Some(room(&h.channel).to_string())).await;
+        let posts = crate::relay::handlers::reports::posts_of(&report);
+        let held = state.db.report_held(run.report_id, &waiting).unwrap_or_default();
+        let in_view_at: Vec<usize> = posts
+            .iter()
+            .enumerate()
+            .filter(|(_, (author, stamp))| !held.holds(author, *stamp) && state.db.post_for_report(author, *stamp).ok().flatten().is_some())
+            .map(|(i, _)| i + 1)
+            .collect();
+        let lost = !run.recorded;
+        if !in_view_at.is_empty() {
+            let words = stopped_hide_words(&in_view_at, lost, &held_summary(&posts, &held));
+            match state.db.report_note_open(run.report_id, &words) {
+                Ok(_) => tracing::warn!("Hide and keep: report #{}: {words}", run.report_id),
+                Err(e) => tracing::error!("Hide and keep: report #{}: what a stop left half-done could not be noted on it: {e}", run.report_id),
+            }
+            end("its words are written");
+        } else {
+            // Recording the decision drops every mark of the report (storage/reports.rs).
+            let note = if lost { UNFINISHED_HIDE_NOTE_NO_RECORD } else { UNFINISHED_HIDE_NOTE };
+            match state.db.report_record_decision(run.report_id, &run.held_by, "hide_and_keep", note, now_ms()) {
+                Ok(true) => {
+                    completed += 1;
+                    tracing::warn!("Hide and keep: report #{}: {note}", run.report_id);
+                }
+                Ok(false) => end("its report was already decided"),
+                Err(e) => tracing::error!("Hide and keep: report #{}: its decision could not be recorded at start: {e}", run.report_id),
+            }
+        }
+        for (author, stamp, channel) in &hid {
+            federation_log::after_delete(state, author, *stamp, Some(room(channel).to_string())).await;
+        }
     }
     completed
 }
 
-fn record(state: &RelayState, me: &str, a: &HeldAction, json: &str) {
+/// True when it was recorded.
+fn record(state: &RelayState, me: &str, a: &HeldAction, json: &str) -> bool {
     if let Err(e) = state.db.record_held_action(a, json, now_ms()) {
         tracing::error!("Held items: {} of #{} was carried out but could not be recorded: {e}", a.action, a.target);
         tell(state, me, format!("The {} was carried out, but the server could not record it in the held items log.", a.action));
+        return false;
     }
+    true
 }
 
 fn tell(state: &RelayState, who: &str, message: String) {

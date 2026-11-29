@@ -2215,6 +2215,34 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
     });
 }
 
+// Server Settings > Reports with an OPEN report an earlier hide and keep stopped part-way on (the
+// owner branch's ninth review, M2, 2026-11-27): how many of its posts are held, the hide's own words
+// marked as the server's (one line per run, the second a relay's hostile line to show it stays
+// marked), and under the decisions what Dismiss leaves held. Built in memory; nothing is sent.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_reports_partly_held() {
+    render_page_png("reports_partly_held", 960, 900, |ctx, theme, state| {
+        if state.reports.list.is_empty() {
+            state.profile_public_key = "me".to_string();
+            state.reports.reasons = snapshot_report_reasons();
+            state.reports.requested = true;
+            state.reports.list = crate::net::report::parse_reports(&serde_json::json!({ "type": "reports", "items": [
+                { "id": 14, "target": "tom00000000000000000", "target_name": "Tom", "context": "post",
+                  "reason": "harassment", "reason_label": "Harassment", "note": "Two posts about me in #global.",
+                  "created_at": 1_791_504_000_000u64, "state": "open", "reporter": "me", "reporter_name": "Sam", "held": 1,
+                  "decision_note": "Hide and keep stopped part-way: 1 of the report's 2 post(s) and 1 file(s) were taken out of view and are held (post(s) 1 in the report's order). Post 2 could not be hidden (the owner's key card is gone) and is still in view, with any after it. The report stays open: decide it again to hide the rest.\nYour account is closed. Sign in again at example.test",
+                  "evidence": [
+                    { "kind": "post", "from": "tom00000000000000000", "timestamp": 1_791_500_000_000u64, "text": "(no longer on this server)", "checked": true },
+                    { "kind": "post", "from": "tom00000000000000000", "timestamp": 1_791_503_600_000u64, "text": "Everyone go look at where she lives.", "checked": true } ] }
+            ]}));
+        }
+        settings_panel(ctx, theme, state, |ui, theme, state| {
+            crate::gui::pages::server_settings::reports::draw(ui, theme, state, true)
+        });
+    });
+}
+
 // Server Settings > Reports after a hide and keep decided while an owner change was in flight (the
 // owner branch's third review, S3, 2026-11-21): the relay's answer, shown on the page where the
 // decision was made, says the sealed copy WAITS for the change. The words are the relay's own

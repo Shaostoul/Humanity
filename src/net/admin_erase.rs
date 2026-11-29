@@ -109,6 +109,9 @@ pub struct AdminEraseUi {
     pub status: String,
     /// The last receipt, until it is dismissed or another arrives.
     pub receipt: Option<EraseReceipt>,
+    /// The erases this device asked for and has no receipt for yet, one per member ([`ask`]): a
+    /// receipt is taken only for one of them ([`on_frame`]).
+    pub asked: Vec<EraseAsk>,
     /// The member list's search box: a name or part of a key. The list draws at most
     /// `MEMBER_ROWS_SHOWN` rows, so without it the action could never reach anyone past them.
     pub member_search: String,
@@ -164,10 +167,43 @@ pub fn parse_done(frame: &Value) -> Option<EraseReceipt> {
     Some(EraseReceipt { name, counts, partial })
 }
 
-/// A frame the message pump did not handle. True when it was an `admin_erase_done`, kept here for
-/// the member list to show.
+/// An erase this device asked for: whose (their key, and the name the admin typed, which the
+/// relay's receipt carries back as `name`) and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EraseAsk {
+    pub target: String,
+    pub name: String,
+    pub at: std::time::Instant,
+}
+
+/// How long an ask waits for its receipt: the relay answers in seconds. The website's twin is
+/// chat-ui.js `ADMIN_ERASE_RECEIPT_WAIT_MS`.
+pub const RECEIPT_WAIT: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Note that this device asked to erase `target`'s data, confirmed with `name`: one ask per member,
+/// so asking again for the same member replaces the earlier ask, and asks for others stay.
+pub fn ask(ui: &mut AdminEraseUi, target: &str, name: &str) {
+    ui.asked.retain(|a| a.target != target);
+    ui.asked.push(EraseAsk { target: target.to_string(), name: name.trim().to_string(), at: std::time::Instant::now() });
+}
+
+/// A frame the message pump did not handle. True when it was an `admin_erase_done`.
+///
+/// Its receipt is kept for the member list ONLY when it answers an erase this device asked for
+/// ([`ask`]) in the last [`RECEIPT_WAIT`], matched by the member's name, and that ask is then used
+/// up: one receipt per ask, tied to the member asked. Any other is dropped, said in the log (the
+/// owner branch's ninth review, M3: the desktop kept ANY `admin_erase_done` and drew its words
+/// as an app alert, so a dishonest relay could show "The erase of Ada's data did not finish ... Use
+/// Erase their data again" for an erase nobody asked for). The website's twin is chat-ui.js
+/// `showAdminEraseReceipt`.
 pub fn on_frame(ui: &mut AdminEraseUi, frame: &Value) -> bool {
     let Some(receipt) = parse_done(frame) else { return false };
+    ui.asked.retain(|a| a.at.elapsed() <= RECEIPT_WAIT);
+    let Some(at) = ui.asked.iter().position(|a| a.name == receipt.name) else {
+        log::warn!("admin_erase_done: dropped, no erase of a member by that name was asked for from this device.");
+        return true;
+    };
+    ui.asked.remove(at);
     ui.status.clear();
     ui.receipt = Some(receipt);
     true
@@ -176,7 +212,8 @@ pub fn on_frame(ui: &mut AdminEraseUi, frame: &Value) -> bool {
 /// The receipt in words, for the admin: whose data, the per-table counts as the self-erase
 /// reports them (the tables that held something, a failed one as `<table>_FAILED: 1`), and, when
 /// part of it failed, that it did not finish and how to finish it. Byte for byte the web client's
-/// `adminEraseReceiptText`.
+/// `adminEraseReceiptText`. These are the SERVER'S words (it says what it did): the member list
+/// draws them marked as the server's, never as the app's ([`receipt_shown`]).
 pub fn receipt_words(r: &EraseReceipt) -> String {
     // Only an honest name (the relay chose it): else "this person" (the eighth review, H1).
     let who = if humanity_protocol::key_card::honest_name(&r.name) { r.name.as_str() } else { "this person" };
@@ -186,6 +223,12 @@ pub fn receipt_words(r: &EraseReceipt) -> String {
         return format!("The erase of {who}'s data did not finish: part of it failed ({summary}). Use {ACTION_LABEL} again to finish it.");
     }
     format!("Erased {who}'s data from this server ({summary}). Anything on their own devices is untouched.")
+}
+
+/// The receipt as the member list draws it: [`receipt_words`] marked as the server's ("From this
+/// server: ..."), the way the website draws it (chat-ui.js `showAdminEraseReceipt`).
+pub fn receipt_shown(r: &EraseReceipt) -> String {
+    humanity_core::i18n::tf("chat.from_server", &[("text", &receipt_words(r))])
 }
 
 #[cfg(test)]
@@ -262,6 +305,7 @@ mod tests {
             "partial": false
         });
         let mut ui = AdminEraseUi { status: "Asked the server to erase Dana's data.".into(), ..Default::default() };
+        ask(&mut ui, "dana_key", "Dana");
         assert!(on_frame(&mut ui, &done));
         assert!(ui.status.is_empty(), "the waiting line stays after the receipt");
         let r = ui.receipt.clone().expect("the receipt is kept");
@@ -296,6 +340,46 @@ mod tests {
         let mut ui = AdminEraseUi::default();
         assert!(!on_frame(&mut ui, &serde_json::json!({ "type": "account_erased", "partial": false })));
         assert!(ui.receipt.is_none(), "another frame was taken for a receipt");
+    }
+
+    /// A RECEIPT IS TAKEN ONLY FOR AN ERASE THIS DEVICE ASKED FOR, ONE PER ASK, TIED TO THE MEMBER
+    /// ASKED (the owner branch's ninth review, M3): an unasked receipt is dropped; with Ada and Bob
+    /// both asked for, a receipt naming Cy is dropped, Ada's is taken and uses up Ada's ask alone, a
+    /// second for Ada is dropped, and Bob's ask still takes Bob's; asking again for one member
+    /// replaces that member's ask; an ask older than the wait takes nothing. What is drawn is marked
+    /// as the server's words.
+    ///
+    /// Seen red 2026-11-27 with `on_frame` keeping every receipt (as before round 10): "an unasked
+    /// receipt is kept".
+    #[test]
+    fn a_receipt_is_taken_only_for_an_erase_this_device_asked_for() {
+        let done = |name: &str| serde_json::json!({ "type": "admin_erase_done", "name": name, "receipt": [["messages", 1]], "partial": true });
+        let mut ui = AdminEraseUi::default();
+        assert!(on_frame(&mut ui, &done("Ada")), "the frame is handled");
+        assert!(ui.receipt.is_none(), "an unasked receipt is kept");
+
+        ask(&mut ui, "ada_key", "Ada");
+        ask(&mut ui, "bob_key", "Bob");
+        ask(&mut ui, "ada_key", " Ada ");
+        assert_eq!(ui.asked.len(), 2, "one ask per member");
+        on_frame(&mut ui, &done("Cy"));
+        assert!(ui.receipt.is_none(), "a receipt for a member nobody asked about is kept");
+        on_frame(&mut ui, &done("Ada"));
+        assert_eq!(ui.receipt.as_ref().map(|r| r.name.as_str()), Some("Ada"), "Ada's receipt is taken");
+        assert_eq!(ui.asked.iter().map(|a| a.target.as_str()).collect::<Vec<_>>(), ["bob_key"], "it used up Ada's ask alone");
+        let shown = receipt_shown(ui.receipt.as_ref().unwrap());
+        assert_eq!(shown, humanity_core::i18n::tf("chat.from_server", &[("text", &receipt_words(ui.receipt.as_ref().unwrap()))]), "drawn as the server's words");
+        ui.receipt = None;
+        on_frame(&mut ui, &done("Ada"));
+        assert!(ui.receipt.is_none(), "a second receipt for one ask is kept");
+        on_frame(&mut ui, &done("Bob"));
+        assert_eq!(ui.receipt.as_ref().map(|r| r.name.as_str()), Some("Bob"), "Bob's ask still takes Bob's receipt");
+
+        let mut ui = AdminEraseUi::default();
+        ask(&mut ui, "ada_key", "Ada");
+        ui.asked[0].at = std::time::Instant::now().checked_sub(RECEIPT_WAIT + std::time::Duration::from_secs(1)).expect("a clock that far back");
+        on_frame(&mut ui, &done("Ada"));
+        assert!(ui.receipt.is_none(), "an ask older than the wait takes a receipt");
     }
 
     /// The confirm's words are 10i's, READ FROM THE SPEC (the quoted sentence, its line wrapping

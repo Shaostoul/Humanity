@@ -472,6 +472,9 @@ pub struct ListedReport {
     pub decided_at: u64,
     pub reporter: String,
     pub reporter_name: String,
+    /// How many of its posts an earlier hide and keep holds (the relay's count; the owner
+    /// branch's ninth review, M2): on an open report, a hide that stopped part-way.
+    pub held: u64,
 }
 
 impl ListedReport {
@@ -546,6 +549,7 @@ pub fn parse_reports(frame: &Value) -> Vec<ListedReport> {
                 decided_at: u64_at(it, "decided_at"),
                 reporter: str_at(it, "reporter"),
                 reporter_name: str_at(it, "reporter_name"),
+                held: u64_at(it, "held"),
             }
         })
         .collect()

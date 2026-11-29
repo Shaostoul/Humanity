@@ -82,7 +82,7 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     gs.chat_channels.push(crate::gui::ChatChannel { id: "general".into(), name: "general".into(), ..Default::default() });
     let (client, _sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
-    crate::engine::friend_code::system_line(&mut gs, AppVoice::say("owner.claim_help", &[]));
+    crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
     let before = gs.chat_messages.last().unwrap().clone();
     let mut world = hecs::World::new();
     let types = frame_types();
@@ -113,3 +113,50 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     assert!(not_sent.text().contains(humanity_core::i18n::t("owner.name_refused")), "the member's name shown as the refused-name words: {:?}", not_sent.text());
 }
 
+
+/// THE REACTION GUARDS (the owner branch's ninth review asked for their test): a `reaction` and a
+/// `reactions_sync` aimed at an app line's key ("") and time add nothing to it. A member's row with
+/// the very same key and time sits after it and takes them, so it is the guard, not a mismatch, that
+/// keeps the app line clean.
+///
+/// Seen red 2026-11-27 with the `is_network()` check taken out of both arms: "a reaction landed on
+/// the app line".
+#[test]
+fn a_reaction_never_lands_on_an_app_line() {
+    crate::config::keep_saves_off_disk();
+    let mut gs = GuiState::default();
+    gs.server_url = "ws://127.0.0.1:9/ws".into();
+    gs.chat_active_channel = "general".into();
+    crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
+    let ts = gs.chat_messages.last().unwrap().timestamp_ms;
+    gs.chat_messages.push(ChatMessage { sender_name: "Ann".into(), content: "hi".into(), timestamp_ms: ts, channel: "general".into(), ..Default::default() });
+    let mut world = hecs::World::new();
+    for frame in [
+        serde_json::json!({ "type": "reaction", "target_from": "", "target_timestamp": ts, "emoji": "x", "from": "k1" }),
+        serde_json::json!({ "type": "reactions_sync", "reactions": [{ "target_from": "", "target_timestamp": ts, "emoji": "y", "from": "k1" }] }),
+    ] {
+        let mut out = Vec::new();
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
+    }
+    let app = gs.chat_messages.iter().find(|m| m.origin.is_app()).expect("the app line");
+    assert!(app.reactions.is_empty(), "a reaction landed on the app line: {:?}", app.reactions);
+    let ann = gs.chat_messages.iter().find(|m| m.origin.is_network()).expect("Ann's row");
+    let mut emojis: Vec<&str> = ann.reactions.keys().map(String::as_str).collect();
+    emojis.sort();
+    assert_eq!(emojis, ["x", "y"], "the member's row with the same key and time takes both");
+}
+
+/// A NAMELESS MEMBER IN THE "NOT SENT" LINE IS NAMED BY THE FIRST 8 CHARACTERS OF THEIR KEY, the way
+/// the website now says it (the critic of round 10: the website's shortKey "..." made it the
+/// refused-name words; the desktop was checked for the same trap and holds, engine/dm.rs
+/// `dm_display_name`). This keeps the two apps saying the same thing.
+///
+/// Seen red 2026-11-28 by mutation, with `dm_display_name`'s fallback given a trailing ellipsis:
+/// "a nameless member is named by their short key".
+#[test]
+fn a_nameless_member_in_the_not_sent_line_is_named_by_their_short_key() {
+    crate::config::keep_saves_off_disk();
+    let mut gs = GuiState::default();
+    let voice = crate::engine::key_cards::refusal_voice(&mut gs, "ab12cd34ef567890").expect("nothing can be sealed to them");
+    assert!(voice.text().starts_with("Nothing was sent: ab12cd34's key card is still on its way"), "a nameless member is named by their short key: {}", voice.text());
+}

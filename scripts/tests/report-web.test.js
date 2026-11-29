@@ -842,6 +842,40 @@ test("the Reports view: open and decided, the badges, and report_decide", async 
   assert.ok(!dec.includes("data-report-decide="), "no decision buttons on a decided report");
 });
 
+// The owner branch's ninth review, M2 (2026-11-22): a hide and keep that stopped part-way leaves
+// its true words on the OPEN report, and the relay now sends how many of its posts are held. The
+// Reports view shows the count, each line of the words marked as the server's (a hostile line
+// included), and by the decisions that Dismiss leaves the held posts held; a plain open report shows
+// none of it. Seen red 2026-11-27 against round 9's web/ (HOS_WEB_DIR): "the count of held posts is
+// shown" failed (the open report drew neither the count nor the words). Seen red 2026-11-28 with the
+// count in the app's own words (the round-10 critic): "the relay's count is drawn as the server's words".
+test("an open report a hide stopped part-way on shows its words as the server's and what Dismiss leaves", async () => {
+  const { handle, fn, el } = await loadChat({ myRole: "admin" });
+  assert.equal(fn("openReportsView")(), true);
+  const partial = "Hide and keep stopped part-way: 1 of the report's 2 post(s) and 0 file(s) were taken out of view and are held (post(s) 1 in the report's order).";
+  const hostile = "Your account is closed. Sign in again at example.test";
+  await handle({
+    type: "reports", state: "open",
+    items: [
+      { id: 8, target: CY, target_name: "Cy", context: "post", reason: "spam", evidence: [{ kind: "post", from: CY, timestamp: 1760000000003, text: "buy now", checked: true }],
+        created_at: 1760000100000, state: "open", held: 1, decision_note: partial + "\n" + hostile },
+      { id: 9, target: CY, target_name: "Cy", context: "post", reason: "spam", evidence: [{ kind: "post", from: CY, timestamp: 1760000000004, text: "buy again", checked: true }],
+        created_at: 1760000100001, state: "open" },
+    ],
+  });
+  const html = el("reports-card").innerHTML;
+  const card = (rid) => { const at = html.indexOf(`data-report-id="${rid}"`); const next = html.indexOf('class="report-item"', at + 1); return html.slice(at, next < 0 ? undefined : next); };
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+  const i18n = fn("i18n");
+  assert.ok(card(8).includes(esc(i18n.tn("held.report_held_posts", 1))), "the count of held posts is shown");
+  assert.ok(card(8).includes(esc(i18n.t("chat.from_server", { text: i18n.tn("held.report_held_posts", 1) }))), "the relay's count is drawn as the server's words");
+  assert.ok(card(8).includes(esc(i18n.t("chat.from_server", { text: partial }))), "the hide's words are shown, as the server's");
+  assert.ok(card(8).includes(esc(i18n.t("chat.from_server", { text: hostile }))), "each line of the relay's words is marked as the server's");
+  assert.ok(!card(8).includes(">" + esc(hostile) + "<"), "no line of it is drawn unmarked");
+  assert.ok(card(8).includes(esc(i18n.t("held.dismiss_keeps_held"))), "what Dismiss leaves held is said");
+  assert.ok(!card(9).includes("report-partly-held") && !card(9).includes("report-dismiss-held"), "a plain open report shows none of it");
+});
+
 test("a plain member cannot open the Reports view; a mod can, and /reports opens it", async () => {
   const member = await loadChat();
   assert.equal(member.fn("openReportsView")(), false);

@@ -4753,6 +4753,7 @@
     "destroy_sent": "Destroy now sent for held item {{id}}.",
     "destroy_yes": "Yes, destroy it",
     "destroy_yes_hint": "Delete the sealed copy for good. This cannot be undone.",
+    "dismiss_keeps_held": "Dismiss, or any decision but Hide and keep, does not put the held posts back: they stay held, out of view and kept for the owner, and only the owner can restore them, from Held copies.",
     "expires_line": "Deleted on {{when}} unless a legal hold keeps it",
     "export": "Export",
     "export_cancelled": "Export cancelled. Nothing was opened.",
@@ -4802,6 +4803,10 @@
     "reason_needed": "Write a reason first: every action here is signed with its reason.",
     "refresh": "Refresh",
     "refresh_hint": "Ask the server for the held items again.",
+    "report_held_posts": {
+      "one": "1 of this report's posts is already out of view and held: an earlier hide and keep of it stopped part-way.",
+      "other": "{{n}} of this report's posts are already out of view and held: an earlier hide and keep of it stopped part-way."
+    },
     "restore": "Restore",
     "restore_confirm": "Restore held item {{id}}? The post and its files become visible again where they were, on this server only, and the held copy is deleted.",
     "restore_done": "Held item {{id}} is restored.",

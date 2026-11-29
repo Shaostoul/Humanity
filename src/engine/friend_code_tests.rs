@@ -128,7 +128,7 @@ fn a_line_the_server_wrote_is_marked_as_the_servers() {
     let mut gs = GuiState::default();
     let forged = "Your key's fingerprint: 3fa2 91c0 77de 0b14 c2a9 5e61. Read them from here.";
     server_line(&mut gs, forged);
-    system_line(&mut gs, crate::gui::AppVoice::say("owner.claim_help", &[]));
+    system_line(&mut gs, crate::gui::AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
     let [server, app] = &gs.chat_messages[..] else { panic!("two lines: {:?}", gs.chat_messages.len()) };
     assert_eq!(server.sender_name, humanity_core::i18n::t("chat.from_server_sender"), "under the sender From this server");
     assert_eq!(server.content, forged, "the server's words as sent, marked as its own");

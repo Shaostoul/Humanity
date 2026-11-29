@@ -29,9 +29,30 @@ use super::Storage;
 pub const REPORT_KEEP_DAYS_AFTER_DECISION: i64 = 90;
 
 /// How the note on an OPEN report begins when a hide and keep stopped part-way
-/// ([`Storage::report_note_open`]): the start's completion of cut-short hides passes such a report
-/// by (storage/held.rs `held_unfinished_hides`).
+/// ([`Storage::report_note_open`]); each such note ends with what the report holds now
+/// (handlers/held.rs `held_summary`).
 pub const PARTIAL_HIDE_PREFIX: &str = "Hide and keep stopped part-way";
+
+/// What a report holds by hide and keep ([`Storage::report_held`]): each post as (author, time).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct HeldPosts {
+    /// Held items: sealed to the owner (and the successor, when one is named).
+    pub sealed: Vec<(String, u64)>,
+    /// Hides whose copy waits, unsealed and out of view, for an owner change to end.
+    pub waiting: Vec<(String, u64)>,
+}
+
+impl HeldPosts {
+    /// How many posts are held, sealed or waiting.
+    pub fn count(&self) -> usize {
+        self.sealed.len() + self.waiting.len()
+    }
+
+    /// Whether the post `author` sent at `stamp` is held.
+    pub fn holds(&self, author: &str, stamp: u64) -> bool {
+        self.sealed.iter().chain(&self.waiting).any(|(a, s)| a == author && *s == stamp)
+    }
+}
 
 /// A report as stored.
 #[derive(Debug, Clone, PartialEq)]
@@ -175,25 +196,60 @@ impl Storage {
 
     /// Record that `reviewer` decided open report `id` as `decision`, with `note`, at `now_ms`.
     /// False when it is not open (already decided, or gone), and then nothing changes.
+    ///
+    /// The note is ADDED after any words already on the open report, never put in their place: the
+    /// only words an open report holds are a part-way hide's record of what it hid
+    /// ([`Storage::report_note_open`]), and a later decision (a second moderator's Dismiss, say)
+    /// overwrote them, so the decided report no longer said which of its posts were hidden and held
+    /// (the owner branch's ninth review, M2).
     pub fn report_record_decision(&self, id: i64, reviewer: &str, decision: &str, note: &str, now_ms: i64) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.execute(
-                "UPDATE reports_v2 SET state = 'decided', decision = ?2, decision_note = ?3, decided_by = ?4, decided_at = ?5
+                "UPDATE reports_v2 SET state = 'decided', decision = ?2,
+                    decision_note = CASE WHEN decision_note = '' THEN ?3 WHEN ?3 = '' THEN decision_note ELSE decision_note || char(10) || ?3 END,
+                    decided_by = ?4, decided_at = ?5
                  WHERE id = ?1 AND state = 'open'",
                 params![id, decision, note, reviewer, now_ms],
-            )
-            .map(|n| n > 0)
+            )?;
+            let decided = conn.changes() > 0;
+            if decided {
+                // A decided report needs no start to finish any run of its hide (storage/held_runs.rs).
+                conn.execute("DELETE FROM hide_runs WHERE report_id = ?1", params![id])?;
+            }
+            Ok(decided)
         })
     }
 
     /// Put `note` on open report `id` WITHOUT deciding it: what a hide and keep that stopped
     /// part-way did (its words start with [`PARTIAL_HIDE_PREFIX`]), so the report stays open, says
     /// truly what was hidden, and is never "completed" at the next start (the owner branch's eighth
-    /// review, M5). False when it is not open.
+    /// review, M5). Added after the words of an earlier part-way run, never in their place (the
+    /// ninth review: a second run's words replaced the first's, and the posts the first hid and
+    /// held were no longer named anywhere). False when it is not open.
     pub fn report_note_open(&self, id: i64, note: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
-            conn.execute("UPDATE reports_v2 SET decision_note = ?2 WHERE id = ?1 AND state = 'open'", params![id, note]).map(|n| n > 0)
+            conn.execute(
+                "UPDATE reports_v2 SET decision_note = CASE WHEN decision_note = '' THEN ?2 ELSE decision_note || char(10) || ?2 END
+                 WHERE id = ?1 AND state = 'open'",
+                params![id, note],
+            )
+            .map(|n| n > 0)
         })
+    }
+
+    /// The posts of report `id` that hide and keep holds: its held items (sealed), and its hides
+    /// whose sealed copy waits for an owner change (`waiting`, storage/held.rs
+    /// `held_waiting_posts_in`). The Reports list sends how many with each report, so an app can say
+    /// what a Dismiss leaves held (the ninth review, M2), and the words say which are sealed (the
+    /// round-10 critic: a waiting copy was said to be sealed).
+    pub fn report_held(&self, id: i64, waiting: &[(i64, String, u64)]) -> Result<HeldPosts, rusqlite::Error> {
+        let sealed = self.with_conn(|conn| {
+            let mut st = conn.prepare("SELECT author_key, stamp FROM held_items WHERE report_id = ?1 ORDER BY id")?;
+            let rows = st.query_map(params![id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64)))?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })?;
+        let waiting = waiting.iter().filter(|(r, _, _)| *r == id).map(|(_, a, s)| (a.clone(), *s)).collect();
+        Ok(HeldPosts { sealed, waiting })
     }
 
     /// The expiry pass's part: delete the reports decided more than

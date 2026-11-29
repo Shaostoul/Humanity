@@ -1756,6 +1756,21 @@ impl Storage {
             );"
         )?;
 
+        // A hide and keep run in progress (round 10, after its critic: storage/held_runs.rs): a row
+        // written before a run hides anything and gone once its words or its decision are written,
+        // so a start acts only on a run a stop really cut short, never on held copies the owner
+        // destroyed or restored since. A new table in a batch of its own (BUG-046 concerns
+        // ALTER-added columns only).
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS hide_runs (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                report_id  INTEGER NOT NULL,
+                held_by    TEXT    NOT NULL,
+                started_at INTEGER NOT NULL,
+                recorded   INTEGER NOT NULL DEFAULT 0
+            );"
+        )?;
+
         // The Media page (2026-10-11, storage/files.rs and relay/files.rs; docs/design/
         // files-showcase.md "Increment 1, exact"): the items people published from their own
         // uploads, the server's categories (row 1 is General, never removed, because a removed
@@ -3349,6 +3364,8 @@ mod reach;
 pub mod reports;
 // Hide and keep (2026-11-20, docs/design/hide-and-keep.md): a reported post out of view, kept sealed.
 pub mod held;
+// A hide and keep run in progress, marked until its words or its decision land (round 10).
+pub mod held_runs;
 // The server's owner (2026-11-20): the claim, the handover, the guard and their log.
 pub mod owner;
 // The writer connection's lock, which a panic inside a closure no longer poisons for good (2026-11-21).

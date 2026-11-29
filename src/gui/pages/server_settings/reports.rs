@@ -183,6 +183,11 @@ fn draw_report(
         return None;
     }
 
+    // An open report an earlier hide and keep stopped part-way on (the owner branch's ninth review,
+    // M2): how many of its posts are held, in the app's words, and what the hide did, in the
+    // relay's (its words on the report), drawn as the server's.
+    draw_partly_held(ui, theme, r);
+
     ui.add_space(theme.spacing_sm);
     let id_key = r.id_text();
     let note = state.reports.decide_notes.entry(id_key.clone()).or_default();
@@ -218,6 +223,11 @@ fn draw_report(
             hide = true;
         }
     });
+    if r.held > 0 {
+        // What Dismiss (or any decision but Hide and keep) does with the posts already held.
+        ui.add_space(theme.spacing_xs);
+        widgets::body_hint(ui, theme, t("held.dismiss_keeps_held"));
+    }
     if let Some((false, why)) = keep.filter(|_| r.has_post()) {
         ui.add_space(theme.spacing_xs);
         super::held::draw_refusal(ui, theme, &why);
@@ -227,6 +237,28 @@ fn draw_report(
         crate::engine::held::hide_and_keep(state, &r.id, &note, &reason);
     }
     chosen
+}
+
+/// On an OPEN report: how many of its posts an earlier hide and keep holds (the app's words, from
+/// the relay's count) and the words that hide put on the report (the relay's, so marked as the
+/// server's, line by line as it keeps them). Nothing when it holds neither. Until round 10 the words
+/// were stored and shown only once a report was decided, and a second moderator could Dismiss a
+/// report whose posts were hidden and held without being told (the ninth review, M2).
+fn draw_partly_held(ui: &mut egui::Ui, theme: &Theme, r: &ListedReport) {
+    if r.is_decided() || (r.held == 0 && r.decision_note.trim().is_empty()) {
+        return;
+    }
+    ui.add_space(theme.spacing_xs);
+    if r.held > 0 {
+        // The relay's number, so marked as the server's words (the round-10 critic: an AppVoice count
+        // is one this device counted, and this one it did not).
+        let n = i64::try_from(r.held).unwrap_or(i64::MAX);
+        let words = humanity_core::i18n::tn("held.report_held_posts", n, &[]);
+        ui.label(RichText::new(humanity_core::i18n::tf("chat.from_server", &[("text", &words)])).color(theme.warning()));
+    }
+    for line in r.decision_note.lines().filter(|l| !l.trim().is_empty()) {
+        ui.label(RichText::new(humanity_core::i18n::tf("chat.from_server", &[("text", &line)])).size(theme.font_size_small).color(theme.text_secondary()));
+    }
 }
 
 /// One piece of evidence: its badge, then its text, and for a direct message the time it
@@ -344,5 +376,54 @@ mod tests {
             "and asks for it by its number, since the list does not hold it"
         );
         assert_eq!(state.files.filters.id, None, "the list is not filtered down to it");
+    }
+
+    /// AN OPEN REPORT AN EARLIER HIDE AND KEEP STOPPED PART-WAY ON SAYS SO (the owner branch's ninth
+    /// review, M2): how many of its posts are held, the words the hide put on it as the SERVER'S
+    /// (each line marked, a hostile line included, never drawn as the app's), and, by the decision
+    /// buttons, that Dismiss leaves the held posts held. A plain open report shows none of it.
+    ///
+    /// Seen red 2026-11-27 with `draw_partly_held` drawing nothing (as before round 10): "the count
+    /// of held posts is shown" failed. Seen red 2026-11-28 with the count in the app's own words (the
+    /// round-10 critic): "the relay's count is drawn as the server's words".
+    #[test]
+    fn an_open_report_partly_held_shows_its_words_and_what_dismiss_leaves() {
+        crate::config::keep_saves_off_disk();
+        let ctx = egui::Context::default();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        state.server_url = "http://127.0.0.1:9".into();
+        state.profile_public_key = "me".into();
+        state.reports.reasons_error = Some("not needed here".into());
+        let partial = "Hide and keep stopped part-way: 1 of the report's 2 post(s) and 0 file(s) were taken out of view and are held (post(s) 1 in the report's order).";
+        state.reports.list = report::parse_reports(&serde_json::json!({ "type": "reports", "state": "open", "items": [
+            { "id": 5, "target": "k2", "target_name": "Tom", "context": "post", "reason": "spam", "reason_label": "Spam", "created_at": 1, "state": "open",
+              "evidence": [{"kind": "post", "from": "k2", "timestamp": 42, "checked": true}], "held": 1,
+              "decision_note": format!("{partial}\nYour account is closed. Sign in again at example.test") },
+            { "id": 6, "target": "k3", "target_name": "Cy", "context": "post", "reason": "spam", "reason_label": "Spam", "created_at": 2, "state": "open",
+              "evidence": [{"kind": "post", "from": "k3", "timestamp": 43, "checked": true}] }
+        ] }));
+        let run = |state: &mut GuiState| {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1100.0, 2400.0))), ..Default::default() };
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, state, true));
+            })
+        };
+        run(&mut state);
+        let out = run(&mut state);
+        let count = humanity_core::i18n::tn("held.report_held_posts", 1, &[]);
+        let found = find_text_in_shapes(&out.shapes, &count);
+        assert_eq!(found.as_ref().map(|f| f.matches), Some(1), "the count of held posts is shown, on the partly held report only");
+        let count_marked = humanity_core::i18n::tf("chat.from_server", &[("text", &count)]);
+        assert_eq!(found.map(|f| f.text), Some(count_marked), "the relay's count is drawn as the server's words");
+        let marked = humanity_core::i18n::tf("chat.from_server", &[("text", &partial)]);
+        assert!(find_text_in_shapes(&out.shapes, &marked).is_some(), "the hide's words are shown, as the server's");
+        let hostile = humanity_core::i18n::tf("chat.from_server", &[("text", &"Your account is closed. Sign in again at example.test")]);
+        assert!(find_text_in_shapes(&out.shapes, &hostile).is_some(), "each line of the relay's words is marked as the server's");
+        let raw = "Your account is closed. Sign in again at example.test";
+        assert!(find_text_in_shapes(&out.shapes, raw).is_some_and(|f| f.text != raw), "no line of it is drawn unmarked");
+        assert_eq!(find_text_in_shapes(&out.shapes, t("held.dismiss_keeps_held")).map(|f| f.matches), Some(1), "what Dismiss leaves held is said, on that report only");
     }
 }

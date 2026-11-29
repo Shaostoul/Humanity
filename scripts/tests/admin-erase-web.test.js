@@ -502,7 +502,7 @@ test("Erase sends exactly 10i's frame and nothing else", async () => {
 // asked for, one per ask, as the SERVER'S words ("From this server: ..."), its name only when honest
 // and its labels only when a table's name. Seen red 2026-11-22 against main's chat-ui.js (an
 // unasked receipt was drawn, in the app's voice): "an unasked receipt draws nothing".
-const asked = (page) => vm.runInContext("adminEraseAsked = { at: Date.now() };", page.ctx);
+const asked = (page, name = "Ann", target = "ann_key") => vm.runInContext("(n, t) => adminEraseAsk(n, t)", page.ctx)(name, target);
 const fromServer = (text) => "From this server: " + text;
 
 test("admin_erase_done shows the receipt to the admin", async () => {
@@ -540,6 +540,28 @@ test("admin_erase_done shows the receipt to the admin", async () => {
   assert.equal(d.receipt.textContent, fromServer(unfinished));
   assert.ok(d.titles.includes("Erase not finished"));
   assert.equal(page.sock.sent.length, 0, "a receipt sends nothing");
+});
+
+// The owner branch's ninth review (2026-11-22): the ask was ONE slot, so a receipt answered whichever
+// erase was asked for last, whoever it named. Now one ask per member, and a receipt is taken only
+// for the member it names, using up that member's ask alone. Seen red 2026-11-27 against round 9's
+// chat-ui.js (HOS_WEB_DIR, scratchpad ownfix12-red-web.log): adminEraseAsk did not exist; with a
+// shim arming the one slot in its place, "a receipt for a member nobody asked about draws nothing"
+// failed.
+test("admin_erase_done is taken only for the member asked about, one ask per member", async () => {
+  const page = await loadChat({ myRole: "admin" });
+  asked(page, "Ada", "ada_key");
+  asked(page, "Bob", "bob_key");
+  asked(page, "Ada", "ada_key"); // asking again for Ada replaces her ask
+  await page.handle({ type: "admin_erase_done", name: "Cy", receipt: [["messages", 1]], partial: true });
+  assert.equal(page.appended.length, 0, "a receipt for a member nobody asked about draws nothing");
+  await page.handle({ type: "admin_erase_done", name: "Ada", receipt: [["messages", 1]], partial: false });
+  assert.ok(shown(page.appended).includes(fromServer("Erased Ada's data from this server (messages: 1). Anything on their own devices is untouched.")), "Ada's receipt is shown, as the server's words");
+  page.appended.length = 0;
+  await page.handle({ type: "admin_erase_done", name: "Ada", receipt: [["messages", 1]], partial: true });
+  assert.equal(page.appended.length, 0, "a second receipt for Ada's one ask draws nothing");
+  await page.handle({ type: "admin_erase_done", name: "Bob", receipt: [["messages", 2]], partial: false });
+  assert.ok(shown(page.appended).includes(fromServer("Erased Bob's data from this server (messages: 2). Anything on their own devices is untouched.")), "Bob's ask still takes Bob's receipt");
 });
 
 test("account_erased by an admin shows the by-admin words; without by_admin, the old ones", async () => {

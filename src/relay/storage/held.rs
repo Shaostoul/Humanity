@@ -742,40 +742,11 @@ impl Storage {
     }
 }
 
-/// A hide and keep a stop cut short ([`Storage::held_unfinished_hides`]): one held post whose report
-/// is still open.
-#[derive(Debug, Clone, PartialEq)]
-pub struct UnfinishedHide {
-    pub report_id: i64,
-    /// The moderator who decided it.
-    pub held_by: String,
-    pub author: String,
-    pub stamp: u64,
-    pub channel: String,
-    /// Whether the moderator's signed record of the hide landed before the stop.
-    pub recorded: bool,
-}
-
 impl Storage {
-    /// Every held post whose report is still open: a hide and keep the server stopped part-way
-    /// through, after its copy was sealed and its post taken out of view but before its decision
-    /// was recorded (the owner branch's seventh review, L2), each with whether its signed record
-    /// landed. handlers/held.rs `complete_unfinished_hides` completes them at start.
-    pub fn held_unfinished_hides(&self) -> Result<Vec<UnfinishedHide>, rusqlite::Error> {
-        self.with_conn(|conn| {
-            let mut q = conn.prepare(
-                "SELECT h.report_id, h.held_by, h.author_key, h.stamp, h.channel,
-                        EXISTS(SELECT 1 FROM held_actions a WHERE a.action = 'hide_and_keep' AND a.target = h.report_id)
-                 FROM held_items h JOIN reports_v2 r ON r.id = h.report_id
-                 WHERE r.state = 'open' AND substr(r.decision_note, 1, length(?1)) <> ?1 ORDER BY h.id",
-            )?;
-            // A hide that stopped part-way and SAID so (its note begins with the prefix) is no stop
-            // to complete: the report stays open for the moderator (the eighth review, M5).
-            let rows = q.query_map([crate::relay::storage::reports::PARTIAL_HIDE_PREFIX], |r| {
-                Ok(UnfinishedHide { report_id: r.get(0)?, held_by: r.get(1)?, author: r.get(2)?, stamp: r.get::<_, i64>(3)? as u64, channel: r.get(4)?, recorded: r.get(5)? })
-            })?;
-            rows.collect()
-        })
+    /// Every waiting hide's post with its report: (report, author, stamp), for what a report holds
+    /// while an owner change keeps its copies from being sealed.
+    pub fn held_waiting_posts_in(&self, folders: Folders) -> Vec<(i64, String, u64)> {
+        self.waiting_hides_in(folders).into_iter().filter_map(|(_, _, n)| n.map(|n| (n.report_id, n.author, n.stamp))).collect()
     }
 }
 

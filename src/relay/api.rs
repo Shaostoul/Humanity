@@ -136,16 +136,17 @@ pub async fn send_message(
     // This allows bots (e.g., Heron) to post to read-only channels like #todo.
 
     // The app's and the server's own names are nobody's, a bot's included (the owner branch's
-    // seventh review, H1 (b)), and a bot's name is held to the rule every person's is (honest_name:
-    // 1 to 24 letters, digits, _ or -; the eighth review: only the ASCII letters were checked while
-    // the whole name was registered, so a Cyrillic "S\u{0443}stem" passed as itself).
+    // seventh review, H1 (b)), and a bot's name is plain ASCII letters, digits, _ or - with single
+    // spaces between words ([`bot_name_refusal`]; the eighth review: only the ASCII letters were
+    // checked while the whole name was registered, so a Cyrillic "S\u{0443}stem" passed as itself).
     if let Some(why) = bot_name_refusal(&req.from_name) {
         return Err((StatusCode::BAD_REQUEST, why.to_string()));
     }
 
-    // Strip emoji/special chars from bot key generation (name stays as-is for display).
-    let clean_name: String = req.from_name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-' || *c == ' ').collect();
-    let bot_key = format!("bot_{}", clean_name.to_lowercase().replace(' ', "_"));
+    // The bot's key from its name, spaces as `_` ("Deploy Bot" is `bot_deploy_bot`). The name already
+    // holds only those characters, so the filter that stood here (it took out what is no longer let
+    // in) was dead and is gone (the ninth review).
+    let bot_key = format!("bot_{}", req.from_name.to_lowercase().replace(' ', "_"));
 
     // Ensure bot is registered in the DB (persistent across restarts).
     if let Err(e) = state.db.register_name(&req.from_name, &bot_key) {

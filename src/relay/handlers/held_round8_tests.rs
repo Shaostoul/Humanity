@@ -91,6 +91,9 @@ fn a_shutdown_waits_for_a_hide_and_a_start_completes_one_cut_short() {
     let d2 = dirs("r8_cutshort");
     let (st2, id2, _rae2, tom2, ada2) = reported_post("r8_cutshort", &d2);
     make_owner(&st2, &person(9), true);
+    // The run's mark, written before it hid anything (storage/held_runs.rs, round 10): what tells a
+    // start this run was cut short.
+    st2.db.hide_run_begin(id2, &ada2.key, 1).unwrap();
     assert!(st2.db.hide_post_in(id2, &tom2.key, 42, &ada2.key, 1, d2.folders()).unwrap().is_some(), "sealed and out of view");
     assert_eq!(st2.db.report_by_id(id2).unwrap().unwrap().decision, None, "the decision never landed");
     let done = block(crate::relay::handlers::held::complete_unfinished_hides(&st2));
@@ -175,6 +178,10 @@ fn a_hide_that_stops_part_way_says_what_it_did_and_the_report_stays_open() {
         crate::relay::storage::held::BEFORE_HIDE.lock().unwrap().push((held2.clone(), Box::new(second)));
     };
     crate::relay::storage::held::BEFORE_HIDE.lock().unwrap().push((held, Box::new(first)));
+    // The report names both posts, as the decision path hands them over (reports.rs `posts_of`): a
+    // start reads what it holds against the report's own posts (round 10).
+    let evidence = json!([{ "kind": "post", "from": tom.key, "timestamp": 42 }, { "kind": "post", "from": tom.key, "timestamp": 43 }]).to_string();
+    st.db.with_conn(|c| c.execute("UPDATE reports_v2 SET evidence = ?2 WHERE id = ?1", rusqlite::params![id, evidence])).unwrap();
     let report = st.db.report_by_id(id).unwrap().unwrap();
     let raw = json!({ "action": signed(&st, &ada, "hide_and_keep", "report", id, 0) });
     let posts = vec![(tom.key.clone(), 42), (tom.key.clone(), 43)];

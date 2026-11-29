@@ -68,6 +68,8 @@ pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
     if erase && admin_erase::name_matches(&c.typed, &c.name) {
         state.admin_erase.status = if send(state, &c) {
             state.admin_erase.receipt = None;
+            // The receipt is taken only for this ask, this member's (the ninth review, M3).
+            admin_erase::ask(&mut state.admin_erase, &c.target, &c.name);
             format!("Asked the server to erase {}'s data. Its receipt appears here; if it refuses, it says why in Chat.", c.name)
         } else {
             "Not connected to this server, so nothing was sent.".to_string()
@@ -91,7 +93,10 @@ fn send(state: &GuiState, c: &EraseConfirm) -> bool {
 }
 
 /// Above the member list: the line about an erase sent and not answered yet, and the last receipt
-/// with what went, table by table, until it is dismissed.
+/// with what went, table by table, until it is dismissed. The receipt is the SERVER'S account of
+/// what it did, so it is drawn marked as the server's words in plain ink, never as an alert in the
+/// app's voice (the owner branch's ninth review, M3), and only for an erase this device asked for
+/// (net/admin_erase.rs `on_frame`).
 pub(crate) fn draw_receipt(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !state.admin_erase.status.is_empty() {
         ui.label(
@@ -101,11 +106,10 @@ pub(crate) fn draw_receipt(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         );
         ui.add_space(theme.spacing_sm);
     }
-    let Some((partial, words)) = state.admin_erase.receipt.as_ref().map(|r| (r.partial, admin_erase::receipt_words(r))) else {
+    let Some(words) = state.admin_erase.receipt.as_ref().map(admin_erase::receipt_shown) else {
         return;
     };
-    let kind = if partial { widgets::AlertKind::Warning } else { widgets::AlertKind::Success };
-    widgets::alert(ui, theme, kind, &words);
+    ui.label(RichText::new(&words).color(theme.text_secondary()));
     if widgets::Button::secondary("Dismiss").show(ui, theme) {
         state.admin_erase.receipt = None;
     }
@@ -240,6 +244,8 @@ mod tests {
         assert_eq!(frames, vec![serde_json::json!({ "type": "admin_erase", "target": "ann", "confirm_name": "Ann" })]);
         assert!(state.admin_erase.confirm.is_none(), "the confirm stayed open after Erase");
         assert!(state.admin_erase.status.contains("Asked the server"), "{}", state.admin_erase.status);
+        let asks: Vec<(&str, &str)> = state.admin_erase.asked.iter().map(|a| (a.target.as_str(), a.name.as_str())).collect();
+        assert_eq!(asks, [("ann", "Ann")], "the ask is noted, for Ann, so her receipt alone is taken");
     }
 
     /// The server's `admin_erase_done`, handed over by the message pump's catch-all, shows its
@@ -249,7 +255,9 @@ mod tests {
     ///
     /// Seen red 2026-10-10 twice: with `draw_receipt` not called by the Members tab, "the receipt
     /// is not shown"; and with the pump's `admin_erase::on_frame` call deleted, "the message pump
-    /// does not hand admin_erase_done over".
+    /// does not hand admin_erase_done over". Since round 10 (the owner branch's ninth review, M3) an
+    /// unasked receipt draws nothing and an asked one is drawn as the server's words: seen red
+    /// 2026-11-27 with `on_frame` keeping every receipt, "an unasked receipt is drawn".
     #[test]
     fn the_receipt_is_shown_to_the_admin() {
         let (ctx, theme) = headless();
@@ -258,10 +266,17 @@ mod tests {
             "type": "admin_erase_done", "name": "Ann",
             "receipt": [["messages", 4], ["profile", 1], ["server_members", 1]], "partial": false
         });
+        // Unasked, nothing is drawn (the ninth review, M3).
+        assert!(admin_erase::on_frame(&mut state.admin_erase, &done));
+        let out = settled(&ctx, &theme, &mut state);
+        assert!(find_text_in_shapes(&out.shapes, "Erased Ann's data").is_none(), "an unasked receipt is drawn");
+        admin_erase::ask(&mut state.admin_erase, "ann", "Ann");
         assert!(admin_erase::on_frame(&mut state.admin_erase, &done));
         let out = settled(&ctx, &theme, &mut state);
         let words = "Erased Ann's data from this server (messages: 4, profile: 1, server_members: 1). Anything on their own devices is untouched.";
-        assert!(find_text_in_shapes(&out.shapes, words).is_some(), "the receipt is not shown");
+        let shown = humanity_core::i18n::tf("chat.from_server", &[("text", &words)]);
+        let drawn = find_text_in_shapes(&out.shapes, words).expect("the receipt is not shown");
+        assert_eq!(drawn.text, shown, "the receipt is drawn as the server's words");
         click(&ctx, &theme, &mut state, "Dismiss");
         assert!(state.admin_erase.receipt.is_none(), "Dismiss kept the receipt");
 

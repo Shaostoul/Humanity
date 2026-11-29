@@ -1155,20 +1155,29 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             .stick_to_bottom(true)
                             .show(ui, |ui| {
                                 let now_ms = line_limit::now_ms();
-                                let msgs: Vec<(&str, String, Option<String>, Option<(String, bool)>)> = state
+                                // The name slot is None for a line in the app's own voice: drawn with
+                                // no name, its AppVoice's words in the accent ink no frame can choose, as
+                                // the HUD feed draws it (the owner branch's ninth review: this overlay
+                                // drew an app line as "?: <content>", like anyone's).
+                                let msgs: Vec<(Option<&str>, String, Option<String>, Option<(String, bool)>)> = state
                                     .chat_messages
                                     .iter()
                                     .filter(|m| m.channel == active)
                                     .map(|m| {
                                         // Step G here too: a non-friend's pictures and files are left out, the preset's line instead.
                                         let line = protected::picture_hidden_line(state);
-                                        let content = match protected::withheld(state, m) {
-                                            Some(rest) if rest.trim().is_empty() || rest == line => line.to_string(),
-                                            Some(rest) => format!("{rest} {line}"),
-                                            None => m.content.clone(),
+                                        let content = match (m.origin.voice(), protected::withheld(state, m)) {
+                                            (Some(voice), _) => voice.text().to_string(),
+                                            (None, Some(rest)) if rest.trim().is_empty() || rest == line => line.to_string(),
+                                            (None, Some(rest)) => format!("{rest} {line}"),
+                                            (None, None) => m.content.clone(),
                                         };
                                         (
-                                            if m.sender_name.is_empty() { "?" } else { m.sender_name.as_str() },
+                                            match (m.origin.is_app(), m.sender_name.is_empty()) {
+                                                (true, _) => None,
+                                                (false, true) => Some("?"),
+                                                (false, false) => Some(m.sender_name.as_str()),
+                                            },
                                             content,
                                             warnings::compact_line(state, m), // step F, short form
                                             // Mine and not (yet) posted: "Sending..." or "Not sent" (line_limit.rs).
@@ -1185,17 +1194,16 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 }
                                 for (name, content, warn, status) in msgs.iter().rev().take(40).rev() {
                                     ui.horizontal_wrapped(|ui| {
-                                        ui.label(
-                                            RichText::new(format!("{name}:"))
-                                                .strong()
-                                                .color(theme.text_primary())
-                                                .size(theme.font_size_small),
-                                        );
-                                        ui.label(
-                                            RichText::new(content.as_str())
-                                                .color(theme.text_secondary())
-                                                .size(theme.font_size_small),
-                                        );
+                                        if let Some(name) = name {
+                                            ui.label(
+                                                RichText::new(format!("{name}:"))
+                                                    .strong()
+                                                    .color(theme.text_primary())
+                                                    .size(theme.font_size_small),
+                                            );
+                                        }
+                                        let ink = if name.is_none() { theme.accent() } else { theme.text_secondary() };
+                                        ui.label(RichText::new(content.as_str()).color(ink).size(theme.font_size_small));
                                     });
                                     if let Some(line) = warn {
                                         ui.label(RichText::new(line).color(theme.warning()).size(theme.font_size_small));

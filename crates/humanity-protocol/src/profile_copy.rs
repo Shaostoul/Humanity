@@ -238,7 +238,18 @@ pub fn verify_copy(public_key: &str, c: &PublicCopy, at: u64, signature: &str) -
 /// the server that asks for a copy and by every server that receives one: a copy a save would
 /// refuse is never kept.
 pub fn within_limits(public_key: &str, c: &PublicCopy) -> bool {
-    is_key_text(public_key) && fields_within_limits(c)
+    limits_refusal(public_key, c).is_none()
+}
+
+/// Which limit a copy breaks, in a few words for a server's log, or None when it keeps them all
+/// ([`within_limits`]): "the key" when `public_key` is not a key as copies carry it, else the
+/// field [`fields_refusal`] names. So a receiver's log says WHICH (2026-11-27: public.guide logged
+/// "over the limits or the signature did not verify" for a copy that broke no limit at all).
+pub fn limits_refusal(public_key: &str, c: &PublicCopy) -> Option<&'static str> {
+    if !is_key_text(public_key) {
+        return Some("the key is not a person's key as copies carry it");
+    }
+    fields_refusal(c)
 }
 
 /// The field half of [`within_limits`]:
@@ -250,23 +261,38 @@ pub fn within_limits(public_key: &str, c: &PublicCopy) -> bool {
 /// - pronouns at most 64 characters, location at most 128;
 /// - no line break (`\n`) in any field but the bio.
 pub fn fields_within_limits(c: &PublicCopy) -> bool {
+    fields_refusal(c).is_none()
+}
+
+/// The first rule of [`fields_within_limits`] a copy breaks, in a few words, or None.
+pub fn fields_refusal(c: &PublicCopy) -> Option<&'static str> {
     if is_withdrawal(c) {
-        return *c == withdrawal();
+        return (*c != withdrawal()).then_some("a withdrawal carries a field");
     }
-    let name_ok = c.name.len() <= NAME_MAX_BYTES
-        && c.name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
-    let bio_ok = c.bio.chars().count() <= BIO_MAX_CHARS && !c.bio.contains(['<', '>']);
-    let links_ok = c.socials.len() <= LINKS_MAX_BYTES
-        && matches!(serde_json::from_str::<Value>(&c.socials), Ok(Value::Object(_)));
-    let link_ok = |s: &str, max: usize| s.len() <= max && (s.is_empty() || s.starts_with("https://"));
-    let links_of_pictures_ok = link_ok(&c.avatar_url, PICTURE_LINK_MAX_BYTES)
-        && link_ok(&c.banner_url, PICTURE_LINK_MAX_BYTES)
-        && link_ok(&c.website, WEBSITE_MAX_BYTES);
-    let words_ok = c.pronouns.chars().count() <= PRONOUNS_MAX_CHARS && c.location.chars().count() <= LOCATION_MAX_CHARS;
     let one_line = [&c.name, &c.avatar_url, &c.banner_url, &c.socials, &c.pronouns, &c.location, &c.website]
         .iter()
         .all(|s| !s.contains('\n'));
-    name_ok && bio_ok && links_ok && links_of_pictures_ok && words_ok && one_line
+    if !one_line {
+        return Some("a line break outside the bio");
+    }
+    if c.name.len() > NAME_MAX_BYTES || !c.name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+        // Never empty here: an empty name is a withdrawal, checked above.
+        return Some("the name is longer than 24 bytes or holds a character other than letters, digits, _ or -");
+    }
+    if c.bio.chars().count() > BIO_MAX_CHARS || c.bio.contains(['<', '>']) {
+        return Some("the bio");
+    }
+    if c.socials.len() > LINKS_MAX_BYTES || !matches!(serde_json::from_str::<Value>(&c.socials), Ok(Value::Object(_))) {
+        return Some("the links");
+    }
+    let link_ok = |s: &str, max: usize| s.len() <= max && (s.is_empty() || s.starts_with("https://"));
+    if !(link_ok(&c.avatar_url, PICTURE_LINK_MAX_BYTES) && link_ok(&c.banner_url, PICTURE_LINK_MAX_BYTES) && link_ok(&c.website, WEBSITE_MAX_BYTES)) {
+        return Some("a picture link or the website");
+    }
+    if c.pronouns.chars().count() > PRONOUNS_MAX_CHARS || c.location.chars().count() > LOCATION_MAX_CHARS {
+        return Some("the pronouns or the location");
+    }
+    None
 }
 
 // ── Asking ──

@@ -303,6 +303,9 @@
       reviewer: String((decObj ? (decObj.reviewer || decObj.reviewer_key) : (it.reviewer || it.reviewer_key)) || ''),
       reviewerName: String((decObj ? decObj.reviewer_name : it.reviewer_name) || ''),
       decided: reportMs(decObj ? (decObj.at || decObj.decided_at) : it.decided_at),
+      // How many of its posts an earlier hide and keep holds (the relay's count; the owner branch's
+      // ninth review, M2): on an open report, a hide that stopped part-way.
+      held: Number.isSafeInteger(Number(it.held)) && Number(it.held) > 0 ? Number(it.held) : 0,
       // Only admins are sent who reported (10e); mods see "a member".
       reporter: String(it.reporter || it.reporter_key || ''),
       reporterName: String(it.reporter_name || ''),

@@ -1736,7 +1736,7 @@ that)."
 (Corrected 2026-10-10 after the batch review: the first wording said "everything", but the erase
 keeps moderation records about the person, as the self-erase does and says. The sentence about
 the linked servers was added 2026-10-12, BUG-191 Wave 2B.) with a field to type their name and an "Erase" button that is enabled only when the
-typed name matches. Show the receipt when `admin_erase_done` arrives.
+typed name matches. Show the receipt when `admin_erase_done` arrives, ONLY for an erase this device asked for (one ask per member, matched by the name typed, used up by its receipt) and marked as the server's words, never as the app's (the owner branch's eighth and ninth reviews: a relay's unasked receipt was drawn in the app's voice; desktop `net/admin_erase.rs` `on_frame`, website `chat-ui.js` `showAdminEraseReceipt`).
 
 **Proof:** relay tests: every refusal (not an admin, a moderator, self, an admin target, an
 unknown target, a wrong name) changes nothing; a success removes the same rows the self-erase
