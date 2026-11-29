@@ -914,30 +914,44 @@ function submitAdminEraseDialog() {
   }
   ws.send(JSON.stringify(frame));
   closeAdminEraseDialog();
-  adminEraseAsked = { at: Date.now() };
+  adminEraseAsk(st.name, st.target);
   addSystemMessage('Asked the server to erase ' + shownName(st.name) + "'s data. Its receipt appears when it is done.");
   return true;
 }
 
-/** The erase this admin asked for and has no receipt for yet ({ at }), or null: one receipt per ask. */
-let adminEraseAsked = null;
+/**
+ * The erases this admin asked for and has no receipt for yet, one per member: the name typed (the
+ * relay's receipt carries it back as `name`) -> { target, at }. One slot for every member until
+ * round 10 (the owner branch's ninth review): a receipt answered whichever ask came last, whoever it
+ * named. The desktop app's twin is src/net/admin_erase.rs `AdminEraseUi::asked`.
+ */
+const adminEraseAsks = new Map();
 /** How long an ask waits for its receipt (ms): the relay answers in seconds. */
 const ADMIN_ERASE_RECEIPT_WAIT_MS = 10 * 60 * 1000;
 
+/** Note an erase asked for: `name` as typed (it matched exactly), `target` their key. Asking again
+ *  for the same member replaces that member's ask; asks for others stay. */
+function adminEraseAsk(name, target) {
+  for (const [n, a] of adminEraseAsks) if (a.target === target) adminEraseAsks.delete(n);
+  adminEraseAsks.set(String(name || '').trim(), { target: String(target || ''), at: Date.now() });
+}
+
 /**
  * `admin_erase_done`: the receipt, in the chat and in a dialog, ONLY for an erase this admin asked
- * for (one receipt per ask), and as the SERVER'S words, marked "From this server:", with its name
- * shown only when honest and its labels only when they are a table's name (the owner branch's
- * eighth review, H1: a relay's unasked frame drew its own sentence in the app's voice and a dialog).
+ * for, matched by the member's name and using up that member's ask alone (one receipt per ask), and
+ * as the SERVER'S words, marked "From this server:", with its name shown only when honest and its
+ * labels only when they are a table's name (the owner branch's eighth review, H1: a relay's unasked
+ * frame drew its own sentence in the app's voice and a dialog).
  */
 function showAdminEraseReceipt(msg) {
   if (typeof adminEraseReceiptText !== 'function') return;
-  const asked = adminEraseAsked;
-  if (!asked || Date.now() - asked.at > ADMIN_ERASE_RECEIPT_WAIT_MS) {
-    console.warn('admin_erase_done: dropped, no erase was asked for from this page.');
+  for (const [n, a] of adminEraseAsks) if (Date.now() - a.at > ADMIN_ERASE_RECEIPT_WAIT_MS) adminEraseAsks.delete(n);
+  const name = String((msg && msg.name) || '').trim();
+  if (!adminEraseAsks.has(name)) {
+    console.warn('admin_erase_done: dropped, no erase of a member by that name was asked for from this page.');
     return;
   }
-  adminEraseAsked = null;
+  adminEraseAsks.delete(name);
   const text = i18n.t('chat.from_server', { text: serverWords(adminEraseReceiptText(msg)) });
   addServerMessage(adminEraseReceiptText(msg));
   adminEraseDialog = null;

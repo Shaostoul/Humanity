@@ -854,13 +854,28 @@ function reportsViewHtml(model) {
     } else {
       html += `<div style="${muted}">No messages were included.</div>`;
     }
+    if (model.tab === 'open' && (it.held > 0 || it.decisionNote)) {
+      // An earlier hide and keep stopped part-way on it (the owner branch's ninth review, M2): how
+      // many of its posts are held, in the app's words, and what the hide did, in the relay's (its
+      // words on the report), each line marked as the server's. The desktop's twin is
+      // server_settings/reports.rs draw_partly_held.
+      html += '<div class="report-partly-held" style="border-left:3px solid var(--warning);padding-left:var(--space-sm);margin:var(--space-sm) 0;">'
+        // The relay's number, so marked as the server's words (the round-10 critic).
+        + (it.held > 0 ? `<div class="report-held-count" style="color:var(--warning);">${repEsc(i18n.t('chat.from_server', { text: i18n.tn('held.report_held_posts', it.held) }))}</div>` : '')
+        + it.decisionNote.split('\n').filter((l) => l.trim()).map((l) => `<div class="report-held-words" style="${muted}margin:0;overflow-wrap:anywhere;">${repEsc(i18n.t('chat.from_server', { text: l }))}</div>`).join('')
+        + '</div>';
+    }
     if (model.tab === 'open') {
       html += `<input type="text" data-report-decide-note="${id}" maxlength="${REPORT_NOTE_MAX}" placeholder="A note on your decision (optional)" aria-label="A note on your decision" style="width:100%;box-sizing:border-box;margin:var(--space-sm) 0;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs) var(--space-sm);">`
         + '<div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);">'
         + it.decisions.map((d) => `<button class="vr-btn" data-report-decide="${id}" data-decision="${d}" style="font-size:0.75rem;${d === 'dismiss' ? '' : 'color:var(--danger);'}">${repEsc(REPORT_DECISION_LABELS[d])}</button>`).join('')
-        + '</div>';
+        + '</div>'
+        // What Dismiss (or any decision but Hide and keep) does with the posts already held.
+        + (it.held > 0 ? `<div class="report-dismiss-held" style="${muted}margin-top:var(--space-xs);">${repEsc(i18n.t('held.dismiss_keeps_held'))}</div>` : '');
     } else {
-      html += `<div class="report-decision" style="${muted}margin-top:var(--space-sm);">Decided: ${repEsc(it.decisionLabel || 'unknown')}`
+      // pre-wrap: a part-way hide's words and the decider's note after them are kept on lines of
+      // their own (round 10).
+      html += `<div class="report-decision" style="${muted}margin-top:var(--space-sm);white-space:pre-wrap;overflow-wrap:anywhere;">Decided: ${repEsc(it.decisionLabel || 'unknown')}`
         + (it.reviewerLabel ? ` by ${repEsc(it.reviewerLabel)}` : '')
         + (it.decidedLabel ? `, ${repEsc(it.decidedLabel)}` : '')
         + (it.decisionNote ? `. ${repEsc(it.decisionNote)}` : '') + '</div>';

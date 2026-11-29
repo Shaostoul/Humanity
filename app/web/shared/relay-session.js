@@ -9,7 +9,7 @@
 // visibility, budget and each person's share) come over the socket too
 // (`server_settings_request` answered with `server_settings_state`). A page
 // cannot borrow Chat's socket: it lives in another tab. So the page signs in
-// the way the Trade and Tasks pages do (trade-app.js, tasks-app.js):
+// itself, the way the Tasks page does (tasks-app.js):
 //   1. it sends `identify` with the person's Dilithium3 public key;
 //   2. the relay answers `identify_challenge {nonce}`;
 //   3. the page signs "hum/identify/v2\n{audience}\n{nonce}\n{public_key}" and answers
@@ -34,8 +34,10 @@
   const ROLES = typeof module === 'object' && module && module.exports ? require('./roles.js') : root.HosRoles;
 
   const IDENTIFY_DOMAIN = 'hum/identify/v2';
-  // The relay's per-connection throttle closes the socket; the close handler backs off.
-  const THROTTLE_PREFIX = 'Too many connection attempts';
+  // The relay's flood defense says this only to the owner's own door at its cap (src/relay/flood.rs
+  // TOO_MANY_OPENING; since 2026-11-28 no socket is refused for its address: a busy address's oldest
+  // socket is closed without a word instead). Either way the close handler backs off and tries again.
+  const THROTTLE_PREFIX = 'Too many connections are opening';
   const RETRY_FIRST_MS = 5000;
   const RETRY_MAX_MS = 60000;
 
@@ -148,10 +150,20 @@
           const audience = String((o.location && o.location.host) || '').toLowerCase();
           if (!audience || !isIdentifyNonce(m.nonce)) { refuse(sock, 'the server\'s sign-in check is not one this page signs.'); return; }
           const preimage = new TextEncoder().encode(identifyPreimage(audience, m.nonce, identity.dilithiumPublicHex));
-          Promise.resolve(o.signBytes(identity.dilithiumSecret, preimage)).then((sig) => {
+          // A busy server may ask a newcomer for its puzzle too (/shared/puzzle.js,
+          // docs/design/flood-defense.md); `opts.puzzle` stands in for it in tests.
+          const solver = o.puzzle || (typeof window !== 'undefined' ? window.HosPuzzle : null);
+          const answerP = (m.puzzle && solver) ? solver.forChallenge(m) : Promise.resolve(undefined);
+          Promise.all([Promise.resolve(o.signBytes(identity.dilithiumSecret, preimage)), answerP]).then(([sig, answer]) => {
+            if (answer === null) { refuse(sock, (typeof i18n !== 'undefined' && i18n.t) ? i18n.t('puzzle.cancelled_refusal') : 'puzzle.cancelled_refusal'); return; }
             if (!sig || !sig.length) { refuse(sock, 'this page could not sign the server\'s sign-in check with your identity.'); return; }
-            if (isOpen(sock) && ws === sock) sock.send(JSON.stringify({ type: 'identify_response', sig_b64: bytesToB64(sig), audience }));
-          }, () => refuse(sock, 'this page could not sign the server\'s sign-in check with your identity.'));
+            const resp = { type: 'identify_response', sig_b64: bytesToB64(sig), audience };
+            if (answer) resp.puzzle = answer;
+            if (isOpen(sock) && ws === sock) sock.send(JSON.stringify(resp));
+          }, (e) => refuse(sock, (e && e.message === 'no answer found')
+            // The puzzle had no answer within its limit (puzzle.js solve gives up rather than spin).
+            ? ((typeof i18n !== 'undefined' && i18n.t) ? i18n.t('puzzle.gave_up') : 'puzzle.gave_up')
+            : 'this page could not sign the server\'s sign-in check with your identity.'));
         } else if (m.type === 'peer_list') {
           // The relay sends peer_list first thing after it binds the socket.
           state.status = 'bound';

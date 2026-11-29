@@ -254,7 +254,10 @@
     return s;
   }
 
-  const api = { create, hash, toHex, OUT_LEN };
+  // `compress` and `IV` for one-block hashing in a tight loop: the sign-in puzzle (puzzle.js)
+  // hashes a 50-byte input millions of times, and a new Hasher per try would cost more than
+  // the hash (docs/design/flood-defense.md).
+  const api = { create, hash, toHex, OUT_LEN, compress, IV };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosBlake3 = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

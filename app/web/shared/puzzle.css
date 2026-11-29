@@ -1,0 +1,25 @@
+/* The sign-in puzzle's notice (shared/puzzle.js showNotice, 2026-11-27, docs/design/flood-defense.md):
+   a card at the foot of the page while the device works on the server's puzzle, with the words, a
+   progress bar and Cancel. Theme tokens only; at phone width it spans the screen less the gutter. */
+.hos-puzzle-notice {
+  position: fixed;
+  left: 50%;
+  /* Above the unfinished-software warning strip when it shows (wip-strip-room-web.test.js). */
+  bottom: calc(var(--space-lg) + var(--hos-wip-h, 0px));
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 2 * var(--space-lg)));
+  box-sizing: border-box;
+  z-index: var(--z-warning);
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.hos-puzzle-words { font-weight: 600; }
+.hos-puzzle-why { color: var(--text-secondary); font-size: 0.9em; }
+.hos-puzzle-bar { width: 100%; accent-color: var(--accent); }
+.hos-puzzle-cancel { align-self: flex-end; }

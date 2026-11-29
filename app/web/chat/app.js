@@ -63,6 +63,8 @@ let myIdentity = null; // { publicKeyHex, privateKey, publicKey, canSign }
 let reconnectTimer = null;
 let reconnectDelay = 1000;
 const MAX_RECONNECT_DELAY = 30000;
+// The status dot's CSS class for "not connected" (layout.css #status.disconnected).
+const STATUS_DOT_OFF = 'disconnected';
 // Last system message text shown, to suppress a repeated identical banner (a reconnect
 // storm against the relay's rate limit would otherwise print the same line over and over).
 let lastSystemMessageText = '';
@@ -1573,12 +1575,23 @@ async function handleMessage(msg) {
         // the audience, the nonce, the key), never one the server names: a server passing another
         // server's challenge through gets nothing that server takes (2026-11-21).
         const sock = ws;
-        Promise.resolve(window.pqIdentifyResponse(myDilithiumSecret, myKey, sock && sock.url, nonce))
-          .then(resp => {
+        // Under heavy load the server may ask a newcomer for a short calculation first
+        // (/shared/puzzle.js, docs/design/flood-defense.md): solved off the page, with a
+        // notice and Cancel; known members are never asked.
+        const answerP = (msg.puzzle && window.HosPuzzle) ? window.HosPuzzle.forChallenge(msg) : Promise.resolve(undefined);
+        Promise.all([Promise.resolve(window.pqIdentifyResponse(myDilithiumSecret, myKey, sock && sock.url, nonce)), answerP])
+          .then(([resp, answer]) => {
+            if (answer === null) {
+              // Cancel: leave this server for now, without reconnecting on our own.
+              if (sock && sock === ws) { sock.onclose = null; sock.close(); ws = null; }
+              setStatus(STATUS_DOT_OFF, i18n.t('puzzle.cancelled_web'));
+              return;
+            }
             if (!resp) {
               console.error('identify_challenge: not signed (not a relay\'s challenge, or no address)');
               return;
             }
+            if (answer) resp.puzzle = answer;
             if (sock && sock === ws && sock.readyState === WebSocket.OPEN) {
               sock.send(JSON.stringify(resp));
             }
@@ -1802,14 +1815,22 @@ async function handleMessage(msg) {
       renderDeviceList(msg.devices);
       break;
     case 'system':
-      // Relay throttled this connection (per-IP identify rate limit). It literally says
-      // "try again in a minute" -- so respect that: back the reconnect off PAST the 60s
-      // window instead of the usual 1.5x ramp (which, starting at 1s, burns ~10 attempts
-      // inside the window and re-trips the limit -> the storm + the banner spam). The
-      // onclose that follows this message will use the new delay.
-      if (msg.message && (msg.message.startsWith('Too many connection attempts')
-          || msg.message.includes('Try again in a minute'))) {
-        reconnectDelay = 65000;
+      // The relay's flood defense refused this connection (src/relay/flood.rs): respect what
+      // it says instead of the usual 1.5x ramp, which starting at 1s would only refuse again.
+      // "No room for newcomers": a few minutes. Only a newcomer hears it (since 2026-11-28 a
+      // known member is let into the proving pool and signs in, with a puzzle at worst, and a
+      // mark on its address never refuses it), so waiting long costs no member anything.
+      // "Full right now" (every place is a signed-in person's, or the server keeps no room for
+      // members): a minute. Too many sign-ins for this account, or the owner's own door at its
+      // cap (the only socket "Too many connections are opening" is still said to): a little
+      // while. The onclose that follows this message uses the new delay.
+      if (msg.message && msg.message.includes('no room for newcomers')) {
+        reconnectDelay = 180000;
+      } else if (msg.message && msg.message.startsWith('This server is full right now')) {
+        reconnectDelay = Math.max(reconnectDelay, 60000);
+      } else if (msg.message && (msg.message.startsWith('Too many connections are opening')
+          || msg.message.startsWith('Too many sign-ins for this account'))) {
+        reconnectDelay = Math.max(reconnectDelay, 30000);
       }
       // Handle sync data responses (encoded as system messages with prefix).
       if (msg.message && msg.message.startsWith('__sync_data__:')) {
@@ -2695,24 +2716,58 @@ function addSystemMessage(text) { drawSystemLine(text, ''); }
  * refused (a TypeError, and nothing is drawn): no caller can put a relay's text in the app's voice.
  * `opts.className` adds classes to the line; `opts.notice` ({ color, seconds }) draws it as a
  * notice. Returns the drawn element, so a caller can put its own button under the words.
+ *
+ * `key` is written in the code as a literal that is in data/i18n/en.json (scripts/tests/
+ * app-line-key-web.test.js, the ninth review), or APP_PINNED_REFUSAL: one of the sentences both apps
+ * pin (/shared/key-card.js refusalText, the fixture key-card-v1.json) for why nothing was sent to
+ * someone, with `{ why, name }`, `why` one of its three kinds and `name` an appArg.name (the desktop
+ * app's AppVoice::pinned; round 10 made the website's "not sent" line the app's voice to match).
+ *
+ * A `const`, not a function declaration (the round-10 critic): a top-level const is shared by the
+ * page's scripts but is NO property of `window`, so `window['appLine']`, `self['app' + 'Line']`
+ * and `globalThis.appLine` find nothing (scripts/tests/app-voice-sweep-web.test.js checks), and
+ * the lint has only the bare name to hold to literal keys. appArg is a const for the same reason.
  */
-function appLine(key, args, opts) {
+const appLine = function (key, args, opts) {
   const vars = {};
-  for (const name of Object.keys(args || {})) vars[name] = appArgText(args[name]);
+  let pinned = null;
+  if (key === APP_PINNED_REFUSAL) {
+    const why = args && args.why;
+    if (!['no_card', 'fetching', 'changed'].includes(why)) throw new TypeError('a pinned refusal names one of its three kinds');
+    pinned = HosKeyCard.refusalText(why, appArgText(args.name));
+  } else {
+    for (const name of Object.keys(args || {})) vars[name] = appArgText(args[name]);
+  }
+  const text = pinned !== null ? pinned : i18n.t(key, vars);
   const o = opts || {};
-  const marked = !args || !Object.keys(args).length;
-  if (o.notice) return drawNotice(i18n.t(key, vars), o.notice.color, o.notice.seconds, 'app-line');
+  const marked = pinned === null && (!args || !Object.keys(args).length);
+  if (o.notice) return drawNotice(text, o.notice.color, o.notice.seconds, 'app-line');
   const el = document.createElement('div');
   el.className = 'message system app-line' + (o.className ? ' ' + o.className : '');
   const words = document.createElement('span');
   words.className = 'app-line-words';
   // Glossary marks ([[term]]) where the words have no arguments to fill.
   if (marked && typeof i18n.fill === 'function') i18n.fill(words, key);
-  else words.textContent = i18n.t(key, vars);
+  else words.textContent = text;
   el.appendChild(words);
   appendMessage(el);
   return el;
-}
+};
+
+
+/** appLine's key for the sentences both apps pin on why nothing was sent (see appLine). */
+const APP_PINNED_REFUSAL = 'key_card.refusal';
+
+/**
+ * Every quotation mark and lookalike `appArg.quote` makes one plain apostrophe (a run of them one):
+ * Unicode general categories Pi and Pf, the Quotation_Mark property, and the lookalikes (accents,
+ * primes, modifier-letter apostrophes, the Hebrew geresh and gershayim, the heavy ornaments, the
+ * ditto mark, the saltillo), closed under Unicode normalization (U+0374, U+1FEF and U+1FFD are canonical
+ * twins of members: the round-10 critic). Round 9 caught six marks; the ninth review closed a quotation with
+ * U+FF02, U+201F, U+2033, U+301E and U+275E. Exactly scripts/tests/fixtures/quote-marks.json, the
+ * set the desktop app's src/gui/state_types/app_voice.rs `quote_like` matches too.
+ */
+const APP_QUOTE_LIKE = /["'`\u00A8\u00AB\u00B4\u00BB\u02B9-\u02BD\u02C8\u02DD\u02EE\u02F6\u0374\u05F3\u05F4\u1FEF\u1FFD\u2018-\u201F\u2032-\u2037\u2039\u203A\u2057\u275B-\u2760\u2E02-\u2E05\u2E09\u2E0A\u2E0C\u2E0D\u2E1C\u2E1D\u2E20\u2E21\u2E42\u3003\u300C-\u300F\u301D-\u301F\uA78B\uA78C\uFE41-\uFE44\uFF02\uFF07\uFF40\uFF62\uFF63\u{1F676}-\u{1F678}]+/gu;
 
 /** The arguments `appLine` takes besides numbers: each made only here, each safe by construction. */
 const appArg = (() => {
@@ -2721,9 +2776,9 @@ const appArg = (() => {
   return Object.freeze({
     /** A name from the network: itself only when honest (shownName), else the refused-name words. */
     name: (x) => make(shownName(x)),
-    /** Other text from the network: one line, at most 80 characters, its quotation marks plain, marked as the server's. */
+    /** Other text from the network: one line, at most 80 characters, every quotation mark and lookalike in it one plain apostrophe (a run of them one), marked as the server's. */
     quote: (x) => {
-      let s = serverWords(x).replace(/["“”„«»]/g, "'");
+      let s = serverWords(x).replace(APP_QUOTE_LIKE, "'");
       if (s.length > 80) s = s.slice(0, 80) + '…';
       return make(i18n.t('chat.server_quote', { text: s }));
     },

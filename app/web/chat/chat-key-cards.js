@@ -237,11 +237,22 @@ const hosKeyCards = {
     return why ? HosKeyCard.refusalText(why, this._name(person)) : null;
   },
 
-  /** Say in the conversation why nothing was sent to `person`: the change notice, or the sentence. */
+  /**
+   * Say in the conversation why nothing was sent to `person`: the change notice, or the sentence,
+   * in the APP'S OWN VOICE (appLine's pinned refusal, their name through appArg.name), as the
+   * desktop app draws its "not sent" line (AppVoice::pinned). Until round 10 the website drew it in
+   * the plain style while the desktop drew the app's voice (the ninth review's parity finding).
+   */
   say(person) {
-    if (this.refusal(person) === 'changed') { this.showChangeNotice(person); return; }
-    const text = this.refusalText(person);
-    if (text && typeof addSystemMessage === 'function') addSystemMessage(text);
+    const why = this.refusal(person);
+    if (why === 'changed') { this.showChangeNotice(person); return; }
+    if (!why || typeof appLine !== 'function') return;
+    const p = typeof peerData !== 'undefined' ? peerData[person] : null;
+    // With no name listed, the first 8 characters of their key, as the desktop app says it
+    // (engine/dm.rs dm_display_name): shortKey's "…" is no honest name, so the line read "Refused
+    // name (...)'s key card" (the critic of round 10).
+    const listed = p && p.display_name ? p.display_name : String(person).slice(0, 8);
+    appLine(APP_PINNED_REFUSAL, { why, name: appArg.name(listed) });
   },
 
   /** A conversation with `person` was opened: ask for their card, and show a change waiting. */

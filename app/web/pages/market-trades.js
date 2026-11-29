@@ -657,7 +657,9 @@ async function fillOrder(orderId, quantity) {
       body: JSON.stringify({ public_key: auth.key, timestamp: auth.timestamp, signature: auth.signature, quantity: quantity }),
     });
     if (resp.ok) {
-      alert(i18n.t('market.orders.bought'));
+      // The server only records the sale (storage/trading.rs fill_trade_order): no items or money
+      // move, so the words say so and what to do next, never just "Bought." (2026-11-28).
+      alert(i18n.t('market.orders.sale_recorded', { n: quantity }));
       searchOrderBook();
       loadOrderHistory();
     } else {

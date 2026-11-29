@@ -563,8 +563,13 @@ async function ensureTaskWs() {
       // ── Sign-in phase: nothing else counts until the relay accepts the proof ──
       if (!taskWsBound) {
         if (m.type === 'identify_challenge') {
-          taskIdentifyResponse(id, m.nonce, ws.url).then(resp => {
+          // A busy server may ask a newcomer for a short calculation too (/shared/puzzle.js,
+          // docs/design/flood-defense.md); null is the person's Cancel.
+          const answerP = (m.puzzle && window.HosPuzzle) ? window.HosPuzzle.forChallenge(m) : Promise.resolve(undefined);
+          Promise.all([taskIdentifyResponse(id, m.nonce, ws.url), answerP]).then(([resp, answer]) => {
+            if (answer === null) { refuseTaskWs(ws, i18n.t('puzzle.cancelled_refusal')); return; }
             if (!resp) { refuseTaskWs(ws, i18n.t('tasks.refused_sign_check')); return; }
+            if (answer) resp.puzzle = answer;
             if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(resp));
           });
         } else if (m.type === 'peer_list') {
@@ -585,8 +590,8 @@ async function ensureTaskWs() {
             : i18n.t('tasks.refused_erased'));
         } else if (m.type === 'name_taken' || m.type === 'system') {
           const text = String(m.message || '');
-          // The per-connection throttle: the relay closes the socket, and the close handler backs off.
-          if (m.type === 'system' && text.startsWith('Too many connection attempts')) return;
+          // The flood defense's words for the owner's own door at its cap (src/relay/flood.rs TOO_MANY_OPENING): the relay closes the socket, and the close handler backs off.
+          if (m.type === 'system' && text.startsWith('Too many connections are opening')) return;
           refuseTaskWs(ws, text);
         }
         return;
