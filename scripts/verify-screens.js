@@ -12,9 +12,12 @@
 //               then
 //   inventory   find the "Home" container header on wall_screen_1 by its
 //               drawn text, HOVER it, find the child row "Garage" (drawn
-//               only while Home is open), snapshot, click the header, find
-//               "Garage" again, snapshot: the hover must have landed at the
-//               found uv, the click must report egui's PointingHand cursor
+//               only while Home is open), snapshot, find the header AGAIN,
+//               click the header, find "Garage" again, snapshot: the hover
+//               must have landed at the found uv, the header must still be
+//               at that uv when clicked (BUG-412: a page still scrolling slid
+//               the next header down under the pointer, and the click
+//               toggled that one), the click must report egui's PointingHand cursor
 //               (the header row's own, set from row.hovered() in
 //               inventory.rs, so the point is on the row and not merely on
 //               the panel), "Garage" must have flipped from found to gone,
@@ -59,12 +62,14 @@
 // running, stale binary, rig busy). Exit 2 = the screens failed the gate.
 //
 // --dry-verdict re-judges an EXISTING manifest (its PNGs beside it) without
-// booting anything; --self-test judges the three fixture manifests under
-// tests/fixtures/screens/ (green must pass; red and dead-click must fail on
-// exactly their known checks, dead-click being the scrollbar-only pixel
-// diff with a child row that never went away) and is how the verdict logic
-// itself is proven able to fail. Both print "DRY VERDICT (nothing was
-// booted)" so a pasted transcript can never be mistaken for a live run.
+// booting anything; --self-test judges the four fixture manifests under
+// tests/fixtures/screens/ (green must pass; red, dead-click and moving-target
+// must fail on exactly their known checks, dead-click being the
+// scrollbar-only pixel diff with a child row that never went away and
+// moving-target BUG-412's own evidence, a header that moved between the find
+// and the click) and is how the verdict logic itself is proven able to fail.
+// Both print "DRY VERDICT (nothing was booted)" so a pasted transcript can
+// never be mistaken for a live run.
 //
 // ONE GPU (CLAUDE.md): this refuses to boot while ANY HumanityOS.exe is
 // running, the operator's game included, and never sets the take-focus env
@@ -123,13 +128,25 @@ const SCREENS = { inventory: "wall_screen_1", tasks: "wall_screen_2", web: "wall
 // The only site this gate fetches: our own. The web check asserts the loaded
 // page is on this host, so a redirect elsewhere cannot pass.
 const WEB_HOST = "united-humanity.us";
-// The drawn text the inventory click targets: the Home container's header.
+// The drawn text the inventory click targets: the Home container's header,
+// "Home  (Silverdale, WA ...)". Only a text that STARTS with it is the header
+// (`isHeader`): the engine's find also answers with a text that merely
+// contains the word, and the person row "You  (Home)" does, drawn above the
+// header, so on a wall where the header is still below the fold a bare
+// `found` named the wrong row (the 2026-11-28 runs' first probes found
+// "You  (Home)" and skipped the section collapse on its say-so).
 const INVENTORY_TARGET = "Home";
+function isHeader(find) {
+  return !!(find && find.ok === true && find.found === true && Array.isArray(find.uv) &&
+    String(find.text || "").startsWith(INVENTORY_TARGET));
+}
 // A drawn text that exists ONLY while that container is open: its child
-// container "Garage" (data/places/seed.json, Home's one room, nested as its
-// own card inside Home's open body and drawn nowhere else on the page; the
-// headless test `find_text_locates_the_home_header_and_a_click_there_toggles_it`
-// in src/gui/screen_surface.rs guards that it vanishes when Home closes).
+// container "Garage" (data/places/seed.json, the first of Home's rooms, with
+// the Barn after it, nested as its own card inside Home's open body and drawn
+// nowhere else on the page; the headless tests
+// `find_text_locates_the_home_header_and_a_click_there_toggles_it` and
+// `a_scroll_answers_at_rest_so_the_rigs_click_lands_on_the_header_it_found`
+// in src/gui/screen_surface.rs guard that it vanishes when Home closes).
 // Its `found` flipping across the click is the semantic proof the click
 // toggled the header, which no pixel diff can give. Renaming the room in
 // the data breaks this gate loudly (found=false on both sides), never
@@ -199,9 +216,10 @@ function judge(m, dir) {
   const tasks = m.tasks || {};
 
   // Inventory: find the header, hover it, find the child row, snapshot,
-  // click, find the child row again, snapshot. Six checks; the last one,
-  // inventory_changed, is red unless the hover (a), the click's cursor (b)
-  // and the child row's flip (c) ALL hold as well as the pixel diff. A
+  // find the header again, click, find the child row again, snapshot. Seven
+  // checks; the last one, inventory_changed, is red unless the hover (a), the
+  // aim (a2), the click's cursor (b) and the child row's flip (c) ALL hold as
+  // well as the pixel diff. A
   // pixel diff alone cannot tell a dead click from a live one: the
   // pointer's own arrival draws egui's floating scrollbar (see the header
   // comment), so two frames differ whether or not the click did anything.
@@ -209,11 +227,17 @@ function judge(m, dir) {
   const invB = loadPng(dir, inv.after);
   add("inventory_snapshots", invA.img && invB.img, invA.error || invB.error || `${inv.before}, ${inv.after}`);
   const find = inv.find || null;
-  const findOk = !!(find && find.ok === true && find.found === true && Array.isArray(find.uv));
+  // The header itself, never a row that only mentions the word (`isHeader`).
+  const findOk = isHeader(find);
   add(
     "inventory_find",
     findOk,
-    find ? (find.error || `"${find.text}" at uv ${JSON.stringify(find.uv)} (${find.matches} match(es))`) : "never ran"
+    find
+      ? (find.error ||
+        (find.found === true
+          ? `"${find.text}" at uv ${JSON.stringify(find.uv)} (${find.matches} match(es))${findOk ? "" : ` (not the header: its text must start with "${INVENTORY_TARGET}")`}`
+          : `no "${INVENTORY_TARGET}" drawn`))
+      : "never ran"
   );
   // (a) The hover landed where the find pointed, BEFORE the first snapshot,
   // so both snapshots carry the pointer in the same place.
@@ -225,6 +249,29 @@ function judge(m, dir) {
     hover
       ? (hover.error ||
         `${findOk && uvClose(hover.uv, find.uv) ? "at" : "NOT at"} the found uv: hovered ${JSON.stringify(hover.uv || null)} cursor=${hover.cursor_icon}`)
+      : "never ran"
+  );
+  // (a2) The header was still where it was found when the click went in:
+  // found again after the first snapshot, right before the click. BUG-412:
+  // a page still scrolling slid the next header down (Garage) under the
+  // resting pointer, and the click toggled THAT one, which the cursor check
+  // below cannot tell apart (every header row sets PointingHand). A header
+  // that moved means the click aimed at a stale place, said as such instead
+  // of as "the click did not toggle".
+  const again = inv.find_again || null;
+  const aimOk = !!(findOk && isHeader(again) && again.text === find.text && uvClose(again.uv, find.uv));
+  add(
+    "inventory_aim",
+    aimOk,
+    again
+      ? (again.error ||
+        (!findOk
+          ? "no header was found to aim at"
+          : !isHeader(again)
+            ? `the header was gone when the click went in (found again: ${again.found === true ? JSON.stringify(again.text) : "nothing"})`
+            : aimOk
+              ? `the header was still at the found uv when clicked (${JSON.stringify(again.uv)})`
+              : `the header MOVED between the find and the click: found at uv ${JSON.stringify(find.uv)}, at ${JSON.stringify(again.uv)} when clicked (the page was still moving; the click aimed at a stale place)`))
       : "never ran"
   );
   // (b) The click landed ON the header row: egui reported a layer under the
@@ -255,7 +302,7 @@ function judge(m, dir) {
     childOk,
     cb && ca
       ? (cb.error || ca.error ||
-        `"${childName}" found before=${cb.found} after=${ca.found}${childOk ? (cb.found ? " (the click closed the container)" : " (the click opened the container)") : " (no change: the click did not toggle the container)"}`)
+        `"${childName}" found before=${cb.found} after=${ca.found}${childOk ? (cb.found ? " (the click closed the container)" : " (the click opened the container)") : aimOk ? " (no change: the click did not toggle the container)" : " (no change: the header was not where the click went in, see inventory_aim)"}`)
       : "never ran"
   );
   if (invA.img && invB.img) {
@@ -264,11 +311,12 @@ function judge(m, dir) {
     const missing = [];
     if (!pixelsOk) missing.push(d.sizeMismatch ? "snapshot sizes differ" : "no pixel changed");
     if (!hoverOk) missing.push("hover not at the target");
+    if (!aimOk) missing.push("header not where it was found when clicked");
     if (!clickOk) missing.push("click not on the header row");
     if (!childOk) missing.push("child row did not flip");
     add(
       "inventory_changed",
-      pixelsOk && hoverOk && clickOk && childOk,
+      pixelsOk && hoverOk && aimOk && clickOk && childOk,
       `${d.differing} of ${d.total} pixels changed after the click${missing.length ? `; NOT proven: ${missing.join(", ")}` : "; hover, cursor and child row all agree"}`
     );
   } else {
@@ -374,6 +422,16 @@ if (SELF_TEST) {
   //               scrollbar-like column, and the child row is still found
   //               after the click. The old verdict passed this; it must
   //               fail on the child row and, through it, inventory_changed.
+  //   moving-target  BUG-412's OWN EVIDENCE (the run of 2026-11-28 03:01,
+  //               its inventory PNGs and done files verbatim): hover at the
+  //               found uv and the click's PointingHand both good, but the
+  //               page was still scrolling, so the click toggled Garage, the
+  //               header that slid under the pointer. That rig recorded no
+  //               second find; `find_again` is where inventory_before.png
+  //               draws the header's text when the click went in (y 186 to
+  //               208 px of 720). The old verdict blamed the click ("did not
+  //               toggle"); it must fail on the aim, and through the child
+  //               row on inventory_toggled and inventory_changed.
   const fixtures = [
     { ...load("green"), expect: [] },
     {
@@ -384,6 +442,7 @@ if (SELF_TEST) {
       ],
     },
     { ...load("dead-click"), expect: ["inventory_toggled", "inventory_changed"] },
+    { ...load("moving-target"), expect: ["inventory_aim", "inventory_toggled", "inventory_changed"] },
   ];
   console.log("verify-screens --self-test: judging the fixture manifests (nothing is booted)");
   const problems = [];
@@ -404,7 +463,7 @@ if (SELF_TEST) {
     for (const p of problems) console.error(`  ${p}`);
     process.exit(1);
   }
-  console.log("SELF-TEST OK: green passes; red and dead-click fail on exactly their expected checks.");
+  console.log("SELF-TEST OK: green passes; red, dead-click and moving-target fail on exactly their expected checks.");
   process.exit(0);
 }
 
@@ -714,7 +773,7 @@ async function main() {
     manifest.inventory.reveal = [];
     for (const section of ["Status", "Equipment"]) {
       const probe = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
-      if (probe.ok && probe.found) break;
+      if (isHeader(probe)) break;
       const sec = await screen({ screen: SCREENS.inventory, find: { text: section } });
       const rec = { section, find: sec };
       if (sec.ok && sec.found) {
@@ -733,27 +792,34 @@ async function main() {
     // of the screen, leaving room for its open body below it. Stops when the
     // header stops moving (the end of the page) or after a bounded number of
     // steps, and records every step in the manifest.
+    // A scroll's done file comes once the page has stopped moving (BUG-412:
+    // egui lands a wheel notch over about 14 of the screen's runs, and this
+    // wall, out of the camera's view, runs only while a request works it; the
+    // engine's `scroll` now holds the request until the page is at rest, its
+    // `settled_ms` saying how long that took), so every find after it reads
+    // where the page will stay.
     for (let i = 0; i < 12; i++) {
       const at = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
-      if (!(at.ok && at.found && Array.isArray(at.uv))) {
-        // Not drawn at all yet: scroll and look again.
-      } else if (at.uv[1] <= 0.5) {
-        break;
-      }
+      const atHeader = isHeader(at);
+      if (atHeader && at.uv[1] <= 0.5) break;
+      // Not drawn yet, or drawn in the lower half: scroll and look again.
       const sc = await screen({ screen: SCREENS.inventory, action: "scroll", uv: [0.5, 0.5], dy: -3 });
-      await sleep(300);
       const after = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
-      const rec = { scroll: sc, before_uv: at.found ? at.uv : null, after_uv: after.found ? after.uv : null };
+      const afterHeader = isHeader(after);
+      const rec = { scroll: sc, before_uv: atHeader ? at.uv : null, after_uv: afterHeader ? after.uv : null };
       manifest.inventory.reveal.push(rec);
-      log(`reveal: scrolled, "${INVENTORY_TARGET}" ${JSON.stringify(rec.before_uv)} -> ${JSON.stringify(rec.after_uv)}`);
-      const moved = !(at.found && after.found && Math.abs(after.uv[1] - at.uv[1]) < 1e-4);
+      log(
+        `reveal: scrolled${sc.ok ? ` (at rest after ${sc.settled_ms ?? "?"} ms)` : `: ${sc.error}`}, "${INVENTORY_TARGET}" header ${JSON.stringify(rec.before_uv)} -> ${JSON.stringify(rec.after_uv)}`
+      );
+      if (!sc.ok) break;
+      const moved = !(atHeader && afterHeader && Math.abs(after.uv[1] - at.uv[1]) < 1e-4);
       if (!moved) break;
     }
     const find = step("inv_find", await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } }));
     manifest.inventory.find = find;
     manifest.inventory.child_text = INVENTORY_CHILD;
-    const nothingToClick = { ok: false, error: `no "${INVENTORY_TARGET}" text on the inventory screen, nothing to hover or click` };
-    if (find.ok && find.found) {
+    const nothingToClick = { ok: false, error: `no "${INVENTORY_TARGET}" header on the inventory screen, nothing to hover or click` };
+    if (isHeader(find)) {
       manifest.inventory.hover = step("inv_hover", await screen({ screen: SCREENS.inventory, action: "hover", uv: find.uv }));
     } else {
       manifest.inventory.hover = nothingToClick;
@@ -762,7 +828,10 @@ async function main() {
     manifest.inventory.child_before = step("inv_child", await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_CHILD } }));
     const invA = step("inv_snapshot", await screen({ screen: SCREENS.inventory, action: "snapshot" }));
     manifest.inventory.before = keepPng(invA, "inventory_before.png");
-    if (find.ok && find.found) {
+    // (a2) Where the header is as the click goes in: judged against the
+    // first find by inventory_aim (BUG-412).
+    manifest.inventory.find_again = step("inv_find_again", await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } }));
+    if (isHeader(find)) {
       manifest.inventory.click = step("inv_click", await screen({ screen: SCREENS.inventory, action: "click", uv: find.uv }));
     } else {
       manifest.inventory.click = nothingToClick;
@@ -866,6 +935,7 @@ function summarize(d) {
   if (d.found !== undefined) parts.push(`found=${d.found}${d.uv ? ` uv=${JSON.stringify(d.uv)}` : ""}`);
   if (d.hover_widget !== undefined) parts.push(`hover_widget=${d.hover_widget}`);
   if (d.cursor_icon !== undefined) parts.push(`cursor=${d.cursor_icon}`);
+  if (d.settled_ms !== undefined) parts.push(`at rest after ${d.settled_ms} ms`);
   if (d.png) parts.push(d.png);
   if (d.screen && !d.png && !d.status) parts.push(`screen=${d.screen}`);
   if (d.position) parts.push(`position=${JSON.stringify(d.position)}`);

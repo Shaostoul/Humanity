@@ -481,6 +481,9 @@ pub struct ScreenCore {
     /// layout, not the first pass (see `find_text` / `take_found_text`).
     find_query: Option<String>,
     find_result: Option<Option<FoundText>>,
+    /// After the last run: did it take no events, with nothing of a wheel scroll left to apply?
+    /// See [`input_settled`](Self::input_settled).
+    settled: bool,
 }
 
 impl ScreenCore {
@@ -518,6 +521,7 @@ impl ScreenCore {
             textures: ScreenTextures::default(),
             find_query: None,
             find_result: None,
+            settled: true,
         }
     }
 
@@ -711,6 +715,25 @@ impl ScreenCore {
         self.cursor_icon
     }
 
+    /// Whether the last run is where the content comes to rest: it took no events, and egui has
+    /// nothing of a wheel scroll left to apply. False on the run that took a wheel notch and on
+    /// the runs after it while the scroll is still moving the page.
+    ///
+    /// Why it exists (BUG-412, 2026-11-29): egui spreads a wheel notch over several runs (its
+    /// `InputState` smoothing reaches 90% of the scroll in 0.1 s of frame time, and a wall
+    /// screen's run counts as 1/60 s, so a notch takes about 14 runs to land), and a wall screen
+    /// out of the player's view runs only while a dev-IPC request works it. The IPC's `scroll`
+    /// answered after ONE run, so the rest of the scroll landed during the requests after it: the
+    /// screens rig found the Home header, the page then moved about 50 pixels under the
+    /// resting pointer, and its click opened or closed the next header down (Garage) instead. A
+    /// person's wheel never meets this: the screen they scroll is the one they look at, framed
+    /// every frame. Read through `egui::InputState::wants_repaint_after`, which asks for an
+    /// immediate repaint exactly while events came in or scroll is left to apply; a page that asks
+    /// for repaints of its own (an animation) does not keep it false.
+    pub fn input_settled(&self) -> bool {
+        self.settled
+    }
+
     /// Keyboard-focus flag, owned by the engine's `Screens` (the last screen
     /// clicked holds focus until Escape or a click elsewhere).
     pub fn set_focus(&mut self, focus: bool) {
@@ -814,6 +837,9 @@ impl ScreenCore {
         self.wants_keyboard = self.ctx.wants_keyboard_input();
         self.hover_layer = self.pointer.map_or(false, |p| self.ctx.layer_id_at(p).is_some());
         self.cursor_icon = out.platform_output.cursor_icon;
+        // The input state of the run just finished: an immediate repaint is wanted while this
+        // run took events or a wheel scroll still has points to apply (see `input_settled`).
+        self.settled = self.ctx.input(|i| i.wants_repaint_after() != Some(std::time::Duration::ZERO));
         // A pending text lookup is answered from THIS run's shapes, before
         // the GPU half tessellates them away, and answered again by every
         // later run until it is read back, so the LAST run of a frame wins
@@ -1604,6 +1630,125 @@ mod tests {
             "the Home header centre {hc:?} must lie on the {w} x {h} wall"
         );
         crate::gui::pages::inventory::test_clear_recorded_rects();
+    }
+
+    /// BUG-412: THE SCREENS RIG's INVENTORY LEG, HEADLESS, frame for frame as the dev IPC drives
+    /// a wall screen nobody is looking at (`scripts/verify-screens.js` parks the camera at the
+    /// web wall, so the inventory wall runs only while a request works it: one run per frame).
+    /// On a 1280 x 720 wall with the starter kit's 23 stacks in the backpack, the rig scrolls
+    /// three notches at a time until the Home header is in the upper half, finds it, hovers it,
+    /// finds the child row Garage, takes a snapshot (one more frame), clicks at the found point
+    /// and finds Garage again. egui lands a wheel notch over about 14 runs; while `scroll`
+    /// answered after its first run, the rest of the notch landed during the requests after it,
+    /// the page slid under the resting pointer, and the click toggled whichever header had moved
+    /// under it (Garage, in the live runs of 2026-11-28) instead of Home. Now a scroll is answered
+    /// as `engine::ipc` answers it: the screen runs every frame until `scroll_outcome` says the
+    /// page is at rest.
+    ///
+    /// Seen red first (2026-11-29) with `input_settled` forced true, the old one-run answer: "6
+    /// scroll(s), then: the Home header moved after the find (found at [206.9 198.9], at
+    /// Some([206.9 118.2]) when clicked) ... the click at the found Home header was taken by the
+    /// header(s) ["1/0/0"], not Home's ("1") alone ... did not toggle Home ... Garage ... must be
+    /// drawn before the click and gone after it: before=Some(..) after=Some(..)", the live
+    /// symptom (here the page slid further, onto the Mountaineering pack inside Garage).
+    #[test]
+    fn a_scroll_answers_at_rest_so_the_rigs_click_lands_on_the_header_it_found() {
+        use crate::gui::pages::inventory as inv;
+        let mut theme = load_theme();
+        let mut state = inventory_state();
+        // The starter kit's size (the live rig's backpack held 23 stacks): the carried list
+        // pushes Home low on the wall, so the rig's scroll loop runs.
+        state.inventory_items = (0..23)
+            .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
+            .collect();
+        let (w, h) = (1280u32, 720u32);
+        let mut core = ScreenCore::new("wall_screen_1", "inventory", w, h, &theme);
+        inv::test_clear_recorded_rects();
+        inv::test_close_garden_edit();
+        inv::test_close_mining_edit();
+        inv::test_clear_placed();
+        core.run(&mut theme, &mut state);
+        core.run(&mut theme, &mut state);
+
+        // A `find` request: queued, then the frame that answers it.
+        fn find(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, text: &str) -> Option<FoundText> {
+            core.find_text(text);
+            core.run(theme, state);
+            core.take_found_text().flatten()
+        }
+        // A `scroll` request, answered the way `engine::ipc` answers it: one run per frame until
+        // `input_settled`, the condition `engine::screens::scroll_outcome` answers on (its time
+        // bound is unit-tested beside it; here a frame count stands in for the wall clock, and
+        // the engine is not reached from this crate's tests: scripts/check-crate-layers.js).
+        fn scroll(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, dy: f32) -> usize {
+            core.scroll((0.5, 0.5), dy);
+            for frames in 1..=600 {
+                core.run(theme, state);
+                if core.input_settled() {
+                    return frames;
+                }
+            }
+            panic!("the page was still moving 600 frames after the wheel event");
+        }
+        // The header itself, never the person row "You  (Home)" that only mentions it.
+        let header = |f: Option<FoundText>| f.filter(|f| f.text.starts_with("Home"));
+
+        // The rig's reveal loop (verify-screens.js, a0b).
+        let mut scrolls = 0;
+        for _ in 0..12 {
+            if header(find(&mut core, &mut theme, &mut state, "Home")).is_some_and(|f| f.rect.center().y <= h as f32 * 0.5) {
+                break;
+            }
+            scroll(&mut core, &mut theme, &mut state, -3.0);
+            scrolls += 1;
+        }
+        assert!(scrolls > 0, "precondition: Home starts in the lower half of the wall or below it, so the scroll path runs");
+
+        let found = header(find(&mut core, &mut theme, &mut state, "Home")).expect("the Home header is on the wall after the scrolls");
+        let c = found.rect.center();
+        let uv = (c.x / w as f32, c.y / h as f32);
+        // Hover, the child row, the snapshot's frame: three requests, three frames.
+        core.pointer_moved(uv);
+        core.run(&mut theme, &mut state);
+        let garage_before = find(&mut core, &mut theme, &mut state, "Garage");
+        core.run(&mut theme, &mut state);
+        // Where the header is at the moment of the click: where it was found, or the page moved.
+        let at_click = header(find(&mut core, &mut theme, &mut state, "Home")).map(|f| f.rect.center());
+
+        let open_id = egui::Id::new(("place_open", "1"));
+        let before = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
+        core.pointer_moved(uv);
+        core.run(&mut theme, &mut state);
+        core.button(uv, true);
+        core.run(&mut theme, &mut state);
+        core.button(uv, false);
+        core.run(&mut theme, &mut state);
+        let after = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
+        let garage_after = find(&mut core, &mut theme, &mut state, "Garage");
+        inv::test_clear_recorded_rects();
+
+        // Every failure at once, so a red run reads like the rig's verdict.
+        let mut faults: Vec<String> = Vec::new();
+        if at_click != Some(c) {
+            faults.push(format!(
+                "the Home header moved after the find (found at {c:?}, at {at_click:?} when clicked): the scroll was answered before the page came to rest"
+            ));
+        }
+        let clicked = inv::test_clicked_headers();
+        if clicked != ["1"] {
+            faults.push(format!("the click at the found Home header was taken by the header(s) {clicked:?}, not Home's (\"1\") alone"));
+        }
+        if before == after {
+            faults.push("the click at the found Home header did not toggle Home".to_string());
+        }
+        if !(garage_before.is_some() && garage_after.is_none()) {
+            faults.push(format!(
+                "Garage (drawn only while Home is open) must be drawn before the click and gone after it: before={:?} after={:?}",
+                garage_before.map(|f| f.rect),
+                garage_after.map(|f| f.rect)
+            ));
+        }
+        assert!(faults.is_empty(), "{scrolls} scroll(s), then:\n  {}", faults.join("\n  "));
     }
 
     /// A `find` asked BEFORE a surface's first frame must answer from the

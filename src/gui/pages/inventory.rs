@@ -1148,6 +1148,15 @@ pub(crate) fn test_header_was_clicked(path: &str) -> bool {
     RECORDED_HEADER_CLICKS.with(|r| r.borrow().contains(path))
 }
 
+/// Test hook: every container path whose header has registered a click on this thread, sorted,
+/// so a test can say WHICH header took a click that missed its target (BUG-412).
+#[cfg(test)]
+pub(crate) fn test_clicked_headers() -> Vec<String> {
+    let mut v: Vec<String> = RECORDED_HEADER_CLICKS.with(|r| r.borrow().iter().cloned().collect());
+    v.sort();
+    v
+}
+
 /// Test hook: the recorded clickable rect of the container header at `path` (the
 /// inventory renderer's path scheme, e.g. "1" for the second top-level place). `None`
 /// if that container was not laid out this frame (collapsed ancestor / scrolled off).

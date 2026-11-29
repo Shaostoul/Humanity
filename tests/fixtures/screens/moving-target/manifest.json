@@ -1,0 +1,230 @@
+{
+  "kind": "verify-screens",
+  "note": "FIXTURE for scripts/verify-screens.js --self-test: BUG-412's OWN EVIDENCE, the live run of 2026-11-28 03:01:46 UTC (the bedroom command center agent's worktree, build of that tree), its done files and PNGs verbatim, trimmed to what the verdict reads. The rig scrolled the 1280 x 720 inventory wall seven times to bring the Home header into the upper half; each scroll's done file came after ONE run of the screen while egui still had most of the wheel notch to apply, and this wall, out of the camera's view, runs only while a request works it, so the rest of the scroll landed during the requests after it. The header was found at uv y 0.326 (rows 223 to 245), the page slid on under the resting pointer, and the click at that point toggled Garage, the header that had moved there: Garage is drawn closed in inventory_after.png, Home still open. The hover and the click's PointingHand cursor are good (Garage's row sets it too), so the old verdict blamed the click (\"did not toggle the container\"). find_again is the one field not from that run (it recorded no second find): where inventory_before.png, the frame right before the click, draws the header's text (rows 186 to 208). This run must FAIL on exactly inventory_aim, inventory_toggled and inventory_changed.",
+  "stamp": "fixture-moving-target (20261128-030146)",
+  "screens": {
+    "inventory": "wall_screen_1",
+    "tasks": "wall_screen_2",
+    "web": "wall_screen_6"
+  },
+  "web_host": "united-humanity.us",
+  "panics": 0,
+  "builtin_data": [],
+  "inventory": {
+    "before": "inventory_before.png",
+    "after": "inventory_after.png",
+    "child_text": "Garage",
+    "find": {
+      "action": "find",
+      "cursor_icon": "Default",
+      "focused": false,
+      "found": true,
+      "hover_widget": true,
+      "kind": "page",
+      "matches": 1,
+      "ok": true,
+      "rect_px": [
+        56,
+        223.46875,
+        301.84375,
+        22
+      ],
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "text": "Home  (Silverdale, WA · 47.645, -122.695)",
+      "uv": [
+        0.16165772080421448,
+        0.32565104961395264
+      ],
+      "wants_keyboard": false
+    },
+    "hover": {
+      "action": "hover",
+      "cursor_icon": "PointingHand",
+      "focused": false,
+      "hover_widget": true,
+      "kind": "page",
+      "ok": true,
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "uv": [
+        0.16165772080421448,
+        0.32565104961395264
+      ],
+      "wants_keyboard": false
+    },
+    "child_before": {
+      "action": "find",
+      "cursor_icon": "Default",
+      "focused": false,
+      "found": true,
+      "hover_widget": true,
+      "kind": "page",
+      "matches": 1,
+      "ok": true,
+      "rect_px": [
+        63,
+        230.75,
+        56.125,
+        22
+      ],
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "text": "Garage",
+      "uv": [
+        0.07114257663488388,
+        0.3357639014720917
+      ],
+      "wants_keyboard": false
+    },
+    "find_again": {
+      "action": "find",
+      "cursor_icon": "PointingHand",
+      "focused": false,
+      "found": true,
+      "hover_widget": true,
+      "kind": "page",
+      "matches": 1,
+      "ok": true,
+      "rect_px": [
+        56,
+        186.5,
+        301.84375,
+        22
+      ],
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "text": "Home  (Silverdale, WA · 47.645, -122.695)",
+      "uv": [
+        0.16165772080421448,
+        0.2743055555555556
+      ],
+      "wants_keyboard": false,
+      "reconstructed": "not recorded by the rig of 2026-11-28 (it had no second find): where inventory_before.png draws this text"
+    },
+    "click": {
+      "action": "click",
+      "cursor_icon": "PointingHand",
+      "focused": false,
+      "hover_widget": true,
+      "kind": "page",
+      "ok": true,
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "uv": [
+        0.16165772080421448,
+        0.32565104961395264
+      ],
+      "wants_keyboard": false
+    },
+    "child_after": {
+      "action": "find",
+      "cursor_icon": "PointingHand",
+      "focused": false,
+      "found": true,
+      "hover_widget": true,
+      "kind": "page",
+      "matches": 1,
+      "ok": true,
+      "rect_px": [
+        63,
+        208.78125,
+        56.125,
+        22
+      ],
+      "screen": "wall_screen_1",
+      "source": "page:inventory",
+      "text": "Garage",
+      "uv": [
+        0.07114257663488388,
+        0.30525174736976624
+      ],
+      "wants_keyboard": false
+    }
+  },
+  "web": {
+    "ready": {
+      "action": "wait_ready",
+      "cursor_icon": "Default",
+      "focused": false,
+      "hover_widget": true,
+      "kind": "web",
+      "links": [
+        "https://united-humanity.us/#start",
+        "https://united-humanity.us/devlog",
+        "https://united-humanity.us/privacy"
+      ],
+      "ok": true,
+      "screen": "wall_screen_6",
+      "source": "web:https://united-humanity.us",
+      "status": "ready",
+      "title": "HumanityOS",
+      "url": "https://united-humanity.us/",
+      "waited_ms": 59,
+      "wants_keyboard": false
+    },
+    "before": "web_before.png",
+    "link_index": 1,
+    "link_target": "https://united-humanity.us/devlog",
+    "link": {
+      "action": "link",
+      "cursor_icon": "Text",
+      "focused": false,
+      "hover_widget": true,
+      "kind": "web",
+      "links": [
+        "https://united-humanity.us/#start",
+        "https://united-humanity.us/devlog",
+        "https://united-humanity.us/privacy"
+      ],
+      "ok": true,
+      "screen": "wall_screen_6",
+      "source": "web:https://united-humanity.us",
+      "status": "fetching",
+      "title": "HumanityOS",
+      "url": "https://united-humanity.us/devlog",
+      "uv": [
+        0.04033203050494194,
+        0.4331597089767456
+      ],
+      "wants_keyboard": false
+    },
+    "ready2": {
+      "action": "wait_ready",
+      "cursor_icon": "Default",
+      "focused": false,
+      "hover_widget": true,
+      "kind": "web",
+      "links": [
+        "https://github.com/Shaostoul/Humanity/releases.atom",
+        "https://github.com/Shaostoul/Humanity/releases",
+        "https://x.com/Shaostoul",
+        "https://discord.gg/9XxmmeQnWC"
+      ],
+      "ok": true,
+      "screen": "wall_screen_6",
+      "source": "web:https://united-humanity.us",
+      "status": "ready",
+      "title": "Devlog",
+      "url": "https://united-humanity.us/devlog",
+      "waited_ms": 237,
+      "wants_keyboard": false
+    },
+    "after": "web_after.png"
+  },
+  "tasks": {
+    "png": "tasks.png",
+    "done": {
+      "action": "snapshot",
+      "cursor_icon": "Default",
+      "focused": false,
+      "hover_widget": false,
+      "kind": "page",
+      "ok": true,
+      "png": "debug/screen_wall_screen_2_5.png",
+      "screen": "wall_screen_2",
+      "source": "page:tasks",
+      "wants_keyboard": false
+    }
+  }
+}

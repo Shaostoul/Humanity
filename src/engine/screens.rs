@@ -274,6 +274,28 @@ pub fn wait_ready_outcome(state: &LoadState, elapsed: std::time::Duration) -> Op
     }
 }
 
+/// How long the dev IPC's `scroll` waits for the page to stop moving. A wheel notch lands over
+/// about 14 of the screen's runs (`ScreenCore::input_settled`) and the target screen runs every
+/// frame while the request is in flight, so even a low-impact boot at 10 frames a second settles
+/// in under 2 s; a page still moving after this is reported as a failure, never as settled.
+pub const SCROLL_SETTLE_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The dev IPC's `scroll` verb (BUG-412), decided after each run of the target screen: `None` =
+/// keep running (the scroll is still moving the page, and under the limit); `Some(Ok(()))` = the
+/// page has come to rest, so the done file and every request after it see where the scroll
+/// left the content; `Some(Err(reason))` = still moving at `SCROLL_SETTLE_LIMIT`. Pure, so the
+/// bound is unit-tested. Before this the done file came after one run while egui still had most
+/// of the notch to apply, and the screens rig's next find and click met a page still moving.
+pub fn scroll_outcome(settled: bool, elapsed: std::time::Duration) -> Option<Result<(), String>> {
+    if settled {
+        Some(Ok(()))
+    } else if elapsed >= SCROLL_SETTLE_LIMIT {
+        Some(Err(format!("scroll: the page was still moving {} s after the wheel event", SCROLL_SETTLE_LIMIT.as_secs())))
+    } else {
+        None
+    }
+}
+
 /// The egui key for a winit key name: winit says "KeyA" and "Digit1" where
 /// egui says "A" and "1"; everything else ("Enter", "ArrowLeft",
 /// "Backspace") is spelled the same. `None` for keys egui has no name for.
@@ -298,7 +320,7 @@ pub struct ScreenIpc {
     pub link_index: usize,
     /// `find`: the drawn text to locate.
     pub find_text: String,
-    /// `wait_ready`: when the wait began.
+    /// `wait_ready` and `scroll`: when the wait began.
     pub started: Option<std::time::Instant>,
 }
 
@@ -321,6 +343,9 @@ pub enum IpcStage {
     /// `wait_ready`: polling the provider each frame, bounded by
     /// `WAIT_READY_LIMIT`; the surface stays framed meanwhile.
     Waiting,
+    /// `scroll`: the wheel event was queued; the surface runs every frame until the page stops
+    /// moving (`scroll_outcome`, bounded by `SCROLL_SETTLE_LIMIT`), then the done file is written.
+    Settling,
 }
 
 /// Every in-world screen, on `EngineState`.
@@ -1556,6 +1581,18 @@ mod tests {
         assert_eq!(wait_ready_outcome(&LoadState::Static, Duration::from_secs(99)), Some(Ok(())));
         let failed = wait_ready_outcome(&LoadState::Error("HTTP 503".into()), Duration::ZERO).expect("decided");
         assert!(failed.as_ref().unwrap_err().contains("HTTP 503"), "{failed:?}");
+    }
+
+    /// The `scroll` verb (BUG-412) answers once the page is at rest and not before, and is
+    /// bounded: still moving under the limit keeps running, still moving at the limit fails.
+    #[test]
+    fn scroll_outcome_waits_for_rest_and_is_bounded() {
+        use std::time::Duration;
+        assert_eq!(scroll_outcome(false, Duration::ZERO), None, "the wheel's own run is never the answer");
+        assert_eq!(scroll_outcome(false, SCROLL_SETTLE_LIMIT - Duration::from_millis(1)), None);
+        assert_eq!(scroll_outcome(true, Duration::from_millis(250)), Some(Ok(())));
+        let stuck = scroll_outcome(false, SCROLL_SETTLE_LIMIT).expect("decided at the limit");
+        assert!(stuck.as_ref().unwrap_err().contains("still moving"), "{stuck:?}");
     }
 
     /// An IPC interaction whose screen disappears is abandoned WITH a

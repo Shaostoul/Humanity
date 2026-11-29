@@ -852,7 +852,16 @@ where the event landed. A click is three frames, hover then press then
 release (the sequence the headless click test proved against re-interacted
 rows, which register nothing on a same-frame move + press), and the done
 file is written after the surface has drawn the frame the last event
-landed in. `hover_widget` is whether egui reported a layer
+landed in. A `scroll` is answered once the page has stopped moving
+(BUG-412, 2026-11-29): egui lands a wheel notch over about 14 of the
+screen's runs, and a wall out of the camera's view runs only while a request
+works it, so a done file written after the wheel's own frame let the rest of
+the scroll land during the requests after it, and the screens rig's click
+went to the header that slid under the pointer. The request now stays in
+flight, the screen drawn every frame, until a run took no events with no
+scroll left to apply (`ScreenCore::input_settled`, `screens::scroll_outcome`,
+bounded by `SCROLL_SETTLE_LIMIT`, 10 s, after which it is `ok: false`), and
+the done file adds `settled_ms`. `hover_widget` is whether egui reported a layer
 under the pointer after that frame (egui does not expose per-widget hover
 publicly); `cursor_icon` distinguishes a text field (Text) or a link
 (PointingHand) from plain content. The request file is consumed even on

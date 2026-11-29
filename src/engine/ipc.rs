@@ -3389,7 +3389,9 @@ pub(crate) fn poll_cloud_profile_dump_request(state: &mut EngineState) {
 /// centre to a uv and sent as a normal click (hover, press, release, one
 /// per frame). `wait_ready` completes only once the provider reports ready
 /// or failed, bounded by `screens::WAIT_READY_LIMIT` (a timeout is
-/// `ok: false`). This is how the runtime verifier
+/// `ok: false`). `scroll` completes only once the page has stopped moving
+/// (egui lands a wheel notch over several runs; BUG-412), bounded by
+/// `screens::SCROLL_SETTLE_LIMIT`, and adds `settled_ms`. This is how the runtime verifier
 /// (`scripts/verify-screens.js`) proves a screen works with no human at the
 /// keyboard. The request file is consumed even on error; a failure writes
 /// `{"ok": false, "error": ...}`, including when the request's screen
@@ -3550,7 +3552,16 @@ pub(crate) fn advance_screen_request(state: &mut EngineState) {
                         }
                     }
                 }
-                "scroll" => s.core.scroll(ipc.uv, dy),
+                // The wheel notch lands over several runs (egui smooths it), so the request stays
+                // in flight, the screen framed every frame, until the page stops moving
+                // (`IpcStage::Settling`, BUG-412): the done file, and every request after it, see
+                // where the scroll left the content, never a page still sliding under the pointer.
+                "scroll" => {
+                    s.core.scroll(ipc.uv, dy);
+                    ipc.started = Some(std::time::Instant::now());
+                    ipc.stage = IpcStage::Settling;
+                    return;
+                }
                 "text" => {
                     s.core.pointer_moved(ipc.uv);
                     s.core.text(&text);
@@ -3588,7 +3599,7 @@ pub(crate) fn advance_screen_request(state: &mut EngineState) {
             s.button(ipc.uv, false);
             ipc.stage = IpcStage::Complete;
         }
-        IpcStage::Complete | IpcStage::Waiting => {}
+        IpcStage::Complete | IpcStage::Waiting | IpcStage::Settling => {}
     }
     if let Some(msg) = refused {
         log::warn!("Screen request: {msg}");
@@ -3627,12 +3638,42 @@ fn screen_done_base(s: &crate::gui::screen_surface::ScreenSurface, action: &str,
 
 /// Write the done file once the surface has drawn the frame the last event
 /// landed in (`IpcStage::Complete`), taking the snapshot first when asked;
-/// a `wait_ready` (`IpcStage::Waiting`) is polled here every frame instead.
+/// a `wait_ready` (`IpcStage::Waiting`) is polled here every frame instead,
+/// and a `scroll` (`IpcStage::Settling`) is answered on the first frame its
+/// page has stopped moving.
 pub(crate) fn complete_screen_request(state: &mut EngineState) {
     use crate::engine::screens::IpcStage;
     let Some(ipc) = state.screens.ipc.as_ref() else { return };
-    if !matches!(ipc.stage, IpcStage::Complete | IpcStage::Waiting) {
+    if !matches!(ipc.stage, IpcStage::Complete | IpcStage::Waiting | IpcStage::Settling) {
         return;
+    }
+    // `scroll`: keep the request in flight (the surface framed every frame) until the run just
+    // drawn left the page at rest, then answer below like any other verb (BUG-412).
+    let mut settle_ms: Option<u64> = None;
+    if ipc.stage == IpcStage::Settling {
+        let Some(s) = state.screens.surfaces.get(ipc.surface) else {
+            if let Some(done) = state.screens.abandon_ipc("its screen vanished while the scroll was settling") {
+                write_screen_done(done);
+            }
+            return;
+        };
+        let elapsed = ipc.started.map(|t| t.elapsed()).unwrap_or_default();
+        match crate::engine::screens::scroll_outcome(s.core.input_settled(), elapsed) {
+            None => return,
+            Some(Ok(())) => settle_ms = Some(elapsed.as_millis() as u64),
+            Some(Err(msg)) => {
+                let ipc = state.screens.ipc.take().expect("checked above");
+                state.screens.ipc_payload = None;
+                let s = &state.screens.surfaces[ipc.surface];
+                let mut done = screen_done_base(s, &ipc.action, state.screens.focused == Some(ipc.surface));
+                done["ok"] = serde_json::json!(false);
+                done["error"] = serde_json::json!(msg);
+                done["uv"] = serde_json::json!([ipc.uv.0, ipc.uv.1]);
+                log::warn!("Screen request: {}", done["error"]);
+                write_screen_done(done);
+                return;
+            }
+        }
     }
     // `wait_ready` polls the provider every frame until it is ready,
     // failed, or the bounded wait runs out. While it waits the request
@@ -3692,6 +3733,10 @@ pub(crate) fn complete_screen_request(state: &mut EngineState) {
         // Where the event landed, so the evidence says which point was
         // clicked (a `link` resolves its uv from the rect only at queue time).
         done["uv"] = serde_json::json!([ipc.uv.0, ipc.uv.1]);
+    }
+    if let Some(ms) = settle_ms {
+        // How long the page took to stop moving after the wheel event.
+        done["settled_ms"] = serde_json::json!(ms);
     }
     if ipc.action == "find" {
         // Answered from the frame just drawn (see `ScreenCore::find_text`).
