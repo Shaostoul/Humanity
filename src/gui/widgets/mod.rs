@@ -353,6 +353,38 @@ pub fn card_suggested_label(ui: &mut Ui, theme: &Theme, text: &str) {
     ui.label(RichText::new(text.to_uppercase()).size(theme.font_size_small).strong().color(theme.text_muted()));
 }
 
+/// A grid that fits the width it is given: its words wrap instead of running on in one line
+/// (BUG-432, 2026-11-29). An egui grid lays each cell's words on one line unless the grid has a
+/// largest column width, and remembers its columns' widths from frame to frame, so a level's long
+/// description (Settings > Graphics' choices, the fixed shortcuts) made the cell, the grid, and with
+/// it the whole Settings scroll about 1,380 points wide on a 412-point phone, every line of every
+/// section laid out at that width and cut off at the screen's edge. With a largest width set, egui
+/// wraps a cell's words: the last column takes what is left of its row, every other column at most
+/// its share (half the room for three columns and more, so a note in the middle wraps too).
+pub fn fitted_grid(id_salt: impl std::hash::Hash, columns: usize, ui: &Ui) -> egui::Grid {
+    let room = ui.available_width().max(1.0);
+    let share = if columns <= 2 { room } else { room / (columns as f32 - 1.0) };
+    egui::Grid::new(id_salt).num_columns(columns).max_col_width(share)
+}
+
+/// Columns side by side where each gets at least `least` points, one under another where they would
+/// not (BUG-432, 2026-11-29): `ui.columns` splits whatever width there is, so on a phone each of two
+/// columns had about 170 points, a fixed-width label or a row of buttons ran past its column, and the
+/// page grew wider than the screen. `draw(ui, column)` is called once per column, column 0 first.
+pub fn columns_or_stacked(ui: &mut Ui, columns: usize, least: f32, mut draw: impl FnMut(&mut Ui, usize)) {
+    if ui.available_width() >= least * columns as f32 {
+        ui.columns(columns, |cols| {
+            for (i, col) in cols.iter_mut().enumerate() {
+                draw(col, i);
+            }
+        });
+    } else {
+        for i in 0..columns {
+            draw(ui, i);
+        }
+    }
+}
+
 /// Card with a title header.
 pub fn card_with_header(ui: &mut Ui, theme: &Theme, title: &str, add_contents: impl FnOnce(&mut Ui)) {
     card(ui, theme, |ui| {
@@ -486,12 +518,9 @@ pub fn subsection_header(ui: &mut Ui, theme: &Theme, accent: Color32, title: &st
         let (rect, _) = ui.allocate_exact_size(Vec2::new(4.0, tick_h), Sense::hover());
         ui.painter().rect_filled(rect, CornerRadius::same(2), accent);
         ui.add_space(theme.spacing_xs);
-        ui.label(
-            RichText::new(title)
-                .size(theme.font_size_heading)
-                .color(accent)
-                .strong(),
-        );
+        // Wrapping (BUG-432, 2026-11-29): a long title ("What is not allowed, and how to report it") ran
+        // past a phone's edge.
+        ui.add(egui::Label::new(RichText::new(title).size(theme.font_size_heading).color(accent).strong()).wrap());
     });
     if !note.is_empty() {
         // The note hugs its title (same tight rhythm as `setting_hint`).
@@ -747,6 +776,10 @@ pub fn collapsible_section(ui: &mut Ui, title: &str, default_open: bool, add_con
     }
 }
 
+/// The least room a settings row's control needs beside its label; with less the row stacks
+/// ([`settings_row`]).
+const NARROW_ROW_CONTROL: f32 = 260.0;
+
 /// Aligned settings row: fixed-width label on left, control on right.
 ///
 /// The label column is pinned to `settings_label_width` with BOTH min and max
@@ -758,6 +791,16 @@ pub fn collapsible_section(ui: &mut Ui, title: &str, default_open: bool, add_con
 /// than the column WRAPS inside it instead of shoving the control sideways.
 /// `horizontal_top` so a wrapped two-line label keeps the control at the top.
 pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl FnOnce(&mut Ui)) {
+    // Too narrow for the label column and its control beside it (a phone held upright): the label
+    // above and the control under it, its pieces wrapping (BUG-432, 2026-11-29: a row of choice
+    // buttons beside a 200-point label ran past a phone's edge, and every row after it in Settings
+    // was laid out that much wider).
+    if ui.available_width() < theme.settings_label_width + NARROW_ROW_CONTROL {
+        let label_resp = ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
+        hint::apply_pending(ui, label_resp);
+        ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));
+        return;
+    }
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),

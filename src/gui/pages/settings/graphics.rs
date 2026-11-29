@@ -233,7 +233,7 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     use crate::renderer::bounced_light_detail as gi;
     group_label(ui, theme, "graphics.bounced_light_detail");
     // A grid, so the four memory figures line up for comparing.
-    egui::Grid::new("bounced_light_detail_levels").num_columns(2).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("bounced_light_detail_levels", 2, ui).show(ui, |ui| {
         for level in gi::detail_levels() {
             let sel = state.settings.bounced_light_detail == level.id;
             if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).clicked() && !sel {
@@ -264,7 +264,7 @@ fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     let this_start = wp::choice();
     let (pages, ready) = wp::measured();
     let secs = |ms: u64| format!("{:.1}", ms as f64 / 1000.0);
-    egui::Grid::new("world_prep_choices").num_columns(2).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("world_prep_choices", 2, ui).show(ui, |ui| {
         for c in Choice::ALL {
             let sel = state.settings.world_prep == c.id();
             let name = t_dyn(&format!("graphics.world_prep_choice.{}", c.id()));
@@ -296,7 +296,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     use crate::renderer::bounced_light_detail::{adapter_memory, mb_words};
     use crate::renderer::local_shadows as ls;
     group_label(ui, theme, "graphics.local_shadows");
-    egui::Grid::new("local_shadow_levels").num_columns(2).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("local_shadow_levels", 2, ui).show(ui, |ui| {
         for level in ls::levels() {
             let sel = state.settings.local_shadows == level.id;
             let name = t_dyn(&format!("graphics.local_shadows_choice.{}", level.id));
@@ -418,7 +418,7 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     use crate::renderer::bounced_light_detail::{adapter_memory, mb_words};
     use crate::renderer::taa;
     group_label(ui, theme, "graphics.anti_aliasing");
-    egui::Grid::new("anti_aliasing_modes").num_columns(2).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("anti_aliasing_modes", 2, ui).show(ui, |ui| {
         for id in taa::MODES {
             let sel = state.settings.anti_aliasing == *id;
             let name = t_dyn(&format!("graphics.anti_aliasing_choice.{id}"));
@@ -800,7 +800,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // material is made per (body, quality), so flipping tiers rebuilds
         // it the next frame the deck draws.
         if state.settings.planet_clouds {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.cloud_quality")).color(theme.text_secondary()));
                 for val in ["low", "medium", "high", "ultra"] {
                     let sel = state.settings.cloud_quality == val;
@@ -830,7 +830,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         ui.add_space(theme.spacing_md);
         group_label(ui, theme, "graphics.sky_lines");
         widgets::setting_hint(ui, theme, hint, t("graphics.sky_lines_hint"));
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("graphics.sky_orbit_mode")).color(theme.text_secondary()));
             for val in ["off", "planets", "planets_moons"] {
                 let sel = state.settings.sky_orbit_mode == val;
@@ -870,7 +870,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // the Download button stands in for it.
         if state.settings.sky_milkyway_glow {
             ui.add_space(theme.spacing_xs);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.sky_glow_tier")).color(theme.text_secondary()).size(theme.font_size_small));
                 let std_sel = state.settings.sky_glow_tier != "ultra";
                 if ui.selectable_label(std_sel, RichText::new(t("graphics.sky_glow_standard")).size(theme.font_size_small)).clicked() && !std_sel {

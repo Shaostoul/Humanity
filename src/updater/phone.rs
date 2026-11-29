@@ -282,6 +282,10 @@ pub enum Refusal {
 /// updater turns it back into an offer waiting for Wi-Fi rather than a stopped download.
 pub const PAUSED_KEY: &str = "app_update.paused_mobile_data";
 
+/// The sentence of a download by itself stopped because the charger came out, with "Only while
+/// charging" on (2026-11-29): the updater turns it back into an offer waiting for the charger.
+pub const UNPLUGGED_KEY: &str = "app_update.paused_unplugged";
+
 impl Refusal {
     /// The sentence the person reads (data/i18n/en.json `app_update.*`).
     pub fn words_key(&self) -> &'static str {
@@ -348,7 +352,11 @@ pub fn discard(version: &str) {
 /// closing keeps the `.part`, and the next download of the same version asks only for the rest. A
 /// continued file that does not match its checksum is deleted and fetched whole once (its old bytes may
 /// be the fault); a whole file that does not match is refused and deleted ([`Refusal::Mismatch`]).
-pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, Refusal> {
+///
+/// FROM GITHUB, THEN THE PROJECT'S SERVERS (2026-11-29): `apk_urls` is GitHub's address and then each
+/// server's (super::choices `mirrors`), tried in order with one part (super::fetch `to_part_from`); the
+/// checksum always comes from `sum_url`, on the release.
+pub fn download_apk(apk_urls: &[String], sum_url: &str, folder: &Path, version: &str, size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, Refusal> {
     // A connection that fails is a network drop, retried like any download (2026-11-29, the critic's
     // second look: it read as "no checksum", which nothing retried); an answer that is not the
     // checksum (a 404, a page) is no checksum.
@@ -375,7 +383,7 @@ pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, 
     let mut whole_again = false;
     loop {
         // A stop or a failure keeps the part: the next download of this version continues it.
-        let fetched = super::fetch::to_part(apk_url, &part, size, progress)
+        let (fetched, _) = super::fetch::to_part_from(apk_urls, &part, size, progress)
             .map_err(|e| if e == super::fetch::STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) })?;
         if fetched.sha256 != expected {
             let _ = std::fs::remove_file(&part);
@@ -410,6 +418,8 @@ pub struct Signed {
     pub data_manifest: Option<(String, String, u64)>,
     /// The release's program fingerprint.
     pub program: Option<String>,
+    /// The SHA-256 of the release's signed notes (super::whats_new), when the manifest lists them.
+    pub notes: Option<String>,
 }
 
 /// A signed manifest that vouches for the APK alone (the tests' shorthand, and manifests before the
@@ -495,6 +505,7 @@ pub fn vet_with(manifest: &[u8], signature: &[u8], version: &str, keys: &humanit
         update_apk: entry(super::data_sync::UPDATE_APK_NAME),
         data_manifest: entry(&data_name).map(|(sha, size)| (data_name.clone(), sha, size)),
         program: listed.program.clone(),
+        notes: entry(super::whats_new::NOTES_NAME).map(|(sha, _)| sha),
     })
 }
 
@@ -685,6 +696,16 @@ pub fn screen_on() -> bool {
     android::screen_on().unwrap_or(true)
 }
 
+/// Whether the phone is plugged in to charge (2026-11-29, "Only while charging"; src/updater/power.rs
+/// for the desktop). A phone that cannot tell counts as not charging, as an unknown network counts
+/// as metered: the by-itself step waits, and a person's own Download or Install still goes.
+pub fn charging() -> bool {
+    android::charging().unwrap_or_else(|e| {
+        log::warn!("Updater: could not tell whether the phone is charging ({e}); taking it for not charging");
+        false
+    })
+}
+
 /// A notice that HumanityOS is updating itself and staying connected stops until it is opened again
 /// (2026-11-28, the batch critic: Android ends the app, and its stay-connected service with it, to
 /// replace it; restarting the service alone would keep a process with no connection in it, since the
@@ -735,6 +756,10 @@ mod android {
         jni::screen_on()
     }
 
+    pub fn charging() -> Result<bool, String> {
+        jni::charging()
+    }
+
     pub fn notice_updating(version: &str) -> Result<(), String> {
         use humanity_core::i18n::{t, tf};
         let title = tf("app_update.notice_title", &[("version", &version)]);
@@ -780,6 +805,10 @@ mod android {
     }
 
     pub fn screen_on() -> Result<bool, String> {
+        Err(NOT_A_PHONE.into())
+    }
+
+    pub fn charging() -> Result<bool, String> {
         Err(NOT_A_PHONE.into())
     }
 

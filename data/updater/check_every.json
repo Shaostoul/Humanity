@@ -1,0 +1,11 @@
+{
+  "_about": "How often the app looks for a new version while it runs (Settings > Updates, How often; src/updater/choices.rs). Each choice: its id (kept in config.json update_check_every), the seconds between looks while the app runs (0: only when it starts), and the keys of its words and hint in data/i18n/en.json. The app always looks when it starts while Look for updates is on. The hold on a bad release is read every hour while a version is offered, downloading or waiting, whatever is chosen here. default names the choice a fresh install starts with.",
+  "default": "hourly",
+  "choices": [
+    { "id": "hourly", "seconds": 3600, "words": "app_update.every_hour", "hint": "app_update.every_hour_hint" },
+    { "id": "six_hours", "seconds": 21600, "words": "app_update.every_six_hours", "hint": "app_update.every_six_hours_hint" },
+    { "id": "daily", "seconds": 86400, "words": "app_update.every_day", "hint": "app_update.every_day_hint" },
+    { "id": "weekly", "seconds": 604800, "words": "app_update.every_week", "hint": "app_update.every_week_hint" },
+    { "id": "at_start", "seconds": 0, "words": "app_update.every_start", "hint": "app_update.every_start_hint" }
+  ]
+}

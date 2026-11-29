@@ -27,10 +27,30 @@ enum Asked {
     Show(String),
 }
 
+#[cfg(test)]
+thread_local! {
+    /// ONE TEST THREAD draws the block without the files "not used this run" (2026-11-29, BUG-432): the
+    /// list is the whole process's (embedded_data.rs `builtin_copies_this_run`), and the data loaders' own
+    /// tests fill it with their temp folders' paths, so the phone sweep's counts of the scenes near
+    /// Settings > Data moved with whichever tests ran beside it (gui/phone_path_tests.rs).
+    static NOT_USED_HIDDEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Draw the block without the files not used, on this thread (`NOT_USED_HIDDEN`), or with them again.
+#[cfg(test)]
+pub(crate) fn hide_not_used_here(hidden: bool) {
+    NOT_USED_HIDDEN.with(|h| h.set(hidden));
+}
+
 /// The block, drawn inside Settings > Data's card. Nothing when there is no data folder yet.
 pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) {
     let Some(view) = refresh::view() else { return };
-    let not_used = humanity_core::embedded_data::builtin_copies_this_run();
+    #[allow(unused_mut)]
+    let mut not_used = humanity_core::embedded_data::builtin_copies_this_run();
+    #[cfg(test)]
+    if NOT_USED_HIDDEN.with(|h| h.get()) {
+        not_used.clear();
+    }
     let result_id = egui::Id::new("data_folder_result");
     ui.add_space(theme.spacing_lg);
     match draw_view(ui, theme, hint, &view, &not_used) {
@@ -111,7 +131,7 @@ fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, n
                     theme.text_secondary(),
                 );
                 for rel in &r.kept {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(rel).size(theme.font_size_small).strong().color(theme.text_primary()));
                         if widgets::compact_button(ui, theme, "Use the game's copy", widgets::ButtonVariant::Secondary) {
                             asked = Some(Asked::UseGamesCopy(rel.clone()));

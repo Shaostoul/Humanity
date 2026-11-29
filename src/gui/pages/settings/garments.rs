@@ -140,7 +140,7 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     let busy = view.download.as_ref().is_some_and(|(_, p)| !matches!(p.stage, Stage::Done | Stage::Failed(_)));
     // A grid, so the memory and download figures line up for comparing (the two in one cell, one
     // above the other, so the rows fit the page's width).
-    egui::Grid::new("garment_texture_levels").num_columns(3).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("garment_texture_levels", 3, ui).show(ui, |ui| {
         for lp in &plan.levels {
             let level = gt::level(&lp.id);
             let sel = state.settings.garment_textures == lp.id;

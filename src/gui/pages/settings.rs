@@ -13,7 +13,8 @@ use crate::gui::widgets;
 /// computer, and what each later AI choice will need.
 pub(crate) mod ai;
 /// Settings > Data > "Data folder": what the last update refreshed and kept (BUG-163 part 2).
-mod data_folder;
+/// Crate-wide for the phone sweep, which draws it without the process-wide list of files not used.
+pub(crate) mod data_folder;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
@@ -115,16 +116,20 @@ fn styled_slider(
         // their track left and long ones pushed it right - the stair-stepping
         // the operator flagged twice (second time specifically here in Widgets,
         // which had this duplicate of the settings_row bug).
+        // 170 points for the label where there is room, less on a narrow window (BUG-432, 2026-11-29: on
+        // a phone the fixed 170 and a 200-point track ran past the screen), and the track the rest, short
+        // of the value's few characters after it.
+        let label_w = 170.0_f32.min(ui.available_width() * 0.45);
         ui.allocate_ui_with_layout(
-            Vec2::new(170.0, ui.spacing().interact_size.y),
+            Vec2::new(label_w, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
-                ui.set_min_width(170.0);
-                ui.set_max_width(170.0);
-                ui.label(RichText::new(label).color(label_color));
+                ui.set_min_width(label_w);
+                ui.set_max_width(label_w);
+                ui.add(egui::Label::new(RichText::new(label).color(label_color)).wrap());
             },
         );
-        let desired_width = ui.available_width().min(200.0);
+        let desired_width = (ui.available_width() - 40.0).clamp(24.0, 200.0);
         let widget_height = style.thumb_r * 2.0 + 4.0;
         let (rect, response) = ui.allocate_exact_size(
             Vec2::new(desired_width, widget_height),
@@ -678,7 +683,9 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
              stays.",
         );
         let connected = state.ws_client.as_ref().map_or(false, |c| c.is_connected());
-        ui.horizontal(|ui| {
+        // Wrapping (BUG-432, 2026-11-29): the button and the words beside it ran past a phone's edge,
+        // the first thing on the Settings page to do so, and every row after it was laid out wider.
+        ui.horizontal_wrapped(|ui| {
             if connected && widgets::secondary_button(ui, theme, "Export my data") {
                 // POST /api/account/export, signed, on a worker thread. This was
                 // a WebSocket request until 2026-09-06; the reply came back as
@@ -758,7 +765,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if let Some(note) = erase_memory_note(state.erase_memory_days) {
             widgets::body_hint(ui, theme, &note);
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut state.account_delete_confirm_input).touch(ui)
                     .hint_text("type your name to confirm")
@@ -1924,7 +1931,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             }
 
             ui.add_space(theme.spacing_md);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let now = ui.ctx().input(|i| i.time);
                 if widgets::Button::primary("Save Theme").show(ui, theme) {
                     theme.save();
@@ -1966,7 +1973,9 @@ fn color_row(
             changed = true;
         }
         ui.add_space(8.0);
-        ui.label(RichText::new(label).color(label_color).size(13.0));
+        // Wrapping (BUG-432, 2026-11-29): a long name ("Warning background (the unfinished-software
+        // strip)") laid on one line ran past its column and widened the whole Settings page on a phone.
+        ui.add(egui::Label::new(RichText::new(label).color(label_color).size(13.0)).wrap());
     });
     changed
 }
@@ -2275,251 +2284,256 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     let ss = SliderStyle::from_theme(theme);
 
     // Two-column layout: sliders on left, live preview on right
-    ui.columns(2, |cols| {
+    widgets::columns_or_stacked(ui, 2, 300.0, |ui, col| {
         // ── LEFT COLUMN: sliders ──
-        let ui = &mut cols[0];
-        let mut any_changed = false;
+        if col == 0 {
+            let mut any_changed = false;
 
-        ui.label(RichText::new("All values are in pixels (fonts in points). Drag a slider and watch the Live Preview on the right update; click Save Theme to keep the look.")
-            .size(ss.font_sm).color(label_color));
-        ui.add_space(spacing_sm);
+            ui.label(RichText::new("All values are in pixels (fonts in points). Drag a slider and watch the Live Preview on the right update; click Save Theme to keep the look.")
+                .size(ss.font_sm).color(label_color));
+            ui.add_space(spacing_sm);
 
-        let make_card = |ui: &mut egui::Ui, title: &str, content: &mut dyn FnMut(&mut egui::Ui)| {
-            egui::Frame::NONE
-                .fill(card_bg)
-                .corner_radius(CornerRadius::same(card_radius as u8))
-                .inner_margin(card_padding)
-                .stroke(Stroke::new(1.0_f32, card_border))
-                .show(ui, |ui| {
-                    ui.label(RichText::new(title).strong().color(text_color));
-                    ui.add_space(4.0);
-                    content(ui);
-                });
-        };
+            let make_card = |ui: &mut egui::Ui, title: &str, content: &mut dyn FnMut(&mut egui::Ui)| {
+                egui::Frame::NONE
+                    .fill(card_bg)
+                    .corner_radius(CornerRadius::same(card_radius as u8))
+                    .inner_margin(card_padding)
+                    .stroke(Stroke::new(1.0_f32, card_border))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(title).strong().color(text_color));
+                        ui.add_space(4.0);
+                        content(ui);
+                    });
+            };
 
-        // Sizing card
-        make_card(ui, "Sizing", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Icon Size", &mut theme.icon_size, 8.0..=64.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Icon Small", &mut theme.icon_small, 8.0..=32.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Avatar Size", &mut theme.avatar_size, 16.0..=64.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Avatar Gap", &mut theme.avatar_gap, 0.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Pill Radius", &mut theme.pill_radius, 0.0..=20.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Row Height", &mut theme.row_height, 12.0..=48.0, label_color);
-            any_changed |= styled_slider(ui, &ss, humanity_core::i18n::t("settings.row_accent_width"), &mut theme.row_accent_width, 0.0..=8.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Header Height", &mut theme.header_height, 16.0..=64.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Button Height", &mut theme.button_height, 16.0..=48.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Input Height", &mut theme.input_height, 16.0..=48.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Status Dot", &mut theme.status_dot_size, 2.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Checkbox Size", &mut theme.checkbox_size, 10.0..=28.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Stat Name Width", &mut theme.stat_name_width, 40.0..=160.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Stat Value Width", &mut theme.stat_value_width, 40.0..=160.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Status Bar Width", &mut theme.status_bar_width, 80.0..=400.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Status Bar Height", &mut theme.status_bar_height, 2.0..=20.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Compact Button Height", &mut theme.compact_button_height, 12.0..=36.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Maps: Orbit Line Width", &mut theme.map_orbit_width, 0.5..=4.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Maps: Name Size", &mut theme.map_label_size, 8.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Maps: Room Fill Opacity", &mut theme.map_room_fill_alpha, 0.0..=1.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Cell Narrow Width", &mut theme.cell_narrow_width, 30.0..=120.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Cell Short Width", &mut theme.cell_short_width, 40.0..=180.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Cell Name Width", &mut theme.cell_name_width, 80.0..=300.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Sidebar Width", &mut theme.sidebar_width, 150.0..=400.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Settings Label Width", &mut theme.settings_label_width, 100.0..=300.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Modal Width", &mut theme.modal_width, 300.0..=800.0, label_color);
-        });
-        ui.add_space(spacing_sm);
+            // Sizing card
+            make_card(ui, "Sizing", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Icon Size", &mut theme.icon_size, 8.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Icon Small", &mut theme.icon_small, 8.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Avatar Size", &mut theme.avatar_size, 16.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Avatar Gap", &mut theme.avatar_gap, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Pill Radius", &mut theme.pill_radius, 0.0..=20.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Row Height", &mut theme.row_height, 12.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, humanity_core::i18n::t("settings.row_accent_width"), &mut theme.row_accent_width, 0.0..=8.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Header Height", &mut theme.header_height, 16.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Button Height", &mut theme.button_height, 16.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Input Height", &mut theme.input_height, 16.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Status Dot", &mut theme.status_dot_size, 2.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Checkbox Size", &mut theme.checkbox_size, 10.0..=28.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Stat Name Width", &mut theme.stat_name_width, 40.0..=160.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Stat Value Width", &mut theme.stat_value_width, 40.0..=160.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Status Bar Width", &mut theme.status_bar_width, 80.0..=400.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Status Bar Height", &mut theme.status_bar_height, 2.0..=20.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Compact Button Height", &mut theme.compact_button_height, 12.0..=36.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Maps: Orbit Line Width", &mut theme.map_orbit_width, 0.5..=4.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Maps: Name Size", &mut theme.map_label_size, 8.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Maps: Room Fill Opacity", &mut theme.map_room_fill_alpha, 0.0..=1.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Cell Narrow Width", &mut theme.cell_narrow_width, 30.0..=120.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Cell Short Width", &mut theme.cell_short_width, 40.0..=180.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Cell Name Width", &mut theme.cell_name_width, 80.0..=300.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Sidebar Width", &mut theme.sidebar_width, 150.0..=400.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Settings Label Width", &mut theme.settings_label_width, 100.0..=300.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Modal Width", &mut theme.modal_width, 300.0..=800.0, label_color);
+            });
+            ui.add_space(spacing_sm);
 
-        // Spacing card
-        make_card(ui, "Spacing", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Row Gap", &mut theme.row_gap, 0.0..=8.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Section Gap", &mut theme.section_gap, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Item Padding", &mut theme.item_padding, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Panel Margin", &mut theme.panel_margin, 0.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Card Padding", &mut theme.card_padding, 0.0..=32.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Button Padding H", &mut theme.button_padding_h, 0.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Button Padding V", &mut theme.button_pad_y, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, &humanity_core::i18n::t("settings.widgets.touch_target"), &mut theme.touch_target, 24.0..=72.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Spacing XS", &mut theme.spacing_xs, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Spacing SM", &mut theme.spacing_sm, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Spacing MD", &mut theme.spacing_md, 0.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Spacing LG", &mut theme.spacing_lg, 0.0..=32.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Spacing XL", &mut theme.spacing_xl, 0.0..=48.0, label_color);
-        });
-        ui.add_space(spacing_sm);
+            // Spacing card
+            make_card(ui, "Spacing", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Row Gap", &mut theme.row_gap, 0.0..=8.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Section Gap", &mut theme.section_gap, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Item Padding", &mut theme.item_padding, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Panel Margin", &mut theme.panel_margin, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Card Padding", &mut theme.card_padding, 0.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Button Padding H", &mut theme.button_padding_h, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Button Padding V", &mut theme.button_pad_y, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, &humanity_core::i18n::t("settings.widgets.touch_target"), &mut theme.touch_target, 24.0..=72.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Spacing XS", &mut theme.spacing_xs, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Spacing SM", &mut theme.spacing_sm, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Spacing MD", &mut theme.spacing_md, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Spacing LG", &mut theme.spacing_lg, 0.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Spacing XL", &mut theme.spacing_xl, 0.0..=48.0, label_color);
+            });
+            ui.add_space(spacing_sm);
 
-        // Fonts card
-        make_card(ui, "Fonts", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Small Font", &mut theme.small_size, 8.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Body Font", &mut theme.body_size, 10.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Name Font", &mut theme.name_size, 10.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Heading Size", &mut theme.heading_size, 12.0..=32.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Title Size", &mut theme.title_size, 14.0..=48.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Font Small", &mut theme.font_size_small, 8.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Font Body", &mut theme.font_size_body, 10.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Font Heading", &mut theme.font_size_heading, 12.0..=32.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Font Title", &mut theme.font_size_title, 14.0..=48.0, label_color);
-        });
-        ui.add_space(spacing_sm);
+            // Fonts card
+            make_card(ui, "Fonts", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Small Font", &mut theme.small_size, 8.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Body Font", &mut theme.body_size, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Name Font", &mut theme.name_size, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Heading Size", &mut theme.heading_size, 12.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Title Size", &mut theme.title_size, 14.0..=48.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Font Small", &mut theme.font_size_small, 8.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Font Body", &mut theme.font_size_body, 10.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Font Heading", &mut theme.font_size_heading, 12.0..=32.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Font Title", &mut theme.font_size_title, 14.0..=48.0, label_color);
+            });
+            ui.add_space(spacing_sm);
 
-        // Borders & Radii card
-        make_card(ui, "Borders & Radii", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Border Width", &mut theme.border_width, 0.0..=4.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Border Radius", &mut theme.border_radius, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Border Radius LG", &mut theme.border_radius_lg, 0.0..=24.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Widget Radius", &mut theme.border_radius_widget, 0.0..=12.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Badge Radius", &mut theme.badge_radius, 0.0..=12.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Badge Pad H", &mut theme.badge_padding_h, 0.0..=16.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Badge Pad V", &mut theme.badge_padding_v, 0.0..=8.0, label_color);
-        });
-        ui.add_space(spacing_sm);
+            // Borders & Radii card
+            make_card(ui, "Borders & Radii", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Border Width", &mut theme.border_width, 0.0..=4.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Border Radius", &mut theme.border_radius, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Border Radius LG", &mut theme.border_radius_lg, 0.0..=24.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Widget Radius", &mut theme.border_radius_widget, 0.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Badge Radius", &mut theme.badge_radius, 0.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Badge Pad H", &mut theme.badge_padding_h, 0.0..=16.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Badge Pad V", &mut theme.badge_padding_v, 0.0..=8.0, label_color);
+            });
+            ui.add_space(spacing_sm);
 
-        // Slider & Checkbox card
-        make_card(ui, "Controls", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Slider Track H", &mut theme.slider_track_height, 1.0..=12.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Slider Thumb R", &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
-        });
-        ui.add_space(spacing_sm);
+            // Slider & Checkbox card
+            make_card(ui, "Controls", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Slider Track H", &mut theme.slider_track_height, 1.0..=12.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Slider Thumb R", &mut theme.slider_thumb_radius, 3.0..=16.0, label_color);
+            });
+            ui.add_space(spacing_sm);
 
-        // Nav card (v0.176.0): RGB separator height + active/hover border
-        // widths used by the two-tier and legacy nav. Editing these
-        // re-styles the nav immediately.
-        make_card(ui, "Nav", &mut |ui| {
-            any_changed |= styled_slider(ui, &ss, "Separator Height", &mut theme.nav_separator_height, 1.0..=10.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Active Border Width", &mut theme.nav_active_border_width, 1.0..=5.0, label_color);
-            any_changed |= styled_slider(ui, &ss, "Hover Border Width", &mut theme.nav_hover_border_width, 1.0..=5.0, label_color);
-            // The two rows' sizes (navigation rung 2), in points: the Font Size grows them further.
-            use humanity_core::i18n::t;
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_height"), &mut theme.nav_primary_height, 32.0..=80.0, label_color);
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_button_height"), &mut theme.nav_primary_button_height, 24.0..=72.0, label_color);
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_icon_size"), &mut theme.nav_icon_size, 10.0..=36.0, label_color);
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_height"), &mut theme.nav_secondary_height, 28.0..=72.0, label_color);
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_button_height"), &mut theme.nav_secondary_button_height, 20.0..=64.0, label_color);
-            any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_font_size"), &mut theme.nav_secondary_font_size, 10.0..=28.0, label_color);
-        });
+            // Nav card (v0.176.0): RGB separator height + active/hover border
+            // widths used by the two-tier and legacy nav. Editing these
+            // re-styles the nav immediately.
+            make_card(ui, "Nav", &mut |ui| {
+                any_changed |= styled_slider(ui, &ss, "Separator Height", &mut theme.nav_separator_height, 1.0..=10.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Active Border Width", &mut theme.nav_active_border_width, 1.0..=5.0, label_color);
+                any_changed |= styled_slider(ui, &ss, "Hover Border Width", &mut theme.nav_hover_border_width, 1.0..=5.0, label_color);
+                // The two rows' sizes (navigation rung 2), in points: the Font Size grows them further.
+                use humanity_core::i18n::t;
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_height"), &mut theme.nav_primary_height, 32.0..=80.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_primary_button_height"), &mut theme.nav_primary_button_height, 24.0..=72.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_icon_size"), &mut theme.nav_icon_size, 10.0..=36.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_height"), &mut theme.nav_secondary_height, 28.0..=72.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_button_height"), &mut theme.nav_secondary_button_height, 20.0..=64.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.theme_nav_secondary_font_size"), &mut theme.nav_secondary_font_size, 10.0..=28.0, label_color);
+            });
 
-        ui.add_space(spacing_sm);
+            ui.add_space(spacing_sm);
 
-        // Save / Reset buttons
-        ui.horizontal(|ui| {
-            let now = ui.ctx().input(|i| i.time);
-            if widgets::primary_button(ui, theme, "Save Theme") {
-                theme.save();
-                state.toast("Theme saved", crate::gui::ToastKind::Success, now);
+            // Save / Reset buttons (wrapping: a phone's column has no room for both on one line)
+            ui.horizontal_wrapped(|ui| {
+                let now = ui.ctx().input(|i| i.time);
+                if widgets::primary_button(ui, theme, "Save Theme") {
+                    theme.save();
+                    state.toast("Theme saved", crate::gui::ToastKind::Success, now);
+                }
+                if widgets::secondary_button(ui, theme, "Reset to Defaults") {
+                    theme.reset_widget_defaults();
+                    any_changed = true;
+                    state.toast("Widget styles reset to defaults", crate::gui::ToastKind::Info, now);
+                }
+            });
+
+            if any_changed {
+                state.settings_dirty = true;
             }
-            if widgets::secondary_button(ui, theme, "Reset to Defaults") {
-                theme.reset_widget_defaults();
-                any_changed = true;
-                state.toast("Widget styles reset to defaults", crate::gui::ToastKind::Info, now);
-            }
-        });
 
-        if any_changed {
-            state.settings_dirty = true;
+            return;
         }
-
         // ── RIGHT COLUMN: live preview ──
-        let ui = &mut cols[1];
 
-        egui::Frame::NONE
-            .fill(theme.bg_panel())
-            .corner_radius(CornerRadius::same(4))
-            .inner_margin(8.0)
-            .stroke(Stroke::new(1.0_f32, theme.border()))
-            .show(ui, |ui| {
-                ui.label(RichText::new("Live Preview").size(heading_sz).color(text_color));
-                ui.add_space(spacing_sm);
+        // In a strip that scrolls sideways (BUG-432, 2026-11-29): the preview's rows have widths of their own,
+        // and on a phone they widened the whole Settings page past the screen.
+        egui::ScrollArea::horizontal().id_salt("widgets_live_preview").show(ui, |ui| {
+            egui::Frame::NONE
+                .fill(theme.bg_panel())
+                .corner_radius(CornerRadius::same(4))
+                .inner_margin(8.0)
+                .stroke(Stroke::new(1.0_f32, theme.border()))
+                .show(ui, |ui| {
+                    ui.label(RichText::new("Live Preview").size(heading_sz).color(text_color));
+                    ui.add_space(spacing_sm);
 
-                // Sample message row (uses actual widget)
-                ui.label(RichText::new("Message Row").size(theme.small_size).color(label_color).strong());
-                ui.add_space(theme.row_gap);
-                crate::gui::widgets::row::message_row(
-                    ui,
-                    theme,
-                    'A',
-                    preview_avatar,
-                    "Alice",
-                    "12:34 PM",
-                    "This is a sample message to preview how the row widget looks with the current theme settings.",
-                    true,
-                    preview_row_bg,
-                    false,
-                    0.0, // pill_width = 0 → preview keeps inline timestamp
-                    &[], // no mention highlighting in the theme preview
-                &[], // no markdown/link spans in the theme preview
-                );
-                ui.add_space(theme.section_gap);
-                // Continuation row
-                crate::gui::widgets::row::message_row(
-                    ui,
-                    theme,
-                    'A',
-                    preview_avatar,
-                    "Alice",
-                    "",
-                    "A continuation message from the same user.",
-                    false,
-                    preview_row_bg_alt,
-                    false,
-                    0.0, // pill_width = 0
-                    &[], // no mention highlighting in the theme preview
-                &[], // no markdown/link spans in the theme preview
-                );
+                    // Sample message row (uses actual widget)
+                    ui.label(RichText::new("Message Row").size(theme.small_size).color(label_color).strong());
+                    ui.add_space(theme.row_gap);
+                    crate::gui::widgets::row::message_row(
+                        ui,
+                        theme,
+                        'A',
+                        preview_avatar,
+                        "Alice",
+                        "12:34 PM",
+                        "This is a sample message to preview how the row widget looks with the current theme settings.",
+                        true,
+                        preview_row_bg,
+                        false,
+                        0.0, // pill_width = 0 → preview keeps inline timestamp
+                        &[], // no mention highlighting in the theme preview
+                    &[], // no markdown/link spans in the theme preview
+                    );
+                    ui.add_space(theme.section_gap);
+                    // Continuation row
+                    crate::gui::widgets::row::message_row(
+                        ui,
+                        theme,
+                        'A',
+                        preview_avatar,
+                        "Alice",
+                        "",
+                        "A continuation message from the same user.",
+                        false,
+                        preview_row_bg_alt,
+                        false,
+                        0.0, // pill_width = 0
+                        &[], // no mention highlighting in the theme preview
+                    &[], // no markdown/link spans in the theme preview
+                    );
 
-                ui.add_space(spacing_md);
+                    ui.add_space(spacing_md);
 
-                // Sample channel list item
-                ui.label(RichText::new("Channel List Item").size(theme.small_size).color(label_color).strong());
-                ui.add_space(theme.row_gap);
-                ui.allocate_ui_with_layout(
-                    Vec2::new(ui.available_width(), theme.row_height),
-                    egui::Layout::left_to_right(egui::Align::Center),
-                    |ui| {
-                        let full_rect = ui.max_rect();
-                        let hover = ui.rect_contains_pointer(full_rect);
-                        // Mirrors the real chat server-lane row (chat.rs), so the
-                        // preview moves when the user edits those lane tokens.
-                        let fill = if hover {
-                            theme.server_row_hover()
-                        } else {
-                            theme.server_row_bg()
-                        };
-                        ui.painter().rect_filled(full_rect, 0.0, fill);
-                        ui.add_space(theme.item_padding * 2.0);
+                    // Sample channel list item
+                    ui.label(RichText::new("Channel List Item").size(theme.small_size).color(label_color).strong());
+                    ui.add_space(theme.row_gap);
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(ui.available_width(), theme.row_height),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            let full_rect = ui.max_rect();
+                            let hover = ui.rect_contains_pointer(full_rect);
+                            // Mirrors the real chat server-lane row (chat.rs), so the
+                            // preview moves when the user edits those lane tokens.
+                            let fill = if hover {
+                                theme.server_row_hover()
+                            } else {
+                                theme.server_row_bg()
+                            };
+                            ui.painter().rect_filled(full_rect, 0.0, fill);
+                            ui.add_space(theme.item_padding * 2.0);
+                            ui.label(
+                                RichText::new("# global")
+                                    .size(theme.body_size)
+                                    .color(text_color),
+                            );
+                        },
+                    );
+
+                    ui.add_space(spacing_md);
+
+                    // Sample user list items
+                    ui.label(RichText::new("User List Item").size(theme.small_size).color(label_color).strong());
+                    ui.add_space(theme.row_gap);
+                    ui.horizontal(|ui| {
+                        ui.add_space(theme.item_padding);
+                        let dot_sz = theme.status_dot_size;
+                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
+                        ui.painter().circle_filled(rect.center(), dot_sz / 2.0, theme.success());
                         ui.label(
-                            RichText::new("# global")
+                            RichText::new("Bob")
                                 .size(theme.body_size)
                                 .color(text_color),
                         );
-                    },
-                );
-
-                ui.add_space(spacing_md);
-
-                // Sample user list items
-                ui.label(RichText::new("User List Item").size(theme.small_size).color(label_color).strong());
-                ui.add_space(theme.row_gap);
-                ui.horizontal(|ui| {
-                    ui.add_space(theme.item_padding);
-                    let dot_sz = theme.status_dot_size;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
-                    ui.painter().circle_filled(rect.center(), dot_sz / 2.0, theme.success());
-                    ui.label(
-                        RichText::new("Bob")
-                            .size(theme.body_size)
-                            .color(text_color),
-                    );
+                    });
+                    ui.horizontal(|ui| {
+                        ui.add_space(theme.item_padding);
+                        let dot_sz = theme.status_dot_size;
+                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
+                        ui.painter().circle_filled(rect.center(), dot_sz / 2.0, preview_offline);
+                        ui.label(
+                            RichText::new("Charlie")
+                                .size(theme.body_size)
+                                .color(preview_offline),
+                        );
+                    });
                 });
-                ui.horizontal(|ui| {
-                    ui.add_space(theme.item_padding);
-                    let dot_sz = theme.status_dot_size;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(dot_sz), egui::Sense::hover());
-                    ui.painter().circle_filled(rect.center(), dot_sz / 2.0, preview_offline);
-                    ui.label(
-                        RichText::new("Charlie")
-                            .size(theme.body_size)
-                            .color(preview_offline),
-                    );
-                });
-            });
+        });
     });
 
     // ── Effects test bench (v0.1214) ───────────────────────────────────
@@ -2586,7 +2600,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     }
     ui.add_space(theme.spacing_xs);
     // The icon-sized pinwheel variant (used e.g. on the forget-server X).
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Pinwheel (2s):").size(theme.font_size_small).color(theme.text_muted()));
         if widgets::hold_to_confirm(ui, theme, egui::Id::new("bench_hold_wheel"), "\u{00B7}", 2.0, "Demo pinwheel - fires nothing.") {
             ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, "Pinwheel (2s)".to_string()); });
@@ -2600,7 +2614,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     widgets::body_hint(ui, theme, "The cycling border on active/attacking things. Reflects your Animations setting (Settings > Animations).");
     let ch_idle = crate::gui::pages::escape_menu::channeling_color(theme, now as f32, false, theme.accent());
     let ch_attack = crate::gui::pages::escape_menu::channeling_color(theme, now as f32, true, theme.danger());
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         for (label, col) in [("idle", ch_idle), ("attack", ch_attack)] {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(44.0), egui::Sense::hover());
             ui.painter().rect_filled(rect, egui::CornerRadius::same(6), theme.bg_card());
@@ -2630,7 +2644,8 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     let mut cis_bin: bool = ui.ctx().data_mut(|d| d.get_temp(cis_bin_id).unwrap_or(true));
     let mut cis_key: bool = ui.ctx().data_mut(|d| d.get_temp(cis_key_id).unwrap_or(true));
 
-    ui.horizontal(|ui| {
+    // Wrapping (BUG-432, 2026-11-29): this bench's rows ran past a phone's edge and widened Settings.
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Number:").size(theme.font_size_small).color(theme.text_muted()));
         if ui.add(egui::DragValue::new(&mut cis_n).range(0..=999_999_999).speed(1.0)).changed() {
             ui.ctx().data_mut(|d| d.insert_temp(cis_id, cis_n));
@@ -2649,7 +2664,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
         if m == 0 { cis_groups.push(0); } else { while m > 0 { cis_groups.insert(0, (m % 10000) as u32); m /= 10000; } }
     }
     let cis_ngroups = cis_groups.len();
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         for (i, &val) in cis_groups.iter().enumerate() {
             ui.vertical(|ui| {
                 let (rect, _) = ui.allocate_exact_size(egui::vec2(70.0, 90.0), egui::Sense::hover());
@@ -2680,7 +2695,9 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
         ui.add_space(theme.spacing_sm);
         ui.horizontal_wrapped(|ui| {
             for d in 0..=9u32 {
-                ui.vertical(|ui| {
+                // A glyph of a known size, so the row wraps before it rather than running past a phone's
+                // edge (BUG-432, 2026-11-29: a column of unknown width never wrapped).
+                ui.allocate_ui_with_layout(egui::vec2(30.0, 60.0), egui::Layout::top_down(egui::Align::Center), |ui| {
                     let (rect, _) = ui.allocate_exact_size(egui::vec2(30.0, 38.0), egui::Sense::hover());
                     draw_cistercian(ui.painter(), rect, d, theme.accent(), theme.text_primary());
                     ui.label(RichText::new(d.to_string()).size(theme.font_size_small).color(theme.text_muted()));
@@ -3508,8 +3525,7 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
                     .size(theme.font_size_small)
                     .strong(),
             );
-            egui::Grid::new(format!("keybinds_grid_{cat}"))
-                .num_columns(4)
+            crate::gui::widgets::fitted_grid(format!("keybinds_grid_{cat}"), 4, ui)
                 .spacing([24.0, theme.row_gap])
                 .show(ui, |ui| {
                     ui.label(RichText::new("Action").color(theme.text_muted()).size(theme.font_size_small));
@@ -3606,8 +3622,7 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             "These shortcuts are built in and cannot be rebound yet. Hold F1 in any screen to \
              see the keys that work there.",
         );
-        egui::Grid::new("fixed_keys_grid")
-            .num_columns(2)
+        crate::gui::widgets::fitted_grid("fixed_keys_grid", 2, ui)
             .spacing([24.0, theme.row_gap])
             .show(ui, |ui| {
                 for (keys, what) in kb::FIXED_BINDS {
@@ -3796,7 +3811,8 @@ fn open_in_file_manager(path: &std::path::Path) {
 /// One "label: path [Open]" row for the Storage section. The Open button
 /// only renders when the path exists (nothing to show otherwise).
 fn storage_path_row(ui: &mut egui::Ui, theme: &Theme, label: &str, path: &std::path::Path) {
-    ui.horizontal(|ui| {
+    // Wrapping (BUG-432): a long folder path ran past a phone's edge.
+    ui.horizontal_wrapped(|ui| {
         ui.label(
             RichText::new(format!("{label}:"))
                 .size(theme.font_size_small)
@@ -3941,7 +3957,7 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         for snap in snaps {
             let is_confirming = confirming.as_deref() == Some(snap.path.as_path());
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new(format!(
                         "{} · {} · {}",
@@ -4125,7 +4141,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
                 ui.label(
                     RichText::new(note).size(theme.font_size_small).color(theme.text_muted()),
                 );
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if widgets::primary_button(ui, theme, "Yes, move my files") {
                         let result = match humanity_core::storage::mode() {
                             humanity_core::storage::StorageMode::Portable => {
@@ -4181,7 +4197,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         ui.add_space(theme.spacing_xs);
         widgets::setting_hint(ui, theme, hint, "Export your data for backup or migration. (These buttons are not wired up yet; use the Open buttons above to copy files by hand.)");
 
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let _ = widgets::secondary_button(ui, theme, "Export Profile Data");
             let _ = widgets::secondary_button(ui, theme, "Export Save Data");
         });

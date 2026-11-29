@@ -150,6 +150,16 @@ release manifest, with `program`, the fingerprint of what the program is made fr
 `program` equals the running version's, the files alone with no install. A release whose signed
 manifest lacks these parts updates phones with the whole APK, as before.
 
+**A desktop updates from the same list, and both show the signed notes (2026-11-29, docs/design/
+platforms.md "The rest of the approved list").** A desktop's update fetches the files that changed
+between its release and the new one (the two signed data manifests) beside the swapped exe, and
+moves them in at its next start. `just sign-release` also saves the release's notes (`gh release view
+--json body`) as `release-notes.md`, lists it in the signed manifest like any artifact and uploads it,
+so What's new shows the notes as signed; edit the release's notes BEFORE signing, since an edit after
+it leaves the app showing the signed ones. The release's big files (each platform's program, the whole
+APK) also come from the server's copy (`/releases/<tag>/`, the next section) when GitHub's download
+host fails (data/updater/mirrors.json), every byte checked against the signed manifest.
+
 ## The server's copy of each release (the mirror)
 
 united-humanity.us keeps its own copy of each release at <https://united-humanity.us/releases/>

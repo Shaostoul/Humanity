@@ -63,6 +63,13 @@ pub const MAPS_LAYERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const MAPS_REFERENCE_ORBITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/maps/reference_orbits.ron"));
 #[cfg(feature = "native")]
 pub const MAPS_LAGRANGE_PAIRS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/maps/lagrange_pairs.ron"));
+/// How often the app looks for a new version (Settings > Updates "How often", 2026-11-29,
+/// src/updater/choices.rs).
+#[cfg(feature = "native")]
+pub const UPDATER_CHECK_EVERY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/check_every.json"));
+/// The servers a release's big files may also come from (2026-11-29, src/updater/choices.rs).
+#[cfg(feature = "native")]
+pub const UPDATER_MIRRORS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/mirrors.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -416,6 +423,10 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "solar_system/bodies.json" => Some(SOLAR_SYSTEM_JSON),
         "star_systems/sol.json" => Some(SOLAR_SYSTEM_JSON),
         "star_systems/index.json" => Some(STAR_SYSTEMS_INDEX_JSON),
+        #[cfg(feature = "native")]
+        "updater/check_every.json" => Some(UPDATER_CHECK_EVERY_JSON),
+        #[cfg(feature = "native")]
+        "updater/mirrors.json" => Some(UPDATER_MIRRORS_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]

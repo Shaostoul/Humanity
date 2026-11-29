@@ -1439,11 +1439,13 @@ sign-release version:
         --pattern 'HumanityOS-macos-arm64' --pattern 'HumanityOS-macos-x64' \
         --pattern 'HumanityOS-android-arm64.apk' --pattern 'HumanityOS-android-arm64-update.apk' \
         --pattern 'data-manifest-{{version}}.json'
+    @# The release's notes, signed with the rest (src/updater/whats_new.rs: What's new shows them as signed).
+    gh release view {{version}} --repo Shaostoul/Humanity --json body --jq .body > /tmp/humanity-relsign/release-notes.md
     node scripts/make-release-manifest.js {{version}} /tmp/humanity-relsign
     @test -f target/release/HumanityOS.exe || cargo build --release --features native
     ./target/release/HumanityOS.exe --sign-release release-manifest.json release-signing-key.enc
     @test -f release-manifest.json.sig.json || (echo "✗ no signature produced — wrong passphrase?"; exit 1)
-    gh release upload {{version}} --repo Shaostoul/Humanity release-manifest.json release-manifest.json.sig.json --clobber
+    gh release upload {{version}} --repo Shaostoul/Humanity release-manifest.json release-manifest.json.sig.json /tmp/humanity-relsign/release-notes.md --clobber
     @echo "✓ {{version}} signed — auto-update now trusts it (manifest + sig uploaded)."
     @# The website's Signed mark (2026-11-02, docs/design/front-door.md 3.1): the server checks the
     @# same two files against its compiled-in release keys and keeps them only if both signatures

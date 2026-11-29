@@ -301,7 +301,7 @@ fn the_holds_are_read_every_hour_in_every_step() {
     let mut u = waiting_phone("v0.1597.2", |_| Read::NoHold);
     u.feed = feed_with_hold;
     u.hold_reader = holds_1580;
-    u.check_interval = 0.0;
+    u.hold_read_every = std::time::Duration::ZERO;
     let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
     u.poll();
     while matches!(u.state, UpdateState::Ready { .. }) && std::time::Instant::now() < until {
@@ -381,7 +381,7 @@ fn an_unreadable_hold_never_deletes_a_finished_download() {
     let mut u = waiting_phone(v, |_| Read::NoHold);
     u.feed = feed_with_hold;
     u.hold_reader = unreachable;
-    u.check_interval = 0.0;
+    u.hold_read_every = std::time::Duration::ZERO;
     let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
     u.poll();
     while u.holds_pending.is_empty() && std::time::Instant::now() < until {

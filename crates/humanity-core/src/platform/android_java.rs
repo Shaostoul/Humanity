@@ -117,12 +117,15 @@ pub const UPDATE_CLEAR: JavaCall = JavaCall { class: "UpdateInstall", method: "c
 pub const NETWORK_METERED: JavaCall = JavaCall { class: "UpdateInstall", method: "metered", sig: "(Landroid/content/Context;)Z" };
 /// Whether the screen is on: with it off, an install by itself need not wait (2026-11-28).
 pub const SCREEN_ON: JavaCall = JavaCall { class: "UpdateInstall", method: "screenOn", sig: "(Landroid/content/Context;)Z" };
+/// Whether the phone is plugged in to charge: with "Only while charging" on, a download or install by
+/// itself waits for the charger (2026-11-29).
+pub const CHARGING: JavaCall = JavaCall { class: "UpdateInstall", method: "charging", sig: "(Landroid/content/Context;)Z" };
 /// Android's answer about the session, taken: "confirm", "declined", or "failed" then a word for
 /// why and Android's message; null while none waits (2026-11-28).
 pub const UPDATE_TAKE: JavaCall = JavaCall { class: "UpdateInstall", method: "take", sig: "()[Ljava/lang/String;" };
 
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 23] = [
+pub const ALL: [JavaCall; 24] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -146,6 +149,7 @@ pub const ALL: [JavaCall; 23] = [
     UPDATE_TAKE,
     NETWORK_METERED,
     SCREEN_ON,
+    CHARGING,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).

@@ -54,6 +54,26 @@ pub mod data_sync;
 #[cfg(feature = "native")]
 pub mod hold;
 
+/// Whether this device is on its charger (2026-11-29, "Only while charging"): a desktop's operating
+/// system, read; the phone asks Android (phone.rs `charging`).
+#[cfg(feature = "native")]
+pub mod power;
+
+/// The updater's choices that are lists, kept as data (2026-11-29): how often it looks
+/// (data/updater/check_every.json).
+#[cfg(feature = "native")]
+pub mod choices;
+
+/// What's new (2026-11-29): a release's notes kept when it downloads (signed when its signed manifest
+/// lists them), shown at the first start of that version.
+#[cfg(feature = "native")]
+pub mod whats_new;
+
+/// The desktop's update (2026-11-29, BUG-430): the files that changed come with the program, staged
+/// and moved in at the next start; Install by itself, never restarting by itself.
+#[cfg(feature = "native")]
+pub mod desktop;
+
 /// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests.
 #[cfg(all(test, feature = "native"))]
 mod test_server;
@@ -313,6 +333,20 @@ const RETRY_MAX: std::time::Duration = std::time::Duration::from_secs(3600);
 #[cfg(feature = "native")]
 pub const AWAY_BEFORE_INSTALL: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// How often the holds on releases are read while a version is offered, downloading or waiting: every
+/// hour, whatever "How often" says (2026-11-29). The check's interval decides how soon an update is
+/// found; never how soon a hold is obeyed.
+#[cfg(feature = "native")]
+const HOLD_READ_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// The time between looks the choice `id` of data/updater/check_every.json names; `None` for a
+/// choice of 0 seconds, which looks only when the app starts.
+#[cfg(feature = "native")]
+fn interval_of(id: &str) -> Option<std::time::Duration> {
+    let seconds = choices::every(id).seconds;
+    (seconds > 0).then(|| std::time::Duration::from_secs(seconds))
+}
+
 /// How often, while an update waits for an unmetered network, the app asks again whether it is on
 /// one (a cheap question to Android, not a download).
 #[cfg(feature = "native")]
@@ -339,8 +373,15 @@ pub struct Updater {
     pub state: UpdateState,
     pub current_version: String,
     pub available_releases: Vec<ReleaseInfo>,
-    /// Check interval in seconds (default: 3600 = 1 hour).
-    pub check_interval: f64,
+    /// How often the app looks while it runs (Settings > Updates "How often", 2026-11-29): the id of
+    /// a choice in data/updater/check_every.json, kept as config.json `update_check_every`
+    /// ([`Self::set_check_every`]).
+    pub check_every: String,
+    /// The time between looks the choice names; `None`: only when the app starts.
+    check_interval: Option<std::time::Duration>,
+    /// How often the holds are read while a version is offered, downloading or waiting: every hour,
+    /// whatever "How often" says ([`HOLD_READ_EVERY`]); a test makes it nothing.
+    hold_read_every: std::time::Duration,
     /// When the last check started (or the updater was made). A clock, not a sum of frame times
     /// (2026-11-27): the frame's time step is capped for the simulation, and a phone draws only on
     /// change, so summing frames reached an hour far later than an hour.
@@ -372,6 +413,19 @@ pub struct Updater {
     /// The operator, 2026-11-28: "Default to install by itself, with the option to auto download on
     /// wifi, and for people with unlimited data they can have it auto-update on mobile data."
     pub on_mobile_data: bool,
+    /// "Only while charging" (Settings, Updates; off by default; config.rs `update_charging_only`,
+    /// 2026-11-29): a download or an install the updater starts by itself waits until the device is
+    /// charging; a person's own Download or Install never asks (power.rs).
+    pub charging_only: bool,
+    /// Whether the device is charging: the phone asks Android (phone.rs `charging`), a desktop its
+    /// operating system (power.rs `desktop_allows`); a test hands in its own.
+    power: fn() -> bool,
+    /// When to ask again whether the device is charging, while an install by itself waits for the
+    /// charger (asked at most once a minute, not on every tick).
+    next_power_check: Option<std::time::Instant>,
+    /// This is a developer's build (desktop.rs `dev_build`, asked at start): it never updates by
+    /// itself. True until asked, so nothing updates by itself before the start has looked.
+    dev_build: bool,
     /// Stay connected is on (rung A4): the engine says so as the person leaves the app, so an install
     /// by itself first posts a notice that staying connected stops until the app is opened again.
     pub stay_connected: bool,
@@ -448,6 +502,11 @@ pub struct Updater {
     /// The version this start was updated to by the last hand-off to Android
     /// ([`phone::take_updated`]): the line says "Updated to" once, until Close or the next start.
     pub updated_to: Option<String>,
+    /// The notes of the version this start was updated to (whats_new.rs), for What's new on the
+    /// "Updated to" line, until Close.
+    pub whats_new: Option<whats_new::WhatsNew>,
+    /// The What's new window is open.
+    pub whats_new_open: bool,
     /// This start could not move every file of an update in and put them all back (data_sync.rs
     /// `move_in`): the line says so once, until Close (the reason is logged).
     pub files_unfinished: Option<String>,
@@ -479,7 +538,9 @@ impl Updater {
             state: UpdateState::Idle,
             current_version: current_version.to_string(),
             available_releases: Vec::new(),
-            check_interval: 3600.0,
+            check_every: choices::check_every().default.clone(),
+            check_interval: interval_of(&choices::check_every().default),
+            hold_read_every: HOLD_READ_EVERY,
             last_check: std::time::Instant::now(),
             target: UpdateTarget::this_build(),
             feed: fetch_releases,
@@ -490,6 +551,10 @@ impl Updater {
             rx,
             install_mode: InstallMode::default(),
             on_mobile_data: false,
+            charging_only: false,
+            power: if UpdateTarget::this_build() == UpdateTarget::Phone { phone::charging } else { power::desktop_allows },
+            next_power_check: None,
+            dev_build: true,
             stay_connected: false,
             signed_seen: false,
             unsaved: false,
@@ -519,6 +584,8 @@ impl Updater {
             awaiting_android: false,
             away: None,
             updated_to: None,
+            whats_new: None,
+            whats_new_open: false,
             files_unfinished: None,
             android: phone::ANDROID,
             exe_path: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe")),
@@ -551,9 +618,21 @@ impl Updater {
         });
     }
 
+    /// Choose how often the app looks while it runs (Settings > Updates "How often"; config.rs on
+    /// start): the choice `id` names in data/updater/check_every.json, or the default's for an id it
+    /// does not list.
+    pub fn set_check_every(&mut self, id: &str) {
+        let choice = choices::every(id);
+        self.check_every = choice.id.clone();
+        self.check_interval = interval_of(&choice.id);
+    }
+
     /// The check at start (engine_boot.rs): only while "Look for updates" is on. Turned off, the
     /// app never asks GitHub whether there is a new version, at start or later ([`Self::poll`]).
     pub fn check_at_start(&mut self) {
+        // A developer's build never updates by itself (desktop.rs `dev_build`): asked once, here, at
+        // start, once the data folder is known.
+        self.dev_build = self.target == UpdateTarget::Desktop && desktop::dev_build();
         if self.channel == UpdateChannel::AlwaysLatest {
             self.check_now();
         }
@@ -582,6 +661,8 @@ impl Updater {
             self.download_for_phone(version);
             return;
         }
+        // A download the person asked for (settle_desktop marks its own as by itself).
+        self.downloading_by_itself = false;
         // Look up in available releases first
         let release = self.available_releases.iter().find(|r| r.tag_name == version);
         let release = match release {
@@ -601,8 +682,8 @@ impl Updater {
                         // not the release's asset list, so no manifest/sig URLs.
                         // With signing provisioned this fails closed (safe);
                         // the normal path below supplies the manifest.
-                        let (reply, gate) = (self.reply(), self.hold_gate);
-                        std::thread::spawn(move || match download_and_apply(&url, &ver, asset_size, None, None, gate, &reply) {
+                        let (reply, gate, notes) = (self.reply(), self.hold_gate, self.notes_job(version));
+                        std::thread::spawn(move || match download_and_apply(&url, &ver, asset_size, None, None, gate, &notes, None, &reply) {
                             Ok(()) => reply.send(UpdateMsg::Applied(ver)),
                             Err(e) if e == HELD_BACK => reply.send(UpdateMsg::Withdrawn(ver)),
                             Err(e) => reply.send(UpdateMsg::Failed("app_update.failed_download", e)),
@@ -633,10 +714,10 @@ impl Updater {
             progress: 0.0,
         };
 
-        let (reply, gate) = (self.reply(), self.hold_gate);
+        let (reply, gate, notes, files) = (self.reply(), self.hold_gate, self.notes_job(version), self.desktop_job(version));
         let ver = version.to_string();
 
-        std::thread::spawn(move || match download_and_apply(&asset.browser_download_url, &ver, asset.size, manifest_url, sig_url, gate, &reply) {
+        std::thread::spawn(move || match download_and_apply(&asset.browser_download_url, &ver, asset.size, manifest_url, sig_url, gate, &notes, files.as_ref(), &reply) {
             Ok(()) => reply.send(UpdateMsg::Applied(ver)),
             Err(e) if e == HELD_BACK => reply.send(UpdateMsg::Withdrawn(ver)),
             Err(e) => reply.send(UpdateMsg::Failed("app_update.failed_download", e)),
@@ -671,7 +752,7 @@ impl Updater {
             self.state = fail(phone::Refusal::NotAPhone);
             return;
         };
-        let (apk_url, sum_url, whole_size) = (apk.browser_download_url.clone(), sum.browser_download_url.clone(), apk.size);
+        let (apk_urls, sum_url, whole_size) = (download_urls(version, phone::APK_NAME, &apk.browser_download_url), sum.browser_download_url.clone(), apk.size);
         // The smaller update when the release offers one (2026-11-28, data_sync.rs): planned on the
         // download's own thread, so only when a download is really going to happen (the critic,
         // 2026-11-29: planning on every pass fetched the data manifest and hashed every file on
@@ -687,7 +768,7 @@ impl Updater {
         self.state = UpdateState::Downloading { version: version.to_string(), progress: 0.0 };
         let d = PhoneDownload {
             ver: version.to_string(),
-            apk_url,
+            apk_urls,
             sum_url,
             whole_size,
             folder,
@@ -698,6 +779,12 @@ impl Updater {
             gate_fn: self.hold_gate,
             metered: self.android.metered,
             watch_network,
+            charging: (by_itself && self.charging_only).then_some(self.power),
+            notes: self.notes_job(version),
+            notes_sha: match &self.release_check {
+                ReleaseCheck::Done(v, phone::Vetted::Signed(signed)) if v == version => signed.notes.clone(),
+                _ => None,
+            },
         };
         let reply = self.reply();
         std::thread::spawn(move || phone_download(d, &reply));
@@ -744,6 +831,12 @@ impl Updater {
                 self.start_release_check(&version);
             }
         }
+    }
+
+    /// Whether "Only while charging" lets a step the updater takes by itself run now: the setting is
+    /// off, or the device is charging (power.rs). A person's own Download or Install never asks this.
+    fn charging_allows(&self) -> bool {
+        !self.charging_only || (self.power)()
     }
 
     /// The phone app downloads a version on its own when it finds one, and installs it without asking
@@ -989,6 +1082,18 @@ impl Updater {
         if away.since.elapsed() < AWAY_BEFORE_INSTALL && (self.android.screen_on)() {
             return;
         }
+        // "Only while charging": the install by itself waits for the charger, asked once a minute.
+        if self.charging_only {
+            let now = std::time::Instant::now();
+            if self.next_power_check.is_some_and(|t| now < t) {
+                return;
+            }
+            if !(self.power)() {
+                self.next_power_check = Some(now + NETWORK_RECHECK);
+                return;
+            }
+            self.next_power_check = None;
+        }
         self.hand_over(&version, true);
     }
 
@@ -1101,6 +1206,13 @@ impl Updater {
         if self.next_network_check.is_some_and(|t| now < t) {
             return;
         }
+        // "Only while charging" (2026-11-29): the download by itself waits for the charger, asked
+        // again in a minute; Download on the line still fetches it now.
+        if !self.charging_allows() {
+            self.next_network_check = Some(now + NETWORK_RECHECK);
+            self.say(&version, "app_update.offer_charging", String::new(), false);
+            return;
+        }
         if self.on_mobile_data {
             log::info!("Updater: {version} found; downloading it by itself (mobile data allowed)");
             self.download_for_phone_watched(&version, false, true);
@@ -1209,6 +1321,91 @@ impl Updater {
     /// Close on the "Updated to" line.
     pub fn dismiss_updated(&mut self) {
         self.updated_to = None;
+        // Its notes too (whats_new.rs): shown once, until Close.
+        self.whats_new = None;
+        self.whats_new_open = false;
+        if let Some(dir) = self.updates_folder() {
+            whats_new::forget(&dir);
+        }
+    }
+
+    /// Where this app keeps what an update brings: the phone's updates folder (phone.rs), or the
+    /// desktop's ([`desktop_updates_folder`]).
+    fn updates_folder(&self) -> Option<PathBuf> {
+        match self.target {
+            UpdateTarget::Phone => phone::folder(),
+            UpdateTarget::Desktop => desktop_updates_folder(),
+        }
+    }
+
+    /// What syncing a release's files on this desktop needs (desktop.rs `sync`), or None: a phone, or a
+    /// data folder that is not the game's own (a source tree's: [`desktop_updates_folder`]).
+    fn desktop_job(&self, version: &str) -> Option<desktop::Job> {
+        if self.target != UpdateTarget::Desktop {
+            return None;
+        }
+        let updates = desktop_updates_folder()?;
+        let root = updates.parent()?.to_path_buf();
+        let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
+        let running = self.current_version.trim_start_matches('v').to_string();
+        let own_tag = format!("v{running}");
+        let own_file = |name: &str| format!("https://github.com/Shaostoul/Humanity/releases/download/{own_tag}/{name}");
+        Some(desktop::Job {
+            tag: version.to_string(),
+            data_manifest_url: find_asset_url(&release.assets, &format!("data-manifest-v{}.json", version.trim_start_matches('v'))),
+            own_manifest_url: own_file(MANIFEST_NAME),
+            own_sig_url: own_file(MANIFEST_SIG_NAME),
+            own_data_manifest_url: own_file(&format!("data-manifest-{own_tag}.json")),
+            root,
+            updates,
+            sources: vec![data_sync::SOURCE.to_string()],
+            keys: humanity_protocol::release_signature::embedded_pubkeys(),
+            running,
+        })
+    }
+
+    /// Whether this is a developer's build, which never updates by itself (Settings says so).
+    pub fn is_dev_build(&self) -> bool {
+        self.target == UpdateTarget::Desktop && self.dev_build
+    }
+
+    /// The desktop's Install by itself (desktop.rs, 2026-11-29): a version offered is downloaded,
+    /// checked and put in place by itself, and starts the next time HumanityOS opens (it never restarts
+    /// by itself); never in a developer's build, never a version the person said Not now to or that is
+    /// held back, and with "Only while charging" only on the charger. A download that stopped waits its
+    /// turn ([`Self::next_network_check`], the wait doubling).
+    fn settle_desktop(&mut self) {
+        if self.target != UpdateTarget::Desktop || self.install_mode != InstallMode::ByItself || self.dev_build {
+            return;
+        }
+        let UpdateState::Available { version, .. } = &self.state else { return };
+        let version = version.clone();
+        if self.held.as_deref() == Some(version.as_str()) || !self.may_install(&version) {
+            return;
+        }
+        let now = std::time::Instant::now();
+        if self.next_network_check.is_some_and(|t| now < t) {
+            return;
+        }
+        if !self.charging_allows() {
+            self.next_network_check = Some(now + NETWORK_RECHECK);
+            self.say(&version, "app_update.offer_charging", String::new(), false);
+            return;
+        }
+        log::info!("Updater: {version} found; downloading it by itself");
+        self.note = None;
+        self.download_version(&version);
+        self.downloading_by_itself = matches!(self.state, UpdateState::Downloading { .. });
+    }
+
+    /// What keeping a release's notes needs on its download's thread ([`keep_notes`]).
+    fn notes_job(&self, version: &str) -> NotesJob {
+        let release = self.available_releases.iter().find(|r| r.tag_name == version);
+        NotesJob {
+            body: release.map(|r| r.body.clone()).unwrap_or_default(),
+            url: release.and_then(|r| find_asset_url(&r.assets, whats_new::NOTES_NAME)),
+            folder: self.updates_folder(),
+        }
     }
 
     /// At start, on a phone: the version the last hand-off to Android installed, said once on the
@@ -1217,7 +1414,13 @@ impl Updater {
         // A release of files only moved in at this start (data_sync.rs) says "Updated to" too.
         let files = phone::folder().and_then(|dir| data_sync::take_updated(&dir));
         self.updated_to = phone::take_updated(&self.current_version).or(files);
-        self.files_unfinished = phone::folder().and_then(|dir| data_sync::take_unfinished(&dir));
+        self.files_unfinished = self.updates_folder().and_then(|dir| data_sync::take_unfinished(&dir));
+        // The notes kept when this version downloaded (whats_new.rs); on a desktop they are also how a
+        // start knows an update made it (its exe swapped and started), so it says "Updated to" there too.
+        self.whats_new = self.updates_folder().and_then(|dir| whats_new::take(&dir, &self.current_version));
+        if self.target == UpdateTarget::Desktop && self.updated_to.is_none() {
+            self.updated_to = self.whats_new.as_ref().map(|w| w.version.clone());
+        }
         // Sessions of the app's own left from an earlier run (a failed hand-off, or the app ended
         // between streaming and handing over) cannot install but each holds a whole APK: dropped.
         // One handed over is left alone: it may be waiting for the person (phone.rs `clear`).
@@ -1471,11 +1674,11 @@ impl Updater {
     pub fn poll(&mut self) -> bool {
         let mut became_available = false;
 
-        // Auto-check on the interval (an hour), while "Look for updates" is on. A failed check is
-        // tried again then too (2026-11-27): before, one failure (a phone offline at start) ended
-        // the looking for the rest of the run.
+        // Auto-check on the interval "How often" names (an hour by default; none when it looks only at
+        // start), while "Look for updates" is on. A failed check is tried again then too (2026-11-27):
+        // before, one failure (a phone offline at start) ended the looking for the rest of the run.
         if matches!(self.state, UpdateState::Idle | UpdateState::UpToDate | UpdateState::Error(_))
-            && self.last_check.elapsed().as_secs_f64() >= self.check_interval
+            && self.check_interval.is_some_and(|every| self.last_check.elapsed() >= every)
             && self.channel != UpdateChannel::Disabled
         {
             self.check_now();
@@ -1484,7 +1687,7 @@ impl Updater {
         // waiting or stopped (2026-11-29, the critic: the release list above is read only while
         // nothing is, so a hold published meanwhile went unseen until after the install).
         if self.channel != UpdateChannel::Disabled
-            && self.last_hold_read.elapsed().as_secs_f64() >= self.check_interval
+            && self.last_hold_read.elapsed() >= self.hold_read_every
             && !matches!(self.state, UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_))
         {
             self.refresh_holds();
@@ -1540,6 +1743,16 @@ impl Updater {
                         self.evaluate_update();
                         self.next_network_check = Some(std::time::Instant::now() + NETWORK_RECHECK);
                         self.say(&version, "app_update.offer_metered", String::new(), false);
+                        continue;
+                    }
+                    if key == phone::UNPLUGGED_KEY {
+                        // A download by itself stopped because the charger came out ("Only while
+                        // charging"): offered again, waiting for the charger, where it continues from
+                        // the part kept.
+                        log::info!("Updater: the download of {version} stopped off the charger; it waits for it");
+                        self.evaluate_update();
+                        self.next_network_check = Some(std::time::Instant::now() + NETWORK_RECHECK);
+                        self.say(&version, "app_update.offer_charging", String::new(), false);
                         continue;
                     }
                     if self.downloading_by_itself && key == "app_update.failed_download" {
@@ -1630,6 +1843,8 @@ impl Updater {
         // "Install by itself": the release check, then a download on its own where the network
         // allows it (on a phone; the desktop and "Ask me first" wait for Download).
         self.settle_by_itself();
+        // The desktop's Install by itself (desktop.rs).
+        self.settle_desktop();
 
         became_available
     }
@@ -1767,7 +1982,8 @@ impl Updater {
 #[cfg(feature = "native")]
 struct PhoneDownload {
     ver: String,
-    apk_url: String,
+    /// The whole APK's addresses: GitHub's, then each of the project's servers ([`download_urls`]).
+    apk_urls: Vec<String>,
     sum_url: String,
     whole_size: u64,
     folder: PathBuf,
@@ -1783,6 +1999,13 @@ struct PhoneDownload {
     /// A download by itself with mobile data not allowed: Android is asked every few megabytes
     /// whether the phone is still off mobile data, and the download stops cleanly when it is not.
     watch_network: bool,
+    /// A download by itself with "Only while charging" on: asked every few megabytes whether the
+    /// phone is still charging, and the download stops cleanly when it is not (2026-11-29).
+    charging: Option<fn() -> bool>,
+    /// Its notes, kept for What's new once it is in (whats_new.rs), and the SHA-256 the signed
+    /// manifest names for the signed ones.
+    notes: NotesJob,
+    notes_sha: Option<String>,
 }
 
 /// The phone's download, on its own thread: the release's hold read afresh (hold.rs `gate`), the
@@ -1792,7 +2015,7 @@ struct PhoneDownload {
 /// Every answer goes back through `reply`.
 #[cfg(feature = "native")]
 fn phone_download(d: PhoneDownload, reply: &Reply) {
-    let PhoneDownload { ver, apk_url, sum_url, whole_size, folder, planned, job, sources, plan_fn, gate_fn, metered, watch_network } = d;
+    let PhoneDownload { ver, apk_urls, sum_url, whole_size, folder, planned, job, sources, plan_fn, gate_fn, metered, watch_network, charging, notes, notes_sha } = d;
     // The release's hold, read afresh before anything downloads (hold.rs `gate`).
     match gate_on_thread(gate_fn, &ver, reply) {
         hold::Gate::Go => {}
@@ -1807,7 +2030,7 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
     });
     let size = smaller.as_ref().map_or(whole_size, data_sync::Plan::bytes);
     // The bar moves by whole percents: one message (and one frame) per percent, not per chunk.
-    let (shown, asked_at) = (std::cell::Cell::new(-1i32), std::cell::Cell::new(0u64));
+    let (shown, asked_at, unplugged) = (std::cell::Cell::new(-1i32), std::cell::Cell::new(0u64), std::cell::Cell::new(false));
     let progress = |p: f32, size: u64| {
         let pct = (p * 100.0) as i32;
         if pct != shown.get() {
@@ -1815,9 +2038,14 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
             reply.send(UpdateMsg::DownloadProgress(p));
         }
         let done = (p.clamp(0.0, 1.0) as f64 * size as f64) as u64;
-        if watch_network && done >= asked_at.get() + NETWORK_RECHECK_BYTES {
+        if (watch_network || charging.is_some()) && done >= asked_at.get() + NETWORK_RECHECK_BYTES {
             asked_at.set(done);
-            return !metered();
+            // Off the charger with "Only while charging" on: stop cleanly, the part kept.
+            if charging.is_some_and(|plugged_in| !plugged_in()) {
+                unplugged.set(true);
+                return false;
+            }
+            return !watch_network || !metered();
         }
         true
     };
@@ -1837,11 +2065,11 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
                 reply.send(UpdateMsg::SmallerFailed(ver.clone(), why));
                 shown.set(-1);
                 asked_at.set(0);
-                phone::download_apk(&apk_url, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ())
+                phone::download_apk(&apk_urls, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ())
             }
             other => other,
         },
-        None => phone::download_apk(&apk_url, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ()),
+        None => phone::download_apk(&apk_urls, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ()),
     };
     // A release of files only is moved in at a later start with no network: its hold is read again
     // now that its files are in, and the mark of that read written beside them (data_sync.rs
@@ -1853,10 +2081,26 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
             hold::Gate::Wait(why) => log::info!("Updater: {ver}'s hold could not be read after its files arrived ({why}); they wait for the next read"),
         }
     }
+    if done.is_ok() {
+        keep_notes(&notes, &ver, notes_sha);
+    }
     match done {
         Ok(()) => reply.send(UpdateMsg::Applied(ver)),
+        // Stopped because the charger came out, not for mobile data (the same clean stop).
+        Err(phone::Refusal::OnMobileData) if unplugged.get() => reply.send(UpdateMsg::Failed(phone::UNPLUGGED_KEY, String::new())),
         Err(r) => reply.send(UpdateMsg::Failed(r.words_key(), r.detail())),
     }
+}
+
+/// Where a release's big file `name` of release `tag` may come from, in order (2026-11-29, "our own
+/// servers"): `first`, its address on GitHub, then each of the project's servers
+/// (data/updater/mirrors.json). WHY GITHUB FIRST: its CDN is free and fast worldwide, and the project's
+/// one server is a single machine on a small budget, so it carries what GitHub cannot (a filtered
+/// network, an outage); trust plays no part in the order, since every byte is checked against the
+/// release's signed manifest whichever host served it.
+#[cfg(feature = "native")]
+fn download_urls(tag: &str, name: &str, first: &str) -> Vec<String> {
+    std::iter::once(first.to_string()).chain(choices::mirrors().iter().map(|m| m.url_of(tag, name))).collect()
 }
 
 /// Whether `url` answers at all (any HTTP answer, a refusal included; not a connection that fails):
@@ -1982,6 +2226,8 @@ fn download_and_apply(
     manifest_url: Option<String>,
     sig_url: Option<String>,
     gate: HoldGate,
+    notes: &NotesJob,
+    files: Option<&desktop::Job>,
     reply: &Reply,
 ) -> Result<(), String> {
     // The release's hold, read afresh before anything downloads and again before the exe is swapped
@@ -2049,6 +2295,28 @@ fn download_and_apply(
         None
     };
 
+    // The release's files that changed, before the exe (desktop.rs `sync`, BUG-430): only with the
+    // release's manifest checked here (both signatures, its version this one), only into this desktop's
+    // own folder, and before the exe so a stopped sync costs nothing of it. The bar moves by percents.
+    if let (Some(job), Some((manifest_bytes, sig_bytes))) = (files, &signed) {
+        let sig: humanity_protocol::release_signature::ManifestSignature = serde_json::from_slice(sig_bytes).map_err(|e| format!("malformed release signature: {e}"))?;
+        humanity_protocol::release_signature::verify_manifest_bytes_with(manifest_bytes, &sig, &humanity_protocol::release_signature::embedded_pubkeys()).map_err(|e| format!("Release verification FAILED: refusing to install. {e}"))?;
+        let listed: humanity_protocol::release_signature::ReleaseManifest = serde_json::from_slice(manifest_bytes).map_err(|e| format!("malformed release manifest: {e}"))?;
+        if listed.version.trim_start_matches('v') != version.trim_start_matches('v') {
+            return Err(format!("Release verification FAILED: its manifest is of {}, not {version}", listed.version));
+        }
+        let mut shown = -1i32;
+        let mut files_progress = |p: f32| {
+            let pct = (p * 100.0) as i32;
+            if pct != shown {
+                shown = pct;
+                reply.send(UpdateMsg::DownloadProgress(p));
+            }
+            true
+        };
+        desktop::sync(job, &listed, &mut files_progress).map_err(|e| format!("the release's files could not be fetched: {e}"))?;
+    }
+
     // Fetched into the part, hashing the bytes as they pass so the download is checked against the
     // signed manifest without a second read of the file (fetch.rs, shared with the phone). The bar
     // moves by whole percents: one message and one frame per percent.
@@ -2062,9 +2330,11 @@ fn download_and_apply(
         true
     };
     let mut whole_again = false;
+    // GitHub first, then the project's servers, one part for all (fetch.rs `to_part_from`).
+    let urls = download_urls(version, &asset_name, url);
     loop {
         // A failed fetch keeps its part, for the next try to continue.
-        let fetched = fetch::to_part(url, &part_path, size, &mut progress)?;
+        let (fetched, _) = fetch::to_part_from(&urls, &part_path, size, &mut progress)?;
         let _ = std::fs::remove_file(&update_path);
         if let Err(e) = std::fs::rename(&part_path, &update_path) {
             let _ = std::fs::remove_file(&part_path);
@@ -2106,8 +2376,61 @@ fn download_and_apply(
     swap_gate(gate, version, reply, &update_path, &part_path)?;
     // Apply the update by replacing the running executable
     apply_update(&exe_path, &update_path)?;
+    // Its notes, for What's new at the start of the new version (whats_new.rs): the signed ones when
+    // the release's checked manifest lists them.
+    let notes_sha = signed.as_ref().and_then(|(m, _)| serde_json::from_slice::<humanity_protocol::release_signature::ReleaseManifest>(m).ok()).and_then(|m| whats_new::notes_sha256(&m));
+    keep_notes(notes, version, notes_sha);
 
     Ok(())
+}
+
+/// What keeping a release's notes needs on its download's thread: the release's own notes from
+/// GitHub's list, where its signed notes are when it carries them, and the updates folder to keep them
+/// in (none: a developer's build, nothing kept).
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, Default)]
+struct NotesJob {
+    body: String,
+    url: Option<String>,
+    folder: Option<PathBuf>,
+}
+
+/// Keep a downloaded release's notes for What's new (whats_new.rs): the signed notes when the release's
+/// signed manifest names their SHA-256 (`signed_sha`) and the bytes fetched match it, else the
+/// release's own notes from GitHub's list, marked unsigned.
+#[cfg(feature = "native")]
+fn keep_notes(job: &NotesJob, version: &str, signed_sha: Option<String>) {
+    let Some(folder) = &job.folder else { return };
+    let signed = signed_sha.zip(job.url.as_deref()).and_then(|(sha, url)| match http_get_bytes(url) {
+        Ok(bytes) => whats_new::signed_notes(&bytes, &sha),
+        Err(e) => {
+            log::warn!("Updater: the signed notes of {version} could not be fetched ({e}); its notes from GitHub's list are kept");
+            None
+        }
+    });
+    match signed {
+        Some(n) => whats_new::keep(folder, version, &n, true),
+        None => whats_new::keep(folder, version, &job.body, false),
+    }
+}
+
+/// The desktop's updates folder (2026-11-29): `updates` beside the data folder the game reads, as the
+/// phone keeps one in its own folder, so a portable install keeps it beside the exe and an installed
+/// one in the per-user folder. None where that data folder is not the game's own copy to change (a
+/// source tree's, or one reached through a link: the data refresh's rule, storage/refresh.rs), so a
+/// developer's build keeps nothing of an update.
+#[cfg(feature = "native")]
+pub fn desktop_updates_folder() -> Option<PathBuf> {
+    updates_folder_for(&humanity_core::storage::data_dir())
+}
+
+/// [`desktop_updates_folder`] for the data folder `data`.
+#[cfg(feature = "native")]
+pub fn updates_folder_for(data: &std::path::Path) -> Option<PathBuf> {
+    if humanity_core::storage::refresh::why_left_alone(data, &[]).is_some() {
+        return None;
+    }
+    data.parent().map(|above| above.join("updates"))
 }
 
 /// The desktop's hold read once more right before its exe is swapped ([`download_and_apply`]): held,
@@ -2450,7 +2773,7 @@ mod tests {
             assert_eq!(off.state, UpdateState::Idle, "{target:?}: looking is off, yet the start checked: {:?}", off.state);
             // The hour is up (an interval of nothing, rather than a clock moved back, which a
             // freshly started machine cannot do).
-            off.check_interval = 0.0;
+            off.check_interval = Some(std::time::Duration::ZERO);
             off.poll();
             assert_eq!(off.state, UpdateState::Idle, "{target:?}: looking is off, yet the hourly check ran: {:?}", off.state);
             off.check_now();
@@ -2460,7 +2783,7 @@ mod tests {
             on.check_at_start();
             assert_eq!(on.state, UpdateState::Checking, "{target:?}: looking is on, yet the start did not check");
             let mut on = made(UpdateChannel::AlwaysLatest);
-            on.check_interval = 0.0;
+            on.check_interval = Some(std::time::Duration::ZERO);
             on.poll();
             assert_eq!(on.state, UpdateState::Checking, "{target:?}: looking is on, yet the hourly check did not run");
         }
@@ -3317,3 +3640,19 @@ mod tests {
 #[cfg(all(test, feature = "native"))]
 #[path = "updater/smaller_tests.rs"]
 mod smaller_tests;
+
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/charging_tests.rs"]
+mod charging_tests;
+
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/often_tests.rs"]
+mod often_tests;
+
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/notes_tests.rs"]
+mod notes_tests;
+
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/mirror_tests.rs"]
+mod mirror_tests;

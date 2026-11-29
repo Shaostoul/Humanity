@@ -54,8 +54,10 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.net.ConnectivityManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.util.Log;
@@ -308,6 +310,16 @@ public final class UpdateInstall extends BroadcastReceiver {
     public static boolean screenOn(final Context context) {
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         return pm == null || pm.isInteractive();
+    }
+
+    // Whether the phone is plugged in to charge, by mains, USB or wireless (2026-11-29, Settings >
+    // Updates "Only while charging"): the sticky ACTION_BATTERY_CHANGED broadcast's EXTRA_PLUGGED,
+    // read without registering a receiver (a null receiver only returns the sticky intent, and a
+    // system broadcast needs no exported flag). Unknown counts as not charging, as an unknown
+    // network counts as metered.
+    public static boolean charging(final Context context) {
+        Intent battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return battery != null && battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
     private static void keep(int id, String[] answer) {

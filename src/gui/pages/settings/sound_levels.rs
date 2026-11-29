@@ -166,7 +166,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint
         // "dB" is marked for its glossary card (data/glossary.json, "decibel").
         widgets::glossary_note(ui, theme, "sound_levels.note");
         ui.add_space(theme.spacing_sm);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             with_hint(ui, "sound_levels.search_hint", |ui| widgets::search_bar(ui, theme, &mut s.search, t("sound_levels.search_placeholder")));
             if widgets::Button::secondary(t("sound_levels.reset_all")).hint("sound_levels.reset_all_hint").disabled(!sl::any()).show(ui, theme) && sl::reset_all() {
                 dirty = true;

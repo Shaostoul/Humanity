@@ -1,0 +1,6 @@
+{
+  "_about": "Where the app may also download a release's big files (a desktop's program, the phone's whole APK) when GitHub's download host fails, tried in this order after GitHub (src/updater/choices.rs, docs/design/platforms.md 'Our own servers'). Each: an id, its name as people read it, and its address with {tag} (v0.1580.0) and {name} (the file's name on the release) filled in. Every byte from any of them is checked against the release's signed manifest, so a server here is trusted for nothing. The release list, the signed manifest and the hold are read from GitHub only.",
+  "mirrors": [
+    { "id": "united-humanity", "name": "united-humanity.us", "url": "https://united-humanity.us/releases/{tag}/{name}" }
+  ]
+}

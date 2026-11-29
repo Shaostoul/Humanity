@@ -100,6 +100,7 @@ fn the_plan_fetches_only_what_changed_then_the_program_alone() {
             update_apk: Some(("bb".repeat(32), 43_000_000)),
             data_manifest: Some(("data-manifest-v0.1581.0.json".into(), data_sha.into(), data.len() as u64)),
             program: Some("p1".into()),
+            notes: None,
         },
         data_manifest_url: Some(format!("{}/v0.1581.0/data-manifest-v0.1581.0.json", server.base)),
         update_apk_url: Some(format!("{}/v0.1581.0/{}", server.base, data_sync::UPDATE_APK_NAME)),
@@ -272,6 +273,7 @@ fn signed_parts(tag: &str) -> phone::Signed {
         update_apk: Some((UPDATE_SHA.into(), 43_000_000)),
         data_manifest: Some((format!("data-manifest-{tag}.json"), "d0".repeat(32), 1_000_000)),
         program: None,
+        notes: None,
     }
 }
 
@@ -369,7 +371,7 @@ fn a_smaller_route_that_cannot_be_fetched_falls_back_to_the_whole_apk() {
     let reply = Reply { tx, waker: Waker::default() };
     let d = PhoneDownload {
         ver: "v0.1596.5".into(),
-        apk_url: format!("{}/apk", server.base),
+        apk_urls: vec![format!("{}/apk", server.base)],
         sum_url: format!("{}/apk.sha256", server.base),
         whole_size: apk.len() as u64,
         folder: dir.path().to_path_buf(),
@@ -380,6 +382,9 @@ fn a_smaller_route_that_cannot_be_fetched_falls_back_to_the_whole_apk() {
         gate_fn: |_| hold::Read::NoHold,
         metered: || false,
         watch_network: false,
+        charging: None,
+        notes: NotesJob::default(),
+        notes_sha: None,
     };
     phone_download(d, &reply);
     let msgs: Vec<String> = rx.try_iter().filter(|m| !matches!(m, UpdateMsg::DownloadProgress(_))).map(|m| match m {
@@ -432,7 +437,7 @@ fn a_network_drop_is_retried_not_sent_to_the_whole_apk() {
     let dir = humanity_core::test_temp::dir("smaller_drop");
     let got = answers(PhoneDownload {
         ver: "v0.1596.7".into(),
-        apk_url: format!("{down}/apk"),
+        apk_urls: vec![format!("{down}/apk")],
         sum_url: format!("{down}/apk.sha256"),
         whole_size: 80_000,
         folder: dir.path().to_path_buf(),
@@ -443,6 +448,9 @@ fn a_network_drop_is_retried_not_sent_to_the_whole_apk() {
         gate_fn: |_| hold::Read::NoHold,
         metered: || false,
         watch_network: false,
+        charging: None,
+        notes: NotesJob::default(),
+        notes_sha: None,
     });
     assert_eq!(got, vec!["Failed(app_update.failed_download)".to_string()], "a network drop fell back to the whole APK: {got:?}");
 }
@@ -460,7 +468,7 @@ fn a_release_of_files_only_is_marked_as_read_for_its_hold() {
     let run = |gate: HoldGate, dir: &humanity_core::test_temp::TempPath| {
         answers(PhoneDownload {
             ver: tag.into(),
-            apk_url: String::new(),
+            apk_urls: vec![String::new()],
             sum_url: String::new(),
             whole_size: 1,
             folder: dir.path().to_path_buf(),
@@ -471,6 +479,9 @@ fn a_release_of_files_only_is_marked_as_read_for_its_hold() {
             gate_fn: gate,
             metered: || false,
             watch_network: false,
+            charging: None,
+            notes: NotesJob::default(),
+            notes_sha: None,
         })
     };
     let dir = humanity_core::test_temp::dir("smaller_files_only_mark");

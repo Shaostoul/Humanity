@@ -22,7 +22,7 @@
 
 use egui::{CornerRadius, RichText};
 
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{t, t_dyn, tf};
 use crate::gui::bottom_strip::update_offer;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -34,6 +34,12 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     let phone = state.updater.target == UpdateTarget::Phone;
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(tf("app_update.current_version", &[("version", &VERSION)])).strong());
+        // What's new in the version this start was updated to (2026-11-29, src/updater/whats_new.rs).
+        if state.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
+            && widgets::Button::secondary(t("app_update.whats_new")).hint("app_update.whats_new_hint").show(ui, theme)
+        {
+            state.updater.whats_new_open = true;
+        }
         ui.add_space(theme.spacing_sm);
 
         // Look for updates: kept with the settings (config.rs `update_channel`).
@@ -47,6 +53,21 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             state.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("app_update.look_note"));
+
+        // How often (2026-11-29): the choices are data (data/updater/check_every.json), each with what
+        // it means; the hold is read every hour whatever is chosen, and the note says so.
+        if state.updater.channel == UpdateChannel::AlwaysLatest {
+            ui.add_space(theme.spacing_sm);
+            ui.label(RichText::new(t("app_update.how_often")).color(theme.text_secondary()));
+            let chosen = state.updater.check_every.clone();
+            for choice in &crate::updater::choices::check_every().choices {
+                if ui.radio(chosen == choice.id, t_dyn(&choice.words)).hint_dyn(&choice.hint).clicked() && chosen != choice.id {
+                    state.updater.set_check_every(&choice.id);
+                    state.settings_dirty = true;
+                }
+            }
+            widgets::setting_hint(ui, theme, hint, t("app_update.how_often_note"));
+        }
 
         // When a new version is found (the phone only): install by itself (the default, first, as
         // "Always" is above) or ask first. Kept with the settings (config.rs `update_install`).
@@ -72,6 +93,11 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 if ui.checkbox(&mut state.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
                     state.settings_dirty = true;
                 }
+                // Only while charging (off by default, 2026-11-29): saves battery; never stops a
+                // Download or Install the person taps.
+                if ui.checkbox(&mut state.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
+                    state.settings_dirty = true;
+                }
                 // The program alone when the newest release carries the update APK (2026-11-28,
                 // src/updater/data_sync.rs: what an update usually downloads), else the whole APK.
                 let size_words = match state.updater.newest_apk_size() {
@@ -80,6 +106,41 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     None => t("app_update.mobile_data_size_unknown").to_string(),
                 };
                 ui.label(RichText::new(size_words).size(theme.font_size_small).color(theme.text_muted()));
+            }
+        } else {
+            // When a new version is found, on a desktop (2026-11-29, src/updater/desktop.rs): install by
+            // itself (the default) or ask first. It never restarts by itself.
+            ui.add_space(theme.spacing_sm);
+            ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
+            let before = state.updater.install_mode;
+            ui.radio_value(&mut state.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
+                .hint("app_update.install_by_itself_desktop_hint");
+            ui.radio_value(&mut state.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
+                .hint("app_update.install_ask_desktop_hint");
+            if state.updater.install_mode != before {
+                state.settings_dirty = true;
+            }
+            ui.label(RichText::new(t("app_update.install_note_desktop")).size(theme.font_size_small).color(theme.text_muted()));
+            if state.updater.is_dev_build() {
+                ui.label(RichText::new(t("app_update.dev_build")).size(theme.font_size_small).color(theme.warning()));
+            }
+            if state.updater.install_mode == InstallMode::ByItself {
+                ui.add_space(theme.spacing_xs);
+                if ui.checkbox(&mut state.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
+                    state.settings_dirty = true;
+                }
+                // What this computer says about its power, when that changes what the setting does
+                // (the hardware-notice rule): no battery, or a power state not read here.
+                if state.updater.charging_only {
+                    let words = match crate::updater::power::desktop() {
+                        crate::updater::power::Power::NoBattery => Some(t("app_update.charging_no_battery")),
+                        crate::updater::power::Power::Unknown => Some(t("app_update.charging_unknown")),
+                        _ => None,
+                    };
+                    if let Some(words) = words {
+                        ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+                    }
+                }
             }
         }
 

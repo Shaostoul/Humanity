@@ -641,7 +641,7 @@ fn own_program(job: &PlanJob) -> Option<String> {
 }
 
 /// Fetch at most [`MANIFEST_MAX_BYTES`] of `url`.
-fn get_capped(url: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn get_capped(url: &str) -> Result<Vec<u8>, String> {
     let resp = ureq::get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| format!("{url}: {e}"))?;
     let mut buf = Vec::new();
     resp.into_reader().take(MANIFEST_MAX_BYTES + 1).read_to_end(&mut buf).map_err(|e| format!("{url}: {e}"))?;

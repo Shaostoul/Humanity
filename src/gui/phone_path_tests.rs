@@ -104,6 +104,7 @@ impl Drop for PhoneHere {
     fn drop(&mut self) {
         humanity_core::platform::device::set_phone_preview_here(None);
         crate::release_update::set_release_key_path_here(None);
+        crate::gui::pages::settings::data_folder::hide_not_used_here(false);
         crate::gui::pages::maps::set_clock_for_snapshot(None);
         crate::gui::pages::calendar::set_today_for_tests(None);
     }
@@ -136,6 +137,10 @@ fn headless() -> (egui::Context, Theme) {
     // is absent). A path that is never made; a scene that wants the key gives its own (`standin_key`).
     let absent = humanity_core::test_temp::path("no_release_key");
     crate::release_update::set_release_key_path_here(Some(absent.join("release-signing-key.enc")));
+    // Settings > Data without the process-wide list of data files not used this run, which other tests
+    // fill with their temp folders' paths (BUG-432, 2026-11-29: its lines moved the counts of the scenes
+    // near Settings > Data from run to run, once those scenes were laid out within the phone).
+    crate::gui::pages::settings::data_folder::hide_not_used_here(true);
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
@@ -645,4 +650,39 @@ fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
         let layout = if phone { "in the phone preview" } else { "on a desktop" };
         assert_eq!(drawn, !phone, "the release-hold form drawn {layout}: {drawn}");
     }
+}
+
+/// SETTINGS IS LAID OUT NO WIDER THAN A PHONE (BUG-432, 2026-11-29): its scroll content, the tallest
+/// thing the page lays out, ends inside the screen upright. Before, Settings > Graphics' grids laid a
+/// level's long description on one line, egui's grid remembered that width from frame to frame, and
+/// the whole page was laid out 1,383 points wide on a 412-point phone (880 with the grids fixed, from
+/// the colour rows' long names and the Widgets section's two columns), every line of every section cut
+/// off at the edge; the sweep counted only what each scene's scroll position showed. Measured on the
+/// first section, Account, where the page starts.
+///
+/// Seen red 2026-11-29 with the grids, the colour rows and the Widgets columns as they were: "Settings
+/// is laid out 1383 points wide on a 412-point phone".
+#[test]
+fn settings_is_laid_out_no_wider_than_a_phone() {
+    let _phone = PhoneHere;
+    let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: page_draw(GuiPage::Settings) };
+    let view = VIEWS[0];
+    let (ctx, mut theme) = headless();
+    let mut state = GuiState::default();
+    for _ in 0..SETTLE {
+        frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
+    }
+    let visible = ctx.screen_rect();
+    let mut content = egui::Rect::NOTHING;
+    ctx.viewport(|v| {
+        for (_layer, rects) in v.prev_pass.widgets.layers() {
+            for w in rects {
+                if w.rect.height() > content.height() {
+                    content = w.rect;
+                }
+            }
+        }
+    });
+    assert!(content.height() > visible.height(), "the measure did not find the page's scroll content: {content:?}");
+    assert!(content.max.x <= visible.max.x + 1.0, "Settings is laid out {:.0} points wide on a {:.0}-point phone", content.max.x, visible.width());
 }

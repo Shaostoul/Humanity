@@ -28,7 +28,7 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
     use crate::renderer::bounced_light_detail::mb_words;
     use crate::renderer::mirror as rm;
     ui.label(RichText::new(t("graphics.mirror_reflections")).color(theme.text_secondary()).strong());
-    egui::Grid::new("mirror_reflection_levels").num_columns(2).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("mirror_reflection_levels", 2, ui).show(ui, |ui| {
         for level in rm::levels() {
             let sel = state.settings.mirror_reflections == level.id;
             let name = t_dyn(&format!("graphics.mirror_reflections_choice.{}", level.id));

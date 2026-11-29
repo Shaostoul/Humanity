@@ -94,7 +94,7 @@ ml-dsa = { version = "=0.1.1" }
 ml-kem = { version = "=0.3.3", features = ["getrandom"] }
 argon2 = { version = "0.6.0-rc.8" }
 blahaj = { version = "0.7" }
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus"] }
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
 
 [package]
 name = "humanity-engine"
@@ -422,6 +422,8 @@ serialport = { version = "4.9", optional = true }
 # Win32_System_ProcessStatus (2026-11-09, docs/design/embeddable-ai.md rung 1): the AI engine runs in a job
 # object that ends it with the app and caps its memory, at below-normal priority (src/ai/job.rs), and
 # Settings > AI reads this computer's memory and processor cores for its plain notices (src/ai/hardware.rs).
+# Win32_System_Power (2026-11-29): whether a laptop is on its charger, through Windows' own
+# GetSystemPowerStatus, for Settings > Updates "Only while charging" (src/updater/power.rs).
 # === Desktop and phone (Android rung A1, 2026-11-14, docs/design/platforms.md) ===
 # The phone build is this same library compiled for aarch64-linux-android as a cdylib
 # (.github/workflows/build-android.yml, android/README.md). A few desktop pieces have no Android

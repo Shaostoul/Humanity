@@ -901,6 +901,16 @@ pub struct AppConfig {
     /// day: "for people with unlimited data they can have it auto-update on mobile data."
     #[serde(default)]
     pub update_mobile_data: bool,
+    /// Settings > Updates, "Only while charging" (2026-11-29, src/updater/power.rs): a download or an
+    /// install by itself waits for the charger. Off by default, and in a config from before the
+    /// setting: updates reach people soon unless they choose to save battery.
+    #[serde(default)]
+    pub update_charging_only: bool,
+    /// Settings > Updates, "How often" (2026-11-29, data/updater/check_every.json): the id of the
+    /// choice, how often the app looks while it runs. The file's default (every hour) in a config
+    /// from before the setting, and an id the file no longer lists falls back to it.
+    #[serde(default = "default_update_check_every")]
+    pub update_check_every: String,
     /// The phone has seen a release whose signed manifest lists the APK (2026-11-28, src/updater.rs
     /// `signed_seen`): after that, a release without such a record is suspect. False in a config from
     /// before the setting, and on a fresh install.
@@ -1251,6 +1261,7 @@ fn default_sun_aperture_mm() -> f32 { crate::renderer::sun_disc::DEFAULT_APERTUR
 fn default_time_speed() -> f32 { humanity_systems::time::DEFAULT_TIME_SPEED }
 fn default_hours_per_day() -> u32 { humanity_systems::time::DEFAULT_HOURS_PER_DAY }
 fn default_days_per_year() -> u32 { humanity_systems::time::DEFAULT_DAYS_PER_YEAR }
+fn default_update_check_every() -> String { crate::updater::choices::check_every().default.clone() }
 fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_INTERVAL_S as f32 }
 // ── Vegetation LOD ceilings (v0.1109) ──────────────────────────────────────
 // The OUTER limit of each vegetation-LOD control, in ONE place, because the
@@ -1767,6 +1778,8 @@ impl AppConfig {
             update_channel: state.updater.channel,
             update_install: state.updater.install_mode,
             update_mobile_data: state.updater.on_mobile_data,
+            update_charging_only: state.updater.charging_only,
+            update_check_every: state.updater.check_every.clone(),
             update_signed_seen: state.updater.signed_seen,
             update_holds: state.updater.holds.clone(),
             planet_surface_detail: state.settings.planet_surface_detail,
@@ -2122,6 +2135,8 @@ impl AppConfig {
         state.updater.channel = self.update_channel;
         state.updater.install_mode = self.update_install;
         state.updater.on_mobile_data = self.update_mobile_data;
+        state.updater.charging_only = self.update_charging_only;
+        state.updater.set_check_every(&self.update_check_every);
         state.updater.signed_seen = self.update_signed_seen;
         state.updater.holds = self.update_holds.clone();
         state.settings.planet_surface_detail = self.planet_surface_detail;

@@ -47,7 +47,7 @@ pub(crate) fn draw_furniture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
 
 fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     // A grid, so the memory figures line up for comparing.
-    egui::Grid::new("furniture_detail_levels").num_columns(3).show(ui, |ui| {
+    crate::gui::widgets::fitted_grid("furniture_detail_levels", 3, ui).show(ui, |ui| {
         for level in fd::levels() {
             let sel = state.settings.furniture_detail == level.id;
             if ui.selectable_label(sel, RichText::new(t_dyn(&level.words)).size(theme.font_size_small)).hint("furniture_detail.level_hint").clicked() && !sel {
@@ -154,7 +154,7 @@ fn draw_pack(ui: &mut egui::Ui, theme: &Theme, pack: &ModelPack, packs: &mut Mod
             if let Some(f) = &failure {
                 warn(ui, theme.danger(), theme, failure_words(f));
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if installed.is_none() || !current {
                     let (label, key) = if failure.is_some() {
                         (t("model_packs.retry"), "model_packs.retry_hint")

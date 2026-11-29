@@ -135,6 +135,35 @@ pub fn to_part_with(agent: &ureq::Agent, url: &str, part: &Path, expected_size: 
     }
 }
 
+/// [`to_part`] from the first of `urls` that serves the file (2026-11-29, "our own servers"): GitHub's
+/// address first, then each of the project's servers (super::choices `mirrors`). A host that fails
+/// for good (refused, unreachable, an HTTP error, a connection dropped past every retry) hands the SAME
+/// part to the next, which continues it with a Range request: the bytes are the same file's whichever
+/// host serves them, and the caller checks the whole file's SHA-256 against the signed manifest either
+/// way. Answers the fetch and which address served it, or the last host's error; a stop asked by
+/// `progress` stops at once.
+pub fn to_part_from(urls: &[String], part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<(Fetched, usize), String> {
+    let mut last = String::from("no address to download from");
+    for (i, url) in urls.iter().enumerate() {
+        match to_part(url, part, expected_size, progress) {
+            Ok(fetched) => {
+                if i > 0 {
+                    log::info!("Updater: {url} served the download (the addresses before it failed); it is checked against the signed release manifest like any other");
+                }
+                return Ok((fetched, i));
+            }
+            Err(e) if e == STOPPED => return Err(e),
+            Err(e) => {
+                if i + 1 < urls.len() {
+                    log::warn!("Updater: {url} could not serve the download ({e}); going on from the next address, the part kept");
+                }
+                last = e;
+            }
+        }
+    }
+    Err(last)
+}
+
 /// One attempt of [`to_part`].
 fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Attempt {
     let (mut hasher, have) = match hash_existing(part) {

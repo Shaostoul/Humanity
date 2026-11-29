@@ -432,6 +432,11 @@ pub fn screen_on() -> Result<bool, String> {
     with_app("screen_on", |env, app| call_static(env, app, &java::SCREEN_ON, &[JValue::Object(app)])?.z())
 }
 
+/// Whether the phone is plugged in to charge (the sticky battery broadcast's `EXTRA_PLUGGED`).
+pub fn charging() -> Result<bool, String> {
+    with_app("charging", |env, app| call_static(env, app, &java::CHARGING, &[JValue::Object(app)])?.z())
+}
+
 /// Android's answer about the update's session, as `UpdateInstall.take` holds it ("confirm",
 /// "declined", or "failed" then a word for why and Android's message), taken; `None` while none
 /// waits. src/updater/phone.rs `parse_answer` reads it.

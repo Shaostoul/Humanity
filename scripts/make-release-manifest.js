@@ -49,6 +49,10 @@ const WANTED = [
   'HumanityOS-android-arm64.apk',
   'HumanityOS-android-arm64-update.apk',
   `data-manifest-v${version}.json`,
+  // The release's notes (2026-11-29, src/updater/whats_new.rs): `just sign-release` saves them here
+  // from the release, so What's new shows the notes as signed, and a page edited on GitHub later
+  // changes nothing the app shows.
+  'release-notes.md',
 ];
 
 const artifacts = [];

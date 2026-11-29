@@ -144,16 +144,16 @@ fn a_checksum_mismatch_refuses_and_leaves_nothing() {
     let apk_url = format!("{base}/apk");
 
     let dir = humanity_core::test_temp::dir("phone_update_mismatch");
-    let got = download_apk(&apk_url, &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
+    let got = download_apk(&[apk_url.clone()], &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
     assert!(matches!(got, Err(Refusal::Mismatch { .. })), "a download that does not match its checksum was kept: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "a refused download left files for the installer: {:?}", left_in(dir.path()));
 
-    let got = download_apk(&apk_url, &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
+    let got = download_apk(&[apk_url.clone()], &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
     assert!(matches!(got, Err(Refusal::NoChecksum(_))), "a checksum file that is not a checksum was taken: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "the APK was fetched although its checksum was unreadable: {:?}", left_in(dir.path()));
 
     let mut last = 0.0f32;
-    let got = download_apk(&apk_url, &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", 0, &mut |p| {
+    let got = download_apk(&[apk_url.clone()], &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", 0, &mut |p| {
         last = p;
         true
     });
@@ -515,11 +515,11 @@ fn a_download_told_to_stop_continues_where_it_stopped() {
     let dir = humanity_core::test_temp::dir("phone_update_stopped");
     let (apk_url, sum_url) = (format!("{}/apk", server.base), format!("{}/right.sha256", server.base));
     // Stop once a third has arrived, as a phone moved onto mobile data would.
-    let got = download_apk(&apk_url, &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |p| p < 0.33);
+    let got = download_apk(&[apk_url.clone()], &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |p| p < 0.33);
     assert!(matches!(got, Err(Refusal::OnMobileData)), "a download told to stop ran to the end: {got:?}");
     assert_eq!(left_in(dir.path()), vec!["HumanityOS-0.1580.0.apk.part".to_string()], "the stopped download kept no part to continue: {:?}", left_in(dir.path()));
     let held = std::fs::metadata(dir.path().join("HumanityOS-0.1580.0.apk.part")).expect("the part").len();
-    let got = download_apk(&apk_url, &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true).expect("the continued download matches its checksum");
+    let got = download_apk(&[apk_url.clone()], &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true).expect("the continued download matches its checksum");
     assert_eq!(server.ranges_for("/apk"), vec![None, Some(format!("bytes={held}-"))], "the second download did not ask only for the rest");
     assert_eq!(std::fs::read(&got).expect("the kept file"), apk, "the continued file is the APK served");
     assert_eq!(left_in(dir.path()), vec!["HumanityOS-0.1580.0.apk".to_string()], "only the checked file stays");
@@ -541,7 +541,7 @@ fn a_continued_download_that_does_not_match_is_fetched_whole_once() {
     let server = serve_ranges(vec![("/apk", apk.clone()), ("/right.sha256", right.into_bytes())], Mode::Ranges);
     let dir = humanity_core::test_temp::dir("phone_update_bad_part");
     std::fs::write(dir.path().join("HumanityOS-0.1580.0.apk.part"), vec![0x5au8; 120_000]).expect("plant a part of other bytes");
-    let got = download_apk(&format!("{}/apk", server.base), &format!("{}/right.sha256", server.base), dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true);
+    let got = download_apk(&[format!("{}/apk", server.base)], &format!("{}/right.sha256", server.base), dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true);
     let path = got.unwrap_or_else(|e| panic!("a continued download that did not match was refused instead of fetched whole once: Err({e:?})"));
     assert_eq!(server.ranges_for("/apk"), vec![Some("bytes=120000-".to_string()), None], "the part was continued, then the APK fetched whole");
     assert_eq!(std::fs::read(path).expect("the kept file"), apk);

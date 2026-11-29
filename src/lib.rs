@@ -912,6 +912,10 @@ mod native_app {
             let mut boot_timer =
                 humanity_core::boot_timing::BootTimer::new(std::time::Instant::now());
 
+            // An update's files first (2026-11-29, src/updater/desktop.rs, BUG-430): the ones that
+            // changed, fetched and checked before the update was put in place, take their places before
+            // anything reads them. Nothing on a phone (src/android.rs has its own) or in a source tree.
+            crate::updater::desktop::commit_at_start(&find_data_dir());
             // Extract embedded data files on first run (enables modding)
             let t_boot = std::time::Instant::now();
             humanity_core::storage::extract_data_if_needed();

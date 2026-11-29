@@ -18,6 +18,10 @@ const LABEL_WIDTH: f32 = 140.0;
 const LABEL_WIDTH_WIDE: f32 = 200.0;
 /// The least room a control needs beside its label; with less the row stacks (`form_row_inner`).
 const NARROW_CONTROL: f32 = 200.0;
+/// The same on a phone (BUG-432, 2026-11-29): at 200, a phone's 348 points kept the 140-point label
+/// beside a 200-point box and its Save button, or a 320-point list, which ran past the screen and
+/// widened every row of Settings after it. A desktop's narrow pane keeps the rows side by side.
+const NARROW_CONTROL_PHONE: f32 = 300.0;
 
 /// Render a label-on-the-left, control-on-the-right form row.
 ///
@@ -57,7 +61,8 @@ fn form_row_inner(
     // Too narrow for the label column and a usable control beside it (a phone held upright, a
     // page beside its sidebar): the label above, the control under it with the whole width
     // (2026-11-27, docs/design/phone-tester-path.md: Profile's boxes were squeezed to 32 points).
-    if ui.available_width() < label_width + NARROW_CONTROL {
+    let least = if humanity_core::platform::device::phone() { NARROW_CONTROL_PHONE } else { NARROW_CONTROL };
+    if ui.available_width() < label_width + least {
         ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
         if let Some(h) = help {
             ui.label(RichText::new(h).size(theme.font_size_small).color(theme.text_secondary()));

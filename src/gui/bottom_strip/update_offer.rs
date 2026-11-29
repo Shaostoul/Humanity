@@ -54,6 +54,7 @@ const PANEL: &str = "hos_update_offer";
 /// when it did not draw.
 pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, aside: bool) -> f32 {
     state.updater.set_waker(ctx);
+    draw_whats_new(ctx, theme, state);
     if aside || !state.updater.offer_shown() {
         return 0.0;
     }
@@ -158,6 +159,8 @@ pub(crate) fn sentence(u: &Updater) -> String {
                 // A release of files only: nothing to install, used from the next start.
                 (UpdateTarget::Phone, _) if u.waiting_files_only() => "app_update.ready_files",
                 (UpdateTarget::Phone, Some((note, _))) => note,
+                // "Only while charging": it installs by itself on the charger.
+                (UpdateTarget::Phone, None) if u.installs_without_asking(version) && u.charging_only => "app_update.ready_by_itself_charging",
                 (UpdateTarget::Phone, None) if u.installs_without_asking(version) => "app_update.ready_by_itself",
                 (UpdateTarget::Phone, None) => "app_update.ready_phone",
             };
@@ -188,6 +191,12 @@ pub(crate) fn detail(u: &Updater) -> Option<&str> {
 pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on_line: bool) {
     let phone = state.updater.target == UpdateTarget::Phone;
     if on_line && only_updated(&state.updater).is_some() {
+        // What's new (2026-11-29, src/updater/whats_new.rs): the release's notes, in a window.
+        if state.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
+            && widgets::Button::primary(t("app_update.whats_new")).hint("app_update.whats_new_hint").show(ui, theme)
+        {
+            state.updater.whats_new_open = true;
+        }
         if widgets::Button::ghost(t("common.close")).hint("app_update.updated_close_hint").show(ui, theme) {
             state.updater.dismiss_updated();
         }
@@ -235,6 +244,34 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
     }
     if on_line && widgets::Button::ghost(t("app_update.not_now")).hint("app_update.not_now_hint").show(ui, theme) {
         state.updater.hide_offer();
+    }
+}
+
+/// The What's new window (2026-11-29, src/updater/whats_new.rs), opened from the "Updated to" line or
+/// Settings > Updates: the release's notes as plain text (their links not followed), and whether they
+/// are the signed ones or the release page's.
+pub(crate) fn draw_whats_new(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    if !state.updater.whats_new_open {
+        return;
+    }
+    let Some(kept) = state.updater.whats_new.clone() else {
+        state.updater.whats_new_open = false;
+        return;
+    };
+    let title = humanity_core::i18n::tf("app_update.whats_new_title", &[("version", &format!("v{}", kept.version))]);
+    let mut open = true;
+    widgets::dialog_scrolling(ctx, theme, "hos_whats_new", &title, &mut open, |ui| {
+        let source = if kept.signed { "app_update.whats_new_signed" } else { "app_update.whats_new_unsigned" };
+        ui.label(RichText::new(t(source)).size(theme.font_size_small).color(theme.text_muted()));
+        ui.add_space(theme.spacing_sm);
+        widgets::markdown::render_markdown(ui, theme, &kept.notes);
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("common.close")).hint("app_update.whats_new_close_hint").show(ui, theme) {
+            state.updater.whats_new_open = false;
+        }
+    });
+    if !open {
+        state.updater.whats_new_open = false;
     }
 }
 

@@ -809,20 +809,75 @@ world follows with its own lighter settings.
      signed with the release key unlocked by the passphrase typed, a wrong passphrase signing nothing).
      Only a phone shows the line on a real held release.
 
-   **The approved improvements still to build (2026-11-28), and what is ready for them.**
-   - *Only while charging:* the download by itself already asks a question every 8 MiB and before it
-     starts (`Updater::download_for_phone_watched`'s `progress`, `settle_by_itself`); a charging
-     question beside `metered` in `phone::Android` stops it cleanly, and the part is kept (fetch.rs),
-     so it continues on the charger.
-   - *How often:* the hourly check is `Updater::check_interval`, one number.
-   - *What's new:* `ReleaseInfo::body` already holds each release's notes (Settings shows the offered
-     one's); the smaller update's plan knows which files changed (`data_sync::Plan::files`).
-   - *Download from our own servers:* `data_sync::stage` takes a list of sources, and fetch.rs answers
-     ranges from any server; every file is judged by its signed hash, so a mirror is trusted for
-     nothing. The hold must still be read from GitHub as well (the hold paragraph above).
-   - *The same on the desktop:* rung S5 above: `data_sync::plan` with `skip_world` false against the
-     desktop's own folder, and the move at its restart; the desktop's exe download already continues
-     where it stopped and reads its signed manifest first.
+   **The rest of the approved list, planned whole (2026-11-29).** The operator, approving the list:
+   "Yeah, let's start with 1, 2 and 5 first. Then we want the rest." Smaller downloads, resuming and
+   the signed hold were 1, 2 and 5; these are the rest, each built as a rung of the whole plan below.
+   The rules every rung keeps: the signed release manifest is the only authority over bytes (a host,
+   GitHub included, is trusted for nothing), a hold is read afresh before every download and every
+   install, a person's own Download or Install always goes ahead whatever a by-itself rule says, and
+   every choice is kept with the settings (config.json) and drawn from data where it is a list.
+   - *Only while charging. BUILT 2026-11-29.* Settings > Updates, **Only while charging** (off by
+     default: a phone on the charger every night would wait a day at most, but the default protects
+     people by updating soon, the operator's 2026-11-28 rule, and a person who wants to save battery
+     opts in). With it on, a download by itself starts only while the device is charging, asks again
+     every 8 MiB as it asks about mobile data, stops cleanly when the charger comes out (its part kept,
+     fetch.rs, so it continues on the charger), and an install by itself waits for the charger too.
+     The phone asks Android (`UpdateInstall.charging`: plugged in, from the sticky battery broadcast;
+     unknown counts as not charging, as unknown counts as metered). A desktop asks its operating
+     system (`updater::power`): Windows' `GetSystemPowerStatus`, Linux's `/sys/class/power_supply`; a
+     computer that reports no battery is on mains power, so it always counts as charging, and the
+     setting says so on that computer. macOS is not read yet, said plainly on the setting there.
+   - *How often. BUILT 2026-11-29.* Settings > Updates, **How often**, under "Look for updates":
+     the choices are data (`data/updates/check_every.json`: each an id, its seconds, its words and
+     hint by key), not a list in code; the default is hourly, as before. Each choice says what it
+     means: the app looks when it starts and then every so often while it runs (or only when it
+     starts). The hold is still read every hour while a version is offered, downloading or waiting
+     (`HOLD_READ_EVERY`), whatever the choice: the check's interval decides how soon an update is
+     found, never how soon a hold is obeyed.
+   - *What's new. BUILT 2026-11-29.* After an update installs, the first start of the new version
+     says "Updated to v..." with **What's new**, on a desktop as on a phone, and the release's notes
+     open in a window with Close (words by key; the notes drawn as plain text, their links not
+     followed). The notes are kept when the update is downloaded (`whats-new.json` in the updates
+     folder), so the start that shows them needs no network. They are the SIGNED notes when the
+     release's signed manifest lists `release-notes.md` (`just sign-release` saves the release's notes
+     beside the binaries and the manifest lists them like any artifact, so a changed page on GitHub
+     changes nothing the app shows), else the release's own notes from GitHub's list, and the window
+     says which. At most 64 KiB is kept.
+   - *Our own servers. BUILT 2026-11-29.* The big files (a desktop's program, the phone's whole
+     APK) come from GitHub first and, when GitHub's download host fails (refused, unreachable, an
+     outage), from the project's own server, which already copies each release's files
+     (`humanity-mirror-release`, docs/ai/release.md). The servers are data
+     (`data/updates/mirrors.json`, each with its address pattern), so another server is a line there.
+     One part file serves every host (fetch.rs `to_part_from`): a download stopped on one continues on
+     the next. WHY THIS ORDER: GitHub's CDN is free and fast worldwide, and the project's one server
+     is a single machine on a small budget, so it carries what GitHub cannot; trust plays no part in
+     the order, since every byte is checked against the signed manifest. What stays on GitHub alone,
+     said plainly: the release list, the signed manifest and the hold (a mirror copies a release once,
+     when it is published, and a hold comes later, so a mirror's word on a hold would be stale), the
+     files of a smaller update and the update APK (the mirror keeps archives and whole programs, not
+     single files). A network that cannot reach GitHub at all therefore cannot update; the release
+     list and the hold from our own servers is a later rung (the server would publish both).
+   - *The desktop. BUILT 2026-11-29.* BUG-430 fixed: a desktop's update also brings the files that
+     changed (`data_sync` against the desktop's own folder, the 3D world's files included), staged and
+     moved in at the next start before anything reads them, as on the phone, never into a source
+     tree's folder or one reached through a link (the data refresh's own rule). Only files that changed
+     between the running release and the new one are fetched (both releases' signed data manifests),
+     so a folder that never held a file is not filled by an update. **Install by itself** is the
+     desktop's default too (the operator, 2026-11-28: "I feel like auto-update should be default on to
+     protect users."): a new version found is downloaded, checked and put in place by itself, and it
+     starts the next time HumanityOS opens; the line says so and offers Restart now. WHY NO RESTART BY
+     ITSELF: the swap never touches the running app, so the only unsafe moment would be a restart, and
+     a desktop gives no signal as clear as a phone's "the person left the app" (a window in the tray
+     would come back to the front by itself); the next start is always a safe moment. A developer's
+     build (an exe in a source tree's `target` folder, or a data folder in a source tree) never updates
+     by itself. The desktop's download by itself is retried with the doubling wait when it stops,
+     an unreadable hold before the swap included (its checked download kept).
+   - *Settings on a phone. BUILT 2026-11-29.* BUG-432 fixed: egui's grid (Settings > Graphics' choice
+     grids) took the width first and remembered it from frame to frame, 1,383 points on a 412-point
+     phone; then each row wider than the room widened every row after it. Grids now wrap
+     (`widgets::fitted_grid`), settings and form rows stack on a phone's width, long words wrap, and
+     the Widgets section stacks; Settings is laid out within the phone, and the phone sweep's total
+     fell from 372 faults to 237.
 
 3. **A3, a free Limited Distribution registration before 2027**, so the operator's phone (and up to
    50 authorized devices, per Google's guide) keeps installing without the advanced flow when
