@@ -98,6 +98,15 @@ Each line is written the way a player would hear it; the release notes and
 - The bedroom command center: nine live screens on two walls of the game home, and a Ship status page for the home's power, water and air.
 - united-humanity.us runs Debian 13, like public.guide, and accepts only modern encrypted connections.
 
+### v0.1575.0 (29 November 2026)
+
+- The phone app installs its own updates: by itself on Wi-Fi while you are away from it, never while you have unsent words, checked against the release's signed record first; on mobile data it offers the update with its size.
+- Your home: one page under Play shows your whole game home, what needs you in the world, then crops, animals, water, power, air, storage and machines in plain words.
+- Servers keep room for their members during a flood, count sign-ins per account by role, and ask newcomers for a small puzzle only while under attack; a shared address (a school, a carrier, Tor) is no longer locked out by one neighbour holding sockets.
+- The game computes exactly the same on Windows, Linux and arm64, the groundwork for your home running on a server.
+- The server now comes for 64-bit ARM (Raspberry Pi and Arm servers), with measured requirements in the self-hosting guide; the installer no longer assumes it is the project's own server.
+- Finger-sized top menu on a phone, the website Market fits a phone, honest words on sell orders, thirteen new glossary terms.
+
 ### Next release
 
 
