@@ -1,82 +1,16 @@
 # Digital Public Goods application: the evidence, indicator by indicator
 
-**Prepared 2026-11-20. Filled in on the DPGA form on 2026-11-20, saved, NOT submitted.** Brought up
-to date on 2026-11-27: both things the saved form waited on have landed (a server's owner is set in
-the app since v0.1569.0, 2026-11-22; an Android app ships with every release since v0.1567.0,
-2026-11-21), so the three fields below change and nothing else on the form has to. The Digital
+**SUBMITTED 2026-11-29 at 02:29 UTC (2026-11-28, 18:29 Pacific), application GID0094643, status
+Under review.** Dashboard: https://app.digitalpublicgoods.net/a/GID0094643 (signed in); public page
+once published: https://digitalpublicgoods.net/r/GID0094643. The review policy expects 4 to 8 weeks;
+watch the email for a "Clarifications Required" notice, which must be answered in the time allowed
+(an unanswered one ends the application). Prepared 2026-11-20 and saved on the form that day;
+brought up to date 2026-11-27 and 28 (the owner set in the app, v0.1569.0; the Android app,
+v0.1567.0; the old Windows bundles with the SDK's shader compiler deleted). The answers below are
+what was submitted. The Digital
 Public Goods Alliance (DPGA) takes an application only from a person authorised to speak for the
 project, so the operator submits it.
 
-## Paste these into the form
-
-In the order the form shows them. Open the saved application, change these three, read it over,
-submit. Once it is submitted, delete this section: the indicator sections below hold the same text.
-
-**1. General information page, "Solution type".** Keep what was ticked on 2026-11-20 and add the
-mobile app choice (use the form's own wording; the choices were not written down here). Why: the
-Android app, `HumanityOS-android-arm64.apk`, has been published with every release since v0.1567.0
-(2026-11-21).
-
-**2. Indicator 4, Platform Independence, "Which are the core technologies your solution depends
-on?"** Replace the saved text with this (new: the phone app, Android in the list of systems, the
-Android sentence, and 859 crates where it said 843). "Closed components" stays **No**.
-
-> Core technologies: Rust (desktop app, phone app and server), wgpu, egui and rapier3d (desktop), axum, tokio
-> and SQLite (server), plain HTML/JavaScript/CSS (website, no build step), and RustCrypto's ML-DSA
-> and ML-KEM crates. Every dependency is open source (859 Rust crates, all under open licences such
-> as MIT, Apache-2.0, BSD and MPL-2.0). The same source builds for Linux, Windows, macOS and Android; on Linux
-> the app can run entirely on open components (Vulkan with open drivers), and the server runs on
-> Linux with no graphics hardware. On Windows and macOS it uses the operating system's own graphics
-> interface. The Android app (arm64, Android 8.0 or later, installed from the website's download
-> page or the releases page) uses Android's own system interfaces, with no Google Play services and
-> no Google push service. The Windows download's shader compiler is built by the project from Microsoft's
-> open-source DXC (NCSA licence) for faster start-up, and is optional: the app runs without it. Outside services are optional (a
-> Solana node for the optional wallet, browser push services for optional notifications), and no AI
-> model is bundled.
-
-**3. Indicator 9b, Inappropriate, Misleading & Illegal Content, "How does your solution handle
-inappropriate, misleading and illegal content?"** Replace the saved text with this. Only the three
-sentences from "Whoever runs a server" to "says so publicly" are new; they replace "It needs the
-server's owner to be set, which is still done on the server itself; until it is, the policy gives
-operators the manual steps that do the same, and says so publicly." The rest is as saved.
-
-> Policy: the HumanityOS content policy
-> (https://github.com/Shaostoul/Humanity/blob/main/docs/legal/content-policy.md, also in the in-app
-> Library and linked from Settings > Safety in both apps and from every page of the website) names
-> what is never allowed: child sexual abuse material and any sexual contact with a child or attempt
-> at it, first; then the Humanity Accord's absolute prohibitions (sharing sexual images without
-> consent, trafficking, threats, blackmail, fraud, calls to harm a group of people); then anything
-> illegal where the server runs. It tells people how to report on HumanityOS and straight to the
-> authorities (the CyberTipline takes reports from any country), and never to save or forward an
-> abusive image. On a report that a child may be involved, the operator calls the emergency number
-> if a child is in danger, never opens the file, takes it out of public view without destroying it,
-> bans the key, reports to the CyberTipline (or the country's own line), and keeps what was
-> reported locked away for one year.
-> Reporting: every message and person can be reported from both apps, with reasons including "A child
-> may be in danger" and "Someone is in danger". For those two the dialog first shows the official
-> emergency number and child abuse reporting body for the person's country (NCMEC's CyberTipline in
-> the US; 18 countries listed with sources). Reports are signed, and reported private messages are
-> verified against the sender's own signature, so reports cannot be forged. Moderators and admins act
-> on a Reports page: delete the post; mute, kick or ban the member (signed admin actions, recorded in
-> an admin log); or erase the account's data. Moderators are never shown reported files or links,
-> and a report carrying a file is refused, so no volunteer is exposed to abuse imagery. A one-click
-> "hide and keep" action takes a reported post and its files out of view at once and keeps a copy
-> for the year, sealed so that only the server's owner can open it and nobody can view it in the
-> app; the owner alone can export it into a file for the hotline or the police, place a legal hold,
-> destroy it early or restore it, and every step is signed and logged. Whoever runs a server becomes
-> its owner in the app, with a one-time code the server writes only to its own log and to a file on
-> its own machine; the owner can hand the role on and name one successor, and both re-seal every
-> kept copy first. Both of the project's servers have an owner. On a server nobody has claimed yet
-> the action is refused with nothing kept, and the policy gives operators the manual steps that do
-> the same, and says so publicly. Detection: private messages are
-> end-to-end encrypted, so no one, admins included, can scan them; action rests on reports from the
-> people in a conversation, and warnings for scams and requests for the recovery phrase run on each
-> person's own device. Response time: HumanityOS has not launched, so none has been measured yet;
-> reports wait for each server's volunteer admins and moderators.
-
-Nothing else on the saved form needs to change. Two optional touches, true either way: the last
-page's deployment note can add "and an Android app" beside the desktop downloads, and Goal 4's
-evidence now counts seven how-tos (the pasted Goal 4 answer gives no count).
 This file holds everything the application form asks, the evidence a reviewer can open for each
 answer, and an answer for each field written so a reviewer can check it in under a minute. Why we
 are applying, and the first check of the standard:
@@ -804,7 +738,7 @@ it.
 
 > HumanityOS includes a free Library of 137 practical skill guides (growing and preserving food,
 > safe water and sanitation, first aid and hygiene, building, power, tools and repair), each citing
-> the primary sources it draws on, plus step-by-step how-tos. It works offline inside the desktop
+> the primary sources it draws on, plus seven step-by-step how-tos. It works offline inside the desktop
 > app and on the website, and it is openly licensed (CC BY-SA 4.0), so anyone may copy, translate
 > and adapt it. This serves target 4.4 (technical and vocational skills); the Humanity Accord's
 > guides on rights, consent and conflict resolution serve target 4.7.
