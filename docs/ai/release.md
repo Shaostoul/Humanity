@@ -164,15 +164,18 @@ host fails (data/updater/mirrors.json), every byte checked against the signed ma
 look).** The desktop takes its changed files one by one from GitHub's raw file host, else from the
 release's data archive (`HumanityOS-data-<tag>.tar.gz`, the Build-Desktop workflow's, from GitHub's
 release host then the server's copy), each file checked against the signed data manifest as it is
-unpacked; when neither can, its program updates anyway with the files left as they were. A file that
-does not match the signed record, a program the signed manifest does not list, or a manifest that does
-not check out refuses the release on every desktop for good (not retried), so `make-release-manifest.js`
+unpacked; one host's bad bytes send it on to the next host, and when none can, a download by itself
+tries again later and then installs the program with the files left as they were (the desktop's record
+of what its folder holds, `updates/data-held.json`, lets the next update catch them up). A program the
+signed manifest does not list, or a manifest that does not check out, refuses the release on every
+desktop for good (not retried), so `make-release-manifest.js`
 now stops with an error naming any missing file the apps fetch (each desktop program, the APK, the data
 manifest, the notes) instead of warning and writing a manifest without it; only the update APK may be
 absent. A release known to lack one (an Android build that failed) is made with
 `--allow-missing=<name>`, passed by hand. A desktop keeps the exe a swap replaced
-(`HumanityOS.exe.old`) until a read of the new version's hold comes back clear, so a hold published
-after a desktop swapped still puts the version before it back.
+(`HumanityOS.exe.old`), and the copies its files replaced, until the next update replaces them, so a
+hold published after a desktop swapped, however long after, still puts the version before it back,
+files and all.
 
 ## The server's copy of each release (the mirror)
 

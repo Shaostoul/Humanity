@@ -115,9 +115,12 @@ fn the_phones_whole_apk_comes_from_the_server_when_github_fails() {
 /// A SERVER ON THIS COMPUTER OR A PRIVATE NETWORK IS REFUSED (2026-11-29, the critic's third look): a
 /// mirrors.json edited to point inside a network would turn every app into a prober of it, so loopback,
 /// private, link-local and shared addresses, IPv6 ones and IPv4 ones written as IPv6 included, and names
-/// only a local network resolves, are refused; a public name or address is taken.
+/// only a local network resolves, are refused, judged by the address the URL parser reads (the one
+/// ureq uses), not by its spelling; a public name or address is taken. (Where a name leads in DNS is
+/// not checked: choices.rs says why.)
 ///
-/// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken".
+/// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken"; and with the
+/// spelling checked: "https://127.1/{name} was taken".
 #[test]
 fn a_server_on_this_computer_or_a_private_network_is_refused() {
     let file = |url: &str| format!(r#"{{"mirrors":[{{"id":"x","name":"x","url":"{url}"}}]}}"#);
@@ -138,6 +141,14 @@ fn a_server_on_this_computer_or_a_private_network_is_refused() {
         "https://router.lan/{name}",
         "https://intranet/{name}",
         "https://user@192.168.0.1/{name}",
+        // The address the URL parser reads, not its spelling (the critic's fourth look).
+        "https://127.1/{name}",
+        "https://0x7f.1/{name}",
+        "https://0177.0.0.1/{name}",
+        "https://10.1/{name}",
+        "https://192.168.1/{name}",
+        "https://localhost./{name}",
+        "https://foo.local./{name}",
     ] {
         assert!(choices::parse_mirrors(&file(url)).is_err(), "{url} was taken");
     }

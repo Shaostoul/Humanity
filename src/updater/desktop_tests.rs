@@ -15,12 +15,12 @@ fn manifest(version: &str, files: Vec<DataFile>) -> DataManifest {
     DataManifest { version: version.into(), files }
 }
 
-/// THE DESKTOP FETCHES WHAT CHANGED BETWEEN THE RELEASES, NOTHING ELSE, AND KNOWS A PERSON'S EDIT: a
-/// file changed between them is fetched where the folder holds it; a file new in the release is
-/// fetched; a file unchanged between them is left alone even when the person edited it; a file the
-/// folder never held and the running release had is not filled in; the compiled-in files are the
-/// program's; the 3D world's files are the desktop's. A changed file the folder holds as neither
-/// release lists it is the person's edit: still fetched, and named to be kept.
+/// THE DESKTOP FETCHES WHAT DIFFERS FROM WHAT ITS FOLDER HOLDS, NOTHING ELSE, AND KNOWS A PERSON'S EDIT
+/// (`held`: what the folder holds untouched, data_sync.rs `Held`): an untouched file the release
+/// changes is fetched; a file new to the folder is fetched; a file the person edited that the release
+/// does not change is left alone; a file the record names and the folder no longer holds is not filled
+/// in; the compiled-in files are the program's; the 3D world's files are the desktop's. A file the
+/// person edited that the release does change is fetched, and named to be kept.
 ///
 /// Seen red 2026-11-29 with plan fetching every file the folder lacks or holds differently: "an update
 /// filled in a file this install never held: [\"assets/models/never_installed.glb\"]"; and with the keep
@@ -55,18 +55,18 @@ fn the_desktop_fetches_what_changed_between_the_releases() {
             compiled,
         ],
     );
-    let own = manifest(
-        "0.1600.7",
-        vec![
-            listed("data/changed.json", b"old words"),
-            listed("data/edited.json", b"shipped words"),
-            listed("data/edited_and_changed.json", b"old shipped words"),
-            listed("assets/models/never_installed.glb", b"glb v1"),
-            listed("data/same.json", b"same"),
-            listed("assets/world/tree.glb", b"old tree"),
-        ],
-    );
-    let (wanted, keep) = plan(&new, &own, root.path());
+    let held: std::collections::BTreeMap<String, String> = [
+        listed("data/changed.json", b"old words"),
+        listed("data/edited.json", b"shipped words"),
+        listed("data/edited_and_changed.json", b"old shipped words"),
+        listed("assets/models/never_installed.glb", b"glb v1"),
+        listed("data/same.json", b"same"),
+        listed("assets/world/tree.glb", b"old tree"),
+    ]
+    .into_iter()
+    .map(|f| (f.path, f.sha256))
+    .collect();
+    let (wanted, keep) = plan(&new, &held, root.path());
     let got: Vec<String> = wanted.files.into_iter().map(|f| f.path).collect();
     assert_eq!(
         got,
@@ -143,9 +143,7 @@ fn setup(tag: &str, held: &[(&str, &[u8])], own: &[(&str, &[u8])], new: &[(&str,
         tag: "v0.1600.9".into(),
         running: "0.1600.8".into(),
         data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
-        own_manifest_url: format!("{}/v0.1600.8/release-manifest.json", server.base),
-        own_sig_url: format!("{}/v0.1600.8/release-manifest.json.sig.json", server.base),
-        own_data_manifest_url: format!("{}/v0.1600.8/data-manifest-v0.1600.8.json", server.base),
+        releases: server.base.clone(),
         archive_urls: Vec::new(),
         archive_size: 0,
         root: root.path().to_path_buf(),
@@ -162,7 +160,7 @@ fn nothing_held(_: &str) -> bool {
 }
 
 fn move_in(s: &Setup) -> data_sync::Commit {
-    data_sync::commit(&s.job.updates, s.root.path(), "0.1600.9", &data_sync::AtStart { held: &nothing_held, now: data_sync::now_secs(), drop_held_programs: true })
+    data_sync::commit(&s.job.updates, s.root.path(), "0.1600.9", &data_sync::AtStart { held: &nothing_held, now: data_sync::now_secs(), desktop: true })
 }
 
 /// A RELEASE'S FILES ARE STAGED FOR ITS PROGRAM AND MOVED IN AT THE NEXT START: the release's data
@@ -183,7 +181,7 @@ fn a_releases_files_are_staged_for_its_program_and_moved_in_at_the_next_start() 
         vec![(leak("/v0.1600.9/data/a.json".into()), b"new words".to_vec())],
         true,
     );
-    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Ok(Synced::Staged { files: 1, kept: 0 }));
+    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Synced::Staged { files: 1, kept: 0 });
     let ready = data_sync::ready_of(&data_sync::staging_dir(&s.job.updates, &s.job.tag)).expect("a ready mark");
     assert_eq!(ready.program, "0.1600.9", "the staged files are marked for the running program, so the new one never moves them in");
     assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"old words", "a file changed before the new program started");
@@ -206,7 +204,7 @@ fn a_persons_edit_of_a_replaced_file_is_kept() {
         vec![(leak("/v0.1600.9/data/a.json".into()), b"new words".to_vec())],
         true,
     );
-    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Ok(Synced::Staged { files: 1, kept: 1 }));
+    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Synced::Staged { files: 1, kept: 1 });
     assert_eq!(move_in(&s), data_sync::Commit::Moved { version: "0.1600.9".into(), files: 1 });
     assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"new words");
     let kept = s.root.path().join(data_sync::KEPT_EDITS_DIR).join("v0.1600.9").join("data/a.json");
@@ -216,9 +214,9 @@ fn a_persons_edit_of_a_replaced_file_is_kept() {
     assert_eq!(data_sync::take_kept(&s.job.updates), None, "said twice");
 }
 
-/// WITHOUT THE RUNNING RELEASE'S MANIFEST NOTHING IS REPLACED BLIND (2026-11-29, the critic's third
-/// look): an edit cannot be told from an old file then, so the sync stages nothing, says why, and the
-/// folder stays as it is (the program still updates: download_and_apply goes on).
+/// WITHOUT THE MANIFEST OF THE RELEASE THE FOLDER HOLDS NOTHING IS REPLACED BLIND (2026-11-29, the
+/// critic's third look): an edit cannot be told from an old file then, so the sync stages nothing, says
+/// why (to be tried again), and the folder stays as it is.
 ///
 /// Seen red 2026-11-29 with an unreadable manifest taken as an empty one: "a file was replaced blind:
 /// Ok(Staged { files: 1, kept: 0 })".
@@ -233,7 +231,7 @@ fn without_the_running_releases_manifest_nothing_is_replaced_blind() {
         false,
     );
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert!(matches!(&got, Ok(Synced::Skipped(why)) if why.contains("blind")), "a file was replaced blind: {got:?}");
+    assert!(matches!(&got, Synced::Skipped { why, again: true } if why.contains("blind")), "a file was replaced blind: {got:?}");
     assert!(data_sync::ready_of(&data_sync::staging_dir(&s.job.updates, &s.job.tag)).is_none(), "something was staged");
     assert_eq!(move_in(&s), data_sync::Commit::Nothing);
     assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"my own words");
@@ -311,7 +309,7 @@ fn the_files_come_from_the_data_archive_when_they_cannot_come_one_by_one() {
     s.job.archive_urls = vec![format!("{}/gone/HumanityOS-data-v0.1600.9.tar.gz", s.server.base), format!("{}/release/HumanityOS-data-v0.1600.9.tar.gz", s.server.base)];
     s.job.archive_size = archive.len() as u64;
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert_eq!(got, Ok(Synced::Staged { files: 2, kept: 0 }), "the files did not come from the archive: {got:?}");
+    assert_eq!(got, Synced::Staged { files: 2, kept: 0 }, "the files did not come from the archive: {got:?}");
     assert_eq!(move_in(&s), data_sync::Commit::Moved { version: "0.1600.9".into(), files: 2 });
     assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), a);
     assert_eq!(std::fs::read(s.root.path().join(LONG)).unwrap(), b);
@@ -331,33 +329,48 @@ fn a_release_that_changes_thousands_of_files_comes_from_its_archive() {
     let mut s = setup("desktop_many", &[], &[], &entries, vec![(leak("/release/data.tar.gz".into()), archive.clone())], true);
     s.job.archive_urls = vec![format!("{}/release/data.tar.gz", s.server.base)];
     s.job.archive_size = archive.len() as u64;
-    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Ok(Synced::Staged { files: names.len(), kept: 0 }));
+    assert_eq!(sync(&s.job, &s.signed, &mut |_| true), Synced::Staged { files: names.len(), kept: 0 });
     let one_by_one = s.server.seen.lock().unwrap().iter().filter(|(p, _)| p.contains("/data/many/")).count();
     assert_eq!(one_by_one, 0, "{one_by_one} files were asked for one by one");
 }
 
-/// A FILE IN THE ARCHIVE THAT IS NOT THE SIGNED ONE REFUSES THE RELEASE, AND A LINK IN IT IS NEVER
-/// WRITTEN: other bytes for a wanted file are refused for good (nothing staged); an archive holding a
-/// link is not read on (and the program still updates, its files skipped).
+/// ONE HOST'S BAD BYTES ARE THAT HOST FAILING, NEVER A REFUSAL OF THE RELEASE (2026-11-29, the critic's
+/// fourth look: a mirror serving a valid gzip of the wrong tar blocked the program's update for good,
+/// more power than being down): the raw file host's other bytes for a file, then a first archive's
+/// other bytes, each send the sync on to the next host, and the good archive's files are staged; with
+/// only bad hosts (an empty archive, an archive holding a link) nothing is staged and the files are
+/// tried again later, never refused.
 ///
-/// Seen red 2026-11-29 with an archive's other bytes taken as a failed fetch: "the archive's other bytes
-/// did not refuse the release: Ok(Skipped(...))".
+/// Seen red 2026-11-29 with a host's bad archive ending the archive route: "a bad host's bytes stopped
+/// the sync: Skipped { ... }".
 #[test]
-fn an_archive_file_that_is_not_the_signed_one_refuses_the_release() {
-    let archive = tar_gz(&[("data/a.json", b"other words")], &[]);
-    let mut s = setup("desktop_archive_bad", &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![(leak("/release/data.tar.gz".into()), archive.clone())], true);
-    s.job.archive_urls = vec![format!("{}/release/data.tar.gz", s.server.base)];
-    s.job.archive_size = archive.len() as u64;
+fn one_hosts_bad_bytes_are_that_host_failing() {
+    let good = tar_gz(&[("data/a.json", b"new words")], &[]);
+    let bad = tar_gz(&[("data/a.json", b"new wordz")], &[]);
+    let mut s = setup(
+        "desktop_archive_bad",
+        &[("data/a.json", b"old words")],
+        &[("data/a.json", b"old words")],
+        &[("data/a.json", b"new words")],
+        vec![(leak("/v0.1600.9/data/a.json".into()), b"new wordz".to_vec()), (leak("/bad/data.tar.gz".into()), bad), (leak("/good/data.tar.gz".into()), good.clone())],
+        true,
+    );
+    s.job.archive_urls = vec![format!("{}/bad/data.tar.gz", s.server.base), format!("{}/good/data.tar.gz", s.server.base)];
+    s.job.archive_size = good.len() as u64 + 64;
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert!(matches!(&got, Err(Refused(why)) if why.contains("data/a.json")), "the archive's other bytes did not refuse the release: {got:?}");
-    assert!(data_sync::ready_of(&data_sync::staging_dir(&s.job.updates, &s.job.tag)).is_none());
+    assert_eq!(got, Synced::Staged { files: 1, kept: 0 }, "a bad host's bytes stopped the sync: {got:?}");
+    assert_eq!(move_in(&s), data_sync::Commit::Moved { version: "0.1600.9".into(), files: 1 });
+    assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"new words");
 
-    let linked = tar_gz(&[], &[("data/a.json", b'2')]);
-    let mut s = setup("desktop_archive_link", &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![(leak("/release/data.tar.gz".into()), linked.clone())], true);
-    s.job.archive_urls = vec![format!("{}/release/data.tar.gz", s.server.base)];
-    s.job.archive_size = linked.len() as u64;
-    let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert!(matches!(&got, Ok(Synced::Skipped(why)) if why.contains("kind")), "an archive holding a link was read on: {got:?}");
+    for (tag, archive) in [("desktop_archive_empty", tar_gz(&[], &[])), ("desktop_archive_link", tar_gz(&[], &[("data/a.json", b'2')]))] {
+        let mut s = setup(tag, &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![(leak("/release/data.tar.gz".into()), archive.clone())], true);
+        s.job.archive_urls = vec![format!("{}/release/data.tar.gz", s.server.base)];
+        s.job.archive_size = archive.len() as u64;
+        let got = sync(&s.job, &s.signed, &mut |_| true);
+        assert!(matches!(&got, Synced::Skipped { again: true, .. }), "{tag}: only bad hosts did not leave the files to be tried again: {got:?}");
+        assert!(data_sync::ready_of(&data_sync::staging_dir(&s.job.updates, &s.job.tag)).is_none());
+        assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"old words");
+    }
 }
 
 /// FILES THAT CANNOT COME NEVER HOLD THE PROGRAM BACK (2026-11-29, the critic's third look: a failed
@@ -366,12 +379,13 @@ fn an_archive_file_that_is_not_the_signed_one_refuses_the_release() {
 /// says the files stayed as they were.
 ///
 /// Seen red 2026-11-29 with a failed archive refusing the release: "files that cannot come held the
-/// program back: Err(Refused(...))".
+/// program back: Err(Refused(...))" (before 2026-11-29's fourth look a sync could refuse; it no longer
+/// can).
 #[test]
 fn files_that_cannot_come_never_hold_the_program_back() {
     let s = setup("desktop_no_files", &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![], true);
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert!(matches!(&got, Ok(Synced::Skipped(_))), "files that cannot come held the program back: {got:?}");
+    assert!(matches!(&got, Synced::Skipped { again: true, .. }), "files that cannot come held the program back: {got:?}");
     assert_eq!(std::fs::read(s.root.path().join("data/a.json")).unwrap(), b"old words");
 
     let mut u = Updater::new("0.1600.8");
@@ -444,25 +458,32 @@ fn the_desktop_installs_by_itself_by_default_never_in_a_developers_build() {
     assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_charging"));
 }
 
-/// A BOOT A SCRIPT STARTED TO CHECK AN EXE NEVER UPDATES BY ITSELF (2026-11-29, the critic's third
-/// look): a rig and `just launch-bg` set HUMANITY_NO_HANDOFF (every one does: rig-boot.test.js), and
-/// such a build counts as a developer's; so does an exe under a source tree or a data folder that is not
-/// its own; an installed copy with none of those updates by itself.
+/// A BOOT A SCRIPT STARTED TO CHECK AN EXE NEVER UPDATES BY ITSELF, AND A MOVED DATA FOLDER IS NO
+/// DEVELOPER'S BUILD (2026-11-29, the critic's third and fourth looks): a rig and `just launch-bg` set
+/// HUMANITY_NO_HANDOFF (every one does: rig-boot.test.js), and such a build counts as a developer's; so
+/// does an exe under a source tree (a Cargo.toml above it); an installed copy with neither updates by
+/// itself, also while this process's data folder is not one it may change (as in this test, run from a
+/// source tree), which a data folder moved to another drive behind a link also is.
 ///
-/// Seen red 2026-11-29 with the variable not asked: "a rig's boot would update itself".
+/// Seen red 2026-11-29 with the variable not asked: "a rig's boot would update itself"; and with the
+/// data folder asked: "an installed copy whose data folder is a link was called a developer's build".
 #[test]
 fn a_boot_a_script_started_never_updates_by_itself() {
-    assert!(never_by_itself(false, Some("1"), true), "a rig's boot would update itself");
-    assert!(never_by_itself(true, None, true), "a build in a source tree would update itself");
-    assert!(never_by_itself(false, None, false), "a build whose data folder is not its own would update itself");
-    assert!(!never_by_itself(false, None, true) && !never_by_itself(false, Some("0"), true), "an installed copy never updates by itself");
+    let installed = humanity_core::test_temp::dir("installed_copy");
+    let tree = humanity_core::test_temp::dir("source_tree");
+    std::fs::write(tree.path().join("Cargo.toml"), b"[package]").unwrap();
+    std::fs::create_dir_all(tree.path().join("target/release")).unwrap();
+    assert!(never_by_itself(installed.path(), Some("1")), "a rig's boot would update itself");
+    assert!(never_by_itself(&tree.path().join("target/release"), None), "a build in a source tree would update itself");
+    assert!(!never_by_itself(installed.path(), None), "an installed copy whose data folder is a link was called a developer's build");
+    assert!(!never_by_itself(installed.path(), Some("0")), "an installed copy never updates by itself");
 }
 
 /// THE DESKTOP'S DOWNLOAD BY ITSELF IS TRIED AGAIN WHEN THE CONNECTION STOPS IT, NEVER WHEN IT WAS
 /// REFUSED: a stop by itself (a dropped connection, or the hold unreadable just before the swap, its
 /// checked download kept) goes back to the offer and is tried again after the doubling wait, not
 /// stopped with Try again; a refusal that is final for the release (its bytes not the signed ones, its
-/// record not checking out or not listing the program, a file not the signed one, a swap that failed)
+/// record not checking out or not listing the program, a swap that failed)
 /// stops with its own words and is not tried again (2026-11-29, the critic's third look: those were
 /// fetched whole again every few minutes, forever, under "the connection dropped").
 ///
@@ -479,7 +500,7 @@ fn the_desktops_download_by_itself_is_tried_again_only_when_the_connection_stopp
     assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == v), "the desktop's download by itself stopped with Try again: {:?}", u.state);
     assert!(u.next_network_check.is_some_and(|t| t > std::time::Instant::now() + std::time::Duration::from_secs(30)), "it would try again at once, not after the wait");
 
-    for key in ["app_update.not_signed_release", "app_update.release_record_invalid", "app_update.release_not_listed", "app_update.file_mismatch_desktop", "app_update.swap_failed"] {
+    for key in ["app_update.not_signed_release", "app_update.release_record_invalid", "app_update.release_not_listed", "app_update.swap_failed"] {
         let mut u = offered_desktop(v, InstallMode::ByItself);
         u.poll();
         u.tx.send(UpdateMsg::Failed(key, "refused".into())).unwrap();
@@ -554,15 +575,17 @@ fn a_held_version_found_running_is_rolled_back() {
     assert_eq!(std::fs::read(&exe).unwrap(), b"v0.1600.8", "a hold read while the held version runs left it in place");
 }
 
-/// THE EXE A SWAP REPLACED IS KEPT UNTIL A HOLD READ COMES BACK CLEAR (2026-11-29, the critic's third
-/// look: a start deleted it, so a hold that came after the swap had nothing to go back to): a start
-/// keeps it (and removes a held version put aside); a read of the running version's hold still pending
-/// keeps it; a clear read removes it; and the exe a swap of THIS run replaced (the one running) is
-/// never removed by a clear read of the running version.
+/// THE EXE A SWAP REPLACED IS KEPT UNTIL THE NEXT SWAP REPLACES IT (2026-11-29, the critic's third and
+/// fourth looks: a start deleted it, then a clear hold read did, so a hold published later had nothing to
+/// go back to): a start keeps it (and removes a held version put aside); neither a pending nor a clear
+/// read of the running version's hold removes it, nor a read after a swap of this run. (The next swap
+/// replacing it: the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_final.)
 ///
-/// Seen red 2026-11-29 against the start that deleted it: "a start removed the exe kept for a hold".
+/// Seen red 2026-11-29 against the start that deleted it: "a start removed the exe kept for a hold";
+/// and with a release list removing it: "a pending read of the running version's hold removed the kept
+/// exe".
 #[test]
-fn the_exe_a_swap_replaced_is_kept_until_a_hold_read_comes_back_clear() {
+fn the_exe_a_swap_replaced_is_kept_until_the_next_swap() {
     let (_dir, exe) = swapped("kept_until_clear", b"v0.1600.9", b"v0.1600.8");
     std::fs::write(held_exe(&exe), b"a held version put aside").unwrap();
     Updater::cleanup_desktop_leftovers(&exe);
@@ -582,7 +605,10 @@ fn the_exe_a_swap_replaced_is_kept_until_a_hold_read_comes_back_clear() {
     assert!(old_exe(&exe).exists(), "a pending read of the running version's hold removed the kept exe");
     u.tx.send(holds_msg("0.1600.9", false)).unwrap();
     u.poll();
-    assert!(!old_exe(&exe).exists(), "a clear read left the kept exe");
+    assert!(old_exe(&exe).exists(), "a clear read removed the kept exe");
+    u.tx.send(UpdateMsg::Releases(vec![desktop_release("v0.1600.9")])).unwrap();
+    u.poll();
+    assert!(old_exe(&exe).exists(), "a release list with no hold for the running version removed the kept exe");
 
     let (_dir, exe) = swapped("kept_this_run", b"v0.1600.9", b"v0.1600.8, running");
     let mut u = Updater::new("0.1600.8");
@@ -631,6 +657,7 @@ fn download(tag: &str, served: &[u8], listed_as: Option<&[u8]>) -> Download {
         keys: pubs,
         exe_path: exe,
         charging: None,
+        files_must_come: false,
         gate: |_| hold::Read::NoHold,
         notes: NotesJob::default(),
         files: None,
@@ -696,4 +723,208 @@ fn only_while_charging_stops_the_desktops_download_off_the_charger() {
     assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8");
     let part = d.job.exe_path.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.exe_path)));
     assert!(part.exists(), "the part was not kept for the next try");
+}
+
+/// The signed manifest, its signature and the data manifest of release `version` listing `files`, as
+/// the release host serves them (`/v<version>/...`).
+fn release_files(version: &str, files: &[(&str, &[u8])], sign: &impl Fn(&[u8]) -> Vec<u8>) -> Vec<(&'static str, Vec<u8>)> {
+    let listed_files: Vec<DataFile> = files.iter().map(|(p, b)| listed(p, b)).collect();
+    let dm = data_manifest(version, &listed_files);
+    let rm = release_manifest(version, &[(leak(format!("data-manifest-v{version}.json")), &dm)]);
+    vec![
+        (leak(format!("/v{version}/release-manifest.json")), rm.clone()),
+        (leak(format!("/v{version}/release-manifest.json.sig.json")), sign(&rm)),
+        (leak(format!("/v{version}/data-manifest-v{version}.json")), dm),
+    ]
+}
+
+/// A SKIPPED SYNC IS CAUGHT UP AT THE NEXT UPDATE: THE PLAN FOLLOWS WHAT THE FOLDER HOLDS, NOT THE
+/// RUNNING RELEASE (2026-11-29, the critic's fourth look): the folder holds v0.1600.7's files (its
+/// record says so) while v0.1600.8 runs, because the update to v0.1600.8 installed its program without
+/// its files; v0.1600.9 does not change f.json from v0.1600.8, so planned against the running release
+/// it was never touched again. Planned against the record, it is fetched (untouched, not "your edit"),
+/// moved in, and the record then names v0.1600.9's copy.
+///
+/// Seen red 2026-11-29 with the record's release ignored (the running one taken): "the file v0.1600.8
+/// skipped was never caught up: Staged { files: 0, kept: 0 }".
+#[test]
+fn a_skipped_sync_is_caught_up_at_the_next_update() {
+    let (pubs, sign) = keys();
+    let (a, x) = (b"the words of v0.1600.7".to_vec(), b"the words of v0.1600.8 and v0.1600.9".to_vec());
+    let mut files = release_files("0.1600.7", &[("data/f.json", &a)], &sign);
+    files.extend(release_files("0.1600.8", &[("data/f.json", &x)], &sign));
+    files.extend(release_files("0.1600.9", &[("data/f.json", &x)], &sign));
+    files.push((leak("/v0.1600.9/data/f.json".into()), x.clone()));
+    let server = serve(files, Mode::Ranges);
+    let root = humanity_core::test_temp::dir("desktop_caught_up");
+    std::fs::create_dir_all(root.path().join("data")).unwrap();
+    std::fs::write(root.path().join("data/f.json"), &a).unwrap();
+    let updates = root.path().join("updates");
+    data_sync::write_held(&updates, &Held { base: Some("0.1600.7".into()), files: Default::default() }).unwrap();
+    let job = Job {
+        tag: "v0.1600.9".into(),
+        running: "0.1600.8".into(),
+        data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
+        releases: server.base.clone(),
+        archive_urls: Vec::new(),
+        archive_size: 0,
+        root: root.path().to_path_buf(),
+        updates: updates.clone(),
+        sources: vec![server.base.clone()],
+        keys: pubs,
+    };
+    let dm = data_manifest("0.1600.9", &[listed("data/f.json", &x)]);
+    let signed = serde_json::from_slice(&release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &dm)])).unwrap();
+    let got = sync(&job, &signed, &mut |_| true);
+    assert_eq!(got, Synced::Staged { files: 1, kept: 0 }, "the file v0.1600.8 skipped was never caught up: {got:?}");
+    let moved = data_sync::commit(&updates, root.path(), "0.1600.9", &data_sync::AtStart { held: &nothing_held, now: data_sync::now_secs(), desktop: true });
+    assert_eq!(moved, data_sync::Commit::Moved { version: "0.1600.9".into(), files: 1 });
+    assert_eq!(std::fs::read(root.path().join("data/f.json")).unwrap(), x);
+    let held = data_sync::held_of(&updates).expect("a record");
+    assert_eq!((held.base, held.files.get("data/f.json").cloned()), (None, Some(sha256_hex(&x))), "the record does not name what the folder now holds");
+}
+
+/// FILES THAT COULD NOT COME ARE TRIED AGAIN BY A DOWNLOAD BY ITSELF (2026-11-29, the critic's fourth
+/// look: one failed request installed the program without its files): with tries left, the download
+/// stops before the program, to be tried again like a dropped connection; with none left (or asked for
+/// by the person), the program goes in and the line is told its files stayed.
+///
+/// Seen red 2026-11-29 with the tries not asked: "a download by itself installed the program without
+/// its files: Ok(())".
+#[test]
+fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
+    let (pubs, sign) = keys();
+    let p = program(4);
+    let dm = data_manifest("0.1600.9", &[listed("data/a.json", b"new words")]);
+    let manifest = release_manifest("0.1600.9", &[(ASSET, &p), ("data-manifest-v0.1600.9.json", &dm)]);
+    // The data manifest is not served: the files cannot come.
+    let server = serve(
+        vec![(leak(format!("/v0.1600.9/{ASSET}")), p.clone()), (leak("/v0.1600.9/release-manifest.json".into()), manifest.clone()), (leak("/v0.1600.9/release-manifest.json.sig.json".into()), sign(&manifest))],
+        Mode::Ranges,
+    );
+    for must in [true, false] {
+        let dir = humanity_core::test_temp::dir("dl_files_again");
+        let exe = dir.path().join("HumanityOS.exe");
+        std::fs::write(&exe, b"v0.1600.8").unwrap();
+        let job = DesktopDownload {
+            version: "v0.1600.9".into(),
+            asset_name: ASSET.into(),
+            urls: vec![format!("{}/v0.1600.9/{ASSET}", server.base)],
+            size: p.len() as u64,
+            manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
+            sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
+            keys: pubs.clone(),
+            exe_path: exe.clone(),
+            charging: None,
+            files_must_come: must,
+            gate: |_| hold::Read::NoHold,
+            notes: NotesJob::default(),
+            files: Some(Job {
+                tag: "v0.1600.9".into(),
+                running: "0.1600.8".into(),
+                data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
+                releases: server.base.clone(),
+                archive_urls: Vec::new(),
+                archive_size: 0,
+                root: dir.path().to_path_buf(),
+                updates: dir.path().join("updates"),
+                sources: vec![server.base.clone()],
+                keys: pubs.clone(),
+            }),
+        };
+        let (r, rx) = reply();
+        let got = download_and_apply(&job, &r);
+        if must {
+            assert!(matches!(&got, Err(f) if f.key == "app_update.failed_download"), "a download by itself installed the program without its files: {got:?}");
+            assert_eq!(std::fs::read(&exe).unwrap(), b"v0.1600.8", "the program went in");
+        } else {
+            assert!(got.is_ok(), "with no tries left the program did not go in: {got:?}");
+            assert_eq!(std::fs::read(&exe).unwrap(), p);
+            assert!(rx.try_iter().any(|m| matches!(m, UpdateMsg::FilesSkipped(..))), "the line was not told the files stayed");
+        }
+    }
+}
+
+/// An uncompressed tar of entries given as (header, body).
+fn tar_of(entries: &[([u8; 512], Vec<u8>)]) -> Vec<u8> {
+    let mut tar = Vec::new();
+    for (h, body) in entries {
+        tar.extend(h);
+        tar.extend(body);
+        pad(&mut tar);
+    }
+    tar.extend([0u8; 1024]);
+    tar
+}
+
+/// AN ARCHIVE NAME ENTRY PAST ITS LIMIT IS REFUSED UNREAD (2026-11-29, the critic's fourth look: a GNU
+/// long name or pax header was read whole with no limit, and a hostile host's entry of gigabytes, which
+/// gzips about a thousand to one, ended the app): an `L` and an `x` entry claiming 100 MiB are refused
+/// before their bodies are read (only a few bytes follow them here, so a read would take those and end).
+///
+/// Seen red 2026-11-29 with no limit: "a 100 MiB name entry was read: Ok(())".
+#[test]
+fn an_archive_name_entry_past_its_limit_is_refused_unread() {
+    for kind in [b'L', b'x'] {
+        let mut tar = tar_header("././@LongLink", 100 * 1024 * 1024, kind).to_vec();
+        tar.extend([b'a'; 512]);
+        let got = for_each_entry(&mut &tar[..], &mut |_, _, _| Ok(true));
+        assert!(matches!(&got, Err(ArchiveError::Failed(e)) if e.contains("KiB")), "a 100 MiB name entry was read: {got:?}");
+    }
+}
+
+/// AN ARCHIVE NAME ENTRY THAT IS NOT UTF-8 IS REFUSED, NEVER READ LOSSILY (the same look: a lossy copy
+/// tripled invalid bytes): an `L` and an `x` entry of bytes that are not UTF-8 refuse the archive.
+///
+/// Seen red 2026-11-29 with the names read lossily: "a name entry that is not UTF-8 was taken: Ok(())".
+#[test]
+fn an_archive_name_entry_that_is_not_utf8_is_refused() {
+    let mut pax = b"22 path=data/".to_vec();
+    pax.extend([0xFF, 0xFE]);
+    pax.extend(b".json\n");
+    for (kind, body) in [(b'L', vec![0xFFu8; 12]), (b'x', pax)] {
+        let tar = tar_of(&[(tar_header("././@LongLink", body.len() as u64, kind), body), (tar_header("data/a.json", 0, b'0'), Vec::new())]);
+        let got = for_each_entry(&mut &tar[..], &mut |_, _, _| Ok(true));
+        assert!(matches!(&got, Err(ArchiveError::Failed(e)) if e.contains("UTF-8")), "a name entry that is not UTF-8 was taken: {got:?}");
+    }
+}
+
+/// A STOP ON THE ARCHIVE ROUTE STOPS EVERY HOST, AND IS ASKED WHILE FILES ARE READ PAST (2026-11-29,
+/// the critic's fourth look: "Only while charging" was asked only when a wanted file finished, so
+/// hundreds of megabytes read past came down unasked, and a stop on one host sent the download on to
+/// the next): the archive's first 3 MB are a file no update wants, of bytes gzip cannot shrink (it is
+/// the bytes that come down that are counted); the second ask, a megabyte in, says stop, and the sync
+/// stops there, the second host never asked.
+///
+/// Seen red 2026-11-29 against the archive asked only per wanted file: "the archive route went on after
+/// a stop: Staged { ... }".
+#[test]
+fn a_stop_on_the_archive_route_stops_every_host() {
+    let mut x = 0x9E37_79B9_7F4A_7C15u64;
+    let big: Vec<u8> = (0..3_000_000)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            (x >> 24) as u8
+        })
+        .collect();
+    let archive = tar_gz(&[("data/unwanted.bin", &big), ("data/a.json", b"new words")], &[]);
+    let mut s = setup(
+        "desktop_archive_stop",
+        &[("data/a.json", b"old words")],
+        &[("data/a.json", b"old words")],
+        &[("data/a.json", b"new words")],
+        vec![(leak("/one/data.tar.gz".into()), archive.clone()), (leak("/two/data.tar.gz".into()), archive.clone())],
+        true,
+    );
+    s.job.archive_urls = vec![format!("{}/one/data.tar.gz", s.server.base), format!("{}/two/data.tar.gz", s.server.base)];
+    s.job.archive_size = archive.len() as u64;
+    let mut asked = 0;
+    let got = sync(&s.job, &s.signed, &mut |_| {
+        asked += 1;
+        asked < 2
+    });
+    assert_eq!(got, Synced::Skipped { why: fetch::STOPPED.to_string(), again: true }, "the archive route went on after a stop: {got:?}");
+    assert!(s.server.ranges_for("/two/data.tar.gz").is_empty(), "a stop on one host sent the download on to the next");
 }

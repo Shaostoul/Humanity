@@ -324,6 +324,13 @@ fn gate_on_thread(gate: HoldGate, version: &str, reply: &Reply) -> hold::Gate {
     hold::gate(&read)
 }
 
+/// How many times in a row a desktop's download by itself tries again for the release's files when
+/// they could not be fetched (desktop.rs `Synced::Skipped` `again`), before it installs the program
+/// without them (2026-11-29, the critic's fourth look: one failed request installed the program
+/// without its files). The next update catches them up either way (data_sync.rs `Held`).
+#[cfg(feature = "native")]
+const FILES_TRIES: u32 = 3;
+
 /// The longest a download by itself waits before trying again after it kept failing: the wait doubles
 /// from a minute with each failure in a row (the critic, 2026-11-29: a network that could never reach
 /// a host asked it every minute, for ever).
@@ -515,8 +522,12 @@ pub struct Updater {
     /// updated anyway, and the line says its files stayed as they were.
     files_skipped: Option<(String, String)>,
     /// This run swapped a release's exe in (a desktop's Applied): the exe kept beside it is the one now
-    /// running, never removed by a clear hold read of the running version (desktop.rs `clear_swap`).
+    /// running, so a hold on the running version rolls nothing back (the version in place is newer).
     swapped_this_run: bool,
+    /// A desktop whose data folder is not the game's own copy to change (reached through a link: moved
+    /// to another drive), though not a developer's build (2026-11-29, the critic's fourth look: Settings
+    /// called it one): its program updates, its files are left as they are, and Settings says so.
+    pub files_left_alone: bool,
     /// This start rolled back a held version (desktop.rs `roll_back`): the boot restarts into the
     /// version before it at once ([`Self::leave_held_at_start`]), so a held version never runs on.
     restart_at_start: bool,
@@ -608,6 +619,7 @@ impl Updater {
             files_kept: None,
             files_skipped: None,
             swapped_this_run: false,
+            files_left_alone: false,
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
@@ -656,6 +668,7 @@ impl Updater {
         // A developer's build never updates by itself (desktop.rs `dev_build`): asked once, here, at
         // start, once the data folder is known.
         self.dev_build = self.target == UpdateTarget::Desktop && desktop::dev_build();
+        self.files_left_alone = self.target == UpdateTarget::Desktop && !self.dev_build && desktop_updates_folder().is_none();
         if self.channel == UpdateChannel::AlwaysLatest {
             self.check_now();
         }
@@ -724,6 +737,7 @@ impl Updater {
             keys: humanity_protocol::release_signature::embedded_pubkeys(),
             exe_path: self.exe_path.clone(),
             charging: (by_itself && self.charging_only).then_some(self.power),
+            files_must_come: by_itself && self.retry_failures < FILES_TRIES,
             gate: self.hold_gate,
             notes: self.notes_job(version),
             files: if release.is_some() { self.desktop_job(version) } else { None },
@@ -1381,8 +1395,6 @@ impl Updater {
         let root = updates.parent()?.to_path_buf();
         let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
         let running = self.current_version.trim_start_matches('v').to_string();
-        let own_tag = format!("v{running}");
-        let own_file = |name: &str| format!("https://github.com/Shaostoul/Humanity/releases/download/{own_tag}/{name}");
         // The release's data archive, for when its files cannot come one by one (desktop.rs).
         let archive_name = format!("HumanityOS-data-{version}.tar.gz");
         let archive = release.assets.iter().find(|a| a.name == archive_name);
@@ -1391,9 +1403,7 @@ impl Updater {
             archive_urls: archive.map(|a| download_urls(version, &archive_name, &a.browser_download_url)).unwrap_or_default(),
             archive_size: archive.map_or(0, |a| a.size),
             data_manifest_url: find_asset_url(&release.assets, &format!("data-manifest-v{}.json", version.trim_start_matches('v'))),
-            own_manifest_url: own_file(MANIFEST_NAME),
-            own_sig_url: own_file(MANIFEST_SIG_NAME),
-            own_data_manifest_url: own_file(&format!("data-manifest-{own_tag}.json")),
+            releases: "https://github.com/Shaostoul/Humanity/releases/download".to_string(),
             root,
             updates,
             sources: vec![data_sync::SOURCE.to_string()],
@@ -1414,16 +1424,12 @@ impl Updater {
             Ok(()) => {
                 log::warn!("Updater: v{} was held back by the project while it ran; the version before it is back in its place", self.current_version);
                 self.rolled_back = Some(self.current_version.clone());
+                // The files its update moved in go back at the next start, before anything reads them.
+                if let Some(dir) = desktop_updates_folder() {
+                    data_sync::mark_put_back(&dir, &self.current_version);
+                }
             }
             Err(e) => log::warn!("Updater: v{} is held back, but the version before it cannot be put back ({e})", self.current_version),
-        }
-    }
-
-    /// A hold read for the version now running came back clear: the exe it replaced goes (desktop.rs
-    /// `clear_swap`). Until then it was kept, for a hold that came later.
-    fn running_hold_clear(&mut self) {
-        if self.target == UpdateTarget::Desktop && self.rolled_back.is_none() && !self.swapped_this_run {
-            desktop::clear_swap(&self.exe_path);
         }
     }
 
@@ -1717,9 +1723,6 @@ impl Updater {
                 }
                 hold::Read::NoHold => self.holds_pending.retain(|p| *p != version),
             }
-            if version == self.current_version.trim_start_matches('v') && hold::held(&self.holds, &version).is_none() && !self.holds_pending.contains(&version) {
-                self.running_hold_clear();
-            }
         }
         self.obey_holds();
     }
@@ -1817,11 +1820,6 @@ impl Updater {
                 UpdateMsg::Releases(releases) => {
                     self.available_releases = releases;
                     self.read_holds();
-                    // The running release on the list with no hold beside it: its hold reads clear.
-                    let own = format!("v{}", self.current_version.trim_start_matches('v'));
-                    if self.available_releases.iter().any(|r| r.tag_name == own) && !self.holds_pending.iter().any(|p| *p == self.current_version.trim_start_matches('v')) {
-                        self.running_hold_clear();
-                    }
                     let was_available = matches!(&self.state, UpdateState::Available { .. });
                     self.evaluate_update();
                     if !was_available && matches!(&self.state, UpdateState::Available { .. }) {
@@ -2086,10 +2084,10 @@ impl Updater {
                 }
             }
         }
-        // The exe the last swap replaced (desktop.rs `old_exe`) is KEPT until a hold read of this
-        // version comes back clear (desktop.rs `clear_swap`; the critic's third look, 2026-11-29: it was
-        // deleted here, so a hold that came after the swap had nothing to go back to). A held version
-        // put aside at an earlier start (desktop.rs `roll_back`) goes.
+        // The exe the last swap replaced (desktop.rs `old_exe`) is KEPT until the next swap replaces it
+        // (the critic's third and fourth looks, 2026-11-29: deleted here, and then once the new version's
+        // first hold read came back clear, a hold published later had nothing to go back to). A held
+        // version put aside at an earlier start (desktop.rs `roll_back`) goes.
         let held = desktop::held_exe(exe_path);
         if held.exists() {
             match std::fs::remove_file(&held) {
@@ -2384,6 +2382,9 @@ struct DesktopDownload {
     /// A download by itself with "Only while charging" on: asked at each whole percent whether this
     /// computer is still plugged in; it stops cleanly, its part kept, when it is not.
     charging: Option<fn() -> bool>,
+    /// A download by itself with tries left ([`FILES_TRIES`]): files that could not be fetched this time
+    /// stop it, to be tried again later, rather than the program installing without them.
+    files_must_come: bool,
     gate: HoldGate,
     notes: NotesJob,
     /// The release's changed files (desktop.rs `sync`), when this desktop takes them.
@@ -2453,20 +2454,26 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     let artifact = signed.as_ref().and_then(|m| m.artifacts.iter().find(|a| a.name == d.asset_name));
     let size = artifact.map_or(d.size, |a| a.size);
 
-    // The bar moves by whole percents: one message and one frame per percent. At each, with "Only
-    // while charging" on for a download by itself, whether the charger is still in (2026-11-29, the
-    // critic: the desktop's closures always went on).
-    let (shown, unplugged) = (std::cell::Cell::new(-1i32), std::cell::Cell::new(false));
+    // The bar moves by whole percents: one message and one frame per percent. With "Only while
+    // charging" on for a download by itself, whether the charger is still in is asked at the first call
+    // and then at most every CHARGER_EVERY, whatever the percent (2026-11-29, the critic's fourth look:
+    // asked only when the percent moved, a host after a stopped one repeated the same percent and went
+    // on unasked).
+    let (shown, asked, unplugged) = (std::cell::Cell::new(-1i32), std::cell::Cell::new(None::<std::time::Instant>), std::cell::Cell::new(false));
     let progress = |p: f32| {
         let pct = (p.clamp(0.0, 1.0) * 100.0) as i32;
-        if pct == shown.get() {
-            return true;
+        if pct != shown.get() {
+            shown.set(pct);
+            reply.send(UpdateMsg::DownloadProgress(p));
         }
-        shown.set(pct);
-        reply.send(UpdateMsg::DownloadProgress(p));
-        if d.charging.is_some_and(|plugged_in| !plugged_in()) {
-            unplugged.set(true);
-            return false;
+        if let Some(plugged_in) = d.charging {
+            if asked.get().map_or(true, |at| at.elapsed() >= CHARGER_EVERY) {
+                asked.set(Some(std::time::Instant::now()));
+                if !plugged_in() {
+                    unplugged.set(true);
+                    return false;
+                }
+            }
         }
         true
     };
@@ -2474,17 +2481,20 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
 
     // The release's files that changed, before the exe (desktop.rs `sync`, BUG-430): only with the
     // release's manifest checked above, only into this desktop's own folder, and before the exe so a
-    // stopped sync costs nothing of it. Files that cannot come never hold the program back: it updates
-    // anyway and the line says so (FilesSkipped). A file that does not match its record is final.
+    // stopped sync costs nothing of it. Files that could not come this time stop a download by itself
+    // with tries left (tried again later, like a dropped connection); otherwise the program updates
+    // anyway and the line says so (FilesSkipped), and the next update catches them up.
     if let (Some(job), Some(listed)) = (&d.files, &signed) {
         match desktop::sync(job, listed, &mut |p| progress(p)) {
-            Ok(desktop::Synced::Staged { files, kept }) => log::info!("Updater: {files} changed files of {version} are staged ({kept} of them over the person's own edit, kept)"),
-            Ok(desktop::Synced::Skipped(_)) if unplugged.get() => return Err(stopped()),
-            Ok(desktop::Synced::Skipped(why)) => {
+            desktop::Synced::Staged { files, kept } => log::info!("Updater: {files} changed files of {version} are staged ({kept} of them over the person's own edit, kept)"),
+            desktop::Synced::Skipped { .. } if unplugged.get() => return Err(stopped()),
+            desktop::Synced::Skipped { why, again: true } if d.files_must_come => {
+                return Err(format!("the release's changed files could not be fetched ({why}); they are tried again").into());
+            }
+            desktop::Synced::Skipped { why, .. } => {
                 log::warn!("Updater: the changed files of {version} are not staged ({why}); its program updates anyway");
                 reply.send(UpdateMsg::FilesSkipped(version.to_string(), why));
             }
-            Err(desktop::Refused(why)) => return Err(Fail::new("app_update.file_mismatch_desktop", why)),
         }
         shown.set(-1);
     }
@@ -2620,6 +2630,11 @@ fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::P
         }
     }
 }
+
+/// How often a desktop's download by itself asks, at the most, whether the charger is still in
+/// ([`download_and_apply`], "Only while charging").
+#[cfg(feature = "native")]
+const CHARGER_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// What [`download_and_apply`] answers when the release was found held back (the thread then
 /// withdraws the download rather than calling it failed).

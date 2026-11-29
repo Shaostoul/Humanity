@@ -872,46 +872,70 @@ world follows with its own lighter settings.
      build (an exe in a source tree's `target` folder, or a data folder in a source tree) never updates
      by itself. The desktop's download by itself is retried with the doubling wait when it stops,
      an unreadable hold before the swap included (its checked download kept).
-   - *The desktop, hardened. BUILT 2026-11-29* (the critic's third look at the batch):
+   - *The desktop, hardened. BUILT 2026-11-29* (the critic's third and fourth looks at the batch):
      - **A hold read after the swap still wins.** The exe a swap replaced is kept beside the new one
-       (`HumanityOS.exe.old`) until a read of the new version's hold comes back clear (the release list
-       shows no hold for it, or its hold is read and lifted). A hold that arrives while the swapped
-       version waits to start puts the old exe back (`desktop::undo_swap`) and drops the files staged
-       for it; a hold found on the version already running puts it aside and the version before it
-       back in its place (`desktop::roll_back`), and the line says so with Restart. A hold this app
-       read before and kept is obeyed at start: the held version's files are not moved in
-       (`commit_at_start`) and the app restarts at once into the version before it, so a held
-       version never runs on. Restart to apply shows only while the version waiting may be installed.
+       (`HumanityOS.exe.old`), and the copies the new version's files replaced
+       (`updates/replaced-<version>/`), until the next update replaces them (not only until a first
+       hold read came back clear, the fourth look: a hold published later could not roll back). A hold
+       that arrives while the swapped version waits to start puts the old exe back
+       (`desktop::undo_swap`) and drops the files staged for it; a hold found on the version already
+       running puts it aside and the version before it back in its place (`desktop::roll_back`), its
+       files at the next start before anything reads them (data_sync.rs `put_back_marked`), and the
+       line says so with Restart. A hold this app read before and kept is obeyed at start: the held
+       version's files are not moved in (`commit_at_start`) and the app restarts at once into the
+       version before it. So a held version never runs on, as long as the version before it is still
+       kept: it is, until the next update. Restart to apply shows only while the version waiting may be
+       installed.
+     - **Against what the folder holds, not the running release** (the fourth look). A desktop keeps
+       a record of what its folder holds (`updates/data-held.json`, data_sync.rs `Held`): the release a
+       fresh install's files came from, written at its first start, read out from that release's signed
+       data manifest at the first update, and the hash of every file an update wrote since. A file whose
+       bytes match the record is untouched; any other bytes are the person's. Planned against it, a sync
+       that was skipped is caught up at the next update, and nothing the updater wrote is ever called
+       the person's edit.
      - **Files never hold the program back.** The changed files come one by one from GitHub's raw file
-       host; when that host cannot serve them, or a release changes more than 2,000 of them, they come
-       from the release's data archive (`HumanityOS-data-<tag>.tar.gz`, from GitHub's release host,
-       then our server), read as it downloads, each file checked against the signed data manifest as
-       it is unpacked and only the files wanted kept, a link or any entry kind an update never writes
-       refused. When neither can, the program updates anyway and the line says its files stayed as
-       they were (`app_update.ready_desktop_files_skipped`). A file that is not the signed one refuses
-       the release for good, its bad copy alone dropped, so Try again fetches only it.
+       host; when that host cannot serve them, or serves bytes that are not the signed ones, or a release
+       changes more than 2,000 of them, they come from the release's data archive
+       (`HumanityOS-data-<tag>.tar.gz`, from GitHub's release host, then our server), read as it
+       downloads, each file checked against the signed data manifest as it is unpacked and only the
+       files wanted kept; a link or any entry kind an update never writes is refused, and a long-name or
+       pax entry over 64 KiB, or not UTF-8, ends that archive unread. One host's bad bytes are that host
+       failing, never a refusal of the release (the fourth look: a mirror serving the wrong archive
+       blocked the program's update for good). When no route can, a download by itself tries again
+       later, three times in a row, and then the program updates anyway; the line says its files stayed
+       as they were (`app_update.ready_desktop_files_skipped`), and the next update catches them up.
      - **A refusal is final, never "the connection dropped".** The signed manifest is read and checked
        before the program downloads: one that does not check out, or does not list this computer's
-       program, costs no download. Bytes that are not the signed ones, a file that is not, a swap that
-       failed (its checked download kept, so Try again downloads nothing): each stops with its own
-       words and is not tried again by itself. Only a dropped connection and the charger are.
-     - **A person's edits stay.** A file that changed between the releases and that the person
-       edited (it is neither release's) gets the new version, and the person's copy is kept in
-       `kept-edits/v<version>/` beside the data folder; the line says how many and where, once. When
-       the running release's manifest cannot be read, nothing is replaced blind: the files wait for an
-       update whose manifest can be read. An install whose files drifted under the old updates is not
-       repaired by an update (BUG-430 says why): a fresh install cures it.
+       program, costs no download. Program bytes that are not the signed ones (from every host) and a
+       swap that failed (its checked download kept, so Try again downloads nothing) each stop with
+       their own words and are not tried again by itself. Only a dropped connection, files that could
+       not come, and the charger are.
+     - **A person's edits stay.** A file the person edited that the release changes gets the new
+       version, and the person's copy is kept in `kept-edits/v<version>/` beside the data folder; the
+       line says how many and where, once. One the release does not change is left alone. When the
+       manifest of the release the record names cannot be read, nothing is replaced blind: the files
+       wait. An install whose files drifted under the old updates is not repaired by an update (BUG-430
+       says why): a fresh install cures it.
      - **A server is trusted for nothing.** Every download stops at the size the signed record (or the
        release's list) names; every request gives up on a host that does not connect within 30 s or
        goes silent for 60 s (ureq has no read timeout of its own); a server in data/updates/mirrors.json
-       on this computer or a private network is refused, and How often cannot be set under an hour.
+       on this computer or a private network is refused, judged by the address the URL parser ureq uses
+       reads (`127.1` is loopback to it), and How often cannot be set under an hour. Where a NAME leads
+       is not checked: a public-looking name whose DNS answer is this computer passes. That is no hole
+       in what is installed (every byte is checked against the signed record); the check only limits
+       what a hostile local edit of the file can make the app contact.
      - **Never through a link, never in a rig.** The move into the folder checks every folder on the
        way to every file, and the whole move stops at a link (a rig's data folder is a junction into
        the checkout). A boot a script started to check one exe (every rig and `just launch-bg` set
-       `HUMANITY_NO_HANDOFF`, held by scripts/tests/rig-boot.test.js) never updates by itself.
+       `HUMANITY_NO_HANDOFF`, held by scripts/tests/rig-boot.test.js) never updates by itself. A data
+       folder a person moved to another drive behind a link is no developer's build (the fourth look:
+       Settings called it one): its program updates by itself, and Settings says its files are left as
+       they are (`app_update.files_left_alone`).
      - **Only while charging stops the desktop's download too** when the charger comes out (its part
-       kept), and on Linux only the computer's own supplies count (a wireless mouse's battery once made
-       a tower read as on battery).
+       kept), asked at least every second and every megabyte, files read past in the data archive
+       included, and a stop stops every host (the fourth look: the archive route went on unasked); on
+       Linux only the computer's own supplies count (a wireless mouse's battery once made a tower read
+       as on battery).
      - **Stacking on a narrow desktop pane is intended.** Settings' label-and-control rows
        (`settings_row`) stack below about 460 points (the label column's 200 and a control's 260), and
        the Widgets section's two columns (`widgets::columns_or_stacked`) below 600, on a desktop too, not

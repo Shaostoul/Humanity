@@ -20,7 +20,7 @@ fn nothing_held(_: &str) -> bool {
 }
 
 fn at_start() -> AtStart<'static> {
-    AtStart { held: &nothing_held, now: now_secs(), drop_held_programs: false }
+    AtStart { held: &nothing_held, now: now_secs(), desktop: false }
 }
 
 fn leak(s: String) -> &'static str {
@@ -285,18 +285,18 @@ fn a_release_of_files_only_moves_in_only_after_a_fresh_hold_read() {
     };
     let staging = stage_it("0.1582.0");
     let now = now_secs();
-    let got = commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false });
+    let got = commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, desktop: false });
     assert_eq!(got, Commit::Nothing, "a release of files only with no read of its hold was moved in: {got:?}");
     assert!(staging.exists() && !root.join("data/a.bin").exists());
     mark_gated(&updates, "0.1582.0", now - GATE_FRESH_SECS - 60);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false }), Commit::Nothing, "a stale read let it in");
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, desktop: false }), Commit::Nothing, "a stale read let it in");
     mark_gated(&updates, "0.1582.0", now);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &held_1582, now, drop_held_programs: false }), Commit::Nothing, "a held release of files only was moved in");
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &held_1582, now, desktop: false }), Commit::Nothing, "a held release of files only was moved in");
     assert!(!staging.exists(), "a held release's files were kept");
     assert!(!root.join("data/a.bin").exists());
     stage_it("0.1582.0");
     mark_gated(&updates, "0.1582.0", now);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false }), Commit::Moved { version: "0.1582.0".into(), files: 1 });
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, desktop: false }), Commit::Moved { version: "0.1582.0".into(), files: 1 });
 }
 
 /// A START FINISHES OR FULLY UNDOES A HALF-DONE MOVE BEFORE ANYTHING ELSE (2026-11-29, the critic's
@@ -356,11 +356,11 @@ fn a_held_programs_files_are_never_moved_in_at_a_desktops_start() {
         (dir, root, updates, staging)
     };
     let (_dir, root, updates, staging) = stage_it("data_sync_held_desktop");
-    let got = commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), drop_held_programs: true });
+    let got = commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), desktop: true });
     assert_eq!(got, Commit::Nothing, "a held program's files were moved in at a desktop's start: {got:?}");
     assert!(!staging.exists() && !root.join("data/a.bin").exists(), "a held program's files were kept or moved");
     let (_dir, root, updates, _) = stage_it("data_sync_held_phone");
-    assert_eq!(commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), drop_held_programs: false }), Commit::Moved { version: "0.1583.0".into(), files: 1 });
+    assert_eq!(commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), desktop: false }), Commit::Moved { version: "0.1583.0".into(), files: 1 });
 }
 
 /// Make `link` a junction (Windows; a symlink elsewhere) to the folder `target`, as every rig links its
@@ -400,4 +400,50 @@ fn the_move_never_follows_a_link() {
     assert!(matches!(&got, Commit::Unfinished(why) if why.contains("link")), "the move did not stop at the link: {got:?}");
     assert!(!root.join("data/b.bin").exists(), "a file moved in before the move stopped");
     assert!(!staging.exists(), "the staged files of a release reached through a link were kept");
+}
+
+/// A HELD VERSION'S FILES GO BACK AFTER A ROLL BACK, AND A DESKTOP'S MOVE RECORDS WHAT ITS FOLDER HOLDS
+/// (2026-11-29, the critic's fourth look: a roll back swapped only the exe, so the version before ran
+/// on the held version's files, and a later update planned against the running release called them
+/// "your edits"): a desktop's move of v0.1585.0 replaces a.bin and adds b.bin, keeps the copy it replaced
+/// and notes the new hashes; marked to go back (desktop.rs `roll_back`), the next start puts a.bin's copy
+/// back, removes b.bin and the record is as it was. A phone's move keeps nothing and records nothing.
+///
+/// Seen red 2026-11-29 with the replaced copies dropped as on a phone: "a.bin did not go back".
+#[test]
+fn a_held_versions_files_go_back_after_a_roll_back() {
+    let dir = humanity_core::test_temp::dir("data_sync_put_back");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let (old_a, new_a, new_b) = (sample(40), sample(41), sample(42));
+    write(&root, "data/a.bin", &old_a);
+    let before = Held { base: None, files: [("data/a.bin".to_string(), sha256_hex(&old_a))].into_iter().collect() };
+    write_held(&updates, &before).unwrap();
+    let stage_it = |updates: &Path| {
+        let staging = staging_dir(updates, "0.1585.0");
+        write(&staging.join(FILES_DIR), "data/a.bin", &new_a);
+        write(&staging.join(FILES_DIR), "data/b.bin", &new_b);
+        let files = vec![listed("data/a.bin", &new_a), listed("data/b.bin", &new_b)];
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1585.0".into(), program: "0.1585.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
+    };
+    stage_it(&updates);
+    let desktop = AtStart { held: &nothing_held, now: now_secs(), desktop: true };
+    assert_eq!(commit(&updates, &root, "0.1585.0", &desktop), Commit::Moved { version: "0.1585.0".into(), files: 2 });
+    assert_eq!(std::fs::read(root.join("data/b.bin")).unwrap(), new_b);
+    let after = held_of(&updates).expect("a record after the move");
+    assert_eq!(after.files.get("data/a.bin"), Some(&sha256_hex(&new_a)), "the record does not name the moved file");
+    assert_eq!(after.files.get("data/b.bin"), Some(&sha256_hex(&new_b)));
+    mark_put_back(&updates, "0.1585.0");
+    put_back_marked(&updates, &root);
+    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), old_a, "a.bin did not go back");
+    assert!(!root.join("data/b.bin").exists(), "the file the held version added stayed");
+    assert_eq!(held_of(&updates), Some(before), "the record is not as it was");
+    assert!(!updates.join(PUT_BACK_NAME).exists(), "the mark stayed");
+
+    let phone_dir = humanity_core::test_temp::dir("data_sync_put_back_phone");
+    let (root, updates) = (phone_dir.path().join("root"), phone_dir.path().join("updates"));
+    write(&root, "data/a.bin", &old_a);
+    stage_it(&updates);
+    assert_eq!(commit(&updates, &root, "0.1585.0", &at_start()), Commit::Moved { version: "0.1585.0".into(), files: 2 });
+    assert!(held_of(&updates).is_none(), "a phone's move wrote a desktop's record");
+    assert!(std::fs::read_dir(&updates).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().starts_with(REPLACED_PREFIX)), "a phone's move kept what it replaced");
 }

@@ -46,6 +46,7 @@
 //! source is trusted for nothing; "download from our own servers" (the next approved improvement)
 //! adds a source to the list [`stage`] takes.
 
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -218,6 +219,123 @@ pub const KEPT_EDITS_DIR: &str = "kept-edits";
 /// to say once ([`take_kept`]).
 pub const KEPT_NAME: &str = "data-kept.txt";
 
+/// In a desktop's updates folder: what its folder holds ([`Held`]).
+pub const HELD_NAME: &str = "data-held.json";
+
+/// What a desktop's folder holds of the files an update looks after (2026-11-29, the critic's fourth
+/// look: the desktop planned against the RUNNING release, so a sync that was skipped, or a held version
+/// rolled back after its files moved in, left files no later update would ever correct, and called the
+/// updater's own files the person's edits). `base`: the release whose signed data manifest describes
+/// the files no update has written since (a fresh install's own release), until the first update reads
+/// that manifest and writes it out here (then `None`). `files`: the SHA-256 of each file an update
+/// wrote (or, once written out, of every file). A file whose bytes still match its entry is untouched;
+/// any other bytes are the person's. desktop.rs `plan` decides by it, and every move updates it.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Held {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
+    #[serde(default)]
+    pub files: BTreeMap<String, String>,
+}
+
+/// The record of what a desktop's folder holds, when there is one that reads.
+pub fn held_of(updates: &Path) -> Option<Held> {
+    serde_json::from_slice(&std::fs::read(updates.join(HELD_NAME)).ok()?).ok()
+}
+
+/// Write the record of what a desktop's folder holds, whole.
+pub fn write_held(updates: &Path, held: &Held) -> Result<(), String> {
+    std::fs::create_dir_all(updates).map_err(|e| format!("{}: {e}", updates.display()))?;
+    write_whole(&updates.join(HELD_NAME), &serde_json::to_vec_pretty(held).unwrap_or_default())
+}
+
+/// In a desktop's updates folder: the copies the last move replaced, one folder per release
+/// (`replaced-<version>/files/<path>`, and [`REPLACED_NAME`]), kept until the next move replaces them, so
+/// a held version rolled back after its files moved in gets the files before it back ([`put_back`]),
+/// the way the exe a swap replaced is kept (desktop.rs `old_exe`).
+pub const REPLACED_PREFIX: &str = "replaced-";
+/// In a replaced-copies folder: what the move changed ([`Replaced`]).
+pub const REPLACED_NAME: &str = "replaced.json";
+/// In a desktop's updates folder: the release whose files go back at the next start, written when a
+/// held version is rolled back (desktop.rs `roll_back`).
+pub const PUT_BACK_NAME: &str = "data-put-back.txt";
+
+/// What a desktop's move changed: the files it replaced (their copies kept beside), the files it
+/// added (none was there), and the record of the folder before it.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Replaced {
+    pub version: String,
+    pub replaced: Vec<String>,
+    pub added: Vec<String>,
+    pub held_before: Option<Held>,
+}
+
+fn replaced_dir(updates: &Path, version: &str) -> PathBuf {
+    updates.join(format!("{REPLACED_PREFIX}{}", version.trim_start_matches('v')))
+}
+
+/// Mark the files of `version` to go back at the next start (a held version rolled back).
+pub fn mark_put_back(updates: &Path, version: &str) {
+    if let Err(e) = std::fs::write(updates.join(PUT_BACK_NAME), version.trim_start_matches('v')) {
+        log::warn!("Updater: could not mark the files of v{version} to go back ({e}); they stay");
+    }
+}
+
+/// At a desktop's start, before anything reads the folder: when a held version was rolled back
+/// ([`mark_put_back`]), the files its move brought in go and the copies they replaced come back
+/// ([`put_back`]). The mark goes once that is done; a put back that stopped goes on at the next start.
+pub fn put_back_marked(updates: &Path, root: &Path) {
+    let Ok(version) = std::fs::read_to_string(updates.join(PUT_BACK_NAME)) else { return };
+    let version = version.trim().to_string();
+    match put_back(updates, root, &version) {
+        Ok(n) => {
+            log::warn!("Updater: v{version} was held back; the {n} files its update changed are as they were before it");
+            let _ = std::fs::remove_file(updates.join(PUT_BACK_NAME));
+        }
+        Err(e) => log::warn!("Updater: the files of the held v{version} could not all go back ({e}); the next start goes on"),
+    }
+}
+
+/// Undo a desktop's move of `version`'s files: each copy it replaced back in its place, each file it
+/// added removed, and the record of the folder as it was before. Never through a link. A file already
+/// back (a put back an earlier start began) is passed over, so it can go on after a stop. Answers how
+/// many files it changed; with no copies kept for `version`, nothing.
+pub fn put_back(updates: &Path, root: &Path, version: &str) -> Result<usize, String> {
+    let dir = replaced_dir(updates, version);
+    let Some(r) = std::fs::read(dir.join(REPLACED_NAME)).ok().and_then(|b| serde_json::from_slice::<Replaced>(&b).ok()) else { return Ok(0) };
+    let base = dir.join(FILES_DIR);
+    let mut changed = 0usize;
+    for rel in r.replaced.iter().chain(&r.added) {
+        if !safe_path(rel) || through_link(root, rel) {
+            return Err(format!("{rel} leaves the folder or is reached through a link"));
+        }
+    }
+    for rel in &r.replaced {
+        let (copy, to) = (base.join(rel), root.join(rel));
+        if !copy.is_file() {
+            continue;
+        }
+        let _ = std::fs::remove_file(&to);
+        std::fs::rename(&copy, &to).map_err(|e| format!("{}: {e}", to.display()))?;
+        changed += 1;
+    }
+    for rel in &r.added {
+        let to = root.join(rel);
+        if to.is_file() {
+            std::fs::remove_file(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+            changed += 1;
+        }
+    }
+    match &r.held_before {
+        Some(h) => write_held(updates, h)?,
+        None => {
+            let _ = std::fs::remove_file(updates.join(HELD_NAME));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(changed)
+}
+
 /// Why staging stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StageError {
@@ -368,11 +486,12 @@ pub fn gated_fresh(dir: &Path, version: &str, now: u64) -> bool {
 pub struct AtStart<'a> {
     pub held: &'a dyn Fn(&str) -> bool,
     pub now: u64,
-    /// A desktop's start (desktop.rs): a program release a kept hold holds has its files dropped too,
+    /// A desktop's start (desktop.rs). A program release a kept hold holds has its files dropped too,
     /// not only a release of files only (2026-11-29, the critic: a held release swapped in before its
-    /// hold was read had its files moved in at the next start). A phone's installed program keeps its
-    /// files: Android already put that program in place.
-    pub drop_held_programs: bool,
+    /// hold was read had its files moved in at the next start); a phone's installed program keeps its
+    /// files, since Android already put that program in place. And a move keeps the copies it replaced
+    /// ([`REPLACED_PREFIX`]) and writes what the folder now holds ([`Held`]) (the critic's fourth look).
+    pub desktop: bool,
 }
 
 /// Move the files of a ready staging folder in `updates` into `root`, the app's own folder, when they
@@ -410,13 +529,13 @@ pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commi
                 decided = true;
                 let files_only = r.version != running;
                 let outstanding = half_moved(r, &dir, root);
-                if (files_only || at.drop_held_programs) && (at.held)(&r.version) {
+                if (files_only || at.desktop) && (at.held)(&r.version) {
                     log::warn!("Updater: v{} was held back by the project; its files are dropped, never moved in", r.version);
                     drop_folder(r, &dir, root);
                 } else if files_only && !outstanding && !gated_fresh(&dir, &r.version, at.now) {
                     log::info!("Updater: v{}'s files wait: their hold was not read freshly enough before this start", r.version);
                 } else {
-                    outcome = move_in(r, &dir, updates, root, running);
+                    outcome = move_in(r, &dir, updates, root, running, at.desktop);
                 }
             }
             Some(r) if r.program == running => drop_folder(r, &dir, root),
@@ -498,7 +617,7 @@ const BEFORE_SUFFIX: &str = ".hos-before-update";
 /// file back to its place, the ready mark stays for the next start, and a note says so
 /// ([`UNFINISHED_NAME`], the line's words). A start that dies part-way (no chance to put back) finishes
 /// the move at the next start: what moved already counts as in place.
-fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str) -> Commit {
+fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str, desktop: bool) -> Commit {
     let base = dir.join(FILES_DIR);
     if let Some(bad) = ready.files.iter().find(|f| !safe_path(&f.path)) {
         return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", bad.path));
@@ -558,26 +677,60 @@ fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str
             return Commit::Unfinished(why);
         }
     }
-    // 3. All in: the kept copies go (also those an earlier start that died left), except a copy that is
-    //    the person's own edit, which is kept beside the data folder (KEPT_EDITS_DIR) and named once.
+    // 3. All in. A copy that is the person's own edit is kept beside the data folder (KEPT_EDITS_DIR)
+    //    and named once. On a desktop every copy it replaced is kept until the next move (REPLACED_PREFIX,
+    //    for a held version rolled back), and what the folder now holds is written (Held); on a phone the
+    //    copies go (also those an earlier start that died left).
     let kept_root = root.join(KEPT_EDITS_DIR).join(format!("v{}", ready.version));
-    let mut kept = 0usize;
+    let replaced_root = replaced_dir(updates, &ready.version);
+    if desktop {
+        drop_replaced(updates);
+    }
+    let held_before = desktop.then(|| held_of(updates)).flatten();
+    let (mut kept, mut replaced, mut added) = (0usize, Vec::new(), Vec::new());
     for f in &ready.files {
         let before = before_of(&root.join(&f.path));
-        if ready.keep_edits.iter().any(|p| *p == f.path) && before.is_file() {
-            let keep = kept_root.join(&f.path);
-            let moved = keep.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&before, &keep));
-            match moved {
-                Ok(()) => kept += 1,
-                Err(e) => log::warn!("Updater: the person's copy of {} could not be kept ({e}); it stays beside the file", f.path),
-            }
+        if !before.is_file() {
+            added.push(f.path.clone());
             continue;
         }
-        let _ = std::fs::remove_file(before);
+        if ready.keep_edits.iter().any(|p| *p == f.path) {
+            let keep = kept_root.join(&f.path);
+            match keep.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::copy(&before, &keep).map(|_| ())) {
+                Ok(()) => kept += 1,
+                Err(e) => log::warn!("Updater: the person's copy of {} could not be kept ({e})", f.path),
+            }
+        }
+        if desktop {
+            let copy = replaced_root.join(FILES_DIR).join(&f.path);
+            match copy.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&before, &copy)) {
+                Ok(()) => replaced.push(f.path.clone()),
+                Err(e) => {
+                    log::warn!("Updater: the copy {} replaced could not be kept for a roll back ({e})", f.path);
+                    let _ = std::fs::remove_file(&before);
+                }
+            }
+        } else {
+            let _ = std::fs::remove_file(before);
+        }
     }
     if kept > 0 {
-        let _ = std::fs::write(updates.join(KEPT_NAME), format!("{kept}
-{}", kept_root.display()));
+        let _ = std::fs::write(updates.join(KEPT_NAME), format!("{kept}\n{}", kept_root.display()));
+    }
+    if desktop {
+        let record = Replaced { version: ready.version.clone(), replaced, added, held_before: held_before.clone() };
+        if let Err(e) = std::fs::create_dir_all(&replaced_root).map_err(|e| e.to_string()).and_then(|()| write_whole(&replaced_root.join(REPLACED_NAME), &serde_json::to_vec_pretty(&record).unwrap_or_default())) {
+            log::warn!("Updater: what v{}'s move replaced could not be noted ({e}); a roll back cannot put its files back", ready.version);
+        }
+        // A folder with no record yet counts as the running program's release (desktop.rs writes one at
+        // every start, so this is a folder whose updates folder was cleared).
+        let mut held = held_before.unwrap_or(Held { base: Some(running.to_string()), files: BTreeMap::new() });
+        for f in &ready.files {
+            held.files.insert(f.path.clone(), f.sha256.to_ascii_lowercase());
+        }
+        if let Err(e) = write_held(updates, &held) {
+            log::warn!("Updater: what the folder holds after v{} could not be noted ({e})", ready.version);
+        }
     }
     if ready.version != running {
         let v = DataVersion { data: ready.version.clone(), program: running.to_string() };
@@ -588,6 +741,16 @@ fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str
     let _ = std::fs::write(updates.join(UPDATED_NAME), &ready.version);
     let _ = std::fs::remove_dir_all(dir);
     Commit::Moved { version: ready.version.clone(), files: ready.files.len() }
+}
+
+/// Remove the replaced-copies folders a desktop kept (a new move replaces them).
+fn drop_replaced(updates: &Path) {
+    let Ok(entries) = std::fs::read_dir(updates) else { return };
+    for e in entries.flatten() {
+        if e.file_name().to_string_lossy().starts_with(REPLACED_PREFIX) && e.path().is_dir() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
 }
 
 /// In the updates folder: why a start could not move every file of an update in (it put them all
@@ -817,7 +980,7 @@ pub fn commit_at_start(root: &Path) {
     // them holds is never moved in.
     let holds = crate::config::AppConfig::load().update_holds;
     let held = |v: &str| super::hold::held(&holds, v).is_some();
-    match commit(&updates, root, env!("CARGO_PKG_VERSION"), &AtStart { held: &held, now: now_secs(), drop_held_programs: false }) {
+    match commit(&updates, root, env!("CARGO_PKG_VERSION"), &AtStart { held: &held, now: now_secs(), desktop: false }) {
         Commit::Nothing => {}
         Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
         Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),

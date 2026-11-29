@@ -121,6 +121,9 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 state.settings_dirty = true;
             }
             ui.label(RichText::new(t("app_update.install_note_desktop")).size(theme.font_size_small).color(theme.text_muted()));
+            if state.updater.files_left_alone {
+                ui.label(RichText::new(t("app_update.files_left_alone")).size(theme.font_size_small).color(theme.warning()));
+            }
             if state.updater.is_dev_build() {
                 ui.label(RichText::new(t("app_update.dev_build")).size(theme.font_size_small).color(theme.warning()));
             }

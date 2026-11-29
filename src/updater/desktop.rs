@@ -3,58 +3,66 @@
 //! - **The files that changed come with the program.** Before, a desktop's update replaced only its
 //!   exe, so a release's assets and the data files not compiled in never reached an installed desktop.
 //!   Now the release's signed data manifest is read (the release's signed manifest names its SHA-256)
-//!   and compared with the running release's own (its signed manifest names that one's), and the files
-//!   that changed between the two, or are new, are fetched and checked into
-//!   `updates/data-<version>/files/` beside the data folder ([`sync`]), BEFORE the exe is downloaded.
-//!   They take their places at the next start, before anything reads them ([`commit_at_start`],
-//!   data_sync.rs `commit`: all or nothing, as on the phone, never through a link).
-//! - **A person's edits stay** (the critic's third look, 2026-11-29). A file that did not change
-//!   between the releases is never touched. A file that changed AND that the person edited (it is
-//!   neither release's) gets the new version, and the person's copy is kept in `kept-edits/v<version>/`
-//!   beside the data folder; the line says so once. Without the running release's manifest nothing is
-//!   overwritten blind: the files wait for an update whose manifest can be read.
-//! - **Never blocks the program** (the same look). The files come one by one from GitHub's raw file
-//!   host; when that host cannot serve them (a filter), or a release changes more than
-//!   data_sync's `MAX_FILES`, they come from the release's data archive instead (`HumanityOS-data-
+//!   and compared with what this desktop's folder holds, and the files that differ, or are new, are
+//!   fetched and checked into `updates/data-<version>/files/` beside the data folder ([`sync`]), BEFORE
+//!   the exe is downloaded. They take their places at the next start, before anything reads them
+//!   ([`commit_at_start`], data_sync.rs `commit`: all or nothing, as on the phone, never through a link).
+//! - **Against what the folder holds, not the running release** (the critic's fourth look,
+//!   2026-11-29). data_sync.rs `Held` records the release a fresh install's files came from and the hash
+//!   of every file an update wrote since ([`held_files`]); a file whose bytes match it is untouched, any
+//!   other bytes are the person's. So a sync that was skipped (the program updated without its files)
+//!   is caught up at the next update, and a held version rolled back after its files moved in leaves
+//!   no file behind that a later update would not correct.
+//! - **A person's edits stay.** A file the person edited that the release does not change (from what the
+//!   folder holds) is never touched. One the release does change gets the new version, and the person's
+//!   copy is kept in `kept-edits/v<version>/` beside the data folder; the line says so once. Without the
+//!   record's release manifest nothing is overwritten blind: the files wait.
+//! - **Never blocks the program.** The files come one by one from GitHub's raw file host; when that
+//!   host cannot serve them (a filter, or bytes that are not the signed ones), or a release changes more
+//!   than data_sync's `MAX_FILES`, they come from the release's data archive instead (`HumanityOS-data-
 //!   <tag>.tar.gz`, from GitHub's release host, then the project's own server), each file checked
-//!   against the signed data manifest as it is unpacked. When neither can, the program updates
-//!   anyway (its security fixes never wait on its page files) and the line says its files stay as they
-//!   were. A file that does not match its signed hash refuses the whole release, for good.
+//!   against the signed data manifest as it is unpacked. One host's bad bytes are that host failing:
+//!   the next is asked. When none can, the files are tried again later by a download by itself (a few
+//!   times: [`Synced::Skipped`] `again`), and then the program updates anyway (its security fixes never
+//!   wait on its page files); the line says its files stay as they were, and the next update catches
+//!   them up.
 //! - **Install by itself, at a safe moment.** The default on the desktop too (the operator, 2026-11-28:
 //!   "I feel like auto-update should be default on to protect users."): a version found is downloaded,
 //!   checked and put in place by itself (`Updater::settle_desktop`), and starts the next time
 //!   HumanityOS opens; the app never restarts by itself. A developer's build, and a build a script
 //!   started to check it (a rig, `just launch-bg`), never updates by itself ([`dev_build`]).
-//! - **A hold read after the swap still wins** (the same look). The exe the swap replaced is kept as
-//!   [`old_exe`] until a hold read of the new version comes back clear; a hold that arrives first puts
-//!   it back ([`undo_swap`], or [`roll_back`] when the held version already runs), and the held
-//!   version's files are never moved in.
+//! - **A hold read after the swap still wins.** The exe the swap replaced is kept as [`old_exe`], and
+//!   the copies its files replaced in `updates/replaced-<version>/`, until the next update replaces
+//!   them; a hold that arrives before the new version runs puts the exe back ([`undo_swap`]), one on the
+//!   version already running puts the version before it back ([`roll_back`]) and its files at the next
+//!   start (data_sync.rs `put_back_marked`), and a held version's files are never moved in.
 
+use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use super::data_sync::{self, DataFile, DataManifest, Wanted};
+use super::data_sync::{self, DataFile, DataManifest, Held, Wanted};
 use super::{fetch, http_get_bytes};
 
 /// A build that never updates by itself ([`never_by_itself`] for this process). Download on the line
 /// still works.
 pub fn dev_build() -> bool {
-    let exe_in_tree = humanity_core::storage::exe_dir().ancestors().any(|dir| dir.join("Cargo.toml").is_file());
     let no_handoff = std::env::var(crate::release_update::NO_HANDOFF_ENV).ok();
-    never_by_itself(exe_in_tree, no_handoff.as_deref(), super::desktop_updates_folder().is_some())
+    never_by_itself(&humanity_core::storage::exe_dir(), no_handoff.as_deref())
 }
 
-/// Whether a build never updates by itself: its exe is under a source tree (a folder above it holds
-/// Cargo.toml: the `target` folder of a checkout); its data folder is not its own to change (a source
-/// tree's, or reached through a link: `own_folder` false); or a script started it to check that very
-/// exe, a rig or `just launch-bg`, which set `HUMANITY_NO_HANDOFF` (`no_handoff`, release_update.rs
+/// Whether a build never updates by itself: its exe (in `exe_dir`) is under a source tree (a folder
+/// above it holds Cargo.toml: the `target` folder of a checkout), or a script started it to check that
+/// very exe, a rig or `just launch-bg`, which set `HUMANITY_NO_HANDOFF` (`no_handoff`, release_update.rs
 /// `NO_HANDOFF_ENV`; scripts/tests/rig-boot.test.js holds every script that boots the game to it). Such
 /// a boot runs exactly the exe it checked, so it never swaps in a release by itself either (2026-11-29,
-/// the critic's third look: a rig's folder whose subfolders are junctions into the checkout could
-/// otherwise have updated itself into the checkout). The rigs' variable rather than a new one: they
-/// all set it already, for the same reason.
-pub fn never_by_itself(exe_in_tree: bool, no_handoff: Option<&str>, own_folder: bool) -> bool {
-    exe_in_tree || crate::release_update::handoff_block_reason(no_handoff, false).is_some() || !own_folder
+/// the critic's third look). The rigs' variable rather than a new one: they all set it already, for the
+/// same reason. A data folder reached through a link (moved to another drive) is NOT a developer's
+/// build (the critic's fourth look: it was called one): its program updates by itself, and Settings says
+/// its files are left as they are (`Updater::files_left_alone`).
+pub fn never_by_itself(exe_dir: &Path, no_handoff: Option<&str>) -> bool {
+    exe_dir.ancestors().any(|dir| dir.join("Cargo.toml").is_file()) || crate::release_update::handoff_block_reason(no_handoff, false).is_some()
 }
 
 /// Whether the file at `path` is already `f`: the same size, then the same SHA-256.
@@ -63,36 +71,40 @@ fn holds(path: &Path, f: &DataFile) -> bool {
 }
 
 /// The desktop's files to fetch, and which of them replace the person's own edit (the module docs):
-/// the 3D world's included, the compiled-in ones left to the program's own refresh. A file is taken
-/// when it changed between the running release (`own`) and the new one, or is new in it, and the folder
-/// `root` does not already hold it as the new release lists it; a changed file the folder does not hold
-/// at all is not filled in. A taken file the folder holds as neither release lists it is the person's
-/// edit: its copy is kept when the new one moves in.
-pub fn plan(manifest: &DataManifest, own: &DataManifest, root: &Path) -> (Wanted, Vec<String>) {
+/// the 3D world's included, the compiled-in ones left to the program's own refresh. `held` is what the
+/// folder `root` holds untouched (path to SHA-256, [`held_files`]). A file the folder already holds as
+/// the release lists it is left. Absent: fetched when `held` does not name it (new to this folder), not
+/// filled in when it does (the person removed it). Present: replaced when its bytes are what `held`
+/// names (untouched); otherwise it is the person's (an edit, or a file of their own where the release
+/// puts one), left alone when the release does not change what `held` names, else replaced with its
+/// copy kept.
+pub fn plan(manifest: &DataManifest, held: &BTreeMap<String, String>, root: &Path) -> (Wanted, Vec<String>) {
     let mut wanted = Wanted::default();
     let mut keep = Vec::new();
     for f in &manifest.files {
         if f.compiled_in || !data_sync::safe_path(&f.path) {
             continue;
         }
-        let before = own.files.iter().find(|g| g.path == f.path);
         let at = root.join(&f.path);
-        let take = match before {
-            // Unchanged between the releases: never touched (a person's edit stays).
-            Some(g) if g.sha256.eq_ignore_ascii_case(&f.sha256) => false,
-            // Changed: where the folder holds it.
-            Some(_) => at.is_file(),
-            // New in this release.
-            None => true,
-        };
-        if !take || holds(&at, f) {
+        if holds(&at, f) {
             continue;
         }
-        if let Some(g) = before {
-            // Neither the running release's copy nor the new one: the person's own edit.
-            if at.is_file() && !holds(&at, g) {
-                keep.push(f.path.clone());
+        let expected = held.get(&f.path);
+        if !at.is_file() {
+            if expected.is_none() {
+                wanted.bytes += f.size;
+                wanted.files.push(f.clone());
             }
+            continue;
+        }
+        let now = data_sync::file_sha256(&at).unwrap_or_default();
+        let untouched = expected.is_some_and(|e| e.eq_ignore_ascii_case(&now));
+        if !untouched {
+            // The person's: left alone when the release does not change what the folder held.
+            if expected.is_some_and(|e| e.eq_ignore_ascii_case(&f.sha256)) {
+                continue;
+            }
+            keep.push(f.path.clone());
         }
         wanted.bytes += f.size;
         wanted.files.push(f.clone());
@@ -103,15 +115,16 @@ pub fn plan(manifest: &DataManifest, own: &DataManifest, root: &Path) -> (Wanted
 /// What syncing a release's files needs on the download's thread ([`sync`]).
 #[derive(Debug, Clone)]
 pub struct Job {
-    /// The release's tag (`v0.1600.8`) and the version running (`0.1600.7`).
+    /// The release's tag (`v0.1600.8`) and the version running (`0.1600.7`: what a folder with no
+    /// record yet counts as holding).
     pub tag: String,
     pub running: String,
-    /// The release's data manifest on the release, and the running release's signed manifest, its
-    /// signature and its data manifest (to know what changed between the two).
+    /// The release's data manifest on the release.
     pub data_manifest_url: Option<String>,
-    pub own_manifest_url: String,
-    pub own_sig_url: String,
-    pub own_data_manifest_url: String,
+    /// Where any release's own files are: `<releases>/v<version>/<name>` (GitHub's release host; a
+    /// test's server), for the signed manifest and data manifest of the release the folder's record
+    /// names ([`held_files`]).
+    pub releases: String,
     /// The release's data archive: its addresses (GitHub's release host, then the project's servers)
     /// and its size from the release's asset list (never more is read).
     pub archive_urls: Vec<String>,
@@ -121,7 +134,7 @@ pub struct Job {
     pub updates: PathBuf,
     /// Where the files are fetched one by one (data_sync.rs `SOURCE`; a test's server).
     pub sources: Vec<String>,
-    /// The release keys the running release's manifest is checked with (the compiled-in ones).
+    /// The release keys the record's release manifest is checked with (the compiled-in ones).
     pub keys: humanity_protocol::release_signature::SigningPubkeys,
 }
 
@@ -130,60 +143,91 @@ pub struct Job {
 pub enum Synced {
     /// The files are staged for the release's program (how many, and how many replace an edit).
     Staged { files: usize, kept: usize },
-    /// Nothing staged, and the program updates anyway: why (said small on the line, logged).
-    Skipped(String),
+    /// Nothing staged: why (said small on the line, logged), and whether trying again later may bring
+    /// them (a host or the network failed, or a stop) rather than never (the release has no data
+    /// manifest). A download by itself tries again a few times; then the program updates anyway, and
+    /// the next update catches the files up (the folder's record still says what it holds).
+    Skipped { why: String, again: bool },
 }
 
-/// Why a sync refused the release: a file, or its data manifest, is not the one its signed record
-/// names (after one whole fetch). For good: nothing of the release is installed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refused(pub String);
+fn skipped(why: impl Into<String>) -> Synced {
+    Synced::Skipped { why: why.into(), again: true }
+}
 
 /// The data manifest `name` names in a signed release manifest (already checked): its SHA-256.
 fn listed_sha(manifest: &humanity_protocol::release_signature::ReleaseManifest, name: &str) -> Option<String> {
     manifest.artifacts.iter().find(|a| a.name == name).map(|a| a.sha256.to_ascii_lowercase())
 }
 
-/// The running release's data manifest, when its signed manifest can be read, checks out (both
-/// signatures, its version the running one) and lists it, and the file matches.
-fn own_manifest(job: &Job) -> Result<DataManifest, String> {
-    let manifest = http_get_bytes(&job.own_manifest_url)?;
-    let sig = http_get_bytes(&job.own_sig_url)?;
+/// Release `version`'s data manifest, when its signed manifest can be read, checks out (both
+/// signatures, its version that one) and lists it, and the file matches.
+fn release_data_manifest(job: &Job, version: &str) -> Result<DataManifest, String> {
+    let version = version.trim_start_matches('v');
+    let file = |name: &str| format!("{}/v{version}/{name}", job.releases.trim_end_matches('/'));
+    let manifest = http_get_bytes(&file(super::MANIFEST_NAME))?;
+    let sig = http_get_bytes(&file(super::MANIFEST_SIG_NAME))?;
     let sig: humanity_protocol::release_signature::ManifestSignature = serde_json::from_slice(&sig).map_err(|e| format!("its signature does not read: {e}"))?;
     humanity_protocol::release_signature::verify_manifest_bytes_with(&manifest, &sig, &job.keys)?;
     let m: humanity_protocol::release_signature::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| format!("it does not read: {e}"))?;
-    let running = job.running.trim_start_matches('v');
-    if m.version.trim_start_matches('v') != running {
-        return Err(format!("it is of {}, not {running}", m.version));
+    if m.version.trim_start_matches('v') != version {
+        return Err(format!("it is of {}, not {version}", m.version));
     }
-    let sha = listed_sha(&m, &format!("data-manifest-v{running}.json")).ok_or("it lists no data manifest")?;
-    data_sync::parse_manifest(&data_sync::get_capped(&job.own_data_manifest_url)?, &sha, running)
+    let name = format!("data-manifest-v{version}.json");
+    let sha = listed_sha(&m, &name).ok_or("it lists no data manifest")?;
+    data_sync::parse_manifest(&data_sync::get_capped(&file(&name))?, &sha, version)
+}
+
+/// What this desktop's folder holds untouched, path to SHA-256 (data_sync.rs `Held`). A folder with no
+/// record yet counts as holding the running release's files (a fresh install), and that is written
+/// down at once, so an update that installs its program without its files leaves the folder still
+/// counted as that release's. A record that names its release is written out from that release's
+/// signed data manifest, the files updates wrote since laid over it.
+pub fn held_files(job: &Job) -> Result<BTreeMap<String, String>, String> {
+    let record = match data_sync::held_of(&job.updates) {
+        Some(h) => h,
+        None => {
+            let h = Held { base: Some(job.running.trim_start_matches('v').to_string()), files: BTreeMap::new() };
+            data_sync::write_held(&job.updates, &h)?;
+            h
+        }
+    };
+    let Some(base) = &record.base else { return Ok(record.files) };
+    let manifest = release_data_manifest(job, base).map_err(|e| format!("the data manifest of v{base}, which this folder holds, could not be read ({e})"))?;
+    let mut files: BTreeMap<String, String> = manifest.files.iter().filter(|f| !f.compiled_in && data_sync::safe_path(&f.path)).map(|f| (f.path.clone(), f.sha256.to_ascii_lowercase())).collect();
+    files.extend(record.files);
+    if let Err(e) = data_sync::write_held(&job.updates, &Held { base: None, files: files.clone() }) {
+        log::warn!("Updater: what this folder holds could not be written out ({e}); it is read again next time");
+    }
+    Ok(files)
 }
 
 /// Fetch and check the files of the release `job` names that this desktop needs ([`plan`]) into its
 /// staging folder, marked ready for the release's program, so the next start moves them in. `signed`
 /// is the release's signed manifest, already checked. One by one from the raw file host, else from the
-/// release's data archive ([`stage_from_archive`]); when neither can, [`Synced::Skipped`] and the program
-/// updates anyway. `progress` is told the share done and answers whether to go on.
-pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseManifest, progress: &mut dyn FnMut(f32) -> bool) -> Result<Synced, Refused> {
+/// release's data archive ([`stage_from_archive`]); when neither can, [`Synced::Skipped`]. `progress`
+/// is told the share done and answers whether to go on; a stop stops every route.
+pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseManifest, progress: &mut dyn FnMut(f32) -> bool) -> Synced {
     let version = job.tag.trim_start_matches('v');
     let name = format!("data-manifest-v{version}.json");
     let (Some(sha), Some(url)) = (listed_sha(signed, &name), job.data_manifest_url.as_deref()) else {
-        return Ok(Synced::Skipped(format!("{} lists no data manifest", job.tag)));
+        return Synced::Skipped { why: format!("{} lists no data manifest", job.tag), again: false };
     };
     let bytes = match data_sync::get_capped(url) {
         Ok(b) => b,
-        Err(e) => return Ok(Synced::Skipped(format!("its data manifest could not be fetched ({e})"))),
+        Err(e) => return skipped(format!("its data manifest could not be fetched ({e})")),
     };
-    let manifest = data_sync::parse_manifest(&bytes, &sha, version).map_err(Refused)?;
-    // Without the running release's manifest an edit cannot be told from an old file: nothing is
-    // overwritten blind; the files wait for an update whose manifest can be read.
-    let own = match own_manifest(job) {
-        Ok(own) => own,
-        Err(e) => return Ok(Synced::Skipped(format!("the running release's data manifest could not be read ({e}), so no file is replaced blind"))),
+    let manifest = match data_sync::parse_manifest(&bytes, &sha, version) {
+        Ok(m) => m,
+        Err(e) => return skipped(format!("its data manifest is not the signed one ({e})")),
     };
-    let (wanted, keep) = plan(&manifest, &own, &job.root);
-    log::info!("Updater: {} brings {} changed files ({} bytes) to this desktop, {} of them over the person's own edit", job.tag, wanted.files.len(), wanted.bytes, keep.len());
+    // Without what the folder holds, an edit cannot be told from an old file: nothing is overwritten
+    // blind; the files wait.
+    let held = match held_files(job) {
+        Ok(h) => h,
+        Err(e) => return skipped(format!("{e}, so no file is replaced blind")),
+    };
+    let (wanted, keep) = plan(&manifest, &held, &job.root);
+    log::info!("Updater: {} brings {} files ({} bytes) to this desktop, {} of them over the person's own edit", job.tag, wanted.files.len(), wanted.bytes, keep.len());
     let staging = data_sync::staging_dir(&job.updates, &job.tag);
     data_sync::drop_older_staging(&job.updates, &job.tag);
     let total = wanted.bytes.max(1) as f64;
@@ -192,36 +236,38 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     if wanted.files.len() <= data_sync::MAX_FILES {
         let sources: Vec<&str> = job.sources.iter().map(String::as_str).collect();
         match data_sync::stage_keeping(&job.tag, &job.tag, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
-            Ok(()) => return Ok(staged),
-            // The bad file alone goes (stage deleted it); the rest stays staged. For good.
-            Err(data_sync::StageError::Mismatch { path, expected, got }) => return Err(Refused(format!("{path}: the signed record names {expected}, the file is {got}"))),
-            Err(data_sync::StageError::Stopped) => return Ok(Synced::Skipped(fetch::STOPPED.to_string())),
-            Err(data_sync::StageError::Failed(e)) => log::warn!("Updater: the files of {} could not be fetched one by one ({e}); the release's data archive instead", job.tag),
+            Ok(()) => return staged,
+            Err(data_sync::StageError::Stopped) => return skipped(fetch::STOPPED),
+            // The raw file host failed, or served bytes that are not the signed ones (the bad file
+            // alone was dropped): the archive's hosts are asked instead.
+            Err(e) => log::warn!("Updater: the files of {} could not be fetched one by one ({e:?}); the release's data archive instead", job.tag),
         }
     } else {
         log::info!("Updater: {} changes {} files, more than {}: the release's data archive instead", job.tag, wanted.files.len(), data_sync::MAX_FILES);
     }
     match stage_from_archive(job, &wanted.files, &keep, &staging, progress) {
-        Ok(()) => Ok(staged),
-        Err(ArchiveError::Mismatch(why)) => Err(Refused(why)),
-        Err(ArchiveError::Failed(why)) => Ok(Synced::Skipped(format!("its files could not be fetched, one by one or from its data archive ({why})"))),
+        Ok(()) => staged,
+        Err(ArchiveError::Stopped) => skipped(fetch::STOPPED),
+        Err(ArchiveError::Failed(why)) => skipped(format!("its files could not be fetched, one by one or from its data archive ({why})")),
     }
 }
 
 /// Why reading the data archive stopped.
 #[derive(Debug)]
 enum ArchiveError {
-    /// A file in it is not the one the signed data manifest names: for good.
-    Mismatch(String),
-    /// The network, the archive's shape, or the disk.
+    /// The host failed: the network, the archive's shape, or bytes that are not the signed ones (a
+    /// host's bad bytes are that host failing, never a refusal of the release: the critic's fourth look,
+    /// 2026-11-29). The next host is asked.
     Failed(String),
+    /// Told to stop ("Only while charging"): no other host is asked.
+    Stopped,
 }
 
 /// Stage `files` from the release's data archive (`job.archive_urls` in order, at most
-/// `job.archive_size` bytes read), each file written beside its place in the staging folder while its
-/// SHA-256 is worked out, kept only when it is the one the signed data manifest names; the other files
-/// in the archive are read past. Then the ready mark (data_sync.rs `stage_keeping`, which finds every
-/// file already staged).
+/// `job.archive_size` bytes read from each), each file written beside its place in the staging folder
+/// while its SHA-256 is worked out, kept only when it is the one the signed data manifest names; the
+/// other files in the archive are read past. Then the ready mark (data_sync.rs `stage_keeping`, which
+/// finds every file already staged).
 fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), ArchiveError> {
     let mut last = String::from("the release carries no data archive");
     for url in &job.archive_urls {
@@ -229,9 +275,9 @@ fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &
             Ok(()) => {
                 return data_sync::stage_keeping(&job.tag, &job.tag, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
             }
-            Err(ArchiveError::Mismatch(why)) => return Err(ArchiveError::Mismatch(why)),
+            Err(ArchiveError::Stopped) => return Err(ArchiveError::Stopped),
             Err(ArchiveError::Failed(e)) => {
-                log::warn!("Updater: the data archive at {url} could not be read ({e})");
+                log::warn!("Updater: the data archive at {url} could not be used ({e}); the next host is asked");
                 last = e;
             }
         }
@@ -239,21 +285,55 @@ fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &
     Err(ArchiveError::Failed(last))
 }
 
+/// How often a download asks again whether to go on, at the least (the charger, for "Only while
+/// charging"): every this many bytes read, whatever is being read past.
+const ASK_EVERY_BYTES: u64 = 1024 * 1024;
+
+/// The archive's bytes as they arrive, counted: `progress` is told the share read every
+/// [`ASK_EVERY_BYTES`] (2026-11-29, the critic's fourth look: it was told only when a wanted file
+/// finished, so hundreds of megabytes of files read past came down unasked), and a "stop" ends the
+/// read (`stopped` says so, through the gzip reader's own errors).
+struct Counted<'a, R> {
+    inner: R,
+    read: u64,
+    asked_at: u64,
+    total: u64,
+    progress: &'a mut dyn FnMut(f32) -> bool,
+    stopped: &'a Cell<bool>,
+}
+
+impl<R: Read> Read for Counted<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.read == 0 || self.read >= self.asked_at + ASK_EVERY_BYTES {
+            self.asked_at = self.read;
+            let share = if self.total > 0 { self.read as f32 / self.total as f32 } else { 0.0 };
+            if !(self.progress)(share) {
+                self.stopped.set(true);
+                return Err(std::io::Error::other(fetch::STOPPED));
+            }
+        }
+        let n = self.inner.read(buf)?;
+        self.read += n as u64;
+        Ok(n)
+    }
+}
+
 /// One address's data archive, gzip then tar, read once from start to end ([`stage_from_archive`]).
 fn read_archive(url: &str, size: u64, files: &[DataFile], staging: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), ArchiveError> {
     let failed = |e: String| ArchiveError::Failed(e);
     let response = fetch::agent().get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| failed(format!("{url}: {e}")))?;
     let cap = if size > 0 { size } else { u64::MAX };
-    let mut gz = flate2::read::GzDecoder::new(response.into_reader().take(cap));
+    let stopped = Cell::new(false);
+    let counted = Counted { inner: response.into_reader().take(cap), read: 0, asked_at: 0, total: size, progress, stopped: &stopped };
+    let mut gz = flate2::read::GzDecoder::new(counted);
     let mut left: std::collections::HashMap<&str, &DataFile> = files.iter().map(|f| (f.path.as_str(), f)).collect();
-    let total = files.len().max(1) as f32;
     let base = staging.join(data_sync::FILES_DIR);
-    for_each_entry(&mut gz, &mut |name, len, reader| {
+    let walked = for_each_entry(&mut gz, &mut |name, len, reader| {
         let Some(f) = left.remove(name) else {
             return std::io::copy(&mut reader.take(len), &mut std::io::sink()).map(|_| true).map_err(|e| failed(format!("{url}: {e}")));
         };
         if len != f.size {
-            return Err(ArchiveError::Mismatch(format!("{}: the archive holds {len} bytes, the signed record names {}", f.path, f.size)));
+            return Err(failed(format!("{}: the archive holds {len} bytes, the signed record names {}", f.path, f.size)));
         }
         let dest = base.join(&f.path);
         if let Some(dir) = dest.parent() {
@@ -263,17 +343,17 @@ fn read_archive(url: &str, size: u64, files: &[DataFile], staging: &Path, progre
         let sha = write_hashed(&mut reader.take(len), &part).map_err(|e| failed(format!("{}: {e}", part.display())))?;
         if !sha.eq_ignore_ascii_case(&f.sha256) {
             let _ = std::fs::remove_file(&part);
-            return Err(ArchiveError::Mismatch(format!("{}: the signed record names {}, the archive's copy is {sha}", f.path, f.sha256)));
+            return Err(failed(format!("{}: the signed record names {}, the archive's copy is {sha}", f.path, f.sha256)));
         }
         std::fs::rename(&part, &dest).map_err(|e| failed(format!("{}: {e}", dest.display())))?;
-        let done = files.len() - left.len();
-        if !progress(done as f32 / total) {
-            return Err(failed(fetch::STOPPED.to_string()));
-        }
         Ok(!left.is_empty())
-    })?;
+    });
+    if stopped.get() {
+        return Err(ArchiveError::Stopped);
+    }
+    walked?;
     if let Some(missing) = left.keys().next() {
-        return Err(ArchiveError::Mismatch(format!("{missing}: the signed record lists it, the release's data archive does not hold it")));
+        return Err(failed(format!("{missing}: the signed record lists it, this data archive does not hold it")));
     }
     Ok(())
 }
@@ -298,11 +378,18 @@ fn write_hashed(reader: &mut impl Read, path: &Path) -> std::io::Result<String> 
 
 const BLOCK: u64 = 512;
 
+/// The most a GNU long name (`L`) or pax header (`x`) entry may hold (2026-11-29, the critic's fourth
+/// look: one was read whole with no limit, so a hostile host's entry of gigabytes, which gzips about a
+/// thousand to one, exhausted memory and ended the app). A real one is a single path, a few hundred
+/// bytes at most.
+const NAME_ENTRY_MAX: u64 = 64 * 1024;
+
 /// Walk a tar stream (GNU tar's, as `tar czf` writes the release's data archive): `entry(name, len,
 /// reader)` for each regular file, which must read exactly `len` bytes and answers whether to go on.
-/// GNU long names (`L`) and pax headers (`x`, a `path=` record) name the entry after them; folders and
-/// global pax headers are read past; links and every other kind are refused (an update never writes
-/// one). The end is two zero blocks, or the end of the stream.
+/// GNU long names (`L`) and pax headers (`x`, a `path=` record) name the entry after them, each at most
+/// [`NAME_ENTRY_MAX`] bytes and UTF-8 (never read lossily); folders and global pax headers are read
+/// past; links and every other kind are refused (an update never writes one). The end is two zero
+/// blocks, or the end of the stream.
 fn for_each_entry<R: Read>(reader: &mut R, entry: &mut dyn FnMut(&str, u64, &mut dyn Read) -> Result<bool, ArchiveError>) -> Result<(), ArchiveError> {
     let failed = |e: String| ArchiveError::Failed(e);
     let mut header = [0u8; BLOCK as usize];
@@ -344,10 +431,14 @@ fn for_each_entry<R: Read>(reader: &mut R, entry: &mut dyn FnMut(&str, u64, &mut
             }
             // GNU long name, or a pax header naming the next entry's path.
             kind @ (b'L' | b'x') => {
+                if len > NAME_ENTRY_MAX {
+                    return Err(failed(format!("an archive name entry of {len} bytes, past the {} KiB a name may take", NAME_ENTRY_MAX / 1024)));
+                }
                 let mut text = Vec::new();
                 (&mut *reader).take(padded).read_to_end(&mut text).map_err(|e| failed(format!("the archive ends early: {e}")))?;
                 text.truncate(len as usize);
-                long_name = if kind == b'L' { Some(field(&text)) } else { pax_path(&text) };
+                let text = String::from_utf8(text).map_err(|_| failed("an archive name entry is not UTF-8".into()))?;
+                long_name = if kind == b'L' { Some(text.split('\0').next().unwrap_or("").trim_end_matches('/').to_string()) } else { pax_path(&text) };
             }
             b'5' | b'g' => {
                 std::io::copy(&mut (&mut *reader).take(padded), &mut std::io::sink()).map_err(|e| failed(format!("the archive ends early: {e}")))?;
@@ -370,6 +461,7 @@ fn read_block<R: Read>(reader: &mut R, block: &mut [u8]) -> std::io::Result<bool
     Ok(true)
 }
 
+/// A header's text field (at most 155 bytes): up to its first NUL.
 fn field(b: &[u8]) -> String {
     let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
     String::from_utf8_lossy(&b[..end]).trim_end_matches('/').to_string()
@@ -385,13 +477,13 @@ fn octal(b: &[u8]) -> Result<u64, String> {
 }
 
 /// The `path=` record of a pax header, when it has one.
-fn pax_path(text: &[u8]) -> Option<String> {
-    let text = String::from_utf8_lossy(text);
+fn pax_path(text: &str) -> Option<String> {
     text.lines().find_map(|line| line.split_once(' ').and_then(|(_, rec)| rec.strip_prefix("path=")).map(str::to_string))
 }
 
 /// Where the exe a swap replaced is kept (`HumanityOS.exe.old` on Windows, `<name>.old` elsewhere) until
-/// a hold read of the new version comes back clear ([`clear_swap`]).
+/// the next update's swap replaces it (2026-11-29, the critic's fourth look: it was removed once the new
+/// version's first hold read came back clear, so a hold published later could not roll back).
 pub fn old_exe(exe: &Path) -> PathBuf {
     if cfg!(target_os = "windows") {
         exe.with_extension("exe.old")
@@ -411,7 +503,8 @@ pub fn held_exe(exe: &Path) -> PathBuf {
 }
 
 /// A hold read after the swap, before the new version ran (the app still runs the old one, from
-/// [`old_exe`]): the held version at `exe` goes and the old one takes its place again.
+/// [`old_exe`]): the held version at `exe` goes and the old one takes its place again. Its files were
+/// only staged, never moved in (the caller drops them).
 pub fn undo_swap(exe: &Path) -> Result<(), String> {
     let old = old_exe(exe);
     if !old.is_file() {
@@ -423,6 +516,8 @@ pub fn undo_swap(exe: &Path) -> Result<(), String> {
 
 /// A hold on the version now running (read at its start, or later): it is put aside and the version
 /// before it takes its place again, for the next start (or Restart). A running program can be renamed.
+/// The files its start moved in go back at that next start, before anything reads them (the caller
+/// marks them: data_sync.rs `mark_put_back`).
 pub fn roll_back(exe: &Path) -> Result<(), String> {
     let old = old_exe(exe);
     if !old.is_file() {
@@ -438,30 +533,29 @@ pub fn roll_back(exe: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// A hold read of the version now running came back clear: the exe it replaced is no longer needed.
-pub fn clear_swap(exe: &Path) {
-    let old = old_exe(exe);
-    if old.is_file() {
-        match std::fs::remove_file(&old) {
-            Ok(()) => log::info!("Updater: this version's hold read clear; the version before it ({}) is removed", old.display()),
-            Err(e) => log::warn!("Updater: {} could not be removed ({e})", old.display()),
-        }
-    }
-}
-
-/// At a desktop's start, before anything reads the data folder `data` (src/lib.rs): move in the files
-/// of the release this program belongs to when they are ready (data_sync.rs `commit`), never a held
-/// release's (a hold this app read and kept: config.json `update_holds`), and say what happened in the
-/// log. Nothing on a phone (src/android.rs has its own) or in a source tree.
+/// At a desktop's start, before anything reads the data folder `data` (src/lib.rs): first, when a held
+/// version was rolled back, the files its update brought go and the copies they replaced come back
+/// (data_sync.rs `put_back_marked`); then a folder with no record of what it holds is counted as this
+/// release's (a fresh install: data_sync.rs `Held`); then the files of the release this program belongs
+/// to move in when they are ready (data_sync.rs `commit`), never a held release's (a hold this app read
+/// and kept: config.json `update_holds`), and the log says what happened. Nothing on a phone
+/// (src/android.rs has its own) or in a folder that is not the game's own copy.
 pub fn commit_at_start(data: &Path) {
     if super::UpdateTarget::this_build() != super::UpdateTarget::Desktop {
         return;
     }
     let Some(updates) = super::updates_folder_for(data) else { return };
     let Some(root) = data.parent() else { return };
+    data_sync::put_back_marked(&updates, root);
+    if data_sync::held_of(&updates).is_none() {
+        let fresh = Held { base: Some(env!("CARGO_PKG_VERSION").to_string()), files: BTreeMap::new() };
+        if let Err(e) = data_sync::write_held(&updates, &fresh) {
+            log::warn!("Updater: what this folder holds could not be noted ({e})");
+        }
+    }
     let holds = crate::config::AppConfig::load().update_holds;
     let held = |v: &str| super::hold::held(&holds, v).is_some();
-    match data_sync::commit(&updates, root, env!("CARGO_PKG_VERSION"), &data_sync::AtStart { held: &held, now: data_sync::now_secs(), drop_held_programs: true }) {
+    match data_sync::commit(&updates, root, env!("CARGO_PKG_VERSION"), &data_sync::AtStart { held: &held, now: data_sync::now_secs(), desktop: true }) {
         data_sync::Commit::Nothing => {}
         data_sync::Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
         data_sync::Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),

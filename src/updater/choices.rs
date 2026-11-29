@@ -93,40 +93,47 @@ pub fn parse_mirrors(text: &str) -> Result<Vec<Mirror>, String> {
 }
 
 /// Whether the host of the https address `url` is a public one (2026-11-29, the critic): not this
-/// computer (localhost, a loopback address), not a private or link-local network (10/8, 172.16/12,
-/// 192.168/16, 169.254/16, 100.64/10, fc00::/7, fe80::/10), not an unspecified address, and not a name only
-/// a local network resolves (.local, .lan, .internal, .home, .localhost). A mirror is trusted for
-/// nothing byte-wise, but one edited to point inside a network would turn every app into a prober of it.
+/// computer (localhost, a loopback address), not a private, shared or link-local network (10/8,
+/// 172.16/12, 192.168/16, 100.64/10, 169.254/16, fc00::/7, fe80::/10), not an unspecified or broadcast
+/// address, and not a name only a local network resolves (.local, .lan, .internal, .home, .localhost,
+/// or a name with no dot). A mirror is trusted for nothing byte-wise, but one edited to point inside a
+/// network would turn every app into a prober of it.
+///
+/// The host is the one the URL parser reads, the WHATWG one ureq itself uses (the `url` crate), never
+/// the address as it is spelled (the critic's fourth look, 2026-11-29: `127.1`, `0x7f.1`, `0177.0.0.1`,
+/// `10.1` and `192.168.1` are loopback and private addresses to that parser, and passed a check of the
+/// spelling); a name's trailing dot (`localhost.`) is dropped before the names are checked.
+///
+/// WHAT IT DOES NOT CHECK, said plainly: where a NAME leads. A public-looking name whose DNS answer is
+/// this computer or a private address (`localtest.me` answers 127.0.0.1) passes, since the answer is
+/// only known when the app connects. That is no hole in what is installed (every byte is checked
+/// against the release's signed record, whatever host served it); this only limits what a hostile local
+/// edit of mirrors.json can make the app contact.
 pub fn public_host(url: &str) -> bool {
-    let rest = url.strip_prefix("https://").unwrap_or(url);
-    let authority = rest.split(&['/', '?', '#'][..]).next().unwrap_or("");
-    let authority = authority.rsplit('@').next().unwrap_or("");
-    let host = if let Some(inner) = authority.strip_prefix('[') {
-        inner.split(']').next().unwrap_or("").to_string()
-    } else {
-        authority.split(':').next().unwrap_or("").to_ascii_lowercase()
-    };
-    if host.is_empty() {
-        return false;
-    }
-    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
-        return match ip {
-            std::net::IpAddr::V4(v4) => {
-                let [a, b, ..] = v4.octets();
-                !(v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified() || v4.is_broadcast() || (a == 100 && (64..128).contains(&b)))
+    let Ok(parsed) = url::Url::parse(url) else { return false };
+    match parsed.host() {
+        Some(url::Host::Ipv4(v4)) => public_v4(v4),
+        Some(url::Host::Ipv6(v6)) => match v6.to_ipv4_mapped() {
+            // ::ffff:127.0.0.1 is 127.0.0.1.
+            Some(v4) => public_v4(v4),
+            None => {
+                let first = v6.segments()[0];
+                !(v6.is_loopback() || v6.is_unspecified() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80)
             }
-            std::net::IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-                // ::ffff:127.0.0.1 is 127.0.0.1.
-                Some(v4) => public_host(&format!("https://{v4}/")),
-                None => {
-                    let first = v6.segments()[0];
-                    !(v6.is_loopback() || v6.is_unspecified() || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80)
-                }
-            },
-        };
+        },
+        Some(url::Host::Domain(name)) => {
+            let name = name.trim_end_matches('.').to_ascii_lowercase();
+            let local_names = [".localhost", ".local", ".lan", ".internal", ".home", ".home.arpa"];
+            !(name.is_empty() || name == "localhost" || local_names.iter().any(|end| name.ends_with(end)) || !name.contains('.'))
+        }
+        None => false,
     }
-    let local_names = ["localhost", ".localhost", ".local", ".lan", ".internal", ".home", ".home.arpa"];
-    !(host == "localhost" || local_names.iter().any(|end| host.ends_with(end)) || !host.contains('.'))
+}
+
+/// [`public_host`] for an IPv4 address.
+fn public_v4(v4: std::net::Ipv4Addr) -> bool {
+    let [a, b, ..] = v4.octets();
+    !(v4.is_loopback() || v4.is_private() || v4.is_link_local() || v4.is_unspecified() || v4.is_broadcast() || (a == 100 && (64..128).contains(&b)))
 }
 
 /// How often the app may look, read once this run.
