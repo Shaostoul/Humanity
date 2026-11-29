@@ -38,7 +38,7 @@
 use std::collections::HashMap;
 
 use egui::{RichText, Sense, Ui, Vec2};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{fill, t, t_marked, tf, tn};
 use humanity_core::platform::device::{self, Capability};
 use humanity_systems::crafting::auto_lines::AutoState;
 use humanity_systems::home_view::{AutoMachine, DronePhaseView, GrowArea, HomeView, Need, Rules};
@@ -523,7 +523,8 @@ fn rows(ui: &mut Ui, theme: &Theme, salt: &str, rows: &[(&str, String)]) {
     egui::Grid::new(("your_home_rows", salt)).num_columns(2).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for (label, value) in rows {
             ui.label(RichText::new(*label).size(theme.font_size_body).color(theme.text_secondary()));
-            ui.label(RichText::new(value).size(theme.font_size_body).strong().color(theme.text_primary()));
+            // Values may carry glossary marks (Ship status's words: kWh, atm), so a marked term opens its card.
+            widgets::glossary_line(ui, theme, value, theme.font_size_body, theme.text_primary());
             ui.end_row();
         }
     });
@@ -562,7 +563,7 @@ fn power_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
         (t("ship_status.using"), tf("ship_status.watts", &[("n", &format!("{:.0}", p.using_w))])),
     ];
     if let Some(pct) = battery_pct(view) {
-        r.push((t("ship_status.battery"), tf("ship_status.kwh_of", &[("n", &kwh(p.battery_wh)), ("cap", &kwh(p.battery_capacity_wh)), ("pct", &format!("{pct:.0}"))])));
+        r.push((t("ship_status.battery"), fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(p.battery_wh)), ("cap", &kwh(p.battery_capacity_wh)), ("pct", &format!("{pct:.0}"))])));
         r.push((t("ship_status.hours_left"), tf("ship_status.hours", &[("n", &format!("{:.1}", p.hours_left))])));
     }
     if let Some(ship) = &p.ship {
@@ -583,8 +584,8 @@ fn power_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     }
     for b in &p.batteries {
         let pct = if b.capacity_wh > 0.0 { b.charge_wh / b.capacity_wh * 100.0 } else { 0.0 };
-        let words = tf("ship_status.kwh_of", &[("n", &kwh(b.charge_wh)), ("cap", &kwh(b.capacity_wh)), ("pct", &format!("{pct:.0}"))]);
-        line(ui, theme, &format!("{}: {words}", counted(state, &b.machine, b.count)), theme.text_secondary());
+        let words = fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(b.charge_wh)), ("cap", &kwh(b.capacity_wh)), ("pct", &format!("{pct:.0}"))]);
+        widgets::glossary_words(ui, theme, &format!("{}: {words}", counted(state, &b.machine, b.count)), theme.font_size_body, theme.text_secondary());
     }
 }
 
@@ -598,7 +599,7 @@ fn air_detail(ui: &mut Ui, theme: &Theme, view: &HomeView) {
             &[
                 (t("ship_status.oxygen"), tf("ship_status.percent", &[("n", &format!("{:.1}", a.o2_pct))])),
                 (t("ship_status.co2"), tf("ship_status.percent", &[("n", &format!("{:.2}", a.co2_pct))])),
-                (t("ship_status.pressure"), tf("ship_status.atm", &[("n", &format!("{:.2}", a.pressure_atm))])),
+                (t("ship_status.pressure"), fill(t_marked("ship_status.atm"), &[("n", &format!("{:.2}", a.pressure_atm))])),
                 (t("ship_status.temperature"), tf("ship_status.celsius", &[("n", &format!("{:.1}", a.temp_c))])),
             ],
         );
