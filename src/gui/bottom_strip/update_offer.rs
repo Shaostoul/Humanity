@@ -20,6 +20,12 @@
 //! install without them) it says why, naming Android's rule as Google's, the platform holder's; and
 //! after a start an update made, it says "Updated to v..." once, with Close.
 //!
+//! A HOLD AFTER THE SWAP (2026-11-29, the critic's third look): a desktop's Restart to apply shows only
+//! while the version waiting may be installed (no hold of it, none waiting to be read); a version held
+//! back while it already ran says so, the version before it back in its place, with Restart to go back
+//! to it now; and when an update's files replaced files the person had edited, the line says once
+//! where their copies are kept.
+//!
 //! WHERE: in the bottom strip (bottom_strip.rs), above the unfinished-software warning and below
 //! the chat footer, so it never covers either and its height counts in [`super::height`]. On a phone
 //! it steps aside while a text box is typed in, as the warning and the folded chat footer do
@@ -91,6 +97,27 @@ fn only_updated(u: &Updater) -> Option<&str> {
     }
 }
 
+/// Whether the line has this to say before anything else (a download under way aside): the version
+/// running was held back by the project, and the version before it is back in its place
+/// ([`Updater::rolled_back`]).
+fn only_rolled_back(u: &Updater) -> Option<&str> {
+    match u.state {
+        UpdateState::Downloading { .. } => None,
+        _ => u.rolled_back.as_deref(),
+    }
+}
+
+/// Whether the line has only this to say: the last move of an update's files kept the person's own
+/// edits of files it replaced, and where ([`Updater::files_kept`]).
+fn only_kept(u: &Updater) -> Option<String> {
+    match u.state {
+        UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => {
+            u.files_kept.as_ref().map(|(count, folder)| fill(t_marked("app_update.files_kept"), &[("count", count), ("folder", folder)]))
+        }
+        _ => None,
+    }
+}
+
 /// Whether the line has nothing of the update's own to say, only that a newer version was held back
 /// by the project (2026-11-28, src/updater/hold.rs): the version, and why when a reason was given.
 fn only_held(u: &Updater) -> Option<String> {
@@ -114,11 +141,15 @@ pub(crate) fn held_words(h: &humanity_protocol::release_hold::ReleaseHold) -> St
 /// The line's words: [`sentence`], or "Updated to v..." once after a start an update made, or that a
 /// newer version was held back.
 fn line_sentence(u: &Updater) -> String {
-    match (only_updated(u), only_unfinished(u), only_held(u)) {
-        (Some(version), _, _) => fill(t_marked("app_update.updated"), &[("version", &version)]),
-        (None, true, _) => t_marked("app_update.files_unfinished").to_string(),
-        (None, false, Some(held)) => held,
-        (None, false, None) => sentence(u),
+    if let Some(version) = only_rolled_back(u) {
+        return fill(t_marked("app_update.held_running"), &[("version", &format!("v{}", version.trim_start_matches('v')))]);
+    }
+    match (only_updated(u), only_unfinished(u), only_held(u), only_kept(u)) {
+        (Some(version), _, _, _) => fill(t_marked("app_update.updated"), &[("version", &version)]),
+        (None, true, _, _) => t_marked("app_update.files_unfinished").to_string(),
+        (None, false, _, Some(kept)) => kept,
+        (None, false, Some(held), None) => held,
+        (None, false, None, None) => sentence(u),
     }
 }
 
@@ -155,7 +186,11 @@ pub(crate) fn sentence(u: &Updater) -> String {
         }
         UpdateState::Ready { version } => {
             let key = match (u.target, u.note_shown()) {
-                (UpdateTarget::Desktop, _) => "app_update.ready_desktop",
+                // A hold of it waiting to be read: no Restart until it is (actions).
+                (UpdateTarget::Desktop, _) if !u.may_install(version) => "app_update.hold_unreadable",
+                // Its changed files could not come: they stay as they were.
+                (UpdateTarget::Desktop, Some((note, _))) => note,
+                (UpdateTarget::Desktop, None) => "app_update.ready_desktop",
                 // A release of files only: nothing to install, used from the next start.
                 (UpdateTarget::Phone, _) if u.waiting_files_only() => "app_update.ready_files",
                 (UpdateTarget::Phone, Some((note, _))) => note,
@@ -190,6 +225,16 @@ pub(crate) fn detail(u: &Updater) -> Option<&str> {
 /// Check now (`on_line` false).
 pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on_line: bool) {
     let phone = state.updater.target == UpdateTarget::Phone;
+    if on_line && only_rolled_back(&state.updater).is_some() {
+        if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_back_hint").show(ui, theme) {
+            state.updater.restart_into_update();
+            state.quit_requested = true;
+        }
+        if widgets::Button::ghost(t("common.close")).hint("app_update.held_running_close_hint").show(ui, theme) {
+            state.updater.dismiss_rolled_back();
+        }
+        return;
+    }
     if on_line && only_updated(&state.updater).is_some() {
         // What's new (2026-11-29, src/updater/whats_new.rs): the release's notes, in a window.
         if state.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
@@ -205,6 +250,12 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
     if on_line && only_unfinished(&state.updater) {
         if widgets::Button::ghost(t("common.close")).hint("app_update.files_unfinished_close_hint").show(ui, theme) {
             state.updater.dismiss_unfinished();
+        }
+        return;
+    }
+    if on_line && only_kept(&state.updater).is_some() {
+        if widgets::Button::ghost(t("common.close")).hint("app_update.files_kept_close_hint").show(ui, theme) {
+            state.updater.dismiss_kept();
         }
         return;
     }
@@ -229,6 +280,9 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
                 state.updater.install_downloaded();
             }
         }
+        // A desktop's swap is done, but its version starts only when it may be installed: no Restart
+        // while a hold of it waits to be read (the critic's third look, 2026-11-29).
+        UpdateState::Ready { version } if !state.updater.may_install(&version) => {}
         UpdateState::Ready { .. } => {
             if widgets::Button::primary(t("app_update.restart")).hint("app_update.restart_hint").show(ui, theme) {
                 state.updater.restart_into_update();

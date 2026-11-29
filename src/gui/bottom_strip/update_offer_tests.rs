@@ -215,3 +215,64 @@ fn the_words_name_the_version_and_its_size() {
         assert!(!words.is_empty() && !words.contains("app_update."), "{target:?} {st:?} says no words of its own: {words:?}");
     }
 }
+
+/// Every text the bottom strip drew, with the updater as `set` leaves it (a desktop, a phone's width).
+fn drawn(set: impl Fn(&mut GuiState)) -> String {
+    let theme = crate::gui::theme::load_theme();
+    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 900.0));
+    let ctx = egui::Context::default();
+    crate::gui::install_fonts(&ctx);
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    state.active_page = GuiPage::Humanity;
+    state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
+    state.updater.target = UpdateTarget::Desktop;
+    set(&mut state);
+    let mut words = String::new();
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+        let out = ctx.run(input, |ctx| draw_for_version(ctx, &theme, &mut state, FINISHED));
+        words = crate::gui::pages::apps::tests::texts(&out).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ");
+    }
+    words
+}
+
+/// RESTART TO APPLY SHOWS ONLY WHILE THE VERSION WAITING MAY BE INSTALLED (2026-11-29, the critic's third
+/// look): a desktop's swap done, with a hold of that version waiting to be read, offers no Restart and
+/// says it waits; with nothing pending it offers Restart.
+///
+/// Seen red 2026-11-29 with Restart drawn for any waiting version: "Restart was offered while a hold of
+/// the version waits to be read".
+#[test]
+fn restart_shows_only_while_the_version_may_be_installed() {
+    let restart = humanity_core::i18n::t("app_update.restart");
+    let ready = |s: &mut GuiState| s.updater.state = UpdateState::Ready { version: "v0.1600.9".into() };
+    let words = drawn(ready);
+    assert!(words.contains(restart), "Restart was not offered for a version that may be installed: {words}");
+    let words = drawn(|s| {
+        ready(s);
+        s.updater.holds_pending = vec!["0.1600.9".into()];
+    });
+    assert!(!words.contains(restart), "Restart was offered while a hold of the version waits to be read: {words}");
+    assert!(words.contains("could not be read"), "the line does not say the version waits: {words}");
+}
+
+/// A HELD VERSION ROLLED BACK SAYS SO, WITH RESTART; KEPT EDITS ARE SAID ONCE (2026-11-29): the line
+/// names the held version and offers Restart (to the version before it) and Close; after an update's
+/// files replaced files the person had edited, it says how many and where their copies are, with Close.
+///
+/// Seen red 2026-11-29 with offer_shown not asking about either: "the line did not say the held version
+/// was rolled back".
+#[test]
+fn a_rolled_back_version_and_kept_edits_are_said() {
+    let words = drawn(|s| s.updater.rolled_back = Some("0.1600.9".into()));
+    assert!(words.contains("v0.1600.9") && words.contains("held back"), "the line did not say the held version was rolled back: {words}");
+    assert!(words.contains(humanity_core::i18n::t("app_update.restart")), "no Restart beside it: {words}");
+    let words = drawn(|s| s.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into())));
+    assert!(words.contains("3 files") && words.contains("kept-edits"), "the line did not say where the person's copies are: {words}");
+    let closed = drawn(|s| {
+        s.updater.files_kept = Some((3, "C:/HumanityOS/kept-edits/v0.1600.9".into()));
+        s.updater.dismiss_kept();
+    });
+    assert!(!closed.contains("kept-edits"), "Close did not hide it: {closed}");
+}

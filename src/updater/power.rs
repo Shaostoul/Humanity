@@ -81,13 +81,19 @@ pub fn from_windows(ac: u8, flag: u8) -> Power {
 
 /// Linux's answer, read from a `power_supply` folder (the real one, or a test's): a mains or USB
 /// supply online, or any battery charging or full, is charging; batteries and nothing online is on
-/// battery; no battery at all is mains power; a folder that cannot be read is unknown.
+/// battery; no battery at all is mains power; a folder that cannot be read is unknown. Only the
+/// computer's own supplies count (`scope` absent or `System`): a wireless mouse's or a gamepad's battery
+/// (`scope` `Device`) said a tower ran on battery, and a gamepad charging said a laptop on battery was
+/// charging (2026-11-29, the critic).
 pub fn from_linux(dir: &Path) -> Power {
     let Ok(entries) = std::fs::read_dir(dir) else { return Power::Unknown };
     let read = |p: &Path, name: &str| std::fs::read_to_string(p.join(name)).map(|s| s.trim().to_string()).unwrap_or_default();
     let (mut battery, mut plugged) = (false, false);
     for entry in entries.flatten() {
         let supply = entry.path();
+        if !matches!(read(&supply, "scope").as_str(), "" | "System") {
+            continue;
+        }
         match read(&supply, "type").as_str() {
             "Battery" => {
                 battery = true;
@@ -160,6 +166,13 @@ mod tests {
         let tower = humanity_core::test_temp::dir("power_tower");
         supply(&tower, "ucsi-source-psy-1", &[("type", "USB"), ("online", "0")]);
         assert_eq!(from_linux(&tower), Power::NoBattery, "no battery: mains power");
+        let gamepad_tower = humanity_core::test_temp::dir("power_gamepad");
+        supply(&gamepad_tower, "hidpp_battery_0", &[("type", "Battery"), ("scope", "Device"), ("status", "Discharging")]);
+        assert_eq!(from_linux(&gamepad_tower), Power::NoBattery, "a wireless mouse's battery made a tower read as on battery");
+        let laptop_pad = humanity_core::test_temp::dir("power_laptop_pad");
+        supply(&laptop_pad, "BAT0", &[("type", "Battery"), ("scope", "System"), ("status", "Discharging")]);
+        supply(&laptop_pad, "gamepad", &[("type", "Battery"), ("scope", "Device"), ("status", "Charging")]);
+        assert_eq!(from_linux(&laptop_pad), Power::OnBattery, "a gamepad charging made a laptop on battery read as charging");
         let gone = humanity_core::test_temp::path("power_gone");
         assert_eq!(from_linux(&gone), Power::Unknown);
     }

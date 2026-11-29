@@ -160,6 +160,20 @@ it leaves the app showing the signed ones. The release's big files (each platfor
 APK) also come from the server's copy (`/releases/<tag>/`, the next section) when GitHub's download
 host fails (data/updater/mirrors.json), every byte checked against the signed manifest.
 
+**What the desktop needs on the release, and what happens without it (2026-11-29, the critic's third
+look).** The desktop takes its changed files one by one from GitHub's raw file host, else from the
+release's data archive (`HumanityOS-data-<tag>.tar.gz`, the Build-Desktop workflow's, from GitHub's
+release host then the server's copy), each file checked against the signed data manifest as it is
+unpacked; when neither can, its program updates anyway with the files left as they were. A file that
+does not match the signed record, a program the signed manifest does not list, or a manifest that does
+not check out refuses the release on every desktop for good (not retried), so `make-release-manifest.js`
+now stops with an error naming any missing file the apps fetch (each desktop program, the APK, the data
+manifest, the notes) instead of warning and writing a manifest without it; only the update APK may be
+absent. A release known to lack one (an Android build that failed) is made with
+`--allow-missing=<name>`, passed by hand. A desktop keeps the exe a swap replaced
+(`HumanityOS.exe.old`) until a read of the new version's hold comes back clear, so a hold published
+after a desktop swapped still puts the version before it back.
+
 ## The server's copy of each release (the mirror)
 
 united-humanity.us keeps its own copy of each release at <https://united-humanity.us/releases/>

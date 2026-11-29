@@ -17,6 +17,8 @@ pub enum Mode {
     DropFirst,
     /// Every Range ignored: always the whole file, 200.
     IgnoreRanges,
+    /// The request read and never answered, the connection held open: a server gone silent.
+    Silent,
 }
 
 /// A running server: its address, and the requests it has seen as (path, Range header).
@@ -41,6 +43,7 @@ pub fn serve(files: Vec<(&'static str, Vec<u8>)>, mode: Mode) -> Server {
     let log = seen.clone();
     std::thread::spawn(move || {
         let mut dropped: Vec<String> = Vec::new();
+        let mut held_open = Vec::new();
         for stream in listener.incoming() {
             let Ok(mut s) = stream else { continue };
             let mut buf = vec![0u8; 8192];
@@ -51,6 +54,10 @@ pub fn serve(files: Vec<(&'static str, Vec<u8>)>, mode: Mode) -> Server {
                 .lines()
                 .find_map(|l| l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case("range")).map(|(_, v)| v.trim().to_string()));
             log.lock().unwrap().push((path.clone(), range.clone()));
+            if mode == Mode::Silent {
+                held_open.push(s);
+                continue;
+            }
             let Some((_, body)) = files.iter().find(|(p, _)| *p == path) else {
                 let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 continue;

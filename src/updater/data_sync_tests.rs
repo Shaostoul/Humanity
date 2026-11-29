@@ -20,7 +20,7 @@ fn nothing_held(_: &str) -> bool {
 }
 
 fn at_start() -> AtStart<'static> {
-    AtStart { held: &nothing_held, now: now_secs() }
+    AtStart { held: &nothing_held, now: now_secs(), drop_held_programs: false }
 }
 
 fn leak(s: String) -> &'static str {
@@ -100,7 +100,7 @@ fn staging_checks_every_file_and_marks_ready_only_when_all_arrived() {
 
     stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("every file right");
     let ready = ready_of(&staging).expect("marked ready once every file arrived");
-    assert_eq!(ready, Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone() });
+    assert_eq!(ready, Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new() });
     assert!(good.ranges_for(&format!("/{tag}/data/a.bin")).is_empty(), "a.bin, already staged and checked by the first attempt, was fetched again");
     let before = good.seen.lock().unwrap().len();
     stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("staging again");
@@ -147,12 +147,12 @@ fn the_move_at_start_is_whole_and_finishes_after_a_crash() {
         write(&staging.join(FILES_DIR), &f.path, bytes);
     }
     write(&root, "data/a.bin", b"old a");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone() }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone(), keep_edits: Vec::new() }).unwrap()).unwrap();
     // A newer program's ready folder (waiting for its install), and an older program's.
     let ready_folder = |version: &str| {
         let folder = staging_dir(&updates, version);
         std::fs::create_dir_all(&folder).unwrap();
-        write_whole(&folder.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files: vec![] }).unwrap()).unwrap();
+        write_whole(&folder.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files: vec![], keep_edits: Vec::new() }).unwrap()).unwrap();
         folder
     };
     let (newer, older) = (ready_folder("0.1590.0"), ready_folder("0.1570.0"));
@@ -183,7 +183,7 @@ fn a_file_changed_after_it_was_checked_is_not_moved_in() {
     let files = vec![listed("data/a.bin", &a)];
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/a.bin", b"changed after the check");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     write(&root, "data/a.bin", b"the app's own copy");
     assert!(matches!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Unfinished(_)));
     assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), b"the app's own copy", "a file that no longer matched was moved in");
@@ -206,7 +206,7 @@ fn the_move_is_all_or_nothing() {
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/a.txt", &a);
     write(&staging.join(FILES_DIR), "data/b.txt", &b);
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     write(&root, "data/a.txt", b"a of v1");
     // b's place is a folder with something in it: the rename cannot take it.
     write(&root, "data/b.txt/inside", b"x");
@@ -237,7 +237,7 @@ fn an_older_releases_files_are_dropped_when_a_newer_one_is_staged() {
     let updates = dir.path().join("updates");
     let older = staging_dir(&updates, "0.1580.0");
     std::fs::create_dir_all(&older).unwrap();
-    write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![] }).unwrap()).unwrap();
+    write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![], keep_edits: Vec::new() }).unwrap()).unwrap();
     let plan = Plan { files: vec![], file_bytes: 0, apk: None, program: "0.1579.0".into() };
     download_with(&plan, "v0.1581.0", &updates, &[], &mut |_| true).expect("an empty plan stages");
     assert!(!older.exists(), "v0.1580.0's files, superseded, still wait");
@@ -254,7 +254,7 @@ fn a_release_that_changes_only_files_counts_as_installed() {
     let a = sample(64);
     let staging = staging_dir(&updates, "0.1581.0");
     write(&staging.join(FILES_DIR), "data/a.bin", &a);
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)] }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
     mark_gated(&updates, "0.1581.0", now_secs());
     assert_eq!(commit(&updates, &root, "0.1580.0", &at_start()), Commit::Moved { version: "0.1581.0".into(), files: 1 });
     assert_eq!(data_version(&updates, "0.1580.0"), Some("0.1581.0".into()));
@@ -280,23 +280,23 @@ fn a_release_of_files_only_moves_in_only_after_a_fresh_hold_read() {
     let stage_it = |version: &str| {
         let staging = staging_dir(&updates, version);
         write(&staging.join(FILES_DIR), "data/a.bin", &a);
-        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)] }).unwrap()).unwrap();
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
         staging
     };
     let staging = stage_it("0.1582.0");
     let now = now_secs();
-    let got = commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now });
+    let got = commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false });
     assert_eq!(got, Commit::Nothing, "a release of files only with no read of its hold was moved in: {got:?}");
     assert!(staging.exists() && !root.join("data/a.bin").exists());
     mark_gated(&updates, "0.1582.0", now - GATE_FRESH_SECS - 60);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now }), Commit::Nothing, "a stale read let it in");
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false }), Commit::Nothing, "a stale read let it in");
     mark_gated(&updates, "0.1582.0", now);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &held_1582, now }), Commit::Nothing, "a held release of files only was moved in");
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &held_1582, now, drop_held_programs: false }), Commit::Nothing, "a held release of files only was moved in");
     assert!(!staging.exists(), "a held release's files were kept");
     assert!(!root.join("data/a.bin").exists());
     stage_it("0.1582.0");
     mark_gated(&updates, "0.1582.0", now);
-    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now }), Commit::Moved { version: "0.1582.0".into(), files: 1 });
+    assert_eq!(commit(&updates, &root, "0.1580.0", &AtStart { held: &nothing_held, now, drop_held_programs: false }), Commit::Moved { version: "0.1582.0".into(), files: 1 });
 }
 
 /// A START FINISHES OR FULLY UNDOES A HALF-DONE MOVE BEFORE ANYTHING ELSE (2026-11-29, the critic's
@@ -314,7 +314,7 @@ fn a_start_undoes_a_half_done_move_before_dropping_a_broken_folder() {
     let files = vec![listed("data/a.txt", &a), listed("data/b.txt", &b)];
     let staging = staging_dir(&updates, "0.1580.0");
     write(&staging.join(FILES_DIR), "data/b.txt", b"b changed after its check");
-    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
     // The earlier start's half: a.txt moved in, its old copy kept beside it.
     write(&root, "data/a.txt", &a);
     write(&root, "data/a.txt.hos-before-update", b"a of v1");
@@ -331,4 +331,73 @@ fn a_start_undoes_a_half_done_move_before_dropping_a_broken_folder() {
 fn a_files_address_is_the_tag_and_its_path() {
     assert_eq!(file_url(SOURCE, "v0.1580.0", "data/i18n/en.json"), "https://raw.githubusercontent.com/Shaostoul/Humanity/v0.1580.0/data/i18n/en.json");
     assert_eq!(file_url("http://x/", "v1", "a b/é.txt"), "http://x/v1/a%20b/%C3%A9.txt");
+}
+
+fn held_1583(v: &str) -> bool {
+    v.trim_start_matches('v') == "0.1583.0"
+}
+
+/// A HELD PROGRAM'S FILES ARE NEVER MOVED IN AT A DESKTOP'S START (2026-11-29, the critic's third look:
+/// a release swapped in before its hold was read had its files moved in at the next start): with a kept
+/// hold on the program's own release, a desktop's start drops its files; a phone's start (Android already
+/// put the program in place) moves them in.
+///
+/// Seen red 2026-11-29 with only releases of files only dropped: "a held program's files were moved in
+/// at a desktop's start: Moved { ... }".
+#[test]
+fn a_held_programs_files_are_never_moved_in_at_a_desktops_start() {
+    let a = sample(64);
+    let stage_it = |tag: &str| {
+        let dir = humanity_core::test_temp::dir(tag);
+        let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+        let staging = staging_dir(&updates, "0.1583.0");
+        write(&staging.join(FILES_DIR), "data/a.bin", &a);
+        write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1583.0".into(), program: "0.1583.0".into(), files: vec![listed("data/a.bin", &a)], keep_edits: Vec::new() }).unwrap()).unwrap();
+        (dir, root, updates, staging)
+    };
+    let (_dir, root, updates, staging) = stage_it("data_sync_held_desktop");
+    let got = commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), drop_held_programs: true });
+    assert_eq!(got, Commit::Nothing, "a held program's files were moved in at a desktop's start: {got:?}");
+    assert!(!staging.exists() && !root.join("data/a.bin").exists(), "a held program's files were kept or moved");
+    let (_dir, root, updates, _) = stage_it("data_sync_held_phone");
+    assert_eq!(commit(&updates, &root, "0.1583.0", &AtStart { held: &held_1583, now: now_secs(), drop_held_programs: false }), Commit::Moved { version: "0.1583.0".into(), files: 1 });
+}
+
+/// Make `link` a junction (Windows; a symlink elsewhere) to the folder `target`, as every rig links its
+/// data/ to the checkout's.
+fn link_dir(link: &Path, target: &Path) {
+    #[cfg(windows)]
+    {
+        let out = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(target).output().expect("run mklink");
+        assert!(out.status.success(), "mklink /J failed: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).expect("make the link");
+}
+
+/// THE MOVE NEVER FOLLOWS A LINK (2026-11-29, the critic's third look: a rig's data folder whose
+/// subfolders are junctions into a checkout would have had a release's files moved into the checkout):
+/// a file whose place is reached through a junction stops the whole move before anything moves, the
+/// folder the link points at untouched, and the staged files are dropped.
+///
+/// Seen red 2026-11-29 without the check: "a release's file was moved through a link into
+/// .../outside/a.bin".
+#[test]
+fn the_move_never_follows_a_link() {
+    let dir = humanity_core::test_temp::dir("data_sync_link");
+    let (root, updates, outside) = (dir.path().join("root"), dir.path().join("updates"), dir.path().join("outside"));
+    let (a, b) = (sample(32), sample(48));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&outside).unwrap();
+    link_dir(&root.join("linked"), &outside);
+    let staging = staging_dir(&updates, "0.1584.0");
+    write(&staging.join(FILES_DIR), "data/b.bin", &b);
+    write(&staging.join(FILES_DIR), "linked/a.bin", &a);
+    let files = vec![listed("data/b.bin", &b), listed("linked/a.bin", &a)];
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1584.0".into(), program: "0.1584.0".into(), files, keep_edits: Vec::new() }).unwrap()).unwrap();
+    let got = commit(&updates, &root, "0.1584.0", &at_start());
+    assert!(!outside.join("a.bin").exists(), "a release's file was moved through a link into {}", outside.join("a.bin").display());
+    assert!(matches!(&got, Commit::Unfinished(why) if why.contains("link")), "the move did not stop at the link: {got:?}");
+    assert!(!root.join("data/b.bin").exists(), "a file moved in before the move stopped");
+    assert!(!staging.exists(), "the staged files of a release reached through a link were kept");
 }

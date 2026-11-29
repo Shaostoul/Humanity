@@ -103,3 +103,16 @@ fn how_often_is_kept_and_hourly_by_default() {
     gone.apply_to_gui_state(&mut s);
     assert_eq!(s.updater.check_every, "hourly");
 }
+
+/// HOW OFTEN HAS A FLOOR (2026-11-29, the critic's third look: a check_every.json edited to one second
+/// asked GitHub's list every second): a choice under an hour is refused, the file falling back to its
+/// built-in copy; 0 (only at start) and an hour are taken.
+///
+/// Seen red 2026-11-29 with no floor: "a choice of 1 second was taken".
+#[test]
+fn how_often_has_a_floor_of_an_hour() {
+    let file = |seconds: u64| format!(r#"{{"default":"a","choices":[{{"id":"a","seconds":{seconds},"words":"w","hint":"h"}}]}}"#);
+    assert!(choices::parse_check_every(&file(1)).is_err(), "a choice of 1 second was taken");
+    assert!(choices::parse_check_every(&file(choices::MIN_CHECK_SECONDS - 1)).is_err(), "a choice just under an hour was taken");
+    assert!(choices::parse_check_every(&file(0)).is_ok() && choices::parse_check_every(&file(choices::MIN_CHECK_SECONDS)).is_ok());
+}

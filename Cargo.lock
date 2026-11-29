@@ -3015,6 +3015,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "env_logger",
+ "flate2",
  "futures",
  "getrandom 0.2.17",
  "ghash 0.5.1",

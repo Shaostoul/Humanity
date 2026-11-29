@@ -199,13 +199,24 @@ pub fn staging_dir(updates: &Path, version: &str) -> PathBuf {
 
 /// What a staging folder's ready mark says: the release the files are of, the program version they
 /// are for (the release itself when it brings a program; the running one when it changes only files),
-/// and every file with its hash.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// and every file with its hash; and the files whose copy in the app's folder is the person's own edit
+/// (2026-11-29, desktop.rs `plan`): the update still puts its version in place, and the person's copy
+/// is kept in [`KEPT_EDITS_DIR`] instead of being thrown away.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Ready {
     pub version: String,
     pub program: String,
     pub files: Vec<DataFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keep_edits: Vec<String>,
 }
+
+/// Beside the app's data folder: the person's own copies of files an update replaced, one folder per
+/// release (`kept-edits/v<version>/<path>`), so "Your files stay" holds for a file they edited.
+pub const KEPT_EDITS_DIR: &str = "kept-edits";
+/// In the updates folder: how many of the person's edited files a start kept, and where, for the line
+/// to say once ([`take_kept`]).
+pub const KEPT_NAME: &str = "data-kept.txt";
 
 /// Why staging stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -225,10 +236,16 @@ pub enum StageError {
 /// so staging continues across restarts. When all are in, the ready mark is written, naming `program`.
 /// `progress` is told the bytes done of all files and answers whether to go on.
 pub fn stage(tag: &str, program: &str, files: &[DataFile], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
+    stage_keeping(tag, program, files, &[], staging, sources, progress)
+}
+
+/// [`stage`], the ready mark naming `keep_edits`: the files whose replaced copy is the person's own
+/// edit, kept when the files move in ([`Ready::keep_edits`]).
+pub fn stage_keeping(tag: &str, program: &str, files: &[DataFile], keep_edits: &[String], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
     let source = sources.first().copied().unwrap_or(SOURCE);
     let base = staging.join(FILES_DIR);
     // One agent for every file, so its connections stay open between them (fetch.rs `to_part_with`).
-    let agent = ureq::agent();
+    let agent = fetch::agent();
     let mut done_before = 0u64;
     for f in files {
         if !safe_path(&f.path) {
@@ -268,7 +285,7 @@ pub fn stage(tag: &str, program: &str, files: &[DataFile], staging: &Path, sourc
     // The folder exists even when no file needed fetching (a release of files only whose files the app
     // already holds): its ready mark still says the release is in.
     std::fs::create_dir_all(staging).map_err(|e| StageError::Failed(format!("{}: {e}", staging.display())))?;
-    let ready = Ready { version: tag.trim_start_matches('v').to_string(), program: program.trim_start_matches('v').to_string(), files: files.to_vec() };
+    let ready = Ready { version: tag.trim_start_matches('v').to_string(), program: program.trim_start_matches('v').to_string(), files: files.to_vec(), keep_edits: keep_edits.to_vec() };
     write_whole(&staging.join(READY_NAME), &serde_json::to_vec_pretty(&ready).unwrap_or_default()).map_err(StageError::Failed)
 }
 
@@ -351,6 +368,11 @@ pub fn gated_fresh(dir: &Path, version: &str, now: u64) -> bool {
 pub struct AtStart<'a> {
     pub held: &'a dyn Fn(&str) -> bool,
     pub now: u64,
+    /// A desktop's start (desktop.rs): a program release a kept hold holds has its files dropped too,
+    /// not only a release of files only (2026-11-29, the critic: a held release swapped in before its
+    /// hold was read had its files moved in at the next start). A phone's installed program keeps its
+    /// files: Android already put that program in place.
+    pub drop_held_programs: bool,
 }
 
 /// Move the files of a ready staging folder in `updates` into `root`, the app's own folder, when they
@@ -388,7 +410,7 @@ pub fn commit(updates: &Path, root: &Path, running: &str, at: &AtStart) -> Commi
                 decided = true;
                 let files_only = r.version != running;
                 let outstanding = half_moved(r, &dir, root);
-                if files_only && (at.held)(&r.version) {
+                if (files_only || at.drop_held_programs) && (at.held)(&r.version) {
                     log::warn!("Updater: v{} was held back by the project; its files are dropped, never moved in", r.version);
                     drop_folder(r, &dir, root);
                 } else if files_only && !outstanding && !gated_fresh(&dir, &r.version, at.now) {
@@ -481,6 +503,18 @@ fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str
     if let Some(bad) = ready.files.iter().find(|f| !safe_path(&f.path)) {
         return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", bad.path));
     }
+    // Never through a link (2026-11-29, the critic): a rig's data folder whose subfolders are junctions
+    // into a checkout would have had a release's files moved into the checkout. A place reached
+    // through a link (any folder on its way, or the file itself) stops the whole move before anything
+    // moves, and the folder is dropped (any half-done move of it undone first).
+    if let Some(bad) = ready.files.iter().find(|f| through_link(root, &f.path)) {
+        let why = format!("{} is reached through a link, which an update never follows", bad.path);
+        log::warn!("Updater: {why}; the files of v{} are dropped, never moved in", ready.version);
+        if undo(ready, dir, root).is_ok() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        return Commit::Unfinished(why);
+    }
     // 1. Every file checked: staged and still its hash, or already in its place (moved by an earlier
     //    start that died). One that is neither (changed after its check, or gone) means the folder
     //    cannot be moved in: whatever an earlier start moved goes back first (2026-11-29, the critic's
@@ -524,9 +558,26 @@ fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str
             return Commit::Unfinished(why);
         }
     }
-    // 3. All in: the kept copies go (also those an earlier start that died left).
+    // 3. All in: the kept copies go (also those an earlier start that died left), except a copy that is
+    //    the person's own edit, which is kept beside the data folder (KEPT_EDITS_DIR) and named once.
+    let kept_root = root.join(KEPT_EDITS_DIR).join(format!("v{}", ready.version));
+    let mut kept = 0usize;
     for f in &ready.files {
-        let _ = std::fs::remove_file(before_of(&root.join(&f.path)));
+        let before = before_of(&root.join(&f.path));
+        if ready.keep_edits.iter().any(|p| *p == f.path) && before.is_file() {
+            let keep = kept_root.join(&f.path);
+            let moved = keep.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&before, &keep));
+            match moved {
+                Ok(()) => kept += 1,
+                Err(e) => log::warn!("Updater: the person's copy of {} could not be kept ({e}); it stays beside the file", f.path),
+            }
+            continue;
+        }
+        let _ = std::fs::remove_file(before);
+    }
+    if kept > 0 {
+        let _ = std::fs::write(updates.join(KEPT_NAME), format!("{kept}
+{}", kept_root.display()));
     }
     if ready.version != running {
         let v = DataVersion { data: ready.version.clone(), program: running.to_string() };
@@ -549,6 +600,34 @@ pub fn take_unfinished(updates: &Path) -> Option<String> {
     let text = std::fs::read_to_string(&path).ok()?;
     let _ = std::fs::remove_file(&path);
     Some(text.trim().to_string())
+}
+
+/// At start: how many of the person's edited files the last move kept, and the folder they are in
+/// (said once by the line).
+pub fn take_kept(updates: &Path) -> Option<(usize, String)> {
+    let path = updates.join(KEPT_NAME);
+    let text = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    let (count, folder) = text.split_once('\n')?;
+    Some((count.trim().parse().ok()?, folder.trim().to_string()))
+}
+
+/// Whether the place of `rel` under `root` is reached through a link: `root` itself, a folder on the way,
+/// or the file itself (a junction counts: on Windows `is_symlink` is true for every name-surrogate
+/// reparse point).
+pub fn through_link(root: &Path, rel: &str) -> bool {
+    let is_link = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
+    if is_link(root) {
+        return true;
+    }
+    let mut at = root.to_path_buf();
+    for part in rel.split('/') {
+        at.push(part);
+        if is_link(&at) {
+            return true;
+        }
+    }
+    false
 }
 
 /// At start: the release a start's move just brought in, said once by the line ("Updated to").
@@ -642,7 +721,7 @@ fn own_program(job: &PlanJob) -> Option<String> {
 
 /// Fetch at most [`MANIFEST_MAX_BYTES`] of `url`.
 pub(crate) fn get_capped(url: &str) -> Result<Vec<u8>, String> {
-    let resp = ureq::get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| format!("{url}: {e}"))?;
+    let resp = fetch::agent().get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| format!("{url}: {e}"))?;
     let mut buf = Vec::new();
     resp.into_reader().take(MANIFEST_MAX_BYTES + 1).read_to_end(&mut buf).map_err(|e| format!("{url}: {e}"))?;
     if buf.len() as u64 > MANIFEST_MAX_BYTES {
@@ -738,7 +817,7 @@ pub fn commit_at_start(root: &Path) {
     // them holds is never moved in.
     let holds = crate::config::AppConfig::load().update_holds;
     let held = |v: &str| super::hold::held(&holds, v).is_some();
-    match commit(&updates, root, env!("CARGO_PKG_VERSION"), &AtStart { held: &held, now: now_secs() }) {
+    match commit(&updates, root, env!("CARGO_PKG_VERSION"), &AtStart { held: &held, now: now_secs(), drop_held_programs: false }) {
         Commit::Nothing => {}
         Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
         Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),

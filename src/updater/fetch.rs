@@ -112,8 +112,22 @@ enum Attempt {
 /// each of [`RETRY_PAUSES`], from where it stopped; after the last, the error is answered and the part
 /// kept. The caller checks [`Fetched::sha256`] and renames the part only on a match.
 pub fn to_part(url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
-    to_part_with(&ureq::agent(), url, part, expected_size, progress)
+    to_part_with(&agent(), url, part, expected_size, progress)
 }
+
+/// The updater's HTTP agent: a host that does not answer within [`CONNECT_TIMEOUT`], or goes silent for
+/// [`READ_TIMEOUT`] in the middle of an answer, fails the attempt instead of holding the download for the
+/// rest of the run (2026-11-29, the critic: ureq has no read timeout of its own, so a silent server, the
+/// project's or one edited into data/updater/mirrors.json, hung the download, and with it every other
+/// download and the charger and mobile-data stops).
+pub fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new().timeout_connect(CONNECT_TIMEOUT).timeout_read(READ_TIMEOUT).timeout_write(READ_TIMEOUT).build()
+}
+
+/// How long a connection may take to open ([`agent`]).
+pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long an answer may go silent ([`agent`]); a test's silent server is given up on sooner.
+pub const READ_TIMEOUT: Duration = if cfg!(test) { Duration::from_millis(400) } else { Duration::from_secs(60) };
 
 /// [`to_part`] through `agent`: one agent for many files keeps its connections open between them
 /// (2026-11-29, the critic: an agent per file was a fresh TLS connection per file, and a release can
@@ -228,6 +242,14 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         };
         if n == 0 {
             break;
+        }
+        // Never more than the file has (2026-11-29, the critic): a server that sends more than the size
+        // the release names (the signed manifest's, or the release's asset list) is cut off and its
+        // part thrown away, so no host can fill the disk.
+        if expected_size > 0 && done + n as u64 > expected_size {
+            drop(file);
+            let _ = std::fs::remove_file(part);
+            return Attempt::Over(format!("{url} sent more than the {expected_size} bytes the file has; nothing more is taken from it"));
         }
         if let Err(e) = file.write_all(&buf[..n]) {
             return Attempt::Over(format!("Write error ({}): {e}", part.display()));

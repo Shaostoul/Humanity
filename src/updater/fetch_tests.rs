@@ -116,3 +116,40 @@ fn content_range_and_part_names_read_as_written() {
     assert_eq!(part_version("HumanityOS-0.1580.0.apk", "HumanityOS-", ".apk"), None, "not a part");
     assert_eq!(part_version("HumanityOS.exe.update-0.1580.0.part", "HumanityOS.exe.update-", ""), Some("0.1580.0"));
 }
+
+/// A SERVER THAT SENDS MORE THAN THE FILE HAS IS STOPPED (2026-11-29, the critic's third look: the
+/// project's server, or one edited into mirrors.json, was trusted to send no more than it should): past
+/// the size the signed record names, nothing more is taken and the part is dropped.
+///
+/// Seen red 2026-11-29 with no cap: "a server sent 200000 bytes of a 100000-byte file and they were
+/// taken".
+#[test]
+fn a_server_that_sends_more_than_the_file_has_is_stopped() {
+    let body = sample(200_000);
+    let server = serve(vec![("/f", body)], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("fetch_over");
+    let part = dir.path().join("f.part");
+    let got = to_part(&format!("{}/f", server.base), &part, 100_000, &mut |_| true);
+    assert!(matches!(&got, Err(e) if e.contains("more than")), "a server sent 200000 bytes of a 100000-byte file and they were taken: {got:?}");
+    assert!(!part.exists(), "the part of a server that sent too much was kept");
+}
+
+/// A SERVER GONE SILENT FAILS THE ATTEMPT INSTEAD OF HOLDING THE DOWNLOAD FOREVER (2026-11-29, the
+/// critic's third look: ureq has no read timeout of its own): it answers nothing, and the fetch gives
+/// up after READ_TIMEOUT (shortened under test) and its tries, well within the wait here.
+///
+/// Seen red 2026-11-29 with the agent's read timeout left off: "the fetch from a silent server never
+/// ended".
+#[test]
+fn a_server_gone_silent_fails_the_attempt() {
+    let server = serve(vec![("/f", sample(1000))], Mode::Silent);
+    let dir = humanity_core::test_temp::dir("fetch_silent");
+    let part = dir.path().join("f.part");
+    let url = format!("{}/f", server.base);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(to_part(&url, &part, 1000, &mut |_| true));
+    });
+    let got = rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the fetch from a silent server never ended");
+    assert!(got.is_err(), "a silent server's fetch succeeded: {got:?}");
+}

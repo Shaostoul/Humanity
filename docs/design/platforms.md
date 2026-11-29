@@ -688,19 +688,19 @@ world follows with its own lighter settings.
      move notes the release (`updates/data-version.json`, naming the program too) so it is not offered
      again. A wrong "equal" could only keep the program a person already has, and the definition errs
      towards "different".
-   - **S5, the same on the desktop. NOT BUILT** (the next approved improvement, "the same on the
-     desktop"). Found while measuring: the desktop's update replaces only the exe, so an installed
+   - **S5, the same on the desktop. BUILT 2026-11-29** (BUG-430; "The desktop" under the approved
+     list below). Found while measuring: the desktop's update replaced only the exe, so an installed
      desktop's `assets/` (icons, shaders, sounds, models, textures) and its data files not compiled in
-     keep whatever version first ran there; only the compiled-in data is brought up to date (BUG-163's
-     refresh). data_sync.rs is written for both: the desktop would plan with `skip_world` false
-     against its own folder and move the files in at its restart, its exe swapped as today.
+     kept whatever version first ran there; only the compiled-in data was brought up to date (BUG-163's
+     refresh).
    - **S6, smaller still. NOT BUILT.** A binary delta of the program between consecutive versions
      (the app can read its own installed APK, and Google Play builds the new APK on the phone from the
      old one and a patch, verified by its hash, the same way); and the Library's search index split
      per document, since it is most of a release's changed bytes whenever the Library changes.
-   - **S7, files from the project's own servers. NOT BUILT** (the next approved improvement): the
-     release mirror at united-humanity.us serving each tag's files; `data_sync::stage` already takes a
-     list of sources, and the hash decides, so a mirror is trusted for nothing.
+   - **S7, files from the project's own servers. PART BUILT 2026-11-29** ("Our own servers" below):
+     the big files (a desktop's program, the phone's whole APK, the desktop's data archive) come from
+     the release mirror at united-humanity.us when GitHub fails; the single files of a smaller update
+     still come from GitHub's raw file host alone (the mirror keeps archives and whole programs).
    - **S8, optional packs. NOT BUILT.** The two map packs (82.6 MB of the first install) fetched when
      the Maps page first needs them, offered plainly with their size, as the AI files are.
 
@@ -872,6 +872,51 @@ world follows with its own lighter settings.
      build (an exe in a source tree's `target` folder, or a data folder in a source tree) never updates
      by itself. The desktop's download by itself is retried with the doubling wait when it stops,
      an unreadable hold before the swap included (its checked download kept).
+   - *The desktop, hardened. BUILT 2026-11-29* (the critic's third look at the batch):
+     - **A hold read after the swap still wins.** The exe a swap replaced is kept beside the new one
+       (`HumanityOS.exe.old`) until a read of the new version's hold comes back clear (the release list
+       shows no hold for it, or its hold is read and lifted). A hold that arrives while the swapped
+       version waits to start puts the old exe back (`desktop::undo_swap`) and drops the files staged
+       for it; a hold found on the version already running puts it aside and the version before it
+       back in its place (`desktop::roll_back`), and the line says so with Restart. A hold this app
+       read before and kept is obeyed at start: the held version's files are not moved in
+       (`commit_at_start`) and the app restarts at once into the version before it, so a held
+       version never runs on. Restart to apply shows only while the version waiting may be installed.
+     - **Files never hold the program back.** The changed files come one by one from GitHub's raw file
+       host; when that host cannot serve them, or a release changes more than 2,000 of them, they come
+       from the release's data archive (`HumanityOS-data-<tag>.tar.gz`, from GitHub's release host,
+       then our server), read as it downloads, each file checked against the signed data manifest as
+       it is unpacked and only the files wanted kept, a link or any entry kind an update never writes
+       refused. When neither can, the program updates anyway and the line says its files stayed as
+       they were (`app_update.ready_desktop_files_skipped`). A file that is not the signed one refuses
+       the release for good, its bad copy alone dropped, so Try again fetches only it.
+     - **A refusal is final, never "the connection dropped".** The signed manifest is read and checked
+       before the program downloads: one that does not check out, or does not list this computer's
+       program, costs no download. Bytes that are not the signed ones, a file that is not, a swap that
+       failed (its checked download kept, so Try again downloads nothing): each stops with its own
+       words and is not tried again by itself. Only a dropped connection and the charger are.
+     - **A person's edits stay.** A file that changed between the releases and that the person
+       edited (it is neither release's) gets the new version, and the person's copy is kept in
+       `kept-edits/v<version>/` beside the data folder; the line says how many and where, once. When
+       the running release's manifest cannot be read, nothing is replaced blind: the files wait for an
+       update whose manifest can be read. An install whose files drifted under the old updates is not
+       repaired by an update (BUG-430 says why): a fresh install cures it.
+     - **A server is trusted for nothing.** Every download stops at the size the signed record (or the
+       release's list) names; every request gives up on a host that does not connect within 30 s or
+       goes silent for 60 s (ureq has no read timeout of its own); a server in data/updates/mirrors.json
+       on this computer or a private network is refused, and How often cannot be set under an hour.
+     - **Never through a link, never in a rig.** The move into the folder checks every folder on the
+       way to every file, and the whole move stops at a link (a rig's data folder is a junction into
+       the checkout). A boot a script started to check one exe (every rig and `just launch-bg` set
+       `HUMANITY_NO_HANDOFF`, held by scripts/tests/rig-boot.test.js) never updates by itself.
+     - **Only while charging stops the desktop's download too** when the charger comes out (its part
+       kept), and on Linux only the computer's own supplies count (a wireless mouse's battery once made
+       a tower read as on battery).
+     - **Stacking on a narrow desktop pane is intended.** Settings' label-and-control rows
+       (`settings_row`) stack below about 460 points (the label column's 200 and a control's 260), and
+       the Widgets section's two columns (`widgets::columns_or_stacked`) below 600, on a desktop too, not
+       only on a phone: a pane that narrow cannot show them side by side without cutting one off. (Form
+       rows stack at 300 points on a phone and 200 on a desktop, BUG-432's follow-up.)
    - *Settings on a phone. BUILT 2026-11-29.* BUG-432 fixed: egui's grid (Settings > Graphics' choice
      grids) took the width first and remembered it from frame to frame, 1,383 points on a 412-point
      phone; then each row wider than the room widened every row after it. Grids now wrap

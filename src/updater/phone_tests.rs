@@ -426,7 +426,7 @@ fn the_signed_release_manifest_lists_the_apk() {
     let script = std::fs::read_to_string(root.join("scripts/make-release-manifest.js")).expect("make-release-manifest.js");
     assert!(script.contains(&format!("'{APK_NAME}'")), "scripts/make-release-manifest.js does not list {APK_NAME}");
     let just = std::fs::read_to_string(root.join("Justfile")).expect("Justfile").replace("\r\n", "\n");
-    let start = just.find("\nsign-release version:").expect("the Justfile's sign-release recipe");
+    let start = just.find("\nsign-release version").expect("the Justfile's sign-release recipe");
     // text-cut-ok: both ends are where `find` matched ASCII ("\n" and "\n\n"), so on character boundaries
     let recipe = &just[start..start + just[start + 1..].find("\n\n").map_or(just.len() - start, |e| e + 1)];
     assert!(recipe.contains(&format!("--pattern '{APK_NAME}'")), "`just sign-release` does not download {APK_NAME} to hash it:\n{recipe}");

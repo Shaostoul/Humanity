@@ -99,7 +99,7 @@ pub fn read_release(tag: &str) -> Read {
     let tag = format!("v{}", tag.trim_start_matches('v'));
     let get = |name: &str| -> Result<Option<Vec<u8>>, String> {
         let url = format!("{RELEASE_FILES}/{tag}/{name}");
-        match ureq::get(&url).set("User-Agent", "HumanityOS-Updater").call() {
+        match super::fetch::agent().get(&url).set("User-Agent", "HumanityOS-Updater").call() {
             Ok(r) => {
                 let mut buf = Vec::new();
                 std::io::Read::read_to_end(&mut std::io::Read::take(r.into_reader(), 64 * 1024), &mut buf).map_err(|e| format!("{url}: {e}"))?;

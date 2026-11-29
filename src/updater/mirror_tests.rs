@@ -111,3 +111,37 @@ fn the_phones_whole_apk_comes_from_the_server_when_github_fails() {
     let got = run("bad", &dir);
     assert_eq!(got, vec!["Failed(app_update.checksum_mismatch)".to_string()], "a server's other bytes were kept: {got:?}");
 }
+
+/// A SERVER ON THIS COMPUTER OR A PRIVATE NETWORK IS REFUSED (2026-11-29, the critic's third look): a
+/// mirrors.json edited to point inside a network would turn every app into a prober of it, so loopback,
+/// private, link-local and shared addresses, IPv6 ones and IPv4 ones written as IPv6 included, and names
+/// only a local network resolves, are refused; a public name or address is taken.
+///
+/// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken".
+#[test]
+fn a_server_on_this_computer_or_a_private_network_is_refused() {
+    let file = |url: &str| format!(r#"{{"mirrors":[{{"id":"x","name":"x","url":"{url}"}}]}}"#);
+    for url in [
+        "https://127.0.0.1/{name}",
+        "https://localhost:8443/{name}",
+        "https://10.1.2.3/{name}",
+        "https://172.20.0.1/{name}",
+        "https://192.168.1.10/{name}",
+        "https://169.254.169.254/{name}",
+        "https://100.64.0.1/{name}",
+        "https://[::1]/{name}",
+        "https://[fd00::1]/{name}",
+        "https://[fe80::1]/{name}",
+        "https://[::ffff:127.0.0.1]/{name}",
+        "https://0.0.0.0/{name}",
+        "https://nas.local/{name}",
+        "https://router.lan/{name}",
+        "https://intranet/{name}",
+        "https://user@192.168.0.1/{name}",
+    ] {
+        assert!(choices::parse_mirrors(&file(url)).is_err(), "{url} was taken");
+    }
+    for url in ["https://united-humanity.us/releases/{tag}/{name}", "https://93.184.216.34/{name}", "https://[2606:4700::1111]/{name}"] {
+        assert!(choices::parse_mirrors(&file(url)).is_ok(), "{url} was refused");
+    }
+}
