@@ -1,7 +1,9 @@
 # Playing without the 3D world: Your home on any device
 
 Written 2026-11-27. Status: **rung 1 built 2026-11-28** (the home's view and the Your home page on
-the desktop, read only: section 11, "Rung 1, as built"); rungs 2 to 14 planned. The file keeps
+the desktop, read only: section 11, "Rung 1, as built"); **rung 2 built 2026-11-29** (the actions
+and the one judge, with the controls on the walk-up card and the page: "Rung 2, as built"); rungs 3
+to 14 planned. The file keeps
 the plan's working name, "the companion"; the page people see is **Your home**, under Play (question
 1 of section 12, answered "Sure."). This is the whole plan, decided once so the first rung is a rung of the real
 thing (CLAUDE.md, "Plan the whole feature, build it in rungs").
@@ -55,6 +57,9 @@ His answer, 2026-11-27: "Let's go ahead plan it."
   nothing it does not already hold, and keeps no record of when you look.
 - **The first rung**: the home's read model and the Your home page on the desktop, from the world
   on this computer (section 11). Built 2026-11-28.
+- **The second rung**: the actions and the one judge; the walk-up card, the Mining panel and Your
+  home set the machines through it, with the same controls on the card and the page. Built
+  2026-11-29.
 
 ## 1. What exists to build on, and what is missing (read 2026-11-27)
 
@@ -541,7 +546,7 @@ player; 10 to 14 add depth.
 | # | Rung | Proof |
 |---|---|---|
 | 1 | **The home view and the Your home page**, on the desktop, from the world on this computer. Read only. (Below, in full.) **Built 2026-11-28** ("Rung 1, as built"). | The view's numbers equal each system's own, seen red; the view at most 16 KB, seen red; it fits a phone; a snapshot |
-| 2 | **The actions contract.** `humanity_systems::home_actions` (no feature gate, beside `home_view`): the target-state actions, the one judge, the refusal words. The walk-up card's Auto-build, the Mining panel's trip and Keep mining, and the page all send through it. New controls (a keep target, on or off, a setpoint where the type has one) go on the walk-up card and the page together | The same action from the card and from the page leaves the same state and the same refusal; a stale `seen_v` is refused once; a target already true is a no-op |
+| 2 | **The actions contract.** `humanity_systems::home_actions` (no feature gate, beside `home_view`): the target-state actions, the one judge, the refusal words. The walk-up card's Auto-build, the Mining panel's trip and Keep mining, and the page all send through it. New controls (a keep target, on or off, a setpoint where the type has one) go on the walk-up card and the page together. **Built 2026-11-29** ("Rung 2, as built"). | The same action from the card and from the page leaves the same state and the same refusal; a stale `seen_v` is refused once; a target already true is a no-op |
 | 3a | **The home host.** `humanity_systems::home_host`: the home's setup and its slow systems' tick, moved down from `sim_boot` and `world_sim`; the engine runs its home through it (no twin) | A game week, headless: the engine's home and a `HomeHost` run alone end byte-identical; the relay build compiles it; `just verify-runtime` |
 | 3b | **Away as a mode of the host.** `catch_up_world`, the held world (BUG-253) and a live away become one path: `advance_to` under the away rules | One long catch-up equals the host advancing in steps under the away rules (within farm-clock rung 1's tolerance); the held-world tests stay green |
 | 4 | **The server holds and runs homes** (server worlds): the `game_homes` table; a home made fresh at the claim from the start's data; lazy advances; the sweep; deleted with the plot; in the export | Relay tests: a claim makes a fresh home (only the look crossed); a game day matches rung 3a's host; a restart resumes exactly; an erase removes it; the per-home cost measured and written here |
@@ -659,6 +664,86 @@ true. The gate holds both. At the phone's 412 points wide, every section open, n
 the side and every header is at least 44 points (`the_page_fits_a_phone`, which draws the page
 tall enough to measure all of it: egui paints only what is in sight, so on 915 points the sections
 below the first screen were never measured).
+
+### Rung 2, as built (2026-11-29)
+
+**What it delivers.** `crates/humanity-systems/src/home_actions/` (no feature gate; the relay build
+compiles it): five target-state actions (`Act::Makes`, a machine's recipe and keep target;
+`Act::Power`, on or off; `Act::Setpoint`, a heater's thermostat; `Act::DroneTrip` and
+`Act::KeepMining`), the one judge (`home_actions::act`), the refusal reasons with their words by key
+(`Reason::key`, under `home_actions.*` in en.json), and the host's state for actions (`Host`: the
+owner, the version a change is recorded at, the answers kept for resends, each target's last change,
+each sender's bucket, the person's settings). On the desktop the engine queues every press
+(`GuiState::home_acts`, src/gui/home_acts.rs) and judges them once a step (src/engine/home_acts.rs,
+before the systems tick, in the step the soak runs too). The walk-up card's Auto-build, the Mining
+panel's Launch and its Keep mining box (and Stop), and Your home's controls all send through it;
+nothing writes those settings onto a machine any other way. The card and the page draw the same
+control functions (`home_acts::recipe_control`, `keep_control`, `power_control`,
+`setpoint_control`); a keep target or a setpoint is changed on a draft and sent once with Set. Each
+surface shows its last refusal in the judge's words. Where a person would look for a hand job's
+control (crops, animals, storage, a fuelled generator), the page says it needs their character in the
+world.
+
+**What the plan got wrong, or left out, met by the code:**
+
+- **The judge's order.** Section 4.4 puts "fresh" before "what", and section 4.6 says a target
+  already true is never refused. Both cannot hold for a stale press whose target is already what it
+  asks, so the judge runs: who, what, rate, already true (done, nothing changed), fresh, then apply.
+  A press that cannot be applied at all is told why rather than told it is stale.
+- **"Refused once" is once per change per device.** The host remembers which devices a change was
+  told to; that device's next press applies even on the same old view, so a device whose view never
+  refreshed is not refused for ever (section 4.6 assumed the view always refreshes in between).
+- **`seen_v` is optional.** The plan gave every press a view version. The walk-up card and the
+  Mining panel show the machine as it is this very moment, so their presses carry none and are never
+  stale; Your home's carry the version of the view it drew.
+- **On or off could not be `PowerConsumer.enabled`** (section 1's table): that is the electrical
+  system's record of whether the island fed the load, set again every tick. The person's switch is
+  its own marker, `SwitchedOff` (humanity-core), which the electrical system (a load kept unpowered
+  and counted as no demand; a genset never started), the crafting tick (no batch starts:
+  `AutoState::SwitchedOff`; the tick checked no power for automated machines at all), the time away
+  and the day record obey.
+- **The settings needed a home.** Every load spawns the machines from their layout, so the card's
+  Auto-build pick was already lost on each reload (BUG-433). What a person sets is the host's record,
+  saved as `WorldSave::machine_settings` and put back on the machines every step
+  (`home_actions::enforce`), whenever they respawn.
+- **Setpoints where the type has one** turned out to be the heaters only: a heater's thermostat is
+  per machine (`SpaceHeater::setpoint_c`), while the humidifiers' and fans' setpoints are per room
+  type in `data/garden/humidity.ron`, not a machine's to change, so they wait for a design of their
+  own. A thermostat's range is data (`heat_setpoint_range_c`, which spawns a `Thermostat`). Neither
+  source gives degrees we could quote: the Lasko's dial has "11 temperature settings" with none, and
+  the Mitsubishi FS remote guide could not be read on 2026-11-29, so both ranges are marked A GAME
+  CHOICE in `data/machines/home.ron` (10 to 30 C; 16 to 31 C, its sister model's range). The wood
+  stove has none: its air control is turned by hand.
+- **A row of switches on the page names every machine of its type** (`Machines::Every`), not each
+  instance id: the ids of every switchable machine would carry the fully planted homestead past the
+  16 KB cap. The walk-up card names its one machine (`Machines::Ids`); an automated machine's fold on
+  the page names its ids, which are few. The view gained `switches` (one fold per type with a switch
+  or a thermostat: how many, how many on, the setpoint they hold), so a change to any target moves
+  the view's version.
+- **Admins.** The judge refuses anyone who is not the owner; a sender marked as a server admin is
+  refused in words that say admins do not act on homes (`Reason::AdminsDoNotAct`), the operator's
+  answer to question 6.
+- **The page's drone controls** are Keep mining off for now. A new trip, or keeping mining again,
+  needs the asteroids and their ores, which the view does not carry; the Mining panel keeps those
+  until rung 6 sends them.
+- **The rate limit** is section 5's bucket (ten at once, then one a second, per sender). A refusal
+  for pace is never kept for a resend, or a resend a moment later would be refused for ten minutes.
+
+**Measured** (2026-11-29, the shipped family homestead, as rung 1 measured it): the view is **6,403
+bytes** of JSON as it starts (the switches 927 of them) and **15,410** with every grow machine
+planted, under the 16 KB cap (16,384) by 974 bytes. The next section the view gains in the fully
+planted case will need room made first (the herd's English rows, 2,166 bytes, are the largest part
+and go when that system's words move to keys).
+
+**The proofs, each seen red first:** `home_actions::tests::the_same_action_from_the_card_and_the_page_leaves_the_same_state_and_the_same_refusal`
+and `engine::home_acts::tests::the_card_and_the_page_send_through_the_one_judge` (the same state and
+the same refusal from both surfaces, at the judge and through the engine's queue);
+`a_stale_seen_v_is_refused_once`; `a_target_already_true_is_a_no_op`; and beside them the owner and
+admin rule, what a machine does not take, the drone's one trip, resends and the bucket, the settings
+coming back on a respawned home (BUG-433), the switch folds, the electrical system keeping a
+switched-off load off, and the card's and the page's controls queueing the press with the right
+machines and version (`hud::counter_card_tests::the_cards_controls_send_through_the_one_judge`,
+`your_home::tests::the_pages_controls_send_through_the_one_judge_with_the_views_version`).
 
 ## 12. Questions only the operator can answer
 

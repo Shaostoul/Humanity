@@ -195,8 +195,10 @@ pub(crate) fn run(state: &mut EngineState) {
     // ── Pinned-card auto-recipe selector (v0.725, info-window
     // overhaul part 2): publish the E-opened machine's
     // AutoRefine recipe + its same-station alternatives to the
-    // GUI, and apply the player's dropdown pick back onto the
-    // entity. Infinite-of-X: the options are recipes.csv rows
+    // GUI. The player's pick goes through the one judge since
+    // companion play rung 2 (engine/home_acts.rs), with the
+    // card's keep target, switch and thermostat, never applied
+    // here. Infinite-of-X: the options are recipes.csv rows
     // sharing the machine's station (the fixed auto_recipe in
     // home.ron is now just the DEFAULT, not the only choice).
     {
@@ -213,18 +215,26 @@ pub(crate) fn run(state: &mut EngineState) {
         // repopulates it when a vessel is pinned.
         state.gui_state.machine_card_storable.clear();
         state.gui_state.machine_card_fluid_actions.clear();
+        state.gui_state.home_acts.card = None;
         if let Some(mid) = sel_mid {
-            let pending = state.gui_state.machine_card_recipe_pending.take();
+            // What the pinned machine takes, for the card's controls (companion play rung 2): read
+            // here, set only through the one judge (engine/home_acts.rs), as Your home sets it.
+            let world = &state.game_world.world;
+            if let Some(e) = humanity_systems::home_actions::machine(world, &mid) {
+                let controls = humanity_systems::home_actions::controls_of(world, e);
+                if controls.any() {
+                    let kind = world.get::<&humanity_core::ecs::components::MachineType>(e).map(|m| m.0.clone()).unwrap_or_default();
+                    state.gui_state.home_acts.card = Some(crate::gui::home_acts::CardControls { machine: mid.clone(), kind, controls });
+                }
+            }
             for (_e, (id, auto)) in state
                 .game_world
                 .world
-                .query_mut::<(&MachineInstanceId, &mut AutoRefine)>()
+                .query::<(&MachineInstanceId, &AutoRefine)>()
+                .iter()
             {
                 if id.0 != mid {
                     continue;
-                }
-                if let Some(p) = &pending {
-                    auto.recipe_id = p.clone();
                 }
                 current = Some(auto.recipe_id.clone());
                 break;

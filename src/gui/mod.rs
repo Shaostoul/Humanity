@@ -19,6 +19,7 @@ pub mod glossary;
 /// first-run setup (the ELI5 mandate, 2026-10-23). See `gui/first_minutes.rs`.
 #[cfg(feature = "native")]
 pub mod first_minutes;
+pub mod home_acts; // companion play rung 2: the home's actions on their way to the one judge, the shared controls
 pub mod puzzle_card; // a busy server's sign-in puzzle, while this device solves it (docs/design/flood-defense.md)
 /// The one page dispatch table (in-world screens, rung 1): every plain tool
 /// page's draw call, shared by the main UI and the world screens.
@@ -927,9 +928,8 @@ pub struct GuiState {
     /// name), sorted by name. Infinite-of-X: rows come from recipes.csv via
     /// the registry, never hardcoded. Empty when no selector applies. (v0.725)
     pub machine_card_recipe_options: Vec<(String, String)>,
-    /// The player's pick from the card's recipe dropdown; lib.rs applies it to
-    /// the machine entity's AutoRefine next frame and clears it. (v0.725)
-    pub machine_card_recipe_pending: Option<String>,
+    /// What the walk-up card, the Mining panel and Your home set, on its way to the one judge, and its answers (gui/home_acts.rs).
+    pub home_acts: crate::gui::home_acts::HomeActs,
     /// Pinned machine's container contents (item id, display name, qty) when
     /// it holds something — drives the card panel's "Take" action. (v0.731)
     pub machine_card_container: Option<(String, String, u32)>,
@@ -1413,9 +1413,6 @@ pub struct GuiState {
     pub garden_pests: crate::gui::GardenPests, // pests per grow area + a chosen control (farming::pests)
 
     // ── Mining / drones state ──
-    /// Set the frame the player clicks "Launch drone" → bridged to DroneSystem's
-    /// commission channel: `(target asteroid id, manifest)`. One asteroid per run.
-    pub pending_drone_manifest: Option<(String, Vec<(String, u32)>)>,
     /// "Keep mining" (economy automation, v0.663): while true, a launched drone
     /// order becomes a STANDING order that auto-relaunches the same trip each
     /// time a haul is delivered, until the asteroid depletes or this goes false.
@@ -3383,7 +3380,7 @@ impl Default for GuiState {
             selected_machine: None,
             machine_card_recipe: None,
             machine_card_recipe_options: Vec::new(),
-            machine_card_recipe_pending: None,
+            home_acts: Default::default(),
             machine_card_container: None,
             machine_card_take_pending: false,
             machine_card_storable: Vec::new(),
@@ -3592,7 +3589,6 @@ impl Default for GuiState {
             dev_grow_crops: false,
             crops: Vec::new(),
             garden_pests: Default::default(),
-            pending_drone_manifest: None,
             auto_mine_enabled: false,
             last_drone_order: None,
             prev_auto_mine_enabled: false,

@@ -1291,7 +1291,11 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if launch {
         let manifest: Vec<(String, u32)> = draft.into_iter().filter(|(_, u)| *u > 0).collect();
         if !manifest.is_empty() {
-            state.pending_drone_manifest = Some((ast_id.clone(), manifest));
+            // Through the one judge (companion play rung 2, engine/home_acts.rs), with Keep mining as
+            // the box reads; the trip is remembered so ticking the box later keeps mining it.
+            state.last_drone_order = Some((ast_id.clone(), manifest.clone()));
+            let act = humanity_systems::home_actions::Act::DroneTrip { target: ast_id.clone(), manifest, keep: state.auto_mine_enabled };
+            state.home_acts.send(crate::gui::home_acts::Surface::Mining, act, None);
         }
         with_mining_edit(|m| {
             m.open = None;
@@ -1330,6 +1334,8 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// and what the service takes, a Repair button, and why it cannot take off
 /// when it cannot; a drone in flight shows the same three under its row.
 pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    // The judge's last refusal of a Launch or Keep mining from here (companion play rung 2).
+    crate::gui::home_acts::draw_refusal(ui, theme, state, crate::gui::home_acts::Surface::Mining);
     if state.drones.is_empty() {
         draw_docked_drone(ui, theme, state);
         return;
@@ -3485,8 +3491,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if garden_acts.dev_grow {
         state.dev_grow_crops = true;
     }
-    // (The drone manifest is now built + launched in the per-asteroid mining modal,
-    // which sets pending_drone_manifest = (asteroid id, manifest) directly.)
+    // (The drone manifest is built + launched in the per-asteroid mining modal, which
+    // sends the trip to the one judge, `GuiState::home_acts`, companion play rung 2.)
     // Bridge the Short rest button to FoodSystem (a ten-minute nap).
     if action_rest {
         state.pending_rest = true;

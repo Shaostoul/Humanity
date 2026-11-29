@@ -287,6 +287,9 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "auto_mine_order",
         std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
     );
+    // The home's host for actions (companion play rung 2): the one judge the walk-up card, the
+    // Mining panel and Your home send through, and the person's machine settings it keeps.
+    humanity_systems::home_actions::register(&mut data_store);
     // Vehicles: deploy a vehicle KIT item from the backpack into the world
     // (economy Phase 2 Stage 1). One-shot; VehicleSystem take()s it.
     data_store.insert(

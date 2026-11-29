@@ -342,7 +342,7 @@ impl CraftingSystem {
         kits: Option<&crate::vehicles::VehicleKitRegistry>,
         fluids: Option<&crate::fluids::FluidTable>,
     ) -> AwayReport {
-        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, PowerConsumer, StationLoad, Transform};
+        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, PowerConsumer, StationLoad, SwitchedOff, Transform};
         let mut report = AwayReport::default();
         let window = work.secs;
         if !(window > 0.0) {
@@ -368,6 +368,8 @@ impl CraftingSystem {
                 Option<&StationLoad>,
                 Option<&Transform>,
             )>()
+            // A machine its owner switched off runs nothing while they are away either.
+            .without::<&SwitchedOff>()
             .iter()
             .filter(|(_, (auto, ..))| recipes.recipes.contains_key(&auto.recipe_id))
             .map(|(entity, (auto, id, kind, pc, load, tf))| Machine {

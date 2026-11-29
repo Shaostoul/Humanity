@@ -72,6 +72,9 @@ pub mod animal_care;
 /// The home's view: the whole home read only, for the Your home page and, from rung 6, the
 /// server's panel (docs/design/companion-play.md, rung 1, 2026-11-28). No gate: the relay builds it.
 pub mod home_view;
+/// The home's actions and the one judge every sender goes through: the walk-up card, the Mining
+/// panel and the Your home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
+pub mod home_actions;
 pub mod abilities;
 pub mod ai;
 pub mod skills;

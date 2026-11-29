@@ -369,6 +369,11 @@ pub(crate) fn spawn_home_machine_entity(
             e,
             humanity_core::ecs::components::SpaceHeater { heat_w: def.heats_w, watts, setpoint_c: def.heat_setpoint_c },
         );
+        // A thermostat its owner can set (companion play rung 2, 2026-11-29): its range from the
+        // data; the walk-up card and Your home set it through humanity_systems::home_actions.
+        if let Some((min_c, max_c)) = def.heat_setpoint_range_c {
+            let _ = world.insert_one(e, humanity_core::ecs::components::Thermostat { min_c, max_c });
+        }
         // A heat pump (2026-10-20): its heat is its draw times its coefficient of performance at
         // the temperature of the air it draws from, which the air step reads off this table.
         if !def.heat_cop.is_empty() {

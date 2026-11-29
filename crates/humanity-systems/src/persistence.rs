@@ -196,6 +196,12 @@ pub struct WorldSave {
     /// before) is a new drone, full and unworn.
     #[serde(default)]
     pub mining_drone: Option<crate::mining::DroneUnit>,
+    /// What the person set on the home's machines (companion play rung 2, 2026-11-29,
+    /// `home_actions::MachineSetting`): what each automated machine makes and keeps, what is
+    /// switched off, each thermostat. Put back on the machines after they spawn from the layout
+    /// (`home_actions::enforce`); before this the Auto-build pick was lost on every reload (BUG-433).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub machine_settings: Vec<crate::home_actions::MachineSetting>,
     /// What each home machine holds, by instance id (2026-09-27): a battery
     /// bank's charge, a water tank's litres, a vessel's contents. Before it
     /// every launch reset each bank and tank to half and emptied every
@@ -467,6 +473,7 @@ impl WorldSave {
             drone: None,
             mining_order: None,
             mining_drone: None,
+            machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),
@@ -1154,6 +1161,7 @@ mod tests {
             drone: None,
             mining_order: None,
             mining_drone: None,
+            machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),

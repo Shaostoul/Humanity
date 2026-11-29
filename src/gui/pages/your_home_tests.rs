@@ -163,6 +163,51 @@ fn the_water_lines_say_what_each_machine_does() {
     assert!(lines[0].ends_with(&tf("your_home.from_air", &[("running", &7), ("n", &7), ("lpm", &"0.5")])), "a coil condensing says how much: {lines:?}");
 }
 
+/// One frame of the page on a desktop-sized screen with `events`.
+fn desktop_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 4000.0))), events, ..Default::default() };
+    ctx.run(input, |ctx| draw(ctx, theme, state))
+}
+
+/// Click the text `label` on the page: move, press, release.
+fn click_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, label: &str) {
+    let out = desktop_frame(ctx, theme, state, Vec::new());
+    let pos = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, label).unwrap_or_else(|| panic!("{label:?} is drawn")).rect.center();
+    let m = egui::Modifiers::default();
+    desktop_frame(ctx, theme, state, vec![egui::Event::PointerMoved(pos)]);
+    desktop_frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+    desktop_frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+}
+
+/// THE PAGE'S CONTROLS GO TO THE ONE JUDGE WITH THE VIEW'S VERSION (companion play rung 2): the
+/// Machines section draws each switch fold's switch and thermostat with the walk-up card's own
+/// controls (gui/home_acts.rs), and Turn off and a degree warmer then Set queue a press naming every
+/// machine of that type, made on the view it shows (version 7, so the judge can tell a stale press).
+/// Seen red 2026-11-29 with the presses queued with no version (`seen_v: None`): "Turn off on the
+/// page" compared `None` with `Some(7)`.
+#[test]
+fn the_pages_controls_send_through_the_one_judge_with_the_views_version() {
+    use crate::gui::home_acts::{Pending, Surface};
+    use humanity_systems::home_actions::{Act, Machines, SwitchFold};
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let mut state = GuiState::default();
+    let heaters = SwitchFold { machine: "heater".into(), count: 1, on: Some(1), setpoint: Some((24.0, 10.0, 30.0)) };
+    state.home_view = Some(HomeView { version: 7, switches: vec![heaters], ..Default::default() });
+    let (ctx, theme) = phone_ctx();
+    open_all(&ctx, Some(true));
+    click_page(&ctx, &theme, &mut state, t("home_acts.turn_off"));
+    let every = || Machines::Every("heater".into());
+    let off = Pending { from: Surface::Page, act: Act::Power { machines: every(), on: false }, seen_v: Some(7) };
+    assert_eq!(state.home_acts.queue, vec![off], "Turn off on the page");
+    state.home_acts.queue.clear();
+    click_page(&ctx, &theme, &mut state, "+");
+    click_page(&ctx, &theme, &mut state, t("home_acts.set"));
+    open_all(&ctx, None);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    let warmer = Pending { from: Surface::Page, act: Act::Setpoint { machines: every(), celsius: 25.0 }, seen_v: Some(7) };
+    assert_eq!(state.home_acts.queue, vec![warmer], "a degree warmer, then Set");
+}
+
 /// NO WATER LINE PRINTS A ZERO RATE FOR SOMETHING FLOWING (the review of BUG-428, 2026-11-28): a
 /// small flow shows its hundredths ("0.01 L a minute", the least the view keeps for any flow), a
 /// machine running with nothing flowing says so in words, and one not running shows no rate. Seen

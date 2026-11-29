@@ -268,6 +268,14 @@ pub struct MachineDef {
     /// it does not run while the air is at or above it.
     #[serde(default)]
     pub heat_setpoint_c: f32,
+    /// With `heats_w`: the lowest and highest settings of its thermostat, C,
+    /// when its owner may change `heat_setpoint_c` (companion play rung 2,
+    /// 2026-11-29: the walk-up card and Your home set it, through
+    /// `humanity_systems::home_actions`). None = its setpoint stays its data's
+    /// (a stove's air control is turned by hand, a job for a body). Spawns a
+    /// `Thermostat`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heat_setpoint_range_c: Option<(f32, f32)>,
     /// With `heats_w`, a HEAT PUMP (2026-10-20): its coefficient of
     /// performance (heat delivered per watt drawn) by the temperature of the
     /// air it draws its heat from, as `(that air's C, COP)` points ascending,
@@ -3589,6 +3597,7 @@ mod tests {
             scrubs_co2_kg_day: 0.0,
             heats_w: 0.0,
             heat_setpoint_c: 0.0,
+            heat_setpoint_range_c: None,
             heat_cop: Vec::new(),
             burns_fuel: None,
             level_gauge: false,

@@ -223,13 +223,15 @@ pub fn register(data: &mut DataStore) {
 /// decided who is shed, with the game seconds it ran (a no-op with no record
 /// registered).
 pub fn record_world(world: &hecs::World, data: &DataStore, secs: f64) {
-    use humanity_core::ecs::components::{MachineInstanceId, MachineType, PowerConsumer};
+    use humanity_core::ecs::components::{MachineInstanceId, MachineType, PowerConsumer, SwitchedOff};
     if !(secs > 0.0) {
         return;
     }
     let Some(Ok(mut rec)) = data.get::<std::sync::Mutex<DayEnergy>>(KEY).map(|m| m.lock()) else { return };
-    for (_, (id, kind, pc)) in world.query::<(&MachineInstanceId, Option<&MachineType>, &PowerConsumer)>().iter() {
-        let asked = f64::from(pc.draw_watts.max(0.0));
+    for (_, (id, kind, pc, off)) in world.query::<(&MachineInstanceId, Option<&MachineType>, &PowerConsumer, Option<&SwitchedOff>)>().iter() {
+        // A machine its owner switched off asks for nothing (companion play rung 2): it is not
+        // short of power, it is off.
+        let asked = if off.is_some() { 0.0 } else { f64::from(pc.draw_watts.max(0.0)) };
         let drawn = if pc.enabled { asked } else { 0.0 };
         rec.record(&id.0, kind.map_or("", |k| k.0.as_str()), drawn, asked, secs);
     }

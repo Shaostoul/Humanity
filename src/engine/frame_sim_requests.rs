@@ -268,61 +268,12 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    // Mining: bridge a commissioned drone order (target asteroid id +
-    // manifest) to DroneSystem. With "Keep mining" checked, the same
-    // order also becomes the STANDING order the drone system re-fires
-    // at tick level (economy automation, v0.663). Unchecking clears
-    // the standing order; RE-checking re-arms it from the last
-    // launched order (rising edge), so toggling mid-flight behaves
-    // exactly as the checkbox reads (review fix).
-    if let Some(order) = gui.pending_drone_manifest.take() {
-        gui.last_drone_order = Some(order.clone());
-        if gui.auto_mine_enabled {
-            if let Some(slot) = data.get::<std::sync::Mutex<
-                Option<(String, Vec<(String, u32)>)>,
-            >>("auto_mine_order")
-            {
-                if let Ok(mut s) = slot.lock() {
-                    *s = Some(order.clone());
-                }
-            }
-        }
-        if let Some(slot) = data.get::<std::sync::Mutex<
-            Option<(String, Vec<(String, u32)>)>,
-        >>("commission_drone")
-        {
-            if let Ok(mut s) = slot.lock() {
-                *s = Some(order);
-            }
-        }
-    }
-    if !gui.auto_mine_enabled {
-        if let Some(slot) = data.get::<std::sync::Mutex<
-            Option<(String, Vec<(String, u32)>)>,
-        >>("auto_mine_order")
-        {
-            if let Ok(mut s) = slot.lock() {
-                if s.is_some() {
-                    *s = None;
-                }
-            }
-        }
-    } else if !gui.prev_auto_mine_enabled {
-        // Rising edge: re-arm from the last launched order (if any).
-        if let Some(order) = gui.last_drone_order.clone() {
-            if let Some(slot) = data.get::<std::sync::Mutex<
-                Option<(String, Vec<(String, u32)>)>,
-            >>("auto_mine_order")
-            {
-                if let Ok(mut s) = slot.lock() {
-                    if s.is_none() {
-                        *s = Some(order);
-                    }
-                }
-            }
-        }
-    }
-    gui.prev_auto_mine_enabled = gui.auto_mine_enabled;
+    // The home's actions (companion play rung 2, engine/home_acts.rs): the walk-up card's Auto-build,
+    // keep target, switch and thermostat, the Mining panel's Launch and Keep mining, and Your home's
+    // controls, each through the one judge; and the person's machine settings put back on the
+    // machines. (The Mining panel's drone orders were written into the drone's channels here until
+    // 2026-11-29; the judge writes them now, after checking them.)
+    crate::engine::home_acts::carry(gui, data, world);
     // Survival: bridge the Rest button to FoodSystem's rest channel.
     if gui.pending_rest {
         gui.pending_rest = false;

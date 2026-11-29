@@ -3460,6 +3460,7 @@ window.HOS_I18N_EN = {
     },
     "auto_full": "Paused: there is no room for what it makes",
     "auto_no_home": "Stopped: there is no home storage to work from",
+    "auto_off": "Switched off",
     "auto_pad_full": "Paused: its pad is full",
     "auto_resting": "Resting: {{n}} {{item}} on hand",
     "auto_starting": "Starting a batch",
@@ -3514,6 +3515,10 @@ window.HOS_I18N_EN = {
       "one": "{{n}} unit of fuel",
       "other": "{{n}} units of fuel"
     },
+    "hands_animals": "Collecting eggs and milk, and caring for animals, need you in the world.",
+    "hands_crops": "Sowing, harvesting and treating crops need you in the world: no machine of your home does them yet.",
+    "hands_fuel": "Refuelling a generator needs you in the world: its fuel is carried by hand.",
+    "hands_storage": "Moving, taking and carrying goods needs you in the world: goods stay where they are until someone carries them.",
     "held": "Held still: nothing in your home changes until you enter the world this session.",
     "hub_crops": "Crops: {{crops}}.",
     "hub_empty": "Shows your home once the world has loaded.",
@@ -3538,11 +3543,16 @@ window.HOS_I18N_EN = {
     },
     "in_moment": "in under a minute",
     "inflow_unnamed": "water from outside",
+    "keep_mining_stop": "Stop",
+    "keep_mining_stop_hint": "Turn Keep mining off. The trip in the air still brings its ore home.",
     "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. For now this page only shows; you change things in the world.",
     "loops": "How your home closes its loops",
-    "machine_keep": "keeps {{n}} on hand",
     "machine_makes": "Makes {{recipe}}",
     "machines": "Machines",
+    "machines_off": {
+      "one": "{{n}} switched off",
+      "other": "{{n}} switched off"
+    },
     "machines_resting": {
       "one": "{{n}} resting, enough on hand",
       "other": "{{n}} resting, enough on hand"
@@ -3604,6 +3614,7 @@ window.HOS_I18N_EN = {
       "one": "and {{n}} more kind",
       "other": "and {{n}} more kinds"
     },
+    "switches": "Switches and thermostats",
     "tank_inflow": "{{what}} adds {{n}} L a minute",
     "title": "Your home",
     "treats": "{{running}} of {{n}} running, {{lpm}} L a minute passing through it (it changes water, making none)",
@@ -4908,6 +4919,63 @@ window.HOS_I18N_EN = {
       "remove_question": "Remove {{name}} from this item? It is deleted from the server.",
       "remove_main_kept_note": "This item is kept by the server. If {{next}} was added after it was kept, removing the main file ends that until an admin keeps it again."
     }
+  },
+  "home_actions": {
+    "admins_do_not_act": "A server's admins do not set the machines in players' homes. They can release a plot, which ends the home, and nothing more.",
+    "bad_shape": "This game and your home disagree about that setting; update whichever is older.",
+    "drone_busy": "The drone is out on another trip, to {{target}}: it flies one trip at a time.",
+    "keep_out_of_range": "A keep target is a number from 1 to {{max}}, or no limit.",
+    "no_such_asteroid": "No asteroid called {{target}} is known any more.",
+    "no_such_control": "{{machine}} has no such setting.",
+    "no_such_machine": "{{machine}} is not in this home any more.",
+    "not_its_recipe": "This machine cannot make {{recipe}}: it makes only what its own station makes.",
+    "not_yours": "Only this home's owner can set its machines.",
+    "rate_limited": "Too many changes at once; try again in a moment.",
+    "setpoint_out_of_range": "Its thermostat goes from {{min}} to {{max}} °C.",
+    "stale": "Changed on another device {{when}}: {{what}}. Press again to set it your way."
+  },
+  "home_acts": {
+    "auto_build": "Auto-build:",
+    "celsius": "{{n}} °C",
+    "colder_hint": "A degree cooler.",
+    "drone_trip": "the drone's trip to {{target}}",
+    "every": "{{machine}} (every one)",
+    "hours_ago": {
+      "one": "{{n}} hour ago",
+      "other": "{{n}} hours ago"
+    },
+    "just_now": "just now",
+    "keep": "Keep:",
+    "keep_less_hint": "Keep fewer on hand: the machine rests once this many are in home storage and your backpack together. Below 1 is no limit: it runs while it has what it needs.",
+    "keep_mining": "Keep mining {{target}}",
+    "keep_mining_off": "Keep mining off",
+    "keep_more_hint": "Keep more on hand before the machine rests.",
+    "keep_none": "no limit",
+    "keep_set_hint": "Give the machine this keep target.",
+    "machines_n": {
+      "one": "{{n}} machine",
+      "other": "{{n}} machines"
+    },
+    "makes": "makes {{recipe}}",
+    "makes_keeps": "makes {{recipe}}, keeps {{n}}",
+    "minutes_ago": {
+      "one": "{{n}} minute ago",
+      "other": "{{n}} minutes ago"
+    },
+    "off": "Off",
+    "on": "On",
+    "on_of": "{{on}} of {{n}} on",
+    "recipe_hint": "What this machine makes by itself from home storage. It makes only what its own station makes, and needs no skill: owning the machine is enough.",
+    "recipe_option_hint": "Make this instead, from now on.",
+    "set": "Set",
+    "set_to": "set to {{n}} °C",
+    "setpoint_set_hint": "Set the thermostat to this temperature: the heater then runs only while the air around it is cooler.",
+    "thermostat": "Thermostat:",
+    "turn_off": "Turn off",
+    "turn_off_hint": "Switch it off: it stops and draws no power until it is switched on again.",
+    "turn_on": "Turn on",
+    "turn_on_hint": "Switch it on: it draws its power again, when the home can give it.",
+    "warmer_hint": "A degree warmer."
   },
   "host_node": {
     "door_port_busy": "Port {{port}}, your own app's way into this node (the node's port and one), is not available ({{error}}). Another program is already using it. Try a different port for the node.",

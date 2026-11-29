@@ -246,6 +246,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.body = None;
     save.mining_drone = None;
     save.mining_order = None;
+    save.machine_settings = Vec::new();
     save.home = None;
     save.character_name = look.name.clone();
     save.appearance = look.appearance.clone();

@@ -14,7 +14,9 @@
 //! ripens, its water and health, the pests noticed there); the herd (the Home page's own
 //! `animal_care::HerdRow`s); water (the tanks, the pumps, what is made and used); power (what is
 //! made and used, the batteries, the generators, the ship's feed); air (the home's own and each
-//! grow room's); home storage's totals; every automated machine with what it is doing; the drone;
+//! grow room's); home storage's totals; every automated machine with what it is doing; every switch
+//! and thermostat, folded by type (rung 2: `home_actions::switch_folds`, the controls the one judge
+//! accepts, so the page draws only those and a change to one moves the version); the drone;
 //! and "Needs you in the world", the hand jobs (a ripe crop, an egg waiting, a generator to
 //! refuel), each a line, never a button (section 3: the panel never does what needs a body).
 //!
@@ -123,6 +125,10 @@ pub struct HomeView {
     pub storage: Storage,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub machines: Vec<AutoMachine>,
+    /// The machines with a switch or a thermostat, folded by type (rung 2: `home_actions`, the
+    /// controls the judge accepts, so the page draws only those).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub switches: Vec<crate::home_actions::SwitchFold>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drone: Option<DroneView>,
     /// "Needs you in the world": the hand jobs waiting, each a line on the page.
@@ -460,6 +466,7 @@ pub fn build(world: &hecs::World, data: &DataStore, now: f64) -> HomeView {
         air: air(world, data),
         storage: storage(data),
         machines: machines(world, data),
+        switches: crate::home_actions::switch_folds(world),
         drone: drone(world, data, now),
         needs,
     }

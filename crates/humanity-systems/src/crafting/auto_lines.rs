@@ -43,6 +43,8 @@ pub enum AutoState {
     NoHome,
     /// The machine names a recipe the recipe file does not have.
     UnknownRecipe,
+    /// Its owner switched it off (companion play rung 2, `SwitchedOff`): it starts no batch.
+    SwitchedOff,
 }
 
 /// One automated machine's line: which machine (`machine`, its instance id, None for a machine
@@ -73,6 +75,7 @@ impl AutoLine {
             AutoState::InventoryFull => format!("{name} — inventory full"),
             AutoState::NoHome => format!("{name} — no home inventory"),
             AutoState::UnknownRecipe => format!("Unknown recipe '{}'", self.recipe),
+            AutoState::SwitchedOff => format!("{name} — switched off"),
         }
     }
 }
@@ -121,5 +124,6 @@ mod tests {
         assert_eq!(line(AutoState::InventoryFull).words(), "Smelt Iron — inventory full");
         assert_eq!(line(AutoState::NoHome).words(), "Smelt Iron — no home inventory");
         assert_eq!(line(AutoState::UnknownRecipe).words(), "Unknown recipe 'smelt_iron'");
+        assert_eq!(line(AutoState::SwitchedOff).words(), "Smelt Iron — switched off");
     }
 }

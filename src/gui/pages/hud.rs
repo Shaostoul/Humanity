@@ -1998,10 +1998,11 @@ fn draw_machine_card_body(painter: &egui::Painter, theme: &Theme, card: Rect, la
 /// info-window overhaul part 2 — the assembler's infinite-of-X vehicle
 /// selector). SEPARATE from the paint-only HUD layer: that Area is
 /// `.interactable(false)` and takes `&GuiState`, so this selector is its own
-/// interactable Area with `&mut` — the pick lands in
-/// `machine_card_recipe_pending`, which lib.rs applies to the machine
-/// entity's AutoRefine next frame. Options are same-station recipes.csv rows
-/// (published per frame by lib.rs); only shows when there's a real choice.
+/// interactable Area with `&mut` — the pick, like the keep target, the switch
+/// and the thermostat under it, goes to the one judge
+/// (`GuiState::home_acts`, companion play rung 2), which applies it to the
+/// machine. Options are same-station recipes.csv rows (published per frame by
+/// engine/frame_cards.rs).
 pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(i) = state.selected_machine else { return };
     // Show whenever the machine HAS an auto recipe (even a single option) —
@@ -2011,6 +2012,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
     // carries something an EMPTY vessel accepts (Store, v0.733: the genset
     // drum starts empty; without this the deposit path would be unreachable).
     if state.machine_card_recipe_options.is_empty()
+        && state.home_acts.card.is_none()
         && state.machine_card_container.is_none()
         && state.machine_card_storable.is_empty()
         && state.machine_card_container_note.is_none()
@@ -2029,37 +2031,25 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
         screen.top() + screen.height() * 0.22 + card_h + 20.0,
     );
     let cur_id = state.machine_card_recipe.clone().unwrap_or_default();
-    let cur_name = state
-        .machine_card_recipe_options
-        .iter()
-        .find(|(id, _)| *id == cur_id)
-        .map(|(_, n)| n.clone())
-        .unwrap_or_else(|| cur_id.clone());
     layers::area(ctx, egui::Id::new("machine_recipe_selector"), layers::Layer::PageFloat)
         .fixed_pos(sel_pos)
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
+                // What the machine makes, its keep target, its switch and its thermostat: the same
+                // controls as Your home's, each sent through the one judge (companion play rung 2,
+                // gui/home_acts.rs), never written onto the machine here.
+                use crate::gui::home_acts::{self, Surface};
                 if !state.machine_card_recipe_options.is_empty() {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new("Auto-build:")
-                                .size(theme.font_size_small)
-                                .color(theme.text_secondary()),
-                        );
-                        let mut picked = cur_id.clone();
-                        egui::ComboBox::from_id_salt("machine_recipe_combo")
-                            .selected_text(cur_name)
-                            .width(170.0)
-                            .show_ui(ui, |ui| {
-                                for (id, name) in &state.machine_card_recipe_options {
-                                    ui.selectable_value(&mut picked, id.clone(), name);
-                                }
-                            });
-                        if picked != cur_id {
-                            state.machine_card_recipe_pending = Some(picked);
+                    let options = state.machine_card_recipe_options.clone();
+                    if let Some(picked) = home_acts::recipe_control(ui, theme, "card", &cur_id, &options) {
+                        if let Some(card) = state.home_acts.card.clone() {
+                            let keep = card.controls.makes.as_ref().and_then(|(_, k)| *k);
+                            let machines = humanity_systems::home_actions::Machines::Ids(vec![card.machine]);
+                            state.home_acts.send(Surface::Card, humanity_systems::home_actions::Act::Makes { machines, recipe: picked, keep }, None);
                         }
-                    });
+                    }
                 }
+                home_acts::draw_card_controls(ui, theme, state);
                 // Container contents + Take (v0.731): deposits can be automatic
                 // (harvest surplus routes in), this is the withdraw path.
                 if let Some((_, name, qty)) = state.machine_card_container.clone() {
@@ -3173,6 +3163,36 @@ mod counter_card_tests {
         gs.machine_card_meal = false;
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "Take a meal").is_none(), "a card that is not a counter offers no meal");
+    }
+
+    /// THE CARD'S CONTROLS GO TO THE ONE JUDGE (companion play rung 2): pinned to a heater, the card
+    /// shows its switch and its thermostat (gui/home_acts.rs, the controls Your home draws too), and
+    /// Turn off and a degree warmer then Set queue a press for the judge naming this one machine,
+    /// pressed on the machine itself, never written onto it here. Seen red 2026-11-29 with
+    /// `draw_card_controls` left out of the card: "\"Turn off\" is drawn" panicked.
+    #[test]
+    fn the_cards_controls_send_through_the_one_judge() {
+        use crate::gui::home_acts::{CardControls, Pending, Surface};
+        use humanity_systems::home_actions::{Act, Controls, Machines};
+        let ctx = egui::Context::default();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut gs = at_the_counter();
+        gs.machine_card_meal = false;
+        gs.machine_labels[0].machine_id = "heater_1".into();
+        let controls = Controls { makes: None, on: Some(true), setpoint: Some((24.0, 10.0, 30.0)) };
+        gs.home_acts.card = Some(CardControls { machine: "heater_1".into(), kind: "heater".into(), controls });
+        frame(&ctx, &theme, &mut gs, Vec::new());
+        click(&ctx, &theme, &mut gs, humanity_core::i18n::t("home_acts.turn_off"));
+        let one = || Machines::Ids(vec!["heater_1".into()]);
+        let off = Pending { from: Surface::Card, act: Act::Power { machines: one(), on: false }, seen_v: None };
+        assert_eq!(gs.home_acts.queue, vec![off], "Turn off on the card");
+        gs.home_acts.queue.clear();
+        click(&ctx, &theme, &mut gs, "+");
+        click(&ctx, &theme, &mut gs, humanity_core::i18n::t("home_acts.set"));
+        let warmer = Pending { from: Surface::Card, act: Act::Setpoint { machines: one(), celsius: 25.0 }, seen_v: None };
+        assert_eq!(gs.home_acts.queue, vec![warmer], "a degree warmer, then Set");
     }
 }
 

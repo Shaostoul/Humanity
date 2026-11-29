@@ -1259,6 +1259,28 @@ pub struct AutoRefine {
     pub keep: Option<u32>,
 }
 
+/// A machine its owner switched off (companion play rung 2, 2026-11-29,
+/// `humanity_systems::home_actions`): its owner's choice, kept apart from
+/// `PowerConsumer::enabled`, which is the ElectricalSystem's own record of
+/// whether the island could feed it this tick and is set again every tick.
+/// While this is on it the ElectricalSystem keeps it unpowered and counts none
+/// of its draw (a load) or never runs it (a genset), the crafting tick starts no
+/// batch on it, the time away runs none on it, and the day record counts it
+/// asking for nothing. Every system that reads `enabled` therefore sees it off.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SwitchedOff;
+
+/// A thermostat its owner can set (companion play rung 2, 2026-11-29): the
+/// lowest and highest setting, C, of a machine whose `SpaceHeater::setpoint_c`
+/// a person may change (`MachineDef::heat_setpoint_range_c` in
+/// `data/machines/*.ron`). A heater with none (the wood stove, whose air
+/// control is turned by hand) holds its data's setpoint.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct Thermostat {
+    pub min_c: f32,
+    pub max_c: f32,
+}
+
 /// The electrical ISLAND (connected power component) a power entity belongs to (v0.607). Attached to
 /// every spawned generator/consumer/battery from `MachineHome::electrical_islands`, so the
 /// `ElectricalSystem` balances + sheds PER ISLAND instead of summing the whole world -- power flows

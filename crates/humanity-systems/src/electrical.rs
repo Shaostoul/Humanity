@@ -36,7 +36,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use humanity_core::ecs::components::{PowerConsumer, PowerGenerator};
+use humanity_core::ecs::components::{PowerConsumer, PowerGenerator, SwitchedOff};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -218,7 +218,8 @@ impl System for ElectricalSystem {
                 }
             }
             let mut raw_demand: HashMap<Option<u32>, f32> = HashMap::new();
-            for (_, (c, pc)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>)>().iter() {
+            // A load its owner switched off asks for nothing (companion play rung 2).
+            for (_, (c, pc)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>)>().without::<&SwitchedOff>().iter() {
                 *raw_demand.entry(pc.map(|p| p.island)).or_default() += c.draw_watts;
             }
             let mut batt: HashMap<Option<u32>, (f32, f32)> = HashMap::new();
@@ -230,12 +231,13 @@ impl System for ElectricalSystem {
             let item_reg =
                 data.get::<crate::inventory::ItemRegistry>("item_registry");
             let mut updates: Vec<(hecs::Entity, bool)> = Vec::new();
-            for (e, (g, cont, pc, burns)) in world
+            for (e, (g, cont, pc, burns, off)) in world
                 .query::<(
                     &PowerGenerator,
                     Option<&crate::inventory::containers::Container>,
                     Option<&PowerCircuit>,
                     Option<&humanity_core::ecs::components::BurnsFuels>,
+                    Option<&SwitchedOff>,
                 )>()
                 .iter()
             {
@@ -258,7 +260,8 @@ impl System for ElectricalSystem {
                     }
                     _ => false,
                 };
-                updates.push((e, shortfall && batteries_low && fuel_ok));
+                // A genset its owner switched off (companion play rung 2) never starts.
+                updates.push((e, off.is_none() && shortfall && batteries_low && fuel_ok));
             }
             for (e, run) in updates {
                 if let Ok(mut g) = world.get::<&mut PowerGenerator>(e) {
@@ -306,7 +309,17 @@ impl System for ElectricalSystem {
             }
         }
         let mut cons_by: HashMap<Option<u32>, Vec<(hecs::Entity, f32, u8)>> = HashMap::new();
-        for (e, (c, pc)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>)>().iter() {
+        // A load its owner switched off (companion play rung 2, `SwitchedOff`) is no load: it is
+        // kept unpowered below and none of its draw is demand, so it neither sheds another load
+        // nor is switched back on by a supply that could feed it.
+        let mut switched_off: Vec<hecs::Entity> = Vec::new();
+        for (e, (c, pc, off)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>, Option<&SwitchedOff>)>().iter() {
+            if off.is_some() {
+                if c.enabled {
+                    switched_off.push(e);
+                }
+                continue;
+            }
             cons_by
                 .entry(pc.map(|p| p.island))
                 .or_default()
@@ -448,6 +461,7 @@ impl System for ElectricalSystem {
 
         // 3. Apply the enabled/disabled changes (deferred so the borrows above stay short).
         let shed_any = !to_disable.is_empty();
+        to_disable.extend(switched_off);
         for entity in to_disable {
             if let Ok(mut c) = world.get::<&mut PowerConsumer>(entity) { c.enabled = false; }
         }
@@ -568,6 +582,36 @@ mod tests {
         assert!((ps.generation - 3000.0).abs() < 1.0, "generation {}", ps.generation);
         assert!((ps.consumption - 1800.0).abs() < 1.0, "consumption {}", ps.consumption);
         assert!((ps.balance - 1200.0).abs() < 1.0, "balance {}", ps.balance);
+    }
+
+    /// A LOAD ITS OWNER SWITCHED OFF (companion play rung 2, `SwitchedOff`) stays unpowered with power
+    /// to spare and is no demand: it neither sheds the load beside it nor counts in consumption, and on
+    /// again it is powered on the next tick, fed first as the critical load it is (the lamp is shed
+    /// for it then). Seen red 2026-11-29 with the marker ignored here: "the switched-off pump is
+    /// powered".
+    #[test]
+    fn a_switched_off_load_stays_off_and_asks_for_nothing() {
+        use super::{ElectricalSystem, PowerStatus};
+        use humanity_core::ecs::components::{PowerConsumer, PowerGenerator, SwitchedOff};
+        use humanity_core::ecs::systems::System;
+        use humanity_core::hot_reload::data_store::DataStore;
+
+        let mut data = DataStore::new();
+        data.insert("power_status", std::sync::Mutex::new(PowerStatus::default()));
+        let mut world = hecs::World::new();
+        world.spawn((PowerGenerator { output_watts: 2000.0, fuel_per_second: 0.0, active: true },));
+        let lamp = world.spawn((PowerConsumer { draw_watts: 800.0, priority: 5, enabled: true },));
+        let pump = world.spawn((PowerConsumer { draw_watts: 1400.0, priority: 1, enabled: true }, SwitchedOff));
+        let mut sys = ElectricalSystem::new(&humanity_core::storage::data_dir());
+        sys.tick(&mut world, 1.0, &data);
+        assert!(!world.get::<&PowerConsumer>(pump).unwrap().enabled, "the switched-off pump is powered");
+        assert!(world.get::<&PowerConsumer>(lamp).unwrap().enabled, "the lamp beside it was shed for the pump's draw");
+        let consumption = data.get::<std::sync::Mutex<PowerStatus>>("power_status").unwrap().lock().unwrap().consumption;
+        assert!((consumption - 800.0).abs() < 1.0, "consumption {consumption}");
+        world.remove_one::<SwitchedOff>(pump).unwrap();
+        sys.tick(&mut world, 1.0, &data);
+        assert!(world.get::<&PowerConsumer>(pump).unwrap().enabled, "on again, the critical pump is fed first");
+        assert!(!world.get::<&PowerConsumer>(lamp).unwrap().enabled, "and the lamp is shed for it");
     }
 
     /// Backstop genset (v0.733): with the island short (no free generation, a

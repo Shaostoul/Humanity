@@ -19,10 +19,13 @@
 //! many, so the cards come without that count again) and the loops its own cards
 //! (`home_loops::draw_home_loops`), drawn by the code that draws them there, never a second way.
 //!
-//! NO CONTROLS YET. Setting a machine (what it makes, its keep target, on or off) is rung 2, through
-//! one judge shared with the walk-up card; until then the page only shows (section 3: a panel-only
-//! control would be a second, cheaper path, which the plan forbids). The section headers open and
-//! close, which changes only what is shown.
+//! ITS CONTROLS (rung 2, 2026-11-29): in the Machines section, what each automated machine makes and
+//! keeps, every switch and every thermostat, drawn by the same functions as the walk-up card's
+//! (gui/home_acts.rs) and sent with the view's version through the one judge
+//! (`humanity_systems::home_actions`), whose refusal shows under the top line. Only what the home's
+//! machines can do is here (the operator, 2026-11-28); each section where a person would look for a
+//! hand job (harvesting, collecting, moving goods, refuelling) says it needs their character in the
+//! world. The section headers open and close, which changes only what is shown.
 //!
 //! ON A PHONE (CLAUDE.md, "Say plainly when a person's hardware cannot run something"): the 3D
 //! world does not run on a phone yet (platforms.md A1), and this rung reads the home from the world
@@ -42,8 +45,10 @@ use egui::{RichText, Sense, Ui, Vec2};
 use humanity_core::i18n::{fill, t, t_marked, tf, tn};
 use humanity_core::platform::device::{self, Capability};
 use humanity_systems::crafting::auto_lines::AutoState;
+use humanity_systems::home_actions::{Act, Machines, SwitchFold};
 use humanity_systems::home_view::{AutoMachine, DronePhaseView, GrowArea, HomeView, Need, Rules};
 
+use crate::gui::home_acts::{self, Surface};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards, Hint};
@@ -136,12 +141,23 @@ impl Domain {
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(ctx, |ui| {
         egui::ScrollArea::vertical().id_salt("your_home_page").auto_shrink([false, false]).show(ui, |ui| {
-            draw_page(ui, theme, state);
+            draw_and_send(ui, theme, state);
         });
     });
 }
 
-fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) {
+/// Draw the page and send what its controls set, each with the version of the view it was pressed
+/// on, to the one judge (rung 2).
+pub fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let mut sends: Vec<Act> = Vec::new();
+    draw_page(ui, theme, state, &mut sends);
+    let seen_v = state.home_view.as_ref().map(|v| v.version);
+    for act in sends {
+        state.home_acts.send(Surface::Page, act, seen_v);
+    }
+}
+
+fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>) {
     widgets::section_header(ui, theme, t("your_home.title"));
     widgets::glossary_note(ui, theme, "your_home.lead");
     ui.add_space(theme.spacing_sm);
@@ -154,6 +170,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) {
         return;
     };
     top_line(ui, theme, state, view);
+    home_acts::draw_refusal(ui, theme, state, Surface::Page);
     ui.add_space(theme.spacing_sm);
     needs(ui, theme, state, view);
     ui.add_space(theme.spacing_sm);
@@ -162,12 +179,12 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     if wide {
         ui.columns(2, |cols| {
             for (i, d) in shown.iter().enumerate() {
-                section(&mut cols[i % 2], theme, state, view, *d, true);
+                section(&mut cols[i % 2], theme, state, view, *d, true, sends);
             }
         });
     } else {
         for d in &shown {
-            section(ui, theme, state, view, *d, false);
+            section(ui, theme, state, view, *d, false, sends);
         }
     }
 }
@@ -186,7 +203,7 @@ pub fn present(d: Domain, view: &HomeView, state: &GuiState) -> bool {
             let p = &view.power;
             !p.generators.is_empty() || !p.batteries.is_empty() || p.ship.is_some() || p.using_w > 0.0 || p.making_w > 0.0
         }
-        Domain::Machines => !view.machines.is_empty() || view.drone.is_some(),
+        Domain::Machines => !view.machines.is_empty() || !view.switches.is_empty() || view.drone.is_some(),
         Domain::Loops => super::homes::home_has_loops(state) && !state.homestead_loops.is_empty(),
     }
 }
@@ -250,13 +267,13 @@ pub fn need_words(n: &Need, titles: &HashMap<String, String>, state: &GuiState) 
 
 // ── A section ───────────────────────────────────────────────────────────────────────────────
 
-fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain, wide: bool) {
+fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain, wide: bool, sends: &mut Vec<Act>) {
     let (s, words) = standing(d, view, state);
     tint_section::frame(ui, theme, d.tint(), |ui| {
         ui.set_min_width(ui.available_width());
         if header(ui, theme, d, &words, s, wide) {
             ui.add_space(theme.spacing_xs);
-            detail(ui, theme, state, view, d);
+            detail(ui, theme, state, view, d, sends);
         }
     });
     ui.add_space(theme.spacing_sm);
@@ -409,19 +426,27 @@ fn crops_standing(view: &HomeView) -> (Standing, String) {
 }
 
 fn machines_standing(view: &HomeView) -> (Standing, String) {
-    let (mut working, mut waiting, mut resting, mut stopped) = (0usize, 0usize, 0usize, 0usize);
+    let (mut working, mut waiting, mut resting, mut stopped, mut off) = (0usize, 0usize, 0usize, 0usize, 0usize);
     for m in &view.machines {
         let n = m.ids.len();
         match &m.state {
             Some(AutoState::Working { .. }) | Some(AutoState::Starting) => working += n,
             Some(AutoState::Waiting { .. }) => waiting += n,
             Some(AutoState::Resting { .. }) => resting += n,
+            // Switched off by its owner (rung 2): their choice, not a fault.
+            Some(AutoState::SwitchedOff) => off += n,
             Some(_) => stopped += n,
             None => {}
         }
     }
     let mut parts = Vec::new();
-    for (n, key) in [(working, "your_home.machines_working"), (waiting, "your_home.machines_waiting"), (resting, "your_home.machines_resting"), (stopped, "your_home.machines_stopped")] {
+    for (n, key) in [
+        (working, "your_home.machines_working"),
+        (waiting, "your_home.machines_waiting"),
+        (resting, "your_home.machines_resting"),
+        (off, "your_home.machines_off"),
+        (stopped, "your_home.machines_stopped"),
+    ] {
         if n > 0 {
             parts.push(tn(key, n as i64, &[]));
         }
@@ -448,17 +473,31 @@ fn battery_pct(view: &HomeView) -> Option<f32> {
 
 // ── The detail ──────────────────────────────────────────────────────────────────────────────
 
-fn detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain) {
+fn detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain, sends: &mut Vec<Act>) {
     match d {
-        Domain::Crops => crops_detail(ui, theme, state, view),
+        Domain::Crops => {
+            crops_detail(ui, theme, state, view);
+            hands(ui, theme, "your_home.hands_crops");
+        }
         // The section's header already says how many animals and how many need care (`standing`),
         // so the rows come without those two counts (BUG-428: "7 animals" twice).
-        Domain::Animals => super::herd::draw_rows_under_counts(ui, theme, &view.herd),
+        Domain::Animals => {
+            super::herd::draw_rows_under_counts(ui, theme, &view.herd);
+            hands(ui, theme, "your_home.hands_animals");
+        }
         Domain::Water => water_detail(ui, theme, state, view),
-        Domain::Power => power_detail(ui, theme, state, view),
+        Domain::Power => {
+            power_detail(ui, theme, state, view);
+            if view.power.generators.iter().any(|g| g.fuelled) {
+                hands(ui, theme, "your_home.hands_fuel");
+            }
+        }
         Domain::Air => air_detail(ui, theme, view),
-        Domain::Storage => storage_detail(ui, theme, view),
-        Domain::Machines => machines_detail(ui, theme, state, view),
+        Domain::Storage => {
+            storage_detail(ui, theme, view);
+            hands(ui, theme, "your_home.hands_storage");
+        }
+        Domain::Machines => machines_detail(ui, theme, state, view, sends),
         Domain::Loops => {
             let figs = super::homes::loop_figures(state);
             super::home_loops::draw_home_loops(ui, theme, &state.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
@@ -696,22 +735,46 @@ fn storage_detail(ui: &mut Ui, theme: &Theme, view: &HomeView) {
     }
 }
 
-fn machines_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
+/// Where a person would look for a hand job's control, a line saying it needs their character in the
+/// world (section 3: hand jobs are never buttons here).
+fn hands(ui: &mut Ui, theme: &Theme, key: &'static str) {
+    ui.add_space(theme.spacing_xs);
+    widgets::glossary_note(ui, theme, key);
+}
+
+fn machines_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, sends: &mut Vec<Act>) {
     for (i, m) in view.machines.iter().enumerate() {
         if i > 0 {
             ui.separator();
         }
         ui.add(egui::Label::new(RichText::new(counted(state, &m.machine, m.ids.len() as u32)).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
-        let mut makes = tf("your_home.machine_makes", &[("recipe", &m.recipe_name)]);
-        if let Some(k) = m.keep {
-            makes = format!("{makes}, {}", tf("your_home.machine_keep", &[("n", &k)]));
-        }
-        line(ui, theme, &makes, theme.text_secondary());
         let (s, words) = auto_words(m);
         line(ui, theme, &words, colour(theme, s));
+        // What it makes and keeps, set as the walk-up card sets it (gui/home_acts.rs), for every
+        // machine of the fold at once.
+        let salt = m.ids.join(",");
+        let options = home_acts::station_options(state, &m.recipe);
+        let fold = || Machines::Ids(m.ids.clone());
+        if options.is_empty() {
+            line(ui, theme, &tf("your_home.machine_makes", &[("recipe", &m.recipe_name)]), theme.text_secondary());
+        } else if let Some(recipe) = home_acts::recipe_control(ui, theme, &salt, &m.recipe, &options) {
+            sends.push(Act::Makes { machines: fold(), recipe, keep: m.keep });
+        }
+        if let Some(keep) = home_acts::keep_control(ui, theme, &salt, m.keep) {
+            sends.push(Act::Makes { machines: fold(), recipe: m.recipe.clone(), keep });
+        }
+    }
+    if !view.switches.is_empty() {
+        if !view.machines.is_empty() {
+            ui.separator();
+        }
+        ui.add(egui::Label::new(RichText::new(t("your_home.switches")).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
+        for f in &view.switches {
+            switch_row(ui, theme, state, f, sends);
+        }
     }
     if let Some(d) = &view.drone {
-        if !view.machines.is_empty() {
+        if !view.machines.is_empty() || !view.switches.is_empty() {
             ui.separator();
         }
         ui.add(egui::Label::new(RichText::new(t("your_home.drone")).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
@@ -724,12 +787,36 @@ fn machines_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView
         };
         line(ui, theme, &place, theme.text_secondary());
         if let Some(target) = &d.keep_mining {
-            line(ui, theme, &tf("your_home.drone_keep", &[("target", target)]), theme.text_secondary());
+            ui.horizontal_wrapped(|ui| {
+                line(ui, theme, &tf("your_home.drone_keep", &[("target", target)]), theme.text_secondary());
+                // Keep mining off, through the one judge as the Mining panel's Stop. A new trip is
+                // the Mining panel's for now: it needs the asteroids, which the view does not carry.
+                if widgets::Button::secondary(t("your_home.keep_mining_stop")).hint("your_home.keep_mining_stop_hint").show(ui, theme) {
+                    sends.push(Act::KeepMining { order: None });
+                }
+            });
         }
         if let Some(target) = &d.held_launch {
             line(ui, theme, &tf("your_home.drone_held", &[("target", target)]), theme.text_secondary());
         }
         line(ui, theme, &tn("your_home.drone_trips", i64::from(d.trips_left), &[]), theme.text_muted());
+    }
+}
+
+/// A row of switches: one machine type, its switch for all of them (`Machines::Every`) and its
+/// thermostat, drawn as the walk-up card draws one machine's.
+fn switch_row(ui: &mut Ui, theme: &Theme, state: &GuiState, f: &SwitchFold, sends: &mut Vec<Act>) {
+    line(ui, theme, &counted(state, &f.machine, f.count), theme.text_secondary());
+    let every = || Machines::Every(f.machine.clone());
+    if let Some(on) = f.on {
+        if let Some(target) = home_acts::power_control(ui, theme, on, f.count) {
+            sends.push(Act::Power { machines: every(), on: target });
+        }
+    }
+    if let Some((set, lo, hi)) = f.setpoint {
+        if let Some(celsius) = home_acts::setpoint_control(ui, theme, &f.machine, set, lo, hi) {
+            sends.push(Act::Setpoint { machines: every(), celsius });
+        }
     }
 }
 
@@ -747,6 +834,7 @@ pub fn auto_words(m: &AutoMachine) -> (Standing, String) {
         Some(AutoState::InventoryFull) => (Standing::Watch, t("your_home.auto_full").to_string()),
         Some(AutoState::NoHome) => (Standing::Watch, t("your_home.auto_no_home").to_string()),
         Some(AutoState::UnknownRecipe) => (Standing::Act, t("your_home.auto_unknown").to_string()),
+        Some(AutoState::SwitchedOff) => (Standing::Good, t("your_home.auto_off").to_string()),
         None => (Standing::Good, t("your_home.machines_unreported").to_string()),
     }
 }

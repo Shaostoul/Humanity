@@ -1110,10 +1110,11 @@ impl System for CraftingSystem {
                     .unwrap_or(0)
             };
             let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
-            for (machine, (auto, inst)) in world
+            for (machine, (auto, inst, off)) in world
                 .query::<(
                     &humanity_core::ecs::components::AutoRefine,
                     Option<&humanity_core::ecs::components::MachineInstanceId>,
+                    Option<&humanity_core::ecs::components::SwitchedOff>,
                 )>()
                 .iter()
             {
@@ -1132,6 +1133,14 @@ impl System for CraftingSystem {
                         let state = AutoState::Working { pct: pct.round() as u8 };
                         statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: r.id.clone(), recipe_name: r.name.clone(), state });
                     }
+                    continue;
+                }
+                // Switched off by its owner (companion play rung 2): a batch already under way
+                // finishes above (its inputs are spent), and no new one starts.
+                if off.is_some() {
+                    let recipe_name = recipes.recipes.get(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
+                    let state = AutoState::SwitchedOff;
+                    statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name, state });
                     continue;
                 }
                 if recipes.recipes.contains_key(&auto.recipe_id) {

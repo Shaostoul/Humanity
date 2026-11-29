@@ -283,6 +283,11 @@
             // 0.13 C and never reaches 24 C, so it runs flat out, 36 kWh a day.
             heats_w: 1500.0,
             heat_setpoint_c: 24.0,
+            // heat_setpoint_range_c 10 to 30 (companion play rung 2, 2026-11-29: the walk-up card and
+            // Your home set its thermostat): A GAME CHOICE, because the dial's 11 settings carry no
+            // degrees (lasko.com, above): a span around its data's 24 C, wide enough to hold a room
+            // cool or a fruiting tent warm.
+            heat_setpoint_range_c: Some((10.0, 30.0)),
             stats: [
                 (
                     kind: "power",
@@ -364,6 +369,12 @@
             // the ship's reactor backs that power.
             heats_w: 2814.8,
             heat_setpoint_c: 24.0,
+            // heat_setpoint_range_c 16 to 31 (companion play rung 2, 2026-11-29): Mitsubishi's
+            // manual for the MSZ-GE09NA, a sister wall unit, gives "61 ~ 88°F (16 ~ 31°C)" (quoted in
+            // a web search result read 2026-11-29). The FS09NA's own remote guide could not be read
+            // that day (mitsubishicomfort.com answered 404), so the range stands as A GAME CHOICE
+            // taken from its sister until that guide is read.
+            heat_setpoint_range_c: Some((16.0, 31.0)),
             heat_cop: [(-25.0, 1.89), (-20.6, 2.2), (-15.0, 2.2), (-8.3, 2.63), (8.3, 4.54)],
             stats: [
                 (

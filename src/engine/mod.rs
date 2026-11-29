@@ -327,6 +327,9 @@ pub(crate) mod skills_mirror;
 /// The home's view for Your home and the Play hub's card, built on a frame that draws one of them,
 /// at most once a second (companion play rung 1, 2026-11-28).
 pub(crate) mod home_view;
+/// The home's actions judged on this computer once a step: the walk-up card's, the Mining panel's and
+/// Your home's, through the one judge (companion play rung 2, 2026-11-29).
+pub(crate) mod home_acts;
 pub mod frame_mirrors_world;
 pub mod frame_lists_world;
 pub mod frame_env_publish;

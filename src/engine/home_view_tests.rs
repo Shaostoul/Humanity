@@ -145,7 +145,8 @@ fn the_views_numbers_are_each_systems_own() {
 /// and 14,471 with all 91 grow machines planted (2026-11-28, after BUG-428 sorted the water's
 /// producers; 5,480 and 14,487 before it, and 18,298 fully planted before the plant names went
 /// into one list, the percents became whole numbers and "irrigated" stopped being written on every
-/// area, so the fully planted home was over the cap until then).
+/// area, so the fully planted home was over the cap until then). Rung 2's switches (2026-11-29,
+/// one fold per machine type, 927 bytes) made them 6,403 and 15,410.
 ///
 /// Seen red 2026-11-28 with the cap set at 2 KB, below the real size: "the family homestead's view
 /// is 5 KB of JSON, over the 2 KB cap".
@@ -164,6 +165,7 @@ fn the_family_homesteads_view_is_at_most_16_kb() {
     part("air", &view.air);
     part("storage", &view.storage);
     part("machines", &view.machines);
+    part("switches", &view.switches);
     part("drone", &view.drone);
     part("needs", &view.needs);
     assert!(json.len() <= cap, "the family homestead's view is {} KB of JSON, over the {} KB cap", json.len() / 1024, cap / 1024);

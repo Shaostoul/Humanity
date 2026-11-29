@@ -1088,6 +1088,9 @@ pub(crate) fn save_home_at(
     // And so does the drone itself between trips: its charge and its wear
     // (first-hour audit S5, 2026-10-12).
     save.mining_drone = humanity_systems::mining::unit(data);
+    // And what the person set on the home's machines (companion play rung 2): the recipes and keep
+    // targets, the switches, the thermostats, the host's record (BUG-433).
+    save.machine_settings = humanity_systems::home_actions::settings_for_save(data);
     // So does the ship supply ledger (systems::ship_power): the reactor's kWh.
     save.ship_supply = humanity_systems::ship_power::ledger(data);
     // And the record of what each machine drew over its last game day (2026-10-22,
@@ -1486,8 +1489,9 @@ pub fn away_notice(r: &Resumed) -> Option<String> {
 /// save (a character select used to keep the previous home's Barn, which let
 /// the rewound backpack and the kept Barn both hold the same goods), the
 /// "while you were away" notice, and the Mining panel's "Keep mining" switch
-/// set to the standing order the save carried (the frame bridge ends the
-/// order while the switch is off). A save that never wrote a pool (None, a
+/// set to the standing order the save carried, with its last frame's state too,
+/// so the box sends no change to the judge (engine/home_acts.rs sends its edges
+/// as `Act::KeepMining`). A save that never wrote a pool (None, a
 /// fresh character) keeps the seeded default, as at startup; a pool saved
 /// empty comes back empty.
 pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resumed) {
@@ -1555,6 +1559,11 @@ pub fn resume_home(
     // away on the power the home could spare it: the ship's reactor where the
     // home is tied to it, else the home's own day surplus (first-hour audit S5).
     humanity_systems::mining::set_unit(data, save.mining_drone.clone());
+    // WHAT THE PERSON SET ON THE MACHINES comes back as saved (companion play rung 2, BUG-433): the
+    // host's record, put back on the machines now and on every step after (`home_actions::enforce`),
+    // whenever they spawn from the layout.
+    humanity_systems::home_actions::restore_settings(data, &save.machine_settings);
+    humanity_systems::home_actions::enforce(world, data);
     // THE SHIP SUPPLY LEDGER comes back as saved; the time away adds to it
     // when the machines take it (crafting::away::meter_away_reactor).
     humanity_systems::ship_power::restore(data, &save.ship_supply);
