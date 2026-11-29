@@ -569,7 +569,8 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             };
             if let Some(ws) = state.gui_state.connections[ci].ws.as_ref() {
                 match crate::net::identity::identify_response(seed, ws.server_url(), nonce, &state.gui_state.profile_public_key) {
-                    Ok(response) => ws.send(&response),
+                    // A busy server's puzzle is solved quietly here: a background connection has no card.
+                    Ok(response) => ws.answer_challenge(&response, &val),
                     Err(why) => log::warn!("background connection: identify_challenge not signed: {why}"),
                 }
             }

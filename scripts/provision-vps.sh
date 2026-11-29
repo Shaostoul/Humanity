@@ -372,6 +372,10 @@ PrivateTmp=true
 # log, its backups and keys. The deploy also installs this as a drop-in on every server
 # (scripts/systemd-dropins/humanity-relay-owner-only.conf).
 UMask=0077
+# Every socket is an open file, beside the database, the log and the uploads; the default soft
+# limit of 1024 would refuse sockets before the relay's own limits decide (flood defense, 2026-11-28;
+# also the drop-in scripts/systemd-dropins/humanity-relay-open-files.conf).
+LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target

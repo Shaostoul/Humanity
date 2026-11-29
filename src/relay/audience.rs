@@ -601,9 +601,10 @@ pub async fn verify_identify(
     nonce: &str,
     public_key: &str,
     sig_b64: &str,
-) -> Result<(), String> {
+) -> Result<(), IdentifyRefused> {
     if !humanity_protocol::signed_request::is_canonical_key(public_key) {
-        return Err("Your key must be a full key written in lowercase hex. Update your app and connect again.".to_string());
+        let words = "Your key must be a full key written in lowercase hex. Update your app and connect again.".to_string();
+        return Err(IdentifyRefused { words, bad_signature: false });
     }
     // The audience and the signature are both decided before either answer is given, and a
     // refusal of either is the one sentence (L4 of the review of round 5, 2026-11-21: a failed
@@ -622,13 +623,26 @@ pub async fn verify_identify(
     })
     .await
     .unwrap_or(false);
-    admitted?;
+    if let Err(words) = admitted {
+        return Err(IdentifyRefused { words, bad_signature: !ok });
+    }
     if ok {
         Ok(())
     } else {
         tracing::info!("Refused a sign-in made for {aud} from {:?}: the signature does not match", arrival.peer);
-        Err(REFUSED_AS_REACHED.to_string())
+        Err(IdentifyRefused { words: REFUSED_AS_REACHED.to_string(), bad_signature: true })
     }
+}
+
+/// Why [`verify_identify`] refused a sign-in: the one sentence the person is sent, and whether the
+/// signature itself failed. Only a failed signature marks the address for the flood defense
+/// (flood.rs `proof_failed`): it is what someone claiming a key they do not hold produces, while a
+/// right signature sent by the wrong door is the key's own holder, misdirected. The sentence is
+/// the same either way (L4, round 5): the flag never reaches the client.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentifyRefused {
+    pub words: String,
+    pub bad_signature: bool,
 }
 
 tokio::task_local! {

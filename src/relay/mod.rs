@@ -15,6 +15,8 @@ pub mod admin;
 pub mod client_addr;
 /// Per-address limits on every HTTP route, applied by one edge layer (2026-10-22).
 pub mod ip_limit;
+// Doors by role, the reserved room and the sign-in puzzle (docs/design/flood-defense.md).
+pub mod flood;
 pub mod upload_limits;
 /// The rules every upload is held to (type lists, sharing switches, the picture strip, the
 /// stored name), shared by the single request and the resumable upload (2026-10-11).

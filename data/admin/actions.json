@@ -40,6 +40,7 @@
     { "id": "maintenance", "label": "Server maintenance", "description": "Clearing history and tidying up after accounts nobody uses." },
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
+    { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
   ],
@@ -251,6 +252,64 @@
       ],
       "run": "here",
       "chat": "/server-federate {channel}"
+    },
+
+    {
+      "id": "flood.status",
+      "label": "Flood defense: what the server sees",
+      "description": "The settings in force and what the server sees now: whether it is defending itself and why, the puzzle's size, the connections in use (opening, newcomers, known members) against the share kept for known members, and how many puzzles were asked, answered and refused since it started.",
+      "category": "flood",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+
+    {
+      "id": "flood.attack",
+      "label": "Flood defense: the attack switch",
+      "description": "Auto: the server asks newcomers for the puzzle by itself while sign-ins flood in, and stops five minutes after. On: always ask newcomers (a server you know is being targeted). Off: the attack state never asks, but the puzzle is still asked of an address that used up its own sign-in allowance (instead of refusing it) and of a known key's claim from an address under watch after a failed signature.",
+      "category": "flood",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "switch", "label": "Switch", "kind": "choice", "required": true, "choices": ["auto", "on", "off"] }
+      ],
+      "run": "here"
+    },
+
+    {
+      "id": "flood.limits",
+      "label": "Flood defense: the shared limits",
+      "description": "The numbers every newcomer and every address shares. A field left empty keeps what it has. The puzzle never goes past 16 bits, about a second and a half on a low-end phone.",
+      "category": "flood",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "reserved_percent", "label": "Share kept for known members (%)", "kind": "number", "required": false, "min": 0, "max": 90, "hint": "20" },
+        { "name": "opening_per_address", "label": "Connections opening at once, per address", "kind": "number", "required": false, "min": 1, "max": 1000, "hint": "8" },
+        { "name": "sign_ins_per_minute_per_address", "label": "Sign-ins a minute per address before the puzzle", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "30" },
+        { "name": "known_after_days", "label": "An account counts as known after (days; 0 = roles only)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" },
+        { "name": "attack_sign_ins_per_minute", "label": "Newcomer sign-ins a minute that start the defense", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "300" },
+        { "name": "puzzle_bits", "label": "Puzzle size at first (bits)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "12" },
+        { "name": "puzzle_max_bits", "label": "Largest puzzle (bits, at most 16)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "16" }
+      ],
+      "run": "here"
+    },
+
+    {
+      "id": "flood.allowance",
+      "label": "Flood defense: one tier's allowance",
+      "description": "How many sign-ins a minute and messages a minute one tier may use, counted by each person's key, never their address. 0 means no limit. A field left empty keeps what it has. Tiers: new, member (an account here old enough to count as known), verified, mod, admin. The owner's allowance is always no limit and cannot be set.",
+      "category": "flood",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "tier", "label": "Tier", "kind": "choice", "required": true, "choices": ["new", "member", "verified", "mod", "admin"] },
+        { "name": "sign_ins_per_minute", "label": "Sign-ins a minute (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 1000000, "hint": "10" },
+        { "name": "messages_per_minute", "label": "Messages a minute (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 1000000, "hint": "1800" }
+      ],
+      "run": "here"
     },
 
     {

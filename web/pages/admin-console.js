@@ -159,6 +159,89 @@
     run('alerts.list', {}, 'alerts-status', function (r) { renderAlerts(r.data); });
   }
 
+  // ── Flood defense (2026-11-27, docs/design/flood-defense.md; the desktop's twin is
+  // src/gui/pages/server_settings/flood.rs, the same fields in the same order) ──
+
+  const FLOOD_LIMITS = ['reserved_percent', 'opening_per_address', 'sign_ins_per_minute_per_address', 'known_after_days', 'attack_sign_ins_per_minute', 'puzzle_bits', 'puzzle_max_bits'];
+  // The owner's allowance is no limit, always, and has no row (flood.rs Tier::SETTABLE).
+  const FLOOD_TIERS = ['new', 'member', 'verified', 'mod', 'admin'];
+
+  /** A number box showing the server's number in grey; empty keeps it. */
+  function floodBox(now, hintKey) {
+    const box = el('input', { type: 'number', min: '0', placeholder: now === undefined || now === null ? '' : String(now) });
+    box.style.width = '7em';
+    window.i18n.hint(box, hintKey);
+    return box;
+  }
+
+  /** The typed boxes as registry inputs: only whole numbers, by name. */
+  function floodTyped(boxes) {
+    const out = {};
+    for (const name in boxes) {
+      const v = boxes[name].value.trim();
+      if (/^\d+$/.test(v)) out[name] = Number(v);
+    }
+    return out;
+  }
+
+  function renderFlood(view) {
+    const box = document.getElementById('flood-view');
+    if (!box || !window.i18n || !view || !view.settings) return;
+    const t = window.i18n.t.bind(window.i18n);
+    box.textContent = '';
+    const a = view.attack || {}, s = view.slots || {}, c = view.counts || {}, set = view.settings;
+    box.appendChild(el('p', { cls: a.on ? 'fed-status err' : 'fed-help', text: a.on ? t('flood.on', { bits: a.puzzle_bits }) : t('flood.off') }));
+    box.appendChild(el('p', { cls: 'fed-help', text: a.why || '' }));
+    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.slots', { newcomers: s.newcomers || 0, known: s.known || 0, opening: s.opening || 0, max: s.max || 0, reserved: s.reserved || 0 }) }));
+    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.counts', { asked: c.puzzles_asked || 0, answered: c.puzzles_answered || 0, refused: c.puzzles_refused || 0, no_room: c.refused_no_room || 0, held: c.messages_held || 0 }) }));
+    // The attack switch.
+    const sw = el('div', { cls: 'fed-add-row' }, [el('span', { text: t('flood.switch_label') + ' ' })]);
+    ['auto', 'on', 'off'].forEach(function (k) {
+      const b = el('button', { type: 'button', text: t('flood.switch_' + k), cls: set.attack === k ? 'btn-primary' : '' });
+      window.i18n.hint(b, 'flood.switch_' + k + '_hint');
+      b.addEventListener('click', function () { run('flood.attack', { switch: k }, 'flood-status', function (r) { renderFlood(r.data); }); });
+      sw.appendChild(b);
+    });
+    box.appendChild(sw);
+    // The shared limits.
+    box.appendChild(el('h3', { text: t('flood.limits_title') }));
+    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.limits_hint') }));
+    const limitBoxes = {};
+    FLOOD_LIMITS.forEach(function (name) {
+      limitBoxes[name] = floodBox(set[name], 'flood.' + name + '_hint');
+      box.appendChild(el('div', { cls: 'fed-add-row' }, [el('label', { text: t('flood.' + name) + ' ' }, [limitBoxes[name]])]));
+    });
+    const saveLimits = el('button', { type: 'button', text: t('flood.save_limits') });
+    window.i18n.hint(saveLimits, 'flood.save_limits_hint');
+    saveLimits.addEventListener('click', function () { run('flood.limits', floodTyped(limitBoxes), 'flood-status', function (r) { renderFlood(r.data); }); });
+    box.appendChild(el('div', { cls: 'fed-add-row' }, [saveLimits]));
+    // Each tier's allowance.
+    box.appendChild(el('h3', { text: t('flood.allowances_title') }));
+    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.allowances_intro') }));
+    const allowances = set.allowances || {};
+    FLOOD_TIERS.forEach(function (tier) {
+      const now = allowances[tier] || {};
+      const boxes = { sign_ins_per_minute: floodBox(now.sign_ins_per_minute, 'flood.sign_ins_hint'), messages_per_minute: floodBox(now.messages_per_minute, 'flood.messages_hint') };
+      const save = el('button', { type: 'button', text: t('flood.save_tier') });
+      window.i18n.hint(save, 'flood.save_tier_hint');
+      save.addEventListener('click', function () {
+        const inputs = floodTyped(boxes);
+        inputs.tier = tier;
+        run('flood.allowance', inputs, 'flood-status', function (r) { renderFlood(r.data); });
+      });
+      box.appendChild(el('div', { cls: 'fed-add-row' }, [
+        el('strong', { text: t('flood.tier_' + tier) + ' ' }),
+        el('label', { text: t('flood.col_sign_ins') + ' ' }, [boxes.sign_ins_per_minute]),
+        el('label', { text: ' ' + t('flood.col_messages') + ' ' }, [boxes.messages_per_minute]),
+        save,
+      ]));
+    });
+  }
+
+  function loadFlood() {
+    run('flood.status', {}, 'flood-status', function (r) { status('flood-status', '', true); renderFlood(r.data); });
+  }
+
   // ── Federation ──
 
   const TIERS = { 0: '0, untrusted', 1: '1, Accord but unverified', 2: '2, verified (federates)', 3: '3, verified and Accord (federates)' };
@@ -534,6 +617,9 @@
     const logBtn = document.getElementById('adminlog-show');
     if (logBtn) logBtn.addEventListener('click', loadLog);
     loadAlerts();
+    loadFlood();
+    const floodRefresh = document.getElementById('flood-refresh');
+    if (floodRefresh) floodRefresh.addEventListener('click', loadFlood);
     loadFederation();
     loadChannels();
     loadRegistry();

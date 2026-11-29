@@ -39,7 +39,7 @@ this fits the real storage layer.
 - `threat_model.md`, assets, adversaries, and mandatory mitigations
 - `secure_communication_constraints.md`, non-negotiable truthful-E2EE and anti-censorship constraints
 - `anti_spam.md`, layered friction model against spam/sybil/harassment
-- `proof_of_work_stamps.md`, optional per-message PoW friction mechanism
+- the sign-in puzzle (proof of work for newcomers while a server is under attack) is in `../design/flood-defense.md`; the older per-message stamp design was removed 2026-11-27 (one puzzle, at sign-in)
 - `governance.md`, space sovereignty and signed moderation log model
 - `moderation_action_schema.md`, canonical moderation action payload schema
 - `use_of_force_constraints.md`, non-negotiable constraints on force/authority (Humanity Framework)

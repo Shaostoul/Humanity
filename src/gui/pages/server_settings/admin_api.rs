@@ -94,12 +94,14 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
 fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
     // A list answers with what the panel then draws, so its sentence would only repeat it (the
     // website does the same, web/pages/admin-console.js `run`).
-    let message = if ok && action.ends_with(".list") { String::new() } else { message };
+    let message = if ok && (action.ends_with(".list") || action == "flood.status") { String::new() } else { message };
     let c = &mut state.admin_console;
     if action.starts_with("alerts.") {
         c.alerts_status = (ok, message.clone());
     } else if action.starts_with("federation.") {
         c.federation_status = (ok, message.clone());
+    } else if action.starts_with("flood.") {
+        c.flood_status = (ok, message.clone());
     } else if action == "log.recent" {
         c.log_status = message.clone();
     }
@@ -147,12 +149,16 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     if action.starts_with("federation.") && data.get("peers").is_some() {
                         c.federation = Some(data.clone());
                     }
+                    // Every flood action answers with the whole status (admin/flood.rs).
+                    if action.starts_with("flood.") && data.get("settings").is_some() {
+                        c.flood = Some(data.clone());
+                    }
                     if action == "log.recent" {
                         c.log = Some(data["entries"].as_array().cloned().unwrap_or_default());
                     }
                 }
                 // A change refreshes the admin log if it is open.
-                let changed = ok && !action.ends_with(".list") && action != "log.recent";
+                let changed = ok && !action.ends_with(".list") && action != "log.recent" && action != "flood.status";
                 note(state, &action, ok, message);
                 if changed && state.admin_console.log.is_some() {
                     run_action(state, "log.recent", json!({}), None);

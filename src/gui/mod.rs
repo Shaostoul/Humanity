@@ -19,6 +19,7 @@ pub mod glossary;
 /// first-run setup (the ELI5 mandate, 2026-10-23). See `gui/first_minutes.rs`.
 #[cfg(feature = "native")]
 pub mod first_minutes;
+pub mod puzzle_card; // a busy server's sign-in puzzle, while this device solves it (docs/design/flood-defense.md)
 /// The one page dispatch table (in-world screens, rung 1): every plain tool
 /// page's draw call, shared by the main UI and the world screens.
 #[cfg(feature = "native")]

@@ -20,6 +20,9 @@ pub mod ws_client;
 /// beside the recipient's on the relay (2026-11-06, BUG-259); held by `ws_client::WsClient::send`.
 #[cfg(feature = "native")]
 pub mod self_mail;
+/// A busy server's sign-in puzzle, solved on a thread of its own (docs/design/flood-defense.md).
+#[cfg(feature = "native")]
+pub mod puzzle_solve;
 #[cfg(feature = "native")]
 pub mod identity;
 /// A channel's history read from a server, signed as the member reading it (2026-11-02,

@@ -50,6 +50,8 @@ pub(crate) mod role_limits;
 /// the requests and answers, Alert channels, Federation, and Every admin action with the log.
 pub(crate) mod admin_api;
 pub(crate) mod alerts;
+// Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
+pub(crate) mod flood;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
 /// Continuous backup, under Backups (2026-10-22): status, the restore drill, where the copies go,
@@ -721,6 +723,13 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         // ── Alert channels (2026-10-22): where this server's warnings go ──
         alerts::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Flood defense (2026-11-27): the reserved room, allowances by role, the puzzle ──
+        flood::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();

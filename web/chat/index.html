@@ -770,7 +770,10 @@
        files: the shapes, exact"), shared with Node tests: blake3.js hashes a file a piece at a time
        (fast enough for gigabytes, which the noble bundle's is not); file-transfer.js holds the
        file pass, the offer notes and the channel protocol. Before chat-file-transfer.js. -->
-  <script src="/shared/blake3.js?v=2"></script>
+  <script src="/shared/blake3.js?v=3"></script>
+  <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md):
+       app.js's identify_challenge hands it to puzzle.js, which solves in /shared/puzzle-worker.js. -->
+  <script src="/shared/puzzle.js?v=2"></script>
   <script src="/shared/file-transfer.js?v=20261122"></script>
   <!-- call-connection.js: how this person's calls and voice rooms connect (10p, 2026-10-22):
        Private (the default, the server's call relay only), Direct, or Direct also asking a public
@@ -842,7 +845,7 @@
   <script src="/shared/video-poster.js?v=1"></script>
   <!-- The dock a playing video moves into when its card is scrolled away (2026-11-06, rung 3). -->
   <script src="/shared/video-dock.js?v=1"></script>
-  <script src="/chat/app.js?v=2026112813"></script>
+  <script src="/chat/app.js?v=2026112815"></script>
   <script src="/chat/chat-messages.js?v=30"></script>
   <script src="/chat/chat-dms.js?v=25"></script>
   <script src="/chat/chat-social.js?v=20261123"></script>

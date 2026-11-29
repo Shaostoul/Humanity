@@ -521,6 +521,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The first five minutes' tour card (gui/first_minutes.rs): bottom right,
         // over the open page, never over the world.
         crate::gui::first_minutes::draw(ctx, &state.theme, &mut state.gui_state);
+        // The card while this device solves a busy server's sign-in puzzle (gui/puzzle_card.rs).
+        crate::gui::puzzle_card::draw(ctx, &state.theme, &mut state.gui_state);
         crate::gui::widgets::draw_underwater_tint(ctx, &state.gui_state);
 
         // Draw debug console overlay (F12 toggle, on top of everything)

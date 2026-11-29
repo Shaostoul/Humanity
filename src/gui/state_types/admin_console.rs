@@ -48,6 +48,11 @@ pub struct AdminConsoleState {
     pub fed_add_name: String,
     pub fed_add_key: String,
     pub fed_add_key_name: String,
+    /// `flood.*`'s view (src/relay/flood.rs `status`): `{settings, attack, slots, counts}`.
+    pub flood: Option<serde_json::Value>,
+    pub flood_status: (bool, String),
+    /// The Flood defense panel's typed numbers, by field (`reserved_percent`, `mod.messages_per_minute`).
+    pub flood_drafts: HashMap<String, String>,
     /// `log.recent`'s entries, newest first.
     pub log: Option<Vec<serde_json::Value>>,
     pub log_status: String,
@@ -90,6 +95,9 @@ impl Default for AdminConsoleState {
             fed_add_name: String::new(),
             fed_add_key: String::new(),
             fed_add_key_name: String::new(),
+            flood: None,
+            flood_status: (true, String::new()),
+            flood_drafts: HashMap::new(),
             log: None,
             log_status: String::new(),
             confirm: None,

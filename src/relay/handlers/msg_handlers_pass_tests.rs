@@ -315,7 +315,7 @@ fn rings_and_offers_read_the_pass_and_never_forward_it() {
     revoke(&st, &callee, &serial);
     assert!(friend_pass(&st, &callee, &caller, Some(&pass)).is_none(), "a withdrawn pass reads as none");
 
-    let challenge = RelayMessage::IdentifyChallenge { nonce: "ab".into(), server_did: st.db.server_did().unwrap() };
+    let challenge = RelayMessage::IdentifyChallenge { nonce: "ab".into(), server_did: st.db.server_did().unwrap(), puzzle: None };
     let wire: serde_json::Value = serde_json::to_value(&challenge).unwrap();
     assert_eq!(wire["server_did"], st.db.server_did().unwrap(), "the challenge names the server's did:hum (since v3 no pass is signed for it)");
 }

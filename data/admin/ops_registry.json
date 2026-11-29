@@ -631,6 +631,16 @@
       ]
     },
     {
+      "name": "Flood defense: room kept for known members, allowances by role, the sign-in puzzle",
+      "what": "See whether the server is defending itself from a flood of sign-ins and why, and set every limit: the share of connections kept for known members, the per-address limits, the account age that counts as known, when the defense starts, the puzzle's size, and each role's sign-ins and messages a minute. The attack switch holds the defense on or off, or lets it act by itself.",
+      "where": "native-app",
+      "audience": "any-admin",
+      "how": "Server Settings > ADMIN > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
+      "also_available": [
+        "web-page: the admin page, Flood defense"
+      ]
+    },
+    {
       "name": "View and lift network-level IP bans (fail2ban)",
       "what": "Automatic network bans for abusive IPs can only be listed or lifted with a shell tool; separate from in-app user bans.",
       "where": "vps-shell",

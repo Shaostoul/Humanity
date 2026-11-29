@@ -44,6 +44,7 @@ use crate::relay::relay::RelayState;
 pub mod alerts;
 pub mod channels;
 pub mod federation;
+pub mod flood;
 pub mod members;
 #[cfg(test)]
 mod tests;
@@ -363,6 +364,10 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("federation.remove", |s, c, i| boxed(federation::remove(s, c, i))),
     ("federation.connect", |s, c, i| boxed(federation::connect(s, c, i))),
     ("federation.channel", |s, c, i| boxed(federation::channel(s, c, i))),
+    ("flood.status", |s, c, i| boxed(flood::show(s, c, i))),
+    ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
+    ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
+    ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),

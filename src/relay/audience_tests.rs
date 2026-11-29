@@ -294,6 +294,20 @@ async fn challenge_as(r: &Relay, host: &str, from: Option<&str>, key: &str, name
     (sock, c["nonce"].as_str().unwrap().to_string())
 }
 
+/// [`challenge_as`], keeping the whole challenge (its puzzle, when the flood defense asks one).
+async fn challenge_full_as(r: &Relay, host: &str, from: Option<&str>, key: &str, name: &str) -> (Sock, Value) {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    let mut req = format!("ws://127.0.0.1:{}/ws", r.port).into_client_request().unwrap();
+    req.headers_mut().insert("host", host.parse().unwrap());
+    if let Some(ip) = from {
+        req.headers_mut().insert(crate::relay::client_addr::TEST_RAW_PEER, ip.parse().unwrap());
+    }
+    let (mut sock, _) = tokio_tungstenite::connect_async(req).await.unwrap();
+    sock.send(WsMsg::Text(json!({ "type": "identify", "public_key": key, "display_name": name }).to_string().into())).await.unwrap();
+    let c = frame_where(&mut sock, "a challenge", |f| f["type"] == "identify_challenge").await;
+    (sock, c)
+}
+
 /// The first answer to a sign-in proof: a refusal (`system`) or the signed-in `peer_list`.
 async fn answer_to(sock: &mut Sock, proof: &Value) -> Value {
     sock.send(WsMsg::Text(proof.to_string().into())).await.unwrap();
@@ -728,8 +742,17 @@ fn a_bad_signature_and_a_name_not_answered_to_get_the_same_answer() {
         let mut proof = test_identify_response(&kp, "http://abcdefghijklmnop.onion", &nonce, &key);
         proof["sig_b64"] = test_identify_response(&kp, "http://abcdefghijklmnop.onion", &"0".repeat(64), &key)["sig_b64"].clone();
         let real = answer_to(&mut sock, &proof).await;
-        let (mut sock, nonce) = challenge_as(&r, "zzzzzzzzzzzzzzzz.onion", Some("203.0.113.9"), &key, "Pro").await;
-        let guess = answer_to(&mut sock, &test_identify_response(&kp, "http://zzzzzzzzzzzzzzzz.onion", &nonce, &key)).await;
+        // The made-up proof above failed its signature for a known key, so the flood defense marked
+        // this address (flood.rs, 2026-11-27): the next sign-in of a known key from it is asked for
+        // the puzzle, whatever name it is for, and answers it here as an app would. The mark tells
+        // nothing about names: it follows the signature, which is checked over the name as sent.
+        let (mut sock, challenge) = challenge_full_as(&r, "zzzzzzzzzzzzzzzz.onion", Some("203.0.113.9"), &key, "Pro").await;
+        let mut proof = test_identify_response(&kp, "http://zzzzzzzzzzzzzzzz.onion", challenge["nonce"].as_str().unwrap(), &key);
+        if let (Some(bits), Some(parts)) = (challenge["puzzle"]["bits"].as_u64(), challenge["puzzle"]["parts"].as_u64()) {
+            let p = humanity_protocol::puzzle::Puzzle::from_hex_seed(challenge["nonce"].as_str().unwrap(), bits as u8, parts as u8).unwrap();
+            proof["puzzle"] = json!(humanity_protocol::puzzle::solve(&p, || false, |_| {}).unwrap());
+        }
+        let guess = answer_to(&mut sock, &proof).await;
         assert_eq!(real, guess, "a made-up proof for a real name and a proof for a guess get the same answer");
         assert_eq!(real["message"], crate::relay::audience::REFUSED_AS_REACHED);
         // The signature is verified BEFORE the audience decides, whatever the audience (so the
@@ -855,12 +878,13 @@ fn the_owners_door_takes_its_own_names_for_the_owners_key_alone() {
         assert_eq!(res.status().as_u16(), 200, "the owner's signed request through the door: {}", res.text().await.unwrap_or_default());
         // A visitor through a forwarder on this computer (127.0.0.1 on the main port) has spent this
         // computer's sign-in allowance (30 a minute; set here, as thirty sign-ins would have), and
-        // the main port says so.
-        state.identify_rate.lock().unwrap().insert("127.0.0.1".to_string(), vec![std::time::Instant::now(); 30]);
+        // the main port says so: since the flood defense (flood.rs, 2026-11-27) by asking for the
+        // puzzle rather than refusing, so a household behind one address is never locked out.
+        state.flood.spend_address_for_test("127.0.0.1", 31);
         let (mut sock, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{}/ws", main_addr.port())).await.unwrap();
         sock.send(WsMsg::Text(json!({ "type": "identify", "public_key": other, "display_name": "Vis" }).to_string().into())).await.unwrap();
-        let told = frame_where(&mut sock, "too many", |f| f["type"] == "system").await;
-        assert!(told["message"].as_str().unwrap_or_default().contains("Too many"), "the main port's allowance is spent: {told}");
+        let told = frame_where(&mut sock, "the challenge", |f| f["type"] == "identify_challenge" || f["type"] == "system").await;
+        assert!(told["puzzle"]["bits"].as_u64().is_some(), "the main port's allowance is spent, so a puzzle is asked: {told}");
         assert_eq!(
             sign_in(door_port, door_name.clone(), vec![], again(), owner.clone(), opened.clone()).await,
             "peer_list",

@@ -63,6 +63,8 @@ let myIdentity = null; // { publicKeyHex, privateKey, publicKey, canSign }
 let reconnectTimer = null;
 let reconnectDelay = 1000;
 const MAX_RECONNECT_DELAY = 30000;
+// The status dot's CSS class for "not connected" (layout.css #status.disconnected).
+const STATUS_DOT_OFF = 'disconnected';
 // Last system message text shown, to suppress a repeated identical banner (a reconnect
 // storm against the relay's rate limit would otherwise print the same line over and over).
 let lastSystemMessageText = '';
@@ -1573,12 +1575,23 @@ async function handleMessage(msg) {
         // the audience, the nonce, the key), never one the server names: a server passing another
         // server's challenge through gets nothing that server takes (2026-11-21).
         const sock = ws;
-        Promise.resolve(window.pqIdentifyResponse(myDilithiumSecret, myKey, sock && sock.url, nonce))
-          .then(resp => {
+        // Under heavy load the server may ask a newcomer for a short calculation first
+        // (/shared/puzzle.js, docs/design/flood-defense.md): solved off the page, with a
+        // notice and Cancel; known members are never asked.
+        const answerP = (msg.puzzle && window.HosPuzzle) ? window.HosPuzzle.forChallenge(msg) : Promise.resolve(undefined);
+        Promise.all([Promise.resolve(window.pqIdentifyResponse(myDilithiumSecret, myKey, sock && sock.url, nonce)), answerP])
+          .then(([resp, answer]) => {
+            if (answer === null) {
+              // Cancel: leave this server for now, without reconnecting on our own.
+              if (sock && sock === ws) { sock.onclose = null; sock.close(); ws = null; }
+              setStatus(STATUS_DOT_OFF, i18n.t('puzzle.cancelled_web'));
+              return;
+            }
             if (!resp) {
               console.error('identify_challenge: not signed (not a relay\'s challenge, or no address)');
               return;
             }
+            if (answer) resp.puzzle = answer;
             if (sock && sock === ws && sock.readyState === WebSocket.OPEN) {
               sock.send(JSON.stringify(resp));
             }
@@ -1802,14 +1815,22 @@ async function handleMessage(msg) {
       renderDeviceList(msg.devices);
       break;
     case 'system':
-      // Relay throttled this connection (per-IP identify rate limit). It literally says
-      // "try again in a minute" -- so respect that: back the reconnect off PAST the 60s
-      // window instead of the usual 1.5x ramp (which, starting at 1s, burns ~10 attempts
-      // inside the window and re-trips the limit -> the storm + the banner spam). The
-      // onclose that follows this message will use the new delay.
-      if (msg.message && (msg.message.startsWith('Too many connection attempts')
-          || msg.message.includes('Try again in a minute'))) {
-        reconnectDelay = 65000;
+      // The relay's flood defense refused this connection (src/relay/flood.rs): respect what
+      // it says instead of the usual 1.5x ramp, which starting at 1s would only refuse again.
+      // "No room for newcomers": a few minutes. Only a newcomer hears it (since 2026-11-28 a
+      // known member is let into the proving pool and signs in, with a puzzle at worst, and a
+      // mark on its address never refuses it), so waiting long costs no member anything.
+      // "Full right now" (every place is a signed-in person's, or the server keeps no room for
+      // members): a minute. Too many sign-ins for this account, or the owner's own door at its
+      // cap (the only socket "Too many connections are opening" is still said to): a little
+      // while. The onclose that follows this message uses the new delay.
+      if (msg.message && msg.message.includes('no room for newcomers')) {
+        reconnectDelay = 180000;
+      } else if (msg.message && msg.message.startsWith('This server is full right now')) {
+        reconnectDelay = Math.max(reconnectDelay, 60000);
+      } else if (msg.message && (msg.message.startsWith('Too many connections are opening')
+          || msg.message.startsWith('Too many sign-ins for this account'))) {
+        reconnectDelay = Math.max(reconnectDelay, 30000);
       }
       // Handle sync data responses (encoded as system messages with prefix).
       if (msg.message && msg.message.startsWith('__sync_data__:')) {

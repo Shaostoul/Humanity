@@ -88,6 +88,34 @@ exists so it is not switched on in the belief that the page works. (Changing
 the port from 8080 to 3210 on 2026-10-03 made the onion reach the relay at
 all; it did not close this gap.)
 
+## Every onion visitor is one address to the relay (checked 2026-11-28)
+
+Because Tor hands the relay each visitor over loopback with nothing about who
+they are, the relay's per-address limits (the flood defense's sign-in
+allowance and sockets opening at once, and the edge's per-address allowance)
+count every onion visitor together, as one address. Since 2026-11-28 none of
+those limits refuses a member for it: a spent allowance asks for a short
+calculation, and an address with too many sockets opening closes its own
+oldest one. But someone who keeps opening sockets through the onion fast
+enough can still close each onion member's socket before its sign-in
+finishes, for as long as they keep it up; visitors by the server's ordinary
+address are not affected. The full reasoning and figures are in
+`docs/design/flood-defense.md`, section 5.
+
+**The next step, not built yet: an address per Tor circuit.** Tor can tell
+the relay which circuit each connection came by: the torrc option
+`HiddenServiceExportCircuitID haproxy` (tor(1), Debian trixie's 0.4.9.15
+package, read 2026-11-28 at
+https://manpages.debian.org/trixie/tor/tor.1.en.html) makes Tor write a PROXY
+protocol version 1 line before each connection, carrying an address in
+`fc00:dead:beef:4dad::/64` whose last 32 bits are the circuit's number. Using
+it needs that line in the torrc beside `HiddenServicePort`, something in front
+of the relay that reads the PROXY line (an onion listener of the relay's own,
+or nginx with its PROXY protocol support passing the address on as the header
+the relay believes from a trusted proxy), and the relay counting that range by
+the whole address rather than by its /64. Until it is built, do not add the
+option: the relay would read the PROXY line as a broken request.
+
 ## Honest limits
 
 - The onion service protects the connection to THIS relay. Federated servers a

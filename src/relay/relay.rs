@@ -253,14 +253,10 @@ pub struct RelayState {
     pub ip_limits: crate::relay::ip_limit::IpLimits,
     /// Federation's numbered log, each link's place in it, and each peer's flow (handlers/federation_log.rs).
     pub fed: crate::relay::handlers::federation_log::FedState,
-    /// v0.279.0: per-source-IP identify rate limit. Sliding 60-second
-    /// window of identify-attempt timestamps. Pre-identify is the right
-    /// gate because identify is the only thing on the WS that's free
-    /// before authentication (post-identify, per-key Fibonacci backoff
-    /// already covers chat-send abuse). Without this, an attacker can
-    /// open thousands of WS, send `identify`, get the Dilithium challenge,
-    /// disconnect, repeat — exhausting RNG + DB lookup CPU on the relay.
-    pub identify_rate: std::sync::Mutex<HashMap<String, Vec<Instant>>>,
+    /// The flood defense (flood.rs, docs/design/flood-defense.md): the per-address sign-in
+    /// allowance (v0.279's identify limit, now with the puzzle past it), the allowances by role,
+    /// the reserved room for known members and the attack state.
+    pub flood: crate::relay::flood::Flood,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -455,6 +451,7 @@ impl RelayState {
             game_world.fleet_supply = super::handlers::ship_stores::FleetSupply::from_setting(&s.fleet_supply_mode);
         }
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
+        let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
@@ -495,7 +492,7 @@ impl RelayState {
             federation_rate: std::sync::Mutex::new(HashMap::new()),
             ip_limits: Default::default(),
             fed: Default::default(),
-            identify_rate: std::sync::Mutex::new(HashMap::new()),
+            flood,
             new_identity_per_ip: std::sync::Mutex::new(HashMap::new()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -699,6 +696,9 @@ pub enum RelayMessage {
         /// This server's own did:hum. Since 2026-11-21 no pass names it: a pass names the address
         /// the issuer's app opened (pq_crypto.rs `friend_cert_preimage`).
         #[serde(default, skip_serializing_if = "String::is_empty")] server_did: String,
+        /// Under heavy load, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
+        /// is `nonce`; the answer comes back in `identify_response.puzzle`. Absent for known members.
+        #[serde(default, skip_serializing_if = "Option::is_none")] puzzle: Option<crate::relay::flood::PuzzleAsk>,
     },
 
     /// Client's response to `identify_challenge`. Carries the Dilithium3
@@ -710,6 +710,8 @@ pub enum RelayMessage {
         sig_b64: String,
         /// The address the app connected to, which the signature names (audience.rs).
         #[serde(default)] audience: String,
+        /// The puzzle's answer, one nonce per part, when the challenge carried one (flood.rs).
+        #[serde(default)] puzzle: Option<Vec<u32>>,
     },
 
     /// A chat message, Dilithium3-signed (`pq_signature`).
@@ -2796,16 +2798,30 @@ impl Drop for ConnectionGuard {
     }
 }
 
+/// A relay notice (`system`) as a socket frame.
+fn system_frame(words: String) -> Message {
+    Message::Text(serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into())
+}
+
+/// Say `words` to a socket that has not signed in and close it, each within flood.rs
+/// `SEND_WITHIN` (the close is skipped when the words could not get out: it would wait on the same
+/// full buffer). The socket is dropped by the caller's return either way.
+async fn refuse_unsigned<S: futures::Sink<Message> + Unpin>(ws_tx: &mut S, words: String) {
+    if crate::relay::flood::send_within(ws_tx, system_frame(words)).await {
+        crate::relay::flood::close_within(ws_tx).await;
+    }
+}
+
 /// Handle a single WebSocket connection.
 /// `arrival`: the upgrade's `Host` and client address, what a sign-in's audience must match (audience.rs).
 pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client_ip: String, arrival: crate::relay::audience::Arrival) {
-    // Connection limit check: reject if at capacity.
-    let prev = state.connection_count.fetch_add(1, Ordering::SeqCst);
-    if prev >= state.max_connections {
-        state.connection_count.fetch_sub(1, Ordering::SeqCst);
-        tracing::warn!("Connection rejected: at capacity ({})", state.max_connections);
-        return;
-    }
+    // Every live socket task, counted until the task ends. Capacity is the flood defense's to
+    // decide (flood.rs `open`, below): a plain count refused here, before it, refused known members
+    // and the owner's own door whenever sockets that never sign in filled the server (the review of
+    // 2026-11-28, finding 1). This count is the BACKSTOP behind it (the final look): past the
+    // counted ceiling plus a margin a new socket is refused (never the owner's door), so even a
+    // socket that was closed to make room and somehow did not end cannot pile up.
+    let live = state.connection_count.fetch_add(1, Ordering::SeqCst) + 1;
 
     // RAII guard ensures the counter is decremented on all exit paths.
     let _conn_guard = ConnectionGuard { state: state.clone() };
@@ -2816,6 +2832,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let my_conn_id = NEXT_CONN_ID.fetch_add(1, Ordering::SeqCst);
 
     let (mut ws_tx, mut ws_rx) = socket.split();
+    if state.flood.over_live_ceiling(&client_ip, live, state.max_connections) {
+        refuse_unsigned(&mut ws_tx, crate::relay::flood::FULL.to_string()).await;
+        return;
+    }
+    // Its place in the flood defense until it closes (flood.rs): the open share, or, when that is
+    // full, the small pool where a socket has 10 seconds to prove a known key. Never refused for its
+    // address (an address can be many people: the onion service, a Tor exit, a carrier's NAT): an
+    // address at its limit closes its own oldest socket still signing in instead. Refused in words
+    // only when the owner's door is at its cap, or the server keeps no room and is full.
+    let mut slot = match crate::relay::flood::Slot::open(&state, &client_ip) {
+        Ok(slot) => slot,
+        Err(words) => {
+            refuse_unsigned(&mut ws_tx, words.to_string()).await;
+            return;
+        }
+    };
+    let mut identify_tries: u32 = 0;
     let mut broadcast_rx = state.broadcast_tx.subscribe();
     // This socket's key, and its own upload token (removed when this socket closes whatever else
     // stays open, C, 2026-10-11: the registration in `peers` shows only the newest socket's token).
@@ -2836,18 +2869,43 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         key_card: Option<serde_json::Value>,
         nonce: String, // hex; empty for bot fast-path (no challenge issued)
         sign_up_again: bool,
+        /// The claimed key's tier, decided at the gate (flood.rs).
+        tier: crate::relay::flood::Tier,
+        /// The puzzle asked with the challenge, as (bits, when asked).
+        puzzle: Option<(u8, Instant)>,
     }
     let mut pending_identify: Option<PendingIdentify> = None;
+    // The tier the socket signs in as (a bot's is decided at the gate too); set by each way in.
+    let mut signed_tier: crate::relay::flood::Tier;
 
-    // Wait for the identify message with a timeout.
-    let identify_deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(IDENTIFY_TIMEOUT_SECS);
+    // Wait for the identify message with a timeout: 30 seconds, 10 in the proving pool, 5 for a
+    // socket that opened while its address was busy (flood.rs `sign_in_window`); once a challenge
+    // carries a puzzle, at least the puzzle's 60 seconds from then (below), never past 90 from now.
+    // A socket still signing in may also be closed to make room (`kick`): for a newer socket from
+    // its own busy address, a newer one in the full proving pool, or a known member signing in at
+    // capacity. Until it signs in, every send and close below has a time limit (flood.rs
+    // `send_within`, `close_within`, `refuse_unsigned`): the deadline and the kick are only
+    // looked at between messages, so a send stuck on a reader that never reads would otherwise keep
+    // a socket the counts have already let go (the final look of 2026-11-28).
+    let window = slot.sign_in_window(std::time::Duration::from_secs(IDENTIFY_TIMEOUT_SECS));
+    let opened_at = tokio::time::Instant::now();
+    let mut identify_deadline = opened_at + window;
+    let kick = slot.kick();
 
     loop {
         let msg = tokio::select! {
             msg = ws_rx.next() => msg,
             _ = tokio::time::sleep_until(identify_deadline) => {
-                tracing::warn!("Client did not identify within {IDENTIFY_TIMEOUT_SECS}s, disconnecting");
-                let _ = ws_tx.close().await;
+                // Nothing is marked for it: marks come only from failed signatures (flood.rs; the
+                // third review of 2026-11-28 dropped the proving pool's timeout mark).
+                tracing::warn!("Client did not sign in within its window, disconnecting");
+                crate::relay::flood::close_within(&mut ws_tx).await;
+                return;
+            }
+            _ = kick.notified() => {
+                // Closed to make room (flood.rs `Slots::evict_oldest`), without a word: words told
+                // an attacker the moment someone got in (the third review, finding 3).
+                crate::relay::flood::close_within(&mut ws_tx).await;
                 return;
             }
         };
@@ -2873,6 +2931,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // inbound hello and federation could never complete a
                 // handshake.
                 Ok(RelayMessage::FederationHello { server_id, public_key, name, version, timestamp, signature }) => {
+                    // No longer a socket signing in: a peer relay, which proves itself in there
+                    // (flood.rs). Unless it was closed to make room meanwhile: then it closes.
+                    if !slot.peer_relay() {
+                        crate::relay::flood::close_within(&mut ws_tx).await;
+                        return;
+                    }
                     crate::relay::handlers::federation::run_inbound_peer(
                         state.clone(), ws_tx, ws_rx,
                         server_id, public_key, name, version, timestamp, signature,
@@ -2880,54 +2944,29 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     return;
                 }
                 Ok(RelayMessage::Identify { public_key, display_name, link_code, invite_code, bot_secret, key_card, sign_up_again }) => {
-                    // v0.279.0: per-source-IP identify rate limit. Sliding
-                    // 60-second window, max 10 attempts per minute. Covers
-                    // both bot and human identify paths — every fresh
-                    // connection has to come through here, so this is the
-                    // single chokepoint for "stop a script from spamming
-                    // open-WS-identify-disconnect cycles." The address is the
-                    // one the edge decided (ip_limit.rs, client_addr.rs: headers
-                    // only from a trusted proxy); if missing, we bucket as
-                    // "unknown" which means anonymous-IP traffic shares a
-                    // single bucket — strictest safe default.
-                    const IDENTIFY_RATE_WINDOW_SECS: u64 = 60;
-                    // 30/min per IP (was 10). A relay restart (every deploy) drops ALL
-                    // client WS at once, so a legit user -- often with two clients (native
-                    // app + a browser tab) behind one IP -- reconnects several times in a
-                    // burst; 10 tripped them ("Too many connection attempts" spam, 2026-06-23).
-                    // 30 keeps casual open-identify-close spam capped while surviving a
-                    // deploy-driven reconnect. Real abuse is also caught by nginx + fail2ban.
-                    const IDENTIFY_RATE_MAX: usize = 30;
-                    // Compute pass/fail under the lock; do NOT hold the
-                    // std::sync::Mutex guard across the .await — std mutex
-                    // guards aren't Send, which breaks the tokio task.
-                    // We capture only `over_limit: bool` + the current
-                    // count for the log line, then drop the guard.
-                    let (over_limit, attempt_count) = {
-                        let mut rate = state.identify_rate.lock().unwrap();
-                        let times = rate.entry(client_ip.clone()).or_default();
-                        let now = Instant::now();
-                        times.retain(|t| now.duration_since(*t).as_secs() < IDENTIFY_RATE_WINDOW_SECS);
-                        let n = times.len();
-                        if n >= IDENTIFY_RATE_MAX {
-                            (true, n)
-                        } else {
-                            times.push(now);
-                            (false, n + 1)
+                    // The flood defense's gate (flood.rs, docs/design/flood-defense.md), the one
+                    // chokepoint every sign-in passes, bot or person: a known member's key spends its
+                    // own allowance; a newcomer spends its address's (30 a minute, the limit this
+                    // replaced, v0.279), and past it, or while the server is under attack, is asked
+                    // for a puzzle instead of being refused. The address is the one the edge decided
+                    // (client_addr.rs: headers only from a trusted proxy). No lock is held across an
+                    // await: the gate returns plain values.
+                    identify_tries += 1;
+                    let gate = state.flood.at_identify(&state.db, &client_ip, &public_key, slot.lane(), identify_tries, state.max_connections, Instant::now());
+                    let (tier, puzzle_bits) = match gate {
+                        crate::relay::flood::Gate::Go { tier, puzzle } => (tier, puzzle),
+                        crate::relay::flood::Gate::Refuse { words, close } => {
+                            tracing::warn!("Sign-in refused for ip={client_ip}: {words}");
+                            if close {
+                                refuse_unsigned(&mut ws_tx, words).await;
+                                return;
+                            }
+                            if !crate::relay::flood::send_within(&mut ws_tx, system_frame(words)).await {
+                                return;
+                            }
+                            continue;
                         }
-                    }; // guard dropped here
-                    if over_limit {
-                        tracing::warn!(
-                            "Identify rate limit hit for ip={}: {} attempts in {}s",
-                            client_ip, attempt_count, IDENTIFY_RATE_WINDOW_SECS,
-                        );
-                        let err = RelayMessage::System {
-                            message: "Too many connection attempts. Try again in a minute.".to_string(),
-                        };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                        let _ = ws_tx.close().await;
-                        return;
-                    }
+                    };
 
                     // L-1: Bot keys require bot_secret matching API_SECRET.
                     if public_key.starts_with("bot_") {
@@ -2936,16 +2975,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         // H-2: constant-time comparison to prevent timing attacks.
                         let ct_eq = provided.len() == expected.len() && provided.as_bytes().iter().zip(expected.as_bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0;
                         if expected.is_empty() || !ct_eq {
-                            let err = RelayMessage::System {
-                                message: "Bot authentication failed: invalid or missing bot_secret.".to_string(),
-                            };
-                            let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                            let _ = ws_tx.close().await;
+                            // A bot's name is no known key until its secret checks out: the failure
+                            // is counted, and its address already paid for the attempt (flood.rs).
+                            state.flood.proof_failed(&client_ip, &public_key, false, Instant::now());
+                            refuse_unsigned(&mut ws_tx, "Bot authentication failed: invalid or missing bot_secret.".to_string()).await;
                             return;
                         }
                         // Bot authenticated — skip Dilithium challenge, proceed to bind. A bot has
                         // no seed, so no key card: nothing is ever sealed to a bot.
                         let _ = key_card;
+                        let _ = tier; // New for a bot's claim: the tier comes with the secret
+                        signed_tier = crate::relay::flood::BOT_TIER;
                         (public_key, display_name, link_code, invite_code, None)
                     } else {
                         // Human identity: issue the Dilithium nonce challenge.
@@ -2966,42 +3006,77 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             key_card: key_card.clone(),
                             nonce: nonce.clone(),
                             sign_up_again,
+                            tier,
+                            puzzle: puzzle_bits.map(|bits| (bits, Instant::now())),
                         });
-                        let challenge = RelayMessage::IdentifyChallenge { nonce, server_did: state.db.server_did().unwrap_or_default() };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&challenge).unwrap().into())).await;
+                        // The puzzle, when the gate asked for one, rides on the challenge: its seed is
+                        // this fresh nonce, so it cannot be solved ahead or answered twice. A socket
+                        // asked one has the puzzle's whole budget from now (the third review, finding
+                        // 5: a slow phone's solve outlasted the proving pool's ten seconds).
+                        if puzzle_bits.is_some() {
+                            identify_deadline = crate::relay::flood::deadline_with_puzzle(opened_at, identify_deadline, tokio::time::Instant::now());
+                        }
+                        let puzzle = puzzle_bits.map(crate::relay::flood::PuzzleAsk::of_bits);
+                        let challenge = RelayMessage::IdentifyChallenge { nonce, server_did: state.db.server_did().unwrap_or_default(), puzzle };
+                        if !crate::relay::flood::send_within(&mut ws_tx, Message::Text(serde_json::to_string(&challenge).unwrap().into())).await {
+                            return;
+                        }
                         continue;
                     }
                 }
-                Ok(RelayMessage::IdentifyResponse { sig_b64, audience }) => {
+                Ok(RelayMessage::IdentifyResponse { sig_b64, audience, puzzle: answer }) => {
                     let Some(pending) = pending_identify.take() else {
-                        let err = RelayMessage::System {
-                            message: "No pending identify challenge — send Identify first.".to_string(),
-                        };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                        // Counted as a sign-in attempt (the final look of 2026-11-28): a reply to each,
+                        // uncounted, let a socket that never reads fill the relay's send buffer.
+                        identify_tries += 1;
+                        if identify_tries > crate::relay::flood::TRIES_PER_SOCKET {
+                            refuse_unsigned(&mut ws_tx, crate::relay::flood::TOO_MANY_TRIES.to_string()).await;
+                            return;
+                        }
+                        if !crate::relay::flood::send_within(&mut ws_tx, system_frame("No pending identify challenge — send Identify first.".to_string())).await {
+                            return;
+                        }
                         continue;
                     };
+                    // The puzzle first, when one was asked (flood.rs): a microsecond, against the
+                    // signature's two hundred, so a flood of wrong answers costs the relay nothing.
+                    if let Some((bits, asked)) = pending.puzzle {
+                        if let Err(words) = state.flood.check_answer(&pending.nonce, bits, asked, answer.as_deref(), Instant::now()) {
+                            if !crate::relay::flood::send_within(&mut ws_tx, system_frame(words.to_string())).await {
+                                return;
+                            }
+                            continue;
+                        }
+                    }
                     // The sign-in proof (audience.rs `verify_identify`): the key in its one form, the
                     // audience the address this socket was opened to and one of this relay's own names,
                     // from a client its reach allows (a signature made for another server never signs
                     // anyone in here), the Dilithium3 signature over
                     // `hum/identify/v2\n{audience}\n{nonce}\n{key}`, verified off the executor.
-                    if let Err(words) = crate::relay::audience::verify_identify(&state, &arrival, &audience, &pending.nonce, &pending.public_key, &sig_b64).await {
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into())).await;
+                    if let Err(refused) = crate::relay::audience::verify_identify(&state, &arrival, &audience, &pending.nonce, &pending.public_key, &sig_b64).await {
+                        // A signature that fails for a known key marks its address and counts against
+                        // the key (flood.rs); a right one sent by the wrong door does not.
+                        if refused.bad_signature {
+                            state.flood.proof_failed(&client_ip, &pending.public_key, pending.tier.known(), Instant::now());
+                        }
+                        if !crate::relay::flood::send_within(&mut ws_tx, system_frame(refused.words)).await {
+                            return;
+                        }
                         continue;
                     }
+                    signed_tier = pending.tier;
 
                     // Who becomes a new account here (handlers/sign_ups.rs). A key this relay
                     // remembers erasing its account is told so and bound to nothing, unless the
                     // person pressed Connect or Enter (BUG-135). Then the per-IP cap on NEW
                     // identities (v0.280.0 anti-spam), which a key told it was erased never uses.
                     if crate::relay::handlers::sign_ups::erased_at_identify(&state, &pending.public_key, pending.sign_up_again) {
-                        crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &pending.public_key).await;
+                        // Its one send and its close, each within the limit (still before sign-in).
+                        let _ = tokio::time::timeout(crate::relay::flood::SEND_WITHIN * 2, crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &pending.public_key)).await;
                         return;
                     }
                     if crate::relay::handlers::sign_ups::new_identity_capped(&state, &client_ip, &pending.public_key) {
-                        let err = RelayMessage::System { message: crate::relay::handlers::sign_ups::NEW_IDENTITY_CAP_SENTENCE.to_string() };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                        let _ = ws_tx.close().await;
+                        refuse_unsigned(&mut ws_tx, crate::relay::handlers::sign_ups::NEW_IDENTITY_CAP_SENTENCE.to_string()).await;
                         return;
                     }
                     // Verified — proceed to bind with the stashed fields.
@@ -3009,6 +3084,15 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 }
                 _ => continue,
             };
+            // Proven: the key's own sign-in allowance by its tier, and its share of the slots (flood.rs).
+            // A socket closed to make room while its proof was checked closes without a word.
+            if let Err(words) = slot.signed_in(&public_key, signed_tier) {
+                match words {
+                    Some(words) => refuse_unsigned(&mut ws_tx, words).await,
+                    None => crate::relay::flood::close_within(&mut ws_tx).await,
+                }
+                return;
+            }
             let mut final_name = display_name.clone();
 
                 // Handle link code redemption.
@@ -3697,6 +3781,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let state_clone = state.clone();
     let my_key_for_recv = my_key.clone();
     let mut last_profile_update: Option<Instant> = None;
+    let my_tier = slot.tier();
     // The handlers it calls know where this socket arrived (audience.rs `presenter_peer`): a pass
     // naming a loopback or LAN name is taken only from a client there (C8).
     let mut recv_task = tokio::spawn(crate::relay::audience::scope_socket(arrival, async move {
@@ -3706,6 +3791,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // Check if this user has been kicked — stop processing messages.
             if state_clone.kicked_keys.read().await.contains(&my_key_for_recv) {
                 break;
+            }
+            // The key's message allowance by its tier (flood.rs): over it, a message is dropped and
+            // the person told once per wait; the socket stays open.
+            if matches!(msg, Message::Text(_) | Message::Binary(_)) {
+                if let Err(told) = state_clone.flood.take_message(&my_key_for_recv, my_tier, Instant::now()) {
+                    if let Some(wait) = told {
+                        let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
+                        let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
+                    }
+                    continue;
+                }
             }
             match msg {
                 Message::Text(text) => {

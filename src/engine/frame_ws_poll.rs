@@ -190,7 +190,8 @@ pub(crate) fn on_frame(
                 // (net::identity::identify_response, 2026-11-21).
                 if let Some(ref ws_client) = gs.ws_client {
                     match crate::net::identity::identify_response(seed, ws_client.server_url(), nonce, &gs.profile_public_key) {
-                        Ok(response) => ws_client.send(&response),
+                        // With the puzzle's answer first when a busy server asks (net/puzzle_solve.rs).
+                        Ok(response) => ws_client.answer_challenge(&response, val),
                         Err(why) => {
                             log::warn!("identify_challenge not signed: {why}");
                             gs.ws_status = why.to_string();

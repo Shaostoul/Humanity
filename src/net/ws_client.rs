@@ -65,6 +65,9 @@ pub struct WsClient {
     holds_self_mail: bool,
     /// Mail to myself waiting to go (`send` takes `&self`, hence the lock).
     self_mail: std::sync::Mutex<crate::net::self_mail::SelfMail>,
+    /// A busy server's sign-in puzzle being solved, with the signed response it goes out with
+    /// (net/puzzle_solve.rs, docs/design/flood-defense.md); polled with the messages each frame.
+    puzzle: std::sync::Mutex<Option<crate::net::puzzle_solve::PuzzleJob>>,
 }
 
 impl WsClient {
@@ -118,6 +121,7 @@ impl WsClient {
             me: pubkey_hex.to_string(),
             holds_self_mail: true,
             self_mail: std::sync::Mutex::new(held),
+            puzzle: std::sync::Mutex::new(None),
         }
     }
 
@@ -140,6 +144,7 @@ impl WsClient {
             // `recording_holding` is the client that waits as a real one does.
             holds_self_mail: false,
             self_mail: std::sync::Mutex::new(Default::default()),
+            puzzle: std::sync::Mutex::new(None),
         };
         (client, sent)
     }
@@ -262,7 +267,59 @@ impl WsClient {
         // Mail to myself that has waited long enough (BUG-259). Every live client is polled every
         // frame (the active one in frame_ws_poll.rs, parked ones in bg_connections.rs).
         self.release_due(std::time::Instant::now());
+        // A sign-in puzzle's answer found since the last frame goes with its response.
+        self.pump_puzzle();
         msgs
+    }
+
+    /// Send a signed sign-in response (`identify_response`), or, when `challenge` asks for the
+    /// puzzle a busy server gives newcomers, solve it first on a thread of its own and send both
+    /// once the answer is found (net/puzzle_solve.rs, docs/design/flood-defense.md).
+    pub fn answer_challenge(&self, response: &str, challenge: &serde_json::Value) {
+        let Some(p) = crate::net::puzzle_solve::puzzle_of(challenge) else {
+            self.send_now(response);
+            return;
+        };
+        let Ok(signed) = serde_json::from_str::<serde_json::Value>(response) else {
+            self.send_now(response);
+            return;
+        };
+        if let Ok(mut job) = self.puzzle.lock() {
+            *job = Some(crate::net::puzzle_solve::PuzzleJob::start(p, signed));
+        }
+    }
+
+    /// The puzzle being solved now, as (how far, 0 to 1; about how many seconds in all), for the
+    /// card that says so (gui/puzzle_card.rs).
+    pub fn puzzle_working(&self) -> Option<(f32, f64)> {
+        self.puzzle.lock().ok()?.as_ref().map(|j| (j.progress(), j.seconds))
+    }
+
+    /// Stop the puzzle and leave this server (the card's Cancel).
+    pub fn cancel_puzzle(&mut self) {
+        if let Ok(mut job) = self.puzzle.lock() {
+            if let Some(j) = job.take() {
+                j.cancel();
+            }
+        }
+        self.disconnect();
+    }
+
+    fn pump_puzzle(&self) {
+        let Ok(mut job) = self.puzzle.lock() else { return };
+        let polled = match job.as_mut() {
+            Some(j) => j.poll(),
+            None => return,
+        };
+        match polled {
+            crate::net::puzzle_solve::Polled::Working => {}
+            crate::net::puzzle_solve::Polled::Ready(response) => {
+                *job = None;
+                drop(job);
+                self.send_now(&response);
+            }
+            crate::net::puzzle_solve::Polled::Stopped => *job = None,
+        }
     }
 
     /// TRUE only after the socket really opened (the __CONNECTED__ sentinel).
