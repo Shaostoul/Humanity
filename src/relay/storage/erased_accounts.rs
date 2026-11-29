@@ -124,6 +124,20 @@ pub fn erase_memory_sentence(days: i64) -> String {
     )
 }
 
+/// What `register_name_unless_erased` did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NameRegistered {
+    /// The name is now registered to the key.
+    Registered,
+    /// This relay remembers the key erasing its account here: nothing written.
+    ErasedHere,
+    /// Another key registered the name first: nothing written.
+    Taken,
+    /// An admin released the name from this key, which cannot take it back before `until_ms`
+    /// (Unix milliseconds): nothing written.
+    ReleasedFromYou { until_ms: i64 },
+}
+
 /// What `redeem_link_code_unless_erased` did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkRedeemed {
@@ -198,19 +212,40 @@ impl Storage {
         })
     }
 
-    /// `register_name`, unless this relay remembers `key` erasing its account here: the check
-    /// and the write in ONE step on the writer connection, which the erase's own record
-    /// (`remember_erased_account`) also needs. So an erase that lands between the identify's
-    /// check and this write (review finding 12) either comes first and is seen here, or comes
-    /// after and its own delete removes the row written here. False: nothing was written.
-    pub fn register_name_unless_erased(&self, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
+    /// `register_name` for a name the identify found free, unless this relay remembers `key`
+    /// erasing its account here: the check and the write in ONE step on the writer connection,
+    /// which the erase's own record (`remember_erased_account`) also needs. So an erase that lands
+    /// between the identify's check and this write (review finding 12) either comes first and is
+    /// seen here, or comes after and its own delete removes the row written here.
+    ///
+    /// Also in the same step (2026-11-29, the third critic's review): the name is still free (the
+    /// identify's check reads the read pool, so two keys claiming one free name at once both
+    /// registered it and each saw the other's private copy), and `key` was not released from it
+    /// by an admin in the last day (storage/channels.rs `release_name`).
+    pub fn register_name_unless_erased(&self, name: &str, key: &str) -> Result<NameRegistered, rusqlite::Error> {
         let (fp, window, today) = (self.erased_account_fingerprint(key), self.erase_window_now(), super::dms::unix_day_now());
+        let now = super::now_millis() as i64;
         self.with_conn(|conn| {
+            use rusqlite::OptionalExtension;
             if !key.starts_with("bot_") && remembered_on(conn, &fp, window, today)? {
-                return Ok(false);
+                return Ok(NameRegistered::ErasedHere);
+            }
+            let taken = conn
+                .query_row("SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key <> ?2", params![name, key], |_| Ok(()))
+                .optional()?
+                .is_some();
+            if taken {
+                return Ok(NameRegistered::Taken);
+            }
+            conn.execute("DELETE FROM name_release_holds WHERE until_ms <= ?1", params![now])?;
+            let held: Option<i64> = conn
+                .query_row("SELECT until_ms FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND public_key = ?2", params![name, key], |r| r.get(0))
+                .optional()?;
+            if let Some(until_ms) = held {
+                return Ok(NameRegistered::ReleasedFromYou { until_ms });
             }
             super::messages::register_name_on(conn, name, key)?;
-            Ok(true)
+            Ok(NameRegistered::Registered)
         })
     }
 
@@ -534,6 +569,23 @@ mod tests {
         assert!(reopened.erased_account_remembered(key), "a restart forgot the erase");
     }
 
+    /// TWO KEYS CLAIMING ONE FREE NAME AT ONCE: ONLY THE FIRST GETS IT (2026-11-29, the third
+    /// critic's review). The identify's check reads the read pool and found the name free for
+    /// both; the write did not look again, so both keys became its holders and each saw the
+    /// other's private copy. The write checks now, in the same step (case aside, as names are).
+    ///
+    /// Seen red 2026-11-29 with the check taken out of `register_name_unless_erased`: "the second
+    /// key took the name too" failed (left Registered).
+    #[test]
+    fn two_keys_claiming_one_free_name_at_once_only_the_first_gets_it() {
+        let db = Storage::open_temp("two_claims");
+        assert_eq!((db.check_name("Zed", "k1").unwrap(), db.check_name("zed", "k2").unwrap()), (None, None), "test setup: both find it free");
+        assert_eq!(db.register_name_unless_erased("Zed", "k1").unwrap(), NameRegistered::Registered);
+        assert_eq!(db.register_name_unless_erased("zed", "k2").unwrap(), NameRegistered::Taken, "the second key took the name too");
+        assert_eq!(db.keys_for_name("Zed").unwrap(), vec!["k1".to_string()]);
+        assert_eq!(db.register_name_unless_erased("Zed", "k1").unwrap(), NameRegistered::Registered, "its holder signing in again");
+    }
+
     /// Review finding 7, the database's half: a damaged secret file is not overwritten, the
     /// run still opens (with a secret of its own), and the storage SAYS it cannot keep what
     /// it remembers, which /health turns into `erase_memory: this_run_only`.
@@ -561,21 +613,21 @@ mod tests {
     #[test]
     fn registration_and_membership_refuse_a_key_erased_here() {
         let db = fresh_db("register");
-        assert!(db.register_name_unless_erased("Kept", "a1a1").unwrap(), "an ordinary key was refused");
+        assert_eq!(db.register_name_unless_erased("Kept", "a1a1").unwrap(), NameRegistered::Registered, "an ordinary key was refused");
         assert!(db.join_server_unless_erased("a1a1", "Kept").unwrap(), "an ordinary key did not join");
         assert_eq!(db.name_for_key("a1a1").unwrap().as_deref(), Some("Kept"));
         db.remember_erased_account("e2e2").unwrap();
-        assert!(!db.register_name_unless_erased("Gone", "e2e2").unwrap(), "the name was registered to a key erased here");
+        assert_eq!(db.register_name_unless_erased("Gone", "e2e2").unwrap(), NameRegistered::ErasedHere, "the name was registered to a key erased here");
         assert_eq!(db.name_for_key("e2e2").unwrap(), None, "the name was registered to a key erased here");
         assert!(!db.join_server_unless_erased("e2e2", "Gone").unwrap());
         assert!(!db.is_member("e2e2"), "a member row was made for a key erased here");
         // Once the person chose to come back (their identify forgot the entry), both write.
         db.forget_erased_account("e2e2").unwrap();
-        assert!(db.register_name_unless_erased("Gone", "e2e2").unwrap());
+        assert_eq!(db.register_name_unless_erased("Gone", "e2e2").unwrap(), NameRegistered::Registered);
         assert!(db.join_server_unless_erased("e2e2", "Gone").unwrap());
         // A bot is never affected, even with an entry put in by hand.
         db.remember_erased_account("bot_x").unwrap();
-        assert!(db.register_name_unless_erased("BotX", "bot_x").unwrap(), "a bot was refused");
+        assert_eq!(db.register_name_unless_erased("BotX", "bot_x").unwrap(), NameRegistered::Registered, "a bot was refused");
     }
 
     /// Review of BUG-135 option 2, second round, finding 8: a link code (which registers the

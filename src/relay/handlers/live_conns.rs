@@ -276,12 +276,29 @@ pub const RESERVED_NAME_REFUSED: &str = "That name is kept for the app's own wor
 /// path in relay.rs (2026-10-02) so both read one definition.
 pub fn is_placeholder_name(name: &str) -> bool {
     let n = name.trim();
+    const DESKTOP: &str = "DesktopUser_";
+    // "DesktopUser_" in any case, as the other two (2026-11-29, the third critic's review: the
+    // database compares names without regard to case, so a case-sensitive test here let
+    // "desktopuser_1234" be registered, and the start-up cleanup's delete then took it).
     n.is_empty()
         || n.eq_ignore_ascii_case("anonymous")
         || n.eq_ignore_ascii_case("player")
-        || (n.len() > 12
-            && n.starts_with("DesktopUser_")
-            && n["DesktopUser_".len()..].bytes().all(|b| b.is_ascii_digit()))
+        || (n.len() > DESKTOP.len()
+            && n.get(..DESKTOP.len()).is_some_and(|p| p.eq_ignore_ascii_case(DESKTOP))
+            && n[DESKTOP.len()..].bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The words a refused registration of `name` says (`register_name_unless_erased` found it taken a
+/// moment ago, or released from this identity by an admin today), for its `name_taken`.
+pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_accounts::NameRegistered) -> String {
+    use crate::relay::storage::erased_accounts::NameRegistered;
+    match refused {
+        NameRegistered::ReleasedFromYou { until_ms } => {
+            let hours = ((*until_ms - crate::relay::storage::now_millis() as i64).max(0) + 3_599_999) / 3_600_000;
+            format!("An admin of this server released the name '{name}' from this identity. Anyone else may claim it now; this identity can claim it again in about {hours} hour(s). Please choose a different name.")
+        }
+        _ => format!("The name '{name}' is already registered to another identity. Please choose a different name or use a link code from the owner."),
+    }
 }
 
 /// The name a signing-in socket is registered under. A real offered name is
@@ -300,12 +317,17 @@ pub fn is_placeholder_name(name: &str) -> bool {
 /// 2026-10-02): the latter returns any name the key ever registered, after a
 /// rename usually the old one, and the sign-in path writes whatever this
 /// returns into the member row, so a nameless sign-in undid the rename.
+///
+/// The live name counts only while it is still registered to the key (a bot's, which is never
+/// registered, always): a socket of a key revoked or erased while it stayed open still showed the
+/// name, and a new nameless socket of that key took it over (2026-11-29, the third critic's review).
 pub async fn settle_name(state: &RelayState, key: &str, offered: Option<String>) -> Option<String> {
     if offered.as_deref().is_some_and(|n| !is_placeholder_name(n)) {
         return offered;
     }
     let live = state.peers.read().await.get(key).and_then(|p| p.display_name.clone());
-    live.filter(|n| !is_placeholder_name(n))
+    let held = |n: &String| key.starts_with("bot_") || state.db.keys_for_name(n).map(|keys| keys.iter().any(|k| k == key)).unwrap_or(false);
+    live.filter(|n| !is_placeholder_name(n) && held(n))
         .or_else(|| state.db.current_name_for_key(key).ok().flatten().filter(|n| !is_placeholder_name(n)))
         .or(offered)
 }
@@ -354,13 +376,15 @@ mod tests {
     }
 
     /// The live registration is the source when the database has no name for
-    /// the key (a bot, or a name that never got registered). Seen red
+    /// the key (a bot, whose name is never registered). Seen red
     /// 2026-10-02 by deleting the `live.filter(..)` branch so only the
-    /// database was asked: the nameless socket came back None.
+    /// database was asked: the nameless socket came back None. Since 2026-11-29
+    /// (the third critic's review) any other key's live name counts only while
+    /// it is registered to the key: `profile_tests::an_erased_account_is_signed_out_and_no_socket_keeps_a_lost_name`.
     #[tokio::test]
     async fn a_nameless_socket_keeps_the_name_on_the_live_registration() {
         let state = fresh_state("live_name");
-        let key = "settle_live_key";
+        let key = "bot_settle_live_key";
         state.peers.write().await.insert(key.to_string(), peer(key, Some("Ada"), 1));
         assert_eq!(settle_name(&state, key, None).await.as_deref(), Some("Ada"));
         assert_eq!(
@@ -452,8 +476,9 @@ mod tests {
         state.db.register_name("Bob", laptop).expect("register");
         state.db.join_server(laptop, "Bob").expect("join");
         assert_eq!(settle_name(&state, laptop, None).await.as_deref(), Some("Bob"), "before: Bob");
-        let revoked = state.db.revoke_device("Bob", "laptop_key").expect("revoke");
-        assert!(!revoked.is_empty(), "the device was revoked");
+        state.db.register_name("Bob", "phone_key_0002").expect("register the phone");
+        let revoked = state.db.revoke_device("phone_key_0002", "Bob", "laptop_key").expect("revoke");
+        assert_eq!(revoked, crate::relay::storage::Revoked::Keys(vec![laptop.to_string()]), "the device was revoked");
         assert_eq!(settle_name(&state, laptop, None).await, None, "a revoked device has no name to settle on");
     }
 

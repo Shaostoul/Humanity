@@ -45,6 +45,29 @@ fn the_role_and_name_commands_never_touch_the_owner() {
     assert!(changed && words.contains("Released name 'Mia'"), "{words}");
 }
 
+/// A RELEASED NAME STAYS RELEASED (2026-11-29, the third critic's review): Mia's app, signed out by
+/// the release, reconnected a second later offering "Mia", found it free and took it back, while the
+/// admin was told anyone could claim it. Now the keys a release takes the name from cannot register
+/// it for a day (storage/channels.rs `release_name`, `RELEASE_HOLD_MS`), anyone else can at once,
+/// the admin's words say so, and Mia's app is told why; a hold that has run out keeps nobody out.
+///
+/// Seen red 2026-11-29 with `release_name` holding nothing: "Mia's app takes the name back a second
+/// later" failed (left Registered).
+#[test]
+fn a_released_name_stays_released() {
+    use crate::relay::storage::erased_accounts::NameRegistered;
+    let (st, _own, adm, mia) = server("release_hold");
+    let (words, changed) = name_command_in(&st, &adm, "/name-release", "Mia");
+    assert!(changed && words.contains("cannot take it back for 24 hours"), "{words}");
+    let refused = st.db.register_name_unless_erased("Mia", &mia).unwrap();
+    assert!(matches!(refused, NameRegistered::ReleasedFromYou { .. }), "Mia's app takes the name back a second later: {refused:?}");
+    let said = crate::relay::handlers::live_conns::name_refused_words("Mia", &refused);
+    assert!(said.contains("released the name 'Mia'") && said.contains("24 hour"), "{said}");
+    assert_eq!(st.db.register_name_unless_erased("Mia", "someone_else").unwrap(), NameRegistered::Registered, "anyone else claims it at once");
+    st.db.with_conn(|c| c.execute("INSERT INTO name_release_holds (name, public_key, until_ms) VALUES ('Old', ?1, 0)", rusqlite::params![mia])).unwrap();
+    assert_eq!(st.db.register_name_unless_erased("Old", &mia).unwrap(), NameRegistered::Registered, "a hold that has run out keeps nobody out");
+}
+
 /// The role picker (`set_user_role`): the owner role in any spelling is never assigned, the owner's
 /// own role never changed, each with words for the admin; a member's role is set, stored
 /// canonical. Seen red 2026-11-20 with the storage's canonical form taken out (the exact-word guard

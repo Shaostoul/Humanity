@@ -46,16 +46,13 @@ pub fn friend_pass(state: &Arc<RelayState>, issuer: &str, grantee: &str, cert: O
 }
 
 /// The pass `cert` that any of `owners` (the keys one name is registered to: one person's devices)
-/// gave `grantee`, as [`friend_pass`] checks it, and not withdrawn by ANY of them (2026-11-29, the
-/// second critic's review): a withdrawal is kept under the key that sent it, and a person's devices
-/// share their passes (web/chat/chat-dm-store.js, "Passes across my own devices"), so a pass one
-/// device gave and another took back kept working wherever every owner key was tried.
+/// gave `grantee`, as [`friend_pass`] checks it. A withdrawal by any of the person's devices
+/// counts for all of them, and still counts after the device that made it is revoked or erased
+/// (2026-11-29, the second and third critics' reviews): the storage records it under every key of
+/// the person and reads it for any (storage/friend_passes.rs, the module note), so this and every
+/// reach gate (handlers/reach.rs, which call [`friend_pass`]) share the one check.
 pub fn friend_pass_from_owner(state: &Arc<RelayState>, owners: &[String], grantee: &str, cert: Option<&str>) -> Option<FriendPass> {
-    let pass = owners.iter().find_map(|owner| friend_pass(state, owner, grantee, cert))?;
-    if owners.iter().any(|owner| state.db.friend_cert_withdrawn(owner, &pass.serial)) {
-        return None;
-    }
-    Some(pass)
+    owners.iter().find_map(|owner| friend_pass(state, owner, grantee, cert))
 }
 
 /// For tests: mint the pass `issuer_hex` (whose BIP39 seed is `issuer_seed`) gives `grantee` on

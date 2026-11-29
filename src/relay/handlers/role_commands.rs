@@ -55,7 +55,13 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     }
     if cmd == "/name-release" {
         return match state.db.release_name(target) {
-            Ok(n) if n > 0 => (format!("Released name '{target}' ({n} key bindings removed). It can now be claimed by anyone."), true),
+            Ok(n) if n > 0 => (
+                format!(
+                    "Released name '{target}' ({n} key bindings removed). Anyone else can claim it now; the identity it was taken from is signed out and cannot take it back for {} hours.",
+                    crate::relay::storage::RELEASE_HOLD_MS / 3_600_000
+                ),
+                true,
+            ),
             Ok(_) => (format!("Name '{target}' not found."), false),
             Err(e) => {
                 tracing::error!("Name release error: {e}");

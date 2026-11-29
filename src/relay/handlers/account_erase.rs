@@ -97,7 +97,20 @@ pub async fn carry_out(state: &Arc<RelayState>, key: &str, name: &str, by: Erase
         earlier: false,
         by_admin: by == ErasedBy::Admin,
     });
+    sign_out_erased(state, key).await;
     receipt
+}
+
+/// The erased account is signed out (2026-11-29, the third critic's review: its sockets stayed
+/// signed in under its name, so one could still run a name's commands, and a new nameless socket of
+/// the key took the live name over). Its entry leaves the peer list now, so nothing reads a name for
+/// it and no broadcast is addressed to it; each of its sockets closes once it has sent
+/// `account_erased`, the last thing it is sent (relay.rs's send task).
+pub async fn sign_out_erased(state: &Arc<RelayState>, key: &str) {
+    let gone = state.peers.write().await.remove(key);
+    if let Some(token) = gone.and_then(|p| p.upload_token) {
+        state.upload_tokens.write().await.remove(&token);
+    }
 }
 
 /// The receipt as it is reported, to the person in their sentence and to the admin in

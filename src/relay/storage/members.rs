@@ -536,7 +536,7 @@ mod directory_optout_tests {
 
         db.register_name("dave", "KEY_EVE_PHONE").unwrap();
         db.join_server("KEY_EVE_PHONE", "dave").unwrap();
-        db.revoke_device("dave", "KEY_EVE_P").unwrap();
+        db.revoke_device("KEY_EVE", "dave", "KEY_EVE_P").unwrap();
         assert!(db.get_member("KEY_EVE_PHONE").unwrap().is_none(), "nor by a revoked device's key");
     }
 

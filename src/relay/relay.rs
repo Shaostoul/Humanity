@@ -3229,9 +3229,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                                 // Checked and written in one step: an erase that landed after the
                                 // identify's check still wins (handlers/sign_ups.rs, BUG-135).
+                                // The name is checked to be still free in the same step (two keys claiming
+                                // one name at once), and not released from this key by an admin today.
+                                use crate::relay::storage::erased_accounts::NameRegistered;
                                 match state.db.register_name_unless_erased(name, &public_key) {
-                                    Ok(true) => info!("Name '{name}' registered to {}", crate::relay::handlers::federation::key_in_log(&public_key)),
-                                    Ok(false) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
+                                    Ok(NameRegistered::Registered) => info!("Name '{name}' registered to {}", crate::relay::handlers::federation::key_in_log(&public_key)),
+                                    Ok(NameRegistered::ErasedHere) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
+                                    Ok(refused @ (NameRegistered::Taken | NameRegistered::ReleasedFromYou { .. })) => {
+                                        let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
+                                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                                        continue;
+                                    }
                                     Err(e) => tracing::error!("Failed to register name: {e}"),
                                 }
                             }
@@ -3295,6 +3303,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
+                // The name may have gone while this socket signed in (a revoke or a release between the
+                // check above and this line, which could not see a socket not yet listed): then it is
+                // signed out now, as the revoke would have done (handlers/profile_gate.rs).
+                if !crate::relay::handlers::profile_gate::bound_name_still_held(&state, &public_key, final_name.as_deref()).await {
+                    info!("A socket of {} lost its name while signing in; signed out", crate::relay::handlers::federation::key_in_log(&public_key));
+                }
                 state.upload_tokens.write().await.insert(upload_token.clone(), public_key.clone());
                 my_upload_token = upload_token.clone();
                 peer_key = public_key.clone();
@@ -3655,9 +3669,16 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 if t != &my_key_for_broadcast { continue; }
             }
 
-            // AccountErased: only to the clients of the erased account.
+            // AccountErased: only to the clients of the erased account, and the last thing each is
+            // sent: the socket closes after it (2026-11-29, the third critic's review: an erased
+            // account's sockets stayed signed in under its name).
             if let RelayMessage::AccountErased { ref to, .. } = msg {
                 if to != &my_key_for_broadcast { continue; }
+                if let Ok(json) = serde_json::to_string(&msg) {
+                    let _ = ws_tx.send(Message::Text(json.into())).await;
+                }
+                let _ = ws_tx.close().await;
+                break;
             }
 
             // VoiceRoomSignal: only deliver to the target peer.
@@ -4312,30 +4333,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             }
                                         }
                                         "/revoke" => {
-                                            // Revoke a device from your own name. Usage: /revoke <key_prefix>
+                                            // Revoke a device from your own name: only one you hold, by plain prefix (handlers/profile_gate.rs).
                                             let prefix = trimmed.split_whitespace().nth(1).unwrap_or("");
-                                            if prefix.len() < 6 {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /revoke <first 6+ chars of device key>. Check your devices in the sidebar.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else if prefix.starts_with(humanity_core::text::prefix(&my_key_for_recv, 6)) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "You can't revoke your current device. Use another linked device.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                match state_clone.db.revoke_device(&display, prefix) {
-                                                    Ok(keys) if !keys.is_empty() => {
-                                                        // A revoked device still connected is closed (2026-11-29), or it could
-                                                        // link itself back in.
-                                                        crate::relay::handlers::profile_gate::close_sockets_of(&state_clone, &keys).await;
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Revoked {} device(s) from your name.", keys.len()) };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                    Ok(_) => {
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("No devices found matching prefix '{}'.", prefix) };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                    Err(e) => tracing::error!("Revoke error: {e}"),
-                                                }
-                                            }
+                                            let (message, _) = crate::relay::handlers::profile_gate::revoke_command(&state_clone, &my_key_for_recv, Some(display.as_str()), prefix).await;
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         // The owner review's finding 8: refused whole for the owner's name (handlers/role_commands.rs).
                                         // Braced so tests/admin_action_coverage.rs reads it as a command the relay answers.

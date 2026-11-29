@@ -164,7 +164,9 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
 - A link kept for friends is shown only to someone holding the person's friendship pass, on the
   server where the pass was given, and is in no copy for other servers. The pass is checked against
   every key the person's name is registered to, so it works while they are offline and whichever
-  of their devices gave it; withdrawn from any of those devices, it unlocks nothing.
+  of their devices gave it; withdrawn from any of those devices, it unlocks nothing, here and at
+  every gate that asks for a pass (messages, trades, calls), and stays withdrawn when that device
+  is later revoked or erased.
 - A profile is kept only under a name registered to the key saving it. A placeholder name
   ("Player", "Anonymous", "DesktopUser_1234") is registered to nobody: a save under one is refused
   in plain words (choose a name first), the app neither asks for nor sends a profile under it, and
@@ -176,9 +178,10 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
 - A name given up (an admin's /name-release, /gc, a kick, the last device revoked, an erase, every
   name an erased key held) takes its profile and its link codes with it, so the next person to
   register the name gets none of it and no earlier code links a device into it; whoever still sits
-  signed in under it is signed out; a save racing the release keeps nothing (the name is checked in
-  the write itself); and the member directory shows a profile only under the key the name is
-  registered to now.
+  signed in under it is signed out (an erased account too), and cannot take the name back for a day
+  after an admin's release; a save racing the release keeps nothing (the name is checked in the
+  write itself); and the member directory shows a profile only under the key the name is
+  registered to now. A device is revoked only by another device holding the name, by plain prefix.
 - A copy of someone's public profile held elsewhere is narrowed to what they show now: served
   without a link since moved to friends only, not passed on while it shows more than they allow,
   and their next connect is asked to sign the narrower copy.

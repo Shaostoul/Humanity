@@ -28,10 +28,11 @@ pub fn public_field(privacy_json: &str, field: &str, value: &str) -> String {
 
 /// After a name, or one key's hold on it, is let go (2026-11-29, the critics' reviews): every path
 /// that releases a name or a key's registration (an admin's /name-release, /gc's inactive names, a
-/// kick, a revoked device, an account erase, storage/account.rs) calls this for each name touched.
-/// - The name's profile goes once no key is registered to it, so the next person to take the name
-///   never receives the last owner's profile, its location, privacy map and links kept for friends
-///   included. A name still registered to a key keeps it.
+/// kick, a revoked device) calls this for each name touched; an account erase deletes the same rows
+/// itself, holder-aware, before the key's registrations go (storage/account.rs `delete_account_in`).
+/// - The name's profile and its status go once no key is registered to it, so the next person to
+///   take the name never receives the last owner's profile (its location, privacy map and links
+///   kept for friends included) or status text. A name still registered to a key keeps them.
 /// - Every link code made for the name by a key that no longer holds it goes, so a revoked device or
 ///   a released name's last holder cannot link a device into the name with a code made before.
 pub(crate) fn tidy_released_name(conn: &rusqlite::Connection, name: &str) -> Result<usize, rusqlite::Error> {
@@ -41,20 +42,37 @@ pub(crate) fn tidy_released_name(conn: &rusqlite::Connection, name: &str) -> Res
         params![name],
     )?;
     conn.execute(
+        "DELETE FROM user_status WHERE name = ?1 COLLATE NOCASE
+         AND NOT EXISTS (SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE)",
+        params![name],
+    )?;
+    conn.execute(
         "DELETE FROM profiles WHERE name = ?1 COLLATE NOCASE
          AND NOT EXISTS (SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE)",
         params![name],
     )
 }
 
-/// The standing rule that no placeholder name ("Player", "Anonymous", "DesktopUser_1234",
-/// live_conns.rs `is_placeholder_name`) is ever registered or keeps a profile or a link code
-/// (2026-11-29, the second critic's review: `/link` registered sockets under them, and their one
-/// profile row was shared by everyone using the name). Run when the database opens: anything under
-/// such a name is removed. Returns how many rows went.
+/// Whether the database removes everything kept under a placeholder name each time it opens
+/// (`remove_placeholder_names`). One switch: the operator decides whether the live server runs the
+/// cleanup (asked 2026-11-29); with it off, nothing under a placeholder name is removed at start,
+/// and every other rule against placeholder names (no registration, no save, no link code) holds.
+pub const REMOVE_PLACEHOLDER_ROWS_ON_OPEN: bool = true;
+
+/// The standing rule that no placeholder name ("Player", "Anonymous", "DesktopUser_" and digits,
+/// in any case: live_conns.rs `is_placeholder_name`) is ever registered or keeps a profile, a link
+/// code or a status (2026-11-29, the second critic's review: `/link` registered sockets under them,
+/// and their one profile row was shared by everyone using the name). Run when the database opens
+/// while [`REMOVE_PLACEHOLDER_ROWS_ON_OPEN`] is on: every row of those four tables under such a
+/// name is removed. The matcher and the deletes agree: both ignore case (the columns are COLLATE
+/// NOCASE), so "desktopuser_1234" is a placeholder too (the third critic's review: the matcher was
+/// case-sensitive, so a leftover "DesktopUser_1234" row took a real "desktopuser_1234" with it).
+/// What it removes on a live server: any registration, profile, link code or status under "player",
+/// "anonymous", an empty name, or "desktopuser_" and digits, whatever their case. Returns how many
+/// rows went.
 pub(crate) fn remove_placeholder_names(conn: &rusqlite::Connection) -> Result<usize, rusqlite::Error> {
     let mut names = std::collections::BTreeSet::new();
-    for table in ["registered_names", "profiles", "link_codes"] {
+    for table in PLACEHOLDER_TABLES {
         let mut stmt = conn.prepare(&format!("SELECT DISTINCT name FROM {table}"))?;
         let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
         for name in rows {
@@ -66,7 +84,7 @@ pub(crate) fn remove_placeholder_names(conn: &rusqlite::Connection) -> Result<us
     }
     let mut removed = 0;
     for name in &names {
-        for table in ["registered_names", "profiles", "link_codes"] {
+        for table in PLACEHOLDER_TABLES {
             removed += conn.execute(&format!("DELETE FROM {table} WHERE name = ?1"), params![name])?;
         }
     }
@@ -141,6 +159,9 @@ fn write_profile_on(
     )?;
     conn.query_row("SELECT accepts_files FROM profiles WHERE name = ?1 COLLATE NOCASE", params![name], |row| row.get::<_, String>(0))
 }
+
+/// The tables `remove_placeholder_names` clears of placeholder names, each keyed by a name.
+const PLACEHOLDER_TABLES: [&str; 4] = ["registered_names", "profiles", "link_codes", "user_status"];
 
 /// `word` if it is one of [`ACCEPTS_FILES_WORDS`], exactly as written (no trimming or case
 /// folding: these are protocol words an app sends, not something a person types).
@@ -503,10 +524,12 @@ mod tests {
 
     /// EVERY PATH THAT RELEASES A NAME TAKES ITS PROFILE WITH IT (2026-11-29, the critic's review):
     /// /name-release (`release_name`), /gc (`garbage_collect_names`), a kick by key or by name
-    /// (`delete_registered_name`, `delete_registered_names_by_name`) and revoking the last device
-    /// (`revoke_device`) each leave no profile under the name, so the next person to register it gets
-    /// none of the last owner's location, privacy map or links kept for friends. A name still held
-    /// by another key keeps its profile.
+    /// (`delete_registered_name`, `delete_registered_names_by_name`) each leave no profile and no
+    /// status under the name, so the next person to register it gets none of the last owner's
+    /// location, privacy map, links kept for friends or status text. A name still held by another key
+    /// keeps its profile: revoking a device (`revoke_device`, which never takes the caller's own key,
+    /// so the name always keeps a holder) leaves it to the device that revoked, and takes the revoked
+    /// device's link codes.
     ///
     /// Seen red 2026-11-29 with the `tidy_released_name` call taken out of `release_name`:
     /// "/name-release left the profile for the next owner" failed.
@@ -517,9 +540,11 @@ mod tests {
         let fill = |name: &str, key: &str| {
             db.register_name(name, key).unwrap();
             db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
+            db.save_user_status(name, "busy", "at the dentist").unwrap();
         };
         let gone = |name: &str, path: &str| {
             assert!(db.get_profile_extended(name).unwrap().is_none(), "{path} left the profile for the next owner");
+            assert!(db.load_user_status(name).unwrap().is_none(), "{path} left the status text for the next owner");
             assert_eq!(db.socials_for_friends_of(name).unwrap(), "{}", "{path}: nothing kept for friends left");
             db.register_name(name, "next_owner_key").unwrap();
             assert!(db.get_profile_extended(name).unwrap().is_none(), "{path}: the next owner starts with no profile");
@@ -537,8 +562,11 @@ mod tests {
         db.delete_registered_names_by_name("Di").unwrap();
         gone("Di", "a kick by name");
         fill("Ed", "ed_key");
-        db.revoke_device("Ed", "ed_k").unwrap();
-        gone("Ed", "revoking the last device");
+        db.register_name("Ed", "ed_phone").unwrap();
+        let code = db.create_link_code("Ed", "ed_key").unwrap().expect("test setup: Ed's laptop holds the name");
+        assert_eq!(db.revoke_device("ed_phone", "Ed", "ed_key").unwrap(), crate::relay::storage::Revoked::Keys(vec!["ed_key".to_string()]));
+        assert!(db.get_profile_extended("Ed").unwrap().is_some(), "revoking a device leaves the profile to the device that revoked it");
+        assert_eq!(db.redeem_link_code(&code, "someone_key").unwrap(), None, "the revoked device's link code links nothing");
 
         fill("Flo", "flo_laptop");
         db.register_name("Flo", "flo_phone").unwrap();
@@ -546,16 +574,19 @@ mod tests {
         assert!(db.get_profile_extended("Flo").unwrap().is_some(), "a name still held by her phone keeps its profile");
     }
 
-    /// AN ACCOUNT ERASE TAKES THE PROFILE OF EVERY NAME THE KEY HELD (2026-11-29, the second
-    /// critic's review). Both erases, a person's own and an admin's, go through
-    /// handlers/account_erase.rs `carry_out` to `delete_account`, which deleted the profile of the one
-    /// name it was given and every registration of the key: a second name the key held kept its
-    /// profile, private location and links kept for friends included, for whoever took the name
-    /// next, and a link code made for that name stayed redeemable. A name another key still holds
-    /// keeps its profile.
+    /// AN ACCOUNT ERASE TAKES THE PROFILE AND STATUS OF EVERY NAME ONLY THE KEY HELD (2026-11-29,
+    /// the second and third critics' reviews). Both erases, a person's own and an admin's, go
+    /// through handlers/account_erase.rs `carry_out` to `delete_account`, which deleted the profile
+    /// and status of the one name it was given, even while another key (her phone) still held it,
+    /// and every registration of the key: a second name the key held kept its profile (private
+    /// location and links kept for friends included) and status text for whoever took it next, and
+    /// a link code made for it stayed redeemable. Now every name, the given one too, loses them only
+    /// where no other key holds it; erasing the last holder takes them.
     ///
     /// Seen red 2026-11-29 with the `tidy_released_name` loop taken out of `delete_account_in`:
-    /// "the erase left the second name's profile for the next owner".
+    /// "the erase left the second name's profile for the next owner". And with the holder check
+    /// taken out of the erase's deletes: "the given name, which her phone still holds, keeps its
+    /// profile" failed.
     #[test]
     fn an_erase_takes_the_profile_of_every_name_the_key_held() {
         let db = Storage::open_temp("erase_takes_every_name");
@@ -563,8 +594,10 @@ mod tests {
         let fill = |name: &str, key: &str| {
             db.register_name(name, key).unwrap();
             db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
+            db.save_user_status(name, "busy", "at the dentist").unwrap();
         };
         fill("Ann", "ann_key");
+        db.register_name("Ann", "ann_phone").unwrap();
         fill("AnnArt", "ann_key");
         fill("Duo", "ann_key");
         db.register_name("Duo", "bea_key").unwrap();
@@ -578,11 +611,18 @@ mod tests {
         let receipt = db.delete_account_in("ann_key", "Ann", folders);
         assert!(!receipt.iter().any(|(l, _)| l.ends_with("_FAILED")), "{receipt:?}");
 
-        assert!(db.get_profile_extended("Ann").unwrap().is_none(), "the erase took the name it was given");
+        assert!(db.get_profile_extended("Ann").unwrap().is_some(), "the given name, which her phone still holds, keeps its profile");
+        assert!(db.load_user_status("Ann").unwrap().is_some(), "and its status");
         assert!(db.get_profile_extended("AnnArt").unwrap().is_none(), "the erase left the second name's profile for the next owner");
+        assert!(db.load_user_status("AnnArt").unwrap().is_none(), "the erase left the second name's status text for the next owner");
         assert_eq!(db.socials_for_friends_of("AnnArt").unwrap(), "{}", "nothing kept for friends left under the second name");
         assert_eq!(db.redeem_link_code(&code, "next_device").unwrap(), None, "a code made for the second name links nothing after the erase");
         assert!(db.get_profile_extended("Duo").unwrap().is_some(), "a name Bea still holds keeps its profile");
+
+        let folders = crate::relay::storage::files::Folders { uploads: &uploads, members: &members, resume: &resume, waiting: &waiting };
+        let receipt = db.delete_account_in("ann_phone", "Ann", folders);
+        assert!(!receipt.iter().any(|(l, _)| l.ends_with("_FAILED")), "{receipt:?}");
+        assert!(db.get_profile_extended("Ann").unwrap().is_none() && db.load_user_status("Ann").unwrap().is_none(), "erasing its last holder takes them");
     }
 
     /// A SAVE AFTER THE NAME IS RELEASED KEEPS NOTHING (2026-11-29, the second critic's review): the
@@ -607,35 +647,45 @@ mod tests {
         assert!(db.get_profile_extended("Ann").unwrap().is_none(), "Bea starts with none");
     }
 
-    /// NOTHING IS KEPT UNDER A PLACEHOLDER NAME (2026-11-29, the second critic's review): a database
-    /// holding rows under "Player" or "DesktopUser_1234" from before the fix (a registration `/link`
-    /// made, the profile row everyone signed in under it shared, a link code) loses them when it opens,
-    /// and keeps everything under a real name, "Player2" and "DesktopUser_x" included (not placeholders).
+    /// NOTHING IS KEPT UNDER A PLACEHOLDER NAME (2026-11-29, the second and third critics' reviews):
+    /// a database holding rows under "Player", "DesktopUser_1234" or "desktopuser_5678" from before
+    /// the fix (a registration `/link` made, the profile row everyone signed in under it shared, a
+    /// link code, a status) loses them when it opens, and keeps everything under a real name,
+    /// "Player2" and "DesktopUser_x" included (not placeholders). The placeholder test ignores case
+    /// as the deletes do. With the switch `REMOVE_PLACEHOLDER_ROWS_ON_OPEN` off, nothing is removed.
     ///
     /// Seen red 2026-11-29 with the `remove_placeholder_names` call taken out of `Storage::open`:
-    /// "a registration under Player survives opening the database".
+    /// "a registration under Player survives opening the database". And with "DesktopUser_" matched
+    /// case-sensitively again: "a registration under desktopuser_5678 survives opening the database".
     #[test]
     fn opening_the_database_removes_what_is_kept_under_a_placeholder_name() {
         let path = humanity_core::test_temp::db("placeholder_rows");
         {
             let db = Storage::open(&path).expect("first open");
             let friends = r#"{"links":[{"url":"https://www.facebook.com/someone"}]}"#;
-            for (name, key) in [("Player", "k1"), ("DesktopUser_1234", "k2"), ("Ann", "k3"), ("Player2", "k4"), ("DesktopUser_x", "k5")] {
+            for (name, key) in [("Player", "k1"), ("DesktopUser_1234", "k2"), ("Ann", "k3"), ("Player2", "k4"), ("DesktopUser_x", "k5"), ("desktopuser_5678", "k6")] {
                 db.register_name(name, key).unwrap();
+                db.save_user_status(name, "busy", "away").unwrap();
                 db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
                 db.with_conn(|c| c.execute("INSERT INTO link_codes (code, name, created_by, created_at, expires_at) VALUES (?1, ?2, ?3, 0, 9999999999999)", params![format!("C0DE{key}"), name, key])).unwrap();
             }
         }
         let db = Storage::open(&path).expect("reopen");
         let count = |table: &str, name: &str| db.with_conn(|c| c.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE name = ?1"), params![name], |r| r.get::<_, i64>(0))).unwrap();
-        for name in ["Player", "DesktopUser_1234"] {
-            assert_eq!(count("registered_names", name), 0, "a registration under {name} survives opening the database");
-            assert_eq!(count("profiles", name), 0, "the shared profile under {name} survives");
-            assert_eq!(count("link_codes", name), 0, "a link code under {name} survives");
+        let left = if REMOVE_PLACEHOLDER_ROWS_ON_OPEN { 0 } else { 1 };
+        for name in ["Player", "DesktopUser_1234", "desktopuser_5678"] {
+            assert_eq!(count("registered_names", name), left, "a registration under {name} survives opening the database");
+            assert_eq!(count("profiles", name), left, "the shared profile under {name} survives");
+            assert_eq!(count("link_codes", name), left, "a link code under {name} survives");
+            assert_eq!(count("user_status", name), left, "a status under {name} survives");
         }
         for name in ["Ann", "Player2", "DesktopUser_x"] {
-            assert_eq!((count("registered_names", name), count("profiles", name), count("link_codes", name)), (1, 1, 1), "{name} keeps everything");
+            assert_eq!((count("registered_names", name), count("profiles", name), count("link_codes", name), count("user_status", name)), (1, 1, 1, 1), "{name} keeps everything");
         }
+        for name in ["desktopuser_1234", "DESKTOPUSER_9", "DesktopUser_0042"] {
+            assert!(crate::relay::handlers::live_conns::is_placeholder_name(name), "{name} is a placeholder, whatever its case");
+        }
+        assert!(!crate::relay::handlers::live_conns::is_placeholder_name("desktopuser_"), "no digits: a real name");
     }
 
     /// BUG-046's rule for the links kept for friends (2026-11-29): a database from before

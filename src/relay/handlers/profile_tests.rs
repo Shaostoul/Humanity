@@ -632,7 +632,7 @@ fn a_link_code_is_only_for_a_name_the_key_holds() {
     let code = code_in(&link_command(&st, &ann, "Ann")).expect("Ann's /link makes a code");
     assert_eq!(st.db.redeem_link_code_unless_erased(&code, &phone).unwrap(), LinkRedeemed::Linked("Ann".into()), "her phone is linked");
     let early = code_in(&link_command(&st, &ann, "Ann")).expect("a second code from the laptop");
-    st.db.revoke_device("Ann", humanity_core::text::prefix(&ann, 16)).unwrap();
+    st.db.revoke_device(&phone, "Ann", humanity_core::text::prefix(&ann, 16)).unwrap();
     assert_eq!(st.db.redeem_link_code_unless_erased(&early, &tablet).unwrap(), LinkRedeemed::NoSuchCode, "a code made before the laptop was revoked links nothing");
 
     sign_in(&st, &bo, "Bo");
@@ -718,13 +718,18 @@ fn a_friends_pass_works_while_the_owner_is_offline() {
     assert!(stranger.get("socials_for_friends").is_none() && stranger.get("location").is_none(), "a pass made out to Bob is nobody else's: {stranger}");
 }
 
-/// A PASS ONE OF THE OWNER'S DEVICES GAVE AND ANOTHER TOOK BACK UNLOCKS NOTHING (2026-11-29, the
-/// second critic's review): a withdrawal is kept under the key that sent it, and a person's devices
-/// share their passes, so once every key of the owner was tried, Ann's laptop's pass to Bob kept
-/// unlocking after her phone withdrew it. Withdrawn by any of her keys is withdrawn.
+/// A PASS ONE OF THE OWNER'S DEVICES GAVE AND ANOTHER TOOK BACK UNLOCKS NOTHING, EVEN ONCE THAT
+/// DEVICE IS REVOKED (2026-11-29, the second and third critics' reviews): a withdrawal was kept
+/// under the key that sent it, and a person's devices share their passes, so Ann's laptop's pass to
+/// Bob kept unlocking after her phone withdrew it, and once the second review made every key of hers
+/// count, it unlocked again the moment the phone was revoked. A withdrawal is Ann's now, kept under
+/// each of her keys: it holds for her profile and for every reach gate (DMs, trades, calls, which
+/// call `friend_pass`).
 ///
 /// Seen red 2026-11-29 with `friend_pass_from_owner` asking only the key that gave the pass: "the
-/// pass her phone withdrew still shows Bob what Ann keeps for friends" failed.
+/// pass her phone withdrew still shows Bob what Ann keeps for friends" failed. And with the
+/// withdrawal recorded only under the phone's key (the second review's fix): "the withdrawal stops
+/// counting once the phone that made it is revoked" failed.
 #[test]
 fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
     let st = fresh_state();
@@ -744,6 +749,85 @@ fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
     block(crate::relay::handlers::friend_passes::handle_cert_revoke(&st, &phone, &json!({ "type": "cert_revoke", "serial": serial })));
     let seen = asked();
     assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the pass her phone withdrew still shows Bob what Ann keeps for friends: {seen}");
+    let (said, _) = block(crate::relay::handlers::profile_gate::revoke_command(&st, &ann, Some("Ann"), humanity_core::text::prefix(&phone, 16)));
+    assert!(said.starts_with("Revoked 1"), "test setup: the laptop revokes the phone: {said}");
+    let seen = asked();
+    assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the withdrawal stops counting once the phone that made it is revoked: {seen}");
+    assert!(crate::relay::handlers::friend_passes::friend_pass(&st, &ann, &bob, Some(&pass)).is_none(), "the reach gates' check takes the pass again");
+}
+
+/// A REVOKE NEEDS THE NAME AND A PLAIN PREFIX (2026-11-29, the third critic's review): `/revoke`
+/// trusted the name the socket showed, and its prefix was a LIKE pattern, so a socket still showing
+/// "Ann" after losing her name could run `/revoke %%%%%%` and take every one of her devices off it.
+/// Now a socket whose key does not hold the name revokes nothing, `%` is a plain character, a
+/// prefix under six characters is refused on the devices list's path too, and Ann's own revoke of
+/// her phone still works.
+///
+/// Seen red 2026-11-29 with the hold check taken out of `revoke_device`: "a socket showing Ann
+/// without her name revoked her phone" failed; and with the prefix matched by LIKE again:
+/// "/revoke %%%%%% took every other device" failed.
+#[test]
+fn a_revoke_needs_the_name_and_a_plain_prefix() {
+    use crate::relay::handlers::profile_gate::revoke_command;
+    let st = fresh_state();
+    let (ann, phone, tablet, thief) = (key_of(81), key_of(82), key_of(84), key_of(83));
+    sign_in(&st, &ann, "Ann");
+    link_device(&st, "Ann", &ann, &phone);
+    link_device(&st, "Ann", &ann, &tablet);
+    online_as(&st, &thief, "Ann");
+    let (said, keys) = block(revoke_command(&st, &thief, Some("Ann"), humanity_core::text::prefix(&phone, 16)));
+    assert!(keys.is_empty() && said.contains("not registered"), "a socket showing Ann without her name revoked her phone: {said}");
+    let (said, keys) = block(revoke_command(&st, &phone, Some("Ann"), "%%%%%%"));
+    assert!(keys.is_empty(), "/revoke %%%%%% took every other device: {keys:?} ({said})");
+    block(crate::relay::handlers::msg_handlers::handle_device_revoke(&st, &phone, "a".to_string()));
+    assert_eq!(st.db.keys_for_name("Ann").unwrap().len(), 3, "nothing revoked: a short prefix on the devices list's path neither");
+    let (said, keys) = block(revoke_command(&st, &phone, Some("Ann"), humanity_core::text::prefix(&tablet, 16)));
+    assert_eq!(keys, vec![tablet.clone()], "{said}");
+    assert_eq!(st.db.keys_for_name("Ann").unwrap().len(), 2, "her tablet, and only it, is off her name");
+}
+
+/// AN ERASED ACCOUNT IS SIGNED OUT, AND NO SOCKET KEEPS A NAME ITS KEY LOST (2026-11-29, the third
+/// critic's review). An erase, the person's own or an admin's, left the account's sockets signed in
+/// under its name; a new nameless socket of the key took the live name over (`settle_name`); and a
+/// socket that signed in while its device was being revoked was missed by the sign-out (it was not
+/// listed yet) and stayed as "Ann". Now each erase takes the key out of the peer list (its sockets
+/// close after `account_erased`), a live name counts only while it is the key's, and a socket bound
+/// under a name its key no longer holds is signed out (`bound_name_still_held`, right after the
+/// bind in relay.rs).
+///
+/// Seen red 2026-11-29 with `sign_out_erased` doing nothing: "her own erase signs her out" failed;
+/// with the held check taken out of `settle_name`: "a new socket of a key without the name takes it
+/// over" failed (left Some("Ann")); and with `bound_name_still_held` answering true: "a socket bound
+/// under a name lost while signing in stays" failed.
+#[test]
+fn an_erased_account_is_signed_out_and_no_socket_keeps_a_lost_name() {
+    use crate::relay::handlers::account_erase::{carry_out, handle_admin_erase, ErasedBy};
+    let st = fresh_state();
+    let (ann, bob, admin, cy, dee) = (key_of(91), key_of(92), key_of(93), key_of(94), key_of(95));
+    sign_in(&st, &ann, "Ann");
+    sign_in(&st, &bob, "Bob");
+    sign_in(&st, &admin, "Admin");
+    st.db.set_role(&admin, "admin").unwrap();
+    let listed = |key: &str| block(async { st.peers.read().await.contains_key(key) });
+    block(carry_out(&st, &ann, "Ann", ErasedBy::Themselves));
+    assert!(!listed(&ann), "her own erase signs her out");
+    block(handle_admin_erase(&st, &admin, bob.clone(), "Bob".to_string()));
+    assert!(!listed(&bob), "an admin's erase signs the person out");
+    assert!(listed(&admin), "the admin stays");
+
+    online_as(&st, &cy, "Ann");
+    assert_ne!(block(crate::relay::handlers::live_conns::settle_name(&st, &cy, None)).as_deref(), Some("Ann"), "a new socket of a key without the name takes it over");
+
+    sign_in(&st, &dee, "Dee");
+    st.db.release_name("Dee").unwrap(); // between the name check and the bind
+    assert!(!block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, &dee, Some("Dee"))), "a socket bound under a name lost while signing in stays");
+    assert!(!listed(&dee) && block(async { st.kicked_keys.read().await.contains(&dee) }), "and it is signed out");
+    for (key, name) in [(admin.as_str(), Some("Admin")), (cy.as_str(), Some("Player")), (cy.as_str(), None), ("bot_x", Some("Helper"))] {
+        assert!(block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, key, name)), "{name:?} is kept");
+    }
+    let relay = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/relay/relay.rs")).unwrap().replace("\r\n", "\n");
+    let bind = relay.find("state.peers.write().await.insert(public_key.clone(), peer);").expect("the bind");
+    assert!(humanity_core::text::prefix(&relay[bind..], 600).contains("bound_name_still_held(&state, &public_key, final_name.as_deref())"), "relay.rs checks the name right after the bind");
 }
 
 /// TWO DEVICES SAVING AT ONCE BOTH KEEP THEIR LINKS (2026-11-29, the second critic's review): each

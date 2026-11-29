@@ -2054,55 +2054,33 @@ pub async fn handle_device_revoke(
     my_key: &str,
     key_prefix: String,
 ) {
-    if let Ok(Some(name)) = state.db.name_for_key(my_key) {
-        if my_key.starts_with(&key_prefix) {
-            let _ = state.broadcast_tx.send(RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Cannot revoke your current device. Use another device to revoke this one.".to_string(),
-            });
-        } else {
-            match state.db.revoke_device(&name, &key_prefix) {
-                Ok(revoked_keys) if !revoked_keys.is_empty() => {
-                    // A revoked device still connected is closed (2026-11-29, the second critic's
-                    // review): it stayed signed in under the name, and could link itself back in.
-                    crate::relay::handlers::profile_gate::close_sockets_of(state, &revoked_keys).await;
-                    let first = &revoked_keys[0];
-                    let short: String = first.chars().take(16).collect();
-                    let notice = format!("Device revoked: {}…", short);
-                    let _ = state.broadcast_tx.send(RelayMessage::Private {
-                        to: my_key.to_string(),
-                        message: notice,
-                    });
-                    if let Ok(keys) = state.db.keys_for_name_detailed(&name) {
-                        let peers = state.peers.read().await;
-                        let devices: Vec<DeviceInfo> = keys.into_iter().map(|(key, label, reg_at)| {
-                            let is_online = peers.values().any(|p| p.public_key_hex == key);
-                            DeviceInfo {
-                                is_current: key == my_key,
-                                public_key: key,
-                                label,
-                                registered_at: reg_at as u64,
-                                is_online,
-                            }
-                        }).collect();
-                        drop(peers);
-                        let _ = state.broadcast_tx.send(RelayMessage::DeviceList { devices, target: Some(my_key.to_string()) });
-                    }
-                }
-                Ok(_) => {
-                    let _ = state.broadcast_tx.send(RelayMessage::Private {
-                        to: my_key.to_string(),
-                        message: "No matching key found for your account.".to_string(),
-                    });
-                }
-                Err(e) => {
-                    let _ = state.broadcast_tx.send(RelayMessage::Private {
-                        to: my_key.to_string(),
-                        message: format!("Revoke failed: {e}"),
-                    });
-                }
+    // The name this socket shows (else the key's stored one), which the storage checks is still this
+    // key's in the revoke's own write; the same command as the chat's /revoke (2026-11-29, the third
+    // critic's review; handlers/profile_gate.rs `revoke_command`: at least six plain characters,
+    // never this device, revoked devices signed out).
+    let shown = state.peers.read().await.get(my_key).and_then(|p| p.display_name.clone());
+    let name = match shown {
+        Some(n) => Some(n),
+        None => state.db.name_for_key(my_key).ok().flatten(),
+    };
+    let (message, revoked_keys) = crate::relay::handlers::profile_gate::revoke_command(state, my_key, name.as_deref(), &key_prefix).await;
+    let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+    let Some(name) = name.filter(|_| !revoked_keys.is_empty()) else { return };
+    // The devices list again, without the revoked ones.
+    if let Ok(keys) = state.db.keys_for_name_detailed(&name) {
+        let peers = state.peers.read().await;
+        let devices: Vec<DeviceInfo> = keys.into_iter().map(|(key, label, reg_at)| {
+            let is_online = peers.values().any(|p| p.public_key_hex == key);
+            DeviceInfo {
+                is_current: key == my_key,
+                public_key: key,
+                label,
+                registered_at: reg_at as u64,
+                is_online,
             }
-        }
+        }).collect();
+        drop(peers);
+        let _ = state.broadcast_tx.send(RelayMessage::DeviceList { devices, target: Some(my_key.to_string()) });
     }
 }
 

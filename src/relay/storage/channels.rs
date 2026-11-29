@@ -79,6 +79,26 @@ fn inject_message_id(msg: crate::relay::relay::RelayMessage, id: i64) -> crate::
     }
 }
 
+
+/// The fewest characters of a device's key `revoke_device` takes (the words say "the first 6 or
+/// more characters").
+pub const REVOKE_PREFIX_MIN: usize = 6;
+
+/// How long the keys a released name was taken from cannot register it again (`release_name`):
+/// a day, in milliseconds.
+pub const RELEASE_HOLD_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// What `revoke_device` did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Revoked {
+    /// These keys were taken off the name (none matched: empty).
+    Keys(Vec<String>),
+    /// The name is not registered to the caller: nothing changed.
+    NotHolder,
+    /// Fewer than [`REVOKE_PREFIX_MIN`] characters: nothing changed.
+    PrefixTooShort,
+}
+
 impl Storage {
     // ── Channel methods ──
 
@@ -426,17 +446,30 @@ impl Storage {
         })
     }
 
-    /// Remove a specific key from a name (device revocation).
-    pub fn revoke_device(&self, name: &str, key_prefix: &str) -> Result<Vec<String>, rusqlite::Error> {
+    /// `caller` takes the devices whose keys start with `key_prefix` off `name` (device revocation;
+    /// both the chat's `/revoke` and the devices list's `device_revoke`, handlers/profile_gate.rs
+    /// `revoke_command`). In one write (2026-11-29, the third critic's review):
+    /// - only while `name` is registered to `caller`: the command trusted the name the socket
+    ///   showed, and a socket can show a name it no longer holds (a device revoked or erased while
+    ///   it was signing in);
+    /// - the prefix matched as plain characters, never as a LIKE pattern (`%` matched every key, so
+    ///   `/revoke %%%%%%` took every other device off the name), at least [`REVOKE_PREFIX_MIN`]
+    ///   characters long, without regard to case (keys are lower-case hex);
+    /// - never the caller's own key.
+    pub fn revoke_device(&self, caller: &str, name: &str, key_prefix: &str) -> Result<Revoked, rusqlite::Error> {
+        let prefix = key_prefix.trim().to_ascii_lowercase();
+        if prefix.chars().count() < REVOKE_PREFIX_MIN {
+            return Ok(Revoked::PrefixTooShort);
+        }
         self.with_conn(|conn| {
-            // Find keys matching the prefix for this name.
+            if !super::messages::holds_name_on(conn, name, caller)? {
+                return Ok(Revoked::NotHolder);
+            }
             let mut stmt = conn.prepare(
-                "SELECT public_key FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key LIKE ?2"
+                "SELECT public_key FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key <> ?2
+                 AND substr(lower(public_key), 1, length(?3)) = ?3",
             )?;
-            let prefix_pattern = format!("{}%", key_prefix);
-            let keys: Vec<String> = stmt.query_map(params![name, prefix_pattern], |row| row.get(0))?
-                .filter_map(|r| r.ok())
-                .collect();
+            let keys: Vec<String> = stmt.query_map(params![name, caller, prefix], |row| row.get(0))?.collect::<Result<_, _>>()?;
 
             for key in &keys {
                 conn.execute(
@@ -444,15 +477,25 @@ impl Storage {
                     params![name, key],
                 )?;
             }
-            // The last device revoked releases the name: its profile goes with it (2026-11-29).
+            // The revoked devices' link codes go (the caller still holds the name, so its profile stays).
             super::profile::tidy_released_name(conn, name)?;
-            Ok(keys)
+            Ok(Revoked::Keys(keys))
         })
     }
 
-    /// Release a name entirely (admin action — removes all key associations).
+    /// Release a name entirely (admin action — removes all key associations). The keys it held
+    /// cannot take it back for [`RELEASE_HOLD_MS`] (2026-11-29, the third critic's review: an
+    /// online holder's app reconnected a second later offering the same name, which was free, so it
+    /// was registered to them again while the admin was told anyone could claim it); anyone else
+    /// can claim it at once.
     pub fn release_name(&self, name: &str) -> Result<usize, rusqlite::Error> {
+        let until = super::now_millis() as i64 + RELEASE_HOLD_MS;
         self.with_conn(|conn| {
+            conn.execute(
+                "INSERT OR REPLACE INTO name_release_holds (name, public_key, until_ms)
+                 SELECT ?1, public_key, ?2 FROM registered_names WHERE name = ?1 COLLATE NOCASE",
+                params![name, until],
+            )?;
             let rows = conn.execute(
                 "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE",
                 params![name],

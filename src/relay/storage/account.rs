@@ -203,6 +203,7 @@ impl Storage {
             grab("skills", "SELECT skill_id, reality_xp, fantasy_xp, level, updated_at FROM user_skills WHERE user_key = ?1", &[&key]);
             grab("skill_verifications", "SELECT id, skill_id, note, created_at FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1", &[&key]);
             grab("link_codes", "SELECT name, created_at, expires_at FROM link_codes WHERE created_by = ?1", &[&key]);
+            grab("name_release_holds", "SELECT name, until_ms FROM name_release_holds WHERE public_key = ?1", &[&key]);
             grab("invite_codes", "SELECT created_at, expires_at FROM invite_codes WHERE created_by = ?1 OR used_by = ?1", &[&key]);
             grab("rooms_created", "SELECT id, name FROM channels WHERE created_by = ?1", &[&key]);
             grab("voice_rooms_created", "SELECT id, name FROM voice_channels WHERE created_by = ?1", &[&key]);
@@ -327,25 +328,6 @@ impl Storage {
         let author_fp = super::author_fingerprint(&hex::decode(key).unwrap_or_default());
         let now_ms = super::now_millis() as i64;
         self.with_conn(|conn| {
-            // Every name the key is registered to, read before the registrations go (2026-11-29, the
-            // second critic's review): the erase deleted the profile of the one name it was given and
-            // every registration of the key, so a second name's profile outlived its last holder and
-            // went to whoever took that name next. Each is tidied below (storage/profile.rs
-            // `tidy_released_name`). When they cannot be read, the registrations are kept, so what
-            // the erase leaves stays tied to this key (`erase_left_rows`) and the next erase finds it.
-            let held_names: Option<Vec<String>> = match conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1") {
-                Ok(mut stmt) => {
-                    let names = stmt.query_map(params![key], |r| r.get::<_, String>(0)).and_then(|rows| rows.collect::<Result<Vec<_>, _>>());
-                    names.map_err(|e| tracing::error!("account erase FAILED reading the names held: {e}")).ok()
-                }
-                Err(e) => {
-                    tracing::error!("account erase FAILED reading the names held: {e}");
-                    None
-                }
-            };
-            if held_names.is_none() {
-                receipt.push(("names_held_FAILED".to_string(), 1));
-            }
             // True when the statement ran (whatever it deleted), false when it failed.
             let mut del = |label: &str, sql: &str, binds: &[&dyn rusqlite::types::ToSql]| -> bool {
                 match conn.execute(sql, binds) {
@@ -387,8 +369,22 @@ impl Storage {
             // (or the listings) as well: what was left then stays tied to this key, where
             // `erase_left_rows` sees it and the next erase finds it (review of BUG-135 option 2,
             // second round, finding 6). Both of these run either way (`&`, not `&&`).
-            let name_rows_went = del("profile", "DELETE FROM profiles WHERE name = ?1 COLLATE NOCASE", &[&name])
-                & del("statuses", "DELETE FROM user_status WHERE name = ?1 COLLATE NOCASE", &[&name]);
+            //
+            // Every name the key holds, and the one it was given, and only where no other key holds
+            // the name (2026-11-29, the second and third critics' reviews): the erase deleted the
+            // profile and status of the one name it was given, even while another of the person's
+            // devices still held it, and left every other name's, for whoever took that name next.
+            let name_rows_went = del(
+                "profile",
+                "DELETE FROM profiles WHERE (name = ?1 COLLATE NOCASE OR name IN (SELECT name FROM registered_names WHERE public_key = ?2))
+                 AND NOT EXISTS (SELECT 1 FROM registered_names r WHERE r.name = profiles.name COLLATE NOCASE AND r.public_key <> ?2)",
+                &[&name, &key],
+            ) & del(
+                "statuses",
+                "DELETE FROM user_status WHERE (name = ?1 COLLATE NOCASE OR name IN (SELECT name FROM registered_names WHERE public_key = ?2))
+                 AND NOT EXISTS (SELECT 1 FROM registered_names r WHERE r.name = user_status.name COLLATE NOCASE AND r.public_key <> ?2)",
+                &[&name, &key],
+            );
             del("friend_codes", "DELETE FROM friend_codes WHERE public_key = ?1", &[&key]);
             del("listing_reviews", "DELETE FROM listing_reviews WHERE reviewer_key = ?1", &[&key]);
             let images_went = del("listing_images", "DELETE FROM listing_images WHERE listing_id IN (SELECT id FROM marketplace_listings WHERE seller_key = ?1)", &[&key]);
@@ -398,9 +394,11 @@ impl Storage {
             del("tasks", "DELETE FROM project_tasks WHERE created_by = ?1", &[&key]);
             del("roles", "DELETE FROM user_roles WHERE public_key = ?1", &[&key]);
             del("membership", "DELETE FROM server_members WHERE public_key = ?1", &[&key]);
-            if name_rows_went && held_names.is_some() {
+            if name_rows_went {
                 del("registered_name", "DELETE FROM registered_names WHERE public_key = ?1", &[&key]);
             }
+            // The names an admin's /name-release took from them, held from them for a day.
+            del("name_release_holds", "DELETE FROM name_release_holds WHERE public_key = ?1", &[&key]);
             // Their plot on the ship goes back for the next player (ship homes 1b, the third
             // review: an erased account held its plot for good, and nothing in the app could
             // free it, because the key an admin would name was erased with everything else).
@@ -537,17 +535,6 @@ impl Storage {
                     receipt.push(("reports_filed_unnamed_FAILED".to_string(), 1));
                 }
             }
-            // Each name the key held, now its registration is gone: its profile once nobody holds
-            // it, and link codes made for it by keys that no longer hold it (read above).
-            for held in held_names.iter().flatten() {
-                match super::profile::tidy_released_name(conn, held) {
-                    Ok(n) => receipt.push(("profiles_of_names_held".to_string(), n)),
-                    Err(e) => {
-                        tracing::error!("account erase FAILED for profiles_of_names_held: {e}");
-                        receipt.push(("profiles_of_names_held_FAILED".to_string(), 1));
-                    }
-                }
-            }
             // NOT erased: the friendship passes they took back (friend_cert_revocations,
             // storage/friend_passes.rs). The rows hold a keyed fingerprint, not the key, so they
             // name nobody, and deleting them would let a sign-up with the same key (the same
@@ -605,6 +592,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM user_roles WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_members WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM registered_names WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM name_release_holds WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)

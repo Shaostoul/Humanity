@@ -7,6 +7,15 @@
 //! of the signed-in socket that sent `cert_revoke` (handlers/friend_passes.rs), so nobody can
 //! withdraw a pass they did not give.
 //!
+//! A WITHDRAWAL IS THE PERSON'S, NOT ONE DEVICE'S (2026-11-29, the third critic's review). A
+//! person's devices share the passes they gave (web/chat/chat-dm-store.js, "Passes across my own
+//! devices"), so the phone may withdraw a pass the laptop gave. A withdrawal is recorded under the
+//! key that sent it AND under every key registered to a name it holds (its person's other devices),
+//! and a pass counts as withdrawn when its issuer, or any key sharing a name with the issuer now,
+//! has it on record. Kept per key, the phone's withdrawal stopped counting the moment the phone was
+//! revoked or erased, and the laptop's pass worked again. Only keys under the same name are written
+//! for, which are the person's own devices.
+//!
 //! NOT THE KEY: A KEYED FINGERPRINT OF IT (the coordinator's review, 2026-10-09). Public keys
 //! are public, so a row holding one would tell whoever holds a copy of the database (a backup,
 //! a breach, a subpoena) that this person took back friendships, and when. The row holds
@@ -72,6 +81,16 @@ pub enum FriendCertWithdrawal {
     CannotKeep,
 }
 
+/// The other keys registered to a name `key` holds now: the same person's other devices.
+fn keys_sharing_a_name_on(conn: &rusqlite::Connection, key: &str) -> Result<Vec<String>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT b.public_key FROM registered_names a JOIN registered_names b ON b.name = a.name COLLATE NOCASE
+         WHERE a.public_key = ?1 AND b.public_key <> ?1",
+    )?;
+    let keys = stmt.query_map(params![key], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>();
+    keys
+}
+
 impl Storage {
     /// The fingerprint `issuer_key`'s withdrawals are kept under on this relay.
     pub fn friend_pass_withdrawal_fingerprint(&self, issuer_key: &str) -> String {
@@ -85,32 +104,44 @@ impl Storage {
             return Ok(FriendCertWithdrawal::CannotKeep);
         }
         let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
+        let secret = self.erase_secret;
         self.with_conn(|conn| {
             let exists: bool = conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
                 params![fp, serial],
                 |r| r.get(0),
             )?;
-            if exists {
-                return Ok(FriendCertWithdrawal::AlreadyWithdrawn);
+            let outcome = if exists {
+                FriendCertWithdrawal::AlreadyWithdrawn
+            } else {
+                let have: i64 = conn.query_row(
+                    "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
+                    params![fp],
+                    |r| r.get(0),
+                )?;
+                if have as usize >= FRIEND_CERT_WITHDRAWALS_MAX {
+                    return Ok(FriendCertWithdrawal::TooMany);
+                }
+                conn.execute(
+                    "INSERT INTO friend_cert_revocations (issuer_fingerprint, serial, revoked_day) VALUES (?1, ?2, ?3)",
+                    params![fp, serial, day],
+                )?;
+                FriendCertWithdrawal::Recorded
+            };
+            // And under each of the person's other devices (see the module note), a resend too, so a
+            // device linked since the first send is covered.
+            for other in keys_sharing_a_name_on(conn, issuer_key)? {
+                conn.execute(
+                    "INSERT OR IGNORE INTO friend_cert_revocations (issuer_fingerprint, serial, revoked_day) VALUES (?1, ?2, ?3)",
+                    params![withdrawal_fingerprint(&secret, &other), serial, day],
+                )?;
             }
-            let have: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
-                params![fp],
-                |r| r.get(0),
-            )?;
-            if have as usize >= FRIEND_CERT_WITHDRAWALS_MAX {
-                return Ok(FriendCertWithdrawal::TooMany);
-            }
-            conn.execute(
-                "INSERT INTO friend_cert_revocations (issuer_fingerprint, serial, revoked_day) VALUES (?1, ?2, ?3)",
-                params![fp, serial, day],
-            )?;
-            Ok(FriendCertWithdrawal::Recorded)
+            Ok(outcome)
         })
     }
 
-    /// Has `issuer_key` taken back the pass named `serial`? Answers YES when it cannot know: a
+    /// Has `issuer_key`, or a key sharing a name with it now (the same person's other devices, see
+    /// the module note), taken back the pass named `serial`? Answers YES when it cannot know: a
     /// run that cannot keep its fingerprint secret (see the module note), or a database that
     /// cannot be read. The sender then falls back to the stranger's lane (their message still
     /// goes, within the daily budget), which is the safe side of not knowing whether consent
@@ -119,13 +150,21 @@ impl Storage {
         if !self.erase_secret_kept {
             return true;
         }
-        let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
+        let secret = self.erase_secret;
         self.with_read_conn(|conn| {
-            conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
-                params![fp, serial],
-                |r| r.get::<_, bool>(0),
-            )
+            let mut keys = keys_sharing_a_name_on(conn, issuer_key)?;
+            keys.push(issuer_key.to_string());
+            for key in keys {
+                let withdrawn = conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
+                    params![withdrawal_fingerprint(&secret, &key), serial],
+                    |r| r.get::<_, bool>(0),
+                )?;
+                if withdrawn {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
         })
         .unwrap_or_else(|e| {
             tracing::error!("friend passes: could not read the withdrawals: {e}");

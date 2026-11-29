@@ -102,6 +102,58 @@ pub async fn close_sockets_of(state: &RelayState, keys: &[String]) {
     }
 }
 
+/// A device revocation from `my_key`, signed in as `name`, of the devices whose keys start with
+/// `prefix`: the chat's `/revoke` and the devices list's `device_revoke` both (2026-11-29, the
+/// third critic's review: `/revoke` trusted the name the socket showed, its prefix was a LIKE
+/// pattern so `%%%%%%` matched every key, and the devices list's path had no least length). The
+/// storage checks, in its one write, that the name is `my_key`'s now, the prefix is at least six
+/// plain characters, and never takes `my_key` itself (storage/channels.rs `revoke_device`); each
+/// revoked device still connected is signed out at once. The words for `my_key`, and the keys
+/// revoked.
+pub async fn revoke_command(state: &RelayState, my_key: &str, name: Option<&str>, prefix: &str) -> (String, Vec<String>) {
+    use crate::relay::storage::{Revoked, REVOKE_PREFIX_MIN};
+    let prefix = prefix.trim();
+    if prefix.chars().count() < REVOKE_PREFIX_MIN {
+        return (format!("Usage: /revoke <the first {REVOKE_PREFIX_MIN} or more characters of the device's key>. Your devices are listed in the sidebar."), Vec::new());
+    }
+    if my_key.to_ascii_lowercase().starts_with(&prefix.to_ascii_lowercase()) {
+        return ("You can't revoke the device you are using. Revoke it from another of your devices.".to_string(), Vec::new());
+    }
+    let Some(name) = name else {
+        return ("You must have a registered name to revoke a device.".to_string(), Vec::new());
+    };
+    match state.db.revoke_device(my_key, name, prefix) {
+        Ok(Revoked::Keys(keys)) if keys.is_empty() => (format!("No device of yours has a key starting \"{prefix}\"."), keys),
+        Ok(Revoked::Keys(keys)) => {
+            close_sockets_of(state, &keys).await;
+            (format!("Revoked {} device(s) from your name; they were signed out.", keys.len()), keys)
+        }
+        Ok(Revoked::NotHolder) => (format!("Not revoked: the name \"{name}\" is not registered to this device's key on this server."), Vec::new()),
+        Ok(Revoked::PrefixTooShort) => (format!("Usage: /revoke <the first {REVOKE_PREFIX_MIN} or more characters of the device's key>."), Vec::new()),
+        Err(e) => {
+            tracing::error!("Revoke error: {e}");
+            ("The device could not be revoked; the server's log says why.".to_string(), Vec::new())
+        }
+    }
+}
+
+/// After a signing-in socket of `key` is bound under `name` (relay.rs, right after the socket is
+/// put in the peer list): when the name is no longer registered to the key, the registration went
+/// while it was signing in (a revoke or a release between the name check and the bind, which
+/// `close_sockets_of` could not see, the socket not yet being listed), so the socket is signed out
+/// as the revoke would have done (2026-11-29, the third critic's review). A bot's name, a placeholder
+/// and no name are never registered and pass. True when the socket may stay.
+pub async fn bound_name_still_held(state: &RelayState, key: &str, name: Option<&str>) -> bool {
+    let Some(name) = name.filter(|n| !key.starts_with("bot_") && !crate::relay::handlers::live_conns::is_placeholder_name(n)) else {
+        return true;
+    };
+    if state.db.holds_name(name, key) {
+        return true;
+    }
+    close_sockets_of(state, &[key.to_string()]).await;
+    false
+}
+
 /// The keys of the sockets open now under `name` (a released name's holders).
 pub async fn keys_signed_in_as(state: &RelayState, name: &str) -> Vec<String> {
     state.peers.read().await.values()

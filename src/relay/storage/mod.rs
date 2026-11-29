@@ -966,13 +966,17 @@ impl Storage {
             let _ = conn.execute(alter, []);
         }
 
-        // No placeholder name ("Player", "Anonymous", "DesktopUser_1234") is ever registered or keeps
-        // a profile or a link code (2026-11-29, the second critic's review): a standing rule held each
-        // time the database opens, not a migration (storage/profile.rs `remove_placeholder_names`).
-        match profile::remove_placeholder_names(&conn) {
-            Ok(0) => {}
-            Ok(n) => tracing::warn!("Removed {n} rows under placeholder names (nothing is kept under a name nobody owns)"),
-            Err(e) => tracing::error!("Could not remove the rows under placeholder names: {e}"),
+        // No placeholder name ("Player", "Anonymous", "DesktopUser_1234", any case) is ever
+        // registered or keeps a profile, a link code or a status (2026-11-29, the second critic's
+        // review): a standing rule held each time the database opens, not a migration
+        // (storage/profile.rs `remove_placeholder_names`), behind one switch
+        // (`profile::REMOVE_PLACEHOLDER_ROWS_ON_OPEN`).
+        if profile::REMOVE_PLACEHOLDER_ROWS_ON_OPEN {
+            match profile::remove_placeholder_names(&conn) {
+                Ok(0) => {}
+                Ok(n) => tracing::warn!("Removed {n} rows under placeholder names (nothing is kept under a name nobody owns)"),
+                Err(e) => tracing::error!("Could not remove the rows under placeholder names: {e}"),
+            }
         }
 
         // v0.675.1: this index MUST be created after the ALTER block above, not in
@@ -1633,6 +1637,17 @@ impl Storage {
         // nobody. WITHOUT ROWID: small rows, looked up by their key. A new table in a batch of
         // its own, its key over its own CREATE TABLE columns, so a live database from before it
         // simply gains it (BUG-046 concerns ALTER-added columns only).
+        // The keys an admin's /name-release took a name from, and until when they cannot take it back
+        // (2026-11-29, storage/channels.rs `release_name`). A new table, so an older database simply
+        // gains it (BUG-046 concerns ALTER-added columns only).
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS name_release_holds (
+                name       TEXT    NOT NULL COLLATE NOCASE,
+                public_key TEXT    NOT NULL,
+                until_ms   INTEGER NOT NULL,
+                PRIMARY KEY (name, public_key)
+            ) WITHOUT ROWID;"
+        )?;
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS friend_cert_revocations (
                 issuer_fingerprint TEXT    NOT NULL,
@@ -3296,6 +3311,7 @@ mod expiry;
 pub mod federation_log;
 mod board;
 mod channels;
+pub use channels::{Revoked, RELEASE_HOLD_MS, REVOKE_PREFIX_MIN};
 /// The sealed DM mailbox; crate-visible for its day and numbering (BUG-259's handler test).
 pub(crate) mod dms;
 mod key_rotation;

@@ -243,6 +243,18 @@ pub(super) fn register_name_on(conn: &rusqlite::Connection, name: &str, public_k
 /// Whether `key` is registered to `name` (compared without regard to case, as names are), on the
 /// given connection: on the writer, so a check and the write after it see the same rows.
 pub(super) fn holds_name_on(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
+    holds_name_query(conn, name, key)
+}
+
+impl Storage {
+    /// Whether `key` is registered to `name` now, read on the writer so it sees every write
+    /// before it (a revoke or a release that just finished). False when it cannot be read.
+    pub fn holds_name(&self, name: &str, key: &str) -> bool {
+        self.with_conn(|conn| holds_name_query(conn, name, key)).unwrap_or(false)
+    }
+}
+
+fn holds_name_query(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
     use rusqlite::OptionalExtension;
     Ok(conn
         .query_row("SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2", params![name, key], |_| Ok(()))

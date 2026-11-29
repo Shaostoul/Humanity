@@ -3858,15 +3858,20 @@ mod tests {
         server.abort();
     }
 
-    /// A device of the account still connected from before the erase (it got
-    /// `account_erased`, but an older or misbehaving client may stay) cannot claim a plot for
-    /// the erased account: its game join is refused with the erase's own reason and sentence.
+    /// A device of the account still connected at the erase is told `account_erased` and then
+    /// signed out: the relay closes its socket, so nothing it sends after the erase arrives, and it
+    /// can claim no plot for the erased account (2026-11-29, the third critic's review: an erased
+    /// account's sockets stayed signed in under its name). Until then such a device stayed, and its
+    /// game join was refused with the erase's own reason (`refused_erased_join`, kept as the floor
+    /// for a join already on its way when the erase lands).
     ///
     /// Seen red 2026-10-04 with the `refused_erased_join` call taken out of `refused_join`:
     /// "no game_join_denied for the erased account; game messages seen: [\"game_welcome\",
-    /// \"game_player_joined\"]".
+    /// \"game_player_joined\"]". Seen red 2026-11-29 with relay.rs's send task no longer closing
+    /// after `account_erased`: "the device still connected is signed out" failed.
     #[tokio::test]
-    async fn a_game_join_from_a_device_still_connected_after_the_erase_is_refused() {
+    async fn a_device_still_connected_at_the_erase_is_signed_out() {
+        use futures::SinkExt;
         let path = plots_db("erased_still_connected");
         let (state, port, server) = relay_on(&path).await;
         let ids = ship_plot_ids();
@@ -3875,12 +3880,13 @@ mod tests {
         let (mut erasing, key) = bind_socket(&state, port, seed, Some("TwoDevices"), 1).await;
         let (mut stays, _) = bind_socket(&state, port, seed, Some("TwoDevices"), 2).await;
         erase_and_wait(&state, &mut erasing, &key, "TwoDevices").await;
-        frames_until_quiet(&mut stays, 500).await; // the receipt and account_erased it ignores
+        let heard = frames_until_quiet(&mut stays, 500).await;
+        assert!(heard.iter().any(|f| f["type"] == "account_erased"), "the device still connected is told: {heard:?}");
 
-        let (denied, seen) = game_reply_after_join(&mut stays, "TwoDevices", serde_json::json!({}), "game_join_denied").await;
-        let denied = denied.unwrap_or_else(|| panic!("no game_join_denied for the erased account; game messages seen: {seen:?}"));
-        assert_eq!(denied["reason"], "account_erased");
-        assert_eq!(denied["message"], humanity_ship::ship_structure::ERASED_SENTENCE);
+        let join = serde_json::json!({ "type": "game_join", "player_name": "TwoDevices", "character_mode": "local" });
+        let sent = stays.send(tokio_tungstenite::tungstenite::Message::Text(join.to_string().into())).await;
+        assert!(sent.is_err(), "the device still connected is signed out");
+        frames_until_quiet(&mut stays, 300).await;
         assert!(state.game_world.read().await.find_player_entity(&key).is_none(), "nothing was spawned");
         assert_eq!(state.db.plot_holder(&ship, &ids[0]).unwrap(), None, "no plot was claimed");
 
