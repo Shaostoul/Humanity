@@ -228,6 +228,18 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
    Friends only on their channel once, and the I'm live switch says when every stream link is
    friends only.
 
+### The operator's answers (2026-11-29)
+
+- 1, the Twitch app: he asked "What's the agreement?" first; a dated finding summarising the
+  Twitch Developer Services Agreement is being written
+  (docs/reference/findings/2026-11-30-twitch-developer-agreement.md) before he decides.
+- 2 and 3, YouTube and Rumble: "Alright, I guess research who I contact and draft a message." The
+  contacts and the two drafts go in docs/outreach/drafts/ for him to send.
+- 4, in-game watching: yes as recommended. He asked whether Twitch video can ever play in-game; the
+  answer is the codec findings above (the picture through the operating system's own decoder, the
+  sound the open problem, and the US H.264 patents expiring from December 2026).
+- 5 and 6: "Sounds reasonable to start."
+
 ## 6. Where the code is
 
 | Part | Desktop | Website | Server |

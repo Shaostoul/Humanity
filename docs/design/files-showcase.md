@@ -3196,3 +3196,13 @@ as the website's places go across above the Gallery.
 launcher drawn beside it and compared, Yours and Your shared files showing only yours) and
 `scripts/tests/files-web-places.test.js` 1, 7, 8 and 9, each seen red against a named break.
 Snapshot: `tests/snapshots/files_places.png` (2560 by 1440, Yours picked).
+
+## The views, against Windows File Explorer (operator, 2026-11-29)
+
+The operator: "Just like for the file browser how we should support tiles of different size, the
+detailed view, and whatever else Windows has." Today the file views (src/gui/widgets/file_views.rs,
+used by the Files page and every file picker) are List, Details and Pictures, with a slider for how
+many pictures go across, which stands in for File Explorer's four icon sizes. File Explorer's other
+two, Tiles (an icon with the name, type and size beside it) and Content (one row per file with a
+preview line and its details), are not built. Next: add both to the same toolbar, as data-driven
+views the pickers share, and remember the choice per place as the pickers already do.

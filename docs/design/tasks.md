@@ -281,3 +281,24 @@ connected to. The same as the block list's notes today.
 7. **The website for a passphrase-protected identity**: the Tasks page asks for the passphrase
    (or a same-origin worker holds the unlocked seed). Gate: such a person keeps and syncs Mine
    tasks on the website.
+
+## The Organiser idea: the operator's feedback on the first mockup (2026-11-29)
+
+The idea (proposed 2026-11-27, after the operator asked "How do you propose combining it without
+just adding 3 tabs?"): Notes, Tasks and the Calendar become one page with one kind of entry. A note
+given a checkbox is a task; given a date, it is on that day; the page opens on Today and scrolls
+into the coming days; a project's board is a view of its tasks. The first mockup was not approved
+("I'm not sold on the design yet. Doesn't feel quite right at the moment.", 2026-11-28), and nothing
+is built.
+
+What concerned him, verbatim: "I think what concerned me most was that I didn't see how we'd go to
+the grid view calendars typically have. I don't mind having multiple view methods. Just like for
+the file browser how we should support tiles of different size, the detailed view, and whatever
+else Windows has."
+
+So the next mockup shows the same entries through several views, switched from one place: the
+scrolling Today and coming days, a Day, a Week, the Month grid a calendar is expected to have (and
+a Year), the project Board, and a List or Details table. The views are data, not a fixed list
+(infinite-of-x), each remembered per page, the way the file views remember theirs. The Files page
+already has List, Details and Pictures with a slider for how many across (src/gui/widgets/file_views.rs);
+the Windows views it does not have yet are Tiles and Content (docs/design/files-showcase.md).

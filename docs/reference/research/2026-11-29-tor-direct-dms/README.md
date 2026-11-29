@@ -723,6 +723,21 @@ Katzenpost as transports; any classical message protocol.
 5. **What is the route called on screen?** A suggestion for him to accept or change: "Direct
    (through Tor)", beside "Through the server" and, later, "Direct (shows your address)".
 
+### The operator's answers (2026-11-29)
+
+1. Fallback to the relay mailbox by default, with the route shown and a per-conversation "direct
+   only" choice: "Yeah, let's do that."
+2. Online status: "Yeah, let's make it opt-in." (per contact, by both people, said on the screen
+   where it is turned on).
+3. Phones: "Yeah, we can delay this. The only while charging on wi-fi makes sense."
+4. No Tor route on the website, said on screen: "Yes."
+5. The name "Direct (through Tor)": "Sounds fine." He then asked: "What about P2P? Wouldn't that be
+   more direct than Tor?" Answered: a plain peer-to-peer connection (WebRTC, which the app already
+   uses for calls and file transfers) is faster and more direct, but each side learns the other's
+   network address, which is what the Tor route exists to hide. So it stays a separate, later
+   choice, "Direct (shows your address)", for people who trust each other and want speed, never a
+   default.
+
 ## What is still unknown, and what would settle it
 
 - **What one onion service costs in Arti, and N of them.** Not stated anywhere read; settled by the
