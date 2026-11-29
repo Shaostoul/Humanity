@@ -7,7 +7,10 @@
  *   - relative path
  *   - byte size
  *   - SHA-256 hash (hex)
- *   - per-file URL on the Forgejo source mirror
+ *   - `world: true` when only the 3D world reads it (scripts/lib/release-files.js PHONE_LEFT_OUT):
+ *     the phone app, which has no 3D world yet, skips it
+ *   - `compiled_in: true` when the program carries it too (crates/humanity-core/src/embedded_data.rs
+ *     EMBEDDED_KEYS): the program's data folder refresh writes it, keeping a person's edits
  *
  * THE LIST IS THE ARCHIVE'S (2026-11-10): it comes from scripts/lib/release-files.js, the one list
  * the workflow's bundle copy and its data archive are made from, so the manifest never names a file
@@ -16,32 +19,30 @@
  * carries, and named the audio placeholders the archive leaves out. scripts/tests/release-files.test.js
  * checks the two lists are the same (`--paths-only`).
  *
- * The manifest enables file-level delta sync: a client can compare local file
- * hashes against the manifest and fetch only the files that changed. Used by
- * the layered/modular update system (Step 4.5 of distribution-sovereignty plan;
- * docs/admin/torrent-infrastructure.md: the in-app updater does not read it yet).
+ * THE APP READS IT (2026-11-28, src/updater/data_sync.rs, docs/design/platforms.md rung A2 "Smaller
+ * updates"): the phone app compares the files it holds with this list and fetches only the ones that
+ * changed. The release's SIGNED manifest (scripts/make-release-manifest.js) lists this file's SHA-256,
+ * so every hash here is vouched for by the release keys through it. Each file's address is the app's
+ * to know (GitHub's raw file host at the release's tag, and later the project's own servers), so the
+ * per-file Forgejo addresses this file carried until that day are gone: they were 1.2 MB of its
+ * 2.1 MB, which every phone would have downloaded with each update, and nothing read them.
  *
  * Usage:
  *   node scripts/gen-data-manifest.js <version-tag> [--root=<path>] [--out=<path>]
- *     version-tag: e.g. "v0.130.0" — used to construct per-file Forgejo URLs
+ *     version-tag: e.g. "v0.130.0"
  *     --root: source root to scan (default: this script's parent directory)
  *     --out:  output path (default: <root>/data-manifest-<version>.json)
  *   node scripts/gen-data-manifest.js --paths-only [--root=<path>]
  *     print the paths the manifest would list, one a line, without hashing (the test's view)
  *
- * Hash function: SHA-256 (universally supported, fast enough for the archive's files).
- * BLAKE3 is the project's canonical hash but requires a non-stdlib dep; SHA-256
- * via node:crypto is built-in and adequate for integrity-check purposes.
+ * Hash function: SHA-256 (universally supported, fast enough for the archive's files, and the hash
+ * the app's downloads already compute as they stream, src/updater/fetch.rs).
  */
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const release = require('./lib/release-files');
-
-const FORGEJO_USER = 'shaostoul';
-const FORGEJO_REPO = 'humanity';
-const FORGEJO_BASE = `https://git.united-humanity.us/${FORGEJO_USER}/${FORGEJO_REPO}/raw/tag`;
 
 const args = process.argv.slice(2);
 const rootArg = args.find(a => a.startsWith('--root='));
@@ -70,14 +71,28 @@ function hashFile(filePath) {
   return hash.digest('hex');
 }
 
+/** The data files compiled into the program: crates/humanity-core/src/embedded_data.rs EMBEDDED_KEYS,
+ *  each a path under data/. Throws when the list cannot be read: a manifest that marked nothing
+ *  compiled in would have the app fetch files the program's refresh owns. */
+function compiledIn(root) {
+  const file = path.join(root, 'crates', 'humanity-core', 'src', 'embedded_data.rs');
+  const src = fs.readFileSync(file, 'utf8');
+  const m = src.match(/pub const EMBEDDED_KEYS\s*:\s*&\[&str\]\s*=\s*&\[([\s\S]*?)\n\];/);
+  if (!m) throw new Error(`${file} has no EMBEDDED_KEYS list to read`);
+  const keys = [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([^"\\]+)"/g)].map(x => `data/${x[1]}`);
+  if (!keys.length) throw new Error(`${file}: EMBEDDED_KEYS reads as empty`);
+  return new Set(keys);
+}
+
+const compiled = compiledIn(ROOT);
+const world = (rel) => release.PHONE_LEFT_OUT.some(r => r.test(rel));
+
 const entries = release.releaseFiles(ROOT).map(rel => {
   const full = path.join(ROOT, rel);
-  return {
-    path: rel,
-    size: fs.statSync(full).size,
-    sha256: hashFile(full),
-    url: `${FORGEJO_BASE}/${version}/${rel}`,
-  };
+  const entry = { path: rel, size: fs.statSync(full).size, sha256: hashFile(full) };
+  if (world(rel)) entry.world = true;
+  if (compiled.has(rel)) entry.compiled_in = true;
+  return entry;
 });
 
 const totalBytes = entries.reduce((s, e) => s + e.size, 0);
@@ -85,11 +100,10 @@ const totalBytes = entries.reduce((s, e) => s + e.size, 0);
 const manifest = {
   _comment:
     'Per-file integrity manifest for the HumanityOS data archive (HumanityOS-data-<tag>.tar.gz): ' +
-    'exactly the files it carries. Each file is content-addressable via its sha256 hash and ' +
-    'fetchable via the Forgejo source mirror. Clients comparing local hashes to this manifest can ' +
-    'sync only the files that changed since their last update.',
+    'exactly the files it carries, each content-addressable by its sha256. The release\'s signed ' +
+    'manifest lists this file\'s sha256, and the app fetches only the files whose hash differs from ' +
+    'the ones it holds (src/updater/data_sync.rs).',
   version,
-  base_url: FORGEJO_BASE,
   source_dirs: release.ROOTS,
   source_files: release.FILES,
   excluded: release.EXCLUDED.map(r => `${r.what}: ${r.why}`),
@@ -99,7 +113,11 @@ const manifest = {
   files: entries,
 };
 
-fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+// One file a line: readable by a person, and about a fifth smaller than indenting every field (the
+// phone downloads it with each update).
+const { files, ...head } = manifest;
+const text = JSON.stringify(head, null, 2).replace(/\n}$/, ',\n  "files": [\n' + files.map(f => '    ' + JSON.stringify(f)).join(',\n') + '\n  ]\n}');
+fs.writeFileSync(outputPath, text + '\n', 'utf8');
 
 const mb = (totalBytes / (1024 * 1024)).toFixed(2);
-console.log(`Wrote ${outputPath} — ${entries.length} files, ${mb} MB`);
+console.log(`Wrote ${outputPath}: ${entries.length} files, ${mb} MB; ${entries.filter(e => e.world).length} for the 3D world only, ${entries.filter(e => e.compiled_in).length} compiled in`);

@@ -401,13 +401,13 @@ world follows with its own lighter settings.
    *Wi-Fi only unless the person chooses otherwise* (the batch critic, 2026-11-28, and the operator's
    decision that day: "Good call. Default to install by itself, with the option to auto download on
    wifi, and for people with unlimited data they can have it auto-update on mobile data."). Each update
-   is the whole app again: 169,035,979 bytes for v0.1574.0 (the app shows 161.2 MB), and the eight
+   was the whole app again (until the smaller updates below, 2026-11-29): 169,035,979 bytes for v0.1574.0 (the app shows 161.2 MB), and the eight
    releases from 2026-11-21 to 2026-11-29 were 168 to 169 MB each, about 1.35 GB in eight days. So an
    install by itself downloads on its own only on an unmetered network (`UpdateInstall.metered`,
    Android's `isActiveNetworkMetered`, which needs `ACCESS_NETWORK_STATE`), asking again once a minute
    while an update waits, and every 8 MiB while it downloads: a download by itself that the phone moves
-   onto mobile data stops cleanly and waits for Wi-Fi, starting again from the beginning there
-   (`Refusal::OnMobileData`; resuming part-way with HTTP ranges is later work). On mobile data the
+   onto mobile data stops cleanly and waits for Wi-Fi, continuing there where it stopped
+   (`Refusal::OnMobileData`; since 2026-11-29 the part is kept, below). On mobile data the
    line offers the update with its size and Download (`app_update.offer_metered`). **Also download on
    mobile data** (off by default; config.json `update_mobile_data`; shown under Install by itself)
    lets it download there too; its note names the size of the newest release, read from the release,
@@ -533,7 +533,13 @@ world follows with its own lighter settings.
      the release when the manifest is made and signed, so it stops an APK swapped on the release, a
      mirror or the network AFTER that; an APK already replaced on the release before the manifest was
      made is listed and signed along with it.
-   - **HTTPS** to GitHub carries the feed, the checksum, the manifest and the APK.
+   - **The files of a smaller update, and the update APK** (2026-11-29, "Smaller updates" below): each
+     file is checked against its SHA-256 in the release's data manifest, whose own SHA-256 the signed
+     manifest names, before it is kept; the update APK against its own hash in the signed manifest,
+     and Android is handed only those bytes. Never a hash from an unsigned place alone; a mismatch is
+     refused and said (`app_update.file_mismatch`). The same limit as the APK's: what was on the
+     release when the manifest was signed is what it vouches for.
+   - **HTTPS** to GitHub carries the feed, the checksum, the manifest, the APK and the files.
    - **The person's confirmation**: with **Ask me first**, Android asks before every install by an
      app outside Google Play. With **Install by itself**, the default, nobody confirms a release that
      passes the signed check; the person can switch to Ask me first at any time, and Android still
@@ -568,6 +574,233 @@ world follows with its own lighter settings.
    (lock the phone with HumanityOS open and see the install; leave it with Home and see whether it
    installs within a few minutes, with Stay connected off and on); the notice surviving the update;
    and the update keeping the person's files.
+
+   **Downloads that continue where they stopped. BUILT 2026-11-29, waiting on the phone.** The
+   operator approved it on 2026-11-28 with seven other update improvements ("let's start with 1, 2 and
+   5 first. Then we want the rest."). Every download, the phone's APK, each of its files (the smaller updates below) and the desktop's exe alike, now
+   goes into a `.part` file through one function ([src/updater/fetch.rs](../../src/updater/fetch.rs)),
+   and a later try asks the server only for the rest with an HTTP Range request (`bytes=<held>-`). A
+   dropped connection is tried again three times, after 2, 5 and 15 seconds, from where it stopped; a
+   download by itself whose connection stays down goes back to waiting and continues in a minute, then
+   two, then four, up to an hour while it keeps failing (`app_update.offer_interrupted`; the review of
+   2026-11-29: a network that never reached the host was asked every minute), one the person asked for stops with Try again, which continues
+   too; a phone moved onto mobile data keeps its part and continues on Wi-Fi; and a start keeps the
+   part of a version newer than the one running (each start deletes only those not newer). The
+   SHA-256 covers the whole file (the part's bytes are hashed first), and the file is renamed to its
+   final name only when it matches the hash it is held to: a continued file that does not match is
+   deleted and fetched whole once (its old bytes may be the fault), a whole one is refused as before.
+   One download at a time, as before. *Measured on GitHub that day:* the release-asset host answers
+   `bytes=169000000-` with 206 and a `Content-Range`, and refuses a suffix range (`bytes=-2000000`)
+   with 501, so only the open-ended form is sent; a server that ignores a range answers 200 and the
+   part is started over. The desktop now reads the release's signed manifest before it downloads (an
+   unsigned release costs no download) and names its part for the version
+   (`HumanityOS.exe.update-<version>.part`). The tests (`src/updater/fetch_tests.rs`, against a
+   loopback server that answers ranges and misbehaves on purpose, `src/updater/test_server.rs`): a
+   dropped connection continued from exactly the bytes held, a part left by an earlier run continued,
+   a server ignoring the range starting the part over, a stop keeping the part, a whole part judged as
+   it is, a 404 never retried; and in phone_tests.rs a stopped APK download continued with a Range
+   request, a continued download that does not match fetched whole once, a start keeping a newer
+   part. Only a phone shows a real network dropping and coming back.
+
+   **Smaller updates: only what changed. RUNGS S1 TO S4 BUILT 2026-11-29, waiting on the phone and
+   on the first release made after them.** The operator, approving it on 2026-11-28: "Especially that
+   smaller downloads. No point in redownloading everything if we only need 1 or 2 things."
+
+   *Measured that day* (v0.1574.0's APK, its zip directory read with one HTTP range request rather
+   than downloading it; the data manifests of v0.1565.0 to v0.1574.0; `git diff` between the tags):
+
+   | | |
+   |---|---|
+   | The APK | 169.0 MB |
+   | its program (`libhumanity_engine.so`, 124.6 MB deflated to 42.8 MB; `classes.dex` a few KB) | 42.8 MB, 25% |
+   | its page files (160.1 MB unpacked, 6,181 files), compressed | 124.6 MB, 74% |
+   | of those, two map packs (`data/maps/packs/*.hmpack`, stored) that never changed in nine releases | 82.6 MB |
+   | files changed between consecutive releases, median | 12 files, 10.9 MB |
+   | the same, when the Library did not change (its 9.4 MB search index then stays) | 2 to 3 files, 1.1 MB |
+   | releases from v0.1560.0 to v0.1574.0 that changed the program | 14 of 14 |
+
+   So most updates need the program and a few files, never the 125 MB of files the phone already has,
+   and a release of files only needs no program at all. (The emoji pack's arrival in v0.1567.0 added
+   4,500 files at 16 MB; every other release changed 2 to 53 files.)
+
+   *The plan, the way game patchers do it (Steam's depots, for one: content-addressed pieces, a signed
+   manifest, only the pieces whose hash differs fetched):*
+   - **S1, the signed release vouches for every file. BUILT.** `scripts/gen-data-manifest.js` writes
+     each file's size and SHA-256, marks the files only the 3D world reads (`world`) and the data files
+     compiled into the program (`compiled_in`, crates/humanity-core/src/embedded_data.rs
+     `EMBEDDED_KEYS`), and no longer carries a Forgejo address per file (1.2 MB of its 2.1 MB, which
+     nothing read): about 1.0 MB. `scripts/make-release-manifest.js` (`just sign-release`) lists the
+     data manifest and the update APK in the signed release manifest beside the APK, so every file
+     hash is vouched for by the release keys through it, never by an unsigned place alone, and
+     carries `program` (S4).
+   - **S2, only the files that changed. BUILT.** [src/updater/data_sync.rs](../../src/updater/data_sync.rs):
+     the app reads the data manifest (checked against the signed hash, every path kept inside the
+     app's folder), compares it with the files it holds by size and then SHA-256 (content-addressed,
+     read from the disk each time, never from a record that could go stale), and fetches only the
+     ones that differ, one at a time, each continued where it stopped (fetch.rs) and checked against
+     its hash before it is kept, into `updates/data-<version>/files/`. Only when every file is in and
+     checked is the folder marked ready (written whole by a rename). The files take their places at
+     the next start of the program they belong to (`commit_at_start`, src/android.rs, before anything
+     reads them), each by a rename, ALL OR NOTHING (the review of 2026-11-29): every file checked
+     first, the file each replaces kept beside it, and if any rename fails every file goes back (the
+     moved ones to the staging folder, the kept ones to their places), the ready mark stays for the next
+     start, and the line says so once (`app_update.files_unfinished`); a start that dies part-way
+     finishes the move at the next one, and a staged file that changed after its check is not moved in.
+     So a stop halfway leaves the old files with the old program, never a half-written file or a mix.
+     Staging a release drops the files of older releases still waiting (a release of files only staged
+     and not yet moved in): the new release was planned against the folder as it is, and the older
+     files, moved in later, would put back what it changed back. The plan is made on the download's own
+     thread, so only when a download is really going to happen (not on mobile data that is waiting for
+     Wi-Fi). One HTTP agent serves all of a sync's files, its connections kept open between them. The data files compiled into the program are
+     left to its data folder refresh (which keeps a person's edits, BUG-163); a phone skips the 3D
+     world's files. Files come from GitHub's raw file host at the release's tag
+     (`raw.githubusercontent.com/Shaostoul/Humanity/<tag>/<path>`), which serves text gzipped (the
+     9.4 MB search index arrives as 3.4 MB, measured that day) and answers ranges; the hash decides
+     what is kept, so the host is trusted for nothing.
+   - **S3, the program alone. BUILT.** `android/build-apk.sh` also builds
+     `HumanityOS-android-arm64-update.apk`, the same APK without its page files (same package, version
+     code and key, about 43 MB), and the Android workflow publishes it with its checksum. An installed
+     app that planned a smaller update fetches the changed files, then the update APK (checked against
+     the signed manifest's hash for it: Android is handed only those bytes), and hands that to Android
+     as before. **The full APK stays the first install's**, on the website's Download page: the
+     trade-off weighed was a thin first install fetching its 6,181 files at the first start, which
+     needs a connection at first start and thousands of requests against GitHub's raw host (with its
+     rate limits), against 125 MB once; a person installing for the first time gets a working app
+     with no connection, and every update after it is small.
+   - **S4, a release of files only installs nothing. BUILT.** The signed manifest carries `program`,
+     the fingerprint of everything the program is made from at the release's tag
+     ([scripts/lib/program-fingerprint.js](../../scripts/lib/program-fingerprint.js): build.rs's
+     `FINGERPRINT_INPUTS`, the compiled-in data files, `android/`, the toolchain pin and the Android
+     workflow, each file as git holds it, the version bump itself blanked), computed on the signing
+     machine from the tag, never taken from CI. When the newest release's value equals the one in the
+     running version's own signed manifest, the update is its changed files alone: no APK, no Android
+     question, and the line says they are used from the next start (`app_update.ready_files`); the
+     move notes the release (`updates/data-version.json`, naming the program too) so it is not offered
+     again. A wrong "equal" could only keep the program a person already has, and the definition errs
+     towards "different".
+   - **S5, the same on the desktop. NOT BUILT** (the next approved improvement, "the same on the
+     desktop"). Found while measuring: the desktop's update replaces only the exe, so an installed
+     desktop's `assets/` (icons, shaders, sounds, models, textures) and its data files not compiled in
+     keep whatever version first ran there; only the compiled-in data is brought up to date (BUG-163's
+     refresh). data_sync.rs is written for both: the desktop would plan with `skip_world` false
+     against its own folder and move the files in at its restart, its exe swapped as today.
+   - **S6, smaller still. NOT BUILT.** A binary delta of the program between consecutive versions
+     (the app can read its own installed APK, and Google Play builds the new APK on the phone from the
+     old one and a patch, verified by its hash, the same way); and the Library's search index split
+     per document, since it is most of a release's changed bytes whenever the Library changes.
+   - **S7, files from the project's own servers. NOT BUILT** (the next approved improvement): the
+     release mirror at united-humanity.us serving each tag's files; `data_sync::stage` already takes a
+     list of sources, and the hash decides, so a mirror is trusted for nothing.
+   - **S8, optional packs. NOT BUILT.** The two map packs (82.6 MB of the first install) fetched when
+     the Maps page first needs them, offered plainly with their size, as the AI files are.
+
+   *Before and after, by v0.1574.0's sizes:* a release that changes the program and the Library: 169 MB
+   before, about 43 MB of program and 10.9 MB of files listed after (about 47 MB on the wire, the
+   search index gzipped), 72% less; one that changes the program and two or three files: about 44 MB,
+   74% less; a release of files only: 1.1 to 10.9 MB, no APK, 94 to 99% less. The line names what the
+   download really is ("v0.1575.0, 44.2 MB (only what changed)", `app_update.offer_smaller`), read from
+   the plan, and Settings' mobile-data note names the update APK's size when the newest release carries
+   it. A release whose signed manifest lists neither part (or the parts are not on it yet) downloads the
+   whole APK, as before, and so does a program release whose smaller update would be most of the whole
+   APK anyway or more than 2,000 files (`data_sync::MAX_FILES`); a smaller route that cannot be fetched
+   from this network (GitHub's raw file host refused, as by a school's, an office's or a country's
+   filter, while the release-asset host answers) falls back to the whole APK at once, and the line says
+   so (`app_update.smaller_fell_back`; the review of 2026-11-29: such a network never updated); and
+   when a file, the data manifest or the update APK is not the one the signed release names
+   (after one whole fetch of a continued file), the update is refused and the line says so
+   (`app_update.file_mismatch`), and Try again downloads the whole APK instead, which is checked on its
+   own. Tests: src/updater/data_sync_tests.rs (only the changed files fetched, the compiled-in and 3D
+   world files left out; a data manifest used only when the signed hash vouches for it and every path
+   stays inside; a staged file with other bytes refused and no ready mark written; a stop leaving the
+   app's folder as it was and the next attempt continuing; the move at start whole and finished after a
+   crash; a file changed after its check not moved in; a release of files only counted as installed),
+   src/updater/smaller_tests.rs (the signed manifest's parts handed on; the plan fetching only what
+   changed and the program alone, or no program when the fingerprints match; the download staging the
+   files then the update APK, an update APK that is not the signed one refused, an update APK without
+   its files never offered; Android handed the update APK's own hash; a release of files only handing
+   Android nothing; the offer naming the real size), scripts/tests/program-fingerprint.test.js (equal
+   across a version bump and a changed page file, different for a source, a compiled-in data file, the
+   phone build, a dependency's version); since the review of 2026-11-29 also a smaller route that cannot be fetched falling back to the whole APK, nothing planned on mobile data that waits for Wi-Fi, an update APK without its signed hash refused, the wait doubling, the move all or nothing, older staged files dropped, and a nearly whole smaller update taking the whole APK. Only a phone shows the update APK installing over the full one
+   and the files moving in at its first start.
+
+   **Holding back a bad release. BUILT 2026-11-29, waiting on the phone and on a first real use.**
+   Android cannot roll an app back, and phones now install updates by themselves, so the project
+   needed a stop flag: a way to mark a published release "held" so no app installs it, by itself or
+   offered, until a fix is out. Approved by the operator on 2026-11-28 with the other improvements.
+   - *Where the flag lives, and why there:* a small signed file on the held release itself,
+     `release-hold.json` (`{"kind":"hos-release-hold-v1","version":"0.X.Y","held":true,"reason":"...",
+     "issued_at":<seconds>}`) with `release-hold.json.sig.json` beside it: the release keys' hybrid
+     signature (Ed25519 and Dilithium3, both must verify), the same keys and scheme as the signed
+     release manifest ([crates/humanity-protocol/src/release_hold.rs](../../crates/humanity-protocol/src/release_hold.rs)).
+     So nobody without the release keys can forge one to hold back a good release (a file that does
+     not check out holds nothing, and is logged), and neither the manifest nor the hold can pass for
+     the other (each names its kind; `deny_unknown_fields` on the hold). A statement found on another
+     release than the one it names says nothing about it. A field in the release manifest itself was
+     weighed and passed over: the manifest is signed when the release ships, and changing it later
+     would mean re-signing and replacing the file every app already checked, where a separate statement
+     adds one small file and leaves the release's record as it was.
+   - *Not dropped by a mirror:* every app remembers each statement it has checked (config.json
+     `update_holds`), so a later release list without the file (a mirror that dropped it) un-holds
+     nothing; only a NEWER signed statement (a later `issued_at`, the lift for a release held by
+     mistake) changes it. A release whose hold is listed but not read yet, or could not be read, waits
+     (neither offered nor downloaded nor installed) until it is read. The list's holds are read once an
+     hour whatever the updater is doing (offering, downloading, waiting to install), and each release's
+     hold is read AGAIN at its fixed address on the release (`hold::read_release`, not through the
+     list) right before every download, every hand-off to Android and every swap of the desktop's exe
+     (`hold::gate`): held, the step stops; unreadable, the step waits and is tried again (a hand-off
+     in a minute, `app_update.hold_unreadable`). Before that review of 2026-11-29 the holds were read
+     only with the release list, which is read only while nothing is offered or waiting, so a phone
+     that downloaded a release before its hold could install it by itself after. Holds are kept for
+     every release, older ones included, so the desktop's version picker never installs a held one.
+     The app reads the hold from the release on GitHub; when the project's own servers serve releases (the next approved improvement,
+     "download from our own servers"), the app must keep reading the hold and the signed manifest from
+     GitHub as well as from the mirror, a hold from either counting, since a mirror copies a release
+     once, when it is published, and a hold comes later. What no file can stop, said plainly: someone
+     controlling every place an app reads withholding a hold from an app that never saw it.
+   - *What an app does* (src/updater/hold.rs): passes the held release over as if unpublished (the
+     newest release not held is offered, the fix once it is out); deletes, on a phone, whatever it
+     downloaded of it, and throws away a download of it under way when it ends; never hands it to
+     Android, by itself or asked; never downloads it through Try again or the desktop's version picker
+     (which lists it as held); and the line says "v0.X.Y was held back by the HumanityOS project, so it
+     will not be installed: <why>" (`app_update.held`, `held_no_reason` when no reason was given), with
+     Close; Settings > Updates says it whatever the line's Close. *Limit:* a desktop's exe already
+     swapped in before the hold was read stays swapped (the picker installs an earlier version); a
+     rollback of that swap is a later rung.
+   - *Setting it, GUI-first:* Settings > Updates, "Hold back a release", shown only on the computer
+     that holds the release key (`release-signing-key.enc` beside the source): the version (picked
+     from the release list or typed), one line saying why, the key's passphrase in a hidden box (typed
+     each time, taken out of the form the moment the job starts, the form's copy zeroed and the box's
+     undo history dropped, since egui keeps plain-text snapshots for undo even in a password box;
+     never saved; copies made while it was typed are out of reach), **Hold back**
+     or **Lift the hold**. It signs on a thread, checks the statement against the build's own release
+     keys, and uploads both files with `gh release upload --clobber`. Underneath: `HumanityOS
+     --hold-release <version> [--lift] [--reason ...]` and `just hold-release` / `just lift-hold`.
+     The step to take when a bad release ships is in [docs/ai/release.md](../ai/release.md), "When a
+     bad release ships".
+   - *Tests:* crates/humanity-protocol/src/release_hold_tests.rs (a hold checks out only with the
+     release keys; a signed release manifest cannot pass for a hold; what a hold may say),
+     src/updater/hold_tests.rs (a held release neither offered nor installed and the line saying why; a
+     held version already downloaded never installed; a hold not yet read offering nothing; a forged
+     hold holding nothing; a hold remembered through a list without it, kept across a restart, and freed
+     only by a later signed lift; the latest statement counting; since the review of 2026-11-29, through the real flow, a hold published after the download stopping the install by itself, a hold unreadable at the hand-off waiting a minute, the holds read hourly while a version waits, the desktop never downloading a release held meanwhile, and the version picker never installing a held older release), src/gui/widgets/secret_field_tests.rs (the box's undo history forgotten), src/release_update.rs (the statement
+     signed with the release key unlocked by the passphrase typed, a wrong passphrase signing nothing).
+     Only a phone shows the line on a real held release.
+
+   **The approved improvements still to build (2026-11-28), and what is ready for them.**
+   - *Only while charging:* the download by itself already asks a question every 8 MiB and before it
+     starts (`Updater::download_for_phone_watched`'s `progress`, `settle_by_itself`); a charging
+     question beside `metered` in `phone::Android` stops it cleanly, and the part is kept (fetch.rs),
+     so it continues on the charger.
+   - *How often:* the hourly check is `Updater::check_interval`, one number.
+   - *What's new:* `ReleaseInfo::body` already holds each release's notes (Settings shows the offered
+     one's); the smaller update's plan knows which files changed (`data_sync::Plan::files`).
+   - *Download from our own servers:* `data_sync::stage` takes a list of sources, and fetch.rs answers
+     ranges from any server; every file is judged by its signed hash, so a mirror is trusted for
+     nothing. The hold must still be read from GitHub as well (the hold paragraph above).
+   - *The same on the desktop:* rung S5 above: `data_sync::plan` with `skip_world` false against the
+     desktop's own folder, and the move at its restart; the desktop's exe download already continues
+     where it stopped and reads its signed manifest first.
+
 3. **A3, a free Limited Distribution registration before 2027**, so the operator's phone (and up to
    50 authorized devices, per Google's guide) keeps installing without the advanced flow when
    developer verification reaches everyone. Needs the operator's own Google account.

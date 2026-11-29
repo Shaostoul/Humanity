@@ -2277,7 +2277,8 @@ download says why with Try again. Not yet run on a phone.
   `update_install`). By itself downloads on its own only on Wi-Fi (`UpdateInstall.metered`; "Also
   download on mobile data", off by default, config.json `update_mobile_data`, operator: "Default to
   install by itself, with the option to auto download on wifi, and for people with unlimited data they
-  can have it auto-update on mobile data."; each update is the whole app, about 170 MB) and only a
+  can have it auto-update on mobile data."; each update was the whole app, about 170 MB, until the
+  smaller updates below) and only a
   release whose signed manifest lists the APK (`phone::vet`, `verify_release_artifact_with`;
   `scripts/make-release-manifest.js` and `just sign-release` list the APK); a download by itself that
   moves onto mobile data stops and waits for Wi-Fi. It installs when the screen turns off with the app
@@ -2319,6 +2320,42 @@ download says why with Try again. Not yet run on a phone.
   answers and USER_ACTION_NOT_REQUIRED only when by itself, a signed manifest not listing the APK
   refused (`phone_tests.rs`); by itself only when left without typing, a failed check or Android asking
   falls back to asking, Install by itself kept across a restart (`src/updater.rs` tests).
+
+### Updates continue where they stopped, download only what changed, and a bad release can be held back (2026-11-29)
+The first three of the update improvements the operator approved on 2026-11-28 (design, measurements
+and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a phone.
+- Continue where stopped: `src/updater/fetch.rs` `to_part` (HTTP `Range: bytes=<held>-` into the
+  `.part`, the whole file hashed, a dropped connection tried again after 2, 5 and 15 s, a continued file
+  that does not match fetched whole once); the phone's APK, its files and the desktop's exe all use it;
+  a start keeps a newer part (`phone::stale`, `Updater::cleanup_old_versions`); a download by itself
+  whose connection stays down continues in a minute (`app_update.offer_interrupted`).
+- Only what changed: `src/updater/data_sync.rs` (`plan`, `stage`, `commit_at_start` called first in
+  `src/android.rs`, `make_plan`, `download`): the files whose size or SHA-256 differ from the data
+  manifest (`scripts/gen-data-manifest.js`, now with `world` and `compiled_in`, no per-file address),
+  staged in `updates/data-<version>/` and moved in by rename at the program's next start; then the
+  update APK (`HumanityOS-android-arm64-update.apk`, `android/build-apk.sh` step 3c, the program alone)
+  or nothing for a release of files only (`program` fingerprint, `scripts/lib/program-fingerprint.js`,
+  in the signed manifest; `data-version.json`). The signed manifest lists both parts
+  (`scripts/make-release-manifest.js`, `just sign-release`; `phone::Signed`). The line names the real
+  size (`app_update.offer_smaller`); a release of files only says `app_update.ready_files`; a mismatch
+  is refused (`app_update.file_mismatch`) and Try again takes the whole APK. Since the review of
+  2026-11-29: planned on the download's own thread (`phone_download`), a smaller route the network
+  cannot fetch falls back to the whole APK at once (`app_update.smaller_fell_back`), a nearly whole one
+  or one of over 2,000 files takes the whole APK, the move at start is all or nothing
+  (`app_update.files_unfinished`), older staged files are dropped, and a download by itself that keeps
+  failing waits longer each time, up to an hour.
+- Holding back a bad release: `crates/humanity-protocol/src/release_hold.rs` (the signed statement and
+  its check), `src/updater/hold.rs` (read from the release, remembered in config.json `update_holds`,
+  obeyed: never offered, downloaded or installed, a phone's download deleted, the line says why,
+  `app_update.held`; read hourly in every step and again at its fixed address right before every
+  download, hand-off and swap, `hold::gate`; kept for every release, so the version picker never
+  installs one), Settings > Updates "Hold back a release" on the computer holding the release key
+  (`src/gui/pages/settings/release_hold.rs`, passphrase typed each time, never kept), `HumanityOS
+  --hold-release`, `just hold-release` / `just lift-hold`; the step: `docs/ai/release.md`, "When a bad
+  release ships".
+- Checks: `src/updater/fetch_tests.rs`, `data_sync_tests.rs`, `smaller_tests.rs`, `hold_tests.rs`,
+  `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`, `src/release_update.rs`
+  tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`, `build-android.test.js`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the

@@ -86,6 +86,13 @@ pub struct ManifestArtifact {
 pub struct ReleaseManifest {
     /// Release version, e.g. "0.418.0" (no leading `v`).
     pub version: String,
+    /// The fingerprint of everything the program is made from at the release's tag (2026-11-28,
+    /// scripts/lib/program-fingerprint.js; the version bump itself left out): equal in two releases
+    /// when the newer one changed only files, which the app then fetches without installing a program
+    /// (src/updater/data_sync.rs). Absent from manifests made before that day, and then every release
+    /// counts as a program release.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<String>,
     pub artifacts: Vec<ManifestArtifact>,
 }
 

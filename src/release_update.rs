@@ -238,10 +238,16 @@ pub fn gen_release_key(pubkeys_path: &str, vault_path: &str) -> Result<(), Strin
     Ok(())
 }
 
-/// Load + decrypt the signing seeds from the vault.
+/// Load + decrypt the signing seeds from the vault (the passphrase from HUMANITY_SIGNING_PASSPHRASE,
+/// the command line's way).
 fn load_seeds(vault_path: &str) -> Result<([u8; 32], [u8; 32]), String> {
+    load_seeds_with(vault_path, &read_passphrase()?)
+}
+
+/// [`load_seeds`] with the passphrase handed in: the app's own form (Settings > Updates, "Hold back a
+/// release", 2026-11-28), which asks for it each time and never keeps it.
+fn load_seeds_with(vault_path: &str, passphrase: &str) -> Result<([u8; 32], [u8; 32]), String> {
     use base64::Engine;
-    let passphrase = read_passphrase()?;
     let vault_json =
         std::fs::read_to_string(vault_path).map_err(|e| format!("read vault {vault_path}: {e}"))?;
     let vault: KeyVault =
@@ -255,7 +261,7 @@ fn load_seeds(vault_path: &str) -> Result<([u8; 32], [u8; 32]), String> {
     let ct = b64()
         .decode(vault.ct.as_bytes())
         .map_err(|e| format!("vault ct b64: {e}"))?;
-    let key = derive_vault_key(&passphrase, &salt)?;
+    let key = derive_vault_key(passphrase, &salt)?;
     let plaintext = {
         use aes_gcm::aead::{Aead, KeyInit};
         use aes_gcm::{Aes256Gcm, Key, Nonce};
@@ -279,8 +285,13 @@ pub fn sign_manifest_bytes(
     manifest_bytes: &[u8],
     vault_path: &str,
 ) -> Result<ManifestSignature, String> {
+    sign_with_seeds(manifest_bytes, load_seeds(vault_path)?)
+}
+
+/// Sign `bytes` with both seeds.
+fn sign_with_seeds(manifest_bytes: &[u8], seeds: ([u8; 32], [u8; 32])) -> Result<ManifestSignature, String> {
     use base64::Engine;
-    let (ed_seed, dil_seed) = load_seeds(vault_path)?;
+    let (mut ed_seed, mut dil_seed) = seeds;
 
     let ed_sig = {
         use ed25519_dalek::{Signer, SigningKey};
@@ -291,12 +302,99 @@ pub fn sign_manifest_bytes(
         let kp = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&dil_seed);
         kp.sign(manifest_bytes)
     };
+    // The seeds' copies here are wiped once used (key_wrap's volatile wipe).
+    humanity_core::platform::key_wrap::wipe(&mut ed_seed);
+    humanity_core::platform::key_wrap::wipe(&mut dil_seed);
 
     Ok(ManifestSignature {
         alg: HYBRID_ALG.to_string(),
         ed25519: b64().encode(ed_sig),
         dilithium: b64().encode(dil_sig),
     })
+}
+
+// ── Holding back a bad release (2026-11-28) ──────────────────────────────────
+//
+// humanity_protocol::release_hold has the statement and its check; src/updater/hold.rs what the apps
+// do with it; docs/ai/release.md, "When a bad release ships", the step. These sign it with the
+// release key and put it on the release.
+
+/// The vault file the release key lives in, in the source folder (`just gen-release-key` writes it
+/// there, gitignored): the release-hold form shows only where it exists (Settings > Updates).
+pub fn release_key_here() -> Option<std::path::PathBuf> {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("release-signing-key.enc");
+    path.is_file().then_some(path)
+}
+
+/// A statement holding back (or, `held` false, lifting the hold on) `version`, with `reason`, signed
+/// with the release key in `vault` unlocked by `passphrase`: (the statement's bytes, its signature
+/// file's bytes). It is checked against the release keys compiled into this build before it is
+/// handed back, so a key that is not the project's is caught here, not by every app.
+pub fn sign_release_hold(version: &str, held: bool, reason: &str, passphrase: &str, vault: &std::path::Path) -> Result<(Vec<u8>, Vec<u8>), String> {
+    sign_release_hold_checked(version, held, reason, passphrase, vault, &embedded_pubkeys())
+}
+
+/// [`sign_release_hold`], checked against `keys` (a test's own; the compiled-in ones otherwise).
+fn sign_release_hold_checked(version: &str, held: bool, reason: &str, passphrase: &str, vault: &std::path::Path, keys: &SigningPubkeys) -> Result<(Vec<u8>, Vec<u8>), String> {
+    use humanity_protocol::release_hold::{check_release_hold_with, plain_reason, ReleaseHold};
+    let version = version.trim().trim_start_matches('v');
+    if !humanity_protocol::release_signature::is_plain_version(version) {
+        return Err(format!("{version:?} is not a version (digits and dots, such as 0.1575.0)"));
+    }
+    if !plain_reason(reason) {
+        return Err(format!("the reason must be one line of at most {} characters", humanity_protocol::release_hold::REASON_MAX_CHARS));
+    }
+    let issued_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let hold = ReleaseHold::new(version, held, reason, issued_at);
+    let bytes = serde_json::to_vec_pretty(&hold).map_err(|e| format!("serialize the hold: {e}"))?;
+    let seeds = load_seeds_with(&vault.to_string_lossy(), passphrase)?;
+    let sig = serde_json::to_vec_pretty(&sign_with_seeds(&bytes, seeds)?).map_err(|e| format!("serialize the signature: {e}"))?;
+    check_release_hold_with(&bytes, &sig, keys).map_err(|e| format!("the signed hold does not check out against this build's release keys: {e}"))?;
+    Ok((bytes, sig))
+}
+
+/// Hold back (or lift the hold on) the published release `version`: [`sign_release_hold`], the two
+/// files written to a fresh folder, then uploaded to the release with the GitHub command-line tool
+/// (`gh release upload --clobber`, so a newer statement replaces an older one). What was done, in words,
+/// or why not. The form in Settings > Updates calls it, and `just hold-release` does the same by hand.
+pub fn hold_release(version: &str, held: bool, reason: &str, passphrase: &str, vault: &std::path::Path) -> Result<String, String> {
+    use humanity_protocol::release_hold::{HOLD_NAME, HOLD_SIG_NAME};
+    let (bytes, sig) = sign_release_hold(version, held, reason, passphrase, vault)?;
+    let tag = format!("v{}", version.trim().trim_start_matches('v'));
+    let dir = std::env::temp_dir().join(format!("hos-release-hold-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let (hold_path, sig_path) = (dir.join(HOLD_NAME), dir.join(HOLD_SIG_NAME));
+    std::fs::write(&hold_path, &bytes).map_err(|e| format!("{}: {e}", hold_path.display()))?;
+    std::fs::write(&sig_path, &sig).map_err(|e| format!("{}: {e}", sig_path.display()))?;
+    let mut cmd = std::process::Command::new("gh");
+    cmd.args(["release", "upload", &tag, "--repo", "Shaostoul/Humanity", "--clobber"]).arg(&hold_path).arg(&sig_path);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flashes up
+    }
+    let out = cmd.output();
+    let _ = std::fs::remove_dir_all(&dir);
+    let out = out.map_err(|e| format!("the GitHub command-line tool (gh) could not be started: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("gh release upload {tag}: {}", String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    Ok(if held { format!("{tag} is held back; apps see it within the hour, and before any download or install of it") } else { format!("the hold on {tag} is lifted") })
+}
+
+/// `--hold-release <version> [--lift] [--reason <words>] [vault]`: write `release-hold.json` and its
+/// signature into the working folder (the passphrase from HUMANITY_SIGNING_PASSPHRASE), for `just
+/// hold-release` to upload.
+pub fn hold_release_files(version: &str, held: bool, reason: &str, vault: &str) -> Result<(), String> {
+    use humanity_protocol::release_hold::{HOLD_NAME, HOLD_SIG_NAME};
+    let mut passphrase = read_passphrase()?;
+    let signed = sign_release_hold(version, held, reason, &passphrase, std::path::Path::new(vault));
+    humanity_core::platform::key_wrap::wipe_string(&mut passphrase);
+    let (bytes, sig) = signed?;
+    std::fs::write(HOLD_NAME, &bytes).map_err(|e| format!("write {HOLD_NAME}: {e}"))?;
+    std::fs::write(HOLD_SIG_NAME, &sig).map_err(|e| format!("write {HOLD_SIG_NAME}: {e}"))?;
+    println!("Signed and self-checked -> {HOLD_NAME}, {HOLD_SIG_NAME} ({} v{})", if held { "holding back" } else { "lifting the hold on" }, version.trim_start_matches('v'));
+    Ok(())
 }
 
 /// `--sign-release <manifest.json>`: read the manifest bytes verbatim, sign
@@ -370,6 +468,48 @@ mod tests {
         assert!(handoff_block_reason(Some("yes"), false).is_some(), "any other value blocks it too");
         assert!(handoff_block_reason(None, true).is_some(), "a portable instance never hands off");
         assert!(handoff_block_reason(Some("0"), true).is_some(), "\"0\" does not override the marker");
+    }
+
+    /// A vault holding fixed seeds, locked by `passphrase`, the format `--gen-release-key` writes, and
+    /// the public keys those seeds make.
+    fn test_vault(dir: &std::path::Path, passphrase: &str) -> (std::path::PathBuf, SigningPubkeys) {
+        use aes_gcm::aead::{Aead, KeyInit};
+        use aes_gcm::{Aes256Gcm, Key, Nonce};
+        use base64::Engine;
+        let (ed_seed, dil_seed) = ([3u8; 32], [5u8; 32]);
+        let (salt, nonce) = ([1u8; 16], [2u8; 12]);
+        let key = derive_vault_key(passphrase, &salt).unwrap();
+        let ct = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key)).encrypt(Nonce::from_slice(&nonce), [ed_seed, dil_seed].concat().as_ref()).unwrap();
+        let vault = KeyVault { v: 1, salt: b64().encode(salt), nonce: b64().encode(nonce), ct: b64().encode(ct) };
+        let path = dir.join("release-signing-key.enc");
+        std::fs::write(&path, serde_json::to_string(&vault).unwrap()).unwrap();
+        let ed_pub = ed25519_dalek::SigningKey::from_bytes(&ed_seed).verifying_key();
+        let dil_pub = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&dil_seed).public_key();
+        (path, SigningPubkeys { ed25519: hex::encode(ed_pub.as_bytes()), dilithium: hex::encode(dil_pub) })
+    }
+
+    /// HOLDING A RELEASE BACK SIGNS WITH THE RELEASE KEY, UNLOCKED BY THE PASSPHRASE TYPED (2026-11-28,
+    /// Settings > Updates and `--hold-release`): the statement made checks out against the key's public
+    /// half and says what was asked; a wrong passphrase signs nothing; a reason the update line could
+    /// not show as it is, or a version that is not one, is refused before the key is touched.
+    ///
+    /// Seen red 2026-11-29 with sign_release_hold_checked skipping its check of the signed statement
+    /// and signing with seeds of zeros instead of the vault's: "it checks out: \"ed25519 signature
+    /// verification FAILED\"".
+    #[test]
+    fn holding_a_release_back_signs_with_the_release_key() {
+        let dir = humanity_core::test_temp::dir("release_hold_sign");
+        let (vault, pubs) = test_vault(dir.path(), "a long enough passphrase");
+        let (bytes, sig) = sign_release_hold_checked("v0.1575.0", true, "The chat page closes on start.", "a long enough passphrase", &vault, &pubs)
+            .unwrap_or_else(|e| panic!("the statement does not check out against the key it was signed with: {e}"));
+        let hold = humanity_protocol::release_hold::check_release_hold_with(&bytes, &sig, &pubs).expect("it checks out");
+        assert!(hold.held && hold.version == "0.1575.0" && hold.reason == "The chat page closes on start." && hold.issued_at > 1_700_000_000);
+        let lifted = sign_release_hold_checked("0.1575.0", false, "", "a long enough passphrase", &vault, &pubs).expect("a lift");
+        assert!(!humanity_protocol::release_hold::check_release_hold_with(&lifted.0, &lifted.1, &pubs).unwrap().held);
+        let wrong = sign_release_hold_checked("v0.1575.0", true, "", "not the passphrase at all", &vault, &pubs);
+        assert!(matches!(&wrong, Err(e) if e.contains("wrong passphrase")), "a wrong passphrase signed: {wrong:?}");
+        assert!(sign_release_hold_checked("v0.1575.0", true, "two\nlines", "a long enough passphrase", &vault, &pubs).is_err());
+        assert!(sign_release_hold_checked("latest", true, "", "a long enough passphrase", &vault, &pubs).is_err());
     }
 
     #[test]

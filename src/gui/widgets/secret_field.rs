@@ -39,6 +39,16 @@ pub fn is_shown(ctx: &Context, id: Id) -> bool {
     shown && last + 1 >= pass && ctx.input(|i| i.focused)
 }
 
+/// Forget what the box named `id_salt` keeps of its text besides the caller's string (2026-11-29, the
+/// critic: egui's text box keeps an undo history of plain-text snapshots, a password box's too, so
+/// Ctrl+Z in a box the caller had emptied brought a passphrase back). Its state goes, undo history
+/// and all. Call it when the caller takes the secret out of the box. (The snapshots' memory is freed,
+/// not overwritten.)
+pub fn forget(ctx: &Context, id_salt: impl std::hash::Hash) {
+    let id = Id::new(id_salt).with("secret_field");
+    ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(id));
+}
+
 /// The id of the Show / Hide button beside the box `id` (for the tests, and for a screen reader's
 /// walk of the window).
 pub fn toggle_id(id: Id) -> Id {

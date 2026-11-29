@@ -1,0 +1,118 @@
+//! Downloads that continue where they stopped (src/updater/fetch.rs, 2026-11-28).
+
+use super::*;
+use crate::updater::test_server::{sample, serve, sha256_hex, Mode};
+
+/// A DROPPED CONNECTION CONTINUES WHERE IT STOPPED: the first answer closes after half the file (its
+/// full length promised), and the fetch asks for the rest with a Range request from exactly the bytes
+/// it holds, appends it, and hashes the whole file.
+///
+/// Seen red 2026-11-28 with the Range header left off the next attempt: the server was asked for
+/// the whole file twice, "the second attempt did not ask for the rest: [None, None]".
+#[test]
+fn a_dropped_connection_continues_where_it_stopped() {
+    let body = sample(300_000);
+    let server = serve(vec![("/f", body.clone())], Mode::DropFirst);
+    let dir = humanity_core::test_temp::dir("fetch_dropped");
+    let part = dir.path().join("f.part");
+    let got = to_part(&format!("{}/f", server.base), &part, 0, &mut |_| true).expect("the fetch finishes after the drop");
+    assert_eq!(server.ranges_for("/f"), vec![None, Some("bytes=150000-".to_string())], "the second attempt did not ask for the rest: {:?}", server.ranges_for("/f"));
+    assert_eq!(got.sha256, sha256_hex(&body), "the hash covers the whole file, the bytes from both attempts");
+    assert!(got.resumed, "the bytes of the first attempt took part");
+    assert_eq!(std::fs::read(&part).expect("the part"), body, "the part holds the whole file, in order");
+}
+
+/// A PART LEFT BY AN EARLIER RUN IS CONTINUED (a restart of the app, a stop for mobile data): only
+/// the bytes it does not hold are asked for, and the hash still covers the whole file.
+///
+/// Seen red 2026-11-28 with the part truncated before each attempt (the old stream_to_file's
+/// File::create): "the part's 100000 bytes were fetched again: [None]".
+#[test]
+fn a_part_left_by_an_earlier_run_is_continued() {
+    let body = sample(250_000);
+    let server = serve(vec![("/f", body.clone())], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("fetch_part_left");
+    let part = dir.path().join("f.part");
+    std::fs::write(&part, &body[..100_000]).expect("plant the part");
+    let mut last = 0.0f32;
+    let got = to_part(&format!("{}/f", server.base), &part, body.len() as u64, &mut |p| {
+        last = p;
+        true
+    })
+    .expect("the part is continued");
+    assert_eq!(server.ranges_for("/f"), vec![Some("bytes=100000-".to_string())], "the part's 100000 bytes were fetched again: {:?}", server.ranges_for("/f"));
+    assert_eq!(got, Fetched { sha256: sha256_hex(&body), resumed: true, size: body.len() as u64 });
+    assert!((last - 1.0).abs() < 1e-6, "the progress counts the bytes already held and reaches the end: {last}");
+}
+
+/// A SERVER THAT IGNORES THE RANGE STARTS THE PART OVER: it answers 200 with the whole file, which
+/// replaces the part (never appended to it), and the fetch says no old bytes took part.
+#[test]
+fn a_server_that_ignores_the_range_starts_the_part_over() {
+    let body = sample(120_000);
+    let server = serve(vec![("/f", body.clone())], Mode::IgnoreRanges);
+    let dir = humanity_core::test_temp::dir("fetch_ignored_range");
+    let part = dir.path().join("f.part");
+    std::fs::write(&part, b"bytes of some other file").expect("plant the part");
+    let got = to_part(&format!("{}/f", server.base), &part, 0, &mut |_| true).expect("the whole file arrives");
+    assert_eq!(got, Fetched { sha256: sha256_hex(&body), resumed: false, size: body.len() as u64 }, "the whole answer replaced the part");
+    assert_eq!(std::fs::read(&part).expect("the part"), body);
+}
+
+/// A STOP KEEPS THE PART (a download by itself the phone moved onto mobile data): the fetch answers
+/// [`STOPPED`] and leaves what arrived, for the next attempt to continue.
+///
+/// Seen red 2026-11-28 with the part deleted on a stop, as the phone's download_apk did: "the stop
+/// left no part to continue".
+#[test]
+fn a_stop_keeps_the_part() {
+    let body = sample(400_000);
+    let server = serve(vec![("/f", body)], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("fetch_stop");
+    let part = dir.path().join("f.part");
+    let got = to_part(&format!("{}/f", server.base), &part, 0, &mut |_| false);
+    assert_eq!(got, Err(STOPPED.to_string()));
+    let kept = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+    assert!(kept > 0, "the stop left no part to continue");
+}
+
+/// A PART AS LONG AS THE FILE IS NOT ASKED FOR MORE (the app ended after the last byte and before the
+/// rename): it is judged by its hash as it is, with no request made; and a part longer than the file
+/// the server has (416, nothing past the end) is judged the same way, for its hash to refuse.
+#[test]
+fn a_whole_part_is_judged_as_it_is() {
+    let body = sample(50_000);
+    let server = serve(vec![("/f", body.clone())], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("fetch_whole_part");
+    let part = dir.path().join("f.part");
+    std::fs::write(&part, &body).expect("plant the whole part");
+    let got = to_part(&format!("{}/f", server.base), &part, body.len() as u64, &mut |_| true).expect("judged as it is");
+    assert_eq!(got.sha256, sha256_hex(&body));
+    assert!(server.ranges_for("/f").is_empty(), "a whole part was asked for more: {:?}", server.ranges_for("/f"));
+    let mut longer = body.clone();
+    longer.extend_from_slice(b"more");
+    std::fs::write(&part, &longer).expect("plant a longer part");
+    let got = to_part(&format!("{}/f", server.base), &part, 0, &mut |_| true).expect("416 is judged as it is");
+    assert_eq!(got, Fetched { sha256: sha256_hex(&longer), resumed: true, size: longer.len() as u64 }, "the caller's hash refuses it");
+}
+
+/// A 404 IS NOT A DROP: it is answered at once, never tried again.
+#[test]
+fn a_missing_file_is_not_tried_again() {
+    let server = serve(vec![], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("fetch_missing");
+    let got = to_part(&format!("{}/nothing", server.base), &dir.path().join("x.part"), 0, &mut |_| true);
+    assert!(matches!(&got, Err(e) if e.contains("404")), "{got:?}");
+    assert_eq!(server.ranges_for("/nothing").len(), 1, "a 404 was tried again");
+}
+
+/// Content-Range reads as servers write it, and a part file's version reads from its name.
+#[test]
+fn content_range_and_part_names_read_as_written() {
+    assert_eq!(content_range("bytes 169000000-169035978/169035979"), Some((169_000_000, 169_035_979)));
+    assert_eq!(content_range("bytes 5-9/*"), Some((5, 0)));
+    assert_eq!(content_range("items 5-9/10"), None);
+    assert_eq!(part_version("HumanityOS-0.1580.0.apk.part", "HumanityOS-", ".apk"), Some("0.1580.0"));
+    assert_eq!(part_version("HumanityOS-0.1580.0.apk", "HumanityOS-", ".apk"), None, "not a part");
+    assert_eq!(part_version("HumanityOS.exe.update-0.1580.0.part", "HumanityOS.exe.update-", ""), Some("0.1580.0"));
+}

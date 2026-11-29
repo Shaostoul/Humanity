@@ -1,0 +1,259 @@
+//! Smaller updates (src/updater/data_sync.rs, 2026-11-28): only the files that changed, each checked
+//! against a hash the signed release vouches for, moved in whole at the next start.
+
+use super::*;
+use crate::updater::test_server::{sample, serve, sha256_hex, Mode};
+
+fn listed(path: &str, bytes: &[u8]) -> DataFile {
+    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false }
+}
+
+fn write(root: &Path, rel: &str, bytes: &[u8]) {
+    let p = root.join(rel);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, bytes).unwrap();
+}
+
+fn leak(s: String) -> &'static str {
+    Box::leak(s.into_boxed_str())
+}
+
+/// ONLY THE FILES THAT CHANGED ARE FETCHED: a file the app's folder holds as listed (same size, same
+/// SHA-256) is not; one with other bytes, another size, or absent is. The files compiled into the
+/// program are left to its data folder refresh, and on a phone the files only the 3D world reads are
+/// skipped.
+///
+/// Seen red 2026-11-28 with `holds` answering by size alone: "a file of the same size and other bytes
+/// was not fetched: [\"data/c.txt\"]".
+#[test]
+fn only_the_files_that_changed_are_fetched() {
+    let dir = humanity_core::test_temp::dir("data_sync_plan");
+    let root = dir.path();
+    let (a, b_new, b_old, c) = (sample(1000), b"words of v2".to_vec(), b"words of v1".to_vec(), sample(3000));
+    write(root, "data/a.bin", &a);
+    write(root, "data/b.txt", &b_old); // the same size as b_new, other bytes
+    write(root, "data/items.csv", b"a player's edit");
+    let mut compiled = listed("data/items.csv", b"the program's copy");
+    compiled.compiled_in = true;
+    let mut world = listed("assets/models/tree.glb", &sample(500));
+    world.world = true;
+    let manifest = DataManifest { version: "0.1580.0".into(), files: vec![listed("data/a.bin", &a), listed("data/b.txt", &b_new), listed("data/c.txt", &c), compiled, world] };
+    let names = |w: &Wanted| w.files.iter().map(|f| f.path.clone()).collect::<Vec<_>>();
+    let phone = plan(&manifest, root, true);
+    assert_eq!(names(&phone), vec!["data/b.txt".to_string(), "data/c.txt".to_string()], "a file of the same size and other bytes was not fetched, or an unchanged one was: {:?}", names(&phone));
+    assert_eq!(phone.bytes, (b_new.len() + c.len()) as u64);
+    let desktop = plan(&manifest, root, false);
+    assert_eq!(names(&desktop), vec!["data/b.txt".to_string(), "data/c.txt".to_string(), "assets/models/tree.glb".to_string()], "the desktop takes the 3D world's files too");
+}
+
+/// A DATA MANIFEST IS USED ONLY WHEN THE SIGNED RELEASE VOUCHES FOR IT: its SHA-256 must be the one the
+/// signed release manifest names (never a hash from an unsigned place alone), it must be of the release
+/// being installed, and every path it lists must stay inside the app's folder.
+///
+/// Seen red 2026-11-28 with the hash comparison skipped: "a data manifest the signed release does not
+/// vouch for was used".
+#[test]
+fn a_data_manifest_is_used_only_when_the_signed_release_vouches_for_it() {
+    let good = br#"{"version":"v0.1580.0","files":[{"path":"data/a.txt","size":1,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}"#;
+    let sha = sha256_hex(good);
+    assert!(parse_manifest(good, &sha, "0.1580.0").is_ok());
+    assert!(parse_manifest(good, &sha256_hex(b"another"), "0.1580.0").is_err(), "a data manifest the signed release does not vouch for was used");
+    assert!(parse_manifest(good, &sha, "0.1581.0").is_err(), "another release's data manifest was used");
+    for bad in ["../outside", "/abs/path", "data\\x", "C:x", "data//x", "data/./x", ""] {
+        assert!(!safe_path(bad), "{bad:?} passed as a path inside the app's folder");
+        let text = format!(r#"{{"version":"0.1580.0","files":[{{"path":{bad:?},"size":1,"sha256":"{}"}}]}}"#, "0".repeat(64));
+        assert!(parse_manifest(text.as_bytes(), &sha256_hex(text.as_bytes()), "0.1580.0").is_err(), "a manifest listing {bad:?} was used");
+    }
+    assert!(safe_path("data/library/search-index.json"));
+}
+
+/// STAGING CHECKS EVERY FILE AND MARKS THE FOLDER READY ONLY WHEN ALL ARRIVED: each file is fetched
+/// from the release's tag into the staging folder and checked against its hash; a file whose bytes are
+/// not the listed ones (served wrong by a mirror, say) is refused and deleted, and no ready mark is
+/// written; with every file right the mark lists them, and staging again fetches nothing.
+///
+/// Seen red 2026-11-28 with the ready mark written before the files were checked: "a staging folder
+/// with a refused file was marked ready".
+#[test]
+fn staging_checks_every_file_and_marks_ready_only_when_all_arrived() {
+    let (a, b) = (sample(200_000), b"the words of the release".to_vec());
+    let tag = "v0.1580.0";
+    let good = serve(vec![(leak(format!("/{tag}/data/a.bin")), a.clone()), (leak(format!("/{tag}/data/b.txt")), b.clone())], Mode::Ranges);
+    let files = vec![listed("data/a.bin", &a), listed("data/b.txt", &b)];
+    let dir = humanity_core::test_temp::dir("data_sync_stage");
+    let staging = staging_dir(dir.path(), tag);
+
+    let wrong = serve(vec![(leak(format!("/{tag}/data/a.bin")), a.clone()), (leak(format!("/{tag}/data/b.txt")), b"not the listed words".to_vec())], Mode::Ranges);
+    let got = stage(tag, tag, &files, &staging, &[&wrong.base], &mut |_| true);
+    assert!(matches!(&got, Err(StageError::Mismatch { path, .. }) if path == "data/b.txt"), "a file with other bytes was taken: {got:?}");
+    assert!(ready_of(&staging).is_none(), "a staging folder with a refused file was marked ready");
+    assert!(!staging.join(FILES_DIR).join("data/b.txt").exists() && !staging.join(FILES_DIR).join("data/b.txt.part").exists(), "the refused file was kept");
+
+    stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("every file right");
+    let ready = ready_of(&staging).expect("marked ready once every file arrived");
+    assert_eq!(ready, Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone() });
+    assert!(good.ranges_for(&format!("/{tag}/data/a.bin")).is_empty(), "a.bin, already staged and checked by the first attempt, was fetched again");
+    let before = good.seen.lock().unwrap().len();
+    stage(tag, tag, &files, &staging, &[&good.base], &mut |_| true).expect("staging again");
+    assert_eq!(good.seen.lock().unwrap().len(), before, "staging again fetched files already staged and checked");
+}
+
+/// A STOP HALFWAY LEAVES THE APP'S FOLDER AS IT WAS, AND THE NEXT ATTEMPT CONTINUES: staging writes
+/// nothing into the app's folder, and the files that arrived stay staged for the next attempt, which
+/// fetches only the rest.
+#[test]
+fn a_stop_halfway_leaves_the_app_folder_as_it_was_and_continues() {
+    let (a, b) = (sample(100_000), sample(100_001));
+    let tag = "v0.1581.0";
+    let server = serve(vec![(leak(format!("/{tag}/data/a.bin")), a.clone()), (leak(format!("/{tag}/data/b.bin")), b.clone())], Mode::Ranges);
+    let files = vec![listed("data/a.bin", &a), listed("data/b.bin", &b)];
+    let dir = humanity_core::test_temp::dir("data_sync_stop");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    write(&root, "data/a.bin", b"the old a");
+    let staging = staging_dir(&updates, tag);
+    // Stop once the first file is in.
+    let got = stage(tag, tag, &files, &staging, &[&server.base], &mut |done| done < a.len() as u64 + 10);
+    assert_eq!(got, Err(StageError::Stopped));
+    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), b"the old a", "staging wrote into the app's folder");
+    assert!(ready_of(&staging).is_none());
+    stage(tag, tag, &files, &staging, &[&server.base], &mut |_| true).expect("the next attempt finishes");
+    assert_eq!(server.ranges_for(&format!("/{tag}/data/a.bin")).len(), 1, "the file that arrived before the stop was fetched again");
+}
+
+/// THE MOVE AT START IS WHOLE, AND FINISHES AFTER A CRASH: the ready files of the running program take
+/// their places by rename; a start that died after moving some moves the rest at the next start; the
+/// staging folder then goes and "Updated to" is noted once. A ready folder for a newer program (its
+/// install not done yet) is kept; one for an older program goes.
+///
+/// Seen red 2026-11-28 with a file already in place counted as missing: "a start after a crash did
+/// not finish the move: Unfinished(...)".
+#[test]
+fn the_move_at_start_is_whole_and_finishes_after_a_crash() {
+    let dir = humanity_core::test_temp::dir("data_sync_commit");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let (a, b, c) = (sample(10), sample(20), sample(30));
+    let files = vec![listed("data/a.bin", &a), listed("data/b.bin", &b), listed("assets/icons/c.png", &c)];
+    let staging = staging_dir(&updates, "0.1580.0");
+    for (f, bytes) in files.iter().zip([&a, &b, &c]) {
+        write(&staging.join(FILES_DIR), &f.path, bytes);
+    }
+    write(&root, "data/a.bin", b"old a");
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files: files.clone() }).unwrap()).unwrap();
+    // A newer program's ready folder (waiting for its install), and an older program's.
+    let ready_folder = |version: &str| {
+        let folder = staging_dir(&updates, version);
+        std::fs::create_dir_all(&folder).unwrap();
+        write_whole(&folder.join(READY_NAME), &serde_json::to_vec(&Ready { version: version.into(), program: version.into(), files: vec![] }).unwrap()).unwrap();
+        folder
+    };
+    let (newer, older) = (ready_folder("0.1590.0"), ready_folder("0.1570.0"));
+    // The crash: the first file was moved, then the app ended.
+    std::fs::rename(staging.join(FILES_DIR).join("data/a.bin"), root.join("data/a.bin")).unwrap();
+
+    let got = commit(&updates, &root, "0.1580.0");
+    assert_eq!(got, Commit::Moved { version: "0.1580.0".into(), files: 3 }, "a start after a crash did not finish the move: {got:?}");
+    for (f, bytes) in files.iter().zip([&a, &b, &c]) {
+        assert_eq!(&std::fs::read(root.join(&f.path)).unwrap(), bytes, "{} is not the release's", f.path);
+    }
+    assert!(!staging.exists(), "the staging folder stayed after the move");
+    assert!(newer.exists(), "the newer program's ready files were removed before its install");
+    assert!(!older.exists(), "an older program's staging folder was kept");
+    assert_eq!(take_updated(&updates), Some("0.1580.0".into()));
+    assert_eq!(take_updated(&updates), None, "\"Updated to\" said twice");
+    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Nothing, "a second start moved something again");
+}
+
+/// A FILE CHANGED AFTER IT WAS CHECKED IS NOT MOVED IN: the move checks each staged file's hash again;
+/// one that no longer matches stops the move (the folder dropped, the app's own copy left as it was),
+/// and the next update fetches it again.
+#[test]
+fn a_file_changed_after_it_was_checked_is_not_moved_in() {
+    let dir = humanity_core::test_temp::dir("data_sync_tampered");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let a = sample(64);
+    let files = vec![listed("data/a.bin", &a)];
+    let staging = staging_dir(&updates, "0.1580.0");
+    write(&staging.join(FILES_DIR), "data/a.bin", b"changed after the check");
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    write(&root, "data/a.bin", b"the app's own copy");
+    assert!(matches!(commit(&updates, &root, "0.1580.0"), Commit::Unfinished(_)));
+    assert_eq!(std::fs::read(root.join("data/a.bin")).unwrap(), b"the app's own copy", "a file that no longer matched was moved in");
+    assert!(!staging.exists(), "the folder with a changed file was kept");
+}
+
+/// THE MOVE IS ALL OR NOTHING (2026-11-29, the critic: a rename that failed part-way left the start
+/// on a mix of old and new files): the second file cannot take its place (a folder stands there), so
+/// the first file, already moved, goes back to the staging folder, the app's own copy back to its
+/// place, the ready mark stays for the next start, and a note says so for the line.
+///
+/// Seen red 2026-11-29 against the move that stopped where it failed: "the first file stayed moved
+/// in while the second failed: \"a of v2\"".
+#[test]
+fn the_move_is_all_or_nothing() {
+    let dir = humanity_core::test_temp::dir("data_sync_all_or_nothing");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let (a, b) = (b"a of v2".to_vec(), b"b of v2".to_vec());
+    let files = vec![listed("data/a.txt", &a), listed("data/b.txt", &b)];
+    let staging = staging_dir(&updates, "0.1580.0");
+    write(&staging.join(FILES_DIR), "data/a.txt", &a);
+    write(&staging.join(FILES_DIR), "data/b.txt", &b);
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1580.0".into(), files }).unwrap()).unwrap();
+    write(&root, "data/a.txt", b"a of v1");
+    // b's place is a folder with something in it: the rename cannot take it.
+    write(&root, "data/b.txt/inside", b"x");
+    let got = commit(&updates, &root, "0.1580.0");
+    assert!(matches!(got, Commit::Unfinished(_)), "{got:?}");
+    let a_now = std::fs::read(root.join("data/a.txt")).unwrap();
+    assert_eq!(a_now, b"a of v1", "the first file stayed moved in while the second failed: {:?}", String::from_utf8_lossy(&a_now));
+    assert_eq!(std::fs::read(staging.join(FILES_DIR).join("data/a.txt")).unwrap(), a, "the moved file did not go back to the staging folder");
+    assert!(ready_of(&staging).is_some(), "the ready mark went, so the next start cannot try again");
+    assert!(!root.join("data/a.txt.hos-before-update").exists(), "the kept copy was left beside its place");
+    assert!(take_unfinished(&updates).is_some(), "nothing says the move was put back");
+    // The obstacle gone, the next start moves both in and clears the kept copies.
+    std::fs::remove_dir_all(root.join("data/b.txt")).unwrap();
+    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Moved { version: "0.1580.0".into(), files: 2 });
+    assert_eq!(std::fs::read(root.join("data/a.txt")).unwrap(), a);
+    assert!(!root.join("data/a.txt.hos-before-update").exists());
+}
+
+/// AN OLDER RELEASE'S FILES STILL WAITING ARE DROPPED WHEN A NEWER ONE IS STAGED (2026-11-29, the
+/// critic): the newer release was planned against the app's folder as it is, so the older files,
+/// moved in later, would put back what the newer one changed back.
+///
+/// Seen red 2026-11-29 with download_with not dropping them: "v0.1580.0's files, superseded, still
+/// wait".
+#[test]
+fn an_older_releases_files_are_dropped_when_a_newer_one_is_staged() {
+    let dir = humanity_core::test_temp::dir("data_sync_drop_older");
+    let updates = dir.path().join("updates");
+    let older = staging_dir(&updates, "0.1580.0");
+    std::fs::create_dir_all(&older).unwrap();
+    write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![] }).unwrap()).unwrap();
+    let plan = Plan { files: vec![], file_bytes: 0, apk: None, program: "0.1579.0".into() };
+    download_with(&plan, "v0.1581.0", &updates, &[], &mut |_| true).expect("an empty plan stages");
+    assert!(!older.exists(), "v0.1580.0's files, superseded, still wait");
+    assert!(ready_of(&staging_dir(&updates, "0.1581.0")).is_some());
+}
+
+/// A RELEASE THAT CHANGES ONLY FILES COUNTS AS INSTALLED for the program it was moved in for: the move
+/// notes its version beside the program's, so the updater does not offer it again; another program
+/// (installed since) makes the note moot.
+#[test]
+fn a_release_that_changes_only_files_counts_as_installed() {
+    let dir = humanity_core::test_temp::dir("data_sync_data_only");
+    let (root, updates) = (dir.path().join("root"), dir.path().join("updates"));
+    let a = sample(64);
+    let staging = staging_dir(&updates, "0.1581.0");
+    write(&staging.join(FILES_DIR), "data/a.bin", &a);
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1581.0".into(), program: "0.1580.0".into(), files: vec![listed("data/a.bin", &a)] }).unwrap()).unwrap();
+    assert_eq!(commit(&updates, &root, "0.1580.0"), Commit::Moved { version: "0.1581.0".into(), files: 1 });
+    assert_eq!(data_version(&updates, "0.1580.0"), Some("0.1581.0".into()));
+    assert_eq!(data_version(&updates, "0.1582.0"), None, "a program installed since makes the note moot");
+}
+
+/// A file's address on the release's tag.
+#[test]
+fn a_files_address_is_the_tag_and_its_path() {
+    assert_eq!(file_url(SOURCE, "v0.1580.0", "data/i18n/en.json"), "https://raw.githubusercontent.com/Shaostoul/Humanity/v0.1580.0/data/i18n/en.json");
+    assert_eq!(file_url("http://x/", "v1", "a b/é.txt"), "http://x/v1/a%20b/%C3%A9.txt");
+}

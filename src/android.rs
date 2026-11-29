@@ -33,8 +33,13 @@ fn android_main(app: AndroidApp) {
     match app.internal_data_path() {
         Some(home) => {
             let root = use_app_folder(&home);
-            // The data files compiled into the app first (and their stamp, which the data
-            // folder's refresh keeps current), then the rest of the page files the APK carries.
+            // An update's files first (2026-11-28, src/updater/data_sync.rs): the ones that changed,
+            // fetched and checked before the update was installed, take their places before anything
+            // reads them; a start that dies part-way finishes the move at the next start.
+            crate::updater::data_sync::commit_at_start(&root);
+            // The data files compiled into the app (and their stamp, which the data folder's refresh
+            // keeps current), then the rest of the page files the APK carries (none in the update
+            // APK, whose files came by themselves).
             humanity_core::storage::extract_data_if_needed();
             unpack_apk_files(&app, &root);
         }
@@ -80,7 +85,10 @@ fn unpack_apk_files(app: &AndroidApp, root: &Path) {
     use std::io::Read;
     let assets = app.asset_manager();
     let Some(mut list) = assets.open(c"files.txt") else {
-        eprintln!("HumanityOS: this APK carries no files.txt; only the data compiled into the app is here");
+        // The update APK (android/build-apk.sh step 3c, 2026-11-28): the program alone. The files
+        // the app's folder holds are kept; the ones that changed came by themselves before it was
+        // installed (src/updater/data_sync.rs) and were moved in above.
+        eprintln!("HumanityOS: this APK carries no page files (the update APK); the app's folder keeps its own");
         return;
     };
     let mut text = String::new();

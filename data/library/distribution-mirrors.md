@@ -349,14 +349,15 @@ The path that gets the most decoupling per unit of effort:
    releases and `.torrent` siblings 404. HTTPS is the only working fetch
    path today.
 
-4.5. **Layered packages + file-level manifest** ⚠ shipped v0.130.0 but the
-   per-file URLs point at `git.united-humanity.us`, which is absent from its
-   TLS certificate's SAN list, so delta sync fails for any client that
-   validates TLS. Server fix, noted in torrent-infrastructure.md. 
+4.5. **Layered packages + file-level manifest** ✓ shipped v0.130.0; the
+   phone app syncs from it since 2026-11-29 (`src/updater/data_sync.rs`),
+   fetching from GitHub's raw file host at the tag, since `git.united-humanity.us`
+   is absent from its TLS certificate's SAN list (noted in torrent-infrastructure.md).
    see [`torrent-infrastructure.md#layered-architecture`](/library#torrent-infrastructure).
    Each release now ships a separate `HumanityOS-data-<version>.tar.gz`
    (data + assets, no binary) and a `data-manifest-<version>.json` with
-   per-file SHA-256 hash + Forgejo per-file URL. Enables file-level
+   per-file size and SHA-256 hash, vouched for by the signed release manifest
+   (the per-file Forgejo URLs went on 2026-11-28). Enables file-level
    delta sync: a 4 KB recipe edit becomes a 4 KB update, not 38 MB.
    50 torrents now seeding (~3.6 GB) covering both whole-bundle and
    data-only archives across v0.122.0-v0.129.0.

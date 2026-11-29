@@ -906,6 +906,11 @@ pub struct AppConfig {
     /// before the setting, and on a fresh install.
     #[serde(default)]
     pub update_signed_seen: bool,
+    /// The signed statements holding releases back that this app has read (2026-11-28, src/updater/hold.rs):
+    /// kept so a later release list without the file un-holds nothing (only a newer signed statement
+    /// lifts one). Empty in a config from before, and on a fresh install.
+    #[serde(default)]
+    pub update_holds: Vec<humanity_protocol::release_hold::ReleaseHold>,
     /// Planet close-range surface detail (v0.816): animated ocean waves +
     /// land micro-texture on imagery planets (Earth). Orbit view identical
     /// either way (anti-alias faded); applies live via the per-frame
@@ -1763,6 +1768,7 @@ impl AppConfig {
             update_install: state.updater.install_mode,
             update_mobile_data: state.updater.on_mobile_data,
             update_signed_seen: state.updater.signed_seen,
+            update_holds: state.updater.holds.clone(),
             planet_surface_detail: state.settings.planet_surface_detail,
             water_fft: state.settings.water_fft,
             water_clarity: state.settings.water_clarity,
@@ -2117,6 +2123,7 @@ impl AppConfig {
         state.updater.install_mode = self.update_install;
         state.updater.on_mobile_data = self.update_mobile_data;
         state.updater.signed_seen = self.update_signed_seen;
+        state.updater.holds = self.update_holds.clone();
         state.settings.planet_surface_detail = self.planet_surface_detail;
         state.settings.water_fft = self.water_fft;
         state.settings.water_clarity = self.water_clarity;

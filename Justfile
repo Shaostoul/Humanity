@@ -1433,7 +1433,8 @@ sign-release version:
     gh release download {{version}} --repo Shaostoul/Humanity -D /tmp/humanity-relsign \
         --pattern 'HumanityOS-windows-x64.exe' --pattern 'HumanityOS-linux-x64' \
         --pattern 'HumanityOS-macos-arm64' --pattern 'HumanityOS-macos-x64' \
-        --pattern 'HumanityOS-android-arm64.apk'
+        --pattern 'HumanityOS-android-arm64.apk' --pattern 'HumanityOS-android-arm64-update.apk' \
+        --pattern 'data-manifest-{{version}}.json'
     node scripts/make-release-manifest.js {{version}} /tmp/humanity-relsign
     @test -f target/release/HumanityOS.exe || cargo build --release --features native
     ./target/release/HumanityOS.exe --sign-release release-manifest.json release-signing-key.enc
@@ -1445,6 +1446,31 @@ sign-release version:
     @# verify, so no secret is sent. A failure here leaves the release signed on GitHub; it only
     @# leaves the website's mark off until `just send-release-signatures {{version}}` is run.
     -node scripts/send-release-signature.js release-manifest.json release-manifest.json.sig.json
+
+# Hold back a bad release (2026-11-28, docs/ai/release.md "When a bad release ships"): signs a
+# statement with the release key that no app installs this version (by itself or offered), with an
+# optional reason every app's update line shows, and uploads it beside the release's signed manifest.
+# The in-app way is Settings > Updates, "Hold back a release" (it asks for the passphrase there).
+# `just lift-hold <version>` signs a newer statement lifting it, for a release held by mistake.
+# Usage:  just hold-release v0.1575.0 "The chat page closes on start."
+hold-release version reason="":
+    @test -n "$HUMANITY_SIGNING_PASSPHRASE" || (echo "✗ Set HUMANITY_SIGNING_PASSPHRASE first (or use Settings > Updates, which asks for it)"; exit 1)
+    @test -f release-signing-key.enc || (echo "✗ No release-signing-key.enc here"; exit 1)
+    @test -f target/release/HumanityOS.exe || cargo build --release --features native
+    @rm -rf /tmp/humanity-relhold && mkdir -p /tmp/humanity-relhold
+    cd /tmp/humanity-relhold && "{{justfile_directory()}}/target/release/HumanityOS.exe" --hold-release {{version}} --reason "{{reason}}" --vault "{{justfile_directory()}}/release-signing-key.enc"
+    gh release upload {{version}} --repo Shaostoul/Humanity /tmp/humanity-relhold/release-hold.json /tmp/humanity-relhold/release-hold.json.sig.json --clobber
+    @echo "✓ {{version}} is held back: apps see it within the hour, and read it again right before any download or install of it."
+
+# Lift a hold made by mistake (a newer signed statement replaces it on the release).
+lift-hold version:
+    @test -n "$HUMANITY_SIGNING_PASSPHRASE" || (echo "✗ Set HUMANITY_SIGNING_PASSPHRASE first (or use Settings > Updates, which asks for it)"; exit 1)
+    @test -f release-signing-key.enc || (echo "✗ No release-signing-key.enc here"; exit 1)
+    @test -f target/release/HumanityOS.exe || cargo build --release --features native
+    @rm -rf /tmp/humanity-relhold && mkdir -p /tmp/humanity-relhold
+    cd /tmp/humanity-relhold && "{{justfile_directory()}}/target/release/HumanityOS.exe" --hold-release {{version}} --lift --vault "{{justfile_directory()}}/release-signing-key.enc"
+    gh release upload {{version}} --repo Shaostoul/Humanity /tmp/humanity-relhold/release-hold.json /tmp/humanity-relhold/release-hold.json.sig.json --clobber
+    @echo "✓ the hold on {{version}} is lifted."
 
 # Tell the website's server which releases are signed (2026-11-02, docs/design/front-door.md 3.1):
 # with a version, that release's two signed files from GitHub; with --backfill, every release on

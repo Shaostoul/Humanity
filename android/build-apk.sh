@@ -113,21 +113,38 @@ test -f "$WORK/dex/classes.dex" || { echo "d8 made no classes.dex" >&2; exit 1; 
 unzip -l "$WORK/unaligned.apk" | grep -q ' classes\.dex$' || { echo "classes.dex is not in the APK" >&2; exit 1; }
 "$BT/zipalign" -p -f 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"
 
+# 3c. The update APK (2026-11-28, src/updater/data_sync.rs, docs/design/platforms.md rung A2 "Smaller
+#     updates"): the same APK without its page files (assets/files/ and assets/files.txt), the program
+#     alone, about 43 MB against 169 MB on v0.1574.0. An installed app updates itself with it after
+#     fetching only the files that changed, each checked against the signed release's data manifest;
+#     the full APK stays the first install's (it works at a first start with no connection). Same
+#     package, same version code, signed with the same key: Android installs either over the other.
+#     Nothing indexes assets/, so taking them out leaves a whole APK.
+cp "$WORK/unaligned.apk" "$WORK/unaligned-update.apk"
+zip -q -d "$WORK/unaligned-update.apk" 'assets/*'
+if unzip -l "$WORK/unaligned-update.apk" | grep -q ' assets/'; then echo "the update APK still carries assets/" >&2; exit 1; fi
+"$BT/zipalign" -p -f 4 "$WORK/unaligned-update.apk" "$WORK/aligned-update.apk"
+
 # 4. Signed: the project's key when the secrets are there, else a key for this build only.
 if [ -n "${ANDROID_SIGNING_KEY_B64:-}" ] && [ -n "${ANDROID_SIGNING_CERT_B64:-}" ]; then
   printf '%s' "$ANDROID_SIGNING_KEY_B64" | base64 -d > "$WORK/key.pk8"
   printf '%s' "$ANDROID_SIGNING_CERT_B64" | base64 -d > "$WORK/cert.pem"
   APK="$OUT/$NAME.apk"
+  UPDATE_APK="$OUT/$NAME-update.apk"
   echo "signing with the project's key"
 else
   openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj "/CN=HumanityOS test build" \
     -keyout "$WORK/key.pem" -out "$WORK/cert.pem" 2>/dev/null
   openssl pkcs8 -topk8 -nocrypt -inform PEM -outform DER -in "$WORK/key.pem" -out "$WORK/key.pk8"
   APK="$OUT/$NAME-test-signed.apk"
+  UPDATE_APK="$OUT/$NAME-update-test-signed.apk"
   echo "::warning::No signing secrets: $APK is signed with a key made for this build only. A later build will not install over it, and uninstalling it deletes the app's files."
 fi
 "$BT/apksigner" sign --key "$WORK/key.pk8" --cert "$WORK/cert.pem" --out "$APK" "$WORK/aligned.apk"
 "$BT/apksigner" verify --verbose --print-certs "$APK"
+"$BT/apksigner" sign --key "$WORK/key.pk8" --cert "$WORK/cert.pem" --out "$UPDATE_APK" "$WORK/aligned-update.apk"
+"$BT/apksigner" verify "$UPDATE_APK"
 ( cd "$OUT" && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256" )
+( cd "$OUT" && sha256sum "$(basename "$UPDATE_APK")" > "$(basename "$UPDATE_APK").sha256" )
 ls -l "$OUT"
 echo "APK=$APK" >> "${GITHUB_OUTPUT:-/dev/null}"

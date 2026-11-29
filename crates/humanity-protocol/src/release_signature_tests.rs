@@ -101,6 +101,7 @@ fn unknown_alg_is_rejected() {
 fn full_artifact_check_matches_hash_and_version() {
     let manifest = ReleaseManifest {
         version: "0.418.0".into(),
+        program: None,
         artifacts: vec![ManifestArtifact { name: "HumanityOS-windows-x64.exe".into(), sha256: sha256_hex(b"fake-binary-bytes"), size: 17 }],
     };
     let manifest_bytes = serde_json::to_vec(&manifest).unwrap();

@@ -164,3 +164,56 @@ fn every_box_in_the_passphrase_window_has_the_eye() {
     let src = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/gui/widgets/passphrase_modal.rs")).expect("the modal");
     assert!(!src.contains(".password(true)"), "a plain hidden box is left in the passphrase window");
 }
+
+/// One headless pass at `time` seconds, the box focused, with `events`.
+fn typed(ctx: &egui::Context, text: &mut String, time: f64, events: Vec<egui::Event>) {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 400.0))),
+        time: Some(time),
+        focused: true,
+        events,
+        ..Default::default()
+    };
+    let theme = crate::gui::theme::load_theme();
+    let _ = ctx.run(input, |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.add_space(150.0);
+            let id = egui::Id::new("test_secret").with("secret_field");
+            ui.memory_mut(|m| m.request_focus(id));
+            SecretField::new("test_secret", text).desired_width(300.0).show(ui, &theme);
+        });
+    });
+}
+
+/// FORGET TAKES THE BOX'S UNDO HISTORY TOO (2026-11-29, the critic: egui's text box keeps plain-text
+/// snapshots for undo, a password box's too, so Ctrl+Z in a box the caller had emptied brought the
+/// passphrase back): a secret typed, left a while (a snapshot taken), then taken out of the box by the
+/// caller and the box forgotten, does not come back on Ctrl+Z.
+///
+/// Seen red 2026-11-29 with `forget` doing nothing: "Ctrl+Z brought the secret back:
+/// \"correct horse battery\"".
+#[test]
+fn forget_takes_the_boxs_undo_history_too() {
+    let undo = egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
+    let run = |forget_it: bool| {
+        let ctx = egui::Context::default();
+        let mut text = String::new();
+        typed(&ctx, &mut text, 0.0, vec![]);
+        typed(&ctx, &mut text, 0.5, vec![egui::Event::Text(SECRET.into())]);
+        for t in [2.0, 4.0, 40.0] {
+            typed(&ctx, &mut text, t, vec![]);
+        }
+        assert_eq!(text, SECRET, "the secret was not typed");
+        text.clear();
+        if forget_it {
+            forget(&ctx, "test_secret");
+        }
+        typed(&ctx, &mut text, 41.0, vec![]);
+        typed(&ctx, &mut text, 41.5, vec![undo.clone()]);
+        text
+    };
+    // Without forget, egui's own undo brings it back: the hazard the test is about.
+    assert_eq!(run(false), SECRET, "egui's undo did not bring the secret back, so this test shows nothing");
+    let after = run(true);
+    assert!(after.is_empty(), "Ctrl+Z brought the secret back: {after:?}");
+}

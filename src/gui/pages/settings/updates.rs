@@ -72,8 +72,11 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 if ui.checkbox(&mut state.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
                     state.settings_dirty = true;
                 }
+                // The program alone when the newest release carries the update APK (2026-11-28,
+                // src/updater/data_sync.rs: what an update usually downloads), else the whole APK.
                 let size_words = match state.updater.newest_apk_size() {
-                    Some(bytes) => tf("app_update.mobile_data_size", &[("size", &widgets::file_browser::human_size(bytes))]),
+                    Some((bytes, true)) => tf("app_update.mobile_data_size_program", &[("size", &widgets::file_browser::human_size(bytes))]),
+                    Some((bytes, false)) => tf("app_update.mobile_data_size", &[("size", &widgets::file_browser::human_size(bytes))]),
                     None => t("app_update.mobile_data_size_unknown").to_string(),
                 };
                 ui.label(RichText::new(size_words).size(theme.font_size_small).color(theme.text_muted()));
@@ -91,6 +94,11 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         widgets::glossary_words(ui, theme, &update_offer::sentence(&state.updater), theme.font_size_body, color);
         if let Some(d) = update_offer::detail(&state.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
+        }
+        // A newer version the project held back (2026-11-28, src/updater/hold.rs), whatever the line's
+        // Close: the version and why.
+        if let Some(h) = state.updater.newest_held() {
+            widgets::glossary_words(ui, theme, &update_offer::held_words(h), theme.font_size_small, theme.warning());
         }
         ui.add_space(theme.spacing_sm);
 
@@ -137,6 +145,8 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             return;
         }
         for (tag, date, is_current) in &versions {
+            // A version held back is listed but offers no Install (src/updater/hold.rs).
+            let held = !state.updater.may_install(tag);
             ui.horizontal(|ui| {
                 let label = if *is_current {
                     RichText::new(tf("app_update.versions_current", &[("version", tag)])).strong().color(theme.success())
@@ -145,7 +155,9 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 };
                 ui.label(label);
                 ui.label(RichText::new(date).small().color(theme.text_muted()));
-                if !is_current
+                if held {
+                    ui.label(RichText::new(t("app_update.versions_held")).small().color(theme.warning()));
+                } else if !is_current
                     && widgets::Button::secondary(t("app_update.versions_install")).hint("app_update.versions_install_hint").show(ui, theme)
                 {
                     state.updater.download_version(tag);
@@ -153,4 +165,10 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             });
         }
     });
+
+    // Hold back a release (2026-11-28): only on the computer that holds the release key, and never in
+    // the phone app.
+    if !phone {
+        super::release_hold::draw(ui, theme, state);
+    }
 }

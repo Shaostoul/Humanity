@@ -137,7 +137,7 @@ data tweaks. The layered model ships three tiers per release:
 |------|-------|------|-----------------|
 | 1. Whole-bundle | `HumanityOS-<platform>.tar.gz` | ~38 MB | First-install convenience |
 | 2. Layered packages | `HumanityOS-<platform>.exe` (binary only) + `HumanityOS-data-<version>.tar.gz` (data + assets, no binary) | ~33 MB + ~25 MB | Day-2 updates: pull only the layer that changed |
-| 3. File-level manifest | `data-manifest-<version>.json`, per-file SHA-256 hash + Forgejo per-file URL | ~100 KB | File-level delta sync, fetch only files whose hash differs |
+| 3. File-level manifest | `data-manifest-<version>.json`, per-file size and SHA-256 hash | ~1 MB | File-level delta sync, fetch only files whose hash differs (the phone app does, since 2026-11-29) |
 
 The `data-manifest-<version>.json` lists exactly the files the data archive
 carries (since 2026-11-10: both are made from one list,
@@ -150,15 +150,18 @@ reads; before that the manifest walked only `data/`, `assets/icons/` and
 - relative path (POSIX)
 - byte size
 - SHA-256 hash (hex)
-- per-file URL on the Forgejo source mirror (e.g.
-  `https://git.united-humanity.us/shaostoul/humanity/raw/tag/v0.130.0/data/items.csv`)
+- `world: true` when only the 3D world reads it (the phone app, which has no 3D world yet, skips it)
+- `compiled_in: true` when the program carries it too (its data folder refresh writes it)
 
-A client comparing local file hashes to the manifest can sync only the
-files that changed since their last update, typically a few KB instead
-of 25 MB. The Forgejo source mirror serves each file individually as
-the per-file CDN; no separate file-storage layer is required.
+THE PHONE APP SYNCS FROM IT (2026-11-29, `src/updater/data_sync.rs`, docs/design/platforms.md rung
+A2 "Smaller updates"): the release's SIGNED manifest lists this file's SHA-256, so every file hash is
+vouched for by the release keys; the app compares the files it holds with the list and fetches only
+the ones that differ, from GitHub's raw file host at the release's tag, each checked against its hash.
+Until that day each entry also carried a per-file URL on the Forgejo mirror (1.2 MB of the 2.1 MB
+file, which nothing read); the app knows where files are, and the hash decides what is kept, so any
+host serves.
 
-> **BROKEN AS OF 2026-09-14: the Forgejo host fails TLS hostname
+> **Why the app does not fetch files from Forgejo. BROKEN AS OF 2026-09-14: the Forgejo host fails TLS hostname
 > verification.** The certificate served for `git.united-humanity.us` has
 > `CN=united-humanity.us` and a SAN list of `united-humanity.us` and
 > `chat.united-humanity.us` only. The git subdomain is not in it, so
@@ -185,9 +188,9 @@ backfilled to `/var/www/humanity/releases/<tag>/` for v0.122.0 onward.
 - **Auto-updater integration**, let the in-app updater prefer the
   `magnet` URI over the plain HTTPS `url` when a torrent client
   capability is detected.
-- **File-level delta sync in the auto-updater**, read
-  `data-manifest-<version>.json`, compare to local files, fetch only the
-  files whose hash differs.
+- **File-level delta sync in the desktop's auto-updater**: the phone app
+  does it since 2026-11-29 (`src/updater/data_sync.rs`); the desktop still
+  replaces only its exe (docs/design/platforms.md, "Smaller updates", rung S5).
 - **Update preview UI**, `/download` page on the website and `/updates`
   page in the native app, showing exactly which files will change before
   the user clicks Apply.

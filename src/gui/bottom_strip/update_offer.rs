@@ -90,12 +90,41 @@ fn only_updated(u: &Updater) -> Option<&str> {
     }
 }
 
-/// The line's words: [`sentence`], or "Updated to v..." once after a start an update made.
-fn line_sentence(u: &Updater) -> String {
-    match only_updated(u) {
-        Some(version) => fill(t_marked("app_update.updated"), &[("version", &version)]),
-        None => sentence(u),
+/// Whether the line has nothing of the update's own to say, only that a newer version was held back
+/// by the project (2026-11-28, src/updater/hold.rs): the version, and why when a reason was given.
+fn only_held(u: &Updater) -> Option<String> {
+    match u.state {
+        UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => u.held_shown().map(held_words),
+        _ => None,
     }
+}
+
+/// "v0.X was held back by the HumanityOS project, so it will not be installed: why" (or, with no reason
+/// given, that a fixed version follows).
+pub(crate) fn held_words(h: &humanity_protocol::release_hold::ReleaseHold) -> String {
+    let version = format!("v{}", h.version);
+    if h.reason.is_empty() {
+        fill(t_marked("app_update.held_no_reason"), &[("version", &version)])
+    } else {
+        fill(t_marked("app_update.held"), &[("version", &version), ("reason", &h.reason)])
+    }
+}
+
+/// The line's words: [`sentence`], or "Updated to v..." once after a start an update made, or that a
+/// newer version was held back.
+fn line_sentence(u: &Updater) -> String {
+    match (only_updated(u), only_unfinished(u), only_held(u)) {
+        (Some(version), _, _) => fill(t_marked("app_update.updated"), &[("version", &version)]),
+        (None, true, _) => t_marked("app_update.files_unfinished").to_string(),
+        (None, false, Some(held)) => held,
+        (None, false, None) => sentence(u),
+    }
+}
+
+/// Whether the line has only this to say: this start put an update's files back because not every one
+/// could be moved in (2026-11-29, src/updater/data_sync.rs `move_in`).
+fn only_unfinished(u: &Updater) -> bool {
+    matches!(u.state, UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_)) && u.files_unfinished.is_some()
 }
 
 /// What the updater has to say, in the person's words, with their glossary marks (draw them with
@@ -108,11 +137,14 @@ pub(crate) fn sentence(u: &Updater) -> String {
         UpdateState::Checking => t_marked("app_update.status_checking").to_string(),
         UpdateState::UpToDate => t_marked("app_update.status_up_to_date").to_string(),
         UpdateState::Error(_) => t_marked("app_update.status_check_failed").to_string(),
-        UpdateState::Available { version, asset_size, .. } => {
+        UpdateState::Available { version, .. } => {
             // On "Install by itself", why this one waits for the person: mobile data, or the
-            // release check (both name the size, so a person paying for data sees it first).
-            let key = u.note_shown().map_or("app_update.offer", |(key, _)| key);
-            let size = widgets::file_browser::human_size(*asset_size);
+            // release check (both name the size, so a person paying for data sees it first). The
+            // size is what the download really is: only what changed, when the release offers that
+            // (2026-11-28, src/updater/data_sync.rs), else the whole APK.
+            let plain = if u.offer_is_smaller() { "app_update.offer_smaller" } else { "app_update.offer" };
+            let key = u.note_shown().map_or(plain, |(key, _)| key);
+            let size = widgets::file_browser::human_size(u.offer_size());
             fill(t_marked(key), &[("version", version), ("size", &size)])
         }
         UpdateState::Downloading { version, progress } => {
@@ -123,6 +155,8 @@ pub(crate) fn sentence(u: &Updater) -> String {
         UpdateState::Ready { version } => {
             let key = match (u.target, u.note_shown()) {
                 (UpdateTarget::Desktop, _) => "app_update.ready_desktop",
+                // A release of files only: nothing to install, used from the next start.
+                (UpdateTarget::Phone, _) if u.waiting_files_only() => "app_update.ready_files",
                 (UpdateTarget::Phone, Some((note, _))) => note,
                 (UpdateTarget::Phone, None) if u.installs_without_asking(version) => "app_update.ready_by_itself",
                 (UpdateTarget::Phone, None) => "app_update.ready_phone",
@@ -140,6 +174,9 @@ pub(crate) fn detail(u: &Updater) -> Option<&str> {
         UpdateState::Error(e) => Some(e.as_str()),
         UpdateState::Failed { detail, .. } if !detail.is_empty() => Some(detail.as_str()),
         UpdateState::Ready { .. } | UpdateState::Available { .. } => u.note_shown().map(|(_, d)| d).filter(|d| !d.is_empty()),
+        // The smaller route could not be fetched from this network: the whole version is downloading
+        // instead, and the line says so (2026-11-29, src/updater.rs `SmallerFailed`).
+        UpdateState::Downloading { version, .. } if u.smaller_fell_back.as_ref().is_some_and(|(v, _)| v == version) => Some(t("app_update.smaller_fell_back")),
         _ => None,
     }
 }
@@ -156,6 +193,18 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
         }
         return;
     }
+    if on_line && only_unfinished(&state.updater) {
+        if widgets::Button::ghost(t("common.close")).hint("app_update.files_unfinished_close_hint").show(ui, theme) {
+            state.updater.dismiss_unfinished();
+        }
+        return;
+    }
+    if on_line && only_held(&state.updater).is_some() {
+        if widgets::Button::ghost(t("common.close")).hint("app_update.held_close_hint").show(ui, theme) {
+            state.updater.dismiss_held();
+        }
+        return;
+    }
     match state.updater.state.clone() {
         UpdateState::Available { version, .. } => {
             let hint = if phone { "app_update.download_hint_phone" } else { "app_update.download_hint_desktop" };
@@ -163,6 +212,8 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
                 state.updater.download_version(&version);
             }
         }
+        // A release of files only: nothing to install (Not now still hides the line).
+        UpdateState::Ready { .. } if phone && state.updater.waiting_files_only() => {}
         UpdateState::Ready { version } if phone => {
             let hint = if state.updater.installs_without_asking(&version) { "app_update.install_now_hint" } else { "app_update.install_hint" };
             if widgets::Button::primary(t("app_update.install")).hint(hint).show(ui, theme) {

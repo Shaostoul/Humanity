@@ -60,6 +60,9 @@ pub(crate) mod sound_levels;
 /// updates", what the updater has to say in the update line's own words, and the version picker.
 mod updates;
 use updates::draw_updates_content;
+/// Settings > Updates, "Hold back a release" (2026-11-28, src/updater/hold.rs): on the computer that
+/// holds the release key only.
+mod release_hold;
 #[cfg(test)]
 mod identity_tests;
 

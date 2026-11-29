@@ -144,16 +144,16 @@ fn a_checksum_mismatch_refuses_and_leaves_nothing() {
     let apk_url = format!("{base}/apk");
 
     let dir = humanity_core::test_temp::dir("phone_update_mismatch");
-    let got = download_apk(&apk_url, &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", &mut |_| true);
+    let got = download_apk(&apk_url, &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
     assert!(matches!(got, Err(Refusal::Mismatch { .. })), "a download that does not match its checksum was kept: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "a refused download left files for the installer: {:?}", left_in(dir.path()));
 
-    let got = download_apk(&apk_url, &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", &mut |_| true);
+    let got = download_apk(&apk_url, &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", 0, &mut |_| true);
     assert!(matches!(got, Err(Refusal::NoChecksum(_))), "a checksum file that is not a checksum was taken: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "the APK was fetched although its checksum was unreadable: {:?}", left_in(dir.path()));
 
     let mut last = 0.0f32;
-    let got = download_apk(&apk_url, &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", &mut |p| {
+    let got = download_apk(&apk_url, &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", 0, &mut |p| {
         last = p;
         true
     });
@@ -181,16 +181,28 @@ fn the_checksum_file_reads_as_sha256sum_writes_it() {
     assert_eq!(parse_checksum(""), None);
 }
 
-/// A start clears half-downloaded files and every update not newer than the version running (it
-/// was installed, or it is older); a newer one waits for Install.
+/// A start clears every update, and every half-downloaded one, not newer than the version running (it
+/// was installed, or it is older); a newer one waits for Install, and a newer half-downloaded one stays
+/// to continue where it stopped (2026-11-28; before, every `.part` went at each start).
+///
+/// Seen red 2026-11-28 against the stale() of the day before: it deleted the newer part too,
+/// "[..., \"HumanityOS-0.1582.0.apk.part\"]".
 #[test]
 fn a_start_clears_half_downloads_and_installed_updates() {
-    let names: Vec<String> = ["HumanityOS-0.1579.0.apk", "HumanityOS-0.1580.0.apk", "HumanityOS-0.1581.0.apk", "HumanityOS-0.1582.0.apk.part", "notes.txt"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let names: Vec<String> = [
+        "HumanityOS-0.1579.0.apk",
+        "HumanityOS-0.1580.0.apk",
+        "HumanityOS-0.1581.0.apk",
+        "HumanityOS-0.1582.0.apk.part",
+        "HumanityOS-0.1579.0.apk.part",
+        "something.part",
+        "notes.txt",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     let gone = stale(&names, "0.1580.0");
-    assert_eq!(gone, vec!["HumanityOS-0.1579.0.apk", "HumanityOS-0.1580.0.apk", "HumanityOS-0.1582.0.apk.part"]);
+    assert_eq!(gone, vec!["HumanityOS-0.1579.0.apk", "HumanityOS-0.1580.0.apk", "HumanityOS-0.1579.0.apk.part", "something.part"]);
 }
 
 /// Every reason the update stops says a sentence of its own from data/i18n/en.json.
@@ -206,6 +218,9 @@ fn every_refusal_says_a_sentence_of_its_own() {
         Refusal::NotSigned(String::new()),
         Refusal::RecordInvalid(String::new()),
         Refusal::OnMobileData,
+        Refusal::FileMismatch(String::new()),
+        Refusal::Held,
+        Refusal::HoldUnreadable(String::new()),
     ];
     for r in all {
         assert!(humanity_core::i18n::has(r.words_key()), "{r:?} names {}, which data/i18n/en.json lacks", r.words_key());
@@ -226,20 +241,36 @@ fn the_java_serves_the_folder_and_names_the_rust_writes() {
         assert!(!middle.is_empty() && middle.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') && !name.contains(".."), "{name} is not a name the Java serves");
     }
     assert_eq!(file_name("v0.1580.0/../../x"), "HumanityOS-0.1580.0....x.apk", "a slash never reaches the name");
+    // The update APK's name (2026-11-28, data_sync.rs) is one the Java serves too, and reads back as
+    // its version for the start's clean-up.
+    let update = update_file_name("v0.1580.0");
+    assert_eq!(update, "HumanityOS-0.1580.0.update.apk");
+    let middle = update.strip_prefix("HumanityOS-").and_then(|m| m.strip_suffix(".apk")).expect("the name's shape");
+    assert!(middle.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'), "{update} is not a name the Java serves");
+    assert_eq!(stale(&[update.clone(), format!("{update}.part")], "0.1580.0"), vec![update.clone(), format!("{update}.part")], "an installed update APK is cleared");
+    assert!(stale(&[update.clone(), format!("{update}.part")], "0.1579.0").is_empty(), "a newer update APK, or its part, was cleared");
 }
 
 /// The release workflow publishes the checksum the phone reads, beside the APK, and checks it
-/// matches before publishing (.github/workflows/build-android.yml, android/build-apk.sh).
+/// matches before publishing (.github/workflows/build-android.yml, android/build-apk.sh). Since
+/// 2026-11-28 the same for the update APK (the program alone, super::super::data_sync), which the
+/// build makes from the APK by taking its page files out.
+///
+/// The update APK's lines seen red 2026-11-28 against the workflow before the change: "the release
+/// workflow does not publish HumanityOS-android-arm64-update.apk".
 #[test]
 fn the_release_workflow_publishes_the_checksum_the_phone_reads() {
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
     let workflow = std::fs::read_to_string(root.join(".github/workflows/build-android.yml")).expect("build-android.yml");
-    for name in [APK_NAME, APK_SUM_NAME] {
+    let update = crate::updater::data_sync::UPDATE_APK_NAME;
+    for name in [APK_NAME.to_string(), APK_SUM_NAME.to_string(), update.to_string(), format!("{update}.sha256")] {
         assert!(workflow.contains(&format!("dist/{name}")), "the release workflow does not publish {name}");
     }
     assert!(workflow.contains("sha256sum -c"), "the release workflow must check the checksum against the APK before publishing it");
+    assert!(workflow.contains(&format!("sha256sum -c {update}.sha256")), "the release workflow must check the update APK's checksum too");
     let build = std::fs::read_to_string(root.join("android/build-apk.sh")).expect("build-apk.sh");
     assert!(build.contains("sha256sum") && build.contains(".sha256"), "android/build-apk.sh no longer writes the APK's checksum");
+    assert!(build.contains("zip -q -d \"$WORK/unaligned-update.apk\" 'assets/*'"), "android/build-apk.sh no longer makes the update APK without the page files");
 }
 
 fn update_install_java() -> String {
@@ -399,6 +430,15 @@ fn the_signed_release_manifest_lists_the_apk() {
     // text-cut-ok: both ends are where `find` matched ASCII ("\n" and "\n\n"), so on character boundaries
     let recipe = &just[start..start + just[start + 1..].find("\n\n").map_or(just.len() - start, |e| e + 1)];
     assert!(recipe.contains(&format!("--pattern '{APK_NAME}'")), "`just sign-release` does not download {APK_NAME} to hash it:\n{recipe}");
+    // The smaller update's parts (2026-11-28, data_sync.rs): the update APK and the data manifest, so
+    // every file the phone fetches on its own is vouched for by the signed manifest; and the program
+    // fingerprint. Seen red that day against the script and recipe before: "scripts/make-release-
+    // manifest.js does not list HumanityOS-android-arm64-update.apk".
+    let update = crate::updater::data_sync::UPDATE_APK_NAME;
+    assert!(script.contains(&format!("'{update}'")), "scripts/make-release-manifest.js does not list {update}");
+    assert!(script.contains("`data-manifest-v${version}.json`"), "scripts/make-release-manifest.js does not list the data manifest");
+    assert!(script.contains("programFingerprint("), "scripts/make-release-manifest.js does not write the program fingerprint");
+    assert!(recipe.contains(&format!("--pattern '{update}'")) && recipe.contains("--pattern 'data-manifest-{{version}}.json'"), "`just sign-release` does not download the update APK and the data manifest:\n{recipe}");
 }
 
 /// WHAT A RELEASE'S SIGNED MANIFEST SAYS ABOUT THE APK (2026-11-28, [`vet_with`], the desktop's own
@@ -439,7 +479,7 @@ fn what_a_releases_signed_manifest_says_about_the_apk() {
     };
     let sig = sign(&manifest);
     let keys = SigningPubkeys { ed25519: hex::encode(ed.verifying_key().as_bytes()), dilithium: hex::encode(dil.public_key()) };
-    assert_eq!(vet_with(&manifest, &sig, "v0.1580.0", &keys), Vetted::Signed(apk_sha.clone()), "a signed manifest listing this APK must name its hash");
+    assert_eq!(vet_with(&manifest, &sig, "v0.1580.0", &keys), Vetted::Signed(apk_sha.clone().into()), "a signed manifest listing this APK must name its hash");
     assert!(matches!(vet_with(&manifest, &sig, "v0.1581.0", &keys), Vetted::Refused(_)), "the manifest of another version passed");
     let mut tampered = manifest.clone();
     tampered[12] ^= 1;
@@ -458,21 +498,53 @@ fn what_a_releases_signed_manifest_says_about_the_apk() {
     assert_eq!(vet("v0.1580.0", None, None), Vetted::NoManifest, "a release without a manifest must say so");
 }
 
-/// A DOWNLOAD TOLD TO STOP LEAVES NOTHING (2026-11-28, the batch critic's second review): a download by
-/// itself that the phone moved onto mobile data stops cleanly, saying so ([`Refusal::OnMobileData`]),
-/// with no half file left behind; it starts again from the beginning on Wi-Fi.
+/// A DOWNLOAD TOLD TO STOP CONTINUES WHERE IT STOPPED (2026-11-28, super::fetch; until then a stop
+/// left nothing and the download began again from nothing): a download by itself that the phone moved
+/// onto mobile data stops cleanly, saying so ([`Refusal::OnMobileData`]), keeps its `.part` and leaves
+/// no file under the final name (only a checked file ever has that); the next download of the version
+/// asks only for the rest, with a Range request, and the file it keeps is the APK served.
 ///
-/// Seen red 2026-11-28 with the stream ignoring the answer: "a download told to stop ran to the end:
-/// Ok(...)".
+/// Seen red 2026-11-28 against download_apk before the change, which deleted the part on a stop: "the
+/// stopped download kept no part to continue: []".
 #[test]
-fn a_download_told_to_stop_leaves_nothing() {
-    let apk: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+fn a_download_told_to_stop_continues_where_it_stopped() {
+    use crate::updater::test_server::{sample, serve as serve_ranges, Mode};
+    let apk = sample(600_000);
     let right = format!("{}  {APK_NAME}\n", sha256_hex(&apk));
-    let base = serve(vec![("/apk", apk), ("/right.sha256", right.into_bytes())]);
+    let server = serve_ranges(vec![("/apk", apk.clone()), ("/right.sha256", right.into_bytes())], Mode::Ranges);
     let dir = humanity_core::test_temp::dir("phone_update_stopped");
-    let got = download_apk(&format!("{base}/apk"), &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", &mut |_| false);
+    let (apk_url, sum_url) = (format!("{}/apk", server.base), format!("{}/right.sha256", server.base));
+    // Stop once a third has arrived, as a phone moved onto mobile data would.
+    let got = download_apk(&apk_url, &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |p| p < 0.33);
     assert!(matches!(got, Err(Refusal::OnMobileData)), "a download told to stop ran to the end: {got:?}");
-    assert!(left_in(dir.path()).is_empty(), "a stopped download left files: {:?}", left_in(dir.path()));
+    assert_eq!(left_in(dir.path()), vec!["HumanityOS-0.1580.0.apk.part".to_string()], "the stopped download kept no part to continue: {:?}", left_in(dir.path()));
+    let held = std::fs::metadata(dir.path().join("HumanityOS-0.1580.0.apk.part")).expect("the part").len();
+    let got = download_apk(&apk_url, &sum_url, dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true).expect("the continued download matches its checksum");
+    assert_eq!(server.ranges_for("/apk"), vec![None, Some(format!("bytes={held}-"))], "the second download did not ask only for the rest");
+    assert_eq!(std::fs::read(&got).expect("the kept file"), apk, "the continued file is the APK served");
+    assert_eq!(left_in(dir.path()), vec!["HumanityOS-0.1580.0.apk".to_string()], "only the checked file stays");
+}
+
+/// A CONTINUED DOWNLOAD THAT DOES NOT MATCH IS FETCHED WHOLE ONCE (2026-11-28): a part whose bytes are
+/// not the start of this APK (another file's, or the release's APK replaced meanwhile) is continued,
+/// found not to match the checksum, deleted, and the APK fetched whole once, which matches. A whole
+/// download that does not match is refused at once (a_checksum_mismatch_refuses_and_leaves_nothing),
+/// so a bad part costs one extra download and can never be installed.
+///
+/// Seen red 2026-11-28 with the second, whole fetch left out: "a continued download that did not
+/// match was refused instead of fetched whole once: Err(Mismatch { ... })".
+#[test]
+fn a_continued_download_that_does_not_match_is_fetched_whole_once() {
+    use crate::updater::test_server::{sample, serve as serve_ranges, Mode};
+    let apk = sample(300_000);
+    let right = format!("{}  {APK_NAME}\n", sha256_hex(&apk));
+    let server = serve_ranges(vec![("/apk", apk.clone()), ("/right.sha256", right.into_bytes())], Mode::Ranges);
+    let dir = humanity_core::test_temp::dir("phone_update_bad_part");
+    std::fs::write(dir.path().join("HumanityOS-0.1580.0.apk.part"), vec![0x5au8; 120_000]).expect("plant a part of other bytes");
+    let got = download_apk(&format!("{}/apk", server.base), &format!("{}/right.sha256", server.base), dir.path(), "v0.1580.0", apk.len() as u64, &mut |_| true);
+    let path = got.unwrap_or_else(|e| panic!("a continued download that did not match was refused instead of fetched whole once: Err({e:?})"));
+    assert_eq!(server.ranges_for("/apk"), vec![Some("bytes=120000-".to_string()), None], "the part was continued, then the APK fetched whole");
+    assert_eq!(std::fs::read(path).expect("the kept file"), apk);
 }
 
 /// "Updated to" names the version a hand-off installed, once: the note left before the hand-off

@@ -675,6 +675,11 @@ PrivateTmp=true
 # Every file the relay makes (its database, log, backups and keys) readable by its own
 # account alone. The relay also tightens what is already there at every start.
 UMask=0077
+# Every socket is an open file, beside the database, the log and the uploads. The default
+# soft limit (1024) would refuse sockets before the relay's own limits decide; the relay
+# holds at most max_connections plus a small pool, its owner's door and its peer relays
+# (docs/design/flood-defense.md, section 3).
+LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target

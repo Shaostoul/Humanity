@@ -140,6 +140,16 @@ is left out, and `scripts/tests/release-files.test.js` (in `just rig-tests`) fai
 character data names is left out, a garment thumbnail is left out, a source PNG ships, the manifest's
 list differs from the archive's, or a workflow step stops using the list.
 
+**The phone updates from that list file by file (2026-11-29, docs/design/platforms.md "Smaller
+updates").** The data manifest marks the 3D world's files (`world`) and the program's compiled-in
+data (`compiled_in`); the Android workflow also publishes `HumanityOS-android-arm64-update.apk` (the
+APK without its page files, the program alone); and `just sign-release` lists both in the signed
+release manifest, with `program`, the fingerprint of what the program is made from at the tag
+(`node scripts/lib/program-fingerprint.js <tag>`; it needs the tag in the signing checkout,
+`git fetch --tags`). A phone then fetches only the files that changed and the update APK, or, when
+`program` equals the running version's, the files alone with no install. A release whose signed
+manifest lacks these parts updates phones with the whole APK, as before.
+
 ## The server's copy of each release (the mirror)
 
 united-humanity.us keeps its own copy of each release at <https://united-humanity.us/releases/>
@@ -312,6 +322,40 @@ mismatch). To try the downloads before uploading: `node scripts/serve-ai-files.j
 `just ai-catalog --print --base-url http://127.0.0.1:8001/ > <scratch>/dev-catalog.ron`, then run the
 app with `HUMANITY_AI_CATALOG=<scratch>/dev-catalog.ron` (a full path).
 
+## When a bad release ships (hold it back, 2026-11-28)
+
+Android cannot roll an app back, and phones install updates by themselves (docs/design/platforms.md
+rung A2), so a release that turns out to be bad is HELD BACK until a fixed release is out:
+
+1. **Hold it back.** In the app on the computer that holds the release key: Settings > Updates, "Hold
+   back a release" (shown only where `release-signing-key.enc` sits beside the source): the version,
+   one line saying why (every app's update line shows it), the release key's passphrase (typed each
+   time, never kept), **Hold back**. Underneath, `just hold-release v0.X.Y "why"` does the same
+   (`HUMANITY_SIGNING_PASSPHRASE` set). Either signs `release-hold.json` with the release keys
+   (`humanity_protocol::release_hold`, the same hybrid signature as the release manifest, its own kind
+   so neither passes for the other) and uploads it with its signature onto that release (`gh release
+   upload --clobber`).
+2. **What every app does** (src/updater/hold.rs): it reads the statement within the hour, whatever
+   it is doing (offering, downloading or waiting to install), and reads the release's hold again right
+   before it downloads that version, hands it to Android, or swaps the desktop's exe for it (a hold
+   it cannot read then stops that step until it can); it
+   checks the signature against its compiled-in keys (a file that does not check out holds nothing),
+   remembers it with its settings, and then never offers, downloads or installs that version, by
+   itself or asked, nor through the desktop's version picker; a phone deletes what it downloaded of
+   it; the update line says "v0.X.Y was held back by the HumanityOS project, so it will not be
+   installed: why". A release whose hold is listed but not read yet waits; a later release list
+   without the file (a mirror that dropped it) un-holds nothing.
+3. **Ship the fix as the next release** as usual. Apps on the held version's predecessor take the fix
+   straight away; the hold stays on the bad release for good (an app that never updated must never
+   pick it up).
+4. **Held by mistake?** Settings > Updates, **Lift the hold** (or `just lift-hold v0.X.Y`): a newer
+   signed statement replaces it, and apps that saw the hold install the version again.
+
+Limits, said plainly: an app that already installed the bad version keeps it until the fix (a phone
+cannot go back); a desktop whose exe was swapped before it read the hold keeps the swapped exe (the
+version picker installs an earlier one); and someone controlling every place an app reads could
+withhold a hold from an app that never saw it.
+
 ## Recipes
 
 ```
@@ -326,6 +370,7 @@ just logs             # tail server logs
 just deliver          # build + archive + refresh the taskbar exe (after a Rust release)
 just check-delivery   # is the operator's exe this release?
 just tag              # tag from the committed Cargo.toml (`--release <notes-file>` creates the release)
+just hold-release v0.X.Y "why"   # hold back a bad release (Settings > Updates in the app); `just lift-hold v0.X.Y` undoes a mistaken one
 ```
 
 `just play` and `just launch` set `HUMANITY_TAKE_FOCUS`: they are the operator's recipes, never an

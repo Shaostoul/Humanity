@@ -13,10 +13,20 @@
 // looks for, so the hash check in src/release_update.rs lines up, and the phone
 // app's APK (2026-11-28), whose hash src/updater/phone.rs checks before it
 // installs an update without asking.
+//
+// SMALLER UPDATES (2026-11-28, src/updater/data_sync.rs, docs/design/platforms.md rung A2): it also
+// lists the phone app's update APK (the program alone, android/build-apk.sh) and the release's data
+// manifest (data-manifest-v<version>.json, every file with its SHA-256), so every file the app fetches
+// on its own is vouched for by this signed manifest, never by an unsigned place alone; and it carries
+// `program`, the fingerprint of everything the program is made from at the release's tag
+// (scripts/lib/program-fingerprint.js), computed here from the tag itself, not taken from CI. A release
+// whose `program` equals the one of the version a phone runs is a release of files only: the phone
+// fetches the files that changed and installs no APK.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { programFingerprint } = require('./lib/program-fingerprint');
 
 const [, , versionArg, dir] = process.argv;
 if (!versionArg || !dir) {
@@ -29,14 +39,16 @@ const version = versionArg.replace(/^v/, '');
 // the updater's find_platform_asset patterns), and the phone app's APK
 // (2026-11-28, build-android.yml): the phone installs an update WITHOUT asking
 // only when this signed manifest lists the APK's hash (src/updater/phone.rs
-// `check_release`); a release whose manifest lacks it installs by asking.
-// A file not on the release is skipped, as before.
+// `vet`); a release whose manifest lacks it installs by asking. Then the
+// smaller update's two files (above). A file not on the release is skipped, as before.
 const WANTED = [
   'HumanityOS-windows-x64.exe',
   'HumanityOS-linux-x64',
   'HumanityOS-macos-arm64',
   'HumanityOS-macos-x64',
   'HumanityOS-android-arm64.apk',
+  'HumanityOS-android-arm64-update.apk',
+  `data-manifest-v${version}.json`,
 ];
 
 const artifacts = [];
@@ -57,7 +69,18 @@ if (artifacts.length === 0) {
   process.exit(1);
 }
 
-const manifest = { version, artifacts };
+// The program's fingerprint at the tag. Without the tag in this checkout (`git fetch --tags` brings
+// it) the manifest is written without it, and every phone treats the release as a program release,
+// which is safe: it installs the update APK as before.
+let program;
+try {
+  program = programFingerprint(path.resolve(__dirname, '..'), `v${version}`).fingerprint;
+  console.log(`  program  ${program}`);
+} catch (e) {
+  console.warn(`  no program fingerprint (${String(e.message).split('\n')[0]}): run \`git fetch --tags\` and make the manifest again to let releases of files only skip the APK`);
+}
+
+const manifest = program ? { version, program, artifacts } : { version, artifacts };
 fs.writeFileSync('release-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-console.log(`Wrote release-manifest.json — version ${version}, ${artifacts.length} artifact(s).`);
+console.log(`Wrote release-manifest.json: version ${version}, ${artifacts.length} artifact(s).`);
 console.log('Next: HumanityOS --sign-release release-manifest.json  (sets HUMANITY_SIGNING_PASSPHRASE)');

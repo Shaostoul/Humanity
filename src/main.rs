@@ -79,6 +79,27 @@ fn main() {
                 }
             }
         }
+        // Holding back a bad release (2026-11-28, docs/ai/release.md "When a bad release ships"):
+        // `--hold-release <version> [--lift] [--reason <words>] [--vault <vault.enc>]` writes the
+        // signed statement into the working folder for `just hold-release` to upload. Settings >
+        // Updates does the same in the app, asking for the passphrase there.
+        if let Some(i) = args.iter().position(|a| a == "--hold-release") {
+            let Some(version) = args.get(i + 1).cloned() else {
+                eprintln!("usage: --hold-release <version> [--lift] [--reason <words>] [--vault <vault.enc>]");
+                std::process::exit(2);
+            };
+            let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|j| args.get(j + 1)).cloned();
+            let held = !args.iter().any(|a| a == "--lift");
+            let reason = after("--reason").unwrap_or_default();
+            let vault_path = after("--vault").unwrap_or_else(|| "release-signing-key.enc".to_string());
+            match humanity_engine::release_update::hold_release_files(&version, held, &reason, &vault_path) {
+                Ok(()) => std::process::exit(0),
+                Err(e) => {
+                    eprintln!("hold-release failed: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         if let Some(i) = args.iter().position(|a| a == "--sign-file") {
             let Some(file) = args.get(i + 1).cloned() else {
                 eprintln!("usage: --sign-file <path> [vault.enc]");

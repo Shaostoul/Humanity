@@ -1,0 +1,638 @@
+//! Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/
+//! platforms.md, rung A2, "Smaller updates"). The operator, approving it that day: "Especially that
+//! smaller downloads. No point in redownloading everything if we only need 1 or 2 things."
+//!
+//! MEASURED THAT DAY (v0.1574.0's APK, its central directory read with an HTTP range, and the data
+//! manifests of v0.1565.0 to v0.1574.0): the phone APK is 169.0 MB, of which the program
+//! (libhumanity_engine.so, 124.6 MB, deflated to 42.8 MB; classes.dex a few kilobytes) is 25% and
+//! the page files are 124.6 MB (160.1 MB unpacked; two map packs of 82.6 MB that never changed in
+//! those nine releases among them). Between consecutive releases a median of 12 files changed, 10.9 MB
+//! (most of it the Library's 9.4 MB search index when the Library changed; 1.1 MB when it did not).
+//! Every one of the fourteen releases from v0.1560.0 changed the program too, so the program alone
+//! is what most updates need, and a release that changes only files needs no program at all.
+//!
+//! THE WAY GAME PATCHERS DO IT, here: the release's data manifest (`data-manifest-v<version>.json`,
+//! scripts/gen-data-manifest.js) lists every file the release carries with its size and SHA-256; the
+//! release's SIGNED manifest (release-manifest.json, the project's release keys, the desktop
+//! updater's own check) lists the data manifest's SHA-256, so every file's hash is vouched for by the
+//! signature through it, never by an unsigned place alone. The app compares the files it holds with
+//! the list ([`plan`]: content-addressed, by size and then SHA-256, so it never trusts a record of its
+//! own that could go stale), fetches only the ones that differ ([`stage`]: one at a time, each
+//! continued where it stopped by super::fetch, each checked against its hash before it is kept, into
+//! a staging folder beside the updates), and then fetches the program alone: the release's update APK
+//! (`HumanityOS-android-arm64-update.apk`, the APK without its page files, android/build-apk.sh),
+//! checked against the signed manifest's hash for it. A release whose program is the one running (the
+//! signed manifest's `program` fingerprint, scripts/lib/program-fingerprint.js, the same as the
+//! running version's) needs no APK at all: its files alone are the update.
+//!
+//! WRITTEN SO A STOP HALFWAY LEAVES A WORKING APP: nothing is written into the app's own folder while
+//! files arrive; they wait in `updates/data-<version>/files/`. Only when all of them are there and
+//! checked is the folder marked ready ([`READY_NAME`], written whole by a rename). The files take
+//! their places at the next start of the program they belong to ([`commit_at_start`], before
+//! anything reads them: src/android.rs), each moved by a rename, and a start that dies part-way
+//! finishes the move at the next start (the ready mark stays until every file is in place). So the app
+//! runs either the old files or the new ones with the program each belongs to, never a half-written
+//! file.
+//!
+//! WHAT IT LEAVES TO OTHERS: the data files compiled into the program (`compiled_in` in the data
+//! manifest: crates/humanity-core/src/embedded_data.rs EMBEDDED_KEYS) are the program's, and its data
+//! folder refresh writes them at its first start, keeping a person's edits (crates/humanity-core/src/
+//! storage/refresh.rs); the program fingerprint covers them, so a release that changes one of them
+//! is a program release. Files only the 3D world reads (`world`) are skipped on a phone, which has no
+//! 3D world yet (scripts/lib/release-files.js PHONE_LEFT_OUT).
+//!
+//! WHERE FILES COME FROM: GitHub's raw file host at the release's tag ([`SOURCE`]), which serves every
+//! file of the tagged tree, gzipped for text, and answers ranges. The hash decides what is kept, so a
+//! source is trusted for nothing; "download from our own servers" (the next approved improvement)
+//! adds a source to the list [`stage`] takes.
+
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::fetch;
+
+/// Where the files of a tagged release are fetched: `<SOURCE>/<tag>/<path>`.
+pub const SOURCE: &str = "https://raw.githubusercontent.com/Shaostoul/Humanity";
+/// The update APK: the program alone, the APK without its page files (android/build-apk.sh).
+pub const UPDATE_APK_NAME: &str = "HumanityOS-android-arm64-update.apk";
+/// The start of a staging folder's name in the updates folder: `data-<version>`.
+pub const STAGING_PREFIX: &str = "data-";
+/// The mark of a staging folder whose files have all arrived and been checked.
+pub const READY_NAME: &str = "ready.json";
+/// The folder inside a staging folder that holds the files, at their paths.
+pub const FILES_DIR: &str = "files";
+/// In the updates folder: the release whose files this program runs on, after a release that changed
+/// only files ([`DataVersion`]).
+pub const DATA_VERSION_NAME: &str = "data-version.json";
+/// In the updates folder: the version a start just moved files in for, so the line says "Updated to"
+/// once ([`take_updated`]).
+pub const UPDATED_NAME: &str = "data-updated.txt";
+/// The most a data manifest is read: v0.1574.0's is 0.9 MB without its per-file addresses (2.1 MB
+/// with them, before 2026-11-28), so 16 MiB leaves room for many times the files.
+pub const MANIFEST_MAX_BYTES: u64 = 16 * 1024 * 1024;
+/// The most changed files a program release fetches one by one before the whole APK is the better
+/// download ([`make_plan`]): the emoji pack's arrival changed 4,500 at once.
+pub const MAX_FILES: usize = 2000;
+
+/// One file of a release, as its data manifest lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataFile {
+    /// Relative, '/'-separated: `data/i18n/en.json`.
+    pub path: String,
+    pub size: u64,
+    /// Lowercase hex SHA-256 of the file.
+    pub sha256: String,
+    /// Only the 3D world reads it (a phone skips it).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub world: bool,
+    /// Compiled into the program too: the program's data folder refresh writes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub compiled_in: bool,
+}
+
+/// A release's data manifest: the parts the app reads.
+#[derive(Debug, Clone, Deserialize)]
+pub struct DataManifest {
+    pub version: String,
+    pub files: Vec<DataFile>,
+}
+
+/// Whether `rel` is a path that stays inside the folder it is joined to: relative, '/'-separated, no
+/// empty, `.` or `..` part, no backslash or drive colon. The same rule src/android.rs applies to the
+/// APK's file list.
+pub fn safe_path(rel: &str) -> bool {
+    !rel.is_empty()
+        && !rel.starts_with('/')
+        && !rel.contains('\\')
+        && !rel.contains(':')
+        && rel.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+/// The data manifest's bytes as a manifest, only when their SHA-256 is `signed_sha256` (the signed
+/// release manifest's, so every file hash it lists is vouched for by the release keys), it is of
+/// `version`, and every path stays inside the app's folder.
+pub fn parse_manifest(bytes: &[u8], signed_sha256: &str, version: &str) -> Result<DataManifest, String> {
+    let got = humanity_protocol::release_signature::sha256_hex(bytes);
+    if !got.eq_ignore_ascii_case(signed_sha256) {
+        return Err(format!("the data manifest's SHA-256 is {got}, not the {signed_sha256} the signed release manifest names"));
+    }
+    let manifest: DataManifest = serde_json::from_slice(bytes).map_err(|e| format!("the data manifest does not read: {e}"))?;
+    if manifest.version.trim_start_matches('v') != version.trim_start_matches('v') {
+        return Err(format!("the data manifest is of {}, not {version}", manifest.version));
+    }
+    if let Some(bad) = manifest.files.iter().find(|f| !safe_path(&f.path) || f.sha256.len() != 64) {
+        return Err(format!("the data manifest lists a path that leaves the app's folder, or a hash that is not one: {:?}", bad.path));
+    }
+    Ok(manifest)
+}
+
+/// The files to fetch, and their bytes ([`plan`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Wanted {
+    pub files: Vec<DataFile>,
+    pub bytes: u64,
+}
+
+/// The SHA-256 of the file at `path`, lowercase hex (None when it cannot be read).
+pub fn file_sha256(path: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(hex::encode(hasher.finalize()))
+}
+
+/// Whether the file at `path` is already `f`: the same size (read from the disk, never from a record),
+/// then the same SHA-256.
+fn holds(path: &Path, f: &DataFile) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == f.size) && file_sha256(path).is_some_and(|h| h.eq_ignore_ascii_case(&f.sha256))
+}
+
+/// Which of the manifest's files the app's folder `root` does not hold as listed: absent, another
+/// size, or other bytes. Skipped: the files compiled into the program (its refresh writes them), and
+/// with `skip_world` (a phone) the files only the 3D world reads.
+pub fn plan(manifest: &DataManifest, root: &Path, skip_world: bool) -> Wanted {
+    let mut wanted = Wanted::default();
+    for f in &manifest.files {
+        if f.compiled_in || (skip_world && f.world) {
+            continue;
+        }
+        if !holds(&root.join(&f.path), f) {
+            wanted.bytes += f.size;
+            wanted.files.push(f.clone());
+        }
+    }
+    wanted
+}
+
+/// `path` percent-encoded for a URL, each '/'-separated part on its own (the release's paths are plain
+/// today, 2026-11-28; this keeps a future one with a space or an accent fetchable).
+fn encode_path(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for b in path.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+/// Where a file of the release `tag` is fetched from `source`.
+pub fn file_url(source: &str, tag: &str, path: &str) -> String {
+    format!("{}/{}/{}", source.trim_end_matches('/'), encode_path(tag), encode_path(path))
+}
+
+/// The staging folder of `version` in the updates folder `updates`.
+pub fn staging_dir(updates: &Path, version: &str) -> PathBuf {
+    updates.join(format!("{STAGING_PREFIX}{}", version.trim_start_matches('v')))
+}
+
+/// What a staging folder's ready mark says: the release the files are of, the program version they
+/// are for (the release itself when it brings a program; the running one when it changes only files),
+/// and every file with its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ready {
+    pub version: String,
+    pub program: String,
+    pub files: Vec<DataFile>,
+}
+
+/// Why staging stopped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StageError {
+    /// Told to stop (mobile data); what arrived is kept.
+    Stopped,
+    /// The network or the disk; what arrived is kept, for the next attempt to continue.
+    Failed(String),
+    /// A file whose bytes are not the ones its signed hash names, after one whole fetch: deleted.
+    Mismatch { path: String, expected: String, got: String },
+}
+
+/// Fetch `files` of the release `tag` into the staging folder `staging`, one at a time, from the
+/// first of `sources` (the module docs), each into a `.part` continued where it stopped, checked
+/// against its hash (a continued file that does not match is fetched whole once; a whole one that does
+/// not is refused), then renamed into place. A file already staged and matching is not fetched again,
+/// so staging continues across restarts. When all are in, the ready mark is written, naming `program`.
+/// `progress` is told the bytes done of all files and answers whether to go on.
+pub fn stage(tag: &str, program: &str, files: &[DataFile], staging: &Path, sources: &[&str], progress: &mut dyn FnMut(u64) -> bool) -> Result<(), StageError> {
+    let source = sources.first().copied().unwrap_or(SOURCE);
+    let base = staging.join(FILES_DIR);
+    // One agent for every file, so its connections stay open between them (fetch.rs `to_part_with`).
+    let agent = ureq::agent();
+    let mut done_before = 0u64;
+    for f in files {
+        if !safe_path(&f.path) {
+            return Err(StageError::Failed(format!("refused a path that leaves the app's folder: {}", f.path)));
+        }
+        let dest = base.join(&f.path);
+        if holds(&dest, f) {
+            done_before += f.size;
+            if !progress(done_before) {
+                return Err(StageError::Stopped);
+            }
+            continue;
+        }
+        if let Some(dir) = dest.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| StageError::Failed(format!("{}: {e}", dir.display())))?;
+        }
+        let part = PathBuf::from(format!("{}.part", dest.display()));
+        let url = file_url(source, tag, &f.path);
+        let mut whole_again = false;
+        loop {
+            let mut file_progress = |share: f32| progress(done_before + (share.clamp(0.0, 1.0) as f64 * f.size as f64) as u64);
+            let fetched = fetch::to_part_with(&agent, &url, &part, f.size, &mut file_progress).map_err(|e| if e == fetch::STOPPED { StageError::Stopped } else { StageError::Failed(e) })?;
+            if fetched.sha256.eq_ignore_ascii_case(&f.sha256) {
+                std::fs::rename(&part, &dest).map_err(|e| StageError::Failed(format!("{}: {e}", dest.display())))?;
+                break;
+            }
+            let _ = std::fs::remove_file(&part);
+            if fetched.resumed && !whole_again {
+                whole_again = true;
+                continue;
+            }
+            log::warn!("Updater: {} of {tag} does not match its signed hash (listed {}, got {}); deleted", f.path, f.sha256, fetched.sha256);
+            return Err(StageError::Mismatch { path: f.path.clone(), expected: f.sha256.clone(), got: fetched.sha256 });
+        }
+        done_before += f.size;
+    }
+    // The folder exists even when no file needed fetching (a release of files only whose files the app
+    // already holds): its ready mark still says the release is in.
+    std::fs::create_dir_all(staging).map_err(|e| StageError::Failed(format!("{}: {e}", staging.display())))?;
+    let ready = Ready { version: tag.trim_start_matches('v').to_string(), program: program.trim_start_matches('v').to_string(), files: files.to_vec() };
+    write_whole(&staging.join(READY_NAME), &serde_json::to_vec_pretty(&ready).unwrap_or_default()).map_err(StageError::Failed)
+}
+
+/// Write `bytes` to `path` whole: beside it first, then renamed over it, so a stop leaves the old file
+/// or the new one, never half of one.
+fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let tmp = PathBuf::from(format!("{}.tmp", path.display()));
+    std::fs::write(&tmp, bytes).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The ready mark of the staging folder `staging`, when all its files arrived.
+pub fn ready_of(staging: &Path) -> Option<Ready> {
+    serde_json::from_slice(&std::fs::read(staging.join(READY_NAME)).ok()?).ok()
+}
+
+/// After a release that changed only files: the release whose files this program runs on
+/// ([`DATA_VERSION_NAME`]). It names the program too, so it counts only while that program runs (a
+/// program update after it makes it moot).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataVersion {
+    pub data: String,
+    pub program: String,
+}
+
+/// The release whose files the running program `running` has, when a release that changed only files
+/// was moved in for it and is newer than the program's own version.
+pub fn data_version(updates: &Path, running: &str) -> Option<String> {
+    let v: DataVersion = serde_json::from_slice(&std::fs::read(updates.join(DATA_VERSION_NAME)).ok()?).ok()?;
+    (v.program.trim_start_matches('v') == running.trim_start_matches('v') && super::is_newer(&v.data, running)).then_some(v.data)
+}
+
+/// What a start's move did ([`commit`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Commit {
+    /// No staging folder was ready for this program.
+    Nothing,
+    /// The files of this release took their places.
+    Moved { version: String, files: usize },
+    /// Not every file could be moved; the ready mark stays and the next start goes on.
+    Unfinished(String),
+}
+
+/// Move the files of a ready staging folder in `updates` into `root`, the app's own folder, when they
+/// belong to the program `running` (the module docs). Each file is checked against its hash and
+/// moved by a rename; one already in place (an earlier start moved it before it died) counts as moved.
+/// When all are in: after a release that changed only files, [`DATA_VERSION_NAME`] names it; the
+/// version is noted for the line's "Updated to" ([`UPDATED_NAME`]); the staging folder goes. Staging
+/// folders of no use any more (for another program, not newer than this one) go too.
+pub fn commit(updates: &Path, root: &Path, running: &str) -> Commit {
+    let running = running.trim_start_matches('v');
+    let Ok(entries) = std::fs::read_dir(updates) else { return Commit::Nothing };
+    let mut folders: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let version = name.strip_prefix(STAGING_PREFIX)?.to_string();
+            e.path().is_dir().then_some((version, e.path()))
+        })
+        .collect();
+    // The newest first: when two are ready for this program, the newer one's files win.
+    folders.sort_by(|a, b| if super::is_newer(&a.0, &b.0) { std::cmp::Ordering::Less } else { std::cmp::Ordering::Greater });
+    let mut outcome = Commit::Nothing;
+    for (version, dir) in folders {
+        match ready_of(&dir) {
+            // For this program: the newest is moved in; an older one is superseded by it.
+            Some(ready) if ready.program == running => {
+                if outcome == Commit::Nothing {
+                    outcome = move_in(&ready, &dir, updates, root, running);
+                } else {
+                    let _ = std::fs::remove_dir_all(&dir);
+                }
+            }
+            // For a program older than this one: never of use again.
+            Some(ready) if !super::is_newer(&ready.program, running) => {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+            // Waiting for its newer program, or still arriving: kept while its release is newer than
+            // this program, removed once this program is as new.
+            _ if !super::is_newer(&version, running) => {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+            _ => {}
+        }
+    }
+    outcome
+}
+
+/// The end of the name a file waits under, beside its place, while the staged copy takes it (so a
+/// move that fails part-way can put every file back, [`move_in`]).
+const BEFORE_SUFFIX: &str = ".hos-before-update";
+
+/// [`commit`]'s move of one ready staging folder: ALL OR NOTHING (2026-11-29, the critic: a rename
+/// that failed part-way left the start running on a mix of old and new files). Every file is checked
+/// first, nothing moved until all pass; then each takes its place, the file it replaces kept beside
+/// it; if any rename fails, every file moved so far goes back to the staging folder and every kept
+/// file back to its place, the ready mark stays for the next start, and a note says so
+/// ([`UNFINISHED_NAME`], the line's words). A start that dies part-way (no chance to put back) finishes
+/// the move at the next start: what moved already counts as in place.
+fn move_in(ready: &Ready, dir: &Path, updates: &Path, root: &Path, running: &str) -> Commit {
+    let base = dir.join(FILES_DIR);
+    // 1. Every file checked: staged and still its hash, or already in its place.
+    let mut to_move = Vec::new();
+    for f in &ready.files {
+        if !safe_path(&f.path) {
+            return Commit::Unfinished(format!("refused a path that leaves the app's folder: {}", f.path));
+        }
+        let (from, to) = (base.join(&f.path), root.join(&f.path));
+        if from.is_file() {
+            if !holds(&from, f) {
+                // Changed after it was checked: not moved in. The folder is dropped, and the next
+                // update fetches the file again.
+                let _ = std::fs::remove_dir_all(dir);
+                return Commit::Unfinished(format!("{} no longer matches its hash", f.path));
+            }
+            to_move.push((from, to));
+        } else if !holds(&to, f) {
+            let _ = std::fs::remove_dir_all(dir);
+            return Commit::Unfinished(format!("{} is in neither the staging folder nor its place", f.path));
+        }
+    }
+    // 2. Each into its place, the file it replaces kept beside it until all are in.
+    let before = |to: &Path| PathBuf::from(format!("{}{BEFORE_SUFFIX}", to.display()));
+    let mut moved: Vec<(&PathBuf, &PathBuf, bool)> = Vec::new();
+    for (from, to) in &to_move {
+        if let Some(parent) = to.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let kept = to.is_file();
+        let step = (if kept { std::fs::rename(to, before(to)) } else { Ok(()) }).and_then(|()| std::fs::rename(from, to));
+        if let Err(e) = step {
+            // Put everything back: this file's kept copy, then every file moved, newest first.
+            if kept && !to.is_file() {
+                let _ = std::fs::rename(before(to), to);
+            }
+            for (from, to, kept) in moved.iter().rev() {
+                let _ = std::fs::rename(to, from);
+                if *kept {
+                    let _ = std::fs::rename(before(to), to);
+                }
+            }
+            let why = format!("{}: {e}", to.display());
+            let _ = std::fs::write(updates.join(UNFINISHED_NAME), &why);
+            return Commit::Unfinished(why);
+        }
+        moved.push((from, to, kept));
+    }
+    // 3. All in: the kept copies go (also those an earlier start that died left).
+    for f in &ready.files {
+        let _ = std::fs::remove_file(before(&root.join(&f.path)));
+    }
+    if ready.version != running {
+        let v = DataVersion { data: ready.version.clone(), program: running.to_string() };
+        if let Err(e) = write_whole(&updates.join(DATA_VERSION_NAME), &serde_json::to_vec(&v).unwrap_or_default()) {
+            log::warn!("Updater: could not note the files' release {}: {e}", ready.version);
+        }
+    }
+    let _ = std::fs::write(updates.join(UPDATED_NAME), &ready.version);
+    let _ = std::fs::remove_dir_all(dir);
+    Commit::Moved { version: ready.version.clone(), files: ready.files.len() }
+}
+
+/// In the updates folder: why a start could not move every file of an update in (it put them all
+/// back), for the line to say once ([`take_unfinished`]).
+pub const UNFINISHED_NAME: &str = "data-unfinished.txt";
+
+/// At start: why the move of an update's files was put back, when it was (said once by the line).
+pub fn take_unfinished(updates: &Path) -> Option<String> {
+    let path = updates.join(UNFINISHED_NAME);
+    let text = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    Some(text.trim().to_string())
+}
+
+/// At start: the release a start's move just brought in, said once by the line ("Updated to").
+pub fn take_updated(updates: &Path) -> Option<String> {
+    let path = updates.join(UPDATED_NAME);
+    let text = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    let v = text.trim().trim_start_matches('v').to_string();
+    (!v.is_empty()).then_some(v)
+}
+
+/// Remove the staging folders of releases older than `tag` from the updates folder, before `tag`'s
+/// files are staged (2026-11-29, the critic): `tag`'s plan was made against the app's folder as it is
+/// now, so an older release's files still waiting (a release of files only, say, staged and not yet
+/// moved in) are superseded; moved in later, they would put back content `tag` changed back.
+pub fn drop_older_staging(updates: &Path, tag: &str) {
+    let Ok(entries) = std::fs::read_dir(updates) else { return };
+    for e in entries.flatten() {
+        let Ok(name) = e.file_name().into_string() else { continue };
+        if let Some(v) = name.strip_prefix(STAGING_PREFIX) {
+            if super::is_newer(tag.trim_start_matches('v'), v) && e.path().is_dir() {
+                log::info!("Updater: dropped the files of v{v} still waiting: {tag} supersedes them");
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+    }
+}
+
+/// The update APK's part of a plan: where it is, and the size and SHA-256 the signed manifest names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApkPart {
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// A smaller update, planned ([`make_plan`]): the files to fetch, then the update APK (none when the
+/// release's program is the one running: a release of files only), and the program version the
+/// files are for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Plan {
+    pub files: Vec<DataFile>,
+    pub file_bytes: u64,
+    pub apk: Option<ApkPart>,
+    pub program: String,
+}
+
+impl Plan {
+    /// Every byte the update downloads: the files and the update APK.
+    pub fn bytes(&self) -> u64 {
+        self.file_bytes + self.apk.as_ref().map_or(0, |a| a.size)
+    }
+}
+
+/// What planning a smaller update needs: the release, what its signed manifest vouches for, where
+/// its files are, and the running version's own signed manifest (to compare programs).
+#[derive(Debug, Clone)]
+pub struct PlanJob {
+    /// The release's tag (`v0.1580.0`).
+    pub tag: String,
+    /// The version running (`0.1579.0`).
+    pub running: String,
+    /// The release's signed manifest's word on the extras ([`super::phone::Signed`]).
+    pub signed: super::phone::Signed,
+    /// The data manifest's address on the release, and the update APK's.
+    pub data_manifest_url: Option<String>,
+    pub update_apk_url: Option<String>,
+    /// The running version's signed manifest and signature addresses.
+    pub own_manifest_url: Option<String>,
+    pub own_sig_url: Option<String>,
+    /// The app's own folder (the files' places) and whether to skip the 3D world's files.
+    pub root: PathBuf,
+    pub skip_world: bool,
+    /// The release keys to check the running version's manifest with (the compiled-in ones; a test's
+    /// own).
+    pub keys: humanity_protocol::release_signature::SigningPubkeys,
+    /// The whole APK's size: a smaller update that would download nearly as much is not one.
+    pub whole_apk_size: u64,
+}
+
+/// The program fingerprint the running version's own signed manifest carries, when it can be read
+/// and checks out (both signatures, its version the running one).
+fn own_program(job: &PlanJob) -> Option<String> {
+    let manifest = super::http_get_bytes(job.own_manifest_url.as_deref()?).ok()?;
+    let sig = super::http_get_bytes(job.own_sig_url.as_deref()?).ok()?;
+    let sig: humanity_protocol::release_signature::ManifestSignature = serde_json::from_slice(&sig).ok()?;
+    humanity_protocol::release_signature::verify_manifest_bytes_with(&manifest, &sig, &job.keys).ok()?;
+    let m: humanity_protocol::release_signature::ReleaseManifest = serde_json::from_slice(&manifest).ok()?;
+    (m.version.trim_start_matches('v') == job.running.trim_start_matches('v')).then_some(m.program).flatten()
+}
+
+/// Fetch at most [`MANIFEST_MAX_BYTES`] of `url`.
+fn get_capped(url: &str) -> Result<Vec<u8>, String> {
+    let resp = ureq::get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| format!("{url}: {e}"))?;
+    let mut buf = Vec::new();
+    resp.into_reader().take(MANIFEST_MAX_BYTES + 1).read_to_end(&mut buf).map_err(|e| format!("{url}: {e}"))?;
+    if buf.len() as u64 > MANIFEST_MAX_BYTES {
+        return Err(format!("{url} is larger than {MANIFEST_MAX_BYTES} bytes"));
+    }
+    Ok(buf)
+}
+
+/// Plan the smaller update of a release (on a thread: a data manifest of about a megabyte, and every
+/// file the app holds hashed, about 150 MB on a phone). `Ok(None)`: the release offers no smaller
+/// update (its signed manifest does not list the data manifest and the update APK, or the release does
+/// not carry them), so the whole APK is downloaded, as before. `Err`: the data manifest could not be
+/// read or is not the one the signed manifest names; the whole APK then too.
+pub fn make_plan(job: &PlanJob) -> Result<Option<Plan>, String> {
+    let (Some((_, dm_sha, _)), Some((apk_sha, apk_size))) = (&job.signed.data_manifest, &job.signed.update_apk) else { return Ok(None) };
+    let (Some(dm_url), Some(apk_url)) = (&job.data_manifest_url, &job.update_apk_url) else { return Ok(None) };
+    // A release of files only: its program is the running version's, by both signed manifests.
+    let files_only = job.signed.program.is_some() && own_program(job) == job.signed.program;
+    let manifest = parse_manifest(&get_capped(dm_url)?, dm_sha, &job.tag)?;
+    let wanted = plan(&manifest, &job.root, job.skip_world);
+    // Not worth it when it is nearly the whole APK anyway, or thousands of requests (the critic,
+    // 2026-11-29): a program release whose changed files and update APK come to most of the whole
+    // APK, or that changes more than MAX_FILES files, downloads the whole APK (one file, from the
+    // release-asset host). A release of files only keeps its files: the whole APK would mean an install.
+    let update_size = *apk_size;
+    if !files_only && job.whole_apk_size > 0 && (wanted.files.len() > MAX_FILES || (wanted.bytes + update_size) * 10 >= job.whole_apk_size * 8) {
+        log::info!("Updater: {}'s smaller update would be {} files, {} bytes, against a whole APK of {}: the whole APK it is", job.tag, wanted.files.len(), wanted.bytes + update_size, job.whole_apk_size);
+        return Ok(None);
+    }
+    let running = job.running.trim_start_matches('v').to_string();
+    Ok(Some(Plan {
+        files: wanted.files,
+        file_bytes: wanted.bytes,
+        apk: (!files_only).then(|| ApkPart { url: apk_url.clone(), sha256: apk_sha.clone(), size: *apk_size }),
+        program: if files_only { running } else { job.tag.trim_start_matches('v').to_string() },
+    }))
+}
+
+/// Download a planned smaller update into the updates folder `updates` (on the download thread): the
+/// files into the release's staging folder ([`stage`]), then the update APK beside the others as
+/// `HumanityOS-<version>.update.apk` (super::phone::update_file_name), continued where it stopped and
+/// checked against the signed manifest's hash (a continued one that does not match fetched whole once).
+/// `progress` is told the share done of everything and answers whether to go on.
+pub fn download(plan: &Plan, tag: &str, updates: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
+    download_with(plan, tag, updates, &[SOURCE], progress)
+}
+
+/// [`download`] with the files fetched from `sources` (a test's loopback server; the project's own
+/// servers, the next approved improvement).
+pub fn download_with(plan: &Plan, tag: &str, updates: &Path, sources: &[&str], progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
+    use super::phone::Refusal;
+    let total = plan.bytes().max(1) as f64;
+    let staging = staging_dir(updates, tag);
+    drop_older_staging(updates, tag);
+    let mut files_progress = |done: u64| progress((done as f64 / total) as f32);
+    match stage(tag, &plan.program, &plan.files, &staging, sources, &mut files_progress) {
+        Ok(()) => {}
+        Err(StageError::Stopped) => return Err(Refusal::OnMobileData),
+        Err(StageError::Failed(e)) => return Err(Refusal::Download(e)),
+        Err(StageError::Mismatch { path, expected, got }) => {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(Refusal::FileMismatch(format!("{path}: listed {expected}, got {got}")));
+        }
+    }
+    let Some(apk) = &plan.apk else { return Ok(()) };
+    let name = super::phone::update_file_name(tag);
+    let (done, part) = (updates.join(&name), updates.join(format!("{name}.part")));
+    let base = plan.file_bytes as f64;
+    let mut apk_progress = |share: f32| progress(((base + share.clamp(0.0, 1.0) as f64 * apk.size as f64) / total) as f32);
+    let mut whole_again = false;
+    loop {
+        let fetched = fetch::to_part(&apk.url, &part, apk.size, &mut apk_progress).map_err(|e| if e == fetch::STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) })?;
+        if fetched.sha256.eq_ignore_ascii_case(&apk.sha256) {
+            return std::fs::rename(&part, &done).map_err(|e| Refusal::Download(format!("{}: {e}", done.display())));
+        }
+        let _ = std::fs::remove_file(&part);
+        if fetched.resumed && !whole_again {
+            whole_again = true;
+            continue;
+        }
+        // Part of the smaller update, so refused as one of its files: Try again then takes the whole
+        // APK, which is checked on its own (Updater: `smaller_refused`).
+        return Err(Refusal::FileMismatch(format!("{UPDATE_APK_NAME}: the signed release manifest names {}, got {}", apk.sha256, fetched.sha256)));
+    }
+}
+
+/// At a phone's start, before anything reads the app's files (src/android.rs): move in the files of
+/// the release this program belongs to, or of a release that changed only files, when they are ready
+/// ([`commit`]), and say what happened in the log.
+pub fn commit_at_start(root: &Path) {
+    let Some(updates) = super::phone::folder() else { return };
+    match commit(&updates, root, env!("CARGO_PKG_VERSION")) {
+        Commit::Nothing => {}
+        Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
+        Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),
+    }
+}
+
+#[cfg(test)]
+#[path = "data_sync_tests.rs"]
+mod tests;

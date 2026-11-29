@@ -111,7 +111,11 @@ test("the VPS mirror takes the APK as an optional file, never as a platform", ()
   assert.ok(names.length >= 2, "the workflow publishes no APK");
   for (const n of names) {
     assert.ok(!platform.test(n), `the mirror would take ${n} as a platform`);
-    assert.strictEqual(phone.test(n), n.endsWith(".apk"), `PHONE_RE on ${n}`);
+    // The update APK (2026-11-28, android/build-apk.sh step 3c) is the program alone, which only an
+    // installed app uses (src/updater/data_sync.rs, from GitHub): the mirror must NOT take it, or the
+    // download page could offer a first install with none of the app's files.
+    const firstInstall = n.endsWith(".apk") && !n.endsWith("-update.apk");
+    assert.strictEqual(phone.test(n), firstInstall, `PHONE_RE on ${n}`);
   }
 });
 

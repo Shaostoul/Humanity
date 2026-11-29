@@ -112,15 +112,22 @@ jobs:
       # APK, checks it against the .sha256 file published beside it, and refuses a mismatch. So the
       # checksum must match the APK it is published with, or every phone would refuse this release:
       # check it here, on the runner, before either is published.
+      # The update APK too (2026-11-28, android/build-apk.sh step 3c): the program alone, which an
+      # installed app updates itself with after fetching only the files that changed
+      # (src/updater/data_sync.rs).
       - name: Check the APK's checksum before publishing it
         if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') != ''
         shell: bash
         working-directory: dist
-        run: sha256sum -c HumanityOS-android-arm64.apk.sha256
+        run: |
+          sha256sum -c HumanityOS-android-arm64.apk.sha256
+          sha256sum -c HumanityOS-android-arm64-update.apk.sha256
 
       # Only an APK signed with the project's key goes on a release: a test-signed one could
       # never be updated in place, and removing it to install a later one deletes the app's files.
-      # The checksum goes beside it: the phone app reads both (src/updater/phone.rs).
+      # The checksum goes beside it: the phone app reads both (src/updater/phone.rs). The signed
+      # release manifest (`just sign-release`) lists both APKs and the data manifest, which the phone
+      # checks before it installs anything by itself.
       - name: Publish to Release
         if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') != ''
         uses: softprops/action-gh-release@v2
@@ -130,6 +137,8 @@ jobs:
           files: |
             dist/HumanityOS-android-arm64.apk
             dist/HumanityOS-android-arm64.apk.sha256
+            dist/HumanityOS-android-arm64-update.apk
+            dist/HumanityOS-android-arm64-update.apk.sha256
 
       - name: Say why a release has no APK
         if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') == ''

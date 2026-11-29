@@ -124,18 +124,63 @@ pub fn file_name(version: &str) -> String {
     format!("HumanityOS-{v}.apk")
 }
 
-/// The version a kept update is of, from its file name ([`file_name`]).
-fn version_of(file: &str) -> Option<&str> {
-    file.strip_prefix("HumanityOS-")?.strip_suffix(".apk")
+/// The file the update APK of `version` (the program alone, super::data_sync) is kept as:
+/// `HumanityOS-0.1580.0.update.apk`, a name UpdateInstall.java's `safeName` takes too.
+pub fn update_file_name(version: &str) -> String {
+    file_name(version).replace(".apk", ".update.apk")
 }
 
-/// Which of the files in the updates folder to delete when version `running` starts: each
-/// half-downloaded one (`.part`), and each update not newer than `running` (installed already, or
-/// older). A newer one stays: it was downloaded and checked, and waits for Install.
+/// The version a kept update is of, from its file name ([`file_name`], [`update_file_name`]).
+fn version_of(file: &str) -> Option<&str> {
+    let v = file.strip_prefix("HumanityOS-")?.strip_suffix(".apk")?;
+    Some(v.strip_suffix(".update").unwrap_or(v))
+}
+
+/// What waits in the updates folder for a version ([`waiting`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Waiting {
+    /// The whole APK, checked: Install hands it to Android.
+    Full,
+    /// The update APK (the program alone), checked, with the release's changed files all fetched and
+    /// checked beside it: Install hands the APK to Android, and the program's first start moves the
+    /// files in (super::data_sync).
+    Update,
+    /// A release of files only for the program running: nothing to install; its files are moved in at
+    /// the next start.
+    FilesOnly,
+}
+
+/// What waits in the updates folder `dir` for `version`, when the program running is `running`.
+pub fn waiting_in(dir: &Path, version: &str, running: &str) -> Option<Waiting> {
+    let ready = super::data_sync::ready_of(&super::data_sync::staging_dir(dir, version));
+    let v = version.trim_start_matches('v');
+    if dir.join(update_file_name(version)).is_file() && ready.as_ref().is_some_and(|r| r.program == v) {
+        return Some(Waiting::Update);
+    }
+    if dir.join(file_name(version)).is_file() {
+        return Some(Waiting::Full);
+    }
+    ready.filter(|r| r.program == running.trim_start_matches('v') && r.version == v).map(|_| Waiting::FilesOnly)
+}
+
+/// What waits for `version` in the phone's updates folder ([`waiting_in`]; never on a desktop).
+pub fn waiting(version: &str) -> Option<Waiting> {
+    waiting_in(&folder()?, version, env!("CARGO_PKG_VERSION"))
+}
+
+/// Which of the files in the updates folder to delete when version `running` starts: each update,
+/// and each half-downloaded one (`.part`), not newer than `running` (installed already, or older),
+/// and a `.part` whose version cannot be read from its name. A newer one stays: a checked download
+/// waits for Install, and a half-downloaded one continues where it stopped (2026-11-28, super::fetch;
+/// before, a start deleted every half-downloaded file and the download began again from nothing).
 pub fn stale(names: &[String], running: &str) -> Vec<String> {
+    let not_newer = |v: &str| !super::is_newer(v, running);
     names
         .iter()
-        .filter(|n| n.ends_with(".part") || version_of(n).is_some_and(|v| !super::is_newer(v, running)))
+        .filter(|n| match super::fetch::part_version(n, "HumanityOS-", ".apk") {
+            Some(v) => not_newer(v.strip_suffix(".update").unwrap_or(v)),
+            None => n.ends_with(".part") || version_of(n).is_some_and(not_newer),
+        })
         .cloned()
         .collect()
 }
@@ -148,12 +193,6 @@ pub fn folder() -> Option<PathBuf> {
     } else {
         None
     }
-}
-
-/// The checked download of `version`, when it is waiting in the updates folder.
-pub fn downloaded(version: &str) -> Option<PathBuf> {
-    let path = folder()?.join(file_name(version));
-    path.is_file().then_some(path)
 }
 
 /// Delete what [`stale`] names in the updates folder (a start calls it, `Updater::cleanup_old_versions`).
@@ -224,9 +263,19 @@ pub enum Refusal {
     /// The release's signed manifest does not check out (a signature that does not verify, another
     /// version, not a manifest): the update is refused and its file deleted ([`Vetted::Refused`]).
     RecordInvalid(String),
-    /// A download by itself stopped because the phone moved onto mobile data; it starts again from
-    /// the beginning on Wi-Fi ([`download_apk`]'s `keep_going`; resuming part-way is later work).
+    /// A download by itself stopped because the phone moved onto mobile data; it continues where it
+    /// stopped on Wi-Fi ([`download_apk`]'s `progress`; the part is kept, super::fetch).
     OnMobileData,
+    /// A file of a smaller update is not the one the signed release's data manifest names (after one
+    /// whole fetch), or the data manifest is not the one the signed manifest names: deleted, nothing
+    /// installed, and the next try downloads the whole APK instead (super::data_sync).
+    FileMismatch(String),
+    /// The release was found held back by the project as it was about to be handed over or
+    /// downloaded (super::hold `gate`): nothing is installed.
+    Held,
+    /// Whether the release was held back could not be read just then: nothing is handed over until it
+    /// can be.
+    HoldUnreadable(String),
 }
 
 /// The sentence of a download by itself stopped for mobile data ([`Refusal::OnMobileData`]): the
@@ -246,39 +295,60 @@ impl Refusal {
             Refusal::NotSigned(_) => "app_update.not_signed_release",
             Refusal::RecordInvalid(_) => "app_update.release_record_invalid",
             Refusal::OnMobileData => PAUSED_KEY,
+            Refusal::FileMismatch(_) => "app_update.file_mismatch",
+            Refusal::Held => "app_update.held_no_reason",
+            Refusal::HoldUnreadable(_) => "app_update.hold_unreadable",
         }
     }
 
     /// The technical part, for the log and the small line under the sentence.
     pub fn detail(&self) -> String {
         match self {
-            Refusal::NoChecksum(d) | Refusal::Download(d) | Refusal::Missing(d) | Refusal::Installer(d) | Refusal::NotSigned(d) | Refusal::RecordInvalid(d) => {
+            Refusal::NoChecksum(d)
+            | Refusal::Download(d)
+            | Refusal::Missing(d)
+            | Refusal::Installer(d)
+            | Refusal::NotSigned(d)
+            | Refusal::RecordInvalid(d)
+            | Refusal::FileMismatch(d)
+            | Refusal::HoldUnreadable(d) => {
                 d.clone()
             }
             Refusal::Mismatch { expected, got } => format!("SHA-256 published {expected}, downloaded {got}"),
-            Refusal::NotAPhone | Refusal::OnMobileData => String::new(),
+            Refusal::NotAPhone | Refusal::OnMobileData | Refusal::Held => String::new(),
         }
     }
 }
 
-/// Delete the downloaded file of `version`: it is not the release that was signed.
+/// Delete what was downloaded for `version`: it is not the release that was signed, or it was held
+/// back (super::hold).
 pub fn discard(version: &str) {
-    if let Some(path) = downloaded(version) {
-        match std::fs::remove_file(&path) {
-            Ok(()) => log::warn!("Updater: deleted {}: it is not the release that was signed", path.display()),
-            Err(e) => log::warn!("Updater: could not delete {}: {e}", path.display()),
+    let Some(dir) = folder() else { return };
+    for name in [file_name(version), update_file_name(version)] {
+        let path = dir.join(name);
+        if path.is_file() {
+            match std::fs::remove_file(&path) {
+                Ok(()) => log::warn!("Updater: deleted {}: it will not be installed", path.display()),
+                Err(e) => log::warn!("Updater: could not delete {}: {e}", path.display()),
+            }
         }
     }
+    // The smaller update's files fetched for it (super::data_sync), never to be moved in.
+    let _ = std::fs::remove_dir_all(super::data_sync::staging_dir(&dir, version));
 }
 
-/// Download the APK at `apk_url` into `folder` as the update of `version`, checked against the
-/// checksum at `sum_url`: the checksum first (a release whose checksum cannot be read is not
-/// downloaded at all), then the APK into a `.part` file, hashed as it streams, `progress` told the
-/// share done (0 to 1) as it goes and answering whether to go on: a download by itself that the phone
-/// moved onto mobile data says stop ([`Refusal::OnMobileData`]; it starts again from the beginning on
-/// Wi-Fi). On a match the file is renamed to its final name and its path returned; on a mismatch, a
-/// stop, or any failure, nothing is left behind.
-pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, Refusal> {
+/// Download the APK at `apk_url` (`size` bytes, 0 when unknown) into `folder` as the update of
+/// `version`, checked against the checksum at `sum_url`: the checksum first (a release whose checksum
+/// cannot be read is not downloaded at all), then the APK into a `.part` file, hashed as it streams,
+/// `progress` told the share done (0 to 1) as it goes and answering whether to go on: a download by
+/// itself that the phone moved onto mobile data says stop ([`Refusal::OnMobileData`]). On a match the
+/// file is renamed to its final name and its path returned.
+///
+/// CONTINUED WHERE IT STOPPED (2026-11-28, super::fetch): a stop, a dropped connection or the app
+/// closing keeps the `.part`, and the next download of the same version asks only for the rest. A
+/// continued file that does not match its checksum is deleted and fetched whole once (its old bytes may
+/// be the fault); a whole file that does not match is refused and deleted ([`Refusal::Mismatch`]).
+pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, Refusal> {
     let response = ureq::get(sum_url)
         .set("User-Agent", "HumanityOS-Updater")
         .call()
@@ -299,25 +369,58 @@ pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, 
     let done = folder.join(&name);
     let part = folder.join(format!("{name}.part"));
     let _ = std::fs::remove_file(&done);
-    let _ = std::fs::remove_file(&part);
-    let got = match super::stream_to_file(apk_url, &part, progress) {
-        Ok(hex) => hex,
-        Err(e) => {
+    let mut whole_again = false;
+    loop {
+        // A stop or a failure keeps the part: the next download of this version continues it.
+        let fetched = super::fetch::to_part(apk_url, &part, size, progress)
+            .map_err(|e| if e == super::fetch::STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) })?;
+        if fetched.sha256 != expected {
             let _ = std::fs::remove_file(&part);
-            return Err(if e == super::STREAM_STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) });
+            if fetched.resumed && !whole_again {
+                whole_again = true;
+                log::warn!("Updater: the continued download of {version} did not match its checksum (published {expected}, got {}); fetching it whole once", fetched.sha256);
+                continue;
+            }
+            log::warn!("Updater: the phone app's download of {version} did not match its checksum (published {expected}, downloaded {}); deleted", fetched.sha256);
+            return Err(Refusal::Mismatch { expected, got: fetched.sha256 });
         }
-    };
-    if got != expected {
-        let _ = std::fs::remove_file(&part);
-        log::warn!("Updater: the phone app's download of {version} did not match its checksum (published {expected}, downloaded {got}); deleted");
-        return Err(Refusal::Mismatch { expected, got });
+        if let Err(e) = std::fs::rename(&part, &done) {
+            let _ = std::fs::remove_file(&part);
+            return Err(Refusal::Download(format!("{}: {e}", done.display())));
+        }
+        log::info!("Updater: the phone app's update {version} is downloaded and matches its checksum ({expected})");
+        return Ok(done);
     }
-    if let Err(e) = std::fs::rename(&part, &done) {
-        let _ = std::fs::remove_file(&part);
-        return Err(Refusal::Download(format!("{}: {e}", done.display())));
+}
+
+/// What a valid signed manifest of a version vouches for ([`Vetted::Signed`]): the APK's SHA-256, and
+/// since 2026-11-28 the smaller update's parts when it lists them (super::data_sync): the update APK
+/// (the program alone) and the data manifest (every file with its hash), and the program fingerprint
+/// (scripts/lib/program-fingerprint.js).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Signed {
+    /// The full APK's SHA-256: the only bytes of it Android is ever handed.
+    pub apk: String,
+    /// The update APK's SHA-256 and size.
+    pub update_apk: Option<(String, u64)>,
+    /// The data manifest's name, SHA-256 and size.
+    pub data_manifest: Option<(String, String, u64)>,
+    /// The release's program fingerprint.
+    pub program: Option<String>,
+}
+
+/// A signed manifest that vouches for the APK alone (the tests' shorthand, and manifests before the
+/// smaller update's parts).
+impl From<&str> for Signed {
+    fn from(apk: &str) -> Self {
+        Signed { apk: apk.to_string(), ..Default::default() }
     }
-    log::info!("Updater: the phone app's update {version} is downloaded and matches its checksum ({expected})");
-    Ok(done)
+}
+
+impl From<String> for Signed {
+    fn from(apk: String) -> Self {
+        Signed { apk, ..Default::default() }
+    }
 }
 
 /// What the release's signed manifest says about the APK of a version ([`vet`]), the desktop
@@ -327,8 +430,9 @@ pub fn download_apk(apk_url: &str, sum_url: &str, folder: &Path, version: &str, 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Vetted {
     /// A valid signed manifest of this version lists the APK with this SHA-256: the only bytes
-    /// Android is handed, whether it asks the person or not (UpdateInstall.java refuses any others).
-    Signed(String),
+    /// Android is handed, whether it asks the person or not (UpdateInstall.java refuses any others);
+    /// and the smaller update's parts it vouches for ([`Signed`]).
+    Signed(Signed),
     /// The release carries no signed manifest: the APK can only be installed by asking, and the line
     /// says why.
     NoManifest,
@@ -377,10 +481,18 @@ pub fn vet_with(manifest: &[u8], signature: &[u8], version: &str, keys: &humanit
         return Vetted::NotListed;
     };
     // The desktop's own check of the artifact, version and hash included.
-    match verify_release_artifact_with(manifest, signature, APK_NAME, version.trim_start_matches('v'), &sha256, keys) {
-        Ok(()) => Vetted::Signed(sha256),
-        Err(e) => Vetted::Refused(e),
+    if let Err(e) = verify_release_artifact_with(manifest, signature, APK_NAME, version.trim_start_matches('v'), &sha256, keys) {
+        return Vetted::Refused(e);
     }
+    // The smaller update's parts, when this signed manifest lists them (2026-11-28).
+    let entry = |name: &str| listed.artifacts.iter().find(|a| a.name == name).map(|a| (a.sha256.to_ascii_lowercase(), a.size));
+    let data_name = format!("data-manifest-v{}.json", version.trim_start_matches('v'));
+    Vetted::Signed(Signed {
+        apk: sha256,
+        update_apk: entry(super::data_sync::UPDATE_APK_NAME),
+        data_manifest: entry(&data_name).map(|(sha, size)| (data_name.clone(), sha, size)),
+        program: listed.program.clone(),
+    })
 }
 
 /// [`Vetted`] for the release `version`, from its published manifest and signature (`None` when the
@@ -495,10 +607,15 @@ pub struct Android {
     pub clear: fn(),
     /// Fetch and check the release's signed manifest ([`vet`]); a test hands in a verdict of its own.
     pub vet: fn(&str, Option<&str>, Option<&str>) -> Vetted,
+    /// Plan a release's smaller update (super::data_sync::make_plan; network and the app's files).
+    pub plan: fn(&super::data_sync::PlanJob) -> Result<Option<super::data_sync::Plan>, String>,
+    /// What waits in the updates folder for a version ([`waiting`]).
+    pub waiting: fn(&str) -> Option<Waiting>,
 }
 
-/// The real calls into the app's Java.
-pub const ANDROID: Android = Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear, vet };
+/// The real calls into the app's Java (and the phone's own folder and network).
+pub const ANDROID: Android =
+    Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear, vet, plan: super::data_sync::make_plan, waiting };
 
 /// Stream the checked download of `version` into Android's session (UpdateInstall.java), without
 /// committing it: `by_itself` without a question, where Android allows it, taking only the bytes
@@ -506,7 +623,12 @@ pub const ANDROID: Android = Android { stage, commit, abandon, answer: take_answ
 /// APK, so it runs on a thread of its own (src/updater.rs).
 pub fn stage(version: &str, by_itself: bool, sha256: &str) -> Result<Handoff, Refusal> {
     let dir = folder().ok_or(Refusal::NotAPhone)?;
-    let name = file_name(version);
+    // The update APK when it waits with its files, else the whole APK ([`waiting_in`]; the updater
+    // hands in the signed hash of the same one, Updater::hand_over).
+    let name = match waiting_in(&dir, version, env!("CARGO_PKG_VERSION")) {
+        Some(Waiting::Update) => update_file_name(version),
+        _ => file_name(version),
+    };
     if !dir.join(&name).is_file() {
         return Err(Refusal::Missing(name));
     }

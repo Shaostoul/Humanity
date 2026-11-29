@@ -39,6 +39,25 @@
 #[cfg(feature = "native")]
 pub mod phone;
 
+/// Downloads that continue where they stopped (2026-11-28): HTTP Range requests into a `.part` file,
+/// the whole file hashed, a dropped connection tried again from where it stopped.
+#[cfg(feature = "native")]
+pub mod fetch;
+
+/// Smaller updates (2026-11-28): only the files that changed, each checked against the signed
+/// release's data manifest, then the program alone, or no program at all for a release of files only.
+#[cfg(feature = "native")]
+pub mod data_sync;
+
+/// Holding back a bad release (2026-11-28): a statement signed with the release keys, read from the
+/// release, remembered, obeyed by the desktop and the phone alike.
+#[cfg(feature = "native")]
+pub mod hold;
+
+/// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests.
+#[cfg(all(test, feature = "native"))]
+mod test_server;
+
 #[cfg(feature = "native")]
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -104,6 +123,19 @@ enum ReleaseCheck {
     /// Made for this version: what the release's signed manifest says about the APK
     /// ([`phone::Vetted`]; signed with its SHA-256, the only bytes Android is ever handed then).
     Done(String, phone::Vetted),
+}
+
+/// The smaller update's plan of one version ([`Updater::plan_ready`], data_sync.rs `make_plan`).
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, PartialEq)]
+enum PlanState {
+    /// Not made for the version offered or waiting.
+    None,
+    /// Being made for this version, on a thread.
+    Running(String),
+    /// Made for this version: the plan, or `None` when the release offers no smaller update (or it
+    /// could not be planned: the whole APK then, as before).
+    Done(String, Option<data_sync::Plan>),
 }
 
 /// What this build updates itself with: a desktop replaces its exe with the release's binary for
@@ -202,6 +234,14 @@ enum UpdateMsg {
     Checked(String, phone::Vetted),
     /// What became of streaming a version into Android's session ([`phone::stage`]).
     Handed(String, bool, Result<phone::Handoff, phone::Refusal>),
+    /// The smaller update's plan of a version ([`data_sync::make_plan`]).
+    Planned(String, Result<Option<data_sync::Plan>, String>),
+    /// What reading the holds the release list shows came to ([`hold::fetch`]).
+    Holds(Vec<(String, hold::Read)>),
+    /// The smaller route of a version could not be fetched; the whole APK is downloading instead.
+    SmallerFailed(String, String),
+    /// A download found its release held back as it started (hold.rs `gate`).
+    Withdrawn(String),
 }
 
 /// Wakes the frame when a background thread has news (2026-11-27): a phone draws only on change
@@ -240,6 +280,32 @@ impl Reply {
 /// its own list so no test reaches the network.
 #[cfg(feature = "native")]
 type Feed = fn() -> Result<Vec<ReleaseInfo>, String>;
+
+/// How the holds the release list shows are read ([`hold::fetch`]); a test hands in its own.
+#[cfg(feature = "native")]
+type HoldReader = fn(Vec<(String, String, String)>) -> Vec<(String, hold::Read)>;
+
+/// How one release's hold is read afresh, for the gate before every download, hand-off and swap
+/// ([`hold::read_release`]); a test hands in its own.
+#[cfg(feature = "native")]
+type HoldGate = fn(&str) -> hold::Read;
+
+/// The gate on a download's or a hand-off's own thread: `version`'s hold read afresh (hold.rs
+/// `gate`); a statement found is sent back first, to be remembered and obeyed.
+#[cfg(feature = "native")]
+fn gate_on_thread(gate: HoldGate, version: &str, reply: &Reply) -> hold::Gate {
+    let read = gate(version);
+    if matches!(read, hold::Read::Checked(_)) {
+        reply.send(UpdateMsg::Holds(vec![(version.trim_start_matches('v').to_string(), read.clone())]));
+    }
+    hold::gate(&read)
+}
+
+/// The longest a download by itself waits before trying again after it kept failing: the wait doubles
+/// from a minute with each failure in a row (the critic, 2026-11-29: a network that could never reach
+/// a host asked it every minute, for ever).
+#[cfg(feature = "native")]
+const RETRY_MAX: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// How long an install by itself waits after the person left the app, while the screen is on, before
 /// it starts (the batch critic, 2026-11-28): someone who pressed Home to copy a code and came straight
@@ -326,8 +392,39 @@ pub struct Updater {
     note: Option<(String, &'static str, String)>,
     /// The release check of the version offered or waiting ([`ReleaseCheck`]).
     release_check: ReleaseCheck,
+    /// The smaller update's plan of the version offered or waiting ([`PlanState`]).
+    plan: PlanState,
+    /// The version whose smaller update was refused (a file or the data manifest not the signed one,
+    /// data_sync.rs): it downloads the whole APK instead, which is checked on its own.
+    smaller_refused: Option<String>,
     /// The size of the download under way, in bytes, for its line.
     download_size: u64,
+    /// The signed statements holding releases back that this app has read (hold.rs), remembered
+    /// across restarts (config.json `update_holds`): a later list without the file un-holds nothing.
+    pub holds: Vec<humanity_protocol::release_hold::ReleaseHold>,
+    /// Versions whose hold the release list shows and that is being read, or could not be read yet:
+    /// neither offered, downloaded nor installed until it answers.
+    holds_pending: Vec<String>,
+    /// How the listed holds are read ([`HoldReader`]).
+    hold_reader: HoldReader,
+    /// How one release's hold is read afresh before a download, a hand-off or a swap ([`HoldGate`]).
+    hold_gate: HoldGate,
+    /// When the holds of every listed release were last read: once an hour in every step (the critic,
+    /// 2026-11-29: the release list was read only while nothing was offered or waiting).
+    last_hold_read: std::time::Instant,
+    /// When a hand-off whose hold could not be read may be tried again.
+    hold_retry_at: Option<std::time::Instant>,
+    /// Downloads by itself that failed in a row (the wait before the next doubles, [`RETRY_MAX`]).
+    retry_failures: u32,
+    /// The version whose smaller route could not be fetched and is downloading whole instead, and why.
+    pub smaller_fell_back: Option<(String, String)>,
+    /// The person closed the line saying a version was held back (for this run).
+    held_closed: bool,
+    /// The version whose download was under way when it was held back: thrown away when it ends.
+    discard_when_done: Option<String>,
+    /// The form in Settings > Updates that holds a release back (hold.rs `Form`), on the computer
+    /// that holds the release key.
+    pub hold_form: hold::Form,
     /// When to ask Android again whether the network is metered, while an update waits for Wi-Fi.
     next_network_check: Option<std::time::Instant>,
     /// When to fetch a release's signed manifest again after it could not be read ([`phone::Vetted::Unreachable`]).
@@ -338,6 +435,9 @@ pub struct Updater {
     install_when_checked: Option<String>,
     /// A hand-off to Android is on its thread ([`Self::hand_over`]).
     handing: bool,
+    /// The download under way started by itself, nobody having asked for it: a connection that stays
+    /// down sends it back to waiting, to continue in a minute, instead of stopping with Try again.
+    downloading_by_itself: bool,
     /// Android has a session of ours and may still answer about it ([`phone::take_answer`]).
     awaiting_android: bool,
     /// The app is away from the screen (a phone's app left: [`Self::left_app`]). `None` while it is
@@ -346,6 +446,9 @@ pub struct Updater {
     /// The version this start was updated to by the last hand-off to Android
     /// ([`phone::take_updated`]): the line says "Updated to" once, until Close or the next start.
     pub updated_to: Option<String>,
+    /// This start could not move every file of an update in and put them all back (data_sync.rs
+    /// `move_in`): the line says so once, until Close (the reason is logged).
+    pub files_unfinished: Option<String>,
     /// What the updater asks of Android ([`phone::Android`]); a test hands in its own.
     android: phone::Android,
     /// Path to the exe captured at startup (before any renames).
@@ -391,14 +494,29 @@ impl Updater {
             ask_this_time: None,
             note: None,
             release_check: ReleaseCheck::None,
+            plan: PlanState::None,
+            smaller_refused: None,
             download_size: 0,
+            holds: Vec::new(),
+            holds_pending: Vec::new(),
+            hold_reader: hold::fetch,
+            hold_gate: hold::read_release,
+            last_hold_read: std::time::Instant::now(),
+            hold_retry_at: None,
+            retry_failures: 0,
+            smaller_fell_back: None,
+            held_closed: false,
+            discard_when_done: None,
+            hold_form: hold::Form::default(),
             next_network_check: None,
             next_release_check: None,
             install_when_checked: None,
             handing: false,
+            downloading_by_itself: false,
             awaiting_android: false,
             away: None,
             updated_to: None,
+            files_unfinished: None,
             android: phone::ANDROID,
             exe_path: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe")),
             relaunch_behind: false,
@@ -453,6 +571,10 @@ impl Updater {
         if matches!(self.state, UpdateState::Downloading { .. }) {
             return;
         }
+        // A release held back is never downloaded, by the line, Try again or the version picker.
+        if !self.may_install(version) {
+            return;
+        }
         if self.target == UpdateTarget::Phone {
             self.download_for_phone(version);
             return;
@@ -476,9 +598,10 @@ impl Updater {
                         // not the release's asset list, so no manifest/sig URLs.
                         // With signing provisioned this fails closed (safe);
                         // the normal path below supplies the manifest.
-                        let reply = self.reply();
-                        std::thread::spawn(move || match download_and_apply(&url, &ver, None, None, &reply) {
+                        let (reply, gate) = (self.reply(), self.hold_gate);
+                        std::thread::spawn(move || match download_and_apply(&url, &ver, asset_size, None, None, gate, &reply) {
                             Ok(()) => reply.send(UpdateMsg::Applied(ver)),
+                            Err(e) if e == HELD_BACK => reply.send(UpdateMsg::Withdrawn(ver)),
                             Err(e) => reply.send(UpdateMsg::Failed("app_update.failed_download", e)),
                         });
                         return;
@@ -507,11 +630,12 @@ impl Updater {
             progress: 0.0,
         };
 
-        let reply = self.reply();
+        let (reply, gate) = (self.reply(), self.hold_gate);
         let ver = version.to_string();
 
-        std::thread::spawn(move || match download_and_apply(&asset.browser_download_url, &ver, manifest_url, sig_url, &reply) {
+        std::thread::spawn(move || match download_and_apply(&asset.browser_download_url, &ver, asset.size, manifest_url, sig_url, gate, &reply) {
             Ok(()) => reply.send(UpdateMsg::Applied(ver)),
+            Err(e) if e == HELD_BACK => reply.send(UpdateMsg::Withdrawn(ver)),
             Err(e) => reply.send(UpdateMsg::Failed("app_update.failed_download", e)),
         });
     }
@@ -520,15 +644,17 @@ impl Updater {
     /// checksum beside it, into the app's updates folder. Ready means downloaded and checked. A
     /// download the person asked for runs to the end on any network.
     fn download_for_phone(&mut self, version: &str) {
-        self.download_for_phone_watched(version, false);
+        self.download_for_phone_watched(version, false, false);
     }
 
     /// [`Self::download_for_phone`], and with `watch_network` (a download by itself, mobile data not
     /// allowed) it asks Android every few megabytes whether the phone is still on an unmetered network
     /// and stops cleanly when it moved onto mobile data (2026-11-28, the batch critic's second review):
-    /// the offer then waits for Wi-Fi again, and the download starts again from the beginning there
-    /// (resuming part-way is later work).
-    fn download_for_phone_watched(&mut self, version: &str, watch_network: bool) {
+    /// the offer then waits for Wi-Fi again. `by_itself`: nobody asked for it, so a connection that
+    /// stays down waits and tries again in a minute instead of stopping with Try again. Either way the
+    /// next download continues where this one stopped (2026-11-28, fetch.rs: the part is kept).
+    fn download_for_phone_watched(&mut self, version: &str, watch_network: bool, by_itself: bool) {
+        self.downloading_by_itself = by_itself;
         let fail = |r: phone::Refusal| UpdateState::Failed { version: version.to_string(), key: r.words_key(), detail: r.detail() };
         let Some(release) = self.available_releases.iter().find(|r| r.tag_name == version) else {
             self.state = fail(phone::Refusal::Download(format!("{version} is not in the release list")));
@@ -542,34 +668,36 @@ impl Updater {
             self.state = fail(phone::Refusal::NotAPhone);
             return;
         };
-        let (apk_url, sum_url, size) = (apk.browser_download_url.clone(), sum.browser_download_url.clone(), apk.size);
-        self.download_size = size;
+        let (apk_url, sum_url, whole_size) = (apk.browser_download_url.clone(), sum.browser_download_url.clone(), apk.size);
+        // The smaller update when the release offers one (2026-11-28, data_sync.rs): planned on the
+        // download's own thread, so only when a download is really going to happen (the critic,
+        // 2026-11-29: planning on every pass fetched the data manifest and hashed every file on
+        // mobile data that was not going to download). A plan made earlier this run is used as it is.
+        let planned = self.plan_of(version).cloned();
+        let job = if planned.is_none() { self.plan_job(version) } else { None };
+        if job.is_some() {
+            self.plan = PlanState::Running(version.to_string());
+        }
+        self.download_size = planned.as_ref().map_or(whole_size, data_sync::Plan::bytes);
         // A note about the offer (waiting for Wi-Fi, say) is not about the download.
         self.note = None;
         self.state = UpdateState::Downloading { version: version.to_string(), progress: 0.0 };
-        let (reply, metered, ver) = (self.reply(), self.android.metered, version.to_string());
-        std::thread::spawn(move || {
-            // The bar moves by whole percents: one message (and one frame) per percent, not per chunk.
-            let mut shown = -1i32;
-            let mut asked_at = 0u64;
-            let mut progress = |p: f32| {
-                let pct = (p * 100.0) as i32;
-                if pct != shown {
-                    shown = pct;
-                    reply.send(UpdateMsg::DownloadProgress(p));
-                }
-                let done = (p.clamp(0.0, 1.0) as f64 * size as f64) as u64;
-                if watch_network && done >= asked_at + NETWORK_RECHECK_BYTES {
-                    asked_at = done;
-                    return !metered();
-                }
-                true
-            };
-            match phone::download_apk(&apk_url, &sum_url, &folder, &ver, &mut progress) {
-                Ok(_) => reply.send(UpdateMsg::Applied(ver)),
-                Err(r) => reply.send(UpdateMsg::Failed(r.words_key(), r.detail())),
-            }
-        });
+        let d = PhoneDownload {
+            ver: version.to_string(),
+            apk_url,
+            sum_url,
+            whole_size,
+            folder,
+            planned,
+            job,
+            sources: vec![data_sync::SOURCE.to_string()],
+            plan_fn: self.android.plan,
+            gate_fn: self.hold_gate,
+            metered: self.android.metered,
+            watch_network,
+        };
+        let reply = self.reply();
+        std::thread::spawn(move || phone_download(d, &reply));
     }
 
     /// The phone's Install: hand the checked download to Android's installer ([`Self::hand_over`]),
@@ -581,8 +709,16 @@ impl Updater {
     /// on by itself once it answers. The state stays Ready, so a person who
     /// closed Android's question can tap Install again; a failure says why on the line.
     pub fn install_downloaded(&mut self) {
+        // A release of files only has nothing to install: its files move in at the next start.
+        if self.waiting_files_only() {
+            return;
+        }
         let UpdateState::Ready { version } = &self.state else { return };
         let version = version.clone();
+        // Held back, or its hold not read yet: never handed to Android (hold.rs).
+        if !self.may_install(&version) {
+            return;
+        }
         match &self.release_check {
             ReleaseCheck::Done(v, phone::Vetted::Signed(_)) if *v == version => {
                 let by_itself = self.installs_without_asking(&version);
@@ -617,7 +753,12 @@ impl Updater {
     /// `version` found such a manifest listing it ([`phone::Vetted::Signed`]).
     fn signed_hash(&self, version: &str) -> Option<&str> {
         match &self.release_check {
-            ReleaseCheck::Done(v, phone::Vetted::Signed(sha256)) if v == version => Some(sha256.as_str()),
+            // The update APK (the program alone, data_sync.rs) when that is what waits: its own hash
+            // in the same signed manifest, the only bytes Android is handed then.
+            ReleaseCheck::Done(v, phone::Vetted::Signed(signed)) if v == version => match (self.android.waiting)(version) {
+                Some(phone::Waiting::Update) => signed.update_apk.as_ref().map(|(sha, _)| sha.as_str()),
+                _ => Some(signed.apk.as_str()),
+            },
             _ => None,
         }
     }
@@ -626,6 +767,17 @@ impl Updater {
     /// this version has not fallen back to asking, and it passed the release check.
     pub fn installs_without_asking(&self, version: &str) -> bool {
         self.by_itself() && self.ask_this_time.as_deref() != Some(version) && self.signed_hash(version).is_some()
+    }
+
+    /// The release this app runs: its own version, or on a phone the release of files only moved in
+    /// for it since (data_sync.rs `data_version`), so that release is not offered again.
+    fn installed_version(&self) -> String {
+        if self.target == UpdateTarget::Phone {
+            if let Some(v) = phone::folder().and_then(|dir| data_sync::data_version(&dir, &self.current_version)) {
+                return v;
+            }
+        }
+        self.current_version.clone()
     }
 
     /// The version offered or downloaded and waiting, if the updater is at one of those steps.
@@ -650,8 +802,16 @@ impl Updater {
 
     /// The APK's size in the newest phone release the updater knows of, for Settings' words about
     /// mobile data (read from the release, never written down).
-    pub fn newest_apk_size(&self) -> Option<u64> {
-        self.available_releases.iter().filter(|r| !r.draft && !r.prerelease).find_map(|r| phone::apk_assets(&r.assets).map(|(apk, _)| apk.size))
+    /// And whether it is the update APK's (the program alone, 2026-11-28, data_sync.rs: what an update
+    /// usually downloads now) rather than the whole APK's.
+    pub fn newest_apk_size(&self) -> Option<(u64, bool)> {
+        self.available_releases.iter().filter(|r| !r.draft && !r.prerelease).find_map(|r| {
+            let (apk, _) = phone::apk_assets(&r.assets)?;
+            Some(match r.assets.iter().find(|a| a.name == data_sync::UPDATE_APK_NAME) {
+                Some(update) => (update.size, true),
+                None => (apk.size, false),
+            })
+        })
     }
 
     /// Say `key` (and `detail`, small) on the line about `version`, and, when `ask`, have this version
@@ -670,16 +830,33 @@ impl Updater {
         if self.handing {
             return;
         }
-        self.handing = true;
         // The signed hash whenever the release's signed manifest lists the APK, in BOTH modes (the
         // batch critic's second review, 2026-11-28): asking, Android's one generic confirmation is no
         // protection against a file swapped after the manifest was made. Empty only for a release
         // with no signed manifest listing the APK, which only ever installs by asking.
         let sha256 = self.signed_hash(version).unwrap_or_default().to_string();
-        let (reply, stage, ver) = (self.reply(), self.android.stage, version.to_string());
+        // The update APK (the program alone) is only ever downloaded against its signed hash, so one
+        // waiting while this run's release check names none for it (no longer listed, or no signed
+        // manifest at all) is refused, never handed over with no hash for Android to ask about
+        // (2026-11-29, the critic: it went out unchecked).
+        if sha256.is_empty() && (self.android.waiting)(version) == Some(phone::Waiting::Update) {
+            let r = phone::Refusal::NotSigned(format!("the update APK waiting for {version} is not listed in this release's signed manifest"));
+            log::warn!("Updater: {}; deleted, not installed", r.detail());
+            phone::discard(version);
+            self.state = UpdateState::Failed { version: version.to_string(), key: r.words_key(), detail: r.detail() };
+            return;
+        }
+        self.handing = true;
+        let (reply, stage, ver, gate) = (self.reply(), self.android.stage, version.to_string(), self.hold_gate);
         log::info!("Updater: streaming {ver} into Android's installer{}", if by_itself { " to install by itself" } else { ", which asks the person" });
         std::thread::spawn(move || {
-            let result = stage(&ver, by_itself, &sha256);
+            // The release's hold, read afresh immediately before Android is handed anything
+            // (hold.rs `gate`, the critic's first finding of 2026-11-29).
+            let result = match gate_on_thread(gate, &ver, &reply) {
+                hold::Gate::Go => stage(&ver, by_itself, &sha256),
+                hold::Gate::Held(_) => Err(phone::Refusal::Held),
+                hold::Gate::Wait(why) => Err(phone::Refusal::HoldUnreadable(why)),
+            };
             reply.send(UpdateMsg::Handed(ver, by_itself, result));
         });
     }
@@ -729,6 +906,16 @@ impl Updater {
             Err(phone::Refusal::Missing(name)) => {
                 let r = phone::Refusal::Missing(name);
                 self.state = UpdateState::Failed { version, key: r.words_key(), detail: r.detail() };
+            }
+            // Held back, found as it was about to be handed over: the statement came just before
+            // this and was obeyed (the download deleted, the line says so).
+            Err(phone::Refusal::Held) => log::warn!("Updater: {version} was held back; Android was handed nothing"),
+            // Whether it was held back could not be read: nothing is handed over now; tried again in
+            // a minute (an install by itself) or at the next Install.
+            Err(r @ phone::Refusal::HoldUnreadable(_)) => {
+                log::info!("Updater: {version} waits: {}", r.detail());
+                self.hold_retry_at = Some(std::time::Instant::now() + NETWORK_RECHECK);
+                self.say(&version, r.words_key(), r.detail(), false);
             }
             // Not the release that was signed: deleted, and nothing offered to install, in either
             // mode (the batch critic's second review, 2026-11-28).
@@ -782,12 +969,12 @@ impl Updater {
     /// they leave and on each tick while away (engine/tray_window.rs).
     pub fn install_if_away(&mut self) {
         let Some(away) = self.away else { return };
-        if away.busy || self.handing || self.awaiting_android {
+        if away.busy || self.handing || self.awaiting_android || self.waiting_files_only() || self.hold_retry_at.is_some_and(|t| std::time::Instant::now() < t) {
             return;
         }
         let UpdateState::Ready { version } = &self.state else { return };
         let version = version.clone();
-        if self.held.as_deref() == Some(version.as_str()) || !self.installs_without_asking(&version) {
+        if self.held.as_deref() == Some(version.as_str()) || !self.installs_without_asking(&version) || !self.may_install(&version) {
             return;
         }
         if away.since.elapsed() < AWAY_BEFORE_INSTALL && (self.android.screen_on)() {
@@ -816,9 +1003,6 @@ impl Updater {
         }
         let Some(version) = self.offered_or_waiting().map(str::to_string) else { return };
         let offered = matches!(self.state, UpdateState::Available { .. });
-        if offered && !self.by_itself() {
-            return;
-        }
         let now = std::time::Instant::now();
         let vetted = match &self.release_check {
             ReleaseCheck::Running(v) if *v == version => return,
@@ -828,6 +1012,11 @@ impl Updater {
                 return;
             }
         };
+        // "Ask me first", a version offered: the check only; nothing downloads by itself and the line
+        // says nothing more. (The smaller update is planned when a download starts, on its thread.)
+        if offered && !self.by_itself() {
+            return;
+        }
         let install_waiting = self.install_when_checked.as_deref() == Some(version.as_str());
         match vetted {
             phone::Vetted::Refused(why) => {
@@ -898,12 +1087,14 @@ impl Updater {
         if !offered || self.held.as_deref() == Some(version.as_str()) || self.ask_this_time.as_deref() == Some(version.as_str()) {
             return;
         }
-        if self.on_mobile_data {
-            log::info!("Updater: {version} found; downloading it by itself (mobile data allowed)");
-            self.download_for_phone_watched(&version, false);
+        // Not before the wait is up after a download that stopped (the network gone, the phone moved
+        // onto mobile data), with mobile data allowed too: that would try again on every poll.
+        if self.next_network_check.is_some_and(|t| now < t) {
             return;
         }
-        if self.next_network_check.is_some_and(|t| now < t) {
+        if self.on_mobile_data {
+            log::info!("Updater: {version} found; downloading it by itself (mobile data allowed)");
+            self.download_for_phone_watched(&version, false, true);
             return;
         }
         self.next_network_check = Some(now + NETWORK_RECHECK);
@@ -911,8 +1102,67 @@ impl Updater {
             self.say(&version, "app_update.offer_metered", String::new(), false);
         } else {
             log::info!("Updater: {version} found; downloading it by itself on an unmetered network");
-            self.download_for_phone_watched(&version, true);
+            self.download_for_phone_watched(&version, true, true);
         }
+    }
+
+    /// What planning the smaller update of `version` needs, when its signed manifest lists the smaller
+    /// update's parts, the release carries them and the smaller route was not refused this run
+    /// (data_sync.rs `make_plan`, run on the download's own thread). `None`: the whole APK.
+    fn plan_job(&self, version: &str) -> Option<data_sync::PlanJob> {
+        let ReleaseCheck::Done(v, phone::Vetted::Signed(signed)) = &self.release_check else { return None };
+        if v != version || signed.data_manifest.is_none() || signed.update_apk.is_none() || self.smaller_refused.as_deref() == Some(version) {
+            return None;
+        }
+        let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
+        let own_tag = format!("v{}", self.current_version.trim_start_matches('v'));
+        let own = self.available_releases.iter().find(|r| r.tag_name == own_tag);
+        let release_file = |name: &str| format!("https://github.com/Shaostoul/Humanity/releases/download/{own_tag}/{name}");
+        let job = data_sync::PlanJob {
+            tag: version.to_string(),
+            running: self.current_version.clone(),
+            signed: signed.clone(),
+            data_manifest_url: signed.data_manifest.as_ref().and_then(|(name, _, _)| find_asset_url(&release.assets, name)),
+            update_apk_url: find_asset_url(&release.assets, data_sync::UPDATE_APK_NAME),
+            // The running version's own signed manifest, to compare programs: from the list when it is
+            // there, else at its fixed address on the release.
+            own_manifest_url: Some(own.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME)).unwrap_or_else(|| release_file(MANIFEST_NAME))),
+            own_sig_url: Some(own.and_then(|r| find_asset_url(&r.assets, MANIFEST_SIG_NAME)).unwrap_or_else(|| release_file(MANIFEST_SIG_NAME))),
+            root: humanity_core::storage::data_dir().parent().map(std::path::Path::to_path_buf).unwrap_or_default(),
+            skip_world: true,
+            keys: humanity_protocol::release_signature::embedded_pubkeys(),
+            whole_apk_size: phone::apk_assets(&release.assets).map_or(0, |(apk, _)| apk.size),
+        };
+        Some(job)
+    }
+
+    /// The smaller update planned for `version`, when it has one.
+    fn plan_of(&self, version: &str) -> Option<&data_sync::Plan> {
+        match &self.plan {
+            PlanState::Done(v, Some(plan)) if v == version && self.smaller_refused.as_deref() != Some(version) => Some(plan),
+            _ => None,
+        }
+    }
+
+    /// The size the line names for the version offered: what its smaller update downloads, when it
+    /// has one (2026-11-28: the changed files and the program alone, or the files alone), else the
+    /// whole APK's.
+    pub fn offer_size(&self) -> u64 {
+        match &self.state {
+            UpdateState::Available { version, asset_size, .. } => self.plan_of(version).map_or(*asset_size, data_sync::Plan::bytes),
+            _ => 0,
+        }
+    }
+
+    /// Whether the version offered downloads only what changed ([`Self::offer_size`]).
+    pub fn offer_is_smaller(&self) -> bool {
+        matches!(&self.state, UpdateState::Available { version, .. } if self.plan_of(version).is_some())
+    }
+
+    /// Whether the version waiting is a release of files only: nothing to install, its files moved in
+    /// at the next start ([`phone::Waiting::FilesOnly`]).
+    pub fn waiting_files_only(&self) -> bool {
+        matches!(&self.state, UpdateState::Ready { version } if self.target == UpdateTarget::Phone && (self.android.waiting)(version) == Some(phone::Waiting::FilesOnly))
     }
 
     /// The release check of `version` on a thread ([`phone::vet`]): the release's signed manifest
@@ -942,6 +1192,11 @@ impl Updater {
         std::mem::take(&mut self.unsaved)
     }
 
+    /// Close on the line saying an update's files could not all be put in place.
+    pub fn dismiss_unfinished(&mut self) {
+        self.files_unfinished = None;
+    }
+
     /// Close on the "Updated to" line.
     pub fn dismiss_updated(&mut self) {
         self.updated_to = None;
@@ -950,7 +1205,10 @@ impl Updater {
     /// At start, on a phone: the version the last hand-off to Android installed, said once on the
     /// line ([`phone::take_updated`]).
     pub fn take_updated_at_start(&mut self) {
-        self.updated_to = phone::take_updated(&self.current_version);
+        // A release of files only moved in at this start (data_sync.rs) says "Updated to" too.
+        let files = phone::folder().and_then(|dir| data_sync::take_updated(&dir));
+        self.updated_to = phone::take_updated(&self.current_version).or(files);
+        self.files_unfinished = phone::folder().and_then(|dir| data_sync::take_unfinished(&dir));
         // Sessions of the app's own left from an earlier run (a failed hand-off, or the app ended
         // between streaming and handing over) cannot install but each holds a whole APK: dropped.
         // One handed over is left alone: it may be waiting for the person (phone.rs `clear`).
@@ -1031,8 +1289,150 @@ impl Updater {
         match &self.state {
             UpdateState::Downloading { .. } => true,
             UpdateState::Available { .. } | UpdateState::Ready { .. } | UpdateState::Failed { .. } => self.offer_hidden != self.line_step(),
-            UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => self.updated_to.is_some(),
+            UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => self.updated_to.is_some() || self.files_unfinished.is_some() || self.held_shown().is_some(),
         }
+    }
+
+    /// The statement holding back a release newer than the one this app runs, for the line ("held
+    /// back: why"), until the person closes it this run. The newest such.
+    pub fn held_shown(&self) -> Option<&humanity_protocol::release_hold::ReleaseHold> {
+        if self.held_closed {
+            return None;
+        }
+        self.newest_held()
+    }
+
+    /// The newest statement holding back a release newer than the one this app runs (Settings >
+    /// Updates says it whatever the line's Close).
+    pub fn newest_held(&self) -> Option<&humanity_protocol::release_hold::ReleaseHold> {
+        let installed = self.installed_version();
+        self.holds
+            .iter()
+            .filter(|h| h.held && is_newer(&h.version, &installed))
+            .max_by(|a, b| if is_newer(&a.version, &b.version) { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Less })
+    }
+
+    /// Close on the line saying a version was held back (for this run).
+    pub fn dismiss_held(&mut self) {
+        self.held_closed = true;
+    }
+
+    /// Whether `version` may be offered, downloaded or installed: not held back by a statement this
+    /// app has read and remembered, and no hold of it waiting to be read (hold.rs).
+    pub fn may_install(&self, version: &str) -> bool {
+        let v = version.trim_start_matches('v');
+        hold::held(&self.holds, v).is_none() && !self.holds_pending.iter().any(|p| p == v)
+    }
+
+    /// Read the holds the release list shows, of releases newer than this one, on a thread (normally
+    /// there are none, and nothing is fetched). Until they answer, those releases wait.
+    fn read_holds(&mut self) {
+        // Every listed release's, older ones too: the desktop's version picker can install an older
+        // release, and a held one must never be installable from it (2026-11-29, the critic). Nothing
+        // is forgotten: a hold is a few lines kept with the settings, and bad releases are rare.
+        self.last_hold_read = std::time::Instant::now();
+        let listed = hold::listed(&self.available_releases);
+        self.holds_pending = listed.iter().map(|(v, _, _)| v.clone()).collect();
+        if listed.is_empty() {
+            return;
+        }
+        let (reply, reader) = (self.reply(), self.hold_reader);
+        std::thread::spawn(move || reply.send(UpdateMsg::Holds(reader(listed))));
+    }
+
+    /// The hourly read of the holds while a version is offered, downloading, waiting or stopped (the
+    /// regular check, which reads them with the release list, runs only while nothing is): the
+    /// release list fetched on a thread for its listed holds alone, the updater's step left as it is.
+    fn refresh_holds(&mut self) {
+        self.last_hold_read = std::time::Instant::now();
+        let (reply, feed, reader) = (self.reply(), self.feed, self.hold_reader);
+        std::thread::spawn(move || {
+            if let Ok(releases) = feed() {
+                let listed = hold::listed(&releases);
+                if !listed.is_empty() {
+                    reply.send(UpdateMsg::Holds(reader(listed)));
+                }
+            }
+        });
+    }
+
+    /// What reading the listed holds came to: a statement that checks out is remembered (and saved
+    /// with the settings); one that does not holds nothing; one that could not be read keeps its
+    /// release waiting until the next check reads it again. Then the holds are obeyed.
+    fn holds_read(&mut self, reads: Vec<(String, hold::Read)>) {
+        for (version, read) in reads {
+            match read {
+                hold::Read::Checked(statement) => {
+                    log::info!(
+                        "Updater: v{version} {} by a statement signed with the release keys{}",
+                        if statement.held { "is held back" } else { "has its hold lifted" },
+                        if statement.reason.is_empty() { String::new() } else { format!(": {}", statement.reason) }
+                    );
+                    self.holds_pending.retain(|p| *p != version);
+                    if hold::remember(&mut self.holds, statement) {
+                        self.unsaved = true;
+                    }
+                }
+                hold::Read::Invalid(why) => {
+                    log::warn!("Updater: v{version} carries a hold that does not check out, so it holds nothing: {why}");
+                    self.holds_pending.retain(|p| *p != version);
+                }
+                hold::Read::Unreachable(why) => {
+                    log::info!("Updater: v{version}'s hold could not be read ({why}); it waits until the next check reads it");
+                    if !self.holds_pending.contains(&version) {
+                        self.holds_pending.push(version);
+                    }
+                }
+                hold::Read::NoHold => self.holds_pending.retain(|p| *p != version),
+            }
+        }
+        self.obey_holds();
+    }
+
+    /// A version offered, downloading, waiting or stopped that may no longer be installed: what was
+    /// downloaded of it is deleted on a phone (a download under way, when it ends), and what is offered
+    /// is worked out again, passing it over. A desktop's exe already swapped in (Ready) stays: the hold
+    /// cannot take back a swap made before it was read (platforms.md says so).
+    fn obey_holds(&mut self) {
+        // On a phone, whatever was downloaded of a held release goes, whatever the updater's step: it
+        // will never be installed (phone::discard; nothing on a desktop, which has no such folder).
+        if self.target == UpdateTarget::Phone {
+            let installed = self.installed_version();
+            for h in self.holds.iter().filter(|h| h.held && is_newer(&h.version, &installed)) {
+                if (self.android.waiting)(&h.version).is_some() {
+                    log::warn!("Updater: v{} was held back after it was downloaded: deleted, never installed", h.version);
+                    phone::discard(&h.version);
+                }
+            }
+        }
+        let version = match &self.state {
+            UpdateState::Available { version, .. } | UpdateState::Ready { version } | UpdateState::Failed { version, .. } => version.clone(),
+            UpdateState::Downloading { version, .. } => {
+                if !self.may_install(version) {
+                    self.discard_when_done = Some(version.clone());
+                }
+                return;
+            }
+            _ => {
+                self.evaluate_update();
+                return;
+            }
+        };
+        if self.may_install(&version) {
+            if matches!(self.state, UpdateState::Available { .. } | UpdateState::Failed { .. }) {
+                // A lifted hold, or one read as not checking out: the list is worked out again.
+                self.evaluate_update();
+            }
+            return;
+        }
+        if matches!(self.state, UpdateState::Ready { .. }) {
+            if self.target == UpdateTarget::Desktop {
+                return;
+            }
+            phone::discard(&version);
+        }
+        self.note = None;
+        self.evaluate_update();
     }
 
     /// Poll for background thread results. Call once per frame.
@@ -1049,6 +1449,15 @@ impl Updater {
         {
             self.check_now();
         }
+        // The holds, once an hour in EVERY step, also while a version is offered, downloading,
+        // waiting or stopped (2026-11-29, the critic: the release list above is read only while
+        // nothing is, so a hold published meanwhile went unseen until after the install).
+        if self.channel != UpdateChannel::Disabled
+            && self.last_hold_read.elapsed().as_secs_f64() >= self.check_interval
+            && !matches!(self.state, UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_))
+        {
+            self.refresh_holds();
+        }
 
         // Collect messages from background thread first, then process
         let mut messages = Vec::new();
@@ -1059,6 +1468,7 @@ impl Updater {
             match msg {
                 UpdateMsg::Releases(releases) => {
                     self.available_releases = releases;
+                    self.read_holds();
                     let was_available = matches!(&self.state, UpdateState::Available { .. });
                     self.evaluate_update();
                     if !was_available && matches!(&self.state, UpdateState::Available { .. }) {
@@ -1076,6 +1486,11 @@ impl Updater {
                 UpdateMsg::Applied(ver) => {
                     self.state = UpdateState::Ready { version: ver };
                     self.note = None;
+                    self.retry_failures = 0;
+                    self.smaller_fell_back = None;
+                    if self.discard_when_done.take().is_some() {
+                        self.obey_holds();
+                    }
                 }
                 UpdateMsg::Error(e) => {
                     self.state = UpdateState::Error(e);
@@ -1089,14 +1504,29 @@ impl Updater {
                     let version = version.clone();
                     if key == phone::PAUSED_KEY {
                         // A download by itself stopped because the phone moved onto mobile data:
-                        // offered again, waiting for Wi-Fi, from the beginning (nothing was kept).
+                        // offered again, waiting for Wi-Fi, where it continues from the part kept.
                         log::info!("Updater: the download of {version} stopped on mobile data; it waits for Wi-Fi");
                         self.evaluate_update();
                         self.next_network_check = Some(std::time::Instant::now() + NETWORK_RECHECK);
                         self.say(&version, "app_update.offer_metered", String::new(), false);
                         continue;
                     }
+                    if self.downloading_by_itself && key == "app_update.failed_download" {
+                        // A download by itself whose connection stayed down (fetch.rs rode out the
+                        // short drops): nobody asked for it, so it waits and continues from the part
+                        // kept in a minute rather than stopping with Try again (2026-11-28).
+                        let wait = NETWORK_RECHECK.saturating_mul(1u32 << self.retry_failures.min(6)).min(RETRY_MAX);
+                        self.retry_failures += 1;
+                        log::info!("Updater: the download of {version} by itself stopped ({detail}); it continues in {} s", wait.as_secs());
+                        self.evaluate_update();
+                        self.next_network_check = Some(std::time::Instant::now() + wait);
+                        self.say(&version, "app_update.offer_interrupted", detail, false);
+                        continue;
+                    }
                     log::warn!("Updater: the download of {version} stopped: {detail}");
+                    if key == "app_update.file_mismatch" {
+                        self.smaller_refused = Some(version.clone());
+                    }
                     self.state = UpdateState::Failed { version, key, detail };
                 }
                 UpdateMsg::Checked(ver, vetted) => {
@@ -1112,6 +1542,51 @@ impl Updater {
                     }
                 }
                 UpdateMsg::Handed(ver, by_itself, result) => self.handed(ver, by_itself, result),
+                UpdateMsg::Holds(reads) => self.holds_read(reads),
+                UpdateMsg::Planned(ver, planned) => {
+                    if self.plan == PlanState::Running(ver.clone()) {
+                        let plan = match planned {
+                            Ok(plan) => plan,
+                            Err(why) => {
+                                // The whole APK then, as before: it is checked on its own.
+                                log::warn!("Updater: {ver}'s smaller update could not be planned ({why}); the whole APK it is");
+                                None
+                            }
+                        };
+                        if let Some(p) = &plan {
+                            log::info!("Updater: {ver}'s smaller update: {} changed files ({} bytes){}", p.files.len(), p.file_bytes, if p.apk.is_some() { " and the program alone" } else { ", no program (a release of files only)" });
+                            // The downloading line names what is really downloading.
+                            if matches!(&self.state, UpdateState::Downloading { version, .. } if *version == ver) {
+                                self.download_size = p.bytes();
+                            }
+                        }
+                        self.plan = PlanState::Done(ver, plan);
+                    }
+                }
+                UpdateMsg::SmallerFailed(ver, why) => {
+                    // The whole APK is downloading instead, on the same thread; this run does not try
+                    // the smaller route for this version again, and the line says so.
+                    self.smaller_refused = Some(ver.clone());
+                    self.smaller_fell_back = Some((ver.clone(), why));
+                    let whole = self.available_releases.iter().find(|r| r.tag_name == ver).and_then(|r| phone::apk_assets(&r.assets)).map(|(apk, _)| apk.size);
+                    if let (UpdateState::Downloading { version, .. }, Some(size)) = (&self.state, whole) {
+                        if *version == ver {
+                            self.download_size = size;
+                        }
+                    }
+                }
+                UpdateMsg::Withdrawn(ver) => {
+                    // The download found the release held back as it started (hold.rs `gate`; the
+                    // statement came just before this, and is remembered): nothing more of it.
+                    if matches!(&self.state, UpdateState::Downloading { version, .. } if *version == ver) {
+                        self.discard_when_done = None;
+                        if self.target == UpdateTarget::Phone {
+                            phone::discard(&ver);
+                        }
+                        self.note = None;
+                        self.evaluate_update();
+                    }
+                }
             }
         }
 
@@ -1147,6 +1622,7 @@ impl Updater {
         let eligible = |r: &ReleaseInfo| -> bool {
             !r.prerelease
                 && !r.draft
+                && self.may_install(&r.tag_name)
                 && match target_kind {
                     UpdateTarget::Desktop => !require_manifest || find_asset_url(&r.assets, MANIFEST_NAME).is_some(),
                     UpdateTarget::Phone => phone::apk_assets(&r.assets).is_some(),
@@ -1170,7 +1646,7 @@ impl Updater {
         };
 
         let target_clean = target.trim_start_matches('v');
-        if !is_newer(target_clean, &self.current_version) {
+        if !is_newer(target_clean, &self.installed_version()) {
             self.state = UpdateState::UpToDate;
             return;
         }
@@ -1184,7 +1660,7 @@ impl Updater {
             if let Some(asset) = asset {
                 // A phone already holding this version's checked download (Android may have closed
                 // the app while the person allowed installs) goes straight to Install.
-                if self.target == UpdateTarget::Phone && phone::downloaded(&target).is_some() {
+                if self.target == UpdateTarget::Phone && (self.android.waiting)(&target).is_some() {
                     self.state = UpdateState::Ready { version: target };
                     return;
                 }
@@ -1225,6 +1701,17 @@ impl Updater {
             return;
         }
         if let Ok(exe_path) = std::env::current_exe() {
+            // A download's part of a version not newer than this one (2026-11-28, fetch.rs): it was
+            // installed, or it is older. A newer one stays, so its download continues where it stopped.
+            if let Some(dir) = exe_path.parent() {
+                let prefix = desktop_part_prefix(&exe_path);
+                for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    if fetch::part_version(&name, &prefix, "").is_some_and(|v| !is_newer(v, env!("CARGO_PKG_VERSION"))) {
+                        let _ = std::fs::remove_file(entry.path());
+                    }
+                }
+            }
             // Try the double-extension variant used on Windows (e.g. "app.exe.old")
             let old1 = exe_path.with_extension("exe.old");
             if old1.exists() {
@@ -1242,6 +1729,87 @@ impl Updater {
                 }
             }
         }
+    }
+}
+
+/// What a phone download needs on its thread ([`phone_download`]).
+#[cfg(feature = "native")]
+struct PhoneDownload {
+    ver: String,
+    apk_url: String,
+    sum_url: String,
+    whole_size: u64,
+    folder: PathBuf,
+    /// A smaller update planned earlier this run, used as it is.
+    planned: Option<data_sync::Plan>,
+    /// What planning one needs, when the release offers a smaller update and none is planned yet.
+    job: Option<data_sync::PlanJob>,
+    /// Where the changed files are fetched ([`data_sync::SOURCE`]; a test's loopback server).
+    sources: Vec<String>,
+    plan_fn: fn(&data_sync::PlanJob) -> Result<Option<data_sync::Plan>, String>,
+    gate_fn: HoldGate,
+    metered: fn() -> bool,
+    /// A download by itself with mobile data not allowed: Android is asked every few megabytes
+    /// whether the phone is still off mobile data, and the download stops cleanly when it is not.
+    watch_network: bool,
+}
+
+/// The phone's download, on its own thread: the release's hold read afresh (hold.rs `gate`), the
+/// smaller update planned when the release offers one (only now that a download is really going to
+/// happen), then the changed files and the program alone, or the whole APK; a smaller route that
+/// cannot be fetched from this network falls back to the whole APK at once (2026-11-29, the critic).
+/// Every answer goes back through `reply`.
+#[cfg(feature = "native")]
+fn phone_download(d: PhoneDownload, reply: &Reply) {
+    let PhoneDownload { ver, apk_url, sum_url, whole_size, folder, planned, job, sources, plan_fn, gate_fn, metered, watch_network } = d;
+    // The release's hold, read afresh before anything downloads (hold.rs `gate`).
+    match gate_on_thread(gate_fn, &ver, reply) {
+        hold::Gate::Go => {}
+        hold::Gate::Held(_) => return reply.send(UpdateMsg::Withdrawn(ver)),
+        hold::Gate::Wait(why) => return reply.send(UpdateMsg::Failed("app_update.failed_download", format!("whether the project held this version back could not be read: {why}"))),
+    }
+    let smaller = planned.or_else(|| {
+        let job = job?;
+        let plan = plan_fn(&job);
+        reply.send(UpdateMsg::Planned(ver.clone(), plan.clone()));
+        plan.ok().flatten()
+    });
+    let size = smaller.as_ref().map_or(whole_size, data_sync::Plan::bytes);
+    // The bar moves by whole percents: one message (and one frame) per percent, not per chunk.
+    let (shown, asked_at) = (std::cell::Cell::new(-1i32), std::cell::Cell::new(0u64));
+    let progress = |p: f32, size: u64| {
+        let pct = (p * 100.0) as i32;
+        if pct != shown.get() {
+            shown.set(pct);
+            reply.send(UpdateMsg::DownloadProgress(p));
+        }
+        let done = (p.clamp(0.0, 1.0) as f64 * size as f64) as u64;
+        if watch_network && done >= asked_at.get() + NETWORK_RECHECK_BYTES {
+            asked_at.set(done);
+            return !metered();
+        }
+        true
+    };
+    let done = match &smaller {
+        Some(plan) => match data_sync::download_with(plan, &ver, &folder, &sources.iter().map(String::as_str).collect::<Vec<_>>(), &mut |p| progress(p, size)) {
+            // The smaller route could not be fetched (GitHub's raw file host refused or
+            // unreachable from this network, a school or work filter, a country's): the whole
+            // APK, from the release-asset host, checked on its own, right away (the critic,
+            // 2026-11-29: until then such a network never updated and asked every minute).
+            Err(phone::Refusal::Download(why)) => {
+                log::warn!("Updater: {ver}'s changed files could not be fetched ({why}); downloading the whole APK instead");
+                reply.send(UpdateMsg::SmallerFailed(ver.clone(), why));
+                shown.set(-1);
+                asked_at.set(0);
+                phone::download_apk(&apk_url, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ())
+            }
+            other => other,
+        },
+        None => phone::download_apk(&apk_url, &sum_url, &folder, &ver, whole_size, &mut |p| progress(p, whole_size)).map(|_| ()),
+    };
+    match done {
+        Ok(()) => reply.send(UpdateMsg::Applied(ver)),
+        Err(r) => reply.send(UpdateMsg::Failed(r.words_key(), r.detail())),
     }
 }
 
@@ -1267,56 +1835,6 @@ fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
 #[cfg(feature = "native")]
 fn parse_feed(body: &str) -> Result<Vec<ReleaseInfo>, String> {
     serde_json::from_str(body).map_err(|e| format!("Parse error: {}", e))
-}
-
-/// What [`stream_to_file`] answers when its `progress` said to stop.
-#[cfg(feature = "native")]
-const STREAM_STOPPED: &str = "the download was stopped";
-
-/// Stream `url` into the file `dest`, hashing the bytes as they pass (so a download is checked
-/// without reading the file again), `progress` told the share done (0 to 1) when the size is known
-/// and answering whether to go on (2026-11-28: a download by itself stops when the phone moves onto
-/// mobile data; it then answers [`STREAM_STOPPED`]). Returns the SHA-256 in lowercase hex. The
-/// desktop's download and the phone's both use it (2026-11-27). A failure leaves whatever was
-/// written: the caller deletes it.
-#[cfg(feature = "native")]
-fn stream_to_file(url: &str, dest: &std::path::Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
-    let response = ureq::get(url)
-        .set("User-Agent", "HumanityOS-Updater")
-        .call()
-        .map_err(|e| {
-            humanity_core::debug::push_debug(format!("Updater: download HTTP error: {}", e));
-            format!("Download error: {}", e)
-        })?;
-    let total_size = response
-        .header("Content-Length")
-        .and_then(|s| s.parse::<u64>().ok())
-        .unwrap_or(0);
-    humanity_core::debug::push_debug(format!("Updater: Content-Length = {} bytes", total_size));
-    humanity_core::debug::push_debug(format!("Updater: downloading to {}", dest.display()));
-
-    // Stream download in 64KB chunks with progress reporting
-    let mut reader = response.into_reader();
-    let mut file = std::fs::File::create(dest).map_err(|e| format!("File create error: {}", e))?;
-    let mut downloaded: u64 = 0;
-    let mut buf = vec![0u8; 65536];
-    let mut hasher = Sha256::new();
-    loop {
-        let n = std::io::Read::read(&mut reader, &mut buf).map_err(|e| format!("Read error: {}", e))?;
-        if n == 0 {
-            break;
-        }
-        std::io::Write::write_all(&mut file, &buf[..n]).map_err(|e| format!("Write error: {}", e))?;
-        hasher.update(&buf[..n]);
-        downloaded += n as u64;
-        let share = if total_size > 0 { downloaded as f32 / total_size as f32 } else { 0.0 };
-        if !progress(share) {
-            return Err(STREAM_STOPPED.to_string());
-        }
-    }
-    file.sync_all().map_err(|e| format!("Write error: {}", e))?;
-    Ok(hex::encode(hasher.finalize()))
 }
 
 /// The desktop binary this build updates itself with, by its exact published name
@@ -1404,10 +1922,21 @@ const SMALL_ASSET_MAX_BYTES: u64 = 1024 * 1024;
 fn download_and_apply(
     url: &str,
     version: &str,
+    size: u64,
     manifest_url: Option<String>,
     sig_url: Option<String>,
+    gate: HoldGate,
     reply: &Reply,
 ) -> Result<(), String> {
+    // The release's hold, read afresh before anything downloads and again before the exe is swapped
+    // (hold.rs `gate`, the critic's first finding of 2026-11-29: a desktop left at an offer for days
+    // swapped in a release held meanwhile).
+    let held_now = || match gate_on_thread(gate, version, reply) {
+        hold::Gate::Go => Ok(()),
+        hold::Gate::Held(_) => Err(HELD_BACK.to_string()),
+        hold::Gate::Wait(why) => Err(format!("whether the project held this version back could not be read: {why}")),
+    };
+    held_now()?;
     humanity_core::debug::push_debug(format!("Updater: starting download from {}", url));
 
     let exe_path = std::env::current_exe().map_err(|e| format!("Can't find exe: {}", e))?;
@@ -1422,93 +1951,36 @@ fn download_and_apply(
             .to_string()
             + ".update",
     );
-
-    // Stream it, hashing the bytes as they pass so the download is checked against the signed
-    // manifest without a second read of the file (stream_to_file, shared with the phone since
-    // 2026-11-27). The bar moves by whole percents: one message and one frame per percent.
-    let mut shown = -1i32;
-    let mut progress = |p: f32| {
-        let pct = (p * 100.0) as i32;
-        if pct != shown {
-            shown = pct;
-            reply.send(UpdateMsg::DownloadProgress(p));
-        }
-        true
-    };
-    let digest_hex = match stream_to_file(url, &update_path, &mut progress) {
-        Ok(hex) => hex,
-        Err(e) => {
-            let _ = std::fs::remove_file(&update_path);
-            return Err(e);
-        }
-    };
-
-    // Pre-download verification: ensure the file exists and is large enough
-    let update_size = std::fs::metadata(&update_path)
-        .map(|m| m.len())
-        .unwrap_or(0);
-    humanity_core::debug::push_debug(format!(
-        "Updater: download complete, file size = {} bytes",
-        update_size
-    ));
-
-    if update_size < MIN_BINARY_SIZE {
-        let msg = format!(
-            "Downloaded file too small ({} bytes, expected > {} bytes). Aborting update.",
-            update_size, MIN_BINARY_SIZE
-        );
-        humanity_core::debug::push_debug(format!("Updater: {}", msg));
-        let _ = std::fs::remove_file(&update_path);
-        return Err(msg);
-    }
+    // The bytes arrive in a part file named for the version (2026-11-28, fetch.rs): a download that
+    // stopped (a dropped connection, the app closed) continues where it stopped on the next try, also
+    // after a restart, and a part of another version is never continued into this one. A start
+    // deletes the parts of versions not newer than the one running (cleanup_old_versions).
+    let part_path = parent.join(format!("{}{}.part", desktop_part_prefix(&exe_path), version.trim_start_matches('v')));
 
     // ── SIGNATURE VERIFICATION (audit 2026-06-12, the CRITICAL fix). ──
     // If the operator's release-signing keys are embedded in this build, the
     // release MUST carry a valid hybrid-signed manifest (Ed25519 + Dilithium3,
     // both must verify) whose recorded SHA-256 for THIS artifact matches the
-    // bytes we just downloaded. Otherwise we delete the download and refuse to
+    // bytes downloaded. Otherwise we delete the download and refuse to
     // install — a GitHub/release compromise can no longer push code to users.
     // Until the operator runs `just gen-release-key` (the embedded pubkeys are
     // empty), we log a loud warning and fall back to the legacy behaviour so
     // the app keeps working during that one-time provisioning window.
+    // The manifest and its signature (a few kilobytes) are read BEFORE the download since 2026-11-28,
+    // so an unsigned release costs no download, and a resumed download whose bytes the manifest
+    // contradicts can be fetched whole once more (below).
     let asset_name = url.rsplit('/').next().unwrap_or_default().to_string();
-    if humanity_protocol::release_signature::embedded_pubkeys().is_provisioned() {
+    let signed = if humanity_protocol::release_signature::embedded_pubkeys().is_provisioned() {
         let (Some(murl), Some(surl)) = (manifest_url.as_deref(), sig_url.as_deref()) else {
-            let _ = std::fs::remove_file(&update_path);
             return Err(
                 "This release is not signed (no release-manifest). Refusing to install it for \
                  your safety."
                     .into(),
             );
         };
-        let manifest_bytes = http_get_bytes(murl).map_err(|e| {
-            let _ = std::fs::remove_file(&update_path);
-            format!("Could not fetch the release manifest: {e}")
-        })?;
-        let sig_bytes = http_get_bytes(surl).map_err(|e| {
-            let _ = std::fs::remove_file(&update_path);
-            format!("Could not fetch the release signature: {e}")
-        })?;
-        match humanity_protocol::release_signature::verify_release_artifact(
-            &manifest_bytes,
-            &sig_bytes,
-            &asset_name,
-            version,
-            &digest_hex,
-        ) {
-            Ok(humanity_protocol::release_signature::VerifyOutcome::Verified) => {
-                humanity_core::debug::push_debug("Updater: release signature VERIFIED.".to_string());
-            }
-            // Unreachable: we already confirmed the pubkeys are provisioned.
-            Ok(humanity_protocol::release_signature::VerifyOutcome::Unprovisioned) => {}
-            Err(e) => {
-                let _ = std::fs::remove_file(&update_path);
-                humanity_core::debug::push_debug(format!("Updater: VERIFICATION FAILED: {e}"));
-                return Err(format!(
-                    "Release verification FAILED — refusing to install. {e}"
-                ));
-            }
-        }
+        let manifest_bytes = http_get_bytes(murl).map_err(|e| format!("Could not fetch the release manifest: {e}"))?;
+        let sig_bytes = http_get_bytes(surl).map_err(|e| format!("Could not fetch the release signature: {e}"))?;
+        Some((manifest_bytes, sig_bytes))
     } else {
         humanity_core::debug::push_debug(
             "Updater: WARNING release-signing keys not provisioned; installing UNVERIFIED \
@@ -1518,12 +1990,83 @@ fn download_and_apply(
         log::warn!(
             "Updater: release-signing not provisioned; installing without signature verification."
         );
+        None
+    };
+
+    // Fetched into the part, hashing the bytes as they pass so the download is checked against the
+    // signed manifest without a second read of the file (fetch.rs, shared with the phone). The bar
+    // moves by whole percents: one message and one frame per percent.
+    let mut shown = -1i32;
+    let mut progress = |p: f32| {
+        let pct = (p * 100.0) as i32;
+        if pct != shown {
+            shown = pct;
+            reply.send(UpdateMsg::DownloadProgress(p));
+        }
+        true
+    };
+    let mut whole_again = false;
+    loop {
+        // A failed fetch keeps its part, for the next try to continue.
+        let fetched = fetch::to_part(url, &part_path, size, &mut progress)?;
+        let _ = std::fs::remove_file(&update_path);
+        if let Err(e) = std::fs::rename(&part_path, &update_path) {
+            let _ = std::fs::remove_file(&part_path);
+            return Err(format!("Could not move the download into place: {e}"));
+        }
+        humanity_core::debug::push_debug(format!("Updater: download complete, file size = {} bytes", fetched.size));
+
+        if fetched.size < MIN_BINARY_SIZE {
+            let msg = format!(
+                "Downloaded file too small ({} bytes, expected > {} bytes). Aborting update.",
+                fetched.size, MIN_BINARY_SIZE
+            );
+            humanity_core::debug::push_debug(format!("Updater: {}", msg));
+            let _ = std::fs::remove_file(&update_path);
+            return Err(msg);
+        }
+        let Some((manifest_bytes, sig_bytes)) = &signed else { break };
+        match humanity_protocol::release_signature::verify_release_artifact(manifest_bytes, sig_bytes, &asset_name, version, &fetched.sha256) {
+            Ok(_) => {
+                humanity_core::debug::push_debug("Updater: release signature VERIFIED.".to_string());
+                break;
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&update_path);
+                // Bytes left by an earlier try took part: they may be the fault (a file replaced on
+                // the server meanwhile), so the file is fetched whole once before it is refused.
+                if fetched.resumed && !whole_again {
+                    whole_again = true;
+                    log::warn!("Updater: the continued download of {version} does not match its signed record ({e}); fetching it whole once");
+                    continue;
+                }
+                humanity_core::debug::push_debug(format!("Updater: VERIFICATION FAILED: {e}"));
+                return Err(format!("Release verification FAILED: refusing to install. {e}"));
+            }
+        }
     }
 
+    // The hold once more, right before the swap: the download may have taken minutes.
+    if let Err(e) = held_now() {
+        let _ = std::fs::remove_file(&update_path);
+        return Err(e);
+    }
     // Apply the update by replacing the running executable
     apply_update(&exe_path, &update_path)?;
 
     Ok(())
+}
+
+/// What [`download_and_apply`] answers when the release was found held back (the thread then
+/// withdraws the download rather than calling it failed).
+#[cfg(feature = "native")]
+const HELD_BACK: &str = "held back by the HumanityOS project";
+
+/// The start of a desktop's part-file name for a version's download: `HumanityOS.exe.update-`, then
+/// the version and `.part` ([`download_and_apply`], [`Updater::cleanup_old_versions`]).
+#[cfg(feature = "native")]
+fn desktop_part_prefix(exe_path: &std::path::Path) -> String {
+    format!("{}.update-", exe_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "HumanityOS".into()))
 }
 
 /// Replace the running executable with the downloaded update.
@@ -2014,7 +2557,19 @@ mod tests {
             tell_updating: telling,
             clear: clearing,
             vet: vet_signed,
+            plan: no_plan,
+            waiting: nothing_waits,
         }
+    }
+
+    /// No smaller update planned (a test that reaches a plan says so: the whole APK).
+    fn no_plan(_: &data_sync::PlanJob) -> Result<Option<data_sync::Plan>, String> {
+        Ok(None)
+    }
+
+    /// Nothing in the updates folder (there is none on this desktop).
+    fn nothing_waits(_: &str) -> Option<phone::Waiting> {
+        None
     }
 
     /// What `version` was streamed as: (by itself, the SHA-256 Android was told to take).
@@ -2461,8 +3016,8 @@ mod tests {
     }
 
     /// A DOWNLOAD BY ITSELF THAT MOVES ONTO MOBILE DATA WAITS FOR WI-FI (2026-11-28): stopped cleanly
-    /// (phone::download_apk's `keep_going`), it is offered again with its size, saying it waits for
-    /// Wi-Fi; it starts again from the beginning there.
+    /// (phone::download_apk's `progress`), it is offered again with its size, saying it waits for
+    /// Wi-Fi; it continues there from the part kept (fetch.rs).
     ///
     /// Seen red 2026-11-28 with the stop taken for a failed download: "a download stopped for mobile
     /// data was shown as failed: Failed { ... }".
@@ -2479,6 +3034,37 @@ mod tests {
         u.poll();
         assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == v), "a download stopped for mobile data was shown as failed: {:?}", u.state);
         assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_metered"), "the line does not say it waits for Wi-Fi");
+    }
+
+    /// A DOWNLOAD BY ITSELF WHOSE CONNECTION STAYS DOWN WAITS AND CONTINUES (2026-11-28, fetch.rs):
+    /// nobody asked for it, so after fetch.rs rode out the short drops it goes back to the offer, saying
+    /// it continues where it stopped, and tries again in a minute, not on the next poll; a download the
+    /// person asked for stops with Try again (which continues from the part kept).
+    ///
+    /// Seen red 2026-11-28 before the by-itself case was told apart: "a download by itself whose
+    /// connection dropped stopped with Try again: Failed { ... }".
+    #[test]
+    fn a_download_by_itself_whose_connection_stays_down_waits_and_continues() {
+        let v = "v0.1595.7";
+        let made = |by_itself: bool| {
+            let mut u = Updater::new("0.1578.0");
+            u.target = UpdateTarget::Phone;
+            u.feed = no_releases;
+            u.android = test_android();
+            u.available_releases = vec![phone_release(v)];
+            u.release_check = ReleaseCheck::Done(v.to_string(), phone::Vetted::Signed(SIGNED.into()));
+            u.state = UpdateState::Downloading { version: v.to_string(), progress: 0.4 };
+            u.downloading_by_itself = by_itself;
+            u.tx.send(UpdateMsg::Failed("app_update.failed_download", "Read error: connection reset".into())).unwrap();
+            u.poll();
+            u
+        };
+        let u = made(true);
+        assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == v), "a download by itself whose connection dropped stopped with Try again: {:?}", u.state);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_interrupted"), "the line does not say it continues");
+        assert!(u.next_network_check.is_some_and(|t| t > std::time::Instant::now() + std::time::Duration::from_secs(30)), "it would try again on the next poll, not in a minute");
+        let asked = made(false);
+        assert!(matches!(&asked.state, UpdateState::Failed { key: "app_update.failed_download", .. }), "a download the person asked for must stop with Try again: {:?}", asked.state);
     }
 
     /// LEFTOVER SESSIONS ARE DROPPED AT START (2026-11-28, the batch critic's second review): a failed
@@ -2654,3 +3240,8 @@ mod tests {
         assert!(!is_newer("0.52.0", "0.53.0"));
     }
 }
+
+/// Smaller updates through the updater and the phone's folder (2026-11-28, data_sync.rs).
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/smaller_tests.rs"]
+mod smaller_tests;

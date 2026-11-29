@@ -1,0 +1,235 @@
+//! Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2,
+//! "Downloads that continue where they stopped").
+//!
+//! The operator approved this on 2026-11-28 with the other update improvements ("let's start with 1,
+//! 2 and 5 first"). Until then every download began again from its first byte: the phone's update by
+//! itself stopped when the phone moved onto mobile data and started over on Wi-Fi, a dropped
+//! connection ended the download, and a start deleted every half-downloaded file. Each update was the
+//! whole app, about 170 MB, so one bad tunnel on a train cost the person all of it again.
+//!
+//! WHAT HAPPENS NOW ([`to_part`]): the bytes go into a `.part` file beside the file's final place. A
+//! later attempt (after a drop, a stop for mobile data, or a restart of the app) asks the server only
+//! for the rest, with an HTTP Range request (`Range: bytes=<what the part holds>-`), and appends it.
+//! A dropped connection is tried again, a few times with a pause between, from where it stopped. The
+//! SHA-256 always covers the WHOLE file: the bytes already in the part are hashed first, then the new
+//! ones as they arrive, so a resumed file is judged exactly as a whole download is. The callers check
+//! that hash against the one they hold (the checksum, the signed release manifest, the data
+//! manifest), and only a match is renamed to the final name; [`Fetched::resumed`] tells them when old
+//! bytes took part, and a resumed file that does not match is deleted and fetched whole once (old
+//! bytes of another file, or a file replaced on the server meanwhile), so a bad part can cost one
+//! extra download but can never be installed.
+//!
+//! GITHUB ANSWERS RANGES (measured 2026-11-28 against v0.1574.0's APK on GitHub's release-asset host):
+//! `bytes=169000000-` answered 206 Partial Content with `Content-Range: bytes 169000000-169035978/
+//! 169035979`. A suffix range (`bytes=-2000000`, "the last two million bytes") is refused there with
+//! 501, so only the `<start>-` form is ever sent. A server that ignores the range answers 200 with the
+//! whole file, and the part is started over; one that answers a different start is not trusted and
+//! the part is started over too; 416 (nothing past the end) means the part already holds the whole
+//! file, which is then judged by its hash as it is.
+//!
+//! COMPRESSION: with no Range header ureq asks for gzip and unpacks it (GitHub's raw file host sends
+//! text files gzipped), so the part holds the file's own bytes either way; a ranged request goes
+//! without gzip (ureq sends no Accept-Encoding with a Range), so the rest arrives as the file's own
+//! bytes too and appends to them.
+//!
+//! ONE AT A TIME: the callers run one download at a time (src/updater.rs refuses a second while one
+//! is under way, the batch critic's race fixed on 2026-11-28), so a part file has one writer.
+
+use std::io::{Read, Write};
+use std::path::Path;
+use std::time::Duration;
+
+use sha2::{Digest, Sha256};
+
+/// What [`to_part`] answers when its `progress` said to stop. The part is kept, so the next attempt
+/// continues it.
+pub const STOPPED: &str = "the download was stopped";
+
+/// The pauses before each new attempt after a dropped connection (or a connection that could not be
+/// made): a short drop (a tunnel, a lift) is ridden out; a longer one ends the attempt with the part
+/// kept, and the next one continues it. Short in tests, so a test of a drop does not wait.
+const RETRY_PAUSES: [Duration; 3] = if cfg!(test) {
+    [Duration::from_millis(5), Duration::from_millis(5), Duration::from_millis(5)]
+} else {
+    [Duration::from_secs(2), Duration::from_secs(5), Duration::from_secs(15)]
+};
+
+/// How a fetch into a part file ended ([`to_part`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// The SHA-256 of the whole file the part now holds, lowercase hex.
+    pub sha256: String,
+    /// Bytes an earlier attempt left took part: the server honoured a Range request, or answered that
+    /// the part already held everything. A mismatch may then be the old bytes' fault, so the caller
+    /// fetches the file whole once before refusing it.
+    pub resumed: bool,
+    /// The bytes the part holds.
+    pub size: u64,
+}
+
+/// The SHA-256 state and length of the bytes already in `part` (nothing when there is no part).
+fn hash_existing(part: &Path) -> Result<(Sha256, u64), String> {
+    let mut hasher = Sha256::new();
+    let Ok(mut file) = std::fs::File::open(part) else { return Ok((hasher, 0)) };
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut len = 0u64;
+    loop {
+        let n = file.read(&mut buf).map_err(|e| format!("Read error ({}): {e}", part.display()))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+        len += n as u64;
+    }
+    Ok((hasher, len))
+}
+
+/// The start and the whole size a `Content-Range: bytes <start>-<end>/<total>` header names (`total`
+/// 0 when the server wrote `*`).
+fn content_range(header: &str) -> Option<(u64, u64)> {
+    let rest = header.trim().strip_prefix("bytes")?.trim_start();
+    let (span, total) = rest.split_once('/')?;
+    let (start, _end) = span.split_once('-')?;
+    let start = start.trim().parse().ok()?;
+    let total = if total.trim() == "*" { 0 } else { total.trim().parse().ok()? };
+    Some((start, total))
+}
+
+/// One attempt's end: the file is whole, the attempt should be tried again (a dropped connection),
+/// or the fetch is over with an answer that is not a file (a 404, a disk that cannot be written, a
+/// stop).
+enum Attempt {
+    Whole(Fetched),
+    Again(String),
+    Over(String),
+}
+
+/// Fetch `url` into the file `part`, continuing the bytes already in it (the module docs).
+/// `expected_size` is the whole file's size when known (0 when not): it measures the progress when
+/// the server does not say (a gzipped answer has no length), and a part already that long is not
+/// asked for more. `progress` is told the share done (0 to 1) and answers whether to go on; told to
+/// stop, the fetch answers [`STOPPED`] and keeps the part. A dropped connection is tried again, after
+/// each of [`RETRY_PAUSES`], from where it stopped; after the last, the error is answered and the part
+/// kept. The caller checks [`Fetched::sha256`] and renames the part only on a match.
+pub fn to_part(url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
+    to_part_with(&ureq::agent(), url, part, expected_size, progress)
+}
+
+/// [`to_part`] through `agent`: one agent for many files keeps its connections open between them
+/// (2026-11-29, the critic: an agent per file was a fresh TLS connection per file, and a release can
+/// change thousands of files; super::data_sync::stage hands one in for all of a sync's files).
+pub fn to_part_with(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<Fetched, String> {
+    let mut pauses = RETRY_PAUSES.iter();
+    loop {
+        match attempt(agent, url, part, expected_size, progress) {
+            Attempt::Whole(f) => return Ok(f),
+            Attempt::Over(e) => return Err(e),
+            Attempt::Again(e) => match pauses.next() {
+                Some(pause) => {
+                    log::info!("Updater: the download of {url} dropped ({e}); trying again in {} s from where it stopped", pause.as_secs_f32());
+                    std::thread::sleep(*pause);
+                }
+                None => return Err(e),
+            },
+        }
+    }
+}
+
+/// One attempt of [`to_part`].
+fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Attempt {
+    let (mut hasher, have) = match hash_existing(part) {
+        Ok(h) => h,
+        Err(e) => return Attempt::Over(e),
+    };
+    // A part already as long as the file (the app ended after the last byte, before the rename): it
+    // is judged by its hash as it is, with nothing more asked of the server.
+    if have > 0 && expected_size > 0 && have >= expected_size {
+        return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
+    }
+    let mut request = agent.get(url).set("User-Agent", "HumanityOS-Updater");
+    if have > 0 {
+        request = request.set("Range", &format!("bytes={have}-"));
+    }
+    let response = match request.call() {
+        Ok(r) => r,
+        // Nothing past the end: the part holds the whole file (or more, which its hash then refuses).
+        Err(ureq::Error::Status(416, _)) if have > 0 => {
+            return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
+        }
+        Err(ureq::Error::Status(code, r)) => return Attempt::Over(format!("Download error: {url}: status code {code} {}", r.status_text())),
+        Err(e) => return Attempt::Again(format!("Download error: {e}")),
+    };
+    let length = response.header("Content-Length").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+    let continued = have > 0 && response.status() == 206;
+    let (start, total) = if continued {
+        match response.header("Content-Range").and_then(content_range) {
+            Some((start, total)) if start == have => (have, if total > 0 { total } else { have + length }),
+            // Another start than the one asked for: not appended to the part. It is started over.
+            other => {
+                log::warn!("Updater: {url} answered a range {other:?} that does not continue the {have} bytes held; starting the file again");
+                let _ = std::fs::remove_file(part);
+                return Attempt::Again("the server answered another range than the one asked for".into());
+            }
+        }
+    } else {
+        // The whole file (a fresh fetch, or a server that ignored the range): the part starts over.
+        hasher = Sha256::new();
+        (0, if length > 0 { length } else { expected_size })
+    };
+    let file = if continued {
+        std::fs::OpenOptions::new().append(true).open(part)
+    } else {
+        std::fs::File::create(part)
+    };
+    let mut file = match file {
+        Ok(f) => f,
+        Err(e) => return Attempt::Over(format!("File create error ({}): {e}", part.display())),
+    };
+    let mut reader = response.into_reader();
+    let mut done = start;
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let n = match reader.read(&mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                // Keep what arrived: the next attempt continues from it.
+                let _ = file.sync_all();
+                return Attempt::Again(format!("Read error: {e}"));
+            }
+        };
+        if n == 0 {
+            break;
+        }
+        if let Err(e) = file.write_all(&buf[..n]) {
+            return Attempt::Over(format!("Write error ({}): {e}", part.display()));
+        }
+        hasher.update(&buf[..n]);
+        done += n as u64;
+        let share = if total > 0 { done as f32 / total as f32 } else { 0.0 };
+        if !progress(share) {
+            let _ = file.sync_all();
+            return Attempt::Over(STOPPED.to_string());
+        }
+    }
+    if let Err(e) = file.sync_all() {
+        return Attempt::Over(format!("Write error ({}): {e}", part.display()));
+    }
+    // A body that ended early without an error (a server that closed the connection quietly) is a
+    // drop, not a whole file, whenever its length was known.
+    if total > 0 && done < total {
+        return Attempt::Again(format!("the connection closed after {done} of {total} bytes"));
+    }
+    Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: continued, size: done })
+}
+
+/// The version a part file of the updater's is of, by its name: `<prefix><version><suffix>.part`
+/// (`HumanityOS-0.1580.0.apk.part` with prefix `HumanityOS-` and suffix `.apk`). Each start keeps the
+/// parts of versions newer than the one running, so a download continues across restarts, and deletes
+/// the rest.
+pub fn part_version<'a>(name: &'a str, prefix: &str, suffix: &str) -> Option<&'a str> {
+    name.strip_suffix(".part")?.strip_prefix(prefix)?.strip_suffix(suffix)
+}
+
+#[cfg(test)]
+#[path = "fetch_tests.rs"]
+mod tests;
