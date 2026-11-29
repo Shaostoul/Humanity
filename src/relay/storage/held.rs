@@ -748,6 +748,13 @@ impl Storage {
     pub fn held_waiting_posts_in(&self, folders: Folders) -> Vec<(i64, String, u64)> {
         self.waiting_hides_in(folders).into_iter().filter_map(|(_, _, n)| n.map(|n| (n.report_id, n.author, n.stamp))).collect()
     }
+
+    /// Every waiting hide's post with the run that hid it: (report, author, time, room, the run's
+    /// time), so a start finishing a cut-short run sees the posts it hid whose copy still waits
+    /// (storage/held_runs.rs `hide_run_posts`).
+    pub fn held_waiting_runs_in(&self, folders: Folders) -> Vec<(i64, String, u64, String, i64)> {
+        self.waiting_hides_in(folders).into_iter().filter_map(|(_, _, n)| n.map(|n| (n.report_id, n.author, n.stamp, n.channel, n.held_at))).collect()
+    }
 }
 
 /// Hooks a test runs once at the very start of [`Storage::hide_post_in`] for the held folder each

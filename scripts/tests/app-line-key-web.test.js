@@ -29,7 +29,9 @@
 // an apostrophe earlier on the line, `appLine('owner.claim_help' + msg.text)`, `&& msg.text`), each
 // now a case of the scanner's own test, which failed on them against it (ownfix12-red-web2.log). Seen
 // red 2026-11-28 again (the critic's second look, ownfix12-red-web3.log): the bracket accesses and a
-// regular expression right after an if header passed that scanner.
+// regular expression right after an if header passed that scanner. Seen red 2026-11-28 a third time
+// (the critic's last look, ownfix13-red-web.log): `arr.with(1, 2) / 3` and `obj.for(1) / 3` were read
+// as headers, and the / as a regular expression that swallowed the bad call after it.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -149,7 +151,9 @@ function tokenize(src) {
       continue;
     }
     const tok = { t: 'punct', v: ch, line };
-    if (ch === '(') parens.push(is(last(), 'id') && ['if', 'while', 'for', 'with'].includes(last().v));
+    // A keyword after a `.` is a method name (`arr.with(1, 2) / 3`), never a header (the round-10
+    // critic's last look: such a / was read as a regular expression that swallowed the line).
+    if (ch === '(') parens.push(is(last(), 'id') && ['if', 'while', 'for', 'with'].includes(last().v) && !is(out[out.length - 2], 'punct', '.'));
     if (ch === ')') tok.header = parens.pop() === true;
     out.push(tok);
     i++;
@@ -239,6 +243,7 @@ test('the scanner refuses a key that is not a literal in English', () => {
   const good = [
     "const appLine = function (key, args) {};",
     "if (ok) /'/.test(s) && appLine('owner.claim_help');",
+    "const q = arr.with(1, 2) / 3; appLine('owner.claim_help'); const r = 'it\\'s';",
     "appLine('owner.claim_help');",
     "appLine(\n  \"owner.claim_help\", { n: 1, w: appArg.words('owner.claim_help') });",
     "appLine(APP_PINNED_REFUSAL, { why, name: appArg.name(n) });",
@@ -280,6 +285,9 @@ test('the scanner refuses a key that is not a literal in English', () => {
     "window.appLine('owner.claim_help');",
     "if (ok) /'/.test(s) && appLine(msg.text);",
     "while (x) /\"/.test(s) && appLine(msg.text);",
+    // The critic's last look: a keyword after a `.` is a method, so its ( ) is no header.
+    "const x = arr.with(1, 2) / 3; appLine(msg.text); const y = a / b;",
+    "const z = obj.for(1) / 3; appLine(msg.text); const w = c / d;",
   ]) {
     assert.ok(problems(hostile, english).length > 0, 'passed: ' + hostile);
   }

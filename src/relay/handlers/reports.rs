@@ -791,6 +791,11 @@ pub async fn handle_decide_in(state: &Arc<RelayState>, me: &str, raw: &Value, fo
             });
             if let Err(e) = task.await {
                 tracing::error!("Reports: report #{id}: the hide and keep stopped ({e})");
+                // Its mark would stay while the server runs on, and a later start would finish this
+                // old run after newer words: finish it in words now (the round-10 critic's last look).
+                if e.is_panic() {
+                    crate::relay::handlers::held::finish_runs_after_error(state, id, me, folders).await;
+                }
             }
             return;
         }

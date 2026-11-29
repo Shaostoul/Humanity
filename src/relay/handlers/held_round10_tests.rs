@@ -317,3 +317,93 @@ fn a_run_finished_at_start_is_credited_to_its_own_moderator() {
     assert_eq!(r.decision_note, format!("{first}\n{}", crate::relay::handlers::held::UNFINISHED_HIDE_NOTE_NO_RECORD), "with words saying his record was lost");
     assert!(st.db.hide_runs().unwrap().is_empty(), "and the mark is gone");
 }
+
+// ── The round-10 critic's last look (2026-11-28): its low residuals ──
+// Each seen red by mutation, the fix put back to how it was (scratchpad ownfix13-red-rust.log).
+
+/// (a) THE MARK SAYS THE SIGNED RECORD LANDED EXACTLY WHEN IT DID. The record and the mark's note
+/// are one transaction: with the mark's update made to fail, the record does not land either, so a
+/// start never says a record was lost that held_actions holds.
+/// Seen red with the two writes apart (the second's error dropped): "the mark says the record landed
+/// exactly when it did" (left false, right true).
+#[test]
+fn the_mark_says_the_signed_record_landed_exactly_when_it_did() {
+    let d = dirs("r11_atomic");
+    let (st, id, _rae, _tom, ada) = reported_post("r11_atomic", &d);
+    make_owner(&st, &person(9), true);
+    st.db.with_conn(|c| c.execute_batch("CREATE TRIGGER r11_no_mark_update BEFORE UPDATE ON hide_runs BEGIN SELECT RAISE(ABORT, 'test: the mark cannot be updated'); END;")).unwrap();
+    hide(&st, &d, id, &ada).expect("the hide is carried out");
+    let run = st.db.hide_runs().unwrap().pop().expect("the mark stays until the decision is recorded");
+    assert_eq!(run.recorded, signed_records(&st) == 1, "the mark says the record landed exactly when it did");
+}
+
+/// (b) A RUN THAT HID ONLY WAITING POSTS IS FINISHED AT START. A run (its mark written) hides post 1
+/// while an owner change is in progress, so its copy waits, and the server stops; the start cannot
+/// seal it. The start still sees the post the run hid (by the run's time on the waiting note), so
+/// the report gets words saying post 2 is still in view and what is held, and the mark goes.
+/// Seen red with only held items looked at: the run was taken for one that hid nothing, its mark
+/// dropped and the report left with no words ("the start finishes the run in words").
+#[test]
+fn a_run_that_hid_only_waiting_posts_is_finished_at_start() {
+    let d = dirs("r11_waiting_run");
+    let (st, id, _rae, tom, ada) = reported_post("r11_waiting_run", &d);
+    make_owner(&st, &person(9), true);
+    more_posts(&st, id, &tom, &[43]);
+    st.db.hide_run_begin(id, &ada.key, 7).unwrap();
+    assert!(st.db.hide_post_waiting_in(id, &tom.key, 42, &ada.key, 7, d.folders()).unwrap().is_some(), "post 1 out of view, its copy waiting");
+    assert_eq!(block(crate::relay::handlers::held::complete_unfinished_hides_in(&st, d.folders())), 0);
+    let r = st.db.report_by_id(id).unwrap().unwrap();
+    assert!(
+        r.decision_note.contains("Post(s) 2 in the report's order are still in view") && r.decision_note.ends_with("Held now: post(s) 1 of the report's 2."),
+        "the start finishes the run in words: {:?}",
+        r.decision_note
+    );
+    assert!(st.db.hide_runs().unwrap().is_empty(), "and the mark is gone");
+}
+
+/// (c) A HIDE TASK THAT STOPS WITH AN ERROR IS FINISHED IN WORDS AT ONCE, while the server runs on.
+/// The task panics right after hiding post 1 of 2; the decision path finishes that run now: words
+/// saying it stopped with an error, post 2 still in view, its record lost, and no mark left for a
+/// later start to finish after newer words.
+/// Seen red without the finish on a panicked task: the mark stayed and the report had no words
+/// ("the run is finished in words at once").
+#[test]
+fn a_hide_task_that_stops_with_an_error_is_finished_in_words_at_once() {
+    let d = dirs("r11_panic");
+    let (st, id, _rae, tom, ada) = reported_post("r11_panic", &d);
+    make_owner(&st, &person(9), true);
+    more_posts(&st, id, &tom, &[43]);
+    let held = held_dir_beside(d.folders());
+    crate::relay::handlers::held::PANIC_AFTER_A_HIDE.lock().unwrap().push(held.clone());
+    decide(&st, &d, &ada, id, "hide_and_keep");
+    crate::relay::handlers::held::PANIC_AFTER_A_HIDE.lock().unwrap().retain(|p| *p != held);
+    let r = st.db.report_by_id(id).unwrap().unwrap();
+    assert_eq!(r.state, "open");
+    assert!(
+        r.decision_note.contains("stopped with an error") && r.decision_note.contains("Post(s) 2 in the report's order are still in view") && r.decision_note.contains("was lost with it"),
+        "the run is finished in words at once: {:?}",
+        r.decision_note
+    );
+    assert!(st.db.hide_runs().unwrap().is_empty(), "no mark is left for a later start");
+}
+
+/// (d) THE WORDS THAT FINISH A RUN ARE WRITTEN ONCE. A run's part-way words and the end of its mark
+/// are one transaction: with the mark's removal made to fail, the words do not land either, and the
+/// start then writes the run's account once. Never the run's words and then the start's too.
+/// Seen red with the words and the mark's end apart: the report held two accounts of the run (left
+/// 2, right 1).
+#[test]
+fn the_words_that_finish_a_run_are_written_once() {
+    let d = dirs("r11_once");
+    let (st, id, _rae, tom, ada) = reported_post("r11_once", &d);
+    make_owner(&st, &person(9), true);
+    more_posts(&st, id, &tom, &[43]);
+    st.db.with_conn(|c| c.execute_batch("CREATE TRIGGER r11_no_mark_delete BEFORE DELETE ON hide_runs BEGIN SELECT RAISE(ABORT, 'test: the mark cannot be removed'); END;")).unwrap();
+    card_gone_at(&st, &d, 2);
+    hide(&st, &d, id, &ada).expect_err("the run stops at post 2");
+    st.db.with_conn(|c| c.execute_batch("DROP TRIGGER r11_no_mark_delete;")).unwrap();
+    block(crate::relay::handlers::held::complete_unfinished_hides(&st));
+    let note = st.db.report_by_id(id).unwrap().unwrap().decision_note;
+    assert_eq!(note.matches(PARTIAL_HIDE_PREFIX).count(), 1, "one account of the run: {note:?}");
+    assert!(st.db.hide_runs().unwrap().is_empty(), "and the mark is gone");
+}
