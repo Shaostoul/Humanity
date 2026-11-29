@@ -22,11 +22,14 @@ fn app(word: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     (gs, sent)
 }
 
+/// Her public links (the link set shape since 2026-11-29, humanity_protocol::profile_links).
+const ADA_LINKS: &str = r#"{"links":[{"url":"https://ada.example/garden"}]}"#;
+
 fn server_copy(word: &str) -> ServerProfile {
     let frame = serde_json::json!({
         "type": "profile_data", "name": "Ada", "bio": "Gardener", "avatar_url": "https://a.example/a.png",
         "location": "Lisbon", "banner_url": "https://a.example/b.png", "pronouns": "she",
-        "website": "https://ada.example", "socials": "{\"x\":\"ada\"}", "accepts_files": word, "privacy": "{}",
+        "website": "https://ada.example", "socials": ADA_LINKS, "accepts_files": word, "privacy": "{}",
     });
     own_profile::own_copy(&frame, "Ada").expect("her own copy")
 }
@@ -55,7 +58,7 @@ fn a_choice_made_here_goes_with_the_whole_profile_and_waits_for_the_server() {
     for (field, want) in [("avatar_url", "https://a.example/a.png"), ("location", "Lisbon"), ("banner_url", "https://a.example/b.png"), ("pronouns", "she"), ("website", "https://ada.example")] {
         assert_eq!(f[field], want, "{field} is sent as the server holds it");
     }
-    assert_eq!(f["socials"], "{\"x\":\"ada\"}");
+    assert_eq!(f["socials"], ADA_LINKS);
     assert!(gs.settings.files_in_messages.accept_unsent, "still waiting until the server's copy carries it");
 
     // No echo (the server turned it down): not sent again, even after the server's limit.

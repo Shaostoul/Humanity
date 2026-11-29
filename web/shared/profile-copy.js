@@ -16,7 +16,8 @@
 // the servers it is linked with.
 //
 // THE PRIVACY RULE. The copy is my profile as anyone may see it:
-//   - name, bio, avatar, banner and links always;
+//   - name, bio, avatar, banner and the public links (`socials`) always; the links kept for
+//     friends (`socials_for_friends`, /shared/profile-links.js) are in no copy;
 //   - pronouns, location and website blank when I keep them for friends
 //     (`"private"` under the field's name in my privacy map);
 //   - every field blank (a "withdrawal") when I am unlisted: unless my privacy
@@ -55,8 +56,8 @@
   const BIO_MAX_CHARS = 280;
   /** The longest name, in bytes (names are ASCII: letters, digits, `_` and `-`). */
   const NAME_MAX_BYTES = 24;
-  /** The links (a JSON object), in bytes. */
-  const LINKS_MAX_BYTES = 1024;
+  /** Each link set (a JSON object, /shared/profile-links.js), in bytes. 1,024 until 2026-11-29. */
+  const LINKS_MAX_BYTES = 2048;
   /** An avatar or banner link, in bytes. */
   const PICTURE_LINK_MAX_BYTES = 512;
   /** The website link, in bytes. */
@@ -204,14 +205,25 @@
     return typeof sig === 'string' && sig.length === SIGNATURE_HEX_LEN && isLowerHex(sig);
   }
 
-  /** Is the text a JSON object. */
-  function isJsonObject(s) {
-    try {
-      const v = JSON.parse(s);
-      return !!v && typeof v === 'object' && !Array.isArray(v);
-    } catch (e) {
-      return false;
+  /**
+   * The link-set rules (/shared/profile-links.js, the twin of profile_links.rs): the browser's
+   * window.HosProfileLinks (loaded before this script), or the module beside this one under Node.
+   */
+  function linkRules() {
+    if (root && root.HosProfileLinks) return root.HosProfileLinks;
+    if (typeof require === 'function') {
+      try { return require('./profile-links.js'); } catch (e) { return null; }
     }
+    return null;
+  }
+
+  /**
+   * Is the text one link set a save keeps (2026-11-29, profile_copy.rs fields_refusal; until then
+   * any JSON object). Without the rules nothing passes, so nothing over the relay's rules is signed.
+   */
+  function linksOk(s) {
+    const L = linkRules();
+    return !!L && utf8Bytes(s) <= LINKS_MAX_BYTES && L.refusal(s) === null;
   }
 
   /** The field half of `withinLimits`: the save's own limits, so a copy a save would refuse is never signed. */
@@ -225,7 +237,7 @@
     }
     const nameOk = utf8Bytes(c.name) <= NAME_MAX_BYTES && /^[A-Za-z0-9_-]*$/.test(c.name);
     const bioOk = chars(c.bio) <= BIO_MAX_CHARS && !/[<>]/.test(c.bio);
-    const linksOk = utf8Bytes(c.socials) <= LINKS_MAX_BYTES && isJsonObject(c.socials);
+    const socialsOk = linksOk(c.socials);
     const linkOk = (s, max) => utf8Bytes(s) <= max && (s === '' || s.startsWith('https://'));
     const picturesOk = linkOk(c.avatar_url, PICTURE_LINK_MAX_BYTES)
       && linkOk(c.banner_url, PICTURE_LINK_MAX_BYTES)
@@ -233,7 +245,7 @@
     const wordsOk = chars(c.pronouns) <= PRONOUNS_MAX_CHARS && chars(c.location) <= LOCATION_MAX_CHARS;
     const oneLine = [c.name, c.avatar_url, c.banner_url, c.socials, c.pronouns, c.location, c.website]
       .every((s) => !s.includes('\n'));
-    return nameOk && bioOk && linksOk && picturesOk && wordsOk && oneLine;
+    return nameOk && bioOk && socialsOk && picturesOk && wordsOk && oneLine;
   }
 
   /** Does a copy of `publicKey`'s profile keep the save's own limits (the relay's `within_limits`). */

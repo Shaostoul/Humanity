@@ -88,8 +88,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
         unsent: |gs| {
             crate::gui::pages::own_profile::unsent_bio(gs)
                 || words(&gs.profile_interest_input)
-                || words(&gs.profile_social_platform)
-                || words(&gs.profile_social_url)
+                || words(&gs.profile_links.add_text)
         },
     },
     Draft {
@@ -210,9 +209,9 @@ mod tests {
         state.listing_new_title = "Ladder to lend".into();
         assert!(unsent_words(&state), "a Market listing's title alone is not words left behind");
         state.listing_new_title.clear();
-        state.profile_social_url = "https://example.org/me".into();
+        state.profile_links.add_text = "https://example.org/me".into();
         assert!(unsent_words(&state), "a link typed on the profile and not added is not words left behind");
-        state.profile_social_url.clear();
+        state.profile_links.add_text.clear();
         crate::gui::pages::bugs::set_draft_for_test("It crashed when", "");
         assert!(unsent_words(&state), "a bug report being written is not words left behind");
         crate::gui::pages::bugs::set_draft_for_test("", "");

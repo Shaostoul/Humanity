@@ -1,0 +1,29 @@
+{
+  "about": "Sites the Profile page's Social links recognise (2026-11-29, docs/design/stream-live-status.md). A link to any other site works too and shows as a plain link: this list only adds a name, an icon and, where the site has one fixed shape of profile address, how to make the link from a name typed on its own. Read by the desktop app (src/gui/pages/profile_links.rs) and the website (web/shared/profile-links.js). id: a stable word; name: the site's own name; icon: a name both apps draw (web/shared/icons.js, src/gui/widgets/icons.rs `social`); hosts: the addresses' hosts, a subdomain of one counts as it (www.twitch.tv is twitch.tv); link: the address with {handle} where the person's name on the site goes, left out when the site has no one shape; stream: a site people stream live on (for the plan's later rungs: the Watch page's live list and the streamer's own app confirming it; any link at all can be marked \"I stream here\").",
+  "sites": [
+    { "id": "twitch", "name": "Twitch", "icon": "twitch", "hosts": ["twitch.tv"], "link": "https://www.twitch.tv/{handle}", "stream": true },
+    { "id": "youtube", "name": "YouTube", "icon": "youtube", "hosts": ["youtube.com", "youtu.be"], "link": "https://www.youtube.com/@{handle}", "stream": true },
+    { "id": "rumble", "name": "Rumble", "icon": "video", "hosts": ["rumble.com"], "link": "https://rumble.com/c/{handle}", "stream": true },
+    { "id": "kick", "name": "Kick", "icon": "video", "hosts": ["kick.com"], "link": "https://kick.com/{handle}", "stream": true },
+    { "id": "tiktok", "name": "TikTok", "icon": "video", "hosts": ["tiktok.com"], "link": "https://www.tiktok.com/@{handle}", "stream": true },
+    { "id": "odysee", "name": "Odysee", "icon": "video", "hosts": ["odysee.com"], "link": "https://odysee.com/@{handle}", "stream": true },
+    { "id": "x", "name": "X", "icon": "chat", "hosts": ["x.com", "twitter.com"], "link": "https://x.com/{handle}" },
+    { "id": "bluesky", "name": "Bluesky", "icon": "chat", "hosts": ["bsky.app"], "link": "https://bsky.app/profile/{handle}" },
+    { "id": "mastodon", "name": "Mastodon", "icon": "chat", "hosts": ["mastodon.social", "mastodon.online", "mstdn.social"] },
+    { "id": "threads", "name": "Threads", "icon": "chat", "hosts": ["threads.net", "threads.com"], "link": "https://www.threads.net/@{handle}" },
+    { "id": "reddit", "name": "Reddit", "icon": "chat", "hosts": ["reddit.com"], "link": "https://www.reddit.com/user/{handle}" },
+    { "id": "discord", "name": "Discord", "icon": "discord", "hosts": ["discord.gg", "discord.com"] },
+    { "id": "facebook", "name": "Facebook", "icon": "users", "hosts": ["facebook.com", "fb.com"], "link": "https://www.facebook.com/{handle}" },
+    { "id": "instagram", "name": "Instagram", "icon": "image", "hosts": ["instagram.com"], "link": "https://www.instagram.com/{handle}" },
+    { "id": "linkedin", "name": "LinkedIn", "icon": "users", "hosts": ["linkedin.com"], "link": "https://www.linkedin.com/in/{handle}" },
+    { "id": "github", "name": "GitHub", "icon": "github", "hosts": ["github.com"], "link": "https://github.com/{handle}" },
+    { "id": "gitlab", "name": "GitLab", "icon": "box", "hosts": ["gitlab.com"], "link": "https://gitlab.com/{handle}" },
+    { "id": "codeberg", "name": "Codeberg", "icon": "box", "hosts": ["codeberg.org"], "link": "https://codeberg.org/{handle}" },
+    { "id": "patreon", "name": "Patreon", "icon": "heart", "hosts": ["patreon.com"], "link": "https://www.patreon.com/{handle}" },
+    { "id": "kofi", "name": "Ko-fi", "icon": "heart", "hosts": ["ko-fi.com"], "link": "https://ko-fi.com/{handle}" },
+    { "id": "liberapay", "name": "Liberapay", "icon": "heart", "hosts": ["liberapay.com"], "link": "https://liberapay.com/{handle}" },
+    { "id": "soundcloud", "name": "SoundCloud", "icon": "music", "hosts": ["soundcloud.com"], "link": "https://soundcloud.com/{handle}" },
+    { "id": "bandcamp", "name": "Bandcamp", "icon": "music", "hosts": ["bandcamp.com"], "link": "https://{handle}.bandcamp.com" },
+    { "id": "spotify", "name": "Spotify", "icon": "music", "hosts": ["open.spotify.com", "spotify.com"] }
+  ]
+}

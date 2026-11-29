@@ -670,6 +670,12 @@ pub(crate) fn on_frame(
             // Full user list includes online + offline users
             if let Some(users) = val.get("users").and_then(|v| v.as_array()) {
                 gs.chat_users.clear();
+                // Each member's public "I'm live" time (2026-11-29, the relay's `UserInfo::live`):
+                // the member list's live badge (pages/profile_links.rs `live_now`).
+                gs.chat_live = users
+                    .iter()
+                    .filter_map(|u| Some((u.get("public_key")?.as_str()?.to_string(), u.get("live")?.as_u64()?)))
+                    .collect();
                 for user in users {
                     let name = user.get("name")
                         .and_then(|v| v.as_str())
@@ -833,6 +839,8 @@ pub(crate) fn on_frame(
                 // Someone else's: the "accepts files from" word of a person whose DM
                 // asked for it (chat/attach_step.rs `ask_accepts`, BUG-241).
                 crate::gui::pages::chat::attach_step::take_profile_answer(gs, &val);
+                // And their links, when their profile card is open (2026-11-29).
+                crate::gui::pages::profile_links::take_viewed(gs, &val);
             }
         }
         Some("sync_data") | Some("sync_ack") | Some("vault_sync") => {

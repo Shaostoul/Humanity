@@ -23,8 +23,6 @@
       'display-name','pronouns','bio','location','website','avatar-url','banner-url',
       'directory-listed',
       'interests','skills','looking-for',
-      'twitter','youtube','twitch','github','discord','instagram','tiktok','mastodon','linkedin','portfolio',
-      'kofi','patreon',
       'yt-enabled','yt-key','yt-rtmp',
       'twitch-enabled','twitch-key','twitch-rtmp',
       'rumble-enabled','rumble-key','rumble-rtmp',
@@ -42,6 +40,31 @@
       'x-enabled','kick-enabled','tiktok-enabled','linkedin-enabled','custom-enabled',
       'directory-listed'];
 
+    // ── Social links and "I'm live" (2026-11-29, BUG-436, /shared/profile-links.js) ──
+    // The page's list: [{ url, friends, stream }] in the person's order, and when they said "I'm
+    // live" (Unix ms, null while not). Kept in this page's store as `links` and `live`; Save and
+    // sync splits them into the profile's two link sets (`socials` public, `socials_for_friends`).
+    var pageLinks = [];
+    var pageLive = null;
+    // The sites shown with their name and icon (data/social/sites.json), read once the page opens.
+    var SITES = [];
+
+    /** A word from en.json, or the key while the word source is missing. */
+    function linkWord(key, vars) {
+      return (window.i18n && i18n.t) ? i18n.t(key, vars) : key;
+    }
+
+    /** A list as the page keeps it, from whatever a store held: only https:// links, each once. */
+    function cleanLinks(list) {
+      var L = window.HosProfileLinks;
+      var seen = {};
+      return (Array.isArray(list) ? list : []).filter(function (l) {
+        if (!l || typeof l.url !== 'string' || seen[l.url] || (L && L.urlRefusal(l.url))) return false;
+        seen[l.url] = true;
+        return true;
+      }).map(function (l) { return { url: l.url, friends: l.friends !== false, stream: l.stream === true }; });
+    }
+
     // ── Load from localStorage ──
     function loadProfile() {
       var data = {};
@@ -56,6 +79,8 @@
           if (data[f] !== undefined) el.value = data[f];
         }
       });
+      if (Array.isArray(data.links)) pageLinks = cleanLinks(data.links);
+      pageLive = typeof data.live === 'number' ? data.live : null;
     }
 
     // ── Save all to localStorage ──
@@ -66,6 +91,8 @@
         if (!el) return;
         data[f] = CHECKBOX_FIELDS.indexOf(f) >= 0 ? el.checked : el.value;
       });
+      data.links = pageLinks.slice();
+      data.live = pageLive;
       localStorage.setItem(STORE_KEY, JSON.stringify(data));
       var st = document.getElementById('save-status');
       st.textContent = '✓ Saved';
@@ -144,18 +171,43 @@
       if (window.hosOverLimit) window.hosOverLimit(bio, BIO_MAX);
     }
 
+    /** A link set refusal code in words (profile_links.rs `refusal`). */
+    function linkRefusalWords(code) {
+      var L = window.HosProfileLinks;
+      var vars = {
+        link_too_long: { max: L ? L.LINK_MAX_BYTES : 256 },
+        links_too_long: { max: L ? L.LINKS_MAX_BYTES : 2048 },
+        links_too_many: { max: L ? L.LINKS_MAX_COUNT : 50 },
+      }[code];
+      var key = code === 'links_not_object' ? 'links_shape' : code;
+      return linkWord('profile_links.why_' + key, vars);
+    }
+
+    /** Both status lines (the Network Profile's and the Social links'): one save, said where it was asked. */
+    function setSyncStatus(text, colour) {
+      ['sync-status', 'links-status'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.style.color = colour;
+      });
+    }
+
     /**
-     * Derive a bare handle from a full URL or an already-bare handle, so the
-     * chat View-Profile card (which builds x.com/{handle}, github.com/{handle})
-     * links correctly. `x.com/foo` -> `foo`; `@foo` -> `foo`; `foo` -> `foo`.
+     * The profile's two link sets from the page's list, as the stored profile keeps them (objects
+     * in the Rust key order, so Chat's JSON is the bytes the desktop writes), or the refusal code
+     * the server would give. Null without the rules module (the save then leaves the links alone).
      */
-    function bareHandle(v) {
-      if (!v) return '';
-      return String(v).trim()
-        .replace(/^https?:\/\//i, '')
-        .replace(/^(www\.)?[^\/]+\//, '')
-        .replace(/^@/, '')
-        .replace(/\/+$/, '');
+    function linkSetsForSave() {
+      var L = window.HosProfileLinks;
+      if (!L) return null;
+      var pairs = pageLinks.map(function (l) { return [{ url: l.url, stream: l.stream === true }, l.friends !== false]; });
+      var sets = L.split(pairs, pageLive);
+      var pub = L.toText(sets.public);
+      var friends = L.toText(sets.friends);
+      var why = L.refusal(pub) || L.refusal(friends) || L.bothRefusal(pub, friends);
+      if (why) return { refusal: why };
+      return { socials: JSON.parse(pub), socials_for_friends: JSON.parse(friends) };
     }
 
     // ── Save the network-facing profile to the canonical `humanity_profile`
@@ -167,14 +219,13 @@
     function syncNetworkProfile() {
       var val = function(id) { var el = document.getElementById('f-' + id); return el ? el.value.trim() : ''; };
 
-      // Social handles, shaped to what the chat profile card renders.
-      var socials = {};
-      var portfolio = val('portfolio');
-      if (portfolio)      socials.website = portfolio;              // rendered as a link
-      if (val('discord')) socials.discord = val('discord');        // plain text
-      if (val('twitter')) socials.twitter = bareHandle(val('twitter'));
-      if (val('youtube')) socials.youtube = val('youtube');        // card accepts full URL or @handle
-      if (val('github'))  socials.github  = bareHandle(val('github'));
+      // The links as the profile's two sets (2026-11-29). A set the server would refuse would take the
+      // WHOLE update down with it, so the save goes without the links (the server's stay as they are)
+      // and says why, as the desktop does (own_profile.rs checked_mine); until the critic's review of
+      // 2026-11-29 it stopped every save from this page, the bio included.
+      var sets = linkSetsForSave();
+      var linksLeftOut = sets && sets.refusal ? linkRefusalWords(sets.refusal) : '';
+      if (linksLeftOut) sets = null;
 
       // Privacy map: each lock's word, always ("private" or "public", the default for one never
       // chosen: location friends only), as the desktop writes it (2026-11-28; until then only
@@ -200,7 +251,6 @@
 
       var profile = {
         bio: val('bio'),
-        socials: socials,
         avatar_url: val('avatar-url').substring(0, 512),
         banner_url: val('banner-url').substring(0, 512),
         pronouns: val('pronouns').substring(0, 64),
@@ -208,6 +258,10 @@
         website: val('website').substring(0, 256),
         privacy: privacy,
       };
+      if (sets) {
+        profile.socials = sets.socials;
+        profile.socials_for_friends = sets.socials_for_friends;
+      }
 
       // Persist the full page state too, so nothing typed is lost on reload.
       saveAll();
@@ -217,17 +271,210 @@
       // stored profile is kept.
       var before = {};
       try { before = JSON.parse(localStorage.getItem('humanity_profile') || '{}') || {}; } catch (_) { before = {}; }
+      var after = Object.assign({}, before, profile);
       if (window.HosProfileChanges) {
-        window.HosProfileChanges.add(localStorage, window.HosProfileChanges.changedFields(before, profile));
+        window.HosProfileChanges.add(localStorage, window.HosProfileChanges.changedFields(before, after));
       }
-      localStorage.setItem('humanity_profile', JSON.stringify(Object.assign({}, before, profile)));
+      localStorage.setItem('humanity_profile', JSON.stringify(after));
 
-      var status = document.getElementById('sync-status');
       // If a Chat tab is open in this browser it will catch the `storage` event
-      // and push to the relay right away; if not, it syncs on next connect.
-      status.textContent = '✓ Saved. Syncing to the network via Chat…';
-      status.style.color = 'var(--success)';
-      setTimeout(function() { status.textContent = ''; status.style.color = ''; }, 5000);
+      // and push to the relay right away; if not, it syncs on next connect. Said on the Network
+      // Profile and on Social links, wherever the save was asked for.
+      if (linksLeftOut) {
+        setSyncStatus(linkWord('profile_links.saved_without_links', { why: linksLeftOut }), 'var(--warning)');
+        return;
+      }
+      setSyncStatus(linkWord('profile.saved_syncing'), 'var(--success)');
+      setTimeout(function() { setSyncStatus('', ''); }, 5000);
+    }
+
+    // ── The Social links list (2026-11-29) ──
+
+    /** The site chosen in the add row, or null for any other site. */
+    function chosenSite() {
+      var sel = document.getElementById('links-site');
+      var id = sel ? sel.value : '';
+      for (var i = 0; i < SITES.length; i++) if (SITES[i].id === id) return SITES[i];
+      return null;
+    }
+
+    /** Add what the add box holds: the link it makes (profile-links.js makeLink), friends only to start. */
+    function addLink() {
+      var L = window.HosProfileLinks;
+      var box = document.getElementById('links-input');
+      var problem = document.getElementById('links-problem');
+      if (!L || !box) return;
+      var made = L.makeLink(chosenSite(), box.value);
+      var why = made.refusal ? linkRefusalWords(made.refusal) : '';
+      if (!why && pageLinks.some(function (l) { return l.url === made.url; })) why = linkWord('profile_links.already');
+      // One more link the server would refuse (past the 2,048 bytes or the 50 links of a set) is not
+      // added, so the list never holds what no save can carry (the critic's review of 2026-11-29:
+      // the count was checked, the bytes not). The desktop's add row checks the same.
+      if (!why) {
+        var pairs = pageLinks.concat([{ url: made.url, friends: true, stream: false }])
+          .map(function (l) { return [{ url: l.url, stream: l.stream === true }, l.friends !== false]; });
+        var would = L.split(pairs, pageLive);
+        var over = L.refusal(L.toText(would.public)) || L.refusal(L.toText(would.friends));
+        if (over) why = linkRefusalWords(over);
+      }
+      if (problem) problem.textContent = why;
+      if (why) { box.focus(); return; }
+      // Friends only to start (safe by default); "I stream here" is the person's to tick.
+      pageLinks.push({ url: made.url, friends: true, stream: false });
+      box.value = '';
+      saveAll();
+      renderLinks();
+      renderLive();
+    }
+
+    function removeLink(i) {
+      pageLinks.splice(i, 1);
+      // No stream link left: nothing to be live on.
+      if (!pageLinks.some(function (l) { return l.stream; })) pageLive = null;
+      saveAll();
+      renderLinks();
+      renderLive();
+    }
+
+    /** One checkbox with its words and hint, for a link's row. */
+    function linkCheck(labelKey, hintKey, checked, onChange) {
+      var label = document.createElement('label');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = checked;
+      box.setAttribute('data-i18n-tip', hintKey);
+      box.setAttribute('data-tip-desc', linkWord(hintKey));
+      box.addEventListener('change', function () { onChange(box.checked); });
+      var words = document.createElement('span');
+      words.textContent = linkWord(labelKey);
+      label.appendChild(box);
+      label.appendChild(words);
+      return label;
+    }
+
+    /** One link's row: the site's icon and name (the host for a plain link), the link, Friends only, I stream here, Remove. */
+    function linkRow(link, i) {
+      var L = window.HosProfileLinks;
+      var site = L ? L.siteFor(link.url, SITES) : null;
+      var row = document.createElement('div');
+      row.className = 'link-row';
+      var name = document.createElement('span');
+      name.className = 'link-site';
+      var icon = document.createElement('span');
+      icon.innerHTML = hosIcon(site ? site.icon : 'link', 16);
+      var words = document.createElement('span');
+      words.textContent = site ? site.name : (L ? L.hostOf(link.url) : link.url);
+      name.appendChild(icon);
+      name.appendChild(words);
+      var a = document.createElement('a');
+      a.className = 'link-url';
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = link.url;
+      a.setAttribute('data-i18n-tip', 'profile_links.open_hint');
+      a.setAttribute('data-tip-desc', linkWord('profile_links.open_hint'));
+      row.appendChild(name);
+      row.appendChild(a);
+      row.appendChild(linkCheck('profile_links.friends_only', 'profile_links.friends_only_hint', link.friends !== false, function (on) {
+        pageLinks[i].friends = on;
+        saveAll();
+        renderLive();
+      }));
+      row.appendChild(linkCheck('profile_links.stream', 'profile_links.stream_hint', link.stream === true, function (on) {
+        pageLinks[i].stream = on;
+        if (!pageLinks.some(function (l) { return l.stream; })) pageLive = null;
+        saveAll();
+        renderLive();
+      }));
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-remove';
+      remove.textContent = linkWord('profile_links.remove');
+      remove.setAttribute('data-i18n-tip', 'profile_links.remove_hint');
+      remove.setAttribute('data-tip-desc', linkWord('profile_links.remove_hint'));
+      remove.addEventListener('click', function () { removeLink(i); });
+      row.appendChild(remove);
+      return row;
+    }
+
+    function renderLinks() {
+      var list = document.getElementById('links-list');
+      if (!list) return;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      if (!pageLinks.length) {
+        var none = document.createElement('p');
+        none.className = 'field-hint';
+        none.textContent = linkWord('profile_links.none');
+        list.appendChild(none);
+        return;
+      }
+      pageLinks.forEach(function (link, i) { list.appendChild(linkRow(link, i)); });
+    }
+
+    /** The site picker: any other site first, then the recognised sites by name. */
+    function renderSitePicker() {
+      var sel = document.getElementById('links-site');
+      if (!sel) return;
+      var keep = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      SITES.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (s) {
+        var opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+      sel.value = keep;
+    }
+
+    // ── "I'm live" (2026-11-29, docs/design/stream-live-status.md rung 1) ──
+
+    /** The switch and its line: on while the live time shows (12 hours), with since and until. */
+    function renderLive() {
+      var L = window.HosProfileLinks;
+      var box = document.getElementById('f-live');
+      var note = document.getElementById('live-note');
+      if (!box || !note || !L) return;
+      var streams = pageLinks.filter(function (l) { return l.stream; });
+      var on = L.liveShown(pageLive, Date.now());
+      box.checked = on && streams.length > 0;
+      box.disabled = streams.length === 0;
+      var lines = [];
+      if (!streams.length) {
+        lines.push(linkWord('profile_links.live_needs_stream'));
+      } else if (box.checked) {
+        var at = function (t) { return new Date(t).toLocaleString(); };
+        lines.push(linkWord('profile_links.live_since', { since: at(pageLive), until: at(pageLive + L.LIVE_SHOWN_FOR_MS) }));
+      } else {
+        lines.push(linkWord('profile_links.live_off'));
+      }
+      if (streams.length && streams.every(function (l) { return l.friends !== false; })) lines.push(linkWord('profile_links.live_friends'));
+      note.textContent = lines.join(' ');
+      note.classList.toggle('is-live', box.checked);
+    }
+
+    /** The switch turned: on says "I'm live" now, off takes it away; either goes to the server at once. */
+    function toggleLive(on) {
+      if (on && !pageLinks.some(function (l) { return l.stream; })) { renderLive(); return; }
+      pageLive = on ? Date.now() : null;
+      saveAll();
+      renderLive();
+      syncNetworkProfile();
+    }
+
+    /** The recognised sites, from the data file the desktop reads too. */
+    function loadSites() {
+      var L = window.HosProfileLinks;
+      if (!L || typeof fetch !== 'function') return;
+      fetch('/data/social/sites.json')
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (text) {
+          if (!text) return;
+          try { SITES = L.parseSites(text); } catch (e) { SITES = []; return; }
+          renderSitePicker();
+          renderLinks();
+        })
+        .catch(function () { /* offline: links show as plain links, and any link can still be added */ });
     }
 
     // ── Copy OBS multistream config ──
@@ -305,12 +552,22 @@
         });
       }
       PRIVACY_FIELDS.forEach(function(f) { renderPrivacyLock(f); });
+      // The links and "I'm live", when the page's own store has never held a list (a profile first
+      // set on the desktop, or this browser's store from before 2026-11-29): the profile's two sets.
+      var pageHasLinks = false;
+      try { pageHasLinks = Array.isArray((JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}).links); } catch (_) {}
+      var L = window.HosProfileLinks;
+      if (!pageHasLinks && L) {
+        var joined = L.join(L.parse(canon.socials || '{}'), L.parse(canon.socials_for_friends || '{}'));
+        pageLinks = cleanLinks(joined.pairs.map(function (p) { return { url: p[0].url, stream: p[0].stream, friends: p[1] }; }));
+        pageLive = joined.live;
+      }
     }
 
     // Chat updates this page's stores when my own profile changes on another device (BUG-195,
     // chat-profile.js followOnProfilePage): show it here at once, as it would show on a reload.
     window.addEventListener('storage', function(e) {
-      if (e.key === STORE_KEY) { loadProfile(); updateBioCount(); }
+      if (e.key === STORE_KEY) { loadProfile(); updateBioCount(); renderLinks(); renderLive(); }
       if (e.key === PRIVACY_KEY) loadPrivacy();
     });
 
@@ -319,6 +576,9 @@
     loadPrivacy();
     backfillFromCanonical();
     PRIVACY_FIELDS.forEach(renderPrivacyLock);
+    renderLinks();
+    renderLive();
+    loadSites();
     updateBioCount();
     var bioEl = document.getElementById('f-bio');
     if (bioEl) bioEl.addEventListener('input', updateBioCount);

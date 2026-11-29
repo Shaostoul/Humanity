@@ -2261,13 +2261,17 @@ pub async fn get_signed_profile(
             // before anything is answered, so a map that cannot be read answers nothing). No
             // profile here is the empty map: never chose here, so unlisted here (BUG-241).
             let local_name = state.db.current_name_for_key(&key).ok().flatten();
-            let local_privacy = match &local_name {
+            // And its public links as they are NOW (2026-11-29, the critic's review): a link since moved
+            // to friends only stays out of what is served, as a field kept for friends does.
+            let local = match &local_name {
                 Some(name) => match state.db.get_profile_extended(name) {
-                    Ok(row) => Some(row.map(|r| r.7).unwrap_or_default()),
+                    Ok(row) => Some(row.map(|r| (r.7, r.1)).unwrap_or_default()),
                     Err(e) => return failed(e),
                 },
                 None => None,
             };
+            let local_privacy = local.as_ref().map(|(privacy, _)| privacy.clone());
+            let local_socials = local.map(|(_, socials)| socials);
             if local_privacy.as_deref().is_some_and(unlisted) {
                 return not_found();
             }
@@ -2298,6 +2302,10 @@ pub async fn get_signed_profile(
                     let shown = body[field].as_str().unwrap_or("").to_string();
                     body[field] = serde_json::json!(crate::relay::storage::profile::public_field(&privacy, field, &shown));
                 }
+            }
+            if let Some(now) = local_socials {
+                let shown = humanity_protocol::profile_links::narrowed(&profile.socials, &now);
+                body["socials"] = serde_json::from_str::<serde_json::Value>(&shown).unwrap_or_default();
             }
             (StatusCode::OK, Json(body)).into_response()
         }

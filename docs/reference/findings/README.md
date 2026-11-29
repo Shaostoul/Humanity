@@ -810,3 +810,11 @@ what we will say about it.
   and later for an update of itself, with `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, a recent target and
   "Install unknown apps" allowed by the person; never the first install, never on Android 11 and
   older, and Android may still ask. Android does not reopen an app it replaced.
+- [`2026-11-29-stream-live-status.md`](2026-11-29-stream-live-status.md),
+  how an app or a server can know someone is streaming live on Twitch, YouTube or Rumble, and may it
+  show and embed it: a person saying "I'm live" themselves needs no permission; Twitch can be checked
+  with no secret only by a signed-in Twitch user (a Public client) or by a server holding its own
+  secret; YouTube cannot be checked by the open-source app as its policies are written (no API
+  credentials in open source); Rumble only by the creator's own Live Stream API address, which
+  carries their stream key; no scraping on any of the three; embedding through each platform's own
+  player, unobscured, adverts intact. The plan built on it: docs/design/stream-live-status.md.

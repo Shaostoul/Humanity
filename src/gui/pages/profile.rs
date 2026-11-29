@@ -9,15 +9,19 @@
 //!   Network Profile (the bio, pronouns, location, website and picture, saved with the profile on
 //!   the server: own_profile.rs; pronouns, location and website each with a Friends only box,
 //!   location ticked by default), Interests, Skills
-//! - PUBLIC (green): Social Links, Streaming
+//! - PUBLIC (green): Social links (each link public or kept for friends), Streaming ("I'm live")
 //!
 //! WHERE EACH BOX GOES (BUG-427, 2026-11-28). Until then the Identity section drew a Display Name
 //! box, a second Bio box and Pronouns, Location and Website boxes, the Network Profile a second
 //! Display Name box, and Body & Measurements, Private Notes and Interests their boxes, and nothing
 //! saved any of them: every word was gone at the next start. Each now says on the page where its
 //! words go; Interests is kept with the private sections (on this device only, encrypted, as the
-//! website keeps its interests). (Social Links and Streaming are kept in memory only still: their
-//! sections' own work, each needing its home decided: the server's links JSON, a stream's URL.)
+//! website keeps its interests). Social links and Streaming followed on 2026-11-29 (BUG-436): saved
+//! with the profile on the server, the links each public or kept for friends (pages/profile_links.rs).
+//!
+//! IDENTITY HERE MEANS YOUR NAME AND YOUR KEY. The website's Profile page had a private tab called
+//! Identity for a legal name, a birth date and an emergency contact; it became Personal details on
+//! 2026-11-29 (operator: "Yeah, let's do that for now"), so "Identity" means one thing in both apps.
 //!
 //! A SECOND full editor over the same GuiState fields (the old `GuiPage::Profile`) drifted
 //! against the page (it kept Streaming after the page dropped it), became an alias that forwarded
@@ -589,77 +593,20 @@ fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 // v0.415.0: draw_quests moved to pages/quests.rs (draw_game_quests) — the
 // top-level Quests page is the single quest surface (game quests + chains).
 
+/// Social links (2026-11-29, BUG-436): every account elsewhere, each public or kept for friends,
+/// saved with the profile on the server (pages/profile_links.rs).
 fn draw_social_links(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Social Links").size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
-
-    widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, "Platform", |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_social_platform)
-                .desired_width(120.0)
-                .hint_text("e.g. Mastodon"));
-        });
-        widgets::form_row(ui, theme, "URL", |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_social_url)
-                .desired_width(220.0)
-                .hint_text("https://..."));
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary("Add").show(ui, theme)
-                && !state.profile_social_platform.trim().is_empty()
-                && !state.profile_social_url.trim().is_empty()
-            {
-                state.profile_social_links.push((
-                    state.profile_social_platform.trim().to_string(),
-                    state.profile_social_url.trim().to_string(),
-                ));
-                state.profile_social_platform.clear();
-                state.profile_social_url.clear();
-            }
-        });
-
-        ui.add_space(theme.spacing_sm);
-
-        // Display existing links
-        let mut to_remove = None;
-        for (i, (platform, url)) in state.profile_social_links.iter().enumerate() {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{}:", platform)).color(theme.text_secondary()).strong());
-                ui.label(RichText::new(url).color(theme.accent()).size(theme.font_size_small));
-                if crate::gui::widgets::touch::small_button(ui, "Remove").clicked() {
-                    to_remove = Some(i);
-                }
-            });
-        }
-        if let Some(idx) = to_remove {
-            state.profile_social_links.remove(idx);
-        }
-
-        if state.profile_social_links.is_empty() {
-            ui.label(RichText::new("No social links added yet.").color(theme.text_muted()));
-        }
-    });
+    ui.label(RichText::new(humanity_core::i18n::t("profile_links.title")).size(theme.font_size_title).color(theme.text_primary()));
+    ui.add_space(theme.spacing_sm);
+    super::profile_links::draw_editor(ui, theme, state);
 }
 
+/// Streaming (2026-11-29): the "I'm live" switch and the links marked I stream here
+/// (pages/profile_links.rs). Until then an address and a LIVE switch that went nowhere.
 fn draw_streaming(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Streaming").size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
-
-    widgets::card(ui, theme, |ui| {
-        field_row(ui, theme, "Streaming URL:", &mut state.profile_streaming_url);
-
-        ui.add_space(theme.spacing_sm);
-        widgets::toggle(ui, theme, "Live Status", &mut state.profile_streaming_live);
-
-        if state.profile_streaming_live {
-            ui.add_space(theme.spacing_xs);
-            ui.horizontal(|ui| {
-                let live_color = theme.danger();
-                let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
-                ui.painter().circle_filled(dot_rect.center(), 5.0, live_color);
-                ui.label(RichText::new("LIVE").color(live_color).strong());
-            });
-        }
-    });
+    ui.label(RichText::new(humanity_core::i18n::t("profile_links.streaming_title")).size(theme.font_size_title).color(theme.text_primary()));
+    ui.add_space(theme.spacing_sm);
+    super::profile_links::draw_streaming(ui, theme, state);
 }
 
 #[cfg(test)]

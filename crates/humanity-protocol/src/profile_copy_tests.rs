@@ -18,7 +18,7 @@ fn ann() -> PublicCopy {
         bio: "Γεια!\nline two".to_string(),
         avatar_url: "https://ann.example/a.png".to_string(),
         banner_url: String::new(),
-        socials: r#"{"github":"ann"}"#.to_string(),
+        socials: r#"{"links":[{"url":"https://github.com/ann"}]}"#.to_string(),
         pronouns: "she/her".to_string(),
         location: "Lisbon".to_string(),
         website: "https://ann.example".to_string(),
@@ -39,7 +39,7 @@ fn ann() -> PublicCopy {
 #[test]
 fn the_copy_for_other_servers_holds_only_what_anyone_may_see() {
     let copy = |privacy: &str| {
-        public_copy("Ann", "hi", "https://ann.example/a.png", "", r#"{"github":"ann"}"#, "she/her", "Lisbon", "https://ann.example", privacy)
+        public_copy("Ann", "hi", "https://ann.example/a.png", "", r#"{"links":[{"url":"https://github.com/ann"}]}"#, "she/her", "Lisbon", "https://ann.example", privacy)
     };
 
     // Listed, location kept for friends, pronouns marked public, website not in the map.
@@ -48,7 +48,7 @@ fn the_copy_for_other_servers_holds_only_what_anyone_may_see() {
     assert_eq!((c.pronouns.as_str(), c.website.as_str()), ("she/her", "https://ann.example"), "the public fields are in it");
     assert_eq!(
         (c.name.as_str(), c.bio.as_str(), c.avatar_url.as_str(), c.banner_url.as_str(), c.socials.as_str()),
-        ("Ann", "hi", "https://ann.example/a.png", "", r#"{"github":"ann"}"#),
+        ("Ann", "hi", "https://ann.example/a.png", "", r#"{"links":[{"url":"https://github.com/ann"}]}"#),
         "name, bio, pictures and links always, exactly as stored"
     );
     let c = copy(r#"{"directory":"listed","pronouns":"private","location":"private","website":"private"}"#);
@@ -89,7 +89,7 @@ fn the_copy_for_other_servers_holds_only_what_anyone_may_see() {
 #[test]
 fn only_the_word_listed_lists_a_person() {
     let copy = |privacy: &str| {
-        public_copy("Ann", "hi", "https://ann.example/a.png", "", r#"{"github":"ann"}"#, "she/her", "Lisbon", "https://ann.example", privacy)
+        public_copy("Ann", "hi", "https://ann.example/a.png", "", r#"{"links":[{"url":"https://github.com/ann"}]}"#, "she/her", "Lisbon", "https://ann.example", privacy)
     };
     assert_eq!(DIRECTORY_LISTED, "listed", "the word both apps write");
     assert_eq!(DIRECTORY_UNLISTED, "unlisted", "the word both apps write when the box is unticked");
@@ -163,7 +163,14 @@ fn a_copy_over_the_limits_or_with_a_line_break_outside_the_bio_is_refused() {
     assert!(!with(&|c| c.bio = "hi>".into()), "a > in the bio");
     assert!(!with(&|c| c.socials = "[]".into()), "links that are not an object");
     assert!(!with(&|c| c.socials = String::new()), "links blank (the copy reads them as {{}})");
-    assert!(!with(&|c| c.socials = format!(r#"{{"a":"{}"}}"#, "x".repeat(LINKS_MAX_BYTES))), "links over 1,024 bytes");
+    // Nine links of 250 bytes: over the 2,048 bytes a link set holds (2026-11-29; 1,024 before).
+    let long_link = crate::profile_links::Link { url: format!("https://a.example/{}", "x".repeat(232)), stream: false };
+    let over = crate::profile_links::LinkSet { links: vec![long_link; 9], live: None }.to_text();
+    assert!(over.len() > LINKS_MAX_BYTES);
+    assert!(!with(&|c| c.socials = over.clone()), "links over 2,048 bytes");
+    // The shape before 2026-11-29 (a fixed object of handles): no longer a link set.
+    assert!(!with(&|c| c.socials = r#"{"github":"ann"}"#.into()), "links in the old shape");
+    assert!(!with(&|c| c.socials = r#"{"links":[{"url":"http://ann.example"}]}"#.into()), "an http link");
     assert!(!with(&|c| c.avatar_url = "http://ann.example/a.png".into()), "an http avatar");
     assert!(!with(&|c| c.banner_url = "javascript:alert(1)".into()), "a banner that is not a link");
     assert!(!with(&|c| c.avatar_url = format!("https://{}", "a".repeat(PICTURE_LINK_MAX_BYTES - 7))), "an avatar of 513 bytes");
@@ -239,4 +246,23 @@ fn the_relay_asks_for_a_copy_only_when_one_is_due() {
     for (held, now, just_saved, privacy, want, why) in rows {
         assert_eq!(sign_wanted(held, now, just_saved, privacy), want, "{why}");
     }
+}
+
+/// A LINK MOVED TO FRIENDS ONLY IS NARROWED OUT THERE TOO (the critic's review of 2026-11-29): a copy
+/// held elsewhere that still shows a link the person now keeps for friends (or an "I'm live" since
+/// turned off) exposes them, so a connect asks their device to sign the narrower copy, as for a
+/// field kept for friends.
+///
+/// Seen red 2026-11-29 with `sign_wanted` asking by `exposes` alone: "a link since kept for friends
+/// is narrowed on connect" failed.
+#[test]
+fn a_link_moved_to_friends_only_is_narrowed_out_there_too() {
+    let listed = r#"{"directory":"listed"}"#;
+    let held = ann();
+    let now = PublicCopy { socials: "{}".into(), ..ann() };
+    assert!(!exposes(&held, listed), "no field kept for friends");
+    assert!(exposes_now(&held, listed, &now.socials), "but the held copy shows a link no longer public");
+    assert!(sign_wanted(Some(&held), &now, false, listed), "a link since kept for friends is narrowed on connect");
+    assert!(!sign_wanted(Some(&now), &held, false, listed), "a held copy showing less than now is left alone on connect");
+    assert!(!exposes_now(&withdrawal(), listed, "{}"), "a withdrawal shows nothing");
 }

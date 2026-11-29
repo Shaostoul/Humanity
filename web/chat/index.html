@@ -783,11 +783,15 @@
   <script src="/shared/call-connection.js?v=1"></script>
   <!-- profile-changes.js: which profile fields were changed in this browser and not yet on the
        server (BUG-195), before chat-profile.js and chat-privacy.js, which use it. -->
-  <script src="/shared/profile-changes.js?v=2"></script>
+  <script src="/shared/profile-changes.js?v=3"></script>
+  <!-- profile-links.js: a person's links and their "I'm live" (2026-11-29), the twin of
+       profile_links.rs. Before profile-copy.js (which holds a copy's links to its shape), app.js
+       (the people list's LIVE badge) and chat-profile.js (the links on a profile card). -->
+  <script src="/shared/profile-links.js?v=1"></script>
   <!-- profile-copy.js: the copy of my profile that other servers keep (BUG-191): the public copy,
        the words my key signs, the limits and the time on it, held to the relay's builder. Before
        chat-profile.js, which signs it when the server asks. -->
-  <script src="/shared/profile-copy.js?v=20261121"></script>
+  <script src="/shared/profile-copy.js?v=20261129"></script>
   <!-- privacy-tiers.js: the privacy levels (BUG-237, 2026-11-03): what each sets and how a choice
        is kept, shared with Settings > Privacy. Before chat-privacy.js, which draws the first-connect
        chooser and tells each server the presence choice. -->
@@ -845,7 +849,7 @@
   <script src="/shared/video-poster.js?v=1"></script>
   <!-- The dock a playing video moves into when its card is scrolled away (2026-11-06, rung 3). -->
   <script src="/shared/video-dock.js?v=1"></script>
-  <script src="/chat/app.js?v=2026112815"></script>
+  <script src="/chat/app.js?v=2026112901"></script>
   <script src="/chat/chat-messages.js?v=30"></script>
   <script src="/chat/chat-dms.js?v=25"></script>
   <script src="/chat/chat-social.js?v=20261123"></script>
@@ -860,7 +864,7 @@
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <script src="/shared/sound-levels.js?v=1"></script>
   <script src="/chat/chat-notify.js?v=7"></script>
-  <script src="/chat/chat-ui.js?v=2026112712"></script>
+  <script src="/chat/chat-ui.js?v=2026112901"></script>
   <script src="/chat/chat-voice-rooms.js?v=10"></script>
   <script src="/chat/chat-voice-calls.js?v=20261123"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>
@@ -869,7 +873,7 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=5"></script>
-  <script src="/chat/chat-profile.js?v=20261128"></script>
+  <script src="/chat/chat-profile.js?v=20261129"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->

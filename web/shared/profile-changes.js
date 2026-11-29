@@ -25,23 +25,64 @@
 
   const str = (v) => (v == null ? '' : String(v)).trim();
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  /** Two link sets are the same when they hold the same keys and values, in any order. */
+  /** The profile's two link sets (2026-11-29, /shared/profile-links.js): the public `socials` and
+   *  the friends-only `socials_for_friends`, each stored as an object. Tracked LINK BY LINK, the way
+   *  each privacy word is (the critic's review of 2026-11-29): a change is "link:<address>" (the
+   *  link added, removed, moved between public and friends only, or marked a stream or not) or
+   *  "links:live" (I'm live turned on or off). Until then the two sets were two whole fields, so a
+   *  waiting change to one (I'm live, say) put this browser's whole list over the server's, and a link
+   *  another device had moved to friends only went public again. */
+  const LINK_FIELDS = ['socials', 'socials_for_friends'];
+  const LINK_PREFIX = 'link:';
+  const LIVE_FIELD = 'links:live';
+  const isLinkChange = (f) => f === LIVE_FIELD || f.startsWith(LINK_PREFIX);
+
+  /** The link rules (/shared/profile-links.js), looked up when needed: loaded beside this file on
+   *  the pages that edit links; under Node, required. Null on a page without them, where link
+   *  changes are neither recorded nor merged. */
+  function linkRules() {
+    if (root && root.HosProfileLinks) return root.HosProfileLinks;
+    if (typeof require === 'function') { try { return require('./profile-links.js'); } catch (e) { return null; } }
+    return null;
+  }
+
+  /** Where each link of a stored profile stands: address -> "p" or "f" (public or friends only),
+   *  "s" added for a stream; the addresses in order, public first; the live time. */
+  function placesOf(p, L) {
+    const j = L.join(L.parse(obj(obj(p).socials)), L.parse(obj(obj(p).socials_for_friends)));
+    const at = new Map();
+    for (const [link, friendsOnly] of j.pairs) at.set(link.url, (friendsOnly ? 'f' : 'p') + (link.stream ? 's' : ''));
+    return { at, order: j.pairs.map(([link]) => link.url), live: j.live };
+  }
+
+  /** Two link sets are the same when they hold the same links in the same places and the same live
+   *  time (an object's key order and the list's order aside). */
   function sameSocials(a, b) {
-    const x = obj(a);
-    const y = obj(b);
-    const keys = new Set(Object.keys(x).concat(Object.keys(y)));
-    for (const k of keys) if (str(x[k]) !== str(y[k])) return false;
+    const L = linkRules();
+    if (!L) return JSON.stringify(obj(a)) === JSON.stringify(obj(b));
+    const x = placesOf({ socials: a }, L);
+    const y = placesOf({ socials: b }, L);
+    if (x.live !== y.live || x.at.size !== y.at.size) return false;
+    for (const [url, place] of x.at) if (y.at.get(url) !== place) return false;
     return true;
   }
 
-  /** The fields that differ between two stored profiles: text fields by name, the links as
-   *  "socials", and each privacy key as "privacy:<key>". */
+  /** The fields that differ between two stored profiles: text fields by name, each link by address
+   *  ("link:<address>") and the live time ("links:live"), and each privacy key as "privacy:<key>". */
   function changedFields(before, after) {
     const b = obj(before);
     const a = obj(after);
     const out = [];
     for (const k of TEXT_FIELDS) if (str(b[k]) !== str(a[k])) out.push(k);
-    if (!sameSocials(b.socials, a.socials)) out.push('socials');
+    const L = linkRules();
+    if (L) {
+      const pb = placesOf(b, L);
+      const pa = placesOf(a, L);
+      for (const url of new Set(pb.order.concat(pa.order))) {
+        if (pb.at.get(url) !== pa.at.get(url)) out.push(LINK_PREFIX + url);
+      }
+      if (pb.live !== pa.live) out.push(LIVE_FIELD);
+    }
     const bp = obj(b.privacy);
     const ap = obj(a.privacy);
     for (const k of new Set(Object.keys(bp).concat(Object.keys(ap)))) {
@@ -88,13 +129,18 @@
   /** The value of one field id in a stored profile, as the server would keep it. */
   function valueOf(p, field) {
     if (field.startsWith('privacy:')) return str(obj(obj(p).privacy)[field.slice(8)]);
-    if (field === 'socials') return obj(obj(p).socials);
+    if (isLinkChange(field)) {
+      const L = linkRules();
+      if (!L) return '';
+      const at = placesOf(p, L);
+      return field === LIVE_FIELD ? at.live : (at.at.get(field.slice(LINK_PREFIX.length)) || '');
+    }
     if (field === 'bio') return str(tidyBio(obj(p).bio));
     return str(obj(p)[field]);
   }
 
   function sameValue(field, x, y) {
-    return field === 'socials' ? sameSocials(x, y) : x === y;
+    return x === y;
   }
 
   /** The stored profile to keep: the server's copy (`server`, already in the stored shape), with
@@ -103,18 +149,42 @@
   function merge(server, local, fields) {
     const l = obj(local);
     const s = obj(server);
-    const out = Object.assign({}, l, s, { socials: Object.assign({}, obj(s.socials)), privacy: Object.assign({}, obj(s.privacy)) });
+    const out = Object.assign({}, l, s, {
+      socials: Object.assign({}, obj(s.socials)),
+      socials_for_friends: Object.assign({}, obj(s.socials_for_friends)),
+      privacy: Object.assign({}, obj(s.privacy)),
+    });
+    const linkChanges = new Set();
     for (const f of fields || []) {
       if (f.startsWith('privacy:')) {
         const k = f.slice(8);
         const v = obj(l.privacy)[k];
         if (v === undefined || v === '') delete out.privacy[k];
         else out.privacy[k] = v;
-      } else if (f === 'socials') {
-        out.socials = Object.assign({}, obj(l.socials));
+      } else if (isLinkChange(f)) {
+        linkChanges.add(f);
       } else {
         out[f] = l[f] == null ? '' : l[f];
       }
+    }
+    // The links: the server's, with each link changed here (and the live time, when that changed
+    // here) as this browser has it; the server's order, then the links added here.
+    const L = linkRules();
+    if (L && linkChanges.size) {
+      const ps = placesOf(s, L);
+      const pl = placesOf(l, L);
+      const changed = (url) => linkChanges.has(LINK_PREFIX + url);
+      const order = ps.order.slice();
+      for (const url of pl.order) if (changed(url) && order.indexOf(url) < 0) order.push(url);
+      const pairs = [];
+      for (const url of order) {
+        const place = changed(url) ? pl.at.get(url) : ps.at.get(url);
+        if (place) pairs.push([{ url, stream: place.endsWith('s') }, place[0] === 'f']);
+      }
+      const live = linkChanges.has(LIVE_FIELD) ? pl.live : ps.live;
+      const sets = L.split(pairs, live);
+      out.socials = JSON.parse(L.toText(sets.public));
+      out.socials_for_friends = JSON.parse(L.toText(sets.friends));
     }
     return out;
   }
@@ -124,7 +194,7 @@
     return (fields || []).filter((f) => !sameValue(f, valueOf(server, f), valueOf(local, f)));
   }
 
-  const api = { KEY, TEXT_FIELDS, changedFields, read, write, add, merge, stillWaiting, tidyBio };
+  const api = { KEY, TEXT_FIELDS, LINK_FIELDS, changedFields, read, write, add, merge, stillWaiting, tidyBio, sameSocials };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.HosProfileChanges = api;
 })(typeof window !== 'undefined' ? window : null);

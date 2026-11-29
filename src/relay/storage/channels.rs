@@ -444,6 +444,8 @@ impl Storage {
                     params![name, key],
                 )?;
             }
+            // The last device revoked releases the name: its profile goes with it (2026-11-29).
+            super::profile::drop_unowned_profile(conn, name)?;
             Ok(keys)
         })
     }
@@ -455,6 +457,9 @@ impl Storage {
                 "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE",
                 params![name],
             )?;
+            // The name's profile goes with it, so whoever takes the name next gets none of it
+            // (2026-11-29, the critic's review).
+            super::profile::drop_unowned_profile(conn, name)?;
             Ok(rows)
         })
     }
@@ -852,6 +857,8 @@ impl Storage {
                     "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE",
                     params![name],
                 )?;
+                // And its profile (2026-11-29): the next claimant gets none of the last owner's.
+                super::profile::drop_unowned_profile(conn, name)?;
             }
 
             Ok(to_delete)

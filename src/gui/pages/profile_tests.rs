@@ -110,6 +110,37 @@ fn a_failed_write_is_said_on_the_page() {
     assert!(crate::gui::screen_surface::find_text_in_shapes(&shapes, humanity_core::i18n::t("profile.private_where")).is_none(), "and no longer that they are kept");
 }
 
+/// A LINK TYPED INTO SOCIAL LINKS AND ADDED REACHES THE SAVE (BUG-436, 2026-11-29): drawn headless,
+/// the add box takes a link, Enter adds it, and the profile save the server gets carries it, in the
+/// friends set (a new link starts friends only). Until then the section's Platform and URL boxes
+/// filled a list that nothing saved. Seen red 2026-11-29 with `whole_update` still sending the
+/// server's links: "the added link reaches the save" failed.
+#[test]
+fn a_link_typed_into_social_links_and_added_reaches_the_save() {
+    use crate::gui::pages::files::in_messages::ServerProfile;
+    let ctx = egui::Context::default();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    state.profile_section = ProfileSection::SocialLinks;
+    for _ in 0..3 {
+        frame(&ctx, &theme, &mut state, Vec::new());
+    }
+    let boxes = text_boxes(&ctx);
+    assert_eq!(boxes.len(), 1, "one box: the add row's");
+    let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    ctx.memory_mut(|m| m.request_focus(boxes[0]));
+    frame(&ctx, &theme, &mut state, Vec::new());
+    frame(&ctx, &theme, &mut state, vec![egui::Event::Text("example.org/ann".into())]);
+    frame(&ctx, &theme, &mut state, vec![enter(true), enter(false)]);
+    frame(&ctx, &theme, &mut state, Vec::new());
+    assert_eq!(state.profile_links.links.len(), 1, "Enter added it: {:?}", state.profile_links);
+    let copy = ServerProfile { privacy: "{}".into(), socials: "{}".into(), socials_for_friends: "{}".into(), ..Default::default() };
+    let saved = crate::gui::pages::own_profile::save_frame(&state, &copy);
+    assert_eq!(saved["socials_for_friends"], r#"{"links":[{"url":"https://example.org/ann"}]}"#, "the added link reaches the save");
+    assert_eq!(saved["socials"], "{}");
+}
+
 /// Locked, the private sections draw their boxes read-only (nothing can be kept without the key)
 /// and say why, rather than taking words they would lose.
 #[test]

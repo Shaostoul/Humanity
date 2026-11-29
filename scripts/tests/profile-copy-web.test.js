@@ -233,9 +233,21 @@ test("the limits are counted the way the relay counts them", () => {
   assert.ok(!ok({ avatar_url: link(512) + "a" }), "an avatar of 513 UTF-8 bytes is over");
   assert.ok(ok({ banner_url: link(512) }) && !ok({ banner_url: link(512) + "a" }), "the banner too");
   assert.ok(ok({ website: link(256) }) && !ok({ website: link(256) + "a" }), "the website: 256 bytes");
-  const links = (bytes) => { const head = '{"a":"'; const tail = '"}'; return head + "é".repeat((bytes - head.length - tail.length) / 2) + tail; };
-  assert.ok(ok({ socials: links(1024) }) && !ok({ socials: links(1024).replace('"a"', '"ab"') }), "the links: 1,024 bytes");
+  // The links (2026-11-29): one link set (/shared/profile-links.js) of at most 2,048 UTF-8 bytes,
+  // made of plain ASCII links of at most 256 bytes (a letter outside ASCII is refused since the
+  // critic's review of 2026-11-29, so a link's bytes are its length).
+  const set = (n, urlBytes) => {
+    const head = "https://x.example/";
+    const url = head + "x".repeat(urlBytes - head.length);
+    return JSON.stringify({ links: Array.from({ length: n }, () => ({ url })) });
+  };
+  assert.ok(ok({ socials: set(7, 256) }), "seven links of 256 bytes fit");
+  assert.ok(!ok({ socials: set(8, 256) }), "eight are over the 2,048 bytes a set holds");
+  assert.ok(!ok({ socials: set(1, 258) }), "a link of 258 bytes is over 256");
   assert.ok(!ok({ socials: "[]" }) && !ok({ socials: "" }) && !ok({ socials: "{" }), "the links are a JSON object");
+  assert.ok(!ok({ socials: '{"github":"ann"}' }), "the fixed handles of before are not a link set");
+  assert.ok(!ok({ socials: '{"links":[{"url":"http://ann.example"}]}' }), "a link that is not https://");
+  assert.ok(!ok({ socials: '{"links":[{"url":"https://аpple.com"}]}' }), "a link with a letter outside ASCII (a Cyrillic a)");
   assert.ok(!ok({ avatar_url: "http://ann.example/a.png" }) && !ok({ website: "ann.example" }), "links start with https://");
   // Line breaks: only "\n", and only outside the bio.
   assert.ok(!ok({ location: "Lis\nbon" }), "a location holding a line break is over");
@@ -243,7 +255,7 @@ test("the limits are counted the way the relay counts them", () => {
     const v = f === "pronouns" ? "she\nher" : "https://ann.example/\n";
     assert.ok(!ok({ [f]: v }), `a line break in ${f}`);
   }
-  assert.ok(!ok({ socials: '{"a":\n"b"}' }), "a line break in the links' text");
+  assert.ok(!ok({ socials: '{"links":\n[]}' }), "a line break in the links' text");
   assert.ok(ok({ location: "Lis\rbon" }), "a carriage return alone is not a line break to the relay");
   // The name, and the withdrawal.
   assert.ok(ok({ name: "Ann-1_x" }) && ok({ name: "a".repeat(24) }), "a name of letters, digits, _ and -, up to 24");
@@ -296,7 +308,7 @@ async function page(extra = {}, more = []) {
   ctx.window = ctx;
   ctx.ws = { readyState: 1, send: (s) => sent.push(JSON.parse(s)) };
   vm.createContext(ctx);
-  for (const rel of ["shared/profile-changes.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
+  for (const rel of ["shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   return { ctx, sent, warned, me };
@@ -446,6 +458,9 @@ test("the chat page loads the builder before chat-profile.js, and keeps no copy 
   assert.ok(at('src="/shared/profile-copy.js?v=') > 0, "index.html loads /shared/profile-copy.js");
   assert.ok(at('src="/shared/profile-copy.js?v=') > at('src="/shared/profile-changes.js?v='), "after profile-changes.js");
   assert.ok(at('src="/shared/profile-copy.js?v=') < at('src="/chat/chat-profile.js?v='), "before chat-profile.js");
+  // The link-set rules the builder holds a copy's links to (2026-11-29): without them a browser
+  // signs nothing, so they come first.
+  assert.ok(at('src="/shared/profile-links.js?v=') > 0 && at('src="/shared/profile-links.js?v=') < at('src="/shared/profile-copy.js?v='), "the link rules before profile-copy.js");
   const chat = fs.readFileSync(path.join(WEB, "chat", "chat-profile.js"), "utf8");
   assert.ok(!chat.includes("hum/profile/v1") && !chat.includes("profile_v1"), "chat-profile.js keeps no copy of the signed words");
   assert.ok(chat.includes("C.publicCopy(") && chat.includes("C.copyText(") && chat.includes("C.nextCopyTime("), "it uses the shared builder");

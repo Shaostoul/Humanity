@@ -16,7 +16,7 @@
 3 page_notes
 1 page_quests
 5 page_server_settings
-16 page_studio
+12 page_studio
 8 page_testing
 4 page_wallet
 1 page_watch

@@ -939,6 +939,26 @@ pub(crate) fn profile_gossip_text(public_key: &str, copy: &PublicCopy, timestamp
     .ok()
 }
 
+/// Whether `copy`, held for `key`, shows more than the person allows here now: their privacy map and
+/// public links as stored under their current name here (`profile_copy::exposes_now`). A key with no
+/// profile here reads as never chose, so unlisted: only a withdrawal passes. A profile that cannot be
+/// read counts as exposing (nothing is passed on that might show too much).
+fn copy_exposes_now(state: &Arc<RelayState>, key: &str, copy: &PublicCopy) -> bool {
+    let row = match state.db.current_name_for_key(key) {
+        Ok(Some(name)) => state.db.get_profile_extended(&name),
+        Ok(None) => Ok(None),
+        Err(e) => Err(e),
+    };
+    match row {
+        Ok(Some((_, socials, _, _, _, _, _, privacy))) => humanity_protocol::profile_copy::exposes_now(copy, &privacy, &socials),
+        Ok(None) => humanity_protocol::profile_copy::exposes_now(copy, "{}", "{}"),
+        Err(e) => {
+            tracing::error!("Federation: could not read a profile to check its copy before sending it ({}): {e}", key_in_log(key));
+            true
+        }
+    }
+}
+
 /// The catch-up when a federation link comes up (BUG-191 plan 3.7): queue onto `peer_id`'s own
 /// channel this server's copies for its own accounts (`copies_of_accounts_here`: withdrawals
 /// included, newest first, at most 1,000). So a server that was down when someone here made a
@@ -1008,6 +1028,14 @@ pub async fn send_own_copies_again(state: &Arc<RelayState>, peer_id: &str) -> us
     };
     let mut sent = 0;
     for row in &copies {
+        // Never a copy that shows more than its person allows here now (2026-11-29, the critic's
+        // review): a field since kept for friends, a link since moved to friends only, an "I'm live"
+        // since turned off, or the person since unlisted. Its person's next connect is asked to sign
+        // the narrower copy (`profile_copy::sign_wanted`), which is passed on then.
+        if copy_exposes_now(state, &row.public_key, &row.copy()) {
+            tracing::info!("Federation: not sending {} a profile copy that shows more than its person allows now: {}", key_in_log(peer_id), key_in_log(&row.public_key));
+            continue;
+        }
         let Some(text) = profile_gossip_text(&row.public_key, &row.copy(), row.timestamp, &row.signature) else {
             continue;
         };
@@ -1051,7 +1079,7 @@ mod tests {
             bio: "bio".to_string(),
             avatar_url: "https://alice.example/a.png".to_string(),
             banner_url: String::new(),
-            socials: r#"{"github":"alice"}"#.to_string(),
+            socials: r#"{"links":[{"url":"https://github.com/alice"}]}"#.to_string(),
             pronouns: "she/her".to_string(),
             location: "Lisbon".to_string(),
             website: "https://alice.example".to_string(),
@@ -1147,7 +1175,7 @@ mod tests {
         let text = profile_gossip_text("k", &alice(), TS, "sig").expect("a frame");
         let wire: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!((wire["type"].as_str(), wire["public_key"].as_str(), wire["location"].as_str()), (Some("profile_gossip"), Some("k"), Some("Lisbon")));
-        assert_eq!((wire["socials"].as_str(), wire["timestamp"].as_u64(), wire["signature"].as_str()), (Some(r#"{"github":"alice"}"#), Some(TS), Some("sig")));
+        assert_eq!((wire["socials"].as_str(), wire["timestamp"].as_u64(), wire["signature"].as_str()), (Some(r#"{"links":[{"url":"https://github.com/alice"}]}"#), Some(TS), Some("sig")));
     }
 }
 
@@ -1177,7 +1205,7 @@ mod receiving_tests {
             name: name.to_string(),
             bio: "hello".to_string(),
             avatar_url: "https://example.org/a.png".to_string(),
-            socials: r#"{"github":"x"}"#.to_string(),
+            socials: r#"{"links":[{"url":"https://github.com/x"}]}"#.to_string(),
             location: location.to_string(),
             ..PublicCopy::default()
         }
@@ -1276,7 +1304,7 @@ mod receiving_tests {
         let (ann, bo, cy) = ([51u8; 32], [52u8; 32], [53u8; 32]);
         let (ann_key, bo_key, cy_key) = (key_of(&ann), key_of(&bo), key_of(&cy));
         state.db.register_name("Ann", &ann_key).unwrap();
-        state.db.save_profile_extended("Ann", "hello", "{}", "", "", "she/her", "Lisbon", "", "{}", None).unwrap();
+        state.db.save_profile_extended("Ann", "hello", "{}", "", "", "she/her", "Lisbon", "", "{}", None, None).unwrap();
         let t = recently();
         handle_peer_message(&state, "peer-b", gossip(&ann, &ann_key, &copy_of("Ann", "Lisbon"), t)).await;
         handle_peer_message(&state, "peer-b", gossip(&bo, &bo_key, &copy_of("Bo", "Porto"), t)).await;
@@ -1311,6 +1339,9 @@ mod receiving_tests {
         let (ann_key, bo_key, far_key) = (key_of(&ann), key_of(&bo), key_of(&far));
         state.db.register_name("Ann", &ann_key).unwrap();
         state.db.register_name("Bo", &bo_key).unwrap();
+        // Ann's profile here, listed and showing what her copy shows (2026-11-29: a copy showing
+        // more than its person allows here now is not sent, `copy_exposes_now`).
+        state.db.save_profile_extended("Ann", "hello", r#"{"links":[{"url":"https://github.com/x"}]}"#, "https://example.org/a.png", "", "", "Lisbon", "", r#"{"directory":"listed"}"#, None, None).unwrap();
         let t = recently();
         keep(&state, &ann, &ann_key, &copy_of("Ann", "Lisbon"), t);
         keep(&state, &bo, &bo_key, &copy_of("Bo", "Porto"), t + 1);
@@ -1343,6 +1374,43 @@ mod receiving_tests {
         assert_eq!(sent(&mut again).len(), 2);
     }
 
+    /// A COPY SHOWING MORE THAN ITS PERSON ALLOWS NOW IS NOT SENT ON LINK UP (2026-11-29, the
+    /// critic's review): Ann's held copy shows her location and a link; once she keeps the location
+    /// for friends, or moves the link to friends only, the catch-up leaves her copy out until her
+    /// device signs the narrower one. With both as the copy shows them, it goes.
+    ///
+    /// Seen red 2026-11-29 with the `copy_exposes_now` check left out of `send_own_copies_again`:
+    /// "a location since kept for friends is not passed on" failed (left 1, right 0).
+    #[tokio::test]
+    async fn a_copy_showing_more_than_allowed_now_is_not_sent() {
+        let state = Arc::new(RelayState::new(Storage::open_temp("fed_catch_up_narrow")));
+        let ann = [64u8; 32];
+        let ann_key = key_of(&ann);
+        state.db.register_name("Ann", &ann_key).unwrap();
+        keep(&state, &ann, &ann_key, &copy_of("Ann", "Lisbon"), recently());
+        let link_public = r#"{"links":[{"url":"https://github.com/x"}]}"#;
+        let save = |socials: &str, privacy: &str| {
+            state.db.save_profile_extended("Ann", "hello", socials, "https://example.org/a.png", "", "", "Lisbon", "", privacy, None, None).unwrap();
+        };
+        let mut n = 0;
+        let mut sent_now = |state: &Arc<RelayState>| {
+            n += 1;
+            let id = format!("peer-{n}");
+            let state = state.clone();
+            async move {
+                let mut rx = link(&state, &id).await;
+                send_own_copies(&state, &id).await;
+                sent(&mut rx).len()
+            }
+        };
+        save(link_public, r#"{"directory":"listed","location":"private"}"#);
+        assert_eq!(sent_now(&state).await, 0, "a location since kept for friends is not passed on");
+        save("{}", r#"{"directory":"listed"}"#);
+        assert_eq!(sent_now(&state).await, 0, "a link since moved to friends only is not passed on");
+        save(link_public, r#"{"directory":"listed"}"#);
+        assert_eq!(sent_now(&state).await, 1, "as the copy shows them, it goes");
+    }
+
     /// A COPY HELD HERE THAT A RECEIVER WOULD REFUSE IS NOT SENT, AND A REFUSAL SAYS WHICH CHECK
     /// (2026-11-27). public.guide refused the same copy from united-humanity.us on every link up
     /// from v0.1570.0 on (2026-11-22 14:02 UTC, before round 9's federated-name rule was deployed),
@@ -1359,6 +1427,9 @@ mod receiving_tests {
         let (ann_key, bo_key) = (key_of(&ann), key_of(&bo));
         state.db.register_name("Ann", &ann_key).unwrap();
         state.db.register_name("Bo", &bo_key).unwrap();
+        // Ann's profile here, listed and showing what her copy shows (2026-11-29: a copy showing
+        // more than its person allows here now is not sent, `copy_exposes_now`).
+        state.db.save_profile_extended("Ann", "hello", r#"{"links":[{"url":"https://github.com/x"}]}"#, "https://example.org/a.png", "", "", "Lisbon", "", r#"{"directory":"listed"}"#, None, None).unwrap();
         let t = recently();
         keep(&state, &ann, &ann_key, &copy_of("Ann", "Lisbon"), t);
         let bos = copy_of("Bo", "Porto");

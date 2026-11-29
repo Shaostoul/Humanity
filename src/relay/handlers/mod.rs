@@ -40,6 +40,8 @@ pub mod msg_handlers;
 /// The profile save and request, and the copy for other servers each person's app signs (BUG-191).
 pub mod presence;
 pub mod profile;
+/// Who may keep and receive a profile, and a refused save's words (2026-11-29).
+pub mod profile_gate;
 pub mod reach;
 pub mod reports;
 pub mod server_settings_update;

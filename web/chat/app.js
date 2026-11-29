@@ -1742,6 +1742,9 @@ async function handleMessage(msg) {
         profileCache[msg.name.toLowerCase()] = {
           bio:        msg.bio        || '',
           socials:    msg.socials    || '{}',
+          // The links they keep for friends (2026-11-29): only on my own copy and on the answer
+          // to a request that carried their friendship pass; '{}' on any other copy.
+          socials_for_friends: typeof msg.socials_for_friends === 'string' ? msg.socials_for_friends : '{}',
           avatar_url: msg.avatar_url || '',
           banner_url: msg.banner_url || '',
           pronouns:   msg.pronouns   || '',
@@ -3038,7 +3041,11 @@ function updateUserList(users) {
 
   // Update peerData from full user list.
   for (const u of users) {
-    peerData[u.public_key] = { public_key: u.public_key, display_name: u.name, role: u.role || '' };
+    // "Streaming live now" (2026-11-29): the server puts the "I'm live" time of a person's PUBLIC
+    // links on their row (`live`); shown while it is under 12 hours old (/shared/profile-links.js).
+    // `streaming_live` is what the LIVE badge in the people list reads (chat-ui.js streamingBadge).
+    u.streaming_live = !!(window.HosProfileLinks && HosProfileLinks.liveShown(u.live, Date.now()));
+    peerData[u.public_key] = { public_key: u.public_key, display_name: u.name, role: u.role || '', live: typeof u.live === 'number' ? u.live : null, streaming_live: u.streaming_live };
     // No DM key comes from the list (key cards, 2026-10-22): only the card's time.
     if (typeof hosKeyCards !== 'undefined') hosKeyCards.noteListed(u.public_key, u.key_card_at);
   }

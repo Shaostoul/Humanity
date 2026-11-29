@@ -49,8 +49,10 @@ pub(crate) struct ServerProfile {
     pub pronouns: String,
     pub location: String,
     pub website: String,
-    /// JSON text, "{}" when there are none.
+    /// The public link set (humanity_protocol::profile_links), JSON text, "{}" when there are none.
     pub socials: String,
+    /// The link set kept for friends (2026-11-29), JSON text, "{}" when there are none.
+    pub socials_for_friends: String,
     /// The word the server holds for them (None from a server older than the field).
     pub accepts_files: Option<String>,
     /// Their privacy map (JSON text).

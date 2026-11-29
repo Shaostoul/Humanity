@@ -728,7 +728,7 @@ async function loadPage(relay, me, opts = {}) {
     "shared/safe-markup.js", "shared/events.js", "shared/roles.js", "chat/bip39-english.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/report.js", "shared/group-report.js", "shared/warnings.js", "shared/protected.js", "shared/strip-metadata.js",
     "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js", "shared/blake3.js",
-    "shared/file-transfer.js", "shared/profile-changes.js", "shared/profile-copy.js", "shared/key-card.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/chat-key-cards.js",
+    "shared/file-transfer.js", "shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "shared/key-card.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/chat-key-cards.js",
     "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "chat/app.js", "chat/chat-messages.js", "chat/chat-dms.js",
     "chat/chat-social.js",
   ]) run(rel);

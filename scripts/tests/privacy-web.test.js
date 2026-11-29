@@ -440,7 +440,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   // The words, true to the relay: a field kept for friends is shown to the holder of the owner's
   // friendship pass on that server (handlers/profile.rs handle_profile_request), nobody else.
   const handler = fs.readFileSync(path.join(ROOT, "src", "relay", "handlers", "profile.rs"), "utf8");
-  assert.ok(handler.includes("friend_pass(state, &owner_key, my_key, friend_cert.as_deref())"), "the relay decides by the owner's friendship pass");
+  assert.ok(handler.includes("owner_keys.iter().any(|owner| friend_pass(state, owner, my_key, Some(cert))"), "the relay decides by the owner's friendship pass (any key the name is registered to, 2026-11-29)");
   const words = en("privacy.kept_for_friends");
   assert.ok(words.includes("[[friendship pass]]"), "the words name the friendship pass, as a glossary term");
   const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "glossary.json"), "utf8"));
@@ -515,12 +515,19 @@ function profilePage(stored) {
     BIO_MAX: 280,
     FIELDS: ["directory-listed"],
     CHECKBOX_FIELDS: ["directory-listed"],
+    // The Social links list (2026-11-29): none here, so a save sends both link sets empty.
+    pageLinks: [],
+    pageLive: null,
+    SITES: [],
     saveAll() {},
+    renderLinks() {},
+    renderLive() {},
   };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read("shared/profile-changes.js"), ctx, { filename: "shared/profile-changes.js" });
-  for (const name of ["loadProfile", "bareHandle", "privacyWord", "renderPrivacyLock", "backfillFromCanonical", "syncNetworkProfile"]) {
+  vm.runInContext(read("shared/profile-links.js"), ctx, { filename: "shared/profile-links.js" });
+  for (const name of ["loadProfile", "linkWord", "cleanLinks", "linkRefusalWords", "setSyncStatus", "linkSetsForSave", "chosenSite", "addLink", "privacyWord", "renderPrivacyLock", "backfillFromCanonical", "syncNetworkProfile"]) {
     vm.runInContext(fnSource(html, name), ctx, { filename: "pages/profile.html#" + name });
   }
   return {
@@ -615,4 +622,70 @@ test("10. A location typed on the Profile page goes as friends only unless opene
   const chat = read("chat/chat-profile.js").match(/const PROFILE_PAGE_LOCK_DEFAULTS = (\{[^}]*\});/);
   assert.ok(chat, "the chat names the locks' defaults");
   assert.deepEqual(JSON.parse(chat[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"')), desktop, "and the chat's follow the same");
+});
+
+// The Social links list (2026-11-29, BUG-436): Save and sync writes the profile's two link sets,
+// a link kept for friends in `socials_for_friends`, a public one in `socials`, "I'm live" with the
+// public stream link, both recorded as changed so the chat sends them; a set the server would refuse
+// is left out of the save (the rest still saved) and the page says why; the add box never adds a
+// link past what a set holds; a profile first set elsewhere fills the page's list.
+// Seen red 2026-11-29 with linkSetsForSave reading `friends` the wrong way round: "the public set,
+// with the live time" failed (the public set held the Facebook link, and no live time). The critic's
+// review (2026-11-29): with the refused set stopping the save again, "the rest of the profile is
+// still saved" failed; with addLink checking only the count, "the eighth long link is not added"
+// failed (left 8, right 7).
+test("11. The Profile page saves its links as the two sets, leaves out a set the server would refuse, and backfills the list", () => {
+  const p = profilePage({});
+  p.open();
+  p.ctx.pageLinks = [
+    { url: "https://www.twitch.tv/ann", friends: false, stream: true },
+    { url: "https://www.facebook.com/ann", friends: true, stream: false },
+  ];
+  p.ctx.pageLive = 1764400000000;
+  p.save();
+  const s = p.stored();
+  assert.deepEqual(s.socials, { links: [{ url: "https://www.twitch.tv/ann", stream: true }], live: 1764400000000 }, "the public set, with the live time");
+  assert.deepEqual(s.socials_for_friends, { links: [{ url: "https://www.facebook.com/ann" }] }, "a friends-only link goes in socials_for_friends");
+  assert.equal(JSON.stringify(s.socials), '{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}', "in the Rust key order, the bytes the desktop writes");
+  const changed = JSON.parse(p.storage.getItem("humanity_profile_changes"));
+  assert.deepEqual(changed.filter((f) => f.startsWith("link")).sort(), ["link:https://www.facebook.com/ann", "link:https://www.twitch.tv/ann", "links:live"], "each link and the live time recorded as changed, so the chat sends them");
+
+  // A link the server would refuse: the save goes without the links, and the page says why.
+  const bad = profilePage({});
+  bad.open();
+  bad.ctx.pageLinks = [{ url: "https://example.org/a b", friends: false, stream: false }];
+  bad.save();
+  assert.equal(bad.stored().socials, undefined, "a refused set is never saved");
+  assert.ok(bad.stored().privacy && bad.stored().privacy.directory, "the rest of the profile is still saved");
+  assert.equal(bad.el("links-status").textContent, "profile_links.saved_without_links", "and the page says why, beside the links");
+  assert.equal(bad.el("sync-status").textContent, "profile_links.saved_without_links", "and beside the network profile's Save");
+
+  // The add box: seven links of 249 bytes fit a set's 2,048 bytes; the eighth is not added.
+  const box = profilePage({});
+  box.open();
+  for (let i = 0; i < 8; i++) {
+    box.el("links-input").value = "https://e" + i + ".example/" + "x".repeat(230);
+    vm.runInContext("addLink()", box.ctx);
+  }
+  assert.equal(box.ctx.pageLinks.length, 7, "the eighth long link is not added");
+  assert.equal(box.el("links-problem").textContent, "profile_links.why_links_too_long", "and the box says why");
+
+  // A profile first set elsewhere: the page's list is its two sets, public first.
+  const elsewhere = profilePage({ humanity_profile: JSON.stringify({
+    socials: { links: [{ url: "https://rumble.com/c/ann", stream: true }], live: 1764400000000 },
+    socials_for_friends: { links: [{ url: "https://example.org/me" }] },
+  }) });
+  elsewhere.open();
+  assert.deepEqual(elsewhere.ctx.pageLinks, [
+    { url: "https://rumble.com/c/ann", friends: false, stream: true },
+    { url: "https://example.org/me", friends: true, stream: false },
+  ], "the list from the two sets");
+  assert.equal(elsewhere.ctx.pageLive, 1764400000000, "and the live time");
+  // The page's own list, once it has one, is not replaced.
+  const kept = profilePage({
+    humanity_profile: JSON.stringify({ socials: { links: [{ url: "https://rumble.com/c/ann" }] } }),
+    humanity_profile_full_v1: JSON.stringify({ links: [] }),
+  });
+  kept.open();
+  assert.deepEqual(kept.ctx.pageLinks, [], "a list the page holds stays");
 });

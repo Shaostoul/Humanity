@@ -192,25 +192,50 @@
     .personal-field input, .personal-field select, .personal-field textarea { border-color: rgba(68,170,136,0.4); }
     .public-field   input, .public-field   select, .public-field   textarea { border-color: rgba(68,136,255,0.4); }
 
-    /* ── Social row ── */
-    .social-row {
+    /* ── Social links (2026-11-29): the add row and one row per link ── */
+    .links-add-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-md);
-      margin-bottom: var(--space-md);
     }
-    .social-icon { width: 20px; text-align: center; font-size: 1rem; flex-shrink: 0; }
-    .social-row input {
-      flex: 1;
+    .links-add-row select, .links-add-row input {
       background: var(--bg-input);
-      border: 1px solid rgba(68,136,255,0.4);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       color: var(--text);
       font-size: 0.85rem;
       padding: var(--space-sm) var(--space-md);
-      outline: none;
     }
-    .social-row input:focus { border-color: #48f; }
+    .links-add-row input { flex: 1; min-width: 12rem; }
+    .links-problem { color: var(--danger); }
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .link-row:last-child { border-bottom: none; }
+    .link-site { display: flex; align-items: center; gap: var(--space-sm); font-weight: 600; font-size: 0.85rem; min-width: 7rem; }
+    .link-url { flex: 1; min-width: 10rem; font-size: 0.8rem; color: var(--accent); overflow-wrap: anywhere; }
+    .link-row label { display: flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+    .link-row input[type="checkbox"] { width: auto; }
+    .link-remove {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      padding: 2px var(--space-sm);
+      cursor: pointer;
+    }
+    .link-remove:hover { color: var(--danger); border-color: var(--danger); }
+    .live-row { display: flex; align-items: center; gap: var(--space-md); font-size: 0.9rem; font-weight: 600; }
+    .live-row input { width: auto; }
+    .live-note { font-size: 0.75rem; color: var(--text-muted); margin-top: var(--space-sm); }
+    .live-note.is-live { color: var(--danger); font-weight: 600; }
 
     /* ── Stream config ── */
     .stream-platform {
@@ -457,7 +482,9 @@
   <script src="/shared/settings.js"></script>
   <script src="/shared/eli5.js"></script>
   <!-- Which profile fields a save changed, for Chat to send on top of the server's copy (BUG-195). -->
-  <script src="/shared/profile-changes.js?v=2"></script>
+  <script src="/shared/profile-changes.js?v=3"></script>
+  <!-- The link sets and their rules, the twin of profile_links.rs (Social links, I'm live; 2026-11-29). -->
+  <script src="/shared/profile-links.js?v=1"></script>
   <!-- The word source, before this page's script (it words a refused save), and the shared
        over-limit mirror for the bio (2026-10-24). -->
   <script src="/shared/i18n-en.js"></script>
@@ -477,8 +504,11 @@
       <button class="prof-section-btn active" data-on-click="showTab('body')" data-tab="body">
         <span class="dot dot-private"></span>Body & Measurements
       </button>
-      <button class="prof-section-btn" data-on-click="showTab('identity')" data-tab="identity">
-        <span class="dot dot-private"></span>Identity
+      <!-- Personal details (was "Identity" until 2026-11-29): in the app, Identity is your name and
+           your key; these are real-world details kept on this device (operator, 2026-11-29). -->
+      <button class="prof-section-btn" data-on-click="showTab('personal-details')" data-tab="personal-details"
+        data-i18n-tip="profile.personal_details_tab_hint" data-tip-desc="Opens Personal details: your legal name and other real-world details, kept only on this device. Your name on the network and your key are your identity, shown in the app's Profile under Identity.">
+        <span class="dot dot-private"></span><span data-i18n="profile.personal_details">Personal details</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('notes')" data-tab="notes">
         <span class="dot dot-private"></span>Private Notes
@@ -499,7 +529,7 @@
       <div class="sidebar-divider"></div>
       <div class="sidebar-label" style="color:#48f;">🔵 Public</div>
       <button class="prof-section-btn" data-on-click="showTab('social')" data-tab="social">
-        <span class="dot dot-public"></span>Social Links
+        <span class="dot dot-public"></span><span data-i18n="profile_links.title">Social links</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('streaming')" data-tab="streaming">
         <span class="dot dot-public"></span>Streaming
@@ -638,17 +668,17 @@
         </div>
       </div>
 
-      <!-- ── Identity (Private) ── -->
-      <div class="prof-tab" id="tab-identity">
+      <!-- ── Personal details (Private) ── -->
+      <div class="prof-tab" id="tab-personal-details">
         <div class="section-header private">
           <div>
-            <h2><span data-icon="dot-red" data-size="16"></span> Identity</h2>
-            <p>Real-world identity details stored only on your device.</p>
+            <h2><span data-icon="dot-red" data-size="16"></span> <span data-i18n="profile.personal_details">Personal details</span></h2>
+            <p data-i18n="profile.personal_details_where">Your legal name, birth date, where you live, an emergency contact and medical notes, kept only on this device. Never sent to any server.</p>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Personal Details</h3>
+          <h3 data-i18n="profile.name_birth_place">Name, birth and place</h3>
           <div class="field-grid">
             <div class="field-group private-field">
               <label>Legal First Name</label>
@@ -911,33 +941,49 @@
         <div id="skill-toast"></div>
       </div>
 
-      <!-- ── Social Links (Public) ── -->
+      <!-- ── Social links (2026-11-29, BUG-436) ──
+           One list for every account a person has elsewhere: any site (data/social/sites.json names
+           the ones shown with their name and icon; anything else is a plain link). Each link has its
+           own Friends only box (a new one starts ticked, safe by default) and an "I stream here" box.
+           Saved as the profile's two link sets, `socials` (public) and `socials_for_friends`
+           (/shared/profile-links.js), by Save and sync, through Chat. The fixed boxes for x, YouTube,
+           Twitch, GitHub and the rest kept in this browser only until then. The desktop's twin is
+           Profile > Social links (src/gui/pages/profile_links.rs). -->
       <div class="prof-tab" id="tab-social">
         <div class="section-header public">
           <div>
-            <h2>🔵 Social Links</h2>
-            <p>Visible to everyone, links to your public social media profiles.</p>
+            <h2><span data-icon="link" data-size="16"></span> <span data-i18n="profile_links.title">Social links</span></h2>
+            <p data-i18n="profile_links.intro">Every account you have on other sites, in one place: any site at all. People who can see a link find it on your profile, with the site's name and icon when HumanityOS knows the site.</p>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Social Media</h3>
-          <div class="social-row"><span class="social-icon">🐦</span><input type="url" id="f-twitter" placeholder="https://x.com/yourhandle"></div>
-          <div class="social-row"><span class="social-icon">▶️</span><input type="url" id="f-youtube" placeholder="https://youtube.com/@yourchannel"></div>
-          <div class="social-row"><span class="social-icon">🎮</span><input type="url" id="f-twitch" placeholder="https://twitch.tv/yourname"></div>
-          <div class="social-row"><span class="social-icon">🐙</span><input type="url" id="f-github" placeholder="https://github.com/yourname"></div>
-          <div class="social-row"><span class="social-icon">💬</span><input type="text" id="f-discord" placeholder="YourName#0001 or discord.gg/invite"></div>
-          <div class="social-row"><span class="social-icon">📸</span><input type="url" id="f-instagram" placeholder="https://instagram.com/yourname"></div>
-          <div class="social-row"><span class="social-icon">🎵</span><input type="url" id="f-tiktok" placeholder="https://tiktok.com/@yourname"></div>
-          <div class="social-row"><span class="social-icon">🦣</span><input type="url" id="f-mastodon" placeholder="https://mastodon.social/@yourname"></div>
-          <div class="social-row"><span class="social-icon">🔗</span><input type="url" id="f-linkedin" placeholder="https://linkedin.com/in/yourname"></div>
-          <div class="social-row"><span class="social-icon">🌐</span><input type="url" id="f-portfolio" placeholder="https://yourportfolio.com"></div>
+          <h3 data-i18n="profile_links.add_heading">Add a link</h3>
+          <div class="links-add-row">
+            <select id="links-site" aria-label="Site" data-i18n-aria-label="profile_links.site_label"
+              data-i18n-tip="profile_links.site_hint" data-tip-desc="Choose the site the account is on, so you can type only your name there. Any other site takes a whole link.">
+              <option value="" data-i18n="profile_links.any_site">Any other site</option>
+            </select>
+            <input type="text" id="links-input" maxlength="300" autocomplete="off"
+              aria-label="Your name there, or the whole link" data-i18n-aria-label="profile_links.input_label"
+              placeholder="yourname, or https://..." data-i18n-placeholder="profile_links.input_placeholder"
+              aria-describedby="links-problem"
+              data-i18n-tip="profile_links.input_hint" data-tip-desc="Type your name on the chosen site, or paste the whole address of your page there. Links start with https://.">
+            <button type="button" class="save-btn" data-on-click="addLink()"
+              data-i18n-tip="profile_links.add_hint" data-tip-desc="Puts the link in your list below. It starts as friends only; Save sends it to the server."><span data-i18n="profile_links.add">Add</span></button>
+          </div>
+          <p class="field-hint links-problem" id="links-problem" role="status"></p>
         </div>
 
         <div class="prof-card">
-          <h3>Support / Funding</h3>
-          <div class="social-row"><span class="social-icon">☕</span><input type="url" id="f-kofi" placeholder="https://ko-fi.com/yourname"></div>
-          <div class="social-row"><span class="social-icon">🎭</span><input type="url" id="f-patreon" placeholder="https://patreon.com/yourname"></div>
+          <h3 data-i18n="profile_links.yours">Your links</h3>
+          <div id="links-list"></div>
+          <p class="privacy-note" data-i18n="profile_links.friends_default">A new link starts as friends only, safe by default: untick Friends only on a link to show it to everyone.</p>
+          <div style="margin-top:var(--space-lg);">
+            <button type="button" class="save-btn" data-on-click="syncNetworkProfile()"
+              data-i18n-tip="profile_links.save_hint" data-tip-desc="Saves your links on this device and sends them to the server through Chat, the same way as your network profile."><span data-i18n="profile_links.save">Save and sync links</span></button>
+            <span id="links-status" role="status" style="font-size:0.78rem;color:var(--text-muted);margin-left:var(--space-lg);"></span>
+          </div>
         </div>
       </div>
 
@@ -948,6 +994,19 @@
             <h2>🔵 Streaming Configuration</h2>
             <p>Configure multistream destinations for broadcasting via OBS or similar software.</p>
           </div>
+        </div>
+
+        <!-- "I'm live" (2026-11-29, docs/design/stream-live-status.md rung 1): the person says it
+             themselves, no platform asked; it goes in the link set holding a link marked "I stream
+             here" (public before friends only), signed with the profile, and every app shows
+             "Streaming live now" for 12 hours from then (/shared/profile-links.js liveShown). -->
+        <div class="prof-card">
+          <label class="live-row" for="f-live">
+            <input type="checkbox" id="f-live" data-on-change="toggleLive(this.checked)" aria-describedby="live-note"
+              data-i18n-tip="profile_links.live_switch_hint" data-tip-desc="Turn it on when you start streaming: your profile and the member list show Streaming live now, with a link to watch. It goes off by itself after 12 hours; turn it off when you stop.">
+            <span data-i18n="profile_links.live_switch">I'm live</span>
+          </label>
+          <p class="live-note" id="live-note" role="status"></p>
         </div>
 
         <div class="prof-card">
@@ -1115,7 +1174,7 @@
         </div>
 
         <div class="prof-card">
-          <h3>Stream Identity</h3>
+          <h3 data-i18n="profile.stream_title_category">Stream title and category</h3>
           <div class="field-grid">
             <div class="field-group public-field">
               <label>Stream Title Template</label>

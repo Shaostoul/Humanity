@@ -18,9 +18,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use humanity_protocol::profile_copy::{self, public_copy, PublicCopy, BIO_MAX_CHARS, MAX_AHEAD_MS};
+use humanity_protocol::profile_links;
+use crate::relay::handlers::broadcast::broadcast_full_user_list;
 use crate::relay::handlers::federation::{gossip_profile, key_in_log};
 use crate::relay::handlers::friend_passes::friend_pass;
 use crate::relay::relay::{RelayMessage, RelayState};
+// Who may keep and receive a profile, and a refused save's words (moved to profile_gate.rs on
+// 2026-11-29 under the file-size ratchet).
+pub use crate::relay::handlers::profile_gate::{link_refusal_words, own_copy_on_connect, save_refusal_for_name};
 
 /// How long an ask to sign stays open (plan 3.5 step 1): a `profile_sign` from a key this server
 /// did not ask within the last minute is dropped, so a device cannot push copies nobody asked for.
@@ -43,10 +48,19 @@ pub async fn handle_profile_update(
     website: Option<String>,
     privacy: Option<String>,
     accepts_files: Option<String>,
+    socials_for_friends: Option<String>,
 ) {
     let peer = state.peers.read().await.get(my_key).cloned();
     let display = peer.as_ref().and_then(|p| p.display_name.clone());
     if let Some(ref name) = display {
+        // Only under a name registered to this key (the critic's review of 2026-11-29). A placeholder
+        // name ("Player", "Anonymous", "DesktopUser_1234") is never registered, and the one profile
+        // row under it was shared by everyone signed in under it: anyone could read the location,
+        // the privacy map and the links kept for friends saved there, and wipe them.
+        if let Some(why) = save_refusal_for_name(state, name, my_key) {
+            let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message: why });
+            return;
+        }
         // Rate limit: max 1 profile update per 30 seconds.
         let now = Instant::now();
         if let Some(last) = *last_profile_update {
@@ -86,17 +100,47 @@ pub async fn handle_profile_update(
             return;
         }
 
-        // The links are a JSON object (2026-10-12): the copy for other servers is held to that
-        // (`profile_copy::within_limits`), so a save that stored anything else (any JSON was
-        // accepted) could never be signed, and the copy already out there, perhaps with a field
-        // since kept for friends, would stay. Both apps always send an object.
-        let links_object = matches!(serde_json::from_str::<serde_json::Value>(&socials), Ok(serde_json::Value::Object(_)));
-        if socials.len() > 1024 || !links_object {
-            let private = RelayMessage::Private {
+        // Both link sets in their one shape (2026-11-29, humanity_protocol::profile_links): a list of
+        // https:// links, each perhaps marked a stream, and an "I'm live" time beside a stream link.
+        // One rule for both apps and every server, so the public set is always one a copy for other
+        // servers can hold (`profile_copy::within_limits` checks the same rule); until then a fixed
+        // object of handles (website, youtube, twitter, github, discord) was checked key by key. A
+        // set the rule refuses refuses the WHOLE update, with why, as every other bad field does.
+        let link_refusal = profile_links::refusal(&socials)
+            .map(|why| ("public links", why))
+            .or_else(|| socials_for_friends.as_deref().and_then(profile_links::refusal).map(|why| ("links kept for friends", why)));
+        if let Some((which, why)) = link_refusal {
+            let _ = state.broadcast_tx.send(RelayMessage::Private {
                 to: my_key.to_string(),
-                message: "Invalid socials data.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
+                message: format!("Your profile was not saved: your {which} were refused ({}).", link_refusal_words(why)),
+            });
+            return;
+        }
+        // One address in both sets is public (the critic's review of 2026-11-29: a merge of two
+        // devices' edits once put a link there after one device moved it to friends only).
+        let kept_for_friends_now = match socials_for_friends.as_deref() {
+            Some(text) => text.to_string(),
+            None => state.db.socials_for_friends_of(name).unwrap_or_else(|_| "{}".to_string()),
+        };
+        if let Some(why) = profile_links::both_refusal(&socials, &kept_for_friends_now) {
+            let _ = state.broadcast_tx.send(RelayMessage::Private {
+                to: my_key.to_string(),
+                message: format!("Your profile was not saved: {}.", link_refusal_words(why)),
+            });
+            return;
+        }
+        // An "I'm live" time more than an hour ahead of this server's clock (the critic's review of
+        // 2026-11-29: any time above 0 was kept, so a raw client could be shown live for 36 hours).
+        let now_ms = crate::relay::storage::now_millis();
+        let ahead = [Some(socials.as_str()), socials_for_friends.as_deref()]
+            .into_iter()
+            .flatten()
+            .any(|text| profile_links::parse(text).live.is_some_and(|t| profile_links::live_ahead(t, now_ms)));
+        if ahead {
+            let _ = state.broadcast_tx.send(RelayMessage::Private {
+                to: my_key.to_string(),
+                message: "Your profile was not saved: your \"I'm live\" time is more than an hour ahead of this server's clock. Set your device's clock right, then turn I'm live on again.".to_string(),
+            });
             return;
         }
 
@@ -104,58 +148,6 @@ pub async fn handle_profile_update(
             let l = s.trim().to_lowercase();
             l.starts_with("javascript:") || l.starts_with("data:")
         };
-
-        let mut socials_invalid = false;
-        if let Ok(socials_obj) = serde_json::from_str::<serde_json::Value>(&socials) {
-            if let Some(obj) = socials_obj.as_object() {
-                let url_fields = ["website", "youtube"];
-                let handle_fields = ["twitter", "github"];
-
-                'socials_check: for field in &url_fields {
-                    if let Some(serde_json::Value::String(val)) = obj.get(*field) {
-                        let val = val.trim();
-                        if val.is_empty() { continue; }
-                        if is_dangerous(val) { socials_invalid = true; break 'socials_check; }
-                        if !val.starts_with("https://") {
-                            let private = RelayMessage::Private {
-                                to: my_key.to_string(),
-                                message: format!("Profile URL for '{}' must start with https://", field),
-                            };
-                            let _ = state.broadcast_tx.send(private);
-                            socials_invalid = true;
-                            break 'socials_check;
-                        }
-                    }
-                }
-
-                if !socials_invalid {
-                    'handle_check: for field in &handle_fields {
-                        if let Some(serde_json::Value::String(val)) = obj.get(*field) {
-                            let val = val.trim();
-                            if val.is_empty() { continue; }
-                            if !val.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                                let private = RelayMessage::Private {
-                                    to: my_key.to_string(),
-                                    message: format!("Profile handle for '{}' can only contain letters, numbers, and underscores.", field),
-                                };
-                                let _ = state.broadcast_tx.send(private);
-                                socials_invalid = true;
-                                break 'handle_check;
-                            }
-                        }
-                    }
-                }
-
-                if !socials_invalid {
-                    for (_k, val) in obj {
-                        if let Some(s) = val.as_str() {
-                            if is_dangerous(s) { socials_invalid = true; break; }
-                        }
-                    }
-                }
-            }
-        }
-        if socials_invalid { return; }
 
         let avatar  = avatar_url.as_deref().unwrap_or("").trim().to_string();
         let banner  = banner_url.as_deref().unwrap_or("").trim().to_string();
@@ -222,12 +214,18 @@ pub async fn handle_profile_update(
             }
         }
 
+        // The public "I'm live" time before this save: when the save changes it, everyone's member
+        // list is sent again, so the "live" badge comes and goes at once (2026-11-29).
+        let live_before = state.db.get_profile(name).ok().flatten().and_then(|(_, kept)| profile_links::parse(&kept).live);
         match state.db.save_profile_extended(
             name, &clean_bio, &socials, &avatar, &banner, &pronoun, &loc, &w_site, &priv_map,
-            accepts_files.as_deref(),
+            accepts_files.as_deref(), socials_for_friends.as_deref(),
         ) {
             Ok(accepts_files_stored) => {
                 *last_profile_update = Some(now);
+                // What is now kept for friends (this save's set, or the one kept when it sent none),
+                // for the person's own copies below.
+                let friends_kept = state.db.socials_for_friends_of(name).unwrap_or_else(|_| "{}".to_string());
 
                 let _ = state.broadcast_tx.send(RelayMessage::ProfileData {
                     name: name.clone(),
@@ -243,6 +241,7 @@ pub async fn handle_profile_update(
                     stored: None,
                     signed_at: None,
                     sign_now: None,
+                    socials_for_friends: None, // the public copy: never the links kept for friends
                     target: None,
                 });
 
@@ -256,11 +255,10 @@ pub async fn handle_profile_update(
                 // the person's keys agree. Going unlisted asks for the withdrawal the same way. A
                 // key not registered to the name (a placeholder name such as "Player", whose
                 // profile row anyone using it shares) is never asked.
+                // Only the keys registered to the name get its own copy (2026-11-29: the saving key
+                // was added whatever it was; a save under a name not registered to it is refused now).
                 let registered = state.db.keys_for_name(name).unwrap_or_default();
-                let mut own_keys = registered.clone();
-                if !own_keys.iter().any(|k| k == my_key) {
-                    own_keys.push(my_key.to_string());
-                }
+                let own_keys = registered.clone();
                 let socket_names: HashMap<String, String> = {
                     let peers = state.peers.read().await;
                     own_keys
@@ -290,8 +288,12 @@ pub async fn handle_profile_update(
                         stored: Some(true),
                         signed_at: Some(ask.signed_at),
                         sign_now: Some(ask.sign_now),
+                        socials_for_friends: Some(friends_kept.clone()),
                         target: Some(key),
                     });
+                }
+                if profile_links::parse(&socials).live != live_before {
+                    broadcast_full_user_list(state).await;
                 }
                 // The save writes no copy for other servers itself (BUG-191): the devices asked
                 // above sign it, and `handle_profile_sign` keeps it and passes it on.
@@ -323,15 +325,12 @@ pub async fn handle_profile_request(
     // Follows-graph removal (2026-08-24): friends-visibility profile
     // fields unlock by presenting the profile OWNER's friendship pass
     // (v2 since 2026-10-09, handlers/friend_passes.rs), checked without a
-    // friends table; a withdrawn pass counts as none.
-    let owner_key = {
-        let peers = state.peers.read().await;
-        peers.values()
-            .find(|p| p.display_name.as_deref().map(|n| n.eq_ignore_ascii_case(&name)).unwrap_or(false))
-            .map(|p| p.public_key_hex.clone())
-            .unwrap_or_default()
-    };
-    let is_friend = !owner_key.is_empty() && friend_pass(state, &owner_key, my_key, friend_cert.as_deref()).is_some();
+    // friends table; a withdrawn pass counts as none. The owner is whoever the name is registered
+    // to, each of their keys tried (2026-11-29, the critic's review: the owner was looked for among
+    // the sockets open now, so a friend saw nothing while the owner was offline, or when the device
+    // online was not the one that gave the pass). A name registered to nobody has no owner.
+    let owner_keys = state.db.keys_for_name(&name).unwrap_or_default();
+    let is_friend = friend_cert.as_deref().is_some_and(|cert| owner_keys.iter().any(|owner| friend_pass(state, owner, my_key, Some(cert)).is_some()));
 
     // The person asking for their OWN profile (an app that has not had its own copy from this
     // server, such as one switched to without a fresh connect) gets their complete copy, privacy
@@ -380,6 +379,7 @@ pub async fn handle_profile_request(
             stored: Some(stored),
             signed_at: Some(ask.signed_at),
             sign_now: Some(ask.sign_now),
+            socials_for_friends: Some(state.db.socials_for_friends_of(&name).unwrap_or_else(|_| "{}".to_string())),
             target: Some(my_key.to_string()),
         });
         return;
@@ -402,6 +402,9 @@ pub async fn handle_profile_request(
                 stored: None,
                 signed_at: None,
                 sign_now: None,
+                // Only in the answer to someone holding the owner's pass (storage/profile.rs
+                // `get_public_profile`), and only when there are some.
+                socials_for_friends: get("socials_for_friends"),
                 target: Some(my_key.to_string()),
             });
         }
@@ -421,6 +424,7 @@ pub async fn handle_profile_request(
                 stored: None,
                 signed_at: None,
                 sign_now: None,
+                socials_for_friends: None,
                 target: Some(my_key.to_string()),
             });
         }

@@ -136,6 +136,12 @@ impl Storage {
                     name LIKE 'SampleBot%' COLLATE NOCASE",
                 [],
             )?;
+            // Their profiles too, once nobody holds the name (2026-11-29).
+            conn.execute(
+                "DELETE FROM profiles WHERE (name LIKE 'AISampleBot%' OR name LIKE 'TestBot%' OR name LIKE 'SampleBot%')
+                 AND NOT EXISTS (SELECT 1 FROM registered_names r WHERE r.name = profiles.name COLLATE NOCASE)",
+                [],
+            )?;
             Ok((members_deleted, names_deleted))
         })
     }
@@ -145,10 +151,19 @@ impl Storage {
     /// `registered_names`) is consistent with the membership table.
     pub fn delete_registered_name(&self, public_key: &str) -> Result<usize, rusqlite::Error> {
         self.with_conn(|conn| {
+            let names: Vec<String> = {
+                let mut stmt = conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1")?;
+                let rows = stmt.query_map(params![public_key], |row| row.get(0))?;
+                rows.collect::<Result<_, _>>()?
+            };
             let changed = conn.execute(
                 "DELETE FROM registered_names WHERE public_key = ?1",
                 params![public_key],
             )?;
+            // A name nobody holds now loses its profile (2026-11-29, the critic's review).
+            for name in &names {
+                super::profile::drop_unowned_profile(conn, name)?;
+            }
             Ok(changed)
         })
     }
@@ -165,6 +180,8 @@ impl Storage {
                 "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE",
                 params![name],
             )?;
+            // And its profile (2026-11-29): the next claimant gets none of the last owner's.
+            super::profile::drop_unowned_profile(conn, name)?;
             Ok(changed)
         })
     }
@@ -459,10 +476,10 @@ mod directory_optout_tests {
         db.join_server("KEY_CAROL", "carol").unwrap();
         db.join_server("KEY_DAVE", "dave").unwrap();
         db.join_server("KEY_ERIN", "erin").unwrap();
-        db.save_profile_extended("bob", "", "{}", "", "", "", "", "", "{\"directory\":\"unlisted\"}", None).unwrap();
-        db.save_profile_extended("carol", "", "{}", "", "", "", "", "", "{\"location\":\"private\"}", None).unwrap();
-        db.save_profile_extended("dave", "", "{}", "", "", "", "", "", "{\"directory\":\"listed\",\"location\":\"private\"}", None).unwrap();
-        db.save_profile_extended("erin", "", "{}", "", "", "", "", "", "{\"directory\":\"Listed\"}", None).unwrap();
+        db.save_profile_extended("bob", "", "{}", "", "", "", "", "", "{\"directory\":\"unlisted\"}", None, None).unwrap();
+        db.save_profile_extended("carol", "", "{}", "", "", "", "", "", "{\"location\":\"private\"}", None, None).unwrap();
+        db.save_profile_extended("dave", "", "{}", "", "", "", "", "", "{\"directory\":\"listed\",\"location\":\"private\"}", None, None).unwrap();
+        db.save_profile_extended("erin", "", "{}", "", "", "", "", "", "{\"directory\":\"Listed\"}", None, None).unwrap();
 
         let names: Vec<String> = db.get_members(100, 0, None).unwrap().iter().filter_map(|m| m.name.clone()).collect();
         assert!(!names.contains(&"alice".to_string()), "alice (joined, no profile) is not listed");

@@ -72,7 +72,7 @@
 3 src/gui/pages/maps/you_layer.rs
 6 src/gui/pages/performance.rs
 56 src/gui/pages/planet_tuner.rs
-30 src/gui/pages/profile.rs
+22 src/gui/pages/profile.rs
 23 src/gui/pages/profile_page.rs
 44 src/gui/pages/relay_control.rs
 32 src/gui/pages/safety.rs
@@ -89,7 +89,7 @@
 8 src/gui/pages/settings/data_folder.rs
 62 src/gui/pages/settings/recovery.rs
 8 src/gui/pages/settings_time.rs
-106 src/gui/pages/studio.rs
+103 src/gui/pages/studio.rs
 24 src/gui/pages/testing.rs
 13 src/gui/pages/vendor.rs
 15 src/gui/pages/watch.rs

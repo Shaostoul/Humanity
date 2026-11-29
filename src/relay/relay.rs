@@ -1175,6 +1175,11 @@ pub enum RelayMessage {
         /// word; any other word refuses the whole update with a notice.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         accepts_files: Option<String>,
+        /// The links the person keeps for friends (2026-11-29): a link set's JSON text
+        /// (humanity_protocol::profile_links), shown only to someone holding their friendship pass.
+        /// Absent keeps the stored set; a set the rules refuse refuses the whole update.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        socials_for_friends: Option<String>,
     },
 
     /// Server sends profile data for a specific user.
@@ -1224,6 +1229,11 @@ pub enum RelayMessage {
         /// name and fields under its privacy map) and send it back as `profile_sign`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sign_now: Option<bool>,
+        /// The links the person keeps for friends (2026-11-29, a link set's JSON text): on their own
+        /// copies always ("{}" for none), and on an answer to someone holding their friendship pass
+        /// when there are some; never on the public copy, and never in a copy for other servers.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        socials_for_friends: Option<String>,
         /// When Some(key): deliver only to that client. When None: broadcast to all.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         target: Option<String>,
@@ -2787,6 +2797,11 @@ pub struct UserInfo {
     /// `key_card_at`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub key_card_at: Option<u64>,
+    /// When they said "I'm live" in their PUBLIC links (Unix ms; 2026-11-29,
+    /// storage/profile.rs `live_times`), None for not: the member list's "live" badge, shown
+    /// while `humanity_protocol::profile_links::live_shown` holds.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub live: Option<u64>,
 }
 
 /// RAII guard that decrements the connection counter when dropped.
@@ -3318,6 +3333,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         .map(|n| n.to_lowercase())
                         .collect();
                     let statuses_snap2 = state.user_statuses.read().await;
+                    let lives = state.db.live_times().unwrap_or_default(); // the "live" badges (2026-11-29)
                     let users: Vec<UserInfo> = all_users
                         .into_iter()
                         .map(|(name, first_key, role, key_count)| {
@@ -3325,7 +3341,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             let online = first_key.starts_with("bot_") || online_names.contains(&name.to_lowercase());
                             let (us, ust) = statuses_snap2.get(&name.to_lowercase()).cloned().unwrap_or(("online".to_string(), String::new()));
                             let key_card_at = state.db.key_card_at(&first_key);
-                            UserInfo { name, public_key: first_key, role, online, key_count, status: us, status_text: ust, key_card_at }
+                            let live = lives.get(&name.to_lowercase()).copied();
+                            UserInfo { name, public_key: first_key, role, online, key_count, status: us, status_text: ust, key_card_at, live }
                         })
                         .collect();
                     drop(statuses_snap2);
@@ -3333,37 +3350,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let _ = ws_tx.send(Message::Text(ful_msg.into())).await;
                 }
 
-                // Send the user's own full profile on connect so the client can pre-fill the edit modal.
-                if let Some(ref name) = final_name {
-                    if let Ok(Some((bio, socials, avatar_url, banner_url, pronouns, location, website, privacy))) =
-                        state.db.get_profile_extended(name)
-                    {
-                        let opt = |s: String| if s.is_empty() { None } else { Some(s) };
-                        let privacy = if privacy.is_empty() { "{}".to_string() } else { privacy };
-                        // Whether this device should sign its profile's copy for other servers
-                        // (BUG-191): on connect only to narrow what is out there (`just_saved` false).
-                        let copy = humanity_protocol::profile_copy::public_copy(
-                            name, &bio, &avatar_url, &banner_url, &socials, &pronouns, &location, &website, &privacy,
-                        );
-                        let ask = crate::relay::handlers::profile::ask_for_copy(&state, &public_key, &copy, &privacy, false);
-                        let profile_msg = serde_json::to_string(&RelayMessage::ProfileData {
-                            name: name.clone(),
-                            bio,
-                            socials,
-                            avatar_url: opt(avatar_url),
-                            banner_url: opt(banner_url),
-                            pronouns:   opt(pronouns),
-                            location:   opt(location),
-                            website:    opt(website),
-                            accepts_files: Some(state.db.accepts_files_of(name)),
-                            privacy: Some(privacy),
-                            stored: Some(true),
-                            signed_at: Some(ask.signed_at),
-                            sign_now: Some(ask.sign_now),
-                            target: None, // Direct send to this socket — no routing needed
-                        }).unwrap();
-                        let _ = ws_tx.send(Message::Text(profile_msg.into())).await;
-                    }
+                // The user's own full profile on connect, so the client can pre-fill its editor: only
+                // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).
+                if let Some(frame) = final_name.as_deref().and_then(|name| crate::relay::handlers::profile::own_copy_on_connect(&state, name, &public_key)) {
+                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&frame).unwrap().into())).await;
                 }
 
                 // Send channel list with category info.
@@ -5781,8 +5771,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                             }
                             // Profile update — validate, save, and broadcast.
-                            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files } => {
-                                handle_profile_update(&state_clone, &my_key_for_recv, &mut last_profile_update, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files).await;
+                            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends } => {
+                                handle_profile_update(&state_clone, &my_key_for_recv, &mut last_profile_update, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends).await;
                             }
                             // Profile request — look up the profile, apply privacy filter, and unicast to requester.
                             RelayMessage::ProfileRequest { name, friend_cert } => {

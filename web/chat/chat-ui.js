@@ -564,10 +564,11 @@ function roleBadge(role) {
   }
 }
 
-/** Returns a LIVE badge if the user is currently streaming. */
+/** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */
 function streamingBadge(isLive) {
   if (!isLive) return '';
-  return '<span class="role-badge role-streaming" title="Streaming">LIVE</span>';
+  const t = (k) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k) : k);
+  return '<span class="role-badge role-streaming" title="' + hosEsc(t('profile_links.live_now')) + '">' + hosEsc(t('profile_links.badge')) + '</span>';
 }
 
 // ── User Context Menu ──

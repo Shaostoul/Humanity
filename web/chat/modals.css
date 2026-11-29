@@ -268,6 +268,17 @@
   min-width: 70px;
   display: inline-block;
 }
+.profile-card-socials a { overflow-wrap: anywhere; }
+/* "Streaming live now" on a profile card (2026-11-29): the LIVE badge and its words. */
+.profile-card-live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--danger);
+  margin-bottom: var(--space-sm);
+}
 .profile-card-key {
   font-size: var(--text-xs);
   color: var(--text-muted);

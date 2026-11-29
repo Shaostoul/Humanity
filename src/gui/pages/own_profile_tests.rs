@@ -8,12 +8,15 @@ const ONE: &str = "https://one.example";
 const TWO: &str = "https://two.example";
 // Her location opened up on the website (the word "public"), against its default, friends only.
 const ANN_PRIVACY: &str = r#"{"directory":"unlisted","location":"public"}"#;
+// Her links (2026-11-29): a public Twitch she streams on, and a Facebook kept for friends.
+const ANN_PUBLIC_LINKS: &str = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}]}"#;
+const ANN_FRIENDS_LINKS: &str = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
 
 /// Ann's own copy as a server sends it on connect, as the echo of her save, and as the answer to
 /// her own profile request: every field she has, and her privacy map.
 fn anns_own_copy() -> serde_json::Value {
     serde_json::json!({
-        "type": "profile_data", "name": "Ann", "bio": "Beekeeper", "socials": r#"{"site":"x"}"#,
+        "type": "profile_data", "name": "Ann", "bio": "Beekeeper", "socials": ANN_PUBLIC_LINKS, "socials_for_friends": ANN_FRIENDS_LINKS,
         "avatar_url": "https://a.example/ann.png", "banner_url": "https://a.example/banner.png",
         "pronouns": "she/her", "location": "Lisbon", "website": "https://ann.example",
         "accepts_files": "anyone", "privacy": ANN_PRIVACY, "target": "ann_key",
@@ -83,7 +86,7 @@ fn a_save_sends_the_whole_profile_and_keeps_the_websites_privacy_choices() {
     assert_eq!(f["location"], "Lisbon");
     assert_eq!(f["website"], "https://ann.example");
     assert_eq!(f["banner_url"], "https://a.example/banner.png");
-    assert_eq!(f["socials"], r#"{"site":"x"}"#);
+    assert_eq!((f["socials"].as_str(), f["socials_for_friends"].as_str()), (Some(ANN_PUBLIC_LINKS), Some(ANN_FRIENDS_LINKS)), "her links, both sets, as the server holds them");
     let privacy: serde_json::Value = serde_json::from_str(f["privacy"].as_str().unwrap()).unwrap();
     assert_eq!(
         privacy,
@@ -652,4 +655,103 @@ fn an_erase_carries_her_withdrawal_dated_after_the_copy_held() {
     gs.private_key_bytes = None;
     let locked = erase_frame_at(&mut gs, "Ann", NOW_MS);
     assert_eq!(locked, serde_json::json!({ "type": "account_delete", "confirm_name": "Ann" }), "locked: the erase goes without one");
+}
+
+/// THE LINKS ARE SAVED IN TWO SETS, AND AN EDIT STAYS (2026-11-29, BUG-436: until then the Social
+/// links section saved nothing, and every save sent the server's links back as they were). The
+/// server's copy fills the Social links; a link added here starts friends only; "I'm live" goes
+/// in the public set, beside the public stream link; a copy that arrives while the links are being
+/// edited leaves the edit alone; and a set in the shape from before (a fixed object of handles)
+/// reads as no links, so a save never sends it back for the server to refuse the whole update.
+///
+/// Seen red 2026-11-29 with `whole_update` still sending `server.socials`: "I'm live beside the
+/// public stream" failed (left the server's public set, without the live time); and with `show`
+/// keeping the edited list whole (the critic's review): "her edits and the other device's, link by
+/// link" failed (left Twitch, which the other device had removed, right Kick).
+#[test]
+fn the_links_are_saved_in_two_sets_and_an_edit_stays() {
+    let (mut gs, sent) = ann_on(ONE);
+    keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
+    pump(&mut gs);
+    let urls: Vec<(&str, bool, bool)> = gs.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
+    assert_eq!(urls, vec![("https://www.twitch.tv/ann", false, true), ("https://www.facebook.com/ann", true, false)], "the server's links, public first");
+
+    gs.profile_links.add_text = "example.org/ann".into();
+    assert!(gs.profile_links.add(&[]), "added");
+    assert!(gs.profile_links.links[2].friends_only, "a new link starts friends only");
+    gs.profile_links.live = Some(1_764_400_000_000);
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("an update");
+    assert_eq!(f["socials"], r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#, "I'm live beside the public stream");
+    assert_eq!(f["socials_for_friends"], r#"{"links":[{"url":"https://www.facebook.com/ann"},{"url":"https://example.org/ann"}]}"#, "her new link goes in the friends set");
+
+    // A copy from another device arrives while she is still editing (it swapped her Twitch for a
+    // Kick channel): the two are put together link by link (the critic's review of 2026-11-29). Her
+    // edits stand (Facebook removed, example.org added, live on); what she left alone follows the
+    // copy (Twitch gone, Kick there).
+    gs.profile_links.links.remove(1);
+    let mut elsewhere = anns_own_copy();
+    elsewhere["socials"] = serde_json::Value::String(r#"{"links":[{"url":"https://kick.com/ann","stream":true}]}"#.into());
+    keep_copy(&mut gs, ONE, own_copy(&elsewhere, "Ann").unwrap());
+    pump(&mut gs);
+    let urls: Vec<(&str, bool, bool)> = gs.profile_links.links.iter().map(|l| (l.url.as_str(), l.friends_only, l.stream)).collect();
+    assert_eq!(urls, vec![("https://kick.com/ann", false, true), ("https://example.org/ann", true, false)], "her edits and the other device's, link by link");
+    assert_eq!(gs.profile_links.live, Some(1_764_400_000_000), "her live time stands");
+
+    // A server still holding the old shape: it reads as no links, and goes back as none.
+    let (mut old, sent_old) = ann_on(TWO);
+    let mut copy = anns_own_copy();
+    copy["socials"] = serde_json::Value::String(r#"{"github":"ann","twitter":"ann"}"#.into());
+    keep_copy(&mut old, TWO, own_copy(&copy, "Ann").unwrap());
+    pump(&mut old);
+    assert!(old.profile_links.links.iter().all(|l| l.friends_only), "only her friends' link: the old shape is no links");
+    want_save(&mut old);
+    pump(&mut old);
+    assert_eq!(updates(&sent_old).pop().expect("an update")["socials"], "{}", "never the old shape back");
+}
+
+/// SIGNED IN UNDER A PLACEHOLDER NAME, NOTHING IS ASKED FOR OR SENT, AND A SAVE SAYS WHY (2026-11-29,
+/// the critic's review): a server keeps no profile under "Player" or "DesktopUser_1234" (its one row
+/// was shared by everyone using the name), so the app neither asks for its "own" copy every 30
+/// seconds nor sends a save the server would refuse, and the note says to choose a name first.
+///
+/// Seen red 2026-11-29 with the placeholder check taken out of `pump`: "nothing is asked for under
+/// Player" failed (left a profile_request, right none).
+#[test]
+fn under_a_placeholder_name_nothing_is_asked_for_or_sent() {
+    let mut gs = GuiState::default();
+    gs.server_url = ONE.to_string();
+    let (client, sent) = crate::net::ws_client::WsClient::recording_as("Player");
+    gs.ws_client = Some(client);
+    gs.ws_identified = true;
+    pump(&mut gs);
+    want_save(&mut gs);
+    pump(&mut gs);
+    assert!(frames(&sent).is_empty(), "nothing is asked for under Player");
+    assert!(gs.profile_network_saved_note.starts_with("Not saved") && gs.profile_network_saved_note.contains("Player"), "{}", gs.profile_network_saved_note);
+    assert!(gs.own_profile.wanted.is_none(), "the save is dropped, not left waiting");
+}
+
+/// A LINK SET THE SERVER WOULD REFUSE GOES AS THE SERVER HOLDS IT (2026-11-29), as a refused field
+/// does (`checked_mine`): one bad set would refuse the WHOLE update, the privacy choices with it,
+/// so the save goes without the links and the note names them.
+///
+/// Seen red 2026-11-29 with the links check left out of `checked_mine` (and `whole_update` sending
+/// the server's links): the list of fields left out was empty (left [], right [\"links\"]).
+#[test]
+fn a_link_set_the_server_would_refuse_goes_as_the_server_holds_it() {
+    let (mut gs, sent) = ann_on(ONE);
+    keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
+    pump(&mut gs);
+    for i in 0..50 {
+        gs.profile_links.links.push(crate::gui::pages::profile_links::EditLink { url: format!("https://e{i}.example"), friends_only: false, stream: false });
+    }
+    assert!(crate::gui::pages::profile_links::problem(&gs.profile_links).is_some(), "the page says why beside the list");
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("an update");
+    assert_eq!(f["socials"], ANN_PUBLIC_LINKS, "the save goes without them");
+    assert_eq!(gs.own_profile.left_out, vec!["links"]);
+    assert!(gs.profile_network_saved_note.contains(humanity_core::i18n::t("profile_links.title")), "{}", gs.profile_network_saved_note);
 }

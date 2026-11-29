@@ -1055,6 +1055,94 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
     })
 }
 
+/// The desktop's picture for a site's icon NAME in data/social/sites.json (2026-11-29, the Profile
+/// page's Social links): the website draws the same names from web/shared/icons.js. `link` is the
+/// picture for an address on a site the file does not know. A test holds every name the file uses
+/// to a picture here (pages/profile_links.rs).
+pub fn social(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
+    Some(match name {
+        "twitch" => paint_twitch,
+        "youtube" => paint_youtube,
+        "github" => paint_github,
+        "discord" => paint_discord,
+        "video" => paint_play,
+        "chat" => paint_chat,
+        "users" => paint_person,
+        "image" => paint_picture,
+        "heart" => paint_heart,
+        "music" => paint_music,
+        "box" => paint_box,
+        "globe" => paint_globe,
+        "link" => paint_link,
+        _ => return None,
+    })
+}
+
+/// A chain link: two rounded links overlapping on a slant, for an address on any site.
+pub fn paint_link(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    let r = egui::CornerRadius::same((w.min(h) * 0.14) as u8);
+    // Each link a rounded box, the second up and to the right of the first, sharing a middle.
+    painter.rect_stroke(Rect::from_min_max(p(0.10, 0.42), p(0.58, 0.82)), r, s, egui::StrokeKind::Middle);
+    painter.rect_stroke(Rect::from_min_max(p(0.42, 0.18), p(0.90, 0.58)), r, s, egui::StrokeKind::Middle);
+}
+
+/// A music note: a filled head and a stem with a flag.
+pub fn paint_music(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    painter.circle_filled(p(0.36, 0.76), w.min(h) * 0.15, color);
+    painter.line_segment([p(0.50, 0.76), p(0.50, 0.14)], s);
+    painter.line_segment([p(0.50, 0.14), p(0.78, 0.30)], s);
+}
+
+/// A chat bubble with a notched tail and two bars inside: the shape the website draws for Twitch.
+pub fn paint_twitch(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let s = Stroke::new((w.min(h) * 0.09).max(1.0), color);
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    let outline = vec![p(0.17, 0.12), p(0.83, 0.12), p(0.83, 0.62), p(0.67, 0.79), p(0.50, 0.79), p(0.37, 0.92), p(0.37, 0.79), p(0.17, 0.79), p(0.17, 0.12)];
+    painter.add(egui::Shape::line(outline, s));
+    painter.line_segment([p(0.42, 0.33), p(0.42, 0.54)], s);
+    painter.line_segment([p(0.58, 0.33), p(0.58, 0.54)], s);
+}
+
+/// A rounded screen with a play triangle: the shape the website draws for YouTube.
+pub fn paint_youtube(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let s = Stroke::new((w.min(h) * 0.09).max(1.0), color);
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    painter.rect_stroke(Rect::from_min_max(p(0.08, 0.21), p(0.92, 0.79)), egui::CornerRadius::same((w.min(h) * 0.12) as u8), s, egui::StrokeKind::Middle);
+    painter.add(egui::Shape::closed_line(vec![p(0.42, 0.37), p(0.71, 0.50), p(0.42, 0.63)], s));
+}
+
+/// A head over shoulders inside a circle: the shape the website draws for GitHub.
+pub fn paint_github(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let c = rect.center();
+    let r = rect.width().min(rect.height()) * 0.4;
+    let s = Stroke::new((r * 0.2).max(1.0), color);
+    painter.circle_stroke(c, r, s);
+    painter.circle_stroke(Pos2::new(c.x, c.y - r * 0.3), r * 0.28, s);
+    painter.add(egui::Shape::line(
+        vec![Pos2::new(c.x - r * 0.4, c.y + r * 0.9), Pos2::new(c.x - r * 0.4, c.y + r * 0.45), Pos2::new(c.x, c.y + r * 0.2), Pos2::new(c.x + r * 0.4, c.y + r * 0.45), Pos2::new(c.x + r * 0.4, c.y + r * 0.9)],
+        s,
+    ));
+}
+
+/// A rounded controller face with two eyes: the shape the website draws for Discord.
+pub fn paint_discord(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
+    let s = Stroke::new((w.min(h) * 0.09).max(1.0), color);
+    let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
+    let face = vec![p(0.29, 0.25), p(0.50, 0.17), p(0.71, 0.25), p(0.71, 0.71), p(0.50, 0.83), p(0.29, 0.71), p(0.29, 0.25)];
+    painter.add(egui::Shape::line(face, s));
+    painter.circle_filled(p(0.38, 0.50), w.min(h) * 0.06, color);
+    painter.circle_filled(p(0.62, 0.50), w.min(h) * 0.06, color);
+}
+
 /// The Humanity tab's icon: the brand "H" itself.
 fn paint_humanity(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, "H", egui::FontId::proportional(rect.height()), color);

@@ -1082,25 +1082,21 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ScrollArea::vertical().id_salt("studio_right_scroll").show(ui, |ui| {
-        // ── Your public channel ──
+        // ── Live elsewhere ──
         // Moved from the Profile page (operator 2026-06-07: "streaming should be
-        // part of studio"). These are PUBLIC profile fields: the channel link people
-        // follow + a manual LIVE flag shown on your public profile. Distinct from the
-        // broadcast controls in the center panel (which drive is_live).
+        // part of studio"). The same "I'm live" switch as Profile > Streaming
+        // (2026-11-29, pages/profile_links.rs): it says on your profile and in the
+        // member list that you stream live now on the links marked I stream here,
+        // saved with your profile. Until then a channel address and a LIVE switch here
+        // went nowhere. Distinct from the broadcast controls in the center panel
+        // (which drive is_live, a stream through this server).
         ui.label(
-            RichText::new("Your Public Channel")
+            RichText::new(humanity_core::i18n::t("profile_links.live_elsewhere"))
                 .size(theme.font_size_heading)
                 .color(theme.text_primary()),
         );
         ui.add_space(theme.section_gap);
-        ui.label(RichText::new("Channel URL").size(theme.font_size_small).color(theme.text_secondary()));
-        ui.add(
-            egui::TextEdit::singleline(&mut state.profile_streaming_url)
-                .desired_width(190.0)
-                .hint_text("https://..."),
-        );
-        ui.add_space(theme.section_gap);
-        widgets::toggle(ui, theme, "Show LIVE on profile", &mut state.profile_streaming_live);
+        crate::gui::pages::profile_links::draw_live_switch(ui, theme, state);
         ui.add_space(theme.card_padding);
         ui.separator();
         ui.add_space(theme.panel_margin);

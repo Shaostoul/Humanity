@@ -147,8 +147,8 @@ fn send_with(st: &Arc<RelayState>, key: &str, frame: serde_json::Value, last: &m
     let msg: RelayMessage = serde_json::from_value(frame).expect("a profile frame parses");
     block(async {
         match msg {
-            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files } => {
-                handle_profile_update(st, key, last, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files).await
+            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends } => {
+                handle_profile_update(st, key, last, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends).await
             }
             RelayMessage::ProfileRequest { name, friend_cert } => handle_profile_request(st, key, name, friend_cert).await,
             _ => panic!("not a profile frame"),
@@ -539,20 +539,90 @@ fn a_save_asks_each_of_the_persons_devices_to_sign() {
     assert!(asks_in(&sent) == expected, "nothing anyone may see changed: the laptop is not asked again");
 }
 
-/// A NAME NOBODY REGISTERED IS NEVER ASKED: a socket showing a placeholder name ("Player", which
-/// is not registered, and whose profile row anyone using that name shares) can save, but its own
-/// copy never asks it to sign a copy for other servers.
+/// A PLACEHOLDER NAME KEEPS NO PROFILE, AND NOBODY READS ANOTHER'S PRIVATE FIELDS THROUGH ONE
+/// (2026-11-29, the critic's review; until then "a name nobody registered is never asked" let a
+/// socket showing "Player" save). A placeholder name ("Player", "DesktopUser_1234") is registered to
+/// nobody, and its one profile row was shared by everyone signed in under it: connecting handed over
+/// its location, privacy map and links kept for friends, and a save could wipe them. Now a save
+/// under it is refused in plain words and changes nothing; connecting under it hands over no copy;
+/// asking for it shows only what anyone may see. A registered name shown by a socket whose key it is
+/// not registered to is the same: not that socket's to save or read. Its owner still gets hers.
 ///
-/// Seen red 2026-10-12 with the `registered.contains(&key)` test taken out of the echo:
-/// "a placeholder name is not asked" (left Some(true), right Some(false)).
+/// Seen red 2026-11-29 with the registration check taken out of `own_copy_on_connect`: "connecting
+/// as Player hands over the location kept for friends" failed; and with `save_refusal_for_name`
+/// answering None: "a save under Player is refused in words" failed (left [], right the notice).
 #[test]
-fn a_name_nobody_registered_is_never_asked() {
+fn a_placeholder_name_keeps_no_profile_and_hands_over_nothing() {
     let st = fresh_state();
-    let someone = key_of(9);
-    online_as(&st, &someone, "Player");
-    let sent = send(&st, &someone, json!({ "type": "profile_update", "bio": "hi", "socials": "{}" }));
-    let own = own_copy_for(&sent, &someone);
-    assert_eq!(own["sign_now"].as_bool(), Some(false), "a placeholder name is not asked");
+    let kept = r#"{"links":[{"url":"https://www.facebook.com/someone"}]}"#;
+    // A row under "Player" from before the fix: whoever was signed in under it saved there.
+    st.db.save_profile_extended("Player", "earlier", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(kept)).unwrap();
+    let stranger = key_of(9);
+    for name in ["Player", "DesktopUser_4321"] {
+        online_as(&st, &stranger, name);
+        assert!(own_copy_on_connect(&st, name, &stranger).is_none(), "connecting as {name} hands over the location kept for friends");
+        let sent = send(&st, &stranger, json!({ "type": "profile_update", "bio": "mine now", "socials": "{}", "socials_for_friends": "{}" }));
+        let said = notices(&sent, &stranger);
+        assert!(said.len() == 1 && said[0].contains("placeholder name") && said[0].contains("Settings > Account"), "a save under {name} is refused in words: {said:?}");
+        assert!(profile_datas(&sent).is_empty(), "no copy goes out for a refused save under {name}");
+    }
+    let row = st.db.get_profile_extended("Player").unwrap().expect("the old row");
+    assert_eq!((row.0.as_str(), row.5.as_str()), ("earlier", "Lisbon"), "nothing saved over it");
+    assert_eq!(st.db.socials_for_friends_of("Player").unwrap(), kept, "nor wiped");
+    let answer = send(&st, &stranger, json!({ "type": "profile_request", "name": "Player" }));
+    let answer: Vec<Value> = answer.iter().map(|m| serde_json::to_value(m).unwrap()).filter(|w| w["type"] == "profile_data").collect();
+    assert_eq!(answer.len(), 1);
+    for private in ["privacy", "location", "socials_for_friends"] {
+        assert!(answer[0].get(private).is_none(), "asking for Player shows {private}: {}", answer[0]);
+    }
+
+    // A registered name, shown by a socket whose key it is not registered to.
+    let ann = key_of(10);
+    sign_in(&st, &ann, "Ann");
+    let mine = send(&st, &ann, json!({ "type": "profile_update", "bio": "hers", "socials": "{}", "location": "Porto", "privacy": r#"{"location":"private"}"# }));
+    assert!(notices(&mine, &ann).is_empty(), "{:?}", notices(&mine, &ann));
+    online_as(&st, &stranger, "Ann");
+    assert!(own_copy_on_connect(&st, "Ann", &stranger).is_none(), "Ann's copy is not the stranger's");
+    let said = notices(&send(&st, &stranger, json!({ "type": "profile_update", "bio": "taken", "socials": "{}" })), &stranger);
+    assert!(said.len() == 1 && said[0].contains("not registered to your key"), "{said:?}");
+    assert_eq!(st.db.get_profile_extended("Ann").unwrap().unwrap().0, "hers");
+    let hers = serde_json::to_value(own_copy_on_connect(&st, "Ann", &ann).expect("Ann gets her own copy")).unwrap();
+    assert_eq!(hers["location"], "Porto", "with what she keeps for friends");
+}
+
+/// A FRIEND'S PASS WORKS WHILE THE OWNER IS OFFLINE, AND FROM ANY OF THEIR DEVICES (2026-11-29,
+/// the critic's review): the owner is whoever the name is registered to, not whoever is connected.
+/// Ann's laptop gave Bob a pass and went offline; Bob still sees her location and links kept for
+/// friends. With only her phone online, the laptop's pass still works; a stranger sees neither.
+///
+/// Seen red 2026-11-29 with the owner looked for among the open sockets again: "Bob sees what Ann
+/// keeps for friends while she is offline" failed.
+#[test]
+fn a_friends_pass_works_while_the_owner_is_offline() {
+    let st = fresh_state();
+    let (ann, phone, bob, cy) = (key_of(31), key_of(34), key_of(32), key_of(33));
+    sign_in(&st, &ann, "Ann");
+    sign_in(&st, &bob, "Bob");
+    sign_in(&st, &cy, "Cy");
+    let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+    let sent = send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": "{}", "socials_for_friends": friends, "location": "Lisbon", "privacy": r#"{"location":"private"}"# }));
+    assert!(notices(&sent, &ann).is_empty(), "{:?}", notices(&sent, &ann));
+    let (pass, _) = crate::relay::handlers::friend_passes::test_pass(&st, &[31; 32], &ann, &bob);
+    let asked = |who: &str, cert: Option<&str>| -> Value {
+        let mut frame = json!({ "type": "profile_request", "name": "Ann" });
+        if let Some(c) = cert {
+            frame["friend_cert"] = json!(c);
+        }
+        send(&st, who, frame).iter().map(|m| serde_json::to_value(m).unwrap()).find(|w| w["type"] == "profile_data" && w["target"] == who).expect("an answer")
+    };
+    block(async { st.peers.write().await.remove(&ann) });
+    let seen = asked(&bob, Some(&pass));
+    assert!(seen["socials_for_friends"] == friends && seen["location"] == "Lisbon", "Bob sees what Ann keeps for friends while she is offline: {seen}");
+    link_device(&st, "Ann", &ann, &phone);
+    let seen = asked(&bob, Some(&pass));
+    assert_eq!(seen["socials_for_friends"], friends, "the laptop's pass, with only her phone online");
+    let stranger = asked(&cy, Some(&pass));
+    assert!(stranger.get("socials_for_friends").is_none() && stranger.get("location").is_none(), "a pass made out to Bob is nobody else's: {stranger}");
 }
 
 /// A SIGNED COPY IS KEPT AND PASSED ON, WITHOUT WHAT FRIENDS SEE: Ann keeps her location for
@@ -640,7 +710,7 @@ fn a_copy_nobody_asked_for_is_dropped() {
     let ann = key_of(7);
     sign_in(&st, &ann, "Ann");
     let mut other_server = link_a_server(&st, "peer_b");
-    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", LISTED, None).unwrap();
+    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", LISTED, None, None).unwrap();
     let copy = public_copy("Ann", "hi", "", "", "{}", "", "", "", LISTED);
     let at = now_millis();
     let sig = sign_copy(&[7; 32], &ann, &copy, at);
@@ -769,10 +839,10 @@ fn a_connect_asks_only_when_the_copy_out_there_shows_more_than_allowed() {
     };
     assert_eq!(asked(&st), (Some(false), Some(at)), "nothing changed: not asked");
 
-    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", LISTED, None).unwrap();
+    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", LISTED, None, None).unwrap();
     assert_eq!(asked(&st), (Some(false), Some(at)), "a benign difference asked to sign on connect");
 
-    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", LISTED_LOCATION_PRIVATE, None).unwrap();
+    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", LISTED_LOCATION_PRIVATE, None, None).unwrap();
     let narrowed = own_copy_for(&send(&st, &ann, ask.clone()), &ann);
     assert_eq!(narrowed["sign_now"].as_bool(), Some(true), "her location out there is now kept for friends here: asked");
     let (at2, sig2) = app_signs(&narrowed, 7, at);
@@ -780,7 +850,7 @@ fn a_connect_asks_only_when_the_copy_out_there_shows_more_than_allowed() {
     assert_eq!(st.db.get_signed_profile(&ann).unwrap().map(|h| h.location), Some(String::new()), "the narrowed copy is kept");
     assert_eq!(asked(&st), (Some(false), Some(at2)), "and then no more");
 
-    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", "{\"directory\":\"unlisted\"}", None).unwrap();
+    st.db.save_profile_extended("Ann", "changed elsewhere", "{}", "", "", "", "Lisbon", "", "{\"directory\":\"unlisted\"}", None, None).unwrap();
     assert_eq!(asked(&st).0, Some(true), "unlisted here: asked for the withdrawal");
 }
 
@@ -839,7 +909,8 @@ fn a_line_break_in_a_one_line_field_is_refused() {
         ("avatar_url", json!("https://ann.example/\na.png")),
         ("banner_url", json!("https://ann.example/\nb.png")),
         ("website", json!("https://ann.example/\nx")),
-        ("socials", json!("{\"github\":\"ann\",\n\"discord\":\"ann#1\"}")),
+        // A link set the link rule keeps, with a line break between its keys (JSON allows it).
+        ("socials", json!("{\n\"links\":[{\"url\":\"https://ann.example\"}]}")),
     ];
     for (field, value) in cases {
         let mut frame = json!({ "type": "profile_update", "bio": "hi", "socials": "{}" });
@@ -858,25 +929,169 @@ fn a_line_break_in_a_one_line_field_is_refused() {
     assert_eq!((row.0.as_str(), row.5.as_str()), ("line one\nline two", "Lisbon"));
 }
 
-/// THE LINKS MUST BE AN OBJECT: any other JSON (a list, null, a word, a number) is refused with
-/// "Invalid socials data." and nothing is saved, because the copy for other servers is held to an
-/// object and a profile it could never be signed for would leave the copy already out there as it
-/// was. An object is saved.
+/// THE LINKS MUST BE A LINK SET (2026-11-29, humanity_protocol::profile_links; an object of any
+/// shape since 2026-10-12): anything else, in the public set or the one kept for friends (a list,
+/// null, the old object of handles, an http link, "I'm live" with no stream link), refuses the
+/// whole update with why, and nothing is saved, because the copy for other servers is held to the
+/// same rule and a profile it could never be signed for would leave the copy out there as it was.
+/// A link set is saved.
 ///
-/// Seen red 2026-10-12 with the old check (any JSON at all): "links that are not an object are
-/// refused: []" (left [], right ["Invalid socials data."]).
+/// Seen red 2026-11-29 with the old check (any object): "a link set the rule refuses is refused:
+/// {\"github\":\"ann\"}" (left [\"Failed to save profile.\"], the storage's own floor, right the notice).
 #[test]
-fn links_that_are_not_an_object_are_refused() {
+fn a_link_set_the_rule_refuses_refuses_the_whole_update() {
     let st = fresh_state();
     sign_in(&st, "ann_key", "Ann");
-    for bad in ["[]", "null", "\"ann\"", "1"] {
-        let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": bad }));
-        assert_eq!(notices(&sent, "ann_key"), vec!["Invalid socials data.".to_string()], "links that are not an object are refused: {bad}");
+    let shape = "Your profile was not saved: your public links were refused (they are not in the shape both apps write).".to_string();
+    let cases = [
+        ("socials", "[]", shape.clone()),
+        ("socials", "null", "Your profile was not saved: your public links were refused (they are not in the shape both apps write).".to_string()),
+        ("socials", "{\"github\":\"ann\"}", shape.clone()),
+        ("socials", r#"{"links":[{"url":"http://ann.example"}]}"#, "Your profile was not saved: your public links were refused (a link does not start with https://).".to_string()),
+        ("socials_for_friends", r#"{"links":[{"url":"https://ann.example"}],"live":1764400000000}"#, "Your profile was not saved: your links kept for friends were refused (\"I'm live\" was sent without a link marked as a stream).".to_string()),
+    ];
+    for (field, bad, notice) in cases {
+        let mut frame = json!({ "type": "profile_update", "bio": "hi", "socials": "{}" });
+        frame[field] = json!(bad);
+        let sent = send(&st, "ann_key", frame);
+        assert_eq!(notices(&sent, "ann_key"), vec![notice], "a link set the rule refuses is refused: {bad}");
         assert!(st.db.get_profile("Ann").unwrap().is_none(), "nothing is saved: {bad}");
     }
-    let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": "{\"github\":\"ann\"}" }));
+    let good = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
+    let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": good }));
     assert!(notices(&sent, "ann_key").is_empty(), "{:?}", notices(&sent, "ann_key"));
-    assert_eq!(st.db.get_profile("Ann").unwrap().map(|p| p.1).as_deref(), Some("{\"github\":\"ann\"}"));
+    assert_eq!(st.db.get_profile("Ann").unwrap().map(|p| p.1).as_deref(), Some(good));
+}
+
+/// A LINK IN BOTH SETS, OR AN "I'M LIVE" MORE THAN AN HOUR AHEAD, REFUSES THE WHOLE UPDATE (the
+/// critic's review of 2026-11-29): one address public and kept for friends at once is public, and a
+/// live time far ahead kept someone shown live for up to 36 hours. Both say why; nothing is saved.
+/// A live time a few minutes ahead (a clock a little fast) is kept.
+///
+/// Seen red 2026-11-29 with the `both_refusal` check taken out: "a link in both sets is refused"
+/// failed (left [], right the notice); and with the live time check taken out: "a live time two
+/// hours ahead is refused" failed.
+#[test]
+fn a_link_in_both_sets_or_a_live_time_far_ahead_is_refused() {
+    let st = fresh_state();
+    sign_in(&st, "ann_key", "Ann");
+    let fb = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+    let said = notices(&send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": fb, "socials_for_friends": fb })), "ann_key");
+    assert_eq!(said, vec!["Your profile was not saved: one link is in your public links and in your links kept for friends at once.".to_string()], "a link in both sets is refused");
+    assert!(st.db.get_profile("Ann").unwrap().is_none(), "nothing saved");
+    // Kept for friends earlier, then sent public without the friends' set: still both, still refused.
+    send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": "{}", "socials_for_friends": fb }));
+    let said = notices(&send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": fb })), "ann_key");
+    assert_eq!(said.len(), 1, "the stored friends' set counts too: {said:?}");
+
+    let live_at = |ms: u64| format!(r#"{{"links":[{{"url":"https://www.twitch.tv/ann","stream":true}}],"live":{ms}}}"#, ms = ms);
+    let now = now_millis();
+    let said = notices(&send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": live_at(now + 2 * 60 * 60 * 1000), "socials_for_friends": "{}" })), "ann_key");
+    assert!(said.len() == 1 && said[0].contains("more than an hour ahead"), "a live time two hours ahead is refused: {said:?}");
+    let said = notices(&send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": live_at(now + 5 * 60 * 1000), "socials_for_friends": "{}" })), "ann_key");
+    assert!(said.is_empty(), "five minutes ahead is kept: {said:?}");
+}
+
+/// A SERVED COPY SHOWS ONLY THE LINKS STILL PUBLIC (the critic's review of 2026-11-29): the copy
+/// held for Ann shows two links; she then moves one to friends only, and before her device signs
+/// the narrower copy, `/api/signed-profile/{key}` already leaves it out, as it leaves out a field
+/// kept for friends.
+///
+/// Seen red 2026-11-29 with the narrowing taken out of `get_signed_profile`: "the link moved to
+/// friends only is not served" failed.
+#[test]
+fn a_served_copy_shows_only_the_links_still_public() {
+    use humanity_protocol::profile_copy::PublicCopy;
+    let st = fresh_state();
+    let ann = key_of(41);
+    sign_in(&st, &ann, "Ann");
+    let both = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true},{"url":"https://www.facebook.com/ann"}]}"#;
+    let held = PublicCopy { name: "Ann".into(), bio: "hi".into(), socials: both.into(), ..Default::default() };
+    st.db.store_signed_profile(&ann, &held, now_millis() - 1_000, "sig").unwrap();
+    st.db.save_profile_extended("Ann", "hi", both, "", "", "", "", "", LISTED, None, None).unwrap();
+    let (status, body) = lookup(&st, &ann);
+    assert_eq!(status, axum::http::StatusCode::OK);
+    assert_eq!(body["socials"]["links"].as_array().map(Vec::len), Some(2), "both links while both are public");
+    st.db.save_profile_extended("Ann", "hi", r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}]}"#, "", "", "", "", "", LISTED, None, Some(r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#)).unwrap();
+    let (_, body) = lookup(&st, &ann);
+    assert_eq!(body["socials"], json!({ "links": [{ "url": "https://www.twitch.tv/ann", "stream": true }] }), "the link moved to friends only is not served");
+}
+
+/// THE LINKS KEPT FOR FRIENDS REACH ONLY FRIENDS (2026-11-29): a save keeps them; the person's own
+/// copy (each of their devices) carries them; the public copy of the save, a stranger's request and
+/// the copy for other servers do not; a request carrying the person's friendship pass gets them; and
+/// a save that leaves them out keeps them (an app or page that sends only the public set never
+/// wipes them).
+///
+/// Seen red 2026-11-29 with `get_public_profile` adding them for everyone: "a stranger never sees
+/// the links kept for friends" failed.
+#[test]
+fn the_links_kept_for_friends_reach_only_friends() {
+    let st = fresh_state();
+    let (ann, bob, cy) = (key_of(31), key_of(32), key_of(33));
+    sign_in(&st, &ann, "Ann");
+    sign_in(&st, &bob, "Bob");
+    sign_in(&st, &cy, "Cy");
+    let public = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}]}"#;
+    let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+    let sent = send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": public, "socials_for_friends": friends, "privacy": LISTED }));
+    assert!(notices(&sent, &ann).is_empty(), "{:?}", notices(&sent, &ann));
+    assert_eq!(own_copy_for(&sent, &ann)["socials_for_friends"], friends, "her own copy carries them");
+    let broadcast: Vec<Value> = sent.iter().map(|m| serde_json::to_value(m).unwrap()).filter(|w| w["type"] == "profile_data" && w.get("target").is_none()).collect();
+    assert_eq!(broadcast.len(), 1, "one public copy");
+    assert!(broadcast[0].get("socials_for_friends").is_none(), "the public copy never carries them");
+    assert_eq!(broadcast[0]["socials"], public);
+    let copy = signed_copy_of(&st, "Ann");
+    assert!(!copy.socials.contains("facebook"), "the copy for other servers never carries them");
+
+    let asked = |who: &str, cert: Option<String>| -> Value {
+        let mut frame = json!({ "type": "profile_request", "name": "Ann" });
+        if let Some(c) = cert {
+            frame["friend_cert"] = json!(c);
+        }
+        let sent = send(&st, who, frame);
+        sent.iter().map(|m| serde_json::to_value(m).unwrap()).find(|w| w["type"] == "profile_data" && w["target"] == who).expect("an answer")
+    };
+    assert!(asked(&cy, None).get("socials_for_friends").is_none(), "a stranger never sees the links kept for friends");
+    let (pass, _) = crate::relay::handlers::friend_passes::test_pass(&st, &[31; 32], &ann, &bob);
+    assert_eq!(asked(&bob, Some(pass))["socials_for_friends"], friends, "Bob holds her pass: he sees them");
+
+    // A save without them keeps them.
+    let later = send_with(&st, &ann, json!({ "type": "profile_update", "bio": "still hi", "socials": public, "privacy": LISTED }), &mut None);
+    assert!(notices(&later, &ann).is_empty());
+    assert_eq!(st.db.socials_for_friends_of("Ann").unwrap(), friends, "not sent: kept");
+}
+
+/// "I'M LIVE" REACHES THE MEMBER LIST AT ONCE (2026-11-29): a save that changes the public live time
+/// sends everyone the member list again, Ann's row carrying the time; a friends-only live time
+/// never reaches the list; a save that leaves it as it was sends no list.
+///
+/// Seen red 2026-11-29 with the `live_before` comparison taken out (no list sent): "the save that
+/// went live sends the member list" failed.
+#[test]
+fn i_am_live_reaches_the_member_list_at_once() {
+    let st = fresh_state();
+    sign_in(&st, "ann_key", "Ann");
+    let lists = |sent: &[RelayMessage]| -> Vec<Vec<crate::relay::relay::UserInfo>> {
+        sent.iter().filter_map(|m| match m { RelayMessage::FullUserList { users } => Some(users.clone()), _ => None }).collect()
+    };
+    let live = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
+    let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": live }));
+    let got = lists(&sent);
+    assert_eq!(got.len(), 1, "the save that went live sends the member list");
+    let ann_row = got[0].iter().find(|u| u.name == "Ann").expect("Ann listed");
+    assert_eq!(ann_row.live, Some(1_764_400_000_000));
+    let wire = serde_json::to_value(&got[0]).unwrap();
+    assert_eq!(wire[0]["live"].as_u64(), Some(1_764_400_000_000), "on the wire as `live`");
+
+    let again = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "same live", "socials": live }));
+    assert!(lists(&again).is_empty(), "nothing changed in the list: none sent");
+
+    let friends_only_live = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
+    let off = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "off", "socials": r#"{"links":[{"url":"https://example.org"}]}"#, "socials_for_friends": friends_only_live }));
+    let got = lists(&off);
+    assert_eq!(got.len(), 1, "off in public: the list again");
+    assert_eq!(got[0].iter().find(|u| u.name == "Ann").unwrap().live, None, "a live time kept for friends never reaches the list");
 }
 
 /// THE LOOKUP ANSWERS NOT FOUND FOR A WITHDRAWAL AND FOR AN UNLISTED ACCOUNT (plan 3.9), with the
@@ -906,12 +1121,12 @@ fn the_lookup_answers_not_found_for_a_withdrawal_and_an_unlisted_account() {
 
     let ann = key_of(7);
     sign_in(&st, &ann, "Ann");
-    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", "{\"directory\":\"unlisted\"}", None).unwrap();
+    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", "{\"directory\":\"unlisted\"}", None, None).unwrap();
     st.db.store_signed_profile(&ann, &public_copy("Ann", "hi", "", "", "{}", "", "", "", "{\"directory\":\"listed\"}"), now, "sig").unwrap();
     let answer = lookup(&st, &ann);
     assert_eq!(answer.0, StatusCode::NOT_FOUND, "an account unlisted here is not found");
     assert_eq!(answer.1, never_seen.1);
-    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", "{\"directory\":\"listed\"}", None).unwrap();
+    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "", "", "{\"directory\":\"listed\"}", None, None).unwrap();
     assert_eq!(lookup(&st, &ann).0, StatusCode::OK, "listed again: answered");
 }
 
@@ -1000,7 +1215,7 @@ fn a_profile_saved_before_the_word_counts_as_unlisted() {
     sign_in(&st, &ann, "Ann");
     let mut other_server = link_a_server(&st, "peer_b");
     // As it stands on a live server: the profile with no word, and the listed copy her app signed.
-    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "Lisbon", "", "{}", None).unwrap();
+    st.db.save_profile_extended("Ann", "hi", "{}", "", "", "", "Lisbon", "", "{}", None, None).unwrap();
     let then = PublicCopy { name: "Ann".into(), bio: "hi".into(), socials: "{}".into(), location: "Lisbon".into(), ..Default::default() };
     let at0 = now_millis() - 60_000;
     st.db.store_signed_profile(&ann, &then, at0, &sign_copy(&[7; 32], &ann, &then, at0)).unwrap();

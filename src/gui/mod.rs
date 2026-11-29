@@ -1040,13 +1040,16 @@ pub struct GuiState {
     pub profile_interest_input: String,
     // Skills
     pub profile_skills: Vec<(String, f32)>,
-    // Social Links
-    pub profile_social_links: Vec<(String, String)>,
-    pub profile_social_platform: String,
-    pub profile_social_url: String,
-    // Streaming
-    pub profile_streaming_url: String,
-    pub profile_streaming_live: bool,
+    /// Social links and "I'm live" being edited on the Profile page (2026-11-29, BUG-436: until then
+    /// a list of platform and address pairs, a streaming address and a LIVE switch kept in memory
+    /// only, saved nowhere). Saved with the profile on the server (own_profile.rs).
+    pub profile_links: crate::gui::pages::profile_links::LinksEditor,
+    /// The links of the person whose profile card is open, as their server sent them
+    /// (pages/profile_links.rs `take_viewed`), None until it answers.
+    pub viewed_profile_links: Option<crate::gui::pages::profile_links::ViewedLinks>,
+    /// Each member's public "I'm live" time by key, from the member list (`full_user_list`'s `live`):
+    /// the member list's and the profile card's live badge.
+    pub chat_live: std::collections::HashMap<String, u64>,
 
     // ── Map state ──
     /// Seeded entities (You, your home, a vehicle, …) — each a container with its
@@ -3409,11 +3412,9 @@ impl Default for GuiState {
             // Populated from data/skills/default_profile.json at startup
             // (see lib.rs `load_default_player_skills`). Empty at construction.
             profile_skills: Vec::new(),
-            profile_social_links: Vec::new(),
-            profile_social_platform: String::new(),
-            profile_social_url: String::new(),
-            profile_streaming_url: String::new(),
-            profile_streaming_live: false,
+            profile_links: Default::default(),
+            viewed_profile_links: None,
+            chat_live: std::collections::HashMap::new(),
 
             places: Vec::new(),
             homestead_design: None,

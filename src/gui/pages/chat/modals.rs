@@ -240,6 +240,10 @@ pub(crate) fn open_profile(state: &mut GuiState, key: &str, name: &str) {
     state.chat_user_modal_open = true;
     state.chat_user_modal_key = key.to_string();
     state.chat_user_modal_name = name.trim().to_string();
+    // Their links and "I'm live" (2026-11-29): asked for as the card opens, with their friendship
+    // pass when held, so the card shows what they let this app see (pages/profile_links.rs).
+    let shown = card_name(state);
+    crate::gui::pages::profile_links::ask_for(state, key, &shown);
 }
 
 /// The name the card shows: the opener's, else found from the key (the member list, friends, the
@@ -265,6 +269,8 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
     let user_status = user_entry.map(|u| u.status.clone()).unwrap_or_else(|| "offline".to_string());
     // Empty status but present in the roster ⇒ treat as online.
     let effective_status = if user_status.is_empty() { "online".to_string() } else { user_status };
+    // They said "I'm live" in their links (the member list's time, or their card's answer).
+    let live = crate::gui::pages::profile_links::live_now(state, &key, crate::gui::pages::profile_links::now_ms());
 
     // Relationship (both directions, v0.721 — mirrors the web profile's
     // Friends / Following / Follows you).
@@ -329,12 +335,14 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
             ui.add_space(4.0);
 
-            // Status dot + label
+            // Status dot + label. "Streaming live now" when they said "I'm live" in their links
+            // (2026-11-29, pages/profile_links.rs); the relay never sent the "streaming" status
+            // the old arm here waited for.
             let (dot_color, status_text) = match effective_status.as_str() {
+                _ if live => (theme.danger(), humanity_core::i18n::t("profile_links.live_now")),
                 "offline" => (theme.text_muted(), "Offline"),
                 "away" => (theme.warning(), "Away"),
                 "busy" | "dnd" => (theme.danger(), "Do Not Disturb"),
-                "streaming" => (theme.accent(), "Live"),
                 _ => (theme.success(), "Online"),
             };
             ui.horizontal(|ui| {
@@ -395,6 +403,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                     });
                 });
             });
+
+        // Their links, and Watch on <site> while they are live (2026-11-29, pages/profile_links.rs).
+        crate::gui::pages::profile_links::draw_viewed(ui, theme, state, &key);
 
         ui.add_space(theme.spacing_md);
 
@@ -479,11 +490,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         super::report_dialog::draw_profile_report(ui, theme, state, &key); // Report (step D)
         super::blocking::draw_profile_block(ui, theme, state, &key); // Block / Unblock (step C)
 
-        // (v0.845: the old "Watch Stream" button was a dead no-op — the native
-        // roster carries no per-user stream URL and there's no native stream
-        // viewer, so it was a false affordance. The "Live" status dot above
-        // already signals that a user is streaming; the button is removed until
-        // a real in-app viewer exists. Tracked in docs/UI-AUDIT.md.)
+        // (The dead "Watch Stream" button, v0.845, is Watch on <site> above since 2026-11-29.)
 
         // ── Moderation (mods + admins) ──
         if is_mod {

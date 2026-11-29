@@ -20,8 +20,9 @@
 //! empty. So every save (the Profile page, the privacy choices, publishing "Accept files from")
 //! asks for one (`want_save`) and `pump`, every frame, sends it once that server's copy is here
 //! and the server's limit of one update per 30 seconds allows: this device's bio, picture,
-//! pronouns, location and website, the server's copy for every field this app does not edit
-//! (banner, links), and the server's privacy map with only the directory choice changed (so the
+//! pronouns, location, website and links (both sets, public and kept for friends, since 2026-11-29:
+//! pages/profile_links.rs), the server's copy for every field this app does not edit (the banner),
+//! and the server's privacy map with only the directory choice changed (so the
 //! website's choice to keep pronouns, location or website for friends stays). Asks that come
 //! close together go as one update. A waiting "Accept files from" goes with it and counts as
 //! saved only when that server's copy comes back carrying it; a server that never got the choice
@@ -162,7 +163,10 @@ pub(crate) fn own_copy(val: &serde_json::Value, socket_name: &str) -> Option<Ser
     }
     let privacy = val.get("privacy")?.as_str()?.to_string();
     let s = |k: &str| val.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
-    let socials = s("socials");
+    let set = |k: &str| {
+        let text = s(k);
+        if text.trim().is_empty() { "{}".to_string() } else { text }
+    };
     Some(ServerProfile {
         bio: s("bio"),
         avatar_url: s("avatar_url"),
@@ -170,7 +174,8 @@ pub(crate) fn own_copy(val: &serde_json::Value, socket_name: &str) -> Option<Ser
         pronouns: s("pronouns"),
         location: s("location"),
         website: s("website"),
-        socials: if socials.trim().is_empty() { "{}".to_string() } else { socials },
+        socials: set("socials"),
+        socials_for_friends: set("socials_for_friends"),
         accepts_files: val.get("accepts_files").and_then(|x| x.as_str()).map(str::to_string),
         privacy,
         // A copy that does not say counts as stored: the server's word may then be another
@@ -324,6 +329,15 @@ pub(crate) fn unsent_bio(state: &GuiState) -> bool {
         || edited(&state.profile_pronouns, shown.map(|p| p.pronouns.as_str()))
         || edited(&state.profile_location, shown.map(|p| p.location.as_str()))
         || edited(&state.profile_website, shown.map(|p| p.website.as_str()))
+        || links_edited(state, shown)
+}
+
+/// Whether the Social links (or the "I'm live" switch) no longer say what the last copy shown said,
+/// or say anything when none was shown (2026-11-29). Compared as both apps write the two sets, so a
+/// copy written by the website reads the same as the same links here.
+fn links_edited(state: &GuiState, shown: Option<&ServerProfile>) -> bool {
+    let was = shown.map_or_else(|| ("{}".to_string(), "{}".to_string()), |p| super::profile_links::copy_texts(&p.socials, &p.socials_for_friends));
+    state.profile_links.texts() != was
 }
 
 /// Show `copy` on the Profile page: its bio, picture and directory choice go into the fields that
@@ -348,6 +362,18 @@ fn show(state: &mut GuiState, server: &str, copy: &ServerProfile) {
     }
     if untouched(&state.profile_website, before.as_ref().map(|p| p.website.as_str())) {
         state.profile_website = copy.website.clone();
+    }
+    // The links and "I'm live": untouched, they take this copy; edited here, the edit and this copy
+    // are put together link by link (`profile_links::merge_three`, the critic's review of
+    // 2026-11-29): a link this device left alone follows the copy (a link another device moved to
+    // friends only stays there), and each link moved, added or removed here keeps this device's edit.
+    if !links_edited(state, before.as_ref()) {
+        state.profile_links.take(&copy.socials, &copy.socials_for_friends);
+    } else {
+        let base = before.as_ref().map_or(("{}", "{}"), |b| (b.socials.as_str(), b.socials_for_friends.as_str()));
+        let local = state.profile_links.texts();
+        let (public, friends) = humanity_protocol::profile_links::merge_three(base, (&local.0, &local.1), (&copy.socials, &copy.socials_for_friends));
+        state.profile_links.take(&public, &friends);
     }
     // Untouched when it still says what the last copy said, or the box's default (unticked, as a
     // server keeps someone who never chose) when none was shown.
@@ -405,6 +431,9 @@ pub(crate) struct Mine<'a> {
     pub location: &'a str,
     pub website: &'a str,
     pub friends_only: FriendsOnly,
+    /// The Social links as the two sets a save sends, `(socials, socials_for_friends)`, with the
+    /// "I'm live" time in the one holding a stream link (pages/profile_links.rs, 2026-11-29).
+    pub links: (String, String),
 }
 
 impl<'a> Mine<'a> {
@@ -417,6 +446,7 @@ impl<'a> Mine<'a> {
             location: &state.profile_location,
             website: &state.profile_website,
             friends_only: state.own_profile.friends_only,
+            links: state.profile_links.texts(),
         }
     }
 }
@@ -465,6 +495,7 @@ fn field_name(field: &str) -> &'static str {
         "avatar" => t("profile.avatar_label"),
         "pronouns" => t("profile.pronouns_label"),
         "location" => t("profile.location_label"),
+        "links" => t("profile_links.title"),
         _ => t("profile.website_label"),
     }
 }
@@ -493,18 +524,28 @@ pub(crate) fn checked_mine<'a>(state: &'a GuiState, copy: &'a ServerProfile) -> 
             left_out.push(field);
         }
     }
+    // The links as one field (2026-11-29): a set the server would refuse goes as the server holds
+    // it (as both apps write it, so a set in a shape from before goes as none).
+    let (public, friends) = &mine.links;
+    use humanity_protocol::profile_links::{both_refusal, refusal};
+    if refusal(public).is_some() || refusal(friends).is_some() || both_refusal(public, friends).is_some() {
+        mine.links = super::profile_links::copy_texts(&copy.socials, &copy.socials_for_friends);
+        left_out.push("links");
+    }
     (mine, left_out)
 }
 
 /// The whole profile update: `mine` from this device, every other field from `server`, and
 /// `server`'s privacy map with the directory choice `listed` and `mine`'s Friends only choices.
 /// `accepts_files` goes only while a choice made on this device waits (`accept`); left out, the
-/// server keeps the stored word.
+/// server keeps the stored word. The links are this device's since 2026-11-29 (the Social links
+/// section saves them): both sets, public and kept for friends.
 pub(crate) fn whole_update(server: &ServerProfile, mine: &Mine, listed: bool, accept: Option<&str>) -> serde_json::Value {
     let mut f = serde_json::json!({
         "type": "profile_update",
         "bio": mine.bio.trim(),
-        "socials": if server.socials.trim().is_empty() { "{}" } else { server.socials.as_str() },
+        "socials": mine.links.0,
+        "socials_for_friends": mine.links.1,
         "avatar_url": mine.avatar.trim(),
         "banner_url": server.banner_url,
         "pronouns": mine.pronouns.trim(),
@@ -529,6 +570,14 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
     whole_update(copy, &mine, state.profile_directory_listed, accept)
 }
 
+/// The name this app's socket is signed in under, when it is a placeholder nobody owns (the relay's
+/// `live_conns::is_placeholder_name`: "Player", "Anonymous", "DesktopUser_" and digits): a server
+/// refuses a profile save under one.
+pub(crate) fn placeholder_socket_name(state: &GuiState) -> Option<String> {
+    let name = state.ws_client.as_ref().map(|c| c.user_name().to_string()).filter(|n| !n.is_empty())?;
+    crate::relay::handlers::live_conns::is_placeholder_name(&name).then_some(name)
+}
+
 /// Ask for the person's profile to be saved on the server the app is on (the Profile page, a
 /// privacy choice, "Accept files from"). `pump` sends it.
 pub(crate) fn want_save(state: &mut GuiState) {
@@ -541,6 +590,15 @@ pub(crate) fn pump(state: &mut GuiState) {
     let server = current_server(state);
     let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected()) && state.ws_identified;
     if server.is_empty() {
+        return;
+    }
+    // Signed in under a placeholder name ("Player", "DesktopUser_1234"): a server keeps no profile
+    // under it (2026-11-29, the critic's review: its one row was shared by everyone using the name),
+    // so nothing is asked for or sent, and a save says why and what to do.
+    if let Some(name) = placeholder_socket_name(state) {
+        if state.own_profile.wanted.take().is_some() {
+            state.profile_network_saved_note = humanity_core::i18n::tf("profile.placeholder_name", &[("name", &name)]);
+        }
         return;
     }
     // A sent save never answered: the server turned it down.
@@ -576,13 +634,15 @@ pub(crate) fn pump(state: &mut GuiState) {
         return;
     }
     // Step F's recovery-phrase guard on the fields this sends: holding the phrase, nothing goes.
-    let fields = [
+    let mut fields = vec![
         state.profile_network_bio.clone(),
         state.profile_network_avatar.clone(),
         state.profile_pronouns.clone(),
         state.profile_location.clone(),
         state.profile_website.clone(),
     ];
+    // Every link's address too (2026-11-29): a recovery phrase pasted into one never leaves.
+    fields.extend(state.profile_links.links.iter().map(|l| l.url.clone()));
     let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
     if crate::engine::warnings::guard_stops(state, &field_refs) {
         state.own_profile.wanted = None;

@@ -950,6 +950,10 @@ impl Storage {
             // published so a sender's app can say so first. Only ever ALTER-added (BUG-046);
             // storage/profile.rs `ACCEPTS_FILES_WORDS`.
             "ALTER TABLE profiles ADD COLUMN accepts_files TEXT NOT NULL DEFAULT 'friends'",
+            // The links a person keeps for friends (2026-11-29, docs/design/stream-live-status.md):
+            // a link set (humanity_protocol::profile_links) shown only to someone holding their
+            // friendship pass, never in a copy for other servers. Only ever ALTER-added (BUG-046).
+            "ALTER TABLE profiles ADD COLUMN socials_for_friends TEXT NOT NULL DEFAULT '{}'",
             // Shared-file library columns (v0.675) for DBs created before them.
             "ALTER TABLE user_uploads ADD COLUMN shared        INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE user_uploads ADD COLUMN original_name TEXT NOT NULL DEFAULT ''",

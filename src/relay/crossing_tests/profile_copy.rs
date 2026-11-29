@@ -38,6 +38,9 @@ fn own_copy_frame(key: &str, c: &FxCase) -> Value {
         stored: Some(true),
         signed_at: Some(c.signed_at),
         sign_now: Some(true),
+        // The links kept for friends ride the own copy and never enter the copy (2026-11-29): every
+        // case's copy is built without them, in both apps.
+        socials_for_friends: Some(r#"{"links":[{"url":"https://ann.example/for-friends"}]}"#.to_string()),
         target: Some(key.to_string()),
     })
     .expect("a frame")

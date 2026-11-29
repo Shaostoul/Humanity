@@ -250,6 +250,7 @@ pub async fn broadcast_full_user_list(state: &Arc<RelayState>) {
         // leaves the server.
         let hidden = state.db.hidden_presence_keys();
         let statuses = state.user_statuses.read().await;
+        let lives = state.db.live_times().unwrap_or_default(); // the "live" badges (2026-11-29)
         let users: Vec<UserInfo> = all_users
             .into_iter()
             .map(|(name, first_key, role, key_count)| {
@@ -263,7 +264,8 @@ pub async fn broadcast_full_user_list(state: &Arc<RelayState>) {
                     statuses.get(&name.to_lowercase()).cloned().unwrap_or(("online".to_string(), String::new()))
                 };
                 let key_card_at = state.db.key_card_at(&first_key);
-                UserInfo { name, public_key: first_key, role, online, key_count, status: user_status, status_text: user_status_text, key_card_at }
+                let live = lives.get(&name.to_lowercase()).copied();
+                UserInfo { name, public_key: first_key, role, online, key_count, status: user_status, status_text: user_status_text, key_card_at, live }
             })
             .collect();
         drop(statuses);

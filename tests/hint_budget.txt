@@ -23,7 +23,7 @@
 22 page main_menu
 9 page maps
 17 page planet_tuner
-14 page profile
+9 page profile
 2 page profile_page
 8 page relay_control
 4 page safety
@@ -33,7 +33,7 @@
 3 page server_strip
 144 page settings
 4 page settings_time
-32 page studio
+30 page studio
 13 page testing
 5 page vendor
 4 page watch

@@ -46,8 +46,10 @@ pub const COPY_TAG: &str = "hum/profile/v1";
 pub const BIO_MAX_CHARS: usize = 280;
 /// The longest name, in bytes (names are ASCII: letters, digits, `_` and `-`).
 pub const NAME_MAX_BYTES: usize = 24;
-/// The links (a JSON object), in bytes.
-pub const LINKS_MAX_BYTES: usize = 1_024;
+/// Each link set (a JSON object, profile_links.rs), in bytes: the public `socials` and the
+/// `socials_for_friends` alike. 1,024 until 2026-11-29, when the links became one place for every
+/// account a person has elsewhere (operator: "I have a lot of social media accounts").
+pub const LINKS_MAX_BYTES: usize = 2_048;
 /// An avatar or banner link, in bytes.
 pub const PICTURE_LINK_MAX_BYTES: usize = 512;
 /// The website link, in bytes.
@@ -256,7 +258,7 @@ pub fn limits_refusal(public_key: &str, c: &PublicCopy) -> Option<&'static str> 
 /// - the name is empty (a withdrawal) or 1 to 24 of `A-Z a-z 0-9 _ -`;
 /// - a withdrawal has every other field empty and links `"{}"`;
 /// - the bio is at most 280 characters and holds no `<` or `>` (the save removes both);
-/// - links are a JSON object of at most 1,024 bytes;
+/// - links are one link set (profile_links.rs `refusal`): a JSON object of at most 2,048 bytes;
 /// - avatar and banner at most 512 bytes, website at most 256, each empty or `https://...`;
 /// - pronouns at most 64 characters, location at most 128;
 /// - no line break (`\n`) in any field but the bio.
@@ -282,7 +284,9 @@ pub fn fields_refusal(c: &PublicCopy) -> Option<&'static str> {
     if c.bio.chars().count() > BIO_MAX_CHARS || c.bio.contains(['<', '>']) {
         return Some("the bio");
     }
-    if c.socials.len() > LINKS_MAX_BYTES || !matches!(serde_json::from_str::<Value>(&c.socials), Ok(Value::Object(_))) {
+    // The public link set, in the one shape both apps write (profile_links.rs, 2026-11-29: until
+    // then any JSON object of at most 1,024 bytes).
+    if crate::profile_links::refusal(&c.socials).is_some() {
         return Some("the links");
     }
     let link_ok = |s: &str, max: usize| s.len() <= max && (s.is_empty() || s.starts_with("https://"));
@@ -307,14 +311,21 @@ pub fn exposes(held: &PublicCopy, privacy: &str) -> bool {
         || FIELDS_FOR_FRIENDS.iter().any(|f| kept_for_friends(privacy, f) && !field_of(held, f).is_empty())
 }
 
+/// [`exposes`], or the held copy shows public links the person no longer shows here (`now_socials`,
+/// their public link set as stored here): a link since moved to friends only or removed, or an
+/// "I'm live" since turned off (profile_links.rs `links_exposed`; the critic's review of 2026-11-29).
+pub fn exposes_now(held: &PublicCopy, privacy: &str, now_socials: &str) -> bool {
+    exposes(held, privacy) || (!is_withdrawal(held) && crate::profile_links::links_exposed(&held.socials, now_socials))
+}
+
 /// Should this server ask a device to sign its public copy now. `held` is the copy this server
 /// holds for the device's key (from any server), `now` the public copy of what is stored here,
 /// `just_saved` whether this is the echo of a save. Never when `now` is over the limits. Otherwise:
 /// - no copy held here: only after a save, and never to send a withdrawal nobody needs;
 /// - `now` is a withdrawal: when the held copy is not one;
 /// - just saved: when the held copy differs from `now`;
-/// - otherwise (a connect, or the person's own request): only when the held copy [`exposes`] more
-///   than allowed here, so a device that connects never pushes an older profile over a newer save
+/// - otherwise (a connect, or the person's own request): only when the held copy shows more than
+///   allowed here ([`exposes_now`], its public links included since 2026-11-29), so a device that connects never pushes an older profile over a newer save
 ///   made on another server, but always narrows what is out there.
 pub fn sign_wanted(held: Option<&PublicCopy>, now: &PublicCopy, just_saved: bool, privacy: &str) -> bool {
     if !fields_within_limits(now) {
@@ -324,7 +335,7 @@ pub fn sign_wanted(held: Option<&PublicCopy>, now: &PublicCopy, just_saved: bool
         None => just_saved && !is_withdrawal(now),
         Some(h) if is_withdrawal(now) => !is_withdrawal(h),
         Some(h) if just_saved => h != now,
-        Some(h) => exposes(h, privacy),
+        Some(h) => exposes_now(h, privacy, &now.socials),
     }
 }
 

@@ -4,6 +4,7 @@
 //! The signed copy other servers keep is storage/signed_profiles.rs.
 use super::Storage;
 use humanity_protocol::profile_copy::kept_for_friends;
+use humanity_protocol::profile_links;
 use rusqlite::params;
 
 /// The three words `accepts_files` may hold (2026-10-11, docs/design/files-showcase.md "Files on
@@ -25,6 +26,19 @@ pub fn public_field(privacy_json: &str, field: &str, value: &str) -> String {
     if kept_for_friends(privacy_json, field) { String::new() } else { value.to_string() }
 }
 
+/// Remove the profile kept under `name` once no key is registered to it any more (2026-11-29, the
+/// critic's review): every path that releases a name (an admin's /name-release, /gc's inactive
+/// names, a kick, a revoked last device) calls this, so the next person to take the name never
+/// receives the last owner's profile, its location, privacy map and links kept for friends included.
+/// Account erase removes it too (storage/account.rs). A name still registered to a key keeps it.
+pub(crate) fn drop_unowned_profile(conn: &rusqlite::Connection, name: &str) -> Result<usize, rusqlite::Error> {
+    conn.execute(
+        "DELETE FROM profiles WHERE name = ?1 COLLATE NOCASE
+         AND NOT EXISTS (SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE)",
+        params![name],
+    )
+}
+
 /// `word` if it is one of [`ACCEPTS_FILES_WORDS`], exactly as written (no trimming or case
 /// folding: these are protocol words an app sends, not something a person types).
 pub fn accepts_files_word(word: &str) -> Option<&'static str> {
@@ -35,14 +49,14 @@ impl Storage {
     // ── Profile methods ──
 
     /// Upsert a user profile (bio + socials JSON).
-    /// Validates: bio max 280 chars, socials must be valid JSON and max 1024 chars.
+    /// Validates: bio max 280 chars, socials a link set (humanity_protocol::profile_links).
     pub fn save_profile(&self, name: &str, bio: &str, socials: &str) -> Result<(), rusqlite::Error> {
         // Validate bio length, in characters (2026-10-11: it counted bytes).
         if bio.chars().count() > 280 {
             return Err(rusqlite::Error::QueryReturnedNoRows); // abuse as validation error
         }
-        // Validate socials is valid JSON and within size limit.
-        if socials.len() > 1024 || serde_json::from_str::<serde_json::Value>(socials).is_err() {
+        // The public link set, in its one shape (humanity_protocol::profile_links, 2026-11-29).
+        if profile_links::refusal(socials).is_some() {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
         self.with_conn(|conn| {
@@ -91,6 +105,7 @@ impl Storage {
         website: &str,
         privacy: &str,
         accepts_files: Option<&str>,
+        socials_for_friends: Option<&str>,
     ) -> Result<String, rusqlite::Error> {
         if accepts_files.is_some_and(|w| accepts_files_word(w).is_none()) {
             return Err(rusqlite::Error::QueryReturnedNoRows);
@@ -98,7 +113,9 @@ impl Storage {
         // Text a person writes is limited in characters (bytes until 2026-10-11, which refused
         // Greek, Hindi or Japanese, or emoji, well under the limit); links and maps stay in bytes.
         if bio.chars().count() > 280 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if socials.len() > 1024 || serde_json::from_str::<serde_json::Value>(socials).is_err() {
+        // Both link sets in their one shape (humanity_protocol::profile_links, 2026-11-29: until then
+        // any JSON of at most 1,024 bytes). Not sent, the friends set keeps what is stored.
+        if profile_links::refusal(socials).is_some() || socials_for_friends.is_some_and(|t| profile_links::refusal(t).is_some()) {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
         if avatar_url.len() > 512 { return Err(rusqlite::Error::QueryReturnedNoRows); }
@@ -110,16 +127,17 @@ impl Storage {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
         self.with_conn(|conn| {
-            // ?10 NULL (not sent): a new row takes the default, an existing row keeps its word
-            // (in the DO UPDATE, a bare column name is the row as it was).
+            // ?10 or ?12 NULL (not sent): a new row takes the default, an existing row keeps its
+            // word or its friends' links (in the DO UPDATE, a bare column name is the row as it was).
             conn.execute(
-                "INSERT INTO profiles (name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, ?11))
+                "INSERT INTO profiles (name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, ?11), COALESCE(?12, '{}'))
                  ON CONFLICT(name) DO UPDATE SET
                    bio = ?2, socials = ?3, avatar_url = ?4, banner_url = ?5,
                    pronouns = ?6, location = ?7, website = ?8, privacy = ?9,
-                   accepts_files = COALESCE(?10, accepts_files)",
-                params![name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, ACCEPTS_FILES_DEFAULT],
+                   accepts_files = COALESCE(?10, accepts_files),
+                   socials_for_friends = COALESCE(?12, socials_for_friends)",
+                params![name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, ACCEPTS_FILES_DEFAULT, socials_for_friends],
             )?;
             conn.query_row(
                 "SELECT accepts_files FROM profiles WHERE name = ?1 COLLATE NOCASE",
@@ -217,10 +235,49 @@ impl Storage {
         if !is_private("website") && !website.is_empty() {
             map.insert("website".into(), website);
         }
+        // The links kept for friends (2026-11-29): only for someone holding the owner's pass, and
+        // only when there are some.
+        if requester_is_friend {
+            let kept = self.socials_for_friends_of(name)?;
+            if !profile_links::parse(&kept).links.is_empty() {
+                map.insert("socials_for_friends".into(), kept);
+            }
+        }
         // Published to everyone, never private: its point is that a sender's app (a stranger's
         // included) can say "Ann accepts files only from friends." before sending.
         map.insert("accepts_files".into(), self.accepts_files_of(name));
         Ok(Some(map))
+    }
+
+    /// The links `name` keeps for friends (a link set's text, `{}` for none or no profile row):
+    /// for their own copy and for someone holding their friendship pass, never for a copy that
+    /// leaves the server (2026-11-29, humanity_protocol::profile_links).
+    pub fn socials_for_friends_of(&self, name: &str) -> Result<String, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            use rusqlite::OptionalExtension;
+            conn.query_row("SELECT socials_for_friends FROM profiles WHERE name = ?1 COLLATE NOCASE", params![name], |row| row.get::<_, String>(0))
+                .optional()
+                .map(|kept| kept.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "{}".to_string()))
+        })
+    }
+
+    /// Each person's "I'm live" time from their PUBLIC link set (2026-11-29), by name in lower case,
+    /// for the member list (`UserInfo::live`): only rows whose public set says live, read in one
+    /// query. The apps decide whether it still shows (`profile_links::live_shown`); a friends-only
+    /// live time never reaches the list.
+    pub fn live_times(&self) -> Result<std::collections::HashMap<String, u64>, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare("SELECT name, socials FROM profiles WHERE socials LIKE '%\"live\"%'")?;
+            let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+            let mut out = std::collections::HashMap::new();
+            for row in rows {
+                let (name, socials) = row?;
+                if let Some(at) = profile_links::parse(&socials).live {
+                    out.insert(name.to_lowercase(), at);
+                }
+            }
+            Ok(out)
+        })
     }
 }
 
@@ -258,7 +315,7 @@ mod tests {
         }
 
         let db = Storage::open_temp("privacy_one_way");
-        db.save_profile_extended("Ann", "hi", "{}", "", "", "she", "Lisbon", "", with_a_number, None).unwrap();
+        db.save_profile_extended("Ann", "hi", "{}", "", "", "she", "Lisbon", "", with_a_number, None, None).unwrap();
         let shown = db.get_public_profile("Ann", false).unwrap().expect("a profile");
         assert_eq!((shown.get("location"), shown.get("pronouns").map(String::as_str)), (None, Some("she")), "the chat profile reads it the same way: {shown:?}");
         let to_a_friend = db.get_public_profile("Ann", true).unwrap().expect("a profile");
@@ -300,10 +357,105 @@ mod tests {
         assert_eq!(ann.as_deref(), Some("friends"), "the row it held reads the default");
         assert_eq!(db.get_profile("Ann").unwrap().map(|p| p.0).as_deref(), Some("from before"), "and keeps what it had");
 
-        let stored = db.save_profile_extended("Ann", "now", "{}", "", "", "", "", "", "{}", Some("anyone")).unwrap();
+        let stored = db.save_profile_extended("Ann", "now", "{}", "", "", "", "", "", "{}", Some("anyone"), None).unwrap();
         assert_eq!(stored, "anyone");
-        db.save_profile_extended("Ann", "again", "{}", "", "", "", "", "", "{}", None).unwrap();
+        db.save_profile_extended("Ann", "again", "{}", "", "", "", "", "", "{}", None, None).unwrap();
         assert_eq!(column(&db, "Ann").unwrap().as_deref(), Some("anyone"));
+    }
+
+    /// EVERY PATH THAT RELEASES A NAME TAKES ITS PROFILE WITH IT (2026-11-29, the critic's review):
+    /// /name-release (`release_name`), /gc (`garbage_collect_names`), a kick by key or by name
+    /// (`delete_registered_name`, `delete_registered_names_by_name`) and revoking the last device
+    /// (`revoke_device`) each leave no profile under the name, so the next person to register it gets
+    /// none of the last owner's location, privacy map or links kept for friends. A name still held
+    /// by another key keeps its profile.
+    ///
+    /// Seen red 2026-11-29 with the `drop_unowned_profile` call taken out of `release_name`:
+    /// "/name-release left the profile for the next owner" failed.
+    #[test]
+    fn every_path_that_releases_a_name_takes_its_profile_with_it() {
+        let db = Storage::open_temp("release_takes_profile");
+        let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+        let fill = |name: &str, key: &str| {
+            db.register_name(name, key).unwrap();
+            db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
+        };
+        let gone = |name: &str, path: &str| {
+            assert!(db.get_profile_extended(name).unwrap().is_none(), "{path} left the profile for the next owner");
+            assert_eq!(db.socials_for_friends_of(name).unwrap(), "{}", "{path}: nothing kept for friends left");
+            db.register_name(name, "next_owner_key").unwrap();
+            assert!(db.get_profile_extended(name).unwrap().is_none(), "{path}: the next owner starts with no profile");
+        };
+        fill("Ann", "ann_key");
+        db.release_name("Ann").unwrap();
+        gone("Ann", "/name-release");
+        fill("Bo", "bo_key");
+        assert!(db.garbage_collect_names(90).unwrap().contains(&"Bo".to_string()), "test setup: /gc takes Bo's inactive name");
+        gone("Bo", "/gc");
+        fill("Cy", "cy_key");
+        db.delete_registered_name("cy_key").unwrap();
+        gone("Cy", "a kick by key");
+        fill("Di", "di_key");
+        db.delete_registered_names_by_name("Di").unwrap();
+        gone("Di", "a kick by name");
+        fill("Ed", "ed_key");
+        db.revoke_device("Ed", "ed_k").unwrap();
+        gone("Ed", "revoking the last device");
+
+        fill("Flo", "flo_laptop");
+        db.register_name("Flo", "flo_phone").unwrap();
+        db.delete_registered_name("flo_laptop").unwrap();
+        assert!(db.get_profile_extended("Flo").unwrap().is_some(), "a name still held by her phone keeps its profile");
+    }
+
+    /// BUG-046's rule for the links kept for friends (2026-11-29): a database from before
+    /// `socials_for_friends` (its profiles table as v0.1575 left it, with a row holding links in
+    /// the old shape) opens and gains the column; the row reads as no links kept for friends and
+    /// as no public links (the old shape is no link set), so its live time is none; a save then
+    /// keeps both sets, and a later save that does not send the friends' set keeps it.
+    ///
+    /// Seen red 2026-11-29 with the `socials_for_friends` ALTER taken out of `Storage::open`: "a
+    /// database from before socials_for_friends cannot read it: no such column: socials_for_friends".
+    #[test]
+    fn an_older_database_gains_the_links_kept_for_friends() {
+        let path = humanity_core::test_temp::db("socials_for_friends_mig");
+        {
+            let conn = rusqlite::Connection::open(&*path).expect("raw open");
+            conn.execute_batch(
+                "CREATE TABLE profiles (
+                    name    TEXT PRIMARY KEY COLLATE NOCASE,
+                    bio     TEXT NOT NULL DEFAULT '',
+                    socials TEXT NOT NULL DEFAULT '{}',
+                    avatar_url TEXT NOT NULL DEFAULT '',
+                    banner_url  TEXT NOT NULL DEFAULT '',
+                    pronouns    TEXT NOT NULL DEFAULT '',
+                    location    TEXT NOT NULL DEFAULT '',
+                    website     TEXT NOT NULL DEFAULT '',
+                    privacy     TEXT NOT NULL DEFAULT '{}',
+                    accepts_files TEXT NOT NULL DEFAULT 'friends'
+                );
+                INSERT INTO profiles (name, bio, socials) VALUES ('Ann', 'from before', '{\"github\":\"ann\",\"live\":5}');",
+            )
+            .expect("seed the old profiles table");
+        }
+
+        let db = Storage::open(&path).expect("a database from before socials_for_friends opens");
+        let kept = db
+            .socials_for_friends_of("Ann")
+            .unwrap_or_else(|e| panic!("a database from before socials_for_friends cannot read it: {e}"));
+        assert_eq!(kept, "{}", "the row it held keeps nothing for friends");
+        assert!(db.live_times().unwrap().is_empty(), "the old shape is no link set, so no live time");
+        assert_eq!(db.get_profile("Ann").unwrap().map(|p| p.0).as_deref(), Some("from before"), "and keeps what it had");
+
+        let public = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
+        let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+        db.save_profile_extended("Ann", "now", public, "", "", "", "", "", "{}", None, Some(friends)).unwrap();
+        assert_eq!(db.socials_for_friends_of("Ann").unwrap(), friends);
+        assert_eq!(db.live_times().unwrap().get("ann"), Some(&1_764_400_000_000), "the public live time, by name in lower case");
+        db.save_profile_extended("Ann", "again", public, "", "", "", "", "", "{}", None, None).unwrap();
+        assert_eq!(db.socials_for_friends_of("Ann").unwrap(), friends, "not sent: kept");
+        assert!(db.save_profile_extended("Ann", "bad", public, "", "", "", "", "", "{}", None, Some(r#"{"github":"ann"}"#)).is_err(), "a set the rule refuses is not saved");
+        assert_eq!(db.socials_for_friends_of("Ann").unwrap(), friends, "and changes nothing");
     }
 
     /// The storage itself refuses a word that is not one of the three, and changes nothing (the
@@ -317,21 +469,21 @@ mod tests {
     fn only_the_three_words_are_stored_and_not_sending_one_keeps_it() {
         let db = Storage::open_temp("accepts_files_words");
         assert_eq!(db.accepts_files_of("Bo"), "friends", "no row reads as the default");
-        assert_eq!(db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", None).unwrap(), "friends", "a new row takes the default");
+        assert_eq!(db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", None, None).unwrap(), "friends", "a new row takes the default");
         for word in ["nobody", "anyone", "friends"] {
-            assert_eq!(db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", Some(word)).unwrap(), word);
+            assert_eq!(db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", Some(word), None).unwrap(), word);
             assert_eq!(db.accepts_files_of("Bo"), word);
         }
-        db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", Some("nobody")).unwrap();
+        db.save_profile_extended("Bo", "b", "{}", "", "", "", "", "", "{}", Some("nobody"), None).unwrap();
         for bad in ["everyone", "Friends", " anyone", ""] {
             assert!(
-                db.save_profile_extended("Bo", "changed", "{}", "", "", "", "", "", "{}", Some(bad)).is_err(),
+                db.save_profile_extended("Bo", "changed", "{}", "", "", "", "", "", "{}", Some(bad), None).is_err(),
                 "a word that is not one of the three is refused: {bad:?}"
             );
         }
         assert_eq!(db.accepts_files_of("Bo"), "nobody", "and nothing changed");
         assert_eq!(db.get_profile("Bo").unwrap().map(|p| p.0).as_deref(), Some("b"));
-        assert_eq!(db.save_profile_extended("Bo", "c", "{}", "", "", "", "", "", "{}", None).unwrap(), "nobody", "not sent keeps it");
+        assert_eq!(db.save_profile_extended("Bo", "c", "{}", "", "", "", "", "", "{}", None, None).unwrap(), "nobody", "not sent keeps it");
     }
 
     /// The person's export lists who they accept files from (in their profile row), and their
@@ -346,8 +498,8 @@ mod tests {
         let db = Storage::open_temp("accepts_files_account");
         db.register_name("Cy", "c1c1").unwrap();
         db.register_name("Di", "d1d1").unwrap();
-        db.save_profile_extended("Cy", "hi", "{}", "", "", "", "", "", "{}", Some("nobody")).unwrap();
-        db.save_profile_extended("Di", "hey", "{}", "", "", "", "", "", "{}", Some("anyone")).unwrap();
+        db.save_profile_extended("Cy", "hi", "{}", "", "", "", "", "", "{}", Some("nobody"), None).unwrap();
+        db.save_profile_extended("Di", "hey", "{}", "", "", "", "", "", "{}", Some("anyone"), None).unwrap();
 
         let export = db.export_account("c1c1", "Cy");
         let profile = export["profile"].as_array().cloned().unwrap_or_default();

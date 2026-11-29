@@ -134,6 +134,17 @@ fn draw_user_row(
             cx += 18.0;
         }
 
+        // "LIVE" when they said "I'm live" in their links (2026-11-29, pages/profile_links.rs): the
+        // member list's twin of the profile card's "Streaming live now".
+        if crate::gui::pages::profile_links::live_now(state, public_key, crate::gui::pages::profile_links::now_ms()) {
+            let words = humanity_core::i18n::t("profile_links.badge");
+            let galley = ui.painter().layout_no_wrap(words.to_string(), egui::FontId::proportional(9.0), theme.text_on_accent());
+            let pill = egui::Rect::from_min_size(egui::pos2(cx, cy - 7.0), Vec2::new(galley.size().x + 8.0, 14.0));
+            ui.painter().rect_filled(pill, CornerRadius::same(3), theme.danger());
+            ui.painter().galley(egui::pos2(pill.left() + 4.0, cy - galley.size().y / 2.0), galley, theme.text_on_accent());
+            cx += pill.width() + 4.0;
+        }
+
         // Follow-direction badge (v0.721, mirrors the web peer-list
         // indicators): both-ways arrow = mutual (friends), right arrow =
         // I follow them, left arrow = they follow me (not followed back).

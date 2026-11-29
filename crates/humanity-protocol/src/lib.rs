@@ -52,6 +52,11 @@ pub mod pq_crypto;
 /// rule, the words its owner's app signs, the limits, when to ask, and the time on it. Shared by
 /// the relay and the desktop app; web/shared/profile-copy.js is its twin.
 pub mod profile_copy;
+/// A person's links to their accounts on other sites and their "I'm live" (2026-11-29,
+/// docs/design/stream-live-status.md): the shape of the two link sets a profile carries, the limits,
+/// and when a "streaming live now" badge shows. Shared by the relay and the desktop app;
+/// web/shared/profile-links.js is its twin.
+pub mod profile_links;
 pub mod puzzle;
 /// Recovery through trusted people (2026-10-21): Shamir pieces of the recovery phrase sealed to
 /// trusted people, the one-time key a new device asks with, and the code that names an ask.

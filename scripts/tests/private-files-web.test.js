@@ -708,6 +708,7 @@ async function loadChat(me, opts = {}) {
   run("shared/blake3.js");
   run("shared/file-transfer.js");
   run("shared/profile-changes.js");
+  run("shared/profile-links.js"); // the link sets (2026-11-29), before profile-copy.js, as index.html loads it
   run("shared/profile-copy.js"); // as web/chat/index.html loads it (BUG-191)
   run("shared/privacy-tiers.js"); // the privacy levels (BUG-237), as web/chat/index.html loads it
   run("shared/drop-overlay.js"); // files dragged from the computer onto the page (2026-10-17)
@@ -2707,9 +2708,10 @@ test("profile: a connect sends nothing unless it changed here; my own copy from 
   // Listed by the word (BUG-241, 2026-11-03: only "listed" lists), as the page's box says.
   // The location's word written, as both apps write it since 2026-11-28 (no word is the default,
   // friends only, which the page's "public" lock would not match).
-  ls.setItem("humanity_profile", JSON.stringify({ bio: "Old bio", socials: { twitter: "old" }, location: "Lisbon", privacy: { directory: "listed", location: "public" } }));
-  // The /profile page's drafts: the bio and the x link as last saved, the location being typed.
-  ls.setItem("humanity_profile_full_v1", JSON.stringify({ bio: "Old bio", location: "Lisboa (typing)", twitter: "https://x.com/old", "directory-listed": true, "first-name": "Ann" }));
+  // The links as the two sets (2026-11-29, /shared/profile-links.js): one public x link.
+  ls.setItem("humanity_profile", JSON.stringify({ bio: "Old bio", socials: { links: [{ url: "https://x.com/old" }] }, location: "Lisbon", privacy: { directory: "listed", location: "public" } }));
+  // The /profile page's drafts: the bio and the links as last saved, the location being typed.
+  ls.setItem("humanity_profile_full_v1", JSON.stringify({ bio: "Old bio", location: "Lisboa (typing)", links: [{ url: "https://x.com/old", friends: false, stream: false }], live: null, "directory-listed": true, "first-name": "Ann" }));
   ls.setItem("humanity_profile_privacy", JSON.stringify({ location: "public" }));
   const page_ = () => JSON.parse(ls.getItem("humanity_profile_full_v1"));
   page.sock.sent.length = 0;
@@ -2719,16 +2721,25 @@ test("profile: a connect sends nothing unless it changed here; my own copy from 
 
   // My own copy, changed on another device: taken in, keeping the stored profile's other keys.
   ls.setItem("humanity_profile", JSON.stringify(Object.assign(stored(), { draft_note: "mine" })));
-  await page.handle({ type: "profile_data", name: "Ann", bio: "New bio from my phone", socials: '{"discord":"ann","twitter":"annie"}', location: "Porto", privacy: '{"directory":"unlisted","location":"private"}', accepts_files: "friends" });
+  await page.handle({ type: "profile_data", name: "Ann", bio: "New bio from my phone",
+    socials: '{"links":[{"url":"https://x.com/annie"},{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}',
+    socials_for_friends: '{"links":[{"url":"https://discord.gg/ann"}]}',
+    location: "Porto", privacy: '{"directory":"unlisted","location":"private"}', accepts_files: "friends" });
   assert.deepEqual(
-    [stored().bio, stored().location, stored().socials, stored().privacy, stored().draft_note],
-    ["New bio from my phone", "Porto", { discord: "ann", twitter: "annie" }, { directory: "unlisted", location: "private" }, "mine"],
-    "my own copy is taken in",
+    [stored().bio, stored().location, stored().socials, stored().socials_for_friends, stored().privacy, stored().draft_note],
+    ["New bio from my phone", "Porto",
+      { links: [{ url: "https://x.com/annie" }, { url: "https://www.twitch.tv/ann", stream: true }], live: 1764400000000 },
+      { links: [{ url: "https://discord.gg/ann" }] },
+      { directory: "unlisted", location: "private" }, "mine"],
+    "my own copy is taken in, both link sets with it",
   );
-  // The /profile page follows it where its fields still hold what was last synced.
+  // The /profile page follows it where its fields still hold what was last synced: its list of
+  // links still being what the two sets made, it takes the server's (a link kept for friends marked).
   assert.deepEqual(
-    [page_().bio, page_().location, page_().twitter, page_().discord, page_()["directory-listed"], page_()["first-name"]],
-    ["New bio from my phone", "Lisboa (typing)", "annie", "ann", false, "Ann"],
+    [page_().bio, page_().location, page_().links, page_().live, page_()["directory-listed"], page_()["first-name"]],
+    ["New bio from my phone", "Lisboa (typing)",
+      [{ url: "https://x.com/annie", friends: false, stream: false }, { url: "https://www.twitch.tv/ann", friends: false, stream: true }, { url: "https://discord.gg/ann", friends: true, stream: false }],
+      1764400000000, false, "Ann"],
     "the page follows, keeping what is being typed there and its private fields",
   );
   assert.equal(JSON.parse(ls.getItem("humanity_profile_privacy")).location, "private", "and its privacy lock");
@@ -2743,6 +2754,10 @@ test("profile: a connect sends nothing unless it changed here; my own copy from 
   ls.setItem("humanity_profile", JSON.stringify(Object.assign(stored(), { bio: "Typed here" })));
   await page.fn("pushProfileToRelay")();
   assert.deepEqual(updates().map((u) => [u.bio, u.location]), [["Typed here", "Porto"]], "a change made here goes, whole");
+  // Both link sets with it, as the JSON text both apps write (the Rust key order).
+  assert.deepEqual([updates()[0].socials, updates()[0].socials_for_friends],
+    ['{"links":[{"url":"https://x.com/annie"},{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}', '{"links":[{"url":"https://discord.gg/ann"}]}'],
+    "both link sets go with the whole profile");
   assert.deepEqual(JSON.parse(ls.getItem("humanity_profile_changes")), ["bio"], "still waiting until the server's copy carries it");
 
   // The server turned it down (no echo); another device's copy comes: the waiting bio stays, the
@@ -2906,6 +2921,50 @@ test("files: with the protected setup on, opening Accept files from up needs the
   s.accept.onchange();
   await settle();
   assert.equal(FIM.readSettings(page.ctx.localStorage).accept, "nobody", "closing needs no PIN");
+});
+
+// Social links and "I'm live" on a profile card (2026-11-29, BUG-436, /shared/profile-links.js):
+// every link of the public set and, when the server showed it, of the friends set (marked kept for
+// friends), each opening the site in a new tab; "Streaming live now" with a "Watch on" link per
+// stream link while the live time is under 12 hours old; a set in the shape before (fixed handles)
+// shows nothing and is sent as no links. And the people list marks who is live.
+// Seen red 2026-11-29 with liveShown's 12 hours taken out of the card's check (any live time
+// shown): "a live time 13 hours old shows no badge" failed.
+test("profile: a card shows every link, the friends-only ones marked, and Streaming live now; an old link shape is dropped", async () => {
+  const fx = await fixture();
+  const page = await loadChat(fx.ann);
+  const show = page.fn("showViewProfileCard");
+  const now = Date.now();
+  show("Ben", fx.ben.key, {
+    bio: "Streams on Sundays",
+    socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }, { url: "https://example.org/ben" }], live: now - 60000 }),
+    socials_for_friends: JSON.stringify({ links: [{ url: "https://www.facebook.com/ben" }] }),
+  });
+  const html = page.el("view-profile-content").innerHTML;
+  for (const url of ["https://www.twitch.tv/ben", "https://example.org/ben", "https://www.facebook.com/ben"]) {
+    assert.ok(html.includes('href="' + url + '" target="_blank" rel="noopener noreferrer"'), "the link to " + url + " opens in a new tab");
+  }
+  assert.ok(html.includes("profile_links.kept_for_friends"), "a friends-only link is marked kept for friends");
+  assert.ok(html.includes("profile_links.live_now") && html.includes("profile_links.watch_on"), "Streaming live now, with Watch on");
+  assert.equal((html.match(/profile_links\.watch_on/g) || []).length, 1, "one Watch on per stream link");
+  assert.ok(html.indexOf("profile_links.kept_for_friends") > html.indexOf("https://example.org/ben"), "public links first");
+
+  show("Ben", fx.ben.key, { socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }], live: now - 13 * 3600 * 1000 }) });
+  assert.ok(!page.el("view-profile-content").innerHTML.includes("profile_links.live_now"), "a live time 13 hours old shows no badge");
+
+  show("Cy", fx.cy.key, { bio: "hi", socials: '{"github":"cy","twitter":"cy"}' });
+  assert.ok(!/github|twitter/.test(page.el("view-profile-content").innerHTML), "a set in the old shape shows nothing");
+  assert.equal(page.fn("linkSetText")({ github: "cy" }), "{}", "and is sent as no links, so the whole save is not refused");
+  assert.equal(page.fn("linkSetText")({ live: 5, links: [{ stream: true, url: "https://a.example" }] }), '{"links":[{"url":"https://a.example","stream":true}],"live":5}', "a set goes in the Rust key order");
+
+  // The people list: the server's `live` on a row marks the person live while it is under 12 hours old.
+  page.fn("updateUserList")([
+    { name: "Ben", public_key: fx.ben.key, role: "", online: true, key_count: 1, live: now - 60000 },
+    { name: "Cy", public_key: fx.cy.key, role: "", online: true, key_count: 1, live: now - 13 * 3600 * 1000 },
+  ]);
+  assert.equal(page.fn("peerData")[fx.ben.key].streaming_live, true, "Ben is live");
+  assert.equal(page.fn("peerData")[fx.cy.key].streaming_live, false, "Cy's live time is over 12 hours old");
+  assert.ok(page.fn("streamingBadge")(true).includes("profile_links.badge"), "the LIVE badge in en.json's word");
 });
 
 test("files: a DM to someone who accepts files only from friends says so in the attach step; their profile is asked for once", async () => {
