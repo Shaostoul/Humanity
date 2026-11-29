@@ -98,6 +98,8 @@ window.HOS_I18N_EN = {
     "devlog_hint": "Every update to HumanityOS, newest first, with what changed in each.",
     "characters_hint": "Choose who you play and the world you play in.",
     "worlds_hint": "The worlds kept on this computer: carry on with one, or start a new one.",
+    "your_home": "Your home",
+    "your_home_hint": "Your home in the game, all of it on one page: crops, animals, water, power, air, storage and machines, and what needs you in the world.",
     "servers_hint": "The servers you are in, the ones you run, and how to find more.",
     "quests_hint": "Quests in the game, step by step.",
     "inventory_hint": "What you have, where it is kept, and what you wear.",
@@ -3348,6 +3350,170 @@ window.HOS_I18N_EN = {
       "waiting": "getting started"
     },
     "title": "Preparing the 3D world"
+  },
+  "your_home": {
+    "air_ship": "On the ship's air",
+    "air_ship_detail": "Your home breathes the ship's air, which the ship looks after.",
+    "all_well": "All is well at home",
+    "animals": "Animals",
+    "area_hand": "nothing waters it, so water it by hand",
+    "area_health": "Health {{health}}%, water {{water}}%",
+    "area_irrigated": "watered by the irrigation",
+    "area_next": "the next ripe {{when}}",
+    "area_others": {
+      "one": "and {{n}} other kind",
+      "other": "and {{n}} other kinds"
+    },
+    "area_outdoors": "An outdoor field: the weather waters it and its air is the weather's.",
+    "area_pest": "{{pest}} seen here ({{pct}}% as bad as it gets)",
+    "area_plants": {
+      "one": "{{n}} plant: {{plant}}",
+      "other": "{{n}} plants: {{plant}}"
+    },
+    "auto_full": "Paused: there is no room for what it makes",
+    "auto_no_home": "Stopped: there is no home storage to work from",
+    "auto_pad_full": "Paused: its pad is full",
+    "auto_resting": "Resting: {{n}} {{item}} on hand",
+    "auto_starting": "Starting a batch",
+    "auto_unknown": "Stopped: it is set to a recipe that does not exist",
+    "auto_waiting": "Waiting for {{n}} more {{item}} in home storage",
+    "auto_waiting_drum": "Waiting for {{n}} more {{item}} in its drum or home storage",
+    "auto_working": "Working: {{pct}}% through a batch",
+    "away": "Your character is away, so your home runs by the away rules: nothing is ruined while you are gone.",
+    "battery_pct": "battery {{pct}}%",
+    "by_hand": "Planted by hand",
+    "counted": {
+      "one": "{{machine}}",
+      "other": "{{machine}} ({{n}})"
+    },
+    "crops": "Crops",
+    "crops_areas": {
+      "one": "{{n}} grow area",
+      "other": "{{n}} grow areas"
+    },
+    "crops_dead": {
+      "one": "{{n}} dead",
+      "other": "{{n}} dead"
+    },
+    "crops_none": "Nothing planted",
+    "crops_none_detail": "Nothing is planted at home. Plant seeds in a grow machine in the world, or from the Garden on the Inventory page.",
+    "crops_ripe": {
+      "one": "{{n}} ripe",
+      "other": "{{n}} ripe"
+    },
+    "crops_thirsty": {
+      "one": "{{n}} short of water",
+      "other": "{{n}} short of water"
+    },
+    "days_stored": "{{n}} days stored",
+    "drone": "Mining drone",
+    "drone_docked": "Docked, battery {{pct}}%",
+    "drone_held": "Waiting for its battery to fly to {{target}}",
+    "drone_keep": "Keeps mining {{target}}",
+    "drone_mining": "Mining {{target}}, back {{when}}",
+    "drone_outbound": "Flying to {{target}}, back {{when}}",
+    "drone_returning": "Flying home with {{cargo}} of {{cap}} units, back {{when}}",
+    "drone_short_docked": "the drone is docked",
+    "drone_short_out": "the drone is out",
+    "drone_trips": {
+      "one": "{{n}} trip before its next service",
+      "other": "{{n}} trips before its next service"
+    },
+    "empty": "Your home shows here once the world has loaded on this computer. It takes a moment after the app starts.",
+    "fuel_units": {
+      "one": "{{n}} unit of fuel",
+      "other": "{{n}} units of fuel"
+    },
+    "held": "Held still: nothing in your home changes until you enter the world this session.",
+    "hub_crops": "Crops: {{crops}}.",
+    "hub_empty": "Shows your home once the world has loaded.",
+    "hub_held": "Held still until you enter the world.",
+    "hub_needs": {
+      "one": "{{n}} thing needs you in the world.",
+      "other": "{{n}} things need you in the world."
+    },
+    "hub_no_needs": "Nothing needs you in the world.",
+    "hub_phone": "Not on phones yet: open it in the desktop app.",
+    "in_days": {
+      "one": "in {{n}} day",
+      "other": "in {{n}} days"
+    },
+    "in_hours": {
+      "one": "in {{n}} hour",
+      "other": "in {{n}} hours"
+    },
+    "in_minutes": {
+      "one": "in {{n}} minute",
+      "other": "in {{n}} minutes"
+    },
+    "in_moment": "in under a minute",
+    "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. For now this page only shows; you change things in the world.",
+    "loops": "How your home closes its loops",
+    "machine_keep": "keeps {{n}} on hand",
+    "machine_makes": "Makes {{recipe}}",
+    "machines": "Machines",
+    "machines_resting": {
+      "one": "{{n}} resting, enough on hand",
+      "other": "{{n}} resting, enough on hand"
+    },
+    "machines_stopped": {
+      "one": "{{n}} stopped",
+      "other": "{{n}} stopped"
+    },
+    "machines_unreported": "Not running until you enter the world",
+    "machines_waiting": {
+      "one": "{{n}} waiting for inputs",
+      "other": "{{n}} waiting for inputs"
+    },
+    "machines_working": {
+      "one": "{{n}} working",
+      "other": "{{n}} working"
+    },
+    "need_care": {
+      "one": "{{n}} animal needs care",
+      "other": "{{n}} animals need care"
+    },
+    "need_collect": {
+      "one": "{{kind}}: {{n}} has something to collect",
+      "other": "{{kind}}: {{n}} have something to collect"
+    },
+    "need_harvest": {
+      "one": "{{area}}: {{n}} crop ripe to harvest",
+      "other": "{{area}}: {{n}} crops ripe to harvest"
+    },
+    "need_pest": "{{area}}: {{pest}} to deal with by hand",
+    "need_refuel": {
+      "one": "{{machine}}: out of fuel, refuel it by hand",
+      "other": "{{machine}}: {{n}} out of fuel, refuel them by hand"
+    },
+    "need_water": {
+      "one": "{{area}}: {{n}} crop needs watering by hand",
+      "other": "{{area}}: {{n}} crops need watering by hand"
+    },
+    "needs": "Needs you in the world",
+    "needs_intro": "Only your character can do these, in the 3D world. Nothing here can do them for you.",
+    "needs_none": "Nothing needs your hands right now.",
+    "phone": "Your home is not on phones yet. For now it reads your home from the 3D world running on this device, and the 3D world does not run on phones yet. What works instead: open Your home in the desktop app on Windows, macOS or Linux. Later, Your home on a phone will show your home on a server, or on your own computer at home.",
+    "room_co2": "carbon dioxide {{n}} ppm",
+    "room_humidity": "humidity {{n}}%",
+    "room_tent": "{{name}} (a tent)",
+    "running": "The world is running, so this is your home right now.",
+    "running_of": "{{running}} of {{n}} running",
+    "section_hint": "Show or hide the details of this part of your home. It only changes what this page shows.",
+    "some_act": "Something needs your attention",
+    "some_watch": "Some things to keep an eye on",
+    "source_here": "From the world running on this computer.",
+    "storage": "Storage",
+    "storage_empty": "Empty",
+    "storage_empty_detail": "Home storage holds nothing yet.",
+    "storage_words": "{{items}} things of {{kinds}} kinds",
+    "stored_item": "{{name}}: {{n}}",
+    "stored_more": {
+      "one": "and {{n}} more kind",
+      "other": "and {{n}} more kinds"
+    },
+    "title": "Your home",
+    "when_held": "once the clock runs again"
   },
   "notifications": {
     "device_heading": "On this computer",

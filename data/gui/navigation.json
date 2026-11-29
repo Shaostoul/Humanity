@@ -37,6 +37,7 @@
       "page": "play", "web": "/download",
       "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opens Play's page, the game's hub: the world you will enter with its Enter the world button, and a card for each item of this row that opens something (pages/play.rs reads this row). No game runs in a browser, so the website's Play opens /download.",
       "items": [
+        { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": null, "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet); the website mirrors it in rung 12." },
         { "id": "characters", "label": "nav.characters", "hint": "nav.characters_hint", "icon": "user", "page": "none", "section": "picker", "web": null, "desktop_only": true },
         { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
           "_note": "New on the desktop (section 8, rung 7)." },

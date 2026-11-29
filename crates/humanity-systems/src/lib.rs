@@ -65,6 +65,9 @@ pub mod livestock;
 /// Farm animals need care: feed from home storage, water from the tanks, and what going
 /// without does in each mode (2026-10-12, first-hour audit S6).
 pub mod animal_care;
+/// The home's view: the whole home read only, for the Your home page and, from rung 6, the
+/// server's panel (docs/design/companion-play.md, rung 1, 2026-11-28). No gate: the relay builds it.
+pub mod home_view;
 pub mod abilities;
 pub mod ai;
 pub mod skills;

@@ -1,0 +1,105 @@
+//! Your home on a phone (companion play rung 1, 2026-11-28; docs/design/companion-play.md section
+//! 11's gates), drawn headless, and the drawing helpers the page's fit test uses: that test needs
+//! the family homestead, so it is the engine's (engine/home_view_tests.rs `the_page_fits_a_phone`;
+//! a GUI test may not reach up into the engine, scripts/check-crate-layers.js).
+
+use super::*;
+use crate::gui::theme::load_theme;
+
+/// The operator's phone upright, in points (a OnePlus 9 Pro).
+pub(crate) const PHONE: Vec2 = Vec2::new(412.0, 915.0);
+/// The same phone's width with room for the whole page at once: egui paints only what is in sight,
+/// so on 915 points a section below the first screen is never drawn and never measured (seen
+/// 2026-11-28: the first run found no open section's rows to measure at all). The width is what a
+/// phone holds the page to; the height lets every line be measured in one frame.
+pub(crate) const PHONE_WHOLE_PAGE: Vec2 = Vec2::new(412.0, 9000.0);
+/// Android's status bar and navigation bar, taken off the screen as the frame loop takes them.
+pub(crate) const BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+
+/// A phone's headless context: the theme and the phone's touch sizes, as gui/phone_path_tests.rs
+/// sets them.
+pub(crate) fn phone_ctx() -> (egui::Context, Theme) {
+    let ctx = egui::Context::default();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = load_theme();
+    theme.apply_to_egui(&ctx);
+    theme.touch_style(&ctx);
+    (ctx, theme)
+}
+
+/// Draw the page `frames` times on a phone's `screen`, returning the last frame's output.
+pub(crate) fn draw_on_phone(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, screen: Vec2, frames: usize) -> egui::FullOutput {
+    let mut out = None;
+    for _ in 0..frames {
+        let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() };
+        crate::gui::visible_area::apply(ctx, &mut input, BARS);
+        out = Some(ctx.run(input, |ctx| draw(ctx, theme, state)));
+    }
+    out.expect("frames ran")
+}
+
+/// Every text drawn: its words, its rectangle and the rectangle it is clipped to.
+pub(crate) fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Rect)> {
+    fn walk(shape: &egui::Shape, clip: egui::Rect, found: &mut Vec<(String, egui::Rect, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => {
+                let words = t.galley.text().trim().to_string();
+                if !words.is_empty() {
+                    found.push((words, t.galley.rect.translate(t.pos.to_vec2()), clip));
+                }
+            }
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, found)),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for cs in &out.shapes {
+        walk(&cs.shape, cs.clip_rect, &mut found);
+    }
+    found
+}
+
+/// ON A PHONE the page says plainly why it has no home to show, what works instead and what is
+/// coming (CLAUDE.md, "Say plainly when a person's hardware cannot run something"; the Play hub's
+/// `Capability::World3d` notice), and draws no section: rung 1 reads the home from the world on
+/// this device. Its Play hub card says so too. Seen red 2026-11-28 with the phone check taken out
+/// of `draw_page`: "the phone's notice was not shown: [\"Your home\", \"Everything about your home
+/// ...\", \"All is well at home\", ...]".
+#[test]
+fn on_a_phone_the_page_says_why_it_has_no_home() {
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let mut state = GuiState::default();
+    state.home_view = Some(HomeView { crops: vec![GrowArea { area: "bed_1".into(), crops: 3, ..Default::default() }], ..Default::default() });
+    let (ctx, theme) = phone_ctx();
+    let out = draw_on_phone(&ctx, &theme, &mut state, PHONE, 3);
+    let words: Vec<String> = texts(&out).into_iter().map(|(w, _, _)| w).collect();
+    let card = hub_summary(&state);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    let said = words.join(" ");
+    assert!(said.contains(t("your_home.phone").split('.').next().unwrap()), "the phone's notice was not shown: {words:?}");
+    assert!(!words.iter().any(|w| w == t("your_home.crops")), "the phone was shown the sections: {words:?}");
+    assert_eq!(card, vec![t("your_home.hub_phone").to_string()], "the hub card on a phone");
+}
+
+/// The Play hub's card reads the view: held until the world is entered, the crops in words, and
+/// how many hand jobs wait (pages/play.rs shows these lines under the card's name). Seen red
+/// 2026-11-28 with the held line left out: "held first: [\"Crops: 1 grow area, 2 ripe.\", \"1 thing
+/// needs you in the world.\"]".
+#[test]
+fn the_hub_card_says_how_the_home_is() {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let mut state = GuiState::default();
+    assert_eq!(hub_summary(&state), vec![t("your_home.hub_empty").to_string()], "no view yet");
+    let view = HomeView {
+        rules: Rules::Held,
+        crops: vec![GrowArea { area: "bed_1".into(), crops: 4, ripe: 2, ..Default::default() }],
+        needs: vec![Need::Harvest { area: "bed_1".into(), count: 2 }],
+        ..Default::default()
+    };
+    state.home_view = Some(view);
+    let lines = hub_summary(&state);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    assert_eq!(lines[0], t("your_home.hub_held"), "held first: {lines:?}");
+    assert!(lines[1].contains(&tn("your_home.crops_ripe", 2, &[])), "the crops line names the ripe: {lines:?}");
+    assert_eq!(lines[2], tn("your_home.hub_needs", 1, &[]), "one hand job: {lines:?}");
+}

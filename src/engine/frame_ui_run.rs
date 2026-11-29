@@ -22,6 +22,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     if state.gui_state.active_page == GuiPage::Inventory {
         crate::engine::garden_mirror::build_for_this_frame(state);
     }
+    // The home's view, built only on a frame that draws Your home or the Play hub, at most once a
+    // second (engine/home_view.rs).
+    crate::engine::home_view::build_for_this_frame(state);
 
     // Run egui frame
     let gpu = gpu!(state);

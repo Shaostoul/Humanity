@@ -46,16 +46,23 @@ pub fn draw_card(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
             widgets::body_hint(ui, theme, t("home.animals_intro"));
         });
         ui.add_space(theme.spacing_xs);
-        summary(ui, theme, rows);
-        ui.add_space(theme.spacing_sm);
-        match view {
-            view_toggle::ListView::Cards => {
-                cards::Grid::new("homes_herd_cards").min_width(250.0).show(ui, theme, rows.len(), |ui, i| animal_card(ui, theme, &rows[i]));
-            }
-            view_toggle::ListView::Table => table(ui, theme, rows),
-        }
+        draw_rows(ui, theme, rows, view);
     });
     ui.add_space(theme.spacing_sm);
+}
+
+/// The herd's counts at a glance and a row for each animal, as cards or a table: what the Animals
+/// card shows under its intro, and what Your home's Animals section shows of the home's view
+/// (pages/your_home.rs, companion play rung 1), so the two never draw an animal two ways.
+pub fn draw_rows(ui: &mut Ui, theme: &Theme, rows: &[HerdRow], view: view_toggle::ListView) {
+    summary(ui, theme, rows);
+    ui.add_space(theme.spacing_sm);
+    match view {
+        view_toggle::ListView::Cards => {
+            cards::Grid::new("homes_herd_cards").min_width(250.0).show(ui, theme, rows.len(), |ui, i| animal_card(ui, theme, &rows[i]));
+        }
+        view_toggle::ListView::Table => table(ui, theme, rows),
+    }
 }
 
 /// How it is, as a word and a colour: doing well, needs care, or dead.

@@ -2646,7 +2646,8 @@ fn rows_by_area<'a, T>(
 /// names them (each array cell "<prefix>_<n>"), and as its map would hold them (a later entry
 /// with the same id wins), without copying every machine in the home: the Garden section built
 /// that whole list every frame just to title its groups (2026-10-31).
-fn machine_types_of(home: &humanity_ship::machines::MachineHome, ids: &[&str]) -> std::collections::HashMap<String, String> {
+/// (Your home titles its grow areas through this too, the way the Garden does: pages/your_home.rs.)
+pub(crate) fn machine_types_of(home: &humanity_ship::machines::MachineHome, ids: &[&str]) -> std::collections::HashMap<String, String> {
     let wanted: std::collections::HashSet<&str> = ids.iter().copied().collect();
     let mut out = std::collections::HashMap::new();
     for inst in &home.instances {

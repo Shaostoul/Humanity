@@ -1,8 +1,9 @@
 # Playing without the 3D world: Your home on any device
 
-Written 2026-11-27. Status: **plan; nothing built yet.** The file keeps the plan's working name,
-"the companion"; the page people see is named by question 1 of section 12 (recommended: **Your
-home**, under Play). This is the whole plan, decided once so the first rung is a rung of the real
+Written 2026-11-27. Status: **rung 1 built 2026-11-28** (the home's view and the Your home page on
+the desktop, read only: section 11, "Rung 1, as built"); rungs 2 to 14 planned. The file keeps
+the plan's working name, "the companion"; the page people see is **Your home**, under Play (question
+1 of section 12, answered "Sure."). This is the whole plan, decided once so the first rung is a rung of the real
 thing (CLAUDE.md, "Plan the whole feature, build it in rungs").
 
 ## Where this comes from
@@ -53,7 +54,7 @@ His answer, 2026-11-27: "Let's go ahead plan it."
 - **Only you act on your home** (later, the people you give a household permit). The server learns
   nothing it does not already hold, and keeps no record of when you look.
 - **The first rung**: the home's read model and the Your home page on the desktop, from the world
-  on this computer (section 11).
+  on this computer (section 11). Built 2026-11-28.
 
 ## 1. What exists to build on, and what is missing (read 2026-11-27)
 
@@ -539,7 +540,7 @@ player; 10 to 14 add depth.
 
 | # | Rung | Proof |
 |---|---|---|
-| 1 | **The home view and the Your home page**, on the desktop, from the world on this computer. Read only. (Below, in full.) | The view's numbers equal each system's own, seen red; the view at most 16 KB, seen red; it fits a phone; a snapshot |
+| 1 | **The home view and the Your home page**, on the desktop, from the world on this computer. Read only. (Below, in full.) **Built 2026-11-28** ("Rung 1, as built"). | The view's numbers equal each system's own, seen red; the view at most 16 KB, seen red; it fits a phone; a snapshot |
 | 2 | **The actions contract.** `humanity_systems::home_actions` (no feature gate, beside `home_view`): the target-state actions, the one judge, the refusal words. The walk-up card's Auto-build, the Mining panel's trip and Keep mining, and the page all send through it. New controls (a keep target, on or off, a setpoint where the type has one) go on the walk-up card and the page together | The same action from the card and from the page leaves the same state and the same refusal; a stale `seen_v` is refused once; a target already true is a no-op |
 | 3a | **The home host.** `humanity_systems::home_host`: the home's setup and its slow systems' tick, moved down from `sim_boot` and `world_sim`; the engine runs its home through it (no twin) | A game week, headless: the engine's home and a `HomeHost` run alone end byte-identical; the relay build compiles it; `just verify-runtime` |
 | 3b | **Away as a mode of the host.** `catch_up_world`, the held world (BUG-253) and a live away become one path: `advance_to` under the away rules | One long catch-up equals the host advancing in steps under the away rules (within farm-clock rung 1's tolerance); the held-world tests stay green |
@@ -604,6 +605,60 @@ ones the server will send in rung 6; only where the view comes from changes late
   (the tidy pass: Real to Profile, the Market merge); add the Play row's item after that merges.
 - The page's name is question 1: if the operator chooses another, rename the page, the file, the
   enum variant and the keys together before shipping (CLAUDE.md: names match what people see).
+
+### Rung 1, as built (2026-11-28)
+
+Built as above, with these differences, each because the plan met the code:
+
+- **`build` reads only; the caller settles the farm first.** `build(world: &hecs::World, data,
+  now)` cannot bring a grow area up to now: a settle needs `&mut World`, and its feeder draws
+  fertilizer from home storage, so it must run inside the engine's home-storage window
+  (`stock_piles::settle_farm`, the seam review's finding A). The engine settles within
+  `LOOK_FRESH_S` and then builds (`src/engine/home_view.rs` `rebuild`); a server host in rung 4
+  does the same with its own window.
+- **There is no one "home version" to compare before building.** Each system keeps its own change
+  numbers (the farm's `versions`, the machines' day record), and the power and the air move every
+  second on their own, so a key over them would change every second anyway. The view is rebuilt
+  on a schedule instead (the reuse rule's allowed form): at most once a second while Your home or
+  the Play hub shows, every such frame with the reuse switch off. Its `version` is given by what it
+  shows (`HomeView::next_version`): numbers are kept at the resolution a person reads them (a watt,
+  a tenth of a litre), so a view built again with nothing visible changed keeps its number. Rung 6's
+  deltas go by that number.
+- **What an automated machine is doing had to become facts.** The crafting tick published one
+  English line per machine with no machine named ("auto_craft_status"). It now decides each
+  machine's state once as an `AutoLine` (`crafting::auto_lines`: which machine, which recipe,
+  Working, Waiting for an item, Resting at its keep, and so on), publishes those in
+  `auto_craft_lines`, and makes the old English line from the same value, word for word.
+- **The view carries no English of its own, with two exceptions**: the display names the data files
+  give (a plant's, an item's, a recipe's, a pest's), and the herd's rows, which
+  `animal_care::herd_rows` makes in English for the Homes page today; the page reuses those rows as
+  the plan asked, so a server's view in rung 6 carries English for the animals until that system's
+  words move to keys (PRIORITIES TIER 0 NOW item 3).
+- **Machine names come from the household's catalog on the device.** The machine catalog is not in
+  the DataStore, so the view carries each machine's type key and the page names it from
+  `GuiState::home_machines` (as the Garden titles its grow areas, `machine_crop_groups`). A phone in
+  rung 6 names them from the shipped data/machines/ files.
+- **On a phone the page shows a notice, not a home**, because this rung reads the world on the
+  device and the 3D world does not run on a phone (the operator's 2026-11-28 instruction for this
+  rung: the hardware-notice rule, as Play shows `Capability::World3d`).
+- **The loops**: the page reuses `home_loops::draw_home_loops` for a folded "How your home closes
+  its loops" section, drawn from the household's design on this computer (`homes::loop_figures`,
+  shared with the Homes page), not from the view; it moves wholly here in rung 10.
+- `src/gui/mod.rs` stood at 4,793 of its 4,800 lines when the rung began (not 4,786); the variant is
+  one line, `GuiState::home_view` three, so it is at 4,797. The navigation tidy pass had merged, so
+  the Play row's item went in at once, first in the row.
+
+**Measured** (2026-11-28, the shipped family homestead entered with no GPU, its first tower
+planted, five game seconds stepped): the view is **5,480 bytes** of JSON (cap 16 KB): one grow
+area, 7 animals, 6 automated-machine rows and 4 hand jobs; the herd's English rows are the largest
+part (2,166 bytes), then the machines (1,210). With **every one of its 91 grow machines planted**
+it is **14,487 bytes**. That case was 18,298 bytes, over the cap, until each grow area stopped
+carrying its plant's display name (one `plant_names` list now), its health and water became whole
+percents, and "irrigated" (true on almost every area) became `by_hand`, written only when it is
+true. The gate holds both. At the phone's 412 points wide, every section open, no word runs past
+the side and every header is at least 44 points (`the_page_fits_a_phone`, which draws the page
+tall enough to measure all of it: egui paints only what is in sight, so on 915 points the sections
+below the first screen were never measured).
 
 ## 12. Questions only the operator can answer
 

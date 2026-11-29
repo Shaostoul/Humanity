@@ -422,6 +422,7 @@ pub enum GuiPage {
     /// and air live, and its tie to the ship's reactor, the numbers the HUD's line and the dev
     /// MCP's game_home_state read. pages/ship_status.rs. Desktop only (no game on the web).
     ShipStatus,
+    YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home, read only, under Play. pages/your_home.rs.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It
     /// replaced the Platform tab (v0.360), whose Calculator, Notes, Calendar
@@ -898,6 +899,8 @@ pub struct GuiState {
     /// Every cared-for animal and every herd animal that died, for Home > Animals
     /// (`animal_care::herd_rows`, refreshed each frame by lib.rs).
     pub herd: Vec<humanity_systems::animal_care::HerdRow>,
+    /// The home's view for Your home and the Play hub's card (engine/home_view.rs; None until built).
+    pub home_view: Option<humanity_systems::home_view::HomeView>,
     /// Transient collect feedback ("+1 Egg from Chicken" / "Your pack is full").
     pub livestock_notice: String,
     /// game_time when livestock_notice was set; lib.rs clears it after 3 s.
@@ -3369,6 +3372,7 @@ impl Default for GuiState {
             livestock_prompt: String::new(),
             livestock_care: String::new(),
             herd: Vec::new(),
+            home_view: None,
             livestock_notice: String::new(),
             livestock_notice_at: 0.0,
             targeted_control_panel: None,

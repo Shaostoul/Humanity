@@ -324,6 +324,9 @@ pub(crate) mod practice_view;
 /// The skill rows the Skills section and the Crafting page read, built only on a frame that draws
 /// one of them and kept while nothing they are made from moved (2026-11-21).
 pub(crate) mod skills_mirror;
+/// The home's view for Your home and the Play hub's card, built on a frame that draws one of them,
+/// at most once a second (companion play rung 1, 2026-11-28).
+pub(crate) mod home_view;
 pub mod frame_mirrors_world;
 pub mod frame_lists_world;
 pub mod frame_env_publish;

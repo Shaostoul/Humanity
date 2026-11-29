@@ -3,6 +3,9 @@
 //! Recipes loaded from `data/recipes.csv`.
 //! Inputs/outputs use pipe-separated `item_id:quantity` format.
 
+/// What each automated machine is doing, as facts: the Your home page's lines (companion play
+/// rung 1), and the English factory lines made from them.
+pub mod auto_lines;
 pub mod away;
 #[cfg(test)]
 mod away_tests;
@@ -1084,8 +1087,11 @@ impl System for CraftingSystem {
         //   inputs forever and overflow-discarding every output.
         // Live production status (v0.681, operator feedback: "assembling" with
         // no percentage or reason is useless): one honest line per auto machine,
-        // published to the "auto_craft_status" channel for the GUI.
-        let mut statuses: Vec<String> = Vec::new();
+        // published to the "auto_craft_status" channel for the GUI. Since 2026-11-28 each line
+        // is decided once as facts (`auto_lines::AutoLine`: which machine, what it is doing) and
+        // the English line made from them, so the Your home page reads the same answer by machine.
+        let mut statuses: Vec<auto_lines::AutoLine> = Vec::new();
+        use auto_lines::{AutoLine, AutoState};
         if let (Some(recipes), Some(player_e), false) = (recipe_registry, player, ran_away) {
             // Home-storage stock (v0.737, operator field report: "there IS
             // iron in my inventory and/or garage"): the home's organize-layer
@@ -1103,7 +1109,7 @@ impl System for CraftingSystem {
                     .and_then(|m| m.lock().ok().map(|s| s.get(id).copied().unwrap_or(0)))
                     .unwrap_or(0)
             };
-            let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>)> = Vec::new();
+            let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
             for (machine, (auto, inst)) in world
                 .query::<(
                     &humanity_core::ecs::components::AutoRefine,
@@ -1123,22 +1129,25 @@ impl System for CraftingSystem {
                         } else {
                             99.0
                         };
-                        statuses.push(format!("{} — {pct:.0}%", r.name));
+                        let state = AutoState::Working { pct: pct.round() as u8 };
+                        statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: r.id.clone(), recipe_name: r.name.clone(), state });
                     }
                     continue;
                 }
                 if recipes.recipes.contains_key(&auto.recipe_id) {
-                    auto_starts.push((machine, auto.recipe_id.clone(), auto.keep));
+                    auto_starts.push((machine, auto.recipe_id.clone(), auto.keep, inst_id.map(str::to_string)));
                 } else {
-                    statuses.push(format!("Unknown recipe '{}'", auto.recipe_id));
+                    let state = AutoState::UnknownRecipe;
+                    statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name: String::new(), state });
                 }
             }
-            for (machine, recipe_id, keep) in auto_starts {
+            for (machine, recipe_id, keep, inst_id) in auto_starts {
                 let recipe = recipes.recipes.get(&recipe_id).cloned();
                 let Some(recipe) = recipe else { continue };
                 // Authoritative check at consume time (not a stale snapshot):
                 // inputs present AND output space available. Failures report WHY.
-                let blocked: Option<String> = match world.get::<&Inventory>(player_e) {
+                let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: recipe.name.clone(), state };
+                let blocked: Option<AutoState> = match world.get::<&Inventory>(player_e) {
                     Ok(inv) => {
                         // First missing input, by name, with the shortfall.
                         // Counts the machine's own feed vessel (the refinery's
@@ -1155,12 +1164,8 @@ impl System for CraftingSystem {
                                 let name = item_registry
                                     .and_then(|r| r.items.get(id).map(|d| d.name.clone()))
                                     .unwrap_or_else(|| id.clone());
-                                let where_ = if feed.as_ref().is_some_and(|f| f.takes(id)) {
-                                    "in its drum or home storage"
-                                } else {
-                                    "in home storage"
-                                };
-                                format!("waiting for {name} x{} {where_}", qty - have)
+                                let in_drum = feed.as_ref().is_some_and(|f| f.takes(id));
+                                AutoState::Waiting { item: id.clone(), name, short: qty - have, in_drum }
                             })
                         });
                         // Enough on hand (2026-09-26): the machine rests. On
@@ -1172,7 +1177,7 @@ impl System for CraftingSystem {
                                 let name = item_registry
                                     .and_then(|r| r.items.get(out).map(|d| d.name.clone()))
                                     .unwrap_or_else(|| out.clone());
-                                format!("{k} {name} on hand, resting")
+                                AutoState::Resting { item: out.clone(), name, keep: k }
                             })
                         });
                         if let Some(m) = missing {
@@ -1180,15 +1185,15 @@ impl System for CraftingSystem {
                         } else if let Some(s) = stocked {
                             Some(s)
                         } else if !to_storage && !Self::outputs_fit(&inv, &recipe, item_registry, vehicle_kits) {
-                            Some("inventory full".to_string())
+                            Some(AutoState::InventoryFull)
                         } else {
                             None
                         }
                     }
-                    Err(_) => Some("no home inventory".to_string()),
+                    Err(_) => Some(AutoState::NoHome),
                 };
                 if let Some(why) = blocked {
-                    statuses.push(format!("{} — {why}", recipe.name));
+                    statuses.push(line(why));
                     continue;
                 }
                 // The machine's pose IS the factory pad for vehicle outputs;
@@ -1205,7 +1210,7 @@ impl System for CraftingSystem {
                 if Self::has_vehicle_output(&recipe, vehicle_kits) {
                     let (base, rot) = pad.unwrap_or((glam::Vec3::ZERO, glam::Quat::IDENTITY));
                     if Self::free_pad_lane(world, base, rot).is_none() {
-                        statuses.push(format!("{} — pad full, line paused", recipe.name));
+                        statuses.push(line(AutoState::PadFull));
                         continue;
                     }
                 }
@@ -1235,7 +1240,7 @@ impl System for CraftingSystem {
                 if owed_l > 0.0 {
                     crate::fluids::draw_from_tanks(world, owed_l);
                 }
-                statuses.push(format!("{} — starting", recipe.name));
+                statuses.push(line(AutoState::Starting));
                 let machine_id = world
                     .get::<&humanity_core::ecs::components::MachineInstanceId>(machine)
                     .ok()
@@ -1254,11 +1259,7 @@ impl System for CraftingSystem {
                 });
             }
         }
-        if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("auto_craft_status") {
-            if let Ok(mut s) = slot.lock() {
-                *s = statuses;
-            }
-        }
+        auto_lines::publish(data, statuses);
 
         // Process pending craft requests
         if let Some(recipes) = recipe_registry {

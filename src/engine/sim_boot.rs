@@ -303,6 +303,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // line per auto machine each tick ("Assemble Rover — 42%", "waiting
     // for Steel Ingot x6", "pad full, line paused"); the GUI shows them.
     data_store.insert("auto_craft_status", std::sync::Mutex::new(Vec::<String>::new()));
+    // The same lines as facts, by machine, for the Your home page (crafting::auto_lines, 2026-11-28).
+    data_store.insert(humanity_systems::crafting::auto_lines::LINES_KEY, std::sync::Mutex::new(Vec::<humanity_systems::crafting::auto_lines::AutoLine>::new()));
     // Death & recovery (v0.745, loop-map rung 1): FoodSystem writes the
     // death cause here when the player's health reaches zero; the frame
     // bridge surfaces it as the death screen.

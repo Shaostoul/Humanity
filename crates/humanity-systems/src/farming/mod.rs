@@ -510,8 +510,9 @@ mod plant_registry_csv_tests {
 /// took then (the old per-second values over 72, the old day's compression).
 const DEHYDRATION_RATE: f32 = 0.8 / (8.0 * 3600.0);
 
-/// Water level below which crop health starts dropping.
-const WATER_STRESS_THRESHOLD: f32 = 0.2;
+/// Water level below which crop health starts dropping (the home's view counts a grow area's
+/// thirsty crops by it, `home_view`).
+pub(crate) const WATER_STRESS_THRESHOLD: f32 = 0.2;
 
 /// Health a well-watered crop recovers per game second: all of it in four hours.
 const HEALTH_RECOVERY_RATE: f32 = 100.0 / (4.0 * 3600.0);

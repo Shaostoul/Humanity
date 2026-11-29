@@ -283,25 +283,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("home.no_blueprint")).color(theme.text_muted()));
         return;
     };
-    // The home's food, computed from the crops in its placed grow machines: the
-    // same figure the machine cards and the garden overview sum.
-    let grown_kcal = state.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day());
-    // Each loop's live daily energy (2026-10-22): the machines as they ran over their last
-    // game day, by the meter the Construction page shows.
-    let basis = humanity_ship::machines::MeterBasis {
-        life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
-        recorded: Some(&state.machine_day_energy),
-    };
-    let metered: Vec<Option<String>> = state
-        .homestead_loops
-        .iter()
-        .map(|l| l.meter.zip(state.home_machines.as_ref()).and_then(|(m, h)| h.loop_meter_line(m, humanity_ship::machines::METER_SUN_HOURS, basis)))
-        .collect();
-    // The power meter's make and use, kWh a day: the Energy loop's gauge (its words say they are
-    // this meter's figures).
-    let power_meter = state.home_machines.as_ref().and_then(|h| {
-        h.utility_meters(humanity_ship::machines::METER_SUN_HOURS, basis).into_iter().find(|m| m.utility == "power").map(|m| (m.generation, m.demand))
-    });
+    let LoopFigures { grown_kcal, metered, power_meter } = loop_figures(state);
+    let basis = meter_basis(state);
     // Whose machines these figures count (2026-11-21): the household's own, the ship's apart.
     let whose = state.home_machines.as_ref().map(|h| super::home_whose::whose(h, basis));
     let now = HomeNow {
@@ -342,6 +325,39 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// as it always did (its "No homestead blueprint loaded" line included).
 pub(crate) fn home_has_loops(state: &GuiState) -> bool {
     state.home_machines.as_ref().is_none_or(|home| !home.loops.is_empty())
+}
+
+/// What the home's loops are measured by: the machines as they ran over their last game day
+/// (2026-10-22), by the meter the Construction page shows, with life support on the grid or not
+/// as Settings says.
+pub(crate) fn meter_basis(state: &GuiState) -> humanity_ship::machines::MeterBasis<'_> {
+    humanity_ship::machines::MeterBasis {
+        life_support_on_grid: humanity_systems::life_support::Mode::from_level(state.settings.level("life_support")).unwrap_or_default().on_grid(),
+        recorded: Some(&state.machine_day_energy),
+    }
+}
+
+/// The loops' live figures `home_loops::draw_home_loops` draws: the food the placed crops grow
+/// (kcal a day, the same figure the machine cards and the garden overview sum), each loop's live
+/// line by its meter, and the power meter's make and use (kWh a day, the Energy loop's gauge).
+/// The Home page and Your home (pages/your_home.rs) both draw the loops from these.
+pub(crate) struct LoopFigures {
+    pub grown_kcal: f32,
+    pub metered: Vec<Option<String>>,
+    pub power_meter: Option<(f32, f32)>,
+}
+
+pub(crate) fn loop_figures(state: &GuiState) -> LoopFigures {
+    let basis = meter_basis(state);
+    let sun = humanity_ship::machines::METER_SUN_HOURS;
+    LoopFigures {
+        grown_kcal: state.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day()),
+        metered: state.homestead_loops.iter().map(|l| l.meter.zip(state.home_machines.as_ref()).and_then(|(m, h)| h.loop_meter_line(m, sun, basis))).collect(),
+        power_meter: state
+            .home_machines
+            .as_ref()
+            .and_then(|h| h.utility_meters(sun, basis).into_iter().find(|m| m.utility == "power").map(|m| (m.generation, m.demand))),
+    }
 }
 
 /// Live power readout from the running sim (SolarSystem + ElectricalSystem -> PowerStatus

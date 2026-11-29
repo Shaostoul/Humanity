@@ -303,3 +303,87 @@ fn snapshot_death_screen_wake_solo() {
         crate::gui::pages::hud::draw_death_screen(ctx, theme, state);
     });
 }
+
+/// Whether `words` is drawn in the frame `out` (a snapshot's check that its subject was drawn).
+fn drawn_words(out: &egui::FullOutput, words: &str) -> bool {
+    fn walk(shape: &egui::Shape, words: &str) -> bool {
+        match shape {
+            egui::Shape::Text(t) => t.galley.text().contains(words),
+            egui::Shape::Vec(v) => v.iter().any(|s| walk(s, words)),
+            _ => false,
+        }
+    }
+    out.shapes.iter().any(|cs| walk(&cs.shape, words))
+}
+
+/// The family homestead's own page state for Your home: entered with no GPU, its first tower
+/// planted, five seconds stepped, and its view built as the engine builds it (engine/home_view.rs).
+/// Handed to the snapshot's first frame; a frame closure is `Fn`, so it waits in a cell.
+fn your_home_state() -> std::cell::RefCell<Option<GuiState>> {
+    let mut home = crate::engine::home_view::tests::homestead("snapshot", 5);
+    std::cell::RefCell::new(Some(crate::engine::home_view::tests::page_state(&mut home)))
+}
+
+/// The homestead's page state put in place of the snapshot's, keeping the snapshot's settings (its
+/// Font Size above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
+fn take_home(state: &mut GuiState, mut home: GuiState) {
+    std::mem::swap(&mut home.settings, &mut state.settings);
+    *state = home;
+}
+
+/// YOUR HOME (companion play rung 1, 2026-11-28) on a wide window: the family homestead's real
+/// view, two columns, every section open as it starts on a desktop. Fails, writing nothing, when
+/// the Crops section is not drawn.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_your_home() {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let home = your_home_state();
+    let crops = humanity_core::i18n::t("your_home.crops");
+    crate::gui::ui_snapshots::render_page_png_checked(
+        "your_home",
+        1600,
+        1100,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            if let Some(g) = home.borrow_mut().take() {
+                take_home(state, g);
+            }
+            crate::gui::pages::your_home::draw(ctx, theme, state);
+        },
+        |_, out| if drawn_words(out, crops) { Ok(()) } else { Err("the Crops section was not drawn".into()) },
+    );
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// Your home at a phone's width (412 x 915 points drawn at 2x, Android's bars over it): one
+/// column, each section's header its state in words, closed as it starts on a narrow screen. The
+/// desktop's page laid out narrow (the phone itself has no home to show yet:
+/// `snapshot_your_home_on_a_phone`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_your_home_phone() {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let home = your_home_state();
+    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+    crate::gui::ui_snapshots::render_page_png_covered("your_home_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
+        if let Some(g) = home.borrow_mut().take() {
+            take_home(state, g);
+        }
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// Your home on a phone (the phone preview): the plain notice of why there is no home to show
+/// there yet, what works instead and what is coming (CLAUDE.md, the hardware-notice rule).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_your_home_on_a_phone() {
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+    crate::gui::ui_snapshots::render_page_png_covered("your_home_on_a_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+    humanity_core::platform::device::set_phone_preview_here(None);
+}

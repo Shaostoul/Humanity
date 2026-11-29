@@ -131,6 +131,7 @@ pub fn summary(state: &GuiState, b: &NavButton) -> Vec<String> {
         GuiPage::Quests => crate::gui::pages::quests::hub_summary(state),
         GuiPage::Inventory => crate::gui::pages::inventory::hub_summary(state),
         GuiPage::Crafting => crate::gui::pages::crafting::hub_summary(state),
+        GuiPage::YourHome => crate::gui::pages::your_home::hub_summary(state),
         _ => vec![t_dyn(&b.hint).to_string()],
     }
 }
