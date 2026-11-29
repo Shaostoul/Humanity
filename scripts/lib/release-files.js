@@ -110,14 +110,43 @@ function walk(dir, out) {
   return out;
 }
 
+/** ONLY COMMITTED FILES SHIP (2026-11-29). The list walks the disk, and a developer's checkout holds
+ * more under ROOTS than the repo does: what Settings downloaded (data/music/packs/, ~16,000 files;
+ * data/models/packs/, data/characters/packs/), and a relay run by hand leaves its database, its keys
+ * and its owner claim code in data/ (data/relay.db, data/vapid_private.key, data/owner-claim-code.txt
+ * were all on this list on the operator's PC that day). Releases are built on GitHub from a fresh
+ * checkout, where none of those exist, so nothing leaked; but a list made on a developer's machine
+ * (`--copy`, android/build-apk.sh by hand, the data manifest's size test) carried them, and the size
+ * test failed on that PC alone. So when `root` is a git work tree's top, a file ships only if git
+ * tracks it: deny by default, the same answer on every machine. A root that is not one (a test's
+ * temporary folder) is walked whole, as before. Nothing in the workflow writes files under ROOTS
+ * before the list is made (checked: build.rs only embeds). */
+const UNTRACKED = {
+  what: "files git does not track (downloaded packs, a hand-run relay's database and keys)",
+  why: "only committed files ship, so a list made on a developer's machine matches the release's",
+};
+
+/** The paths git tracks under ROOTS and FILES, or null when `root` is not the top of a git work tree. */
+function trackedFiles(root) {
+  const { execFileSync } = require("child_process");
+  const git = (args) => execFileSync("git", ["-C", root, ...args], { stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).toString();
+  try {
+    if (path.resolve(git(["rev-parse", "--show-toplevel"]).trim()) !== path.resolve(root)) return null;
+    return new Set(git(["ls-files", "-z", "--", ...ROOTS, ...FILES]).split("\0").filter(Boolean));
+  } catch {
+    return null;
+  }
+}
+
 /** Every file under ROOTS and every one of FILES, relative and POSIX, sorted; `left` (when given)
  * collects the files a rule left out, with the rule. */
 function scan(root, left) {
+  const tracked = trackedFiles(root);
   const shipped = [];
   for (const r of ROOTS) {
     for (const full of walk(path.join(root, r), [])) {
       const rel = path.relative(root, full).replace(/\\/g, "/");
-      const rule = excludedBy(rel);
+      const rule = tracked && !tracked.has(rel) ? UNTRACKED : excludedBy(rel);
       if (rule) {
         if (left) left.push({ path: rel, rule });
       } else {
@@ -126,7 +155,7 @@ function scan(root, left) {
     }
   }
   for (const f of FILES) {
-    if (fs.existsSync(path.join(root, f))) shipped.push(f);
+    if (fs.existsSync(path.join(root, f)) && (!tracked || tracked.has(f))) shipped.push(f);
   }
   return shipped.sort();
 }
@@ -199,7 +228,7 @@ function main(argv) {
   return 2;
 }
 
-module.exports = { ROOTS, FILES, EXCLUDED, PHONE_LEFT_OUT, excludedBy, releaseFiles, leftOut, phoneFiles };
+module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, PHONE_LEFT_OUT, excludedBy, releaseFiles, leftOut, phoneFiles };
 
 // exitCode, not process.exit() (2026-11-22): on Linux a write to a pipe finishes in the background,
 // so exiting at once could cut `--list` or `--phone-list` off at 64 KiB when read through a pipe

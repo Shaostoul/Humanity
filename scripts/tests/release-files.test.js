@@ -110,9 +110,27 @@ test("the judge fails a list with a source PNG in it, or a thumbnail or a .dds t
   assert.deepStrictEqual(judge(LIST.filter((p) => p !== dds), NAMED).missing, [dds], "a .dds taken out is caught");
 });
 
+// ONLY COMMITTED FILES SHIP (2026-11-29, release-files.js `trackedFiles`): a file git does not track,
+// put under data/ the way a downloaded pack or a hand-run relay's database sits there, is left out
+// as UNTRACKED and never listed. Seen red with `trackedFiles` returning null (the old walk of the
+// whole disk): "data/zz-untracked-probe-<pid>.txt is listed although git does not track it".
+test("a file git does not track under data/ never ships (a downloaded pack, a relay's database or key)", () => {
+  const rel = `data/zz-untracked-probe-${process.pid}.txt`;
+  const full = path.join(ROOT, rel);
+  fs.writeFileSync(full, "not committed\n");
+  try {
+    assert.ok(!release.releaseFiles(ROOT).includes(rel), `${rel} is listed although git does not track it`);
+    assert.ok(!release.phoneFiles(ROOT).includes(rel), `${rel} is in the phone app's files although git does not track it`);
+    const left = release.leftOut(ROOT).find((l) => l.path === rel);
+    assert.ok(left && left.rule === release.UNTRACKED, `${rel} is not left out as untracked`);
+  } finally {
+    fs.unlinkSync(full);
+  }
+});
+
 test("everything else under the folders still ships: only the rules' files are left out", () => {
   const left = release.leftOut(ROOT);
-  for (const l of left) assert.ok(release.EXCLUDED.includes(l.rule), `${l.path} left out by a rule the module lists`);
+  for (const l of left) assert.ok(release.EXCLUDED.includes(l.rule) || l.rule === release.UNTRACKED, `${l.path} left out by a rule the module lists`);
   for (const p of left.map((l) => l.path)) assert.ok(!SET.has(p), `${p} is both shipped and left out`);
   // The left-out garment files are exactly the source PNGs on disk.
   const leftGarments = left.filter((l) => l.path.startsWith(GARMENTS)).map((l) => l.path).sort();
