@@ -2,7 +2,7 @@
 # humanity-engine (the app, the server mode and the binary), and the crates cut out of it so far, each in
 # crates/<name>/ with a one-page card in docs/crates/. The plan for all ten is scripts/crate-layers.json.
 [workspace]
-members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-ai-protocol"]
+members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-ai-protocol", "crates/humanity-dm"]
 # vendor/rav1d is a patched dependency ([patch.crates-io] below), not one of ours. crates/humanity-ai-engine
 # is the AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1): a program of its own that
 # HumanityOS.exe never depends on, with its own [workspace] and Cargo.lock, built only by `just ai-engine`,

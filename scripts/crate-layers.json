@@ -64,6 +64,12 @@
       "uses": []
     },
     {
+      "name": "humanity-dm",
+      "why": "Direct messages with forward secrecy, DM sessions v3 (docs/design/dm-forward-secrecy.md): the operator decided forward secrecy on 2026-11-16, and on 2026-11-20 that the website runs this same Rust compiled to WebAssembly, so one implementation is reviewed. Pure (no network, files, threads or clock) and using no crate of ours, so it compiles to wasm32 on its own and is reviewed on its own. Rung 2, increment 1 (2026-11-29): the key schedule, pinned by vectors both apps check; nothing calls it yet.",
+      "dir": "crates/humanity-dm",
+      "uses": []
+    },
+    {
       "name": "humanity-ai-engine",
       "why": "The AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1; rung 1, 2026-11-09: the skeleton and the --fake mode): the one separate program that will run every AI model a person chooses. NOT a member of the app's workspace (\"workspace\": \"own\": its own [workspace] and Cargo.lock, listed in the root Cargo.toml's exclude, built only by `just ai-engine`), so no build of HumanityOS.exe can pull a model runtime in, and the C++ runtimes it will link never slow the app's build. Nothing may use it.",
       "dir": "crates/humanity-ai-engine",

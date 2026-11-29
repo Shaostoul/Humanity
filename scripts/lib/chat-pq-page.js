@@ -57,15 +57,18 @@ async function keysOf(byte) {
 /**
  * A chat page whose identity is the master seed `[seedByte; 32]`, its identity attached by the
  * page's own attachPqIdentity. `peerKyber` answers getPeerEcdhPublic (the key a DM is sealed to).
+ * `noble` and `crypto` replace the module pq.js uses and the page's WebCrypto object, for a
+ * known-answer test that fixes where randomness comes from (scripts/tests/dm-v2-kat.test.js: the
+ * page's own code still runs unchanged; only its random draws are given).
  * Returns {ctx, fn(name), me: {key, kyber}}.
  */
 async function chatPage(seedByte, opts = {}) {
-  const noble = await loadNoble();
+  const noble = opts.noble || (await loadNoble());
   const webDir = opts.webDir || process.env.HOS_WEB_DIR || path.join(REPO, "web");
   const quiet = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
   const ctx = {
     console: opts.console || quiet,
-    crypto: globalThis.crypto,
+    crypto: opts.crypto || globalThis.crypto,
     btoa: globalThis.btoa,
     atob: globalThis.atob,
     TextEncoder,

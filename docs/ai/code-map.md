@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1790 Rust files (887,274 lines) under `src/` and `crates/*/src/`; 186 JavaScript files (106,057 lines) under `web/`.
+1795 Rust files (888,513 lines) under `src/` and `crates/*/src/`; 186 JavaScript files (106,057 lines) under `web/`.
 
 ## Folders
 
@@ -23,6 +23,7 @@
 - `crates/humanity-core/src/physics/` (2 files): Physics, Rapier3d world setup and stepping.
 - `crates/humanity-core/src/platform/` (5 files): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-on...
 - `crates/humanity-core/src/storage/` (2 files): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files.
+- `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
 - `crates/humanity-protocol/src/` (39 files)
 - `crates/humanity-ship/src/` (49 files)
@@ -81,7 +82,7 @@
 - `src/instrument_packs/` (15 files): The free instrument library (2026-11-06; docs/design/music.md rung 6, the operator's "let's build up our free library" and "in the settin...
 - `src/media/` (13 files): Purpose-built media player core (in-world screens ladder, rung 5).
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
-- `src/net/` (67 files): Multiplayer networking: WebSocket client and ECS state synchronization.
+- `src/net/` (68 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (14 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
 - `src/relay/` (93 files): Humanity Network relay server.
 - `src/relay/admin/` (7 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
@@ -239,6 +240,13 @@
 
 - `refresh.rs` (610): Keeping an installed data folder current after an update (BUG-163 part 2, built 2026-10-12; design: docs/design/data-folder-updates.md). Main items: Stamp, Report, NotWritten, Outcome, View, hash, shipped_fingerprint, why_left_alone (+13 more).
 - tests: `refresh_tests.rs`
+
+## crates/humanity-dm/src/
+
+- `key_schedule_vectors.rs` (294): THE KEY SCHEDULE'S VECTORS (2026-11-29): one whole conversation's keys, every intermediate value, from fixed inputs, in scripts/tests/fixtures/dm-v3/key-schedule-v1.json.
+- `key_schedule.rs` (332): The key schedule of DM sessions v3, byte for byte (docs/design/dm-forward-secrecy.md, section 5.8; rung 2, increment 1, 2026-11-29). Main items: Start, Turn, SealKey, identity_fingerprint, init, VERSION, START_DOMAIN, INIT_DOMAIN (+11 more).
+- `lib.rs` (40): Direct messages with forward secrecy: DM sessions v3 (docs/design/dm-forward-secrecy.md).
+- tests: `key_schedule_tests.rs`
 
 ## crates/humanity-music/src/
 
@@ -1436,7 +1444,7 @@
 - `choice.rs` (99): The choice for each friend, as a note to oneself (section 10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): the words of the note, with no socket and no GUI, so each rule has a unit test. Main items: ChoiceNote.
 - `client.rs` (152): WebSocket network client for multiplayer. Main items: ConnectionState, NetClient.
 - `dm_file_stream.rs` (154): A private file's Save, decrypted from disk to disk a megabyte at a time (2026-10-11). Main items: decrypt_file, NOT_THIS_KEY.
-- `dm_pq.rs` (699): Post-quantum DM envelope, pure ML-KEM-768 → BLAKE3-KDF → AES-256-GCM. Main items: DmPqKeypair, SealedDm, DmInner, DmAttachment, seal, open, encrypt_attachment, encrypt_attachment_in_place (+23 more).
+- `dm_pq.rs` (720): Post-quantum DM envelope, pure ML-KEM-768 → BLAKE3-KDF → AES-256-GCM. Main items: DmPqKeypair, SealedDm, DmInner, DmAttachment, seal, open, encrypt_attachment, encrypt_attachment_in_place (+23 more).
 - `dm_store.rs` (1462): Local DM history store, the client-side half of sealed-sender DMs (2026-08-23). Main items: StoredDm, Choice, PendingChoice, PendingUnfollow, ScratchNote, NoteReply, SentPass, DmConversationSummary (+4 more).
 - `file_clean.rs` (242): Cleaning a file on the sender's own device, before it leaves (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts 1 and 2; the operator's answers 4 and 5 of... Main items: Look, Cleaned, clean_bytes, look_bytes, look_file, cleaned_dir, clean_copy, sweep_cleaned (+1 more).
 - `file_link.rs` (1383): Device-to-device big files, the connection (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 4): ONE WebRTC connection per pair of people at a time, on its own t... Main items: Relay, Side, Transfer, Setup, Cmd, LinkEvent, FileLink, idle_sleep (+18 more).
@@ -1477,7 +1485,7 @@
 - `warnings.rs` (379): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's rules, with no socket and no GUI so each one is unit... Main items: Warning, Sender, Warnings, WarningsUi, link_line, parse_warnings, load_warnings, normalize (+6 more).
 - `webrtc.rs` (5748): Native WebRTC DataChannel P2P transport (increment 1). Main items: OfferReason, OfferFacts, WebrtcEvent, WebrtcHandle, WebrtcManager, direct_offer_reason, holds_friendship, answer_while_hiding_address (+3 more).
 - `ws_client.rs` (602): WebSocket client for the HumanityOS chat relay server. Main items: WsClient, identify_frame, RECONNECT_DELAY_INITIAL_SECS.
-- tests: `crossing_tests.rs`, `dm_pq_cross_tests.rs`, `dm_pq_marker_tests.rs`, `file_clean_tests.rs`, `file_link_tests.rs`, `file_offer_tests.rs`, `file_transfer_tests.rs`, `files_policy_tests.rs`, `group_report_tests.rs`, `held_tests.rs`, `kept_files_tests.rs`, `outside_help_tests.rs`, `owner_tests.rs`, `part_file_tests.rs`, `person_controls_tests.rs`, `protected_tests.rs`, `webrtc_call_mode_tests.rs`
+- tests: `crossing_tests.rs`, `dm_pq_cross_tests.rs`, `dm_pq_kat_tests.rs`, `dm_pq_marker_tests.rs`, `file_clean_tests.rs`, `file_link_tests.rs`, `file_offer_tests.rs`, `file_transfer_tests.rs`, `files_policy_tests.rs`, `group_report_tests.rs`, `held_tests.rs`, `kept_files_tests.rs`, `outside_help_tests.rs`, `owner_tests.rs`, `part_file_tests.rs`, `person_controls_tests.rs`, `protected_tests.rs`, `webrtc_call_mode_tests.rs`
 
 ## src/notifications/
 

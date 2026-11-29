@@ -97,14 +97,23 @@ jobs:
       # 1b): NIST's official ACVP vectors for ML-KEM-768 and ML-DSA-65 (scripts/tests/fixtures/acvp/,
       # ACVP-Server commit 975de31) against the website's vendored noble bundle and the pinned
       # RustCrypto crates; each implementation against what the other made (the cross fixtures);
-      # and the key-generation known-answer test. The desktop's own envelope test
-      # (src/net/dm_pq_cross_tests.rs) runs with the native lib tests on the dev host.
+      # and the key-generation known-answer test. Since 2026-11-29 also today's DM envelope pinned
+      # byte for byte from fixed randomness (dm-v2-kat, rung 0 of docs/design/dm-forward-secrecy.md).
+      # The desktop's own envelope tests (src/net/dm_pq_cross_tests.rs, dm_pq_kat_tests.rs) run with
+      # the native lib tests on the dev host (`just verify`, which every release runs), not here: they
+      # live in the engine crate, whose test build peaks near 16.7 GB of memory on the dev machine
+      # (the build slot's ledger), more than this runner has; the website's half checks the very
+      # same fixture here.
       - name: Post-quantum conformance, the website's side (KAT, NIST vectors, cross-implementation)
-        run: node scripts/pq-kat.mjs && node --test scripts/tests/pq-acvp.test.js scripts/tests/pq-cross.test.js
+        run: node scripts/pq-kat.mjs && node --test scripts/tests/pq-acvp.test.js scripts/tests/pq-cross.test.js scripts/tests/dm-v2-kat.test.js scripts/tests/dm3-key-schedule.test.js
 
-      - name: Post-quantum conformance, the Rust side (NIST vectors, cross-implementation; humanity-protocol)
+      # Since 2026-11-29 also the DM sessions v3 key schedule (crates/humanity-dm: its property tests
+      # and the vectors of scripts/tests/fixtures/dm-v3/, which the website step above rebuilds from
+      # the specification's words).
+      - name: Post-quantum conformance, the Rust side (NIST vectors, cross-implementation; humanity-protocol, humanity-dm)
         run: |
           cargo test -p humanity-protocol --lib pq_crypto::
+          cargo test -p humanity-dm --lib
 
   # The native app compiled for Linux on every push (2026-11-10, see the scope note at the top):
   # a Windows-only name used without a cfg fails here at merge time instead of in the release's

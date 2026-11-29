@@ -198,12 +198,22 @@ Real-time text chat with channels, threads, and message history.
 
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →
-BLAKE3-KDF → AES-256-GCM (dual-seal envelope; the relay stores opaque
-ciphertext only). The old ECDH P-256 path was deleted (web v0.263.4, native
-v0.264.0), see the canonical crypto table in `CLAUDE.md`.
-- Web: `web/chat/chat-dms.js`, `web/chat/pq.js` (`pqDmSeal`/`pqDmOpen`)
+BLAKE3-KDF → AES-256-GCM in the sealed-sender v2 envelope (the sender is inside
+the seal, signed with Dilithium3; one copy to the recipient's mailbox, one to
+the sender's own; the relay stores opaque ciphertext only). The old ECDH P-256
+path was deleted (web v0.263.4, native v0.264.0); the algorithms are in the
+canonical table, `docs/reference/cryptography.md`.
+- Web: `web/chat/chat-dms.js`, `web/chat/crypto.js` (`pqBuildDmPuts`/`pqOpenDmEnvelope`), `web/chat/pq.js` (`pqDmSeal`/`pqDmOpen`)
 - Native: `src/net/dm_pq.rs`
 - Server: `src/relay/storage/dms.rs` (zero-knowledge, never decrypts)
+- Conformance (2026-11-29, rung 0 of `docs/design/dm-forward-secrecy.md`): the envelope pinned byte
+  for byte on both apps from fixed randomness, `scripts/tests/fixtures/dm-v2-kat.json`
+  (`src/net/dm_pq_kat_tests.rs`, `scripts/tests/dm-v2-kat.test.js`), beside the cross tests that
+  open each app's envelope in the other (`dm-envelope-v2.json`)
+- Forward secrecy, building (DM sessions v3, `docs/design/dm-forward-secrecy.md`): the key schedule
+  (2026-11-29, rung 2 increment 1, NOT wired: DMs are still v2) in `crates/humanity-dm/src/key_schedule.rs`,
+  vectors `scripts/tests/fixtures/dm-v3/key-schedule-v1.json`, rebuilt independently by
+  `scripts/tests/dm3-key-schedule.test.js`
 
 ### Voice Channels
 Group voice chat rooms with join/leave sounds. Voice is per-channel: the voice

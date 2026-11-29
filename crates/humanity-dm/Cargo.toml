@@ -1,0 +1,40 @@
+# humanity-dm (docs/crates/humanity-dm.md): direct messages with forward secrecy, "DM sessions v3"
+# (docs/design/dm-forward-secrecy.md). The operator decided forward secrecy for DMs on 2026-11-16, and on
+# 2026-11-20 that the website runs this very Rust compiled to WebAssembly (section 14, question 3), so
+# one implementation is what the outside review reads and no second one can drift from it.
+#
+# Rung 2, increment 1 (2026-11-29): the key schedule only (section 5.8), with its vectors. Nothing in
+# the app or the website calls it yet; today's sealed-sender v2 carries every DM until the cutover.
+#
+# Its dependencies stay ones that compile to wasm32-unknown-unknown (no network, no files, no threads,
+# no clock): BLAKE3 and zeroize today, the KEM and AES-GCM in the increments that seal.
+[package]
+name = "humanity-dm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+# Names the repo root for the code, env!("HUMANITY_REPO_ROOT"); the one every crate under crates/ shares.
+build = "../repo_root.rs"
+
+[features]
+# Nothing behind it: the crate is the same everywhere. It exists because `just test-lib --crate
+# humanity-dm` (scripts/lib-tests.js) builds the named members with `--features native`, which cargo
+# refuses for a package without the feature.
+native = []
+
+[dependencies]
+blake3 = { workspace = true }
+# Wipes every secret this crate holds (root, chain and message keys, shared secrets) when it is dropped.
+# Already in the build under the RustCrypto crates (1.9.1 in Cargo.lock), so adopting it fetched nothing.
+zeroize = "1"
+
+[dev-dependencies]
+hex = { workspace = true }
+serde_json = { workspace = true }
+# The vectors use real ML-KEM-768 values (prekeys, ratchet keys, ciphertexts, shared secrets) made
+# from fixed seeds, and real ML-DSA-65 identities for the fingerprints, in tests only: the same pinned
+# crates humanity-protocol uses, named directly so this crate depends on no crate of ours (the plan,
+# scripts/crate-layers.json, holds dev-dependencies to it too).
+ml-kem = { workspace = true }
+ml-dsa = { workspace = true }

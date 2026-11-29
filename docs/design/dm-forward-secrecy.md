@@ -1,6 +1,10 @@
 # Forward secrecy and disappearing messages for direct messages
 
-**Status: design (2026-11-20). Nothing is built.** The reset's item 5 (`docs/PRIORITIES.md`, "THE
+**Status: design (2026-11-20); building since 2026-11-29.** Built: the conformance step (rung 0,
+section 16: today's DM pinned byte for byte on both apps) and rung 2's first increment, the key
+schedule (`crates/humanity-dm`, section 5.8, not wired). Nothing a person uses has changed yet:
+every DM is still sealed-sender v2. What each rung adds, attacker by attacker, is section 16a. The
+reset's item 5 (`docs/PRIORITIES.md`, "THE
 RESET'S ORDER"). The research behind every choice here, with quotations and dates, is in
 [`docs/reference/research/2026-11-20-forward-secrecy/`](../reference/research/2026-11-20-forward-secrecy/README.md);
 entry ids like (A4) or (C2) point into its notes files.
@@ -328,8 +332,12 @@ of B's valid device cards (signed by B's pinned identity, not revoked, not expir
 
 1. `(ct0, ss0) = KEM.Encaps(spk_B1)`.
 2. A1 makes its first ratchet key pair `(rpk_A, rsk_A)`, turn number 1, and a new `sid`.
-3. `transcript = BLAKE3("hum/dm3/start/v1" ‖ A's identity fingerprint ‖ A1 ‖ B's identity fingerprint ‖ B1 ‖ spk_id ‖ ct0 ‖ rpk_A ‖ sid)`.
-4. `RK ‖ CKs = BLAKE3 derive_key("hum/dm3/init/v1", ss0 ‖ transcript)`, 64 bytes of output.
+3. The transcript hash `T = DK("hum/dm3/start/v1", 0x03 ‖ lp(kem) ‖ fp_A ‖ A1 ‖ fp_B ‖ B1 ‖
+   u32(spk_id) ‖ lp(spk_B1) ‖ lp(ct0) ‖ lp(rpk_A) ‖ sid)`: A's and B's identity fingerprints, the two
+   device ids, the prekey's number and its public key, the start's ciphertext, A1's first ratchet key
+   and the session id, with the version and the KEM's name in front (notation, exact bytes and why it
+   binds more than the start's own fields: 5.8).
+4. `RK ‖ CKs = DK("hum/dm3/init/v1", ss0 ‖ T)`, 64 bytes of output (5.8).
 5. **The start is signed**: the signed inner of every message sent while the session is started lists
    the transcript hash in its `starts` field (6.3). The sender makes all of an envelope's starts
    first, then signs the inner once, so one signature covers every device's start.
@@ -369,22 +377,27 @@ old prekey alive for a session that never got its answer.
 
 ### 5.3 The ratchet
 
-All derivations are BLAKE3, in the `derive_key` and `keyed_hash` modes the project already uses and
-tests on both apps:
+All derivations are BLAKE3, in the `derive_key` (`DK`) and `keyed_hash` (`KH`) modes the project
+already uses and tests on both apps; 5.8 gives every one byte for byte, with the vectors:
 
 - **A change of turn.** When a device sends after opening a message of the other device's newer turn
-  (or B1's answer to a start, automatic or written): `(ct, ss) = KEM.Encaps(rpk_peer)`; `RK ‖ CKs = derive_key("hum/dm3/root/v1",
-  RK ‖ ss)` (64 bytes); a new ratchet pair `(rpk_self, rsk_self)`, `epoch_s += 1`; `PN = Ns`;
-  `Ns = 0`. Every message of that turn carries the same `ct`, `epoch_r` (whose key it was made to)
-  and `rpk_self`, so whichever message of the turn arrives first lets the other side take the step.
-- **Opening a newer turn.** `ss = KEM.Decaps(rsk for epoch_r, ct)`; the same `derive_key` gives `RK`
-  and `CKr`; the peer's `rpk` is stored for this device's next turn; the ratchet secret just used is
-  deleted. Messages of the previous receiving chain still due are kept as skipped keys first.
-- **The chains.** For each message: `MK = keyed_hash(CK, 0x01)`, `CK = keyed_hash(CK, 0x02)`; the
-  old `CK` is deleted at once.
-- **The message key** gives the AES-256-GCM key and nonce: `derive_key("hum/dm3/msg/v1", MK)`, 44
-  bytes (32 key, 12 nonce); it wraps the message's content key (6.1) with the header as associated
-  data, and is deleted after use.
+  (or B1's answer to a start, automatic or written): `(ct, ss) = KEM.Encaps(rpk_peer)`; a new ratchet
+  pair `(rpk_self, rsk_self)`, `epoch_s += 1`; `RK ‖ CKs = DK("hum/dm3/root/v1", RK ‖ ss ‖
+  u32(epoch_s) ‖ u32(epoch_r) ‖ lp(ct) ‖ lp(rpk_self))` (64 bytes: the turn's public values are bound
+  in, 5.8); `PN = Ns`; `Ns = 0`. Every message of that turn carries the same `ct`, `epoch_r` (whose
+  key it was made to) and `rpk_self`, so whichever message of the turn arrives first lets the other
+  side take the step.
+- **Opening a newer turn.** `ss = KEM.Decaps(rsk for epoch_r, ct)`; the same derivation, over the
+  turn's values as its message carries them, gives `RK` and `CKr`; the peer's `rpk` is stored for
+  this device's next turn; the ratchet secret just used is deleted. Messages of the previous receiving
+  chain still due are kept as skipped keys first.
+- **The chains.** For each message: `MK = KH(CK, 0x01)`, `CK = KH(CK, 0x02)`; the old `CK` is deleted
+  at once.
+- **The message key** gives the AES-256-GCM key, and only the key: `key = DK("hum/dm3/msg/v1", MK)`,
+  32 bytes. It seals the message's content key (6.1) under a **12-byte nonce the sealer draws at
+  random** and the wrap carries (6.2), never one derived from `MK`, with the header as associated
+  data, and is deleted after use. A derived nonce would let a device whose state was rolled back
+  repeat a key and nonce together (5.6, 5.8).
 
 The protocol version (3), `kem`, `sid` and both device ids are in the associated data of every
 seal, so nothing can be moved between versions or sessions (C6's recommendation).
@@ -397,8 +410,16 @@ seal, so nothing can be moved between versions or sessions (C6's recommendation)
   the device's servers, plus 1 day, has passed since it was made (anything later can no longer
   arrive); a message that would exceed the limits is treated as unopenable (5.6). The numbers are
   rows in `data/crypto/dm_sessions.json`.
-- A wrap whose `(sid, epoch, n)` has already been opened is a **duplicate** (the same message fetched
-  from two servers, or replayed by a hostile one) and is dropped silently, never shown as an error.
+- A wrap whose `(sid, epoch, n)` has already been opened **with the same bytes** is a **duplicate**
+  (the same message fetched from two servers, or replayed by a hostile one) and is dropped silently,
+  never shown as an error. For this a device keeps, beside each position it opened, the BLAKE3 hash
+  of the wrap it opened there, for as long as it keeps skipped keys; and a sender seals each message
+  once per recipient and hands every one of the recipient's servers the same envelope bytes, so a
+  copy fetched twice is byte for byte the same. A wrap with **other bytes** at a position already
+  opened is not a duplicate: it is what a sender whose state was rolled back sends (5.6), and since
+  that position's message key is gone it cannot be opened; it takes the path of 5.6. (Only the
+  session's two devices can make such a wrap: the session id is inside the outer seal, and the outer
+  seal covers the whole header.)
 - Today's dedupe by the signature's hash (`DmInner::dedupe_key`) stays as the message id.
 
 ### 5.5 Session states and races
@@ -420,9 +441,27 @@ win this rule.)
 
 ### 5.6 When a message cannot be opened
 
-A device that loses its sessions (a reinstall that kept the device id, a restored disk image) or
-gets a message past the skip limits cannot open it. When the outer layer still opens (the prekey
-secret is there), the device knows who sent it and from which device and session, so:
+Three things leave a device unable to open a message:
+
+- **Lost sessions**: a reinstall that kept the device id, or the sessions file deleted or cleared.
+- **A rolled-back sender** (written 2026-11-29, after the critic's review of the key schedule): a
+  device restored from an older copy of itself (a disk image, a virtual machine snapshot, a phone
+  backup, a restored browser profile) does not lose its sessions, it holds STALE ones: its chains
+  stand where they stood when the copy was made, so it sends new messages at positions
+  `(sid, epoch, n)` it already used. Two things follow. Cryptographically, it derives again message
+  keys it already used and seals new content keys under them; that is harmless only because the
+  nonce of every seal is the sealer's random draw, never derived (5.3, 5.8): a derived nonce would
+  repeat key and nonce together, which in AES-GCM gives away the XOR of the two content keys and the
+  authentication key. In delivery, the receiving device has already opened those positions and
+  deleted their keys, so it sees a wrap with other bytes at an opened position (5.4) and takes the
+  path below; so does the rolled-back device itself whenever the other device's newer turn was made
+  to a ratchet key it had made after the copy was taken (its restored state never held that secret). A device cannot tell by itself that it was rolled back (a copy
+  of its disk restores whatever it would check), which is why the other device's notice is the
+  repair.
+- **A message past the skip limits** (5.4).
+
+When the outer layer still opens (the prekey secret is there), the device knows who sent it and from
+which device and session, so:
 
 - it says, in the conversation: "A message from Ann could not be opened on this device." (words in
   section 11), and
@@ -445,6 +484,82 @@ session state is saved before an envelope leaves the device, so a crash after se
 message number or a ratchet key on the next start. (The website has neither today; both come in rung
 3.)
 
+### 5.8 The key schedule, byte for byte (as built, 2026-11-29)
+
+Built in `crates/humanity-dm/src/key_schedule.rs` (rung 2, increment 1). Every value of one whole
+conversation (a start, three changes of turn, eight messages, real ML-KEM-768 values) is in
+`scripts/tests/fixtures/dm-v3/key-schedule-v1.json`, which the crate's tests and the website's
+independent recomputation (`scripts/tests/dm3-key-schedule.test.js`, from these words alone, with the
+vendored noble bundle's BLAKE3 and ML-KEM) both hold to.
+
+Notation: `DK(context, x)` is BLAKE3 in its derive_key mode over the key material `x`, reading as
+many bytes of its extendable output as named; `KH(k, x)` is BLAKE3's keyed hash under the 32-byte key
+`k` (32 bytes); `u32(n)` is four bytes, big-endian (every number here is); `lp(x)` = `u32(len(x)) ‖ x`;
+`‖` is concatenation. A person's fingerprint `fp` is the plain BLAKE3 hash of their ML-DSA-65 public
+key (6.3; its first 16 bytes are the ones their `did:hum:` writes). Device ids and `sid` are 16 bytes,
+fingerprints and every secret 32.
+
+```
+start:      T           = DK("hum/dm3/start/v1", 0x03 ‖ lp(kem) ‖ fp_A ‖ dev_A ‖ fp_B ‖ dev_B
+                                                ‖ u32(spk_id) ‖ lp(spk) ‖ lp(ct0) ‖ lp(rpk_A) ‖ sid)    32 bytes
+            RK ‖ CK     = DK("hum/dm3/init/v1", ss0 ‖ T)                                                  64 bytes
+a turn:     RK' ‖ CK    = DK("hum/dm3/root/v1", RK ‖ ss ‖ u32(epoch_s) ‖ u32(epoch_r) ‖ lp(ct) ‖ lp(rpk))  64 bytes
+a message:  MK          = KH(CK, 0x01)        CK' = KH(CK, 0x02)
+            key         = DK("hum/dm3/msg/v1", MK)                                                       32 bytes
+            (each seal under `key` uses a nonce n_w of 12 RANDOM bytes the sealer draws, carried in the wrap)
+```
+
+`kem` is the KEM's name as the device card writes it (`mlkem768`); `spk` the prekey's public key and
+`spk_id` its number; `ct0` and `ss0` the start's encapsulation to `spk`; `rpk_A` the starter's first
+ratchet key (its turn 1). In a turn, `epoch_s` is the turn-taker's new turn number, `epoch_r` the
+number of the other device's ratchet key that `ct` was encapsulated to, `ss` that encapsulation's
+secret and `rpk` the turn-taker's new ratchet key. The first 32 bytes of a 64-byte output are the root
+key, the last 32 the chain key; a message key gives one AES-256-GCM key and no nonce.
+Turns alternate (a device takes a turn only after opening the other's newer one), so the root keys
+form one line.
+
+**What building it settled beyond the design's first text, and why** (technical calls made while
+building, inside what the design asked for; 5.2, 5.3 and 6.2 now say the same):
+
+1. **The transcript is BLAKE3 in derive_key mode** with `hum/dm3/start/v1` as its context, not the
+   plain hash of the domain string written in front of the fields. Every other hash in this design is
+   keyed by its purpose the same way, and a derive_key context is hashed into the key, so no input of
+   one purpose can ever be read as another's.
+2. **The transcript also binds the version byte, the KEM's name and the prekey's public key** (not
+   only its number), and **every variable-length field carries its length.** The version, because
+   the 2023 analysis of Ibex advised binding it (C6) and 5.3 asks it of every seal; the KEM's name,
+   because the KEM is a parameter (6.6), so its sizes cannot be what keeps fields apart, and keys made
+   under one KEM must never serve another; the prekey itself, so the session's keys rest on the very
+   key `ct0` was made to rather than on a number the card attaches to it.
+3. **A change of turn binds its public values**: `u32(epoch_s) ‖ u32(epoch_r) ‖ lp(ct) ‖ lp(rpk)`
+   after `RK ‖ ss`. A turn's keys then depend on what every message of the turn carries, so a turn's
+   ciphertext, ratchet key or numbers altered in transit derive other keys and nothing opens, and the
+   keys do not rest on the binding properties of whichever KEM a card names (ML-KEM-768 now, X-Wing
+   later).
+4. **A message key gives the AES key only; the nonce of each seal is random** (changed on
+   2026-11-29 after the critic's review: the first version derived a 12-byte nonce from the message
+   key too, 44 bytes). The chain is deterministic, which is what lets the receiver follow it, so a
+   device whose session state is ROLLED BACK (a restored disk image, a virtual machine snapshot, a
+   restored phone backup or browser profile: realistic for the people this app is for) derives again
+   message keys it already used, and seals new content keys under them (5.6). With a derived nonce
+   each such seal repeats the AES-GCM key and nonce of the first, which gives away the XOR of the two
+   content keys and GCM's authentication key, so wraps under that key could be forged (by someone who
+   also holds the recipient's prekey secret, since the outer layer covers the wrap). With a random
+   12-byte nonce `n_w` in each wrap the repeated key is two seals under one key with different nonces,
+   which GCM is built for (random nonces stay safe far past any number of seals one message key can
+   see). It costs 12 bytes per wrap (6.2). The alternatives weighed: a misuse-resistant mode
+   (AES-GCM-SIV) would add a primitive the project does not ship; mixing a random salt into the key
+   derivation is the same idea with a longer key schedule. What it does not cover: a machine whose
+   random generator is itself rolled back with its state repeats everything, a limit every protocol
+   that draws randomness shares. The vectors' AES keys are the first 32 bytes of the first version's
+   44, so only the nonces left them.
+
+What 5.8 does not fix yet, for the next increments: the header's layout and the associated data of
+each seal (6.2), the outer layer (`hum/dm3/outer/v1`), the bulk (6.1), the signed CBOR inner (6.3) and
+the session's state machine (5.1 to 5.6), including refusing a turn number that would pass 2^32 - 1,
+keeping the hash of each opened wrap for the duplicate rule (5.4), and the seal under `key` with its
+random `n_w`.
+
 ## 6. The sealed message, version 3
 
 ### 6.1 The envelope
@@ -460,7 +575,8 @@ One envelope per mailbox deposit, as today, under the same `dm_put` with the sam
 - `w`: one **wrap** per recipient device, each giving that device the content key (6.2); canonical
   base64, in random order.
 
-The **recipient's copy** has a wrap for each of their listed devices; the **sender's own copy** (to
+A recipient's copy is sealed once and the same bytes go to each of the recipient's servers, so a copy
+fetched from two of them is recognised as one (5.4). The **recipient's copy** has a wrap for each of their listed devices; the **sender's own copy** (to
 their own mailbox, still 20 s to 2 min later) has a wrap for each of the sender's other devices, and is
 not sent at all when there are none. The two copies are sealed separately (different content keys),
 so no byte of one appears in the other: identical blobs in two mailboxes would pair sender and
@@ -472,7 +588,7 @@ Every wrap is **the same length** for a given KEM, whatever it carries, so its s
 the conversation's state:
 
 ```
-WRAP = ct_o ‖ AES-256-GCM(k_o, HEADER ‖ AES-256-GCM(MK, content key))
+WRAP = ct_o ‖ AES-256-GCM(k_o, HEADER ‖ n_w ‖ AES-256-GCM(key from MK, n_w, content key))
 ```
 
 - `ct_o`: a **fresh** outer encapsulation for every wrap, to the recipient device's newest prekey:
@@ -485,7 +601,11 @@ WRAP = ct_o ‖ AES-256-GCM(k_o, HEADER ‖ AES-256-GCM(MK, content key))
   `epoch_s` (4), `epoch_r` (4), the `ct` slot (the KEM's ciphertext size: `ct0` in a start, the turn's
   `ct` after the answer), the `rpk` slot (the KEM's public-key size: `rpk_A` in a start, the turn's
   `rpk` after), `n` (4), `PN` (4).
-- The content key sealed under the message key, with the header as associated data (48 bytes).
+- `n_w`, 12 bytes the sealer draws at random for this wrap, and the content key sealed with them as
+  the nonce under the message's AES key (`DK("hum/dm3/msg/v1", MK)`, 5.8), with the header as
+  associated data: 12 + 48 = 60 bytes. The nonce is random rather than derived so that a device whose
+  state was rolled back, and so derives a message key a second time, never repeats a key and nonce
+  together (5.6).
 
 The relay sees only random bytes of one fixed length per wrap. The outer layer's secret is the
 prekey, so a leak of a prekey secret while it is kept would show the headers of messages sealed to it
@@ -832,7 +952,7 @@ above, for a short text (a 600-character one is the same: both fit the bucket):
 | Envelope | Today (v2) | v3, ML-KEM-768 | v3, X-Wing |
 |---|---|---|---|
 | Inner plaintext | 12,285 B, padded to 16,384 | about 3,450 B (4,050 with 600 characters), padded to 4,096 | the same |
-| One wrap | none | 3,509 B (fixed) | 3,605 B (fixed) |
+| One wrap | none | 3,521 B (fixed) | 3,617 B (fixed) |
 | Recipient with 1 device | 23,385 B | about 10.2 KB | about 10.3 KB |
 | Recipient with 2 devices | 23,385 B | about 14.9 KB | about 15.1 KB |
 | Recipient with 3 devices | 23,385 B | about 19.6 KB | about 20.0 KB |
@@ -843,7 +963,8 @@ even though every message now carries ratchet material: the saving comes from fi
 of whole keys in the inner (7.7 KB) and binary fields in place of base64. The largest envelope (a
 32,768 bucket to 8 devices) is about 82 KB, under the 131,072 cap. (Computed on 2026-11-20 by a small
 script from the byte layouts of 6.1 to 6.3 and the sizes in B17, B23 and B24; rung 2 replaces the
-estimate with a test that measures real envelopes.)
+estimate with a test that measures real envelopes. Each wrap grew by 12 bytes on 2026-11-29 for its
+random nonce, 6.2, which leaves the rounded totals as they were.)
 
 **Work per message**, in operations (the milliseconds are measured in rung 2 by a benchmark on both
 apps, not estimated here):
@@ -906,8 +1027,21 @@ before the cutover rather than after.
 
 Before any of these: the reset's items 1 to 4 (the conformance tests, the wallet's own label, X-Wing
 for DMs, KEM keys by index). Each rung lands on both apps, with its tests seen red first and its
-words through `i18n-add.js`.
+words through `i18n-add.js`. (Items 1 and 2 are done; X-Wing and KEM keys by index are not, and do
+not hold up the parts of rung 2 that take the KEM as a parameter.)
 
+0. **Conformance: today's DM pinned byte for byte (built 2026-11-29).** The operator's order of
+   2026-11-16 put conformance tests first, so every later change is proven against what ships rather
+   than against itself. The reset's item 1 (2026-11-20) already held each app to NIST's vectors and
+   proved each opens the other's envelope; this pins the bytes: from fixed randomness (each copy's
+   ML-KEM `m` and AES-GCM nonce) and fixed identities, the signed words, the deterministic ML-DSA-65
+   signature (equal on both apps, which proves they sign the same words), the padded length, each
+   copy's encapsulation, shared secret, AES key, body and whole envelope, for plain ASCII, multi-byte
+   UTF-8, a friendship-pass note, the 16,384 bucket's exact edge and one byte past it, and a payload
+   past the largest bucket. Each app's own bytes are pinned (the desktop writes the JSON keys sorted,
+   the website in insertion order; each reads either), and the website seals the desktop's inner
+   payload to the desktop's body byte for byte. `scripts/tests/fixtures/dm-v2-kat.json`, checked by
+   `src/net/dm_pq_kat_tests.rs` and `scripts/tests/dm-v2-kat.test.js`.
 1. **Device cards.** Device id, device secret, weekly prekeys and their deletion schedule; the card,
    its keep rule, serving, gossip, export and erase; Settings > Security > Devices with Revoke, the
    idle-device marks and "Replace this device's keys now"; the new-device alert and the check of the
@@ -915,7 +1049,14 @@ words through `i18n-add.js`.
 2. **The session core.** `crates/humanity-dm/` (or the twin, after question 3): sessions, the ratchet,
    the v3 envelope and inner (timer and keep fields included, so the format changes once), the
    vectors, the simulator, the benchmark. Not wired to anything; the protocol text and vectors go to
-   the outside reviewer.
+   the outside reviewer. **Increment 1 built 2026-11-29: the key schedule** (5.8; built ahead of
+   rung 1 because it is pure and depends on nothing rung 1 adds): `crates/humanity-dm` (the
+   operator's question 3: one Rust implementation, the website to run it as WebAssembly), every
+   derivation with vectors of a whole conversation that the website's test rebuilds from the
+   specification's words alone. Next increments: the KEM layer, the session state and skipped keys,
+   the wrap, header, bulk and signed inner, then the whole-conversation vectors with loss and races.
+   Before rung 3 the crate must also build for the website: the `wasm32-unknown-unknown` target (a
+   download, asked first) and `'wasm-unsafe-eval'` in the live site's `script-src`.
 3. **The cutover.** DMs and every note riding them move to v3 on both apps in one release; v2 is
    deleted; the stores are re-sealed under the device secret; the automatic answer; one writer per
    browser (Web Locks) and saving before sending on both apps; the "could not be opened" flow; the
@@ -935,6 +1076,83 @@ words through `i18n-add.js`.
    when someone starts a conversation with a person, as key-card requests already show.
 10. **Backups by increment** (appended segments instead of a daily whole archive), and dummy wraps to
     a fixed count so the envelope stops showing the recipient's device count.
+
+## 16a. What each rung adds, attacker by attacker (the threat model, written 2026-11-29)
+
+Section 2 says what the finished design protects. This says who the attackers are and what changes
+for each of them as each rung lands, so a rung's review can ask exactly what it was meant to add and
+nothing it was not.
+
+**The attackers**, by what they can do:
+
+| | Attacker | Can |
+|---|---|---|
+| R | **The recorder** | copy sealed mail from a server, its database or its backups, or record a server's traffic; changes nothing |
+| S | **A hostile server** | all R can, and drop, delay, reorder, repeat or withhold mail and cards, hand out an old card, refuse a new one, try to slip in a key of its own |
+| P | **The later phrase-holder** | learns a person's recovery phrase after R recorded their mail (a written-down phrase found, a phrase forced out of someone) |
+| D | **The device copier** | copies a device's files at one moment (a disk image, a seized laptop), without the recovery phrase |
+| N | **The present phrase-holder** | holds the phrase now and uses it: signs as the person, adds a device of their own |
+| Q | **The quantum recorder** | R, keeping the copies until a quantum computer can break today's classical public-key cryptography |
+
+Out of scope at every rung (section 2, "Does not protect"): an unlocked device in someone else's
+hands, screenshots and photographs of a screen, a changed app that ignores timers, and what a server
+sees at the moment of sending (`unpairable-dms.md`).
+
+**Today (sealed-sender v2).** R and Q: the words are sealed (ML-KEM-768, AES-256-GCM) and the sender
+is inside the seal. S: cannot forge a sender (every inner is ML-DSA-65-signed by its sender) and
+cannot slip in a key (every seal uses a key from the person's own signed card, checked and pinned,
+`key-cards.md`); can withhold. **P: opens everything R ever recorded**, since the phrase makes the one
+Kyber768 key again. **D: the same, once the copy's vault is open** (a device keeps the phrase's seed in
+its vault, or in the operating system's keychain when it unlocks by itself, and the seed makes every
+key). **N: unseen.**
+
+**Rung 0, conformance (built 2026-11-29).** No attacker loses anything yet. What it adds is proof:
+today's bytes are pinned on both apps, so a change to the format, the padding, the key derivation or
+the envelope cannot happen unnoticed on one app, and every v3 test has a fixed baseline to compare
+against (the forward-secrecy test of section 15 is red against exactly these envelopes).
+
+**Rung 1, device cards.** N becomes visible: a new device of mine raises the alert on all my devices,
+and a card under my own device's id that I did not sign raises it too (7.3). S can withhold a device
+card, never forge one (each is signed by the person's pinned identity). Messages unchanged.
+
+**Rung 2, the session core** (in increments; not wired, so no attacker loses anything until rung 3;
+increment 1, the key schedule of 5.8, built 2026-11-29).
+It specifies and pins, for the outside review, what rung 3 switches on: the one-way chain step and
+deleted message keys (against D for messages already opened; P opens nothing in v3, rung 3), a fresh KEM secret mixed in at
+every change of turn (D heals), signed starts and the bindings of 5.8 (S cannot plant a session or
+move keys between sessions), the per-message duplicate rule (S's repeats are dropped).
+
+**Rung 3, the cutover: forward secrecy is live.** R, S, Q: as today, plus S's repeats and
+reorderings are handled per message (5.4) and nobody can start a session in someone else's name
+(5.2). **P: opens no recorded v3 message at all**: every key a session uses is random and held on
+the devices, never derivable from the recovery phrase (4.2); with the phrase P can only become N for
+messages sent from then on. **D: messages whose keys were already deleted stay sealed** (nothing
+forward-secret is locked by a key the phrase can make, 4.2); a first message sent before the other
+device answered opens to D (a copy of that device's prekey secret) only until the prekey is deleted,
+at most about 39 days with 30-day mailboxes (4.5), and never once the answer has come; **and
+D loses the conversation once both sides have written again** and the copied device has replaced
+its prekey (post-compromise security); history the device chose to keep stays readable, as section
+2 says, and a copy whose vault D opens holds the identity, which makes D an N from then on. N: still
+visible, still able to receive new messages on a device they added.
+
+**Rung 4, timers.** D finds fewer messages: timed ones are gone from the device when their time comes
+(a courtesy against an honest app's own store, not against the other person).
+
+**Rung 5, history by transfer.** N can add a device but cannot pull history: that needs a device the
+person is holding to show the link secret and say yes (8.2).
+
+**Rung 6, the encrypted backup.** R or S with a copy of a backup opens nothing. P and N need the
+backup password as well as the phrase (six suggested words, about 66 bits), and nothing limits their
+guesses, which the screen says (8.3).
+
+**Rungs 7 and 8** (the block list with the phrase; gaps between my devices) change nothing for these
+attackers except that a restore does not expose a person again to someone they blocked.
+
+**Rung 9, one-time prekeys.** D: a first message is fully protected at once, not only once the
+prekey is deleted (P never could open one, rung 3). S learns when someone starts a conversation with a person (as key-card requests
+already show).
+
+**Rung 10, dummy wraps.** R and S no longer learn a recipient's device count from an envelope's size.
 
 ## 17. Documents this changes when built
 

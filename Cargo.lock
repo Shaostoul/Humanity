@@ -2978,6 +2978,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "humanity-dm"
+version = "0.1575.0"
+dependencies = [
+ "blake3",
+ "hex",
+ "ml-dsa",
+ "ml-kem",
+ "serde_json",
+ "zeroize",
+]
+
+[[package]]
 name = "humanity-engine"
 version = "0.1575.0"
 dependencies = [

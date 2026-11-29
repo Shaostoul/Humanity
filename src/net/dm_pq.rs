@@ -92,18 +92,27 @@ pub fn seal(recipient_pub_b64: &str, plaintext: &str) -> Result<SealedDm, String
     }
     let (kyber_ct, ss) =
         pq_crypto::encapsulate_to(&pub_bytes).map_err(|e| format!("encapsulate: {e}"))?;
-
-    let aes_key = blake3::derive_key(DM_AES_DOMAIN, &ss); // [u8; 32]
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes_key));
     let nonce_bytes = Aes256Gcm::generate_nonce(&mut AesOsRng);
-    let nonce = Nonce::from_slice(nonce_bytes.as_slice());
+    let mut nonce = [0u8; 12];
+    nonce.copy_from_slice(nonce_bytes.as_slice());
+    seal_with(&kyber_ct, &ss, &nonce, plaintext)
+}
+
+/// Everything [`seal`] does after its two random draws (the ML-KEM encapsulation and the AES-GCM
+/// nonce): the AES key from the shared secret, the AES-256-GCM seal, the base64. Split out on
+/// 2026-11-29, changing no byte, so the known-answer test (dm_pq_kat_tests.rs) pins what this
+/// module writes byte for byte from fixed randomness. [`seal`] is its only caller outside the
+/// tests, always with a fresh encapsulation and a fresh nonce.
+fn seal_with(kyber_ct: &[u8], ss: &[u8; 32], nonce: &[u8; 12], plaintext: &str) -> Result<SealedDm, String> {
+    let aes_key = blake3::derive_key(DM_AES_DOMAIN, ss); // [u8; 32]
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes_key));
     let body = cipher
-        .encrypt(nonce, plaintext.as_bytes())
+        .encrypt(Nonce::from_slice(nonce), plaintext.as_bytes())
         .map_err(|e| format!("aes seal: {e}"))?;
 
     Ok(SealedDm {
-        ek_ct_b64: B64.encode(&kyber_ct),
-        nonce_b64: B64.encode(nonce_bytes.as_slice()),
+        ek_ct_b64: B64.encode(kyber_ct),
+        nonce_b64: B64.encode(nonce),
         ct_b64: B64.encode(&body),
     })
 }
@@ -412,14 +421,20 @@ pub const DM_PAD_BUCKETS: [usize; 5] = [256, 1024, 4096, 16384, 32768];
 /// Seal an inner payload (or any plaintext) into a v2 wire envelope for
 /// the holder of `recipient_pub_b64`.
 pub fn seal_v2(recipient_pub_b64: &str, inner_json: &str) -> Result<String, String> {
-    let sealed = seal(recipient_pub_b64, inner_json)?;
-    Ok(serde_json::json!({
+    Ok(envelope_v2(&seal(recipient_pub_b64, inner_json)?))
+}
+
+/// The v2 wire envelope's JSON text for a sealed payload (serde_json writes the keys sorted:
+/// `ct_b64`, `ek_ct_b64`, `nonce_b64`, `v`; the website writes them in insertion order, and both
+/// read either). Split out of [`seal_v2`] on 2026-11-29, changing no byte, for the known-answer test.
+fn envelope_v2(sealed: &SealedDm) -> String {
+    serde_json::json!({
         "v": 2,
         "ek_ct_b64": sealed.ek_ct_b64,
         "nonce_b64": sealed.nonce_b64,
         "ct_b64": sealed.ct_b64,
     })
-    .to_string())
+    .to_string()
 }
 
 /// Open a v2 wire envelope with our own Kyber secret → inner JSON.
@@ -474,6 +489,12 @@ mod marker_tests;
 #[cfg(test)]
 #[path = "dm_pq_cross_tests.rs"]
 mod cross_tests;
+
+/// Today's DM format pinned byte for byte from fixed randomness, on this side and the website's
+/// (2026-11-29): the conformance tests the forward-secrecy work starts from.
+#[cfg(test)]
+#[path = "dm_pq_kat_tests.rs"]
+mod kat_tests;
 
 #[cfg(test)]
 mod tests {
