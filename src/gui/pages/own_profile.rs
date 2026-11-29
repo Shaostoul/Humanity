@@ -263,6 +263,16 @@ fn listed_in(privacy: &str) -> bool {
     profile_copy::listed(privacy)
 }
 
+/// Whether the bio for this server was edited and not saved: it no longer says what the last copy
+/// shown said (or holds words when none was shown), the same rule `show` keeps an edit by
+/// (src/gui/drafts.rs, which keeps the phone's install by itself from starting over it, 2026-11-28).
+pub(crate) fn unsent_bio(state: &GuiState) -> bool {
+    match state.own_profile.shown.as_ref() {
+        Some((_, shown)) => state.profile_network_bio.trim() != shown.bio.trim(),
+        None => !state.profile_network_bio.trim().is_empty(),
+    }
+}
+
 /// Show `copy` on the Profile page: its bio, picture and directory choice go into the fields that
 /// still hold what the last copy shown said (or are empty when none was), so an unsaved edit stays.
 fn show(state: &mut GuiState, server: &str, copy: &ServerProfile) {

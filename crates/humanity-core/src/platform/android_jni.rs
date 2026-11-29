@@ -357,31 +357,87 @@ pub fn pick_files_copy(uri: &str, dest: &str, max: u64) -> Result<Option<u64>, S
 
 // ── The phone app's own updates (2026-11-27) ────────────────────────────────
 
-/// Hand the downloaded, checked update `name` (a file in the app's `updates` folder,
-/// src/updater/phone.rs) to Android's installer (`UpdateInstall.java`), on the activity
-/// [`set_activity`] handed over. Android then asks the person to confirm the update, and the first
-/// time to allow HumanityOS to install apps. `Ok` once the installer was started; `Err` with why
-/// it was not (the Java's answer, or a JNI error).
-pub fn update_install(name: &str) -> Result<(), String> {
+/// The activity [`set_activity`] handed over, as a raw `jobject`, for the update's calls.
+fn update_activity() -> Result<jni::sys::jobject, String> {
     let activity = ACTIVITY.load(std::sync::atomic::Ordering::SeqCst);
     if activity.is_null() {
         return Err("no activity on screen to install from".into());
     }
-    let raw: jni::sys::jobject = activity.cast();
-    let answer = with_app("update_install", |env, app| {
+    Ok(activity.cast())
+}
+
+/// A Java `String` answer as text; "" for null.
+fn string_of(env: &mut Env, out: JObject) -> jni::errors::Result<String> {
+    if out.is_null() {
+        return Ok(String::new());
+    }
+    let out = env.cast_local::<JString>(out)?;
+    out.try_to_string(env)
+}
+
+/// Stream the downloaded, checked update `name` (a file in the app's `updates` folder,
+/// src/updater/phone.rs) into a PackageInstaller session (`UpdateInstall.java`, since 2026-11-28),
+/// without committing it, on the activity [`set_activity`] handed over: `by_itself` asks Android for
+/// no question (Android 12 and later, where it allows it) and hands in `sha256`, the hash the signed
+/// release manifest names, so other bytes are refused; asking, `sha256` is empty. Returns the Java's
+/// answer: "" once staged, a `needs-person:` word when an install by itself needs the person,
+/// otherwise why not (src/updater/phone.rs reads it). `Err` is a JNI error. It streams the APK into
+/// the session, so it is called on a thread of the app's own, never the frame's.
+pub fn update_stage(name: &str, by_itself: bool, sha256: &str) -> Result<String, String> {
+    let raw = update_activity()?;
+    with_app("update_stage", |env, app| {
         // SAFETY: set_activity's contract: a valid global reference until replaced.
         let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
         let name = env.new_string(name)?;
-        let out = call_static(env, app, &java::UPDATE_INSTALL, &[JValue::Object(&activity), JValue::Object(&name)])?.l()?;
-        if out.is_null() {
-            return Ok(String::new());
-        }
-        let out = env.cast_local::<JString>(out)?;
-        out.try_to_string(env)
-    })?;
-    if answer.is_empty() {
-        Ok(())
-    } else {
-        Err(answer)
-    }
+        let sha256 = env.new_string(sha256)?;
+        let args = [JValue::Object(&activity), JValue::Object(&name), JValue::Bool(by_itself.into()), JValue::Object(&sha256)];
+        let out = call_static(env, app, &java::UPDATE_STAGE, &args)?.l()?;
+        string_of(env, out)
+    })
+}
+
+/// Hand the staged session to Android: "" once committed, otherwise why not.
+pub fn update_commit() -> Result<String, String> {
+    let raw = update_activity()?;
+    with_app("update_commit", |env, app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        let out = call_static(env, app, &java::UPDATE_COMMIT, &[JValue::Object(&activity)])?.l()?;
+        string_of(env, out)
+    })
+}
+
+/// Drop the staged session (the person came back before it was handed over).
+pub fn update_abandon() -> Result<(), String> {
+    let raw = update_activity()?;
+    with_app("update_abandon", |env, app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        call_static(env, app, &java::UPDATE_ABANDON, &[JValue::Object(&activity)])?.v()
+    })
+}
+
+/// At start: drop every update session of the app's own left from an earlier run.
+pub fn update_clear() -> Result<(), String> {
+    with_app("update_clear", |env, app| call_static(env, app, &java::UPDATE_CLEAR, &[JValue::Object(app)])?.v())
+}
+
+/// Whether the network in use is metered (mobile data), as Android's `isActiveNetworkMetered` says.
+pub fn network_metered() -> Result<bool, String> {
+    with_app("network_metered", |env, app| call_static(env, app, &java::NETWORK_METERED, &[JValue::Object(app)])?.z())
+}
+
+/// Whether the screen is on (`PowerManager.isInteractive`).
+pub fn screen_on() -> Result<bool, String> {
+    with_app("screen_on", |env, app| call_static(env, app, &java::SCREEN_ON, &[JValue::Object(app)])?.z())
+}
+
+/// Android's answer about the update's session, as `UpdateInstall.take` holds it ("confirm",
+/// "declined", or "failed" then a word for why and Android's message), taken; `None` while none
+/// waits. src/updater/phone.rs `parse_answer` reads it.
+pub fn update_take() -> Result<Option<Vec<String>>, String> {
+    with_app("update_take", |env, app| {
+        let out = call_static(env, app, &java::UPDATE_TAKE, &[])?.l()?;
+        strings_of(env, out)
+    })
 }

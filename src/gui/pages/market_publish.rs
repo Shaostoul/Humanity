@@ -127,6 +127,13 @@ impl Default for PublishState {
     }
 }
 
+/// Whether the shop and offer form is open, holding words not yet published (its shop fields start
+/// from the live shop, so an open form is the sign, not words in a box): src/gui/drafts.rs, which
+/// keeps the phone's install by itself from starting over it (2026-11-28).
+pub(crate) fn unsent() -> bool {
+    with_pub(|ps| ps.open)
+}
+
 fn with_pub<R>(f: impl FnOnce(&mut PublishState) -> R) -> R {
     thread_local! {
         static STATE: RefCell<PublishState> = RefCell::new(PublishState::default());

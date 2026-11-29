@@ -68,9 +68,10 @@ fn height_key() -> egui::Id {
     egui::Id::new(WARNING_PANEL).with("height")
 }
 
-/// How tall the bottom strip is on this frame, in points: the warning and the chat footer on it
-/// together; 0 when neither drew (the first-person world, a 1.0 build or a mute in force with the
-/// footer off) or the strip has not drawn yet this frame.
+/// How tall the bottom strip is on this frame, in points: the warning, the update line and the chat
+/// footer on it together; 0 when none drew (the first-person world, a 1.0 build or a mute in force
+/// with no update to offer and the footer off, or a phone with a text box typed in and the footer
+/// folded) or the strip has not drawn yet this frame.
 ///
 /// For a window or area anchored to the bottom of the screen (2026-10-30): egui anchors to the
 /// whole screen (`screen_rect`), not to the room the bottom panels leave, so such a window adds
@@ -148,8 +149,10 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         draw_warning(ctx, theme, state, version, now);
     }
     // A new version of HumanityOS, when there is one to offer (update_offer.rs, 2026-11-27): on
-    // the warning, under the chat footer.
-    let offer = update_offer::draw(ctx, theme, state);
+    // the warning, under the chat footer. On a phone it steps aside with the warning while a text box
+    // is typed in, in every step of it (2026-11-28; red without it, update_offer_tests.rs: sideways
+    // with the keyboard up, a waiting update's line took about half the room left above it).
+    let offer = update_offer::draw(ctx, theme, state, typing_on_phone);
     add_height(ctx, offer);
     // The chat footer stands on the warning (on the window's bottom while the warning is muted).
     // Folded, it holds no text box, so on a phone it steps aside with the warning while a box on

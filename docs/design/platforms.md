@@ -369,13 +369,18 @@ world follows with its own lighter settings.
    release, a release whose APK is not attached yet, and any version not newer than the one running
    offer nothing. The offer is a line at the bottom of every page, on the desktop's pages too
    (`src/gui/bottom_strip/update_offer.rs`), never a window that interrupts: "A new version of
-   HumanityOS is ready: v0.X, 87 MB." with **Download** and **Not now** (hides it for this run;
-   Settings still offers it). Download fetches the APK inside the app with its progress on the line,
+   HumanityOS is ready: v0.X, 87 MB." with **Download** and **Not now** (hides that step of the line
+   until the next start, the offer, a version waiting for Install or a stopped download alike, since
+   2026-11-28; Settings still shows it). On a phone the line steps aside while a text box is typed in,
+   as the unfinished-software warning and the folded chat footer do (2026-11-28; sideways with the
+   keyboard up it took room a bug report's box needed). Download fetches the APK inside the app with its progress on the line,
    after first reading the checksum, hashing the APK as it streams into a `.part` file in the app's
    own `files/updates` folder, and renaming it to `HumanityOS-<version>.apk` only when it matches; a
    mismatch deletes it and the line says so plainly. **Install** hands it to Android's installer
-   (`android/java/.../UpdateInstall.java`), which asks the person to confirm the update, and the
-   first time to allow HumanityOS to install apps (Settings, Allow from this source). A start deletes
+   (`android/java/.../UpdateInstall.java`, a PackageInstaller session since 2026-11-28), which asks
+   the person to confirm the update, and the first time to allow HumanityOS to install apps (Settings,
+   Allow from this source); Android then ends the app to replace it and does not open it again, so
+   the next start says "Updated to v0.X" once on the line. A start deletes
    half-downloaded files and every update not newer than the running version; a newer checked one
    stays, so a person whom Android's settings detour closed comes back to Install, not a second
    download. Settings, Updates shows the same words (`app_update.*`, one word source with the line and
@@ -384,22 +389,100 @@ world follows with its own lighter settings.
    has no line (a page the website serves is always the newest); its Download page says the phone
    app updates itself.
 
-   *The installer route, chosen 2026-11-27: REQUEST_INSTALL_PACKAGES and a content provider of our
-   own, not the APK's link opened in the browser.* The browser route needs no permission, but a
-   person new to tech then watches the browser's own download, has to find it in the notification
-   shade and tap it, and the app cannot check the file before Android sees it. In the app it is one
-   line: Download, Install, Android's question. AndroidX's FileProvider is a library, and the APK
-   carries none (javac and d8 against android.jar, no Gradle), so `UpdateInstall` is a minimal
-   provider: it serves only a checked update in the app's `updates` folder (names
-   `HumanityOS-<version>.apk`, nothing with a slash or `..`), read only, not exported, reached only
-   through the one-time read grant the install intent carries. The intent is ACTION_VIEW with the
-   APK's type, what a browser or the Files app sends when a downloaded APK is tapped, so the phone's
-   own installer opens as it did for the first install; ACTION_INSTALL_PACKAGE has been deprecated
-   since Android 10 (API 29), and the PackageInstaller session API it points to would add a broadcast
-   receiver and its status codes. Not on Google Play, so the permission's Play policy does not apply
-   (Play forbids self-updating anyway, item 7 below).
+   **Install by itself. BUILT 2026-11-28, waiting on the phone.** The operator asked that day: "What's
+   it going to take to make the phone app auto-updateable without having to download the apk
+   manually every time?" Settings, Updates on the phone now has **When a new version is found**:
+   **Install by itself (recommended)**, the default, or **Ask me first** (everything above; config.json
+   `update_install`, src/updater.rs `InstallMode`). *Default on, the operator's decision the same day,
+   over the brief's "ask first":* "I feel like auto-update should be default on to protect users." A
+   config from before the setting gets the default too, and Settings' note, always shown whatever the
+   hints setting, says what the default does.
 
-   *What protects what (the security model, written down so nobody over-trusts it):*
+   *Wi-Fi only unless the person chooses otherwise* (the batch critic, 2026-11-28, and the operator's
+   decision that day: "Good call. Default to install by itself, with the option to auto download on
+   wifi, and for people with unlimited data they can have it auto-update on mobile data."). Each update
+   is the whole app again: 169,035,979 bytes for v0.1574.0 (the app shows 161.2 MB), and the eight
+   releases from 2026-11-21 to 2026-11-29 were 168 to 169 MB each, about 1.35 GB in eight days. So an
+   install by itself downloads on its own only on an unmetered network (`UpdateInstall.metered`,
+   Android's `isActiveNetworkMetered`, which needs `ACCESS_NETWORK_STATE`), asking again once a minute
+   while an update waits, and every 8 MiB while it downloads: a download by itself that the phone moves
+   onto mobile data stops cleanly and waits for Wi-Fi, starting again from the beginning there
+   (`Refusal::OnMobileData`; resuming part-way with HTTP ranges is later work). On mobile data the
+   line offers the update with its size and Download (`app_update.offer_metered`). **Also download on
+   mobile data** (off by default; config.json `update_mobile_data`; shown under Install by itself)
+   lets it download there too; its note names the size of the newest release, read from the release,
+   and says it suits an unlimited data plan. The downloading line names the size as well. Before
+   downloading anything on its own, the app fetches the release's signed manifest (a few kilobytes)
+   and checks it lists the APK (below); a release that does not is not downloaded by itself and the
+   line offers it, saying which (`app_update.offer_unverified`).
+
+   *When it installs.* Android ends the app to replace it and does not open it again, so an install
+   by itself waits until the person is away (`Updater::left_app`, from engine/app_lifecycle.rs
+   `suspended`; checked again on each tick while away, engine/tray_window.rs): a minute after they
+   left (`AWAY_BEFORE_INSTALL`), or at once when the screen is off (`UpdateInstall.screenOn`). The
+   APK is streamed into Android's session first (`stage`) and handed over (`commit`) only if, asked
+   again at that moment, the person is still away, left no words behind, and either has been away a
+   minute or the screen is still off (the screen can time out, the stream start, and the person wake
+   and unlock the phone before the app returns to the screen); otherwise the session is dropped
+   (`abandon`). A failed hand-off drops its session too, and each start drops any left from an earlier
+   run (`UpdateInstall.clear`), since each holds a whole APK. "Words behind": a text box with the
+   keyboard, or words typed and not yet sent or saved anywhere in the app, read from each page's own
+   state by one list, `src/gui/drafts.rs` (a chat message, a message being edited, a report's note, a
+   bug report, a new event, task, proposal or Market listing, a shop or offer form, a Files form or
+   takedown note, a file in the app's folder being edited, a recovery phrase being restored, an
+   organisation's About, a profile bio not saved, a server description, test notes); a test fails
+   when a file gains a multi-line text box and is in neither that list nor its list of boxes that hold
+   nothing to lose (Notes, saved as typed; a pasted code; a secret). Not now on the line means not
+   now: that version neither downloads nor installs by itself until the next start. With Stay
+   connected on, a notice says just before the hand-off that staying connected stops until HumanityOS
+   is opened again (`app_update.notice_title`, `notice_body`): Android ends the app, and the
+   stay-connected service with it (rung A4), to replace it, and starting the service again from a
+   package-replaced receiver, though Android allows it, would keep a process with no connection in
+   it, since the chat connection runs only with the app (the finding, 8). The next start says
+   "Updated to v0.X" once (`phone::take_updated`, a note left in the updates folder before the
+   hand-off). A residue no check can close: once handed over, Android's install takes some seconds,
+   and a person who comes back during them finds the app closing.
+
+   *UNPROVEN, and the likely behaviour without Stay connected:* "a minute after they leave" needs the
+   app's tick to run while it is away. With Stay connected off (the default) nothing keeps the process
+   running, and Android's cached-app freezer may stop it well before the minute, so on most phones
+   the install by itself will in practice happen when the person turns the screen off with HumanityOS
+   open (checked at once), and otherwise wait for the next such moment. It fails safe (nothing
+   installs over a person using the app), and Settings' words say so ("Android often pauses it
+   sooner unless Stay connected is on"). Only a phone shows which.
+
+   What Android allows is in the dated finding,
+   [docs/reference/findings/2026-11-28-android-self-update.md](../reference/findings/2026-11-28-android-self-update.md):
+   Android 12 (API 31) and later, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` declared,
+   `setRequireUserAction(USER_ACTION_NOT_REQUIRED)` asked, the APK's target recent enough (35 meets
+   every floor listed), "Install unknown apps" on for HumanityOS, and the app updating itself. Each
+   case Android keeps for the person falls back to asking for that release, and the line says it as
+   Android's rule, Google's, the platform holder's: Android 11 and older
+   (`app_update.fallback_android`), "Install unknown apps" off (`fallback_allow`), and Android asking
+   anyway (`fallback_confirm`: the session is dropped rather than Android's window started over
+   whatever the person is doing, the reference's own advice). **Not built, because Android does not
+   allow it:** the first install without the person; turning "Install unknown apps" on for them;
+   reopening the app after it replaced itself (no app may open its window from the background since
+   Android 10).
+
+   *The installer route: a PackageInstaller session (2026-11-28), after ACTION_VIEW over a provider
+   of our own (2026-11-27).* Not the APK's link opened in the browser: the browser route needs no
+   permission, but a person new to tech then watches the browser's own download, has to find it in
+   the notification shade and tap it, and the app cannot check the file before Android sees it. The
+   first rung handed the APK to Android as ACTION_VIEW, what a browser or the Files app sends when a
+   downloaded APK is tapped, through a minimal read-only content provider (the APK carries no
+   AndroidX). ACTION_VIEW always asks the person; only a session can ask for no question, so
+   `UpdateInstall` now streams the checked APK from the `updates` folder into a session (both choices
+   use it; `stage`, then `commit` or `abandon`) and takes Android's answer as a broadcast receiver (not
+   exported; the answer comes through the app's own PendingIntent): the confirmation to start when the
+   person tapped Install, a declined or failed install said in plain words (`app_update.declined`,
+   `failed_storage`, `failed_conflict`, `failed_incompatible`, `failed_blocked`, `failed_invalid`,
+   `install_failed`). The provider was removed: a session reads nothing through a content://
+   address. Not on Google Play, so the permission's Play policy does not apply (Play forbids
+   self-updating anyway, item 7 below).
+
+   *What protects what (the security model, written down so nobody over-trusts it), and what
+   changed now that no person may see an update before it runs:*
    - **Android's same-key rule** (Android's own check, not ours): an update installs over the app
      only when it is signed with the same key as the app installed. It stops a file made by anyone
      without that key: a fake download, a tampered mirror, someone on the network path, whatever its
@@ -411,18 +494,59 @@ world follows with its own lighter settings.
      `sha256sum -c` before publishing; checked again by the app before Android sees the file): stops
      a download cut short or damaged on the way, and an APK swapped without its checksum. Published
      by the same account as the APK, it adds nothing against that account's takeover.
-   - **HTTPS** to GitHub carries the feed, the checksum and the APK.
-   - **The person's confirmation**: Android asks before every install by an app outside Google
-     Play; the app cannot install silently.
-   - A check that would survive a takeover of the account that publishes releases needs a signature
-     made off GitHub. The desktop updater's signed release manifest is one, and it lists the desktop
-     binaries only (`scripts/make-release-manifest.js`), so the phone does not ask for it.
+   - **The signed release manifest, read before any install** (2026-11-28, `phone::vet`; in both
+     modes since the batch critic's second review): the desktop updater's own check, reused, not a
+     second scheme (`humanity_protocol::release_signature`, what the desktop's download runs before
+     it replaces the exe). The release's `release-manifest.json`, signed off GitHub with the
+     project's release keys (Ed25519 and Dilithium3, both must verify against the keys compiled into
+     the app), is fetched before Install hands anything to Android, asked or not (Install waits for
+     it, `app_update.checking_release`), and before anything downloads by itself. When it is of this
+     version and lists `HumanityOS-android-arm64.apk`, its hash goes to `UpdateInstall.stage`, which
+     hashes the bytes as it streams them into Android's session and refuses any others, in either
+     mode: such a file is deleted, the line says it is not the version that was signed for release,
+     and there is no Install (`app_update.not_signed_release`; before, a mismatch fell back to asking,
+     and Android's one generic "update this app?" would have installed a file swapped after the
+     manifest was made, and "Ask me first" never read the manifest at all). A manifest that does not
+     check out (a signature that does not verify, another version, not a manifest) is a refusal too
+     (`release_record_invalid`). Only a release with no manifest, or whose signed manifest does not
+     list the APK, is installed by asking without a hash, and the line says which
+     (`fallback_unverified`, `offer_unverified`, the reason in small type under it); a manifest that
+     cannot be fetched is tried again in a minute and nothing installs meanwhile.
+     `scripts/make-release-manifest.js` and `just sign-release` list the APK beside the desktop
+     binaries since that day. What it does and does not stop: the manifest records whatever APK is on
+     the release when the manifest is made and signed, so it stops an APK swapped on the release, a
+     mirror or the network AFTER that; an APK already replaced on the release before the manifest was
+     made is listed and signed along with it.
+   - **HTTPS** to GitHub carries the feed, the checksum, the manifest and the APK.
+   - **The person's confirmation**: with **Ask me first**, Android asks before every install by an
+     app outside Google Play. With **Install by itself**, the default, nobody confirms a release that
+     passes the signed check; the person can switch to Ask me first at any time, and Android still
+     asks on Android 11 and older, while "Install unknown apps" is off (which only the person turns
+     on), and whenever it decides to.
 
    *Testing it on the phone:* the first release carrying this code is installed by hand once more
-   (the phone's current app cannot look for anything); every release after it that carries an APK is
-   then offered on the line. The PC-side tests (`src/updater/phone_tests.rs`, a checksum mismatch
-   refused against a loopback server among them) cover what does not need a phone; Install opening
-   Android's installer, and the update keeping the person's files, only the phone shows.
+   (the phone's current app cannot look for anything, or install without asking); every release after
+   it that carries an APK is then downloaded on Wi-Fi and installed when the screen turns off with the
+   app open, or a minute after the person leaves the app if Android keeps it running (Install by
+   itself, the default), or offered on the line with Ask me first or on mobile data. The PC-side tests
+   cover what does not need a phone: `src/updater/phone_tests.rs` (a checksum mismatch refused against
+   a loopback server; a download told to stop leaves nothing; the Java's answers, its
+   USER_ACTION_NOT_REQUIRED only when by itself, its streaming that takes only the signed bytes in both
+   modes and commits nothing, a failed hand-off and leftovers dropped, all read from its source; what a
+   signed manifest says about the APK, the real v0.1547.0 pair among them), the updater's own tests in
+   src/updater.rs (by itself only when the person left without words behind, a minute after or with
+   the screen off, dropped when they came back or the screen came back on while it streamed; Wi-Fi
+   only unless mobile data is allowed, and a download moved onto mobile data waits for Wi-Fi; a file
+   the signed manifest contradicts refused in either mode, Ask me first reading the manifest before
+   installing, a manifest that does not check out refused; a release without a signed listing, or
+   Android asking anyway, falls back to asking; Not now holds; the notice before it; leftovers dropped
+   at start; no second download), `src/gui/drafts.rs`'s tests (every multi-line text box listed or
+   excused; words not yet sent counted), `tests/android_manifest_lint.rs` and the JNI signature test.
+   Only the phone shows: Android's installer taking the session and installing without a question;
+   the metered and screen answers; whether the cached-app freezer stops the app before its minute
+   (lock the phone with HumanityOS open and see the install; leave it with Home and see whether it
+   installs within a few minutes, with Stay connected off and on); the notice surviving the update;
+   and the update keeping the person's files.
 3. **A3, a free Limited Distribution registration before 2027**, so the operator's phone (and up to
    50 authorized devices, per Google's guide) keeps installing without the advanced flow when
    developer verification reaches everyone. Needs the operator's own Google account.

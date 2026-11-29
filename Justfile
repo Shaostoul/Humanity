@@ -1432,7 +1432,8 @@ sign-release version:
     @rm -rf /tmp/humanity-relsign && mkdir -p /tmp/humanity-relsign
     gh release download {{version}} --repo Shaostoul/Humanity -D /tmp/humanity-relsign \
         --pattern 'HumanityOS-windows-x64.exe' --pattern 'HumanityOS-linux-x64' \
-        --pattern 'HumanityOS-macos-arm64' --pattern 'HumanityOS-macos-x64'
+        --pattern 'HumanityOS-macos-arm64' --pattern 'HumanityOS-macos-x64' \
+        --pattern 'HumanityOS-android-arm64.apk'
     node scripts/make-release-manifest.js {{version}} /tmp/humanity-relsign
     @test -f target/release/HumanityOS.exe || cargo build --release --features native
     ./target/release/HumanityOS.exe --sign-release release-manifest.json release-signing-key.enc

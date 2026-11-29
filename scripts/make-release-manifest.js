@@ -10,7 +10,9 @@
 // Dilithium3) and uploads both to the GitHub release. See docs/release-signing.md.
 //
 // The manifest covers exactly the asset NAMES the updater's find_platform_asset
-// looks for, so the hash check in src/release_update.rs lines up.
+// looks for, so the hash check in src/release_update.rs lines up, and the phone
+// app's APK (2026-11-28), whose hash src/updater/phone.rs checks before it
+// installs an update without asking.
 
 const fs = require('fs');
 const path = require('path');
@@ -24,12 +26,17 @@ if (!versionArg || !dir) {
 const version = versionArg.replace(/^v/, '');
 
 // The raw platform binaries (must match build-desktop.yml asset_name values +
-// the updater's find_platform_asset patterns).
+// the updater's find_platform_asset patterns), and the phone app's APK
+// (2026-11-28, build-android.yml): the phone installs an update WITHOUT asking
+// only when this signed manifest lists the APK's hash (src/updater/phone.rs
+// `check_release`); a release whose manifest lacks it installs by asking.
+// A file not on the release is skipped, as before.
 const WANTED = [
   'HumanityOS-windows-x64.exe',
   'HumanityOS-linux-x64',
   'HumanityOS-macos-arm64',
   'HumanityOS-macos-x64',
+  'HumanityOS-android-arm64.apk',
 ];
 
 const artifacts = [];

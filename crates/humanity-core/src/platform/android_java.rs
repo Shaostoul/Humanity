@@ -96,17 +96,33 @@ pub const PICK_FILES_COPY: JavaCall = JavaCall {
     sig: "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J)J",
 };
 
-/// Hand the downloaded, checked update (its file name in the app's `updates` folder) to Android's
-/// installer, which asks the person to confirm it (2026-11-27, UpdateInstall.java, src/updater/phone.rs):
-/// "" once the installer was started, otherwise why not.
-pub const UPDATE_INSTALL: JavaCall = JavaCall {
+/// Stream the downloaded, checked update (its file name in the app's `updates` folder) into a
+/// PackageInstaller session without committing it, by itself (no question, where Android allows it;
+/// with the SHA-256 the signed release manifest names, other bytes refused) or asking the person
+/// (2026-11-27, a session since 2026-11-28; UpdateInstall.java, src/updater/phone.rs): "" once
+/// staged, a "needs-person:" word when an install by itself needs the person, otherwise why not.
+pub const UPDATE_STAGE: JavaCall = JavaCall {
     class: "UpdateInstall",
-    method: "install",
-    sig: "(Landroid/app/Activity;Ljava/lang/String;)Ljava/lang/String;",
+    method: "stage",
+    sig: "(Landroid/app/Activity;Ljava/lang/String;ZLjava/lang/String;)Ljava/lang/String;",
 };
+/// Hand the staged session to Android: "" once committed, otherwise why not.
+pub const UPDATE_COMMIT: JavaCall = JavaCall { class: "UpdateInstall", method: "commit", sig: "(Landroid/app/Activity;)Ljava/lang/String;" };
+/// Drop the staged session (the person came back before it was handed over).
+pub const UPDATE_ABANDON: JavaCall = JavaCall { class: "UpdateInstall", method: "abandon", sig: "(Landroid/app/Activity;)V" };
+/// At start: drop every session of the app's own left from an earlier run.
+pub const UPDATE_CLEAR: JavaCall = JavaCall { class: "UpdateInstall", method: "clear", sig: "(Landroid/content/Context;)V" };
+/// Whether the network in use is metered (mobile data): an install by itself downloads on its own
+/// only on an unmetered one unless the person allowed mobile data (2026-11-28).
+pub const NETWORK_METERED: JavaCall = JavaCall { class: "UpdateInstall", method: "metered", sig: "(Landroid/content/Context;)Z" };
+/// Whether the screen is on: with it off, an install by itself need not wait (2026-11-28).
+pub const SCREEN_ON: JavaCall = JavaCall { class: "UpdateInstall", method: "screenOn", sig: "(Landroid/content/Context;)Z" };
+/// Android's answer about the session, taken: "confirm", "declined", or "failed" then a word for
+/// why and Android's message; null while none waits (2026-11-28).
+pub const UPDATE_TAKE: JavaCall = JavaCall { class: "UpdateInstall", method: "take", sig: "()[Ljava/lang/String;" };
 
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 17] = [
+pub const ALL: [JavaCall; 23] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -123,7 +139,13 @@ pub const ALL: [JavaCall; 17] = [
     PICK_FILES_TAKE,
     PICK_FILES_DESCRIBE,
     PICK_FILES_COPY,
-    UPDATE_INSTALL,
+    UPDATE_STAGE,
+    UPDATE_COMMIT,
+    UPDATE_ABANDON,
+    UPDATE_CLEAR,
+    UPDATE_TAKE,
+    NETWORK_METERED,
+    SCREEN_ON,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).

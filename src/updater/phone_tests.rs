@@ -144,16 +144,19 @@ fn a_checksum_mismatch_refuses_and_leaves_nothing() {
     let apk_url = format!("{base}/apk");
 
     let dir = humanity_core::test_temp::dir("phone_update_mismatch");
-    let got = download_apk(&apk_url, &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", &mut |_| {});
+    let got = download_apk(&apk_url, &format!("{base}/wrong.sha256"), dir.path(), "v0.1580.0", &mut |_| true);
     assert!(matches!(got, Err(Refusal::Mismatch { .. })), "a download that does not match its checksum was kept: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "a refused download left files for the installer: {:?}", left_in(dir.path()));
 
-    let got = download_apk(&apk_url, &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", &mut |_| {});
+    let got = download_apk(&apk_url, &format!("{base}/page.sha256"), dir.path(), "v0.1580.0", &mut |_| true);
     assert!(matches!(got, Err(Refusal::NoChecksum(_))), "a checksum file that is not a checksum was taken: {got:?}");
     assert!(left_in(dir.path()).is_empty(), "the APK was fetched although its checksum was unreadable: {:?}", left_in(dir.path()));
 
     let mut last = 0.0f32;
-    let got = download_apk(&apk_url, &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", &mut |p| last = p);
+    let got = download_apk(&apk_url, &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", &mut |p| {
+        last = p;
+        true
+    });
     let path = got.expect("the download that matches its checksum is kept");
     assert_eq!(path, dir.path().join("HumanityOS-0.1580.0.apk"));
     assert_eq!(std::fs::read(&path).expect("read it back"), apk, "the kept file is the APK served");
@@ -200,14 +203,17 @@ fn every_refusal_says_a_sentence_of_its_own() {
         Refusal::NotAPhone,
         Refusal::Missing(String::new()),
         Refusal::Installer(String::new()),
+        Refusal::NotSigned(String::new()),
+        Refusal::RecordInvalid(String::new()),
+        Refusal::OnMobileData,
     ];
     for r in all {
         assert!(humanity_core::i18n::has(r.words_key()), "{r:?} names {}, which data/i18n/en.json lacks", r.words_key());
     }
 }
 
-/// The Java serves the folder the Rust writes into, by the names the Rust gives its files; the
-/// manifest declares the permission and provider (tests/android_manifest_lint.rs holds those).
+/// The Java reads the folder the Rust writes into, by the names the Rust gives its files; the
+/// manifest declares the permissions and the receiver (tests/android_manifest_lint.rs holds those).
 #[test]
 fn the_java_serves_the_folder_and_names_the_rust_writes() {
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
@@ -234,4 +240,234 @@ fn the_release_workflow_publishes_the_checksum_the_phone_reads() {
     assert!(workflow.contains("sha256sum -c"), "the release workflow must check the checksum against the APK before publishing it");
     let build = std::fs::read_to_string(root.join("android/build-apk.sh")).expect("build-apk.sh");
     assert!(build.contains("sha256sum") && build.contains(".sha256"), "android/build-apk.sh no longer writes the APK's checksum");
+}
+
+fn update_install_java() -> String {
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
+    std::fs::read_to_string(root.join("android/java/us/united_humanity/humanityos/UpdateInstall.java")).expect("UpdateInstall.java")
+}
+
+/// The text of the Java method that starts with `head`, up to its closing brace at the method's own
+/// indentation, with `//` comments taken out (their words mention the calls).
+fn java_method(src: &str, head: &str) -> String {
+    let start = src.find(head).unwrap_or_else(|| panic!("UpdateInstall.java has no method {head:?}"));
+    let indent = src[..start].rsplit('\n').next().unwrap_or("").len();
+    let close = format!("\n{}}}", " ".repeat(indent));
+    let text = src[start..].replace("\r\n", "\n");
+    let end = text.find(&close).map(|e| e + close.len()).unwrap_or(text.len());
+    text[..end].lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n")
+}
+
+/// UpdateInstall.java ANSWERS IN THE WORDS THE RUST READS (2026-11-28, the session hand-off): the
+/// two "needs the person" answers of `install`, the three answers `take` hands over, and each word
+/// `failureWord` writes; and each of those says a sentence of its own from data/i18n/en.json. javac
+/// checks the Java against Android, never against this file, so a renamed word would only show on a
+/// phone, as an answer the line silently ignores.
+///
+/// Seen red 2026-11-28 against the ACTION_VIEW UpdateInstall.java of the day before: "UpdateInstall.java
+/// does not answer \"needs-person:allow\""; and, once the stage step's signed-bytes answer was added,
+/// against the first session UpdateInstall.java: "UpdateInstall.java does not answer
+/// \"needs-person:unsigned:\""; and, once that answer became a refusal in both modes (renamed), against
+/// the previous one: "UpdateInstall.java does not answer \"refused:not-signed:\"".
+#[test]
+fn the_java_answers_in_the_words_the_rust_reads() {
+    let java = update_install_java();
+    for (name, word) in [("NEEDS_ALLOW", NEEDS_ALLOW), ("NEEDS_NEWER_ANDROID", NEEDS_NEWER_ANDROID), ("NOT_SIGNED", NOT_SIGNED)] {
+        assert!(java.contains(&format!("{name} = \"{word}\";")), "UpdateInstall.java does not answer {word:?}");
+    }
+    let words = java_method(&java, "static String failureWord(int status)");
+    for (word, key) in FAILURE_WORDS {
+        assert!(words.contains(&format!("return \"{word}\";")), "UpdateInstall.java's failureWord no longer writes {word:?}:\n{words}");
+        assert!(humanity_core::i18n::has(key), "the failure {word:?} names {key}, which data/i18n/en.json lacks");
+        let parts = vec!["failed".to_string(), word.to_string(), "Android's message".to_string()];
+        assert_eq!(parse_answer(&parts), Some(Answer::Failed { key, detail: "Android's message".into() }));
+    }
+    for answer in ["confirm", "declined", "failed"] {
+        assert!(java.contains(&format!("new String[] {{ \"{answer}\"")), "UpdateInstall.java no longer answers {answer:?}");
+    }
+    assert_eq!(parse_answer(&["confirm".into()]), Some(Answer::Confirm));
+    assert_eq!(parse_answer(&["declined".into()]), Some(Answer::Declined));
+    assert_eq!(parse_answer(&["something new".into()]), None, "an answer the app does not know says nothing");
+    for (java_word, key) in [(NEEDS_ALLOW, "app_update.fallback_allow"), (NEEDS_NEWER_ANDROID, "app_update.fallback_android")] {
+        assert_eq!(parse_handoff(java_word), Ok(Handoff::NeedsPerson { key, detail: String::new() }));
+        assert!(humanity_core::i18n::has(key), "{key} is missing from data/i18n/en.json");
+    }
+    let other = "ab".repeat(32);
+    match parse_handoff(&format!("{NOT_SIGNED}{other}")) {
+        Err(Refusal::NotSigned(detail)) => assert!(detail.contains(&other), "the detail does not name the file's hash: {detail}"),
+        got => panic!("bytes the signed manifest contradicts must be refused, never asked about: {got:?}"),
+    }
+    assert_eq!(parse_handoff(""), Ok(Handoff::Staged));
+    assert!(matches!(parse_handoff("java.lang.SecurityException: no"), Err(Refusal::Installer(_))));
+}
+
+/// ONLY AN INSTALL BY ITSELF ASKS ANDROID FOR NO QUESTION, AND IT NEVER POPS ANDROID'S WINDOW UP OVER
+/// THE PERSON (2026-11-28; docs/reference/findings/2026-11-28-android-self-update.md): `stage`
+/// asks for USER_ACTION_NOT_REQUIRED only when by itself, and before that answers "needs the person"
+/// on Android 11 and older (no such request there) and while "Install unknown apps" is off for
+/// HumanityOS (Android would block it and show its own dialog). When Android wants the person for
+/// an install by itself, which starts while they are away, `onReceive` drops the session (the app
+/// asks on its line) instead of starting Android's window from the background; an install the
+/// person asked for starts it, as before.
+///
+/// Seen red 2026-11-28 against the ACTION_VIEW UpdateInstall.java of the day before: "UpdateInstall.java
+/// never asks Android for USER_ACTION_NOT_REQUIRED".
+#[test]
+fn only_an_install_by_itself_asks_android_for_no_question() {
+    let java = update_install_java();
+    let install = java_method(&java, "public static String stage(");
+    let asks_none = install.find("USER_ACTION_NOT_REQUIRED").expect("UpdateInstall.java never asks Android for USER_ACTION_NOT_REQUIRED");
+    let code: String = java.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n");
+    assert_eq!(code.matches("USER_ACTION_NOT_REQUIRED").count(), 1, "USER_ACTION_NOT_REQUIRED is asked for in more than one place");
+    let guard = install[..asks_none].rfind("if (byItself) {").expect("USER_ACTION_NOT_REQUIRED outside an `if (byItself)`");
+    assert!(!install[guard..asks_none].contains('}'), "USER_ACTION_NOT_REQUIRED is not inside the `if (byItself)` block:\n{install}");
+    let session = install.find("createSession(").expect("install makes a session");
+    for check in ["SDK_INT < 31", "canRequestPackageInstalls()"] {
+        let at = install.find(check).unwrap_or_else(|| panic!("install does not check {check}"));
+        assert!(at < session, "install checks {check} only after making the session:\n{install}");
+    }
+    let receive = java_method(&java, "public void onReceive(");
+    let pending = receive.find("STATUS_PENDING_USER_ACTION").expect("onReceive handles STATUS_PENDING_USER_ACTION");
+    let by_itself = &receive[pending..];
+    let open = by_itself.find("if (byItself) {").expect("onReceive tells an install by itself apart when Android wants the person");
+    let branch = &by_itself[open..open + by_itself[open..].find("return;").expect("the branch returns")];
+    assert!(branch.contains("abandonSession(") && branch.contains("\"confirm\""), "an install by itself that Android wants the person for must be dropped and asked on the line:\n{branch}");
+    assert!(!branch.contains("startActivity"), "Android's window must not be started from the background for an install by itself:\n{branch}");
+    assert!(by_itself.contains("startActivity(confirm)"), "an install the person asked for starts Android's question");
+}
+
+/// STAGING TAKES ONLY THE SIGNED BYTES AND HANDS NOTHING OVER (2026-11-28, the batch critic's
+/// findings 1 and 3): `stage` streams the APK into a session, hashing it on the way, and for an
+/// install by itself refuses bytes whose SHA-256 is not the one the signed release manifest names
+/// (handed in by the Rust side), so what Android installs without asking is exactly what the manifest
+/// lists, whatever happened to the file on the phone after the download; and it does not commit.
+/// `commit` hands the session to Android only when the app, having asked again whether the person is
+/// still away, says so; `abandon` drops it.
+///
+/// Seen red 2026-11-28 against the UpdateInstall.java that streamed and committed in one call:
+/// "UpdateInstall.java has no method \"public static String stage(\""; and, once the batch critic's
+/// second review asked for the signed hash in both modes, a failed hand-off dropped and leftovers
+/// cleared at start, against the first two-step UpdateInstall.java: "stage does not compare the
+/// streamed bytes' hash with the signed one in both modes".
+#[test]
+fn staging_takes_only_the_signed_bytes_and_hands_nothing_over() {
+    let java = update_install_java();
+    let stage = java_method(&java, "public static String stage(");
+    let copy = java_method(&java, "private static String copy(");
+    assert!(copy.contains("MessageDigest.getInstance(\"SHA-256\")") && copy.contains("digest.update(buf, 0, n)"), "the stream into the session is not hashed:\n{copy}");
+    let refuse = stage
+        .find("if ((byItself || !sha256.isEmpty()) && !got.equalsIgnoreCase(sha256))")
+        .expect("stage does not compare the streamed bytes' hash with the signed one in both modes (by itself always, asking whenever a signed hash is given)");
+    let staged = stage.find("staged = id;").expect("stage keeps the session it streamed");
+    assert!(refuse < staged, "stage keeps the session before checking its bytes:\n{stage}");
+    assert!(stage[refuse..staged].contains("return NOT_SIGNED"), "bytes that are not the signed ones must be refused:\n{stage}");
+    assert!(!stage.contains(".commit("), "stage must not hand the session to Android; commit does, once the app checked again:\n{stage}");
+    assert!(java_method(&java, "public static String commit(").contains("session.commit("), "commit does not hand the session over");
+    assert!(java_method(&java, "public static void abandon(").contains("abandonSession("), "abandon does not drop the staged session");
+    let commit = java_method(&java, "public static String commit(");
+    let caught = commit.find("catch (IOException | RuntimeException e)").expect("commit catches a failed hand-off");
+    // text-cut-ok: `caught` is where `find` matched ASCII, so on a character boundary
+    assert!(commit[caught..].contains("abandonSession(id)"), "a failed hand-off must drop its session, not leave it holding the APK:\n{commit}");
+    let clear = java_method(&java, "public static void clear(");
+    assert!(clear.contains("getMySessions()") && clear.contains("abandonSession("), "clear must drop every session left from an earlier run:\n{clear}");
+}
+
+/// THE SIGNED RELEASE MANIFEST LISTS THE APK (2026-11-28): an install without asking needs the APK's
+/// hash in the release's signed manifest ([`vet`]), so the script that writes the manifest
+/// (scripts/make-release-manifest.js) lists the APK beside the desktop binaries, and the recipe that
+/// signs a release (`just sign-release`) downloads it to hash. Without both, no release could ever
+/// install by itself: every one would fall back to asking.
+///
+/// Seen red 2026-11-28 against the script and recipe before the change: "scripts/make-release-manifest.js
+/// does not list HumanityOS-android-arm64.apk".
+#[test]
+fn the_signed_release_manifest_lists_the_apk() {
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
+    let script = std::fs::read_to_string(root.join("scripts/make-release-manifest.js")).expect("make-release-manifest.js");
+    assert!(script.contains(&format!("'{APK_NAME}'")), "scripts/make-release-manifest.js does not list {APK_NAME}");
+    let just = std::fs::read_to_string(root.join("Justfile")).expect("Justfile").replace("\r\n", "\n");
+    let start = just.find("\nsign-release version:").expect("the Justfile's sign-release recipe");
+    // text-cut-ok: both ends are where `find` matched ASCII ("\n" and "\n\n"), so on character boundaries
+    let recipe = &just[start..start + just[start + 1..].find("\n\n").map_or(just.len() - start, |e| e + 1)];
+    assert!(recipe.contains(&format!("--pattern '{APK_NAME}'")), "`just sign-release` does not download {APK_NAME} to hash it:\n{recipe}");
+}
+
+/// WHAT A RELEASE'S SIGNED MANIFEST SAYS ABOUT THE APK (2026-11-28, [`vet_with`], the desktop's own
+/// verification reused): signed, listing this APK for this version, it names the APK's hash (the only
+/// bytes UpdateInstall.java takes then, in either mode); signed but not listing it, the update can only
+/// be installed by asking; a manifest that does not check out (another version, changed after
+/// signing, a build without keys) is refused. The real signed pair of v0.1547.0 (tests/fixtures/release/,
+/// signed by the project's keys, compiled into every build) lists the desktop binaries only.
+///
+/// Seen red 2026-11-28, first with check_release_with answering Ok(()) without verifying: "a release
+/// whose signed manifest does not list the APK passed: Ok(())"; then, naming the hash, with the
+/// signatures not verified: "the manifest of another version passed"; and in this form, with the
+/// signatures not verified before reading what the manifest lists: "an unverified manifest was trusted
+/// to say what it lists".
+#[test]
+fn what_a_releases_signed_manifest_says_about_the_apk() {
+    use base64::Engine;
+    use humanity_protocol::release_signature::{ManifestSignature, SigningPubkeys, HYBRID_ALG};
+    let fixture = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/release/v0.1547.0");
+    let manifest = std::fs::read(fixture.join("release-manifest.json")).expect("the manifest fixture");
+    let signature = std::fs::read(fixture.join("release-manifest.json.sig.json")).expect("the signature fixture");
+    assert_eq!(vet_bytes(&manifest, &signature, "v0.1547.0"), Vetted::NotListed, "the real v0.1547.0 manifest is signed and lists no APK");
+
+    // Signed with test keys, as humanity-protocol's own tests sign.
+    let apk_sha = sha256_hex(b"the phone app");
+    let manifest = format!(r#"{{"version":"0.1580.0","artifacts":[{{"name":"{APK_NAME}","sha256":"{apk_sha}","size":13}}]}}"#).into_bytes();
+    let ed = ed25519_dalek::SigningKey::from_bytes(&[7u8; 32]);
+    let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&[9u8; 32]);
+    let sign = |bytes: &[u8]| {
+        let sig = ManifestSignature {
+            alg: HYBRID_ALG.to_string(),
+            ed25519: base64::engine::general_purpose::STANDARD.encode(ed25519_dalek::Signer::sign(&ed, bytes).to_bytes()),
+            dilithium: base64::engine::general_purpose::STANDARD.encode(dil.sign(bytes)),
+        };
+        serde_json::to_vec(&sig).expect("the signature file")
+    };
+    let sig = sign(&manifest);
+    let keys = SigningPubkeys { ed25519: hex::encode(ed.verifying_key().as_bytes()), dilithium: hex::encode(dil.public_key()) };
+    assert_eq!(vet_with(&manifest, &sig, "v0.1580.0", &keys), Vetted::Signed(apk_sha.clone()), "a signed manifest listing this APK must name its hash");
+    assert!(matches!(vet_with(&manifest, &sig, "v0.1581.0", &keys), Vetted::Refused(_)), "the manifest of another version passed");
+    let mut tampered = manifest.clone();
+    tampered[12] ^= 1;
+    let got = vet_with(&tampered, &sig, "v0.1580.0", &keys);
+    assert!(matches!(got, Vetted::Refused(_)), "a manifest changed after signing was taken for one that does not list the APK: {got:?}");
+    assert!(matches!(vet_with(&manifest, &sig, "v0.1580.0", &SigningPubkeys::default()), Vetted::Refused(_)), "a build with no release keys passed a release");
+    let desktop_only = br#"{"version":"0.1580.0","artifacts":[{"name":"HumanityOS-windows-x64.exe","sha256":"00","size":1}]}"#.to_vec();
+    let desktop_sig = sign(&desktop_only);
+    assert_eq!(vet_with(&desktop_only, &desktop_sig, "v0.1580.0", &keys), Vetted::NotListed, "a signed manifest without the APK must say so");
+    // An unsigned manifest that does not list the APK is not "not listed": it is not the project's.
+    assert!(matches!(vet_with(&desktop_only, &sig, "v0.1580.0", &keys), Vetted::Refused(_)), "an unverified manifest was trusted to say what it lists");
+    assert_eq!(vet("v0.1580.0", None, None), Vetted::NoManifest, "a release without a manifest must say so");
+}
+
+/// A DOWNLOAD TOLD TO STOP LEAVES NOTHING (2026-11-28, the batch critic's second review): a download by
+/// itself that the phone moved onto mobile data stops cleanly, saying so ([`Refusal::OnMobileData`]),
+/// with no half file left behind; it starts again from the beginning on Wi-Fi.
+///
+/// Seen red 2026-11-28 with the stream ignoring the answer: "a download told to stop ran to the end:
+/// Ok(...)".
+#[test]
+fn a_download_told_to_stop_leaves_nothing() {
+    let apk: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+    let right = format!("{}  {APK_NAME}\n", sha256_hex(&apk));
+    let base = serve(vec![("/apk", apk), ("/right.sha256", right.into_bytes())]);
+    let dir = humanity_core::test_temp::dir("phone_update_stopped");
+    let got = download_apk(&format!("{base}/apk"), &format!("{base}/right.sha256"), dir.path(), "v0.1580.0", &mut |_| false);
+    assert!(matches!(got, Err(Refusal::OnMobileData)), "a download told to stop ran to the end: {got:?}");
+    assert!(left_in(dir.path()).is_empty(), "a stopped download left files: {:?}", left_in(dir.path()));
+}
+
+/// "Updated to" names the version a hand-off installed, once: the note left before the hand-off
+/// names the version running (not an older one that did not install, not a newer one installed by
+/// hand meanwhile).
+#[test]
+fn updated_to_names_only_the_version_the_hand_off_installed() {
+    assert_eq!(updated_to("0.1580.0", "0.1580.0"), Some("0.1580.0".into()));
+    assert_eq!(updated_to("v0.1580.0\r\n", "0.1580.0"), Some("0.1580.0".into()));
+    assert_eq!(updated_to("0.1580.0", "0.1579.0"), None, "the hand-off did not install");
+    assert_eq!(updated_to("0.1580.0", "0.1581.0"), None, "a newer version was installed by hand meanwhile");
+    assert_eq!(updated_to("", "0.1580.0"), None);
 }

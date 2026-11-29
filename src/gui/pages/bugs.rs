@@ -85,6 +85,22 @@ impl Default for BugReporterState {
     }
 }
 
+/// Whether a bug report is being written and not yet sent (its title or description holds words),
+/// which nothing saves: the phone's updater does not install by itself while it does, since Android
+/// ends the app to replace it (src/updater.rs `left_app`, src/gui/drafts.rs `unsent_words`, 2026-11-28).
+pub fn unsent_report() -> bool {
+    with_state(|s| !s.title.trim().is_empty() || !s.description.trim().is_empty())
+}
+
+/// A test's way to write into the report form (the phone updater's test of words left behind).
+#[cfg(test)]
+pub(crate) fn set_draft_for_test(title: &str, description: &str) {
+    with_state(|s| {
+        s.title = title.to_string();
+        s.description = description.to_string();
+    });
+}
+
 fn with_state<R>(f: impl FnOnce(&mut BugReporterState) -> R) -> R {
     use std::cell::RefCell;
     thread_local! {

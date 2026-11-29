@@ -27,6 +27,8 @@ pub mod dispatch;
 /// warning until version 1.0, and later the chat footer above it.
 #[cfg(feature = "native")]
 pub mod bottom_strip;
+#[cfg(feature = "native")]
+pub mod drafts;
 /// Files dragged onto the window from the computer's file manager: where they go, and the
 /// overlay that says so (2026-10-17).
 #[cfg(feature = "native")]

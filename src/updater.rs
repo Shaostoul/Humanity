@@ -19,6 +19,22 @@
 //! Settings > Updates shows the same words (gui/pages/settings/updates.rs). "Look for updates" is
 //! kept with the other settings (config.rs `update_channel`) since that day; before, it went back
 //! to Always latest at every start.
+//!
+//! BY ITSELF ON THE PHONE (2026-11-28, [`InstallMode`]; docs/reference/findings/
+//! 2026-11-28-android-self-update.md): unless the person chose to be asked (Settings, Updates), the
+//! phone app downloads a new version on its own on Wi-Fi (on mobile data too only when the person
+//! chose that: each update is the whole app again, about 170 MB) and installs it without Android
+//! asking once the person has left the app a minute, or at once with the screen off
+//! ([`Updater::left_app`], [`AWAY_BEFORE_INSTALL`]), never while they type or hold words not yet
+//! sent, and only if they are still away when it is handed over; Android then ends the app to replace
+//! it, and the next start says "Updated to" ([`Updater::updated_to`]). Only a release that passes the
+//! desktop's own release check (its signed manifest lists the APK, [`phone::vet`], and
+//! Android gets exactly the bytes it names) downloads or installs by itself; any other, and any
+//! Android that wants the person anyway, asks them, and the line says why. By itself is the default
+//! (the operator, 2026-11-28: "I feel like auto-update should be default on to protect users."; and
+//! on downloads: "Default to install by itself, with the option to auto download on wifi, and for
+//! people with unlimited data they can have it auto-update on mobile data."); "Ask me first" is the
+//! choice a person can switch to.
 
 #[cfg(feature = "native")]
 pub mod phone;
@@ -54,6 +70,40 @@ impl Default for UpdateChannel {
     fn default() -> Self {
         UpdateChannel::AlwaysLatest
     }
+}
+
+/// What the phone app does with a new version it finds (Settings, Updates, 2026-11-28; kept on the
+/// device as config.json `update_install`). The desktop does not ask it: it downloads on Download and
+/// starts the new exe on Restart to apply.
+///
+/// THE DEFAULT IS BY ITSELF (the operator, 2026-11-28, deciding against the brief's "ask first":
+/// "I feel like auto-update should be default on to protect users."): fixes reach a phone without
+/// waiting for its person to notice the line. Ask first is the choice a person can switch to.
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub enum InstallMode {
+    /// Offer it on the line; Download fetches it, Install hands it to Android, which asks the person
+    /// to confirm.
+    AskFirst,
+    /// Download it when found, and hand it to Android without a question when the person leaves the
+    /// app (never while they are typing), where Android allows it and the release passes the release
+    /// check; otherwise ask, as AskFirst, and say why. The default.
+    #[default]
+    ByItself,
+}
+
+/// The release check of a phone update that would download or install by itself
+/// ([`phone::vet`]), for one version.
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, PartialEq)]
+enum ReleaseCheck {
+    /// Not made for the version offered or waiting.
+    None,
+    /// Being made for this version, on a thread.
+    Running(String),
+    /// Made for this version: what the release's signed manifest says about the APK
+    /// ([`phone::Vetted`]; signed with its SHA-256, the only bytes Android is ever handed then).
+    Done(String, phone::Vetted),
 }
 
 /// What this build updates itself with: a desktop replaces its exe with the release's binary for
@@ -148,6 +198,10 @@ enum UpdateMsg {
     Error(String),
     /// A download failed: the sentence's key and the technical detail ([`UpdateState::Failed`]).
     Failed(&'static str, String),
+    /// The phone's release check of a version ([`phone::vet`]).
+    Checked(String, phone::Vetted),
+    /// What became of streaming a version into Android's session ([`phone::stage`]).
+    Handed(String, bool, Result<phone::Handoff, phone::Refusal>),
 }
 
 /// Wakes the frame when a background thread has news (2026-11-27): a phone draws only on change
@@ -187,6 +241,31 @@ impl Reply {
 #[cfg(feature = "native")]
 type Feed = fn() -> Result<Vec<ReleaseInfo>, String>;
 
+/// How long an install by itself waits after the person left the app, while the screen is on, before
+/// it starts (the batch critic, 2026-11-28): someone who pressed Home to copy a code and came straight
+/// back must not find the app closed by Android replacing it. With the screen off it need not wait.
+#[cfg(feature = "native")]
+pub const AWAY_BEFORE_INSTALL: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// How often, while an update waits for an unmetered network, the app asks again whether it is on
+/// one (a cheap question to Android, not a download).
+#[cfg(feature = "native")]
+const NETWORK_RECHECK: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// How often, in downloaded bytes, a download by itself asks again whether the phone is still off
+/// mobile data (2026-11-28): every 8 MiB, about twenty times in an APK.
+#[cfg(feature = "native")]
+const NETWORK_RECHECK_BYTES: u64 = 8 * 1024 * 1024;
+
+/// The app away from the screen ([`Updater::left_app`]): when the person left, and whether they left
+/// words behind (a text box with the keyboard, or text typed and not yet sent or saved).
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, Copy)]
+struct Away {
+    since: std::time::Instant,
+    busy: bool,
+}
+
 /// The updater. Stores preferences and manages update lifecycle.
 #[cfg(feature = "native")]
 pub struct Updater {
@@ -206,11 +285,61 @@ pub struct Updater {
     feed: Feed,
     /// Wakes the frame when a background thread has news ([`Waker`]).
     waker: Waker,
-    /// The offered version the person said Not now to: the update line hides it for this run
-    /// (Settings > Updates still offers it). A newer offer shows again.
+    /// The step of the line the person said Not now to, for this run ([`Self::line_step`]): an offer,
+    /// a version downloaded and waiting, or a stopped download, of one version. Settings > Updates
+    /// still shows it; a newer version, a download started, or any other step shows again.
     offer_hidden: Option<String>,
-    /// Receiver for background thread results.
-    rx: Option<std::sync::mpsc::Receiver<UpdateMsg>>,
+    /// The version the person said Not now to: it neither downloads nor installs by itself for the
+    /// rest of this run (2026-11-28, the batch critic: Not now had only hidden the line).
+    held: Option<String>,
+    /// Every background thread's way back, kept for the updater's life (2026-11-28): the phone's
+    /// release check and its hand-off to Android run beside a check, so no thread's reply is dropped
+    /// by another starting. The release check's and the hand-off's replies name their version, and a
+    /// download's stop is taken only while a download is under way, so an old reply is not news.
+    tx: std::sync::mpsc::Sender<UpdateMsg>,
+    rx: std::sync::mpsc::Receiver<UpdateMsg>,
+    /// The phone's choice: ask, or install by itself ([`InstallMode`]). Kept with the settings
+    /// (config.rs `update_install`).
+    pub install_mode: InstallMode,
+    /// "Also download on mobile data" (Settings, Updates, the phone; off by default; config.rs
+    /// `update_mobile_data`): an install by itself downloads on its own on a metered network too.
+    /// The operator, 2026-11-28: "Default to install by itself, with the option to auto download on
+    /// wifi, and for people with unlimited data they can have it auto-update on mobile data."
+    pub on_mobile_data: bool,
+    /// Stay connected is on (rung A4): the engine says so as the person leaves the app, so an install
+    /// by itself first posts a notice that staying connected stops until the app is opened again.
+    pub stay_connected: bool,
+    /// The version whose install by itself fell back to asking (the release check did not pass,
+    /// Android wanted the person, or cannot install without them): Install asks Android, and the line
+    /// says why. Only for that version; a newer one tries by itself again.
+    ask_this_time: Option<String>,
+    /// What the line says about the version offered or waiting, instead of its usual sentence:
+    /// (version, the sentence's key, the technical detail shown small under it).
+    note: Option<(String, &'static str, String)>,
+    /// The release check of the version offered or waiting ([`ReleaseCheck`]).
+    release_check: ReleaseCheck,
+    /// The size of the download under way, in bytes, for its line.
+    download_size: u64,
+    /// When to ask Android again whether the network is metered, while an update waits for Wi-Fi.
+    next_network_check: Option<std::time::Instant>,
+    /// When to fetch a release's signed manifest again after it could not be read ([`phone::Vetted::Unreachable`]).
+    next_release_check: Option<std::time::Instant>,
+    /// The version the person tapped Install for while its release check was not done yet: handed
+    /// over as soon as the check answers (2026-11-28: no install, asked or not, before the release's
+    /// signed manifest has been read).
+    install_when_checked: Option<String>,
+    /// A hand-off to Android is on its thread ([`Self::hand_over`]).
+    handing: bool,
+    /// Android has a session of ours and may still answer about it ([`phone::take_answer`]).
+    awaiting_android: bool,
+    /// The app is away from the screen (a phone's app left: [`Self::left_app`]). `None` while it is
+    /// on the screen.
+    away: Option<Away>,
+    /// The version this start was updated to by the last hand-off to Android
+    /// ([`phone::take_updated`]): the line says "Updated to" once, until Close or the next start.
+    pub updated_to: Option<String>,
+    /// What the updater asks of Android ([`phone::Android`]); a test hands in its own.
+    android: phone::Android,
     /// Path to the exe captured at startup (before any renames).
     /// Used for restart after update.
     pub exe_path: PathBuf,
@@ -231,6 +360,7 @@ pub struct Updater {
 #[cfg(feature = "native")]
 impl Updater {
     pub fn new(current_version: &str) -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
         Self {
             channel: UpdateChannel::AlwaysLatest,
             state: UpdateState::Idle,
@@ -242,25 +372,46 @@ impl Updater {
             feed: fetch_releases,
             waker: Waker::default(),
             offer_hidden: None,
-            rx: None,
+            held: None,
+            tx,
+            rx,
+            install_mode: InstallMode::default(),
+            on_mobile_data: false,
+            stay_connected: false,
+            ask_this_time: None,
+            note: None,
+            release_check: ReleaseCheck::None,
+            download_size: 0,
+            next_network_check: None,
+            next_release_check: None,
+            install_when_checked: None,
+            handing: false,
+            awaiting_android: false,
+            away: None,
+            updated_to: None,
+            android: phone::ANDROID,
             exe_path: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe")),
             relaunch_behind: false,
             relaunch_quiet: false,
         }
     }
 
+    /// A background thread's way back to this updater ([`Reply`]).
+    fn reply(&self) -> Reply {
+        Reply { tx: self.tx.clone(), waker: self.waker.clone() }
+    }
+
     /// Check for updates (spawns background thread). Also Settings' Check now, which looks once
-    /// even while looking is turned off.
+    /// even while looking is turned off. Not while a check or a download is under way (2026-11-28,
+    /// the batch critic: a check during a download could start a second download into the same file).
     pub fn check_now(&mut self) {
-        if self.state == UpdateState::Checking {
+        if matches!(self.state, UpdateState::Checking | UpdateState::Downloading { .. }) {
             return;
         }
         self.state = UpdateState::Checking;
         self.last_check = std::time::Instant::now();
 
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.rx = Some(rx);
-        let reply = Reply { tx, waker: self.waker.clone() };
+        let reply = self.reply();
         let feed = self.feed;
 
         std::thread::spawn(move || match feed() {
@@ -287,8 +438,11 @@ impl Updater {
         }
     }
 
-    /// Start downloading a specific version.
+    /// Start downloading a specific version. Not while a download is under way: one at a time.
     pub fn download_version(&mut self, version: &str) {
+        if matches!(self.state, UpdateState::Downloading { .. }) {
+            return;
+        }
         if self.target == UpdateTarget::Phone {
             self.download_for_phone(version);
             return;
@@ -299,10 +453,11 @@ impl Updater {
             Some(r) => r.clone(),
             None => {
                 // Fall back to the version/url from current Available state
-                if let UpdateState::Available { version: ref av, download_url: ref aurl, .. } = self.state {
+                if let UpdateState::Available { version: ref av, download_url: ref aurl, asset_size, .. } = self.state {
                     if av == version {
                         let url = aurl.clone();
                         let ver = version.to_string();
+                        self.download_size = asset_size;
                         self.state = UpdateState::Downloading {
                             version: ver.clone(),
                             progress: 0.0,
@@ -311,9 +466,7 @@ impl Updater {
                         // not the release's asset list, so no manifest/sig URLs.
                         // With signing provisioned this fails closed (safe);
                         // the normal path below supplies the manifest.
-                        let (tx, rx) = std::sync::mpsc::channel();
-                        self.rx = Some(rx);
-                        let reply = Reply { tx, waker: self.waker.clone() };
+                        let reply = self.reply();
                         std::thread::spawn(move || match download_and_apply(&url, &ver, None, None, &reply) {
                             Ok(()) => reply.send(UpdateMsg::Applied(ver)),
                             Err(e) => reply.send(UpdateMsg::Failed("app_update.failed_download", e)),
@@ -338,14 +491,13 @@ impl Updater {
         let manifest_url = find_asset_url(&release.assets, MANIFEST_NAME);
         let sig_url = find_asset_url(&release.assets, MANIFEST_SIG_NAME);
 
+        self.download_size = asset.size;
         self.state = UpdateState::Downloading {
             version: version.to_string(),
             progress: 0.0,
         };
 
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.rx = Some(rx);
-        let reply = Reply { tx, waker: self.waker.clone() };
+        let reply = self.reply();
         let ver = version.to_string();
 
         std::thread::spawn(move || match download_and_apply(&asset.browser_download_url, &ver, manifest_url, sig_url, &reply) {
@@ -355,8 +507,18 @@ impl Updater {
     }
 
     /// The phone's download ([`phone::download_apk`]): the release's APK, checked against the
-    /// checksum beside it, into the app's updates folder. Ready means downloaded and checked.
+    /// checksum beside it, into the app's updates folder. Ready means downloaded and checked. A
+    /// download the person asked for runs to the end on any network.
     fn download_for_phone(&mut self, version: &str) {
+        self.download_for_phone_watched(version, false);
+    }
+
+    /// [`Self::download_for_phone`], and with `watch_network` (a download by itself, mobile data not
+    /// allowed) it asks Android every few megabytes whether the phone is still on an unmetered network
+    /// and stops cleanly when it moved onto mobile data (2026-11-28, the batch critic's second review):
+    /// the offer then waits for Wi-Fi again, and the download starts again from the beginning there
+    /// (resuming part-way is later work).
+    fn download_for_phone_watched(&mut self, version: &str, watch_network: bool) {
         let fail = |r: phone::Refusal| UpdateState::Failed { version: version.to_string(), key: r.words_key(), detail: r.detail() };
         let Some(release) = self.available_releases.iter().find(|r| r.tag_name == version) else {
             self.state = fail(phone::Refusal::Download(format!("{version} is not in the release list")));
@@ -370,21 +532,28 @@ impl Updater {
             self.state = fail(phone::Refusal::NotAPhone);
             return;
         };
-        let (apk_url, sum_url) = (apk.browser_download_url.clone(), sum.browser_download_url.clone());
+        let (apk_url, sum_url, size) = (apk.browser_download_url.clone(), sum.browser_download_url.clone(), apk.size);
+        self.download_size = size;
+        // A note about the offer (waiting for Wi-Fi, say) is not about the download.
+        self.note = None;
         self.state = UpdateState::Downloading { version: version.to_string(), progress: 0.0 };
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.rx = Some(rx);
-        let reply = Reply { tx, waker: self.waker.clone() };
-        let ver = version.to_string();
+        let (reply, metered, ver) = (self.reply(), self.android.metered, version.to_string());
         std::thread::spawn(move || {
             // The bar moves by whole percents: one message (and one frame) per percent, not per chunk.
             let mut shown = -1i32;
+            let mut asked_at = 0u64;
             let mut progress = |p: f32| {
                 let pct = (p * 100.0) as i32;
                 if pct != shown {
                     shown = pct;
                     reply.send(UpdateMsg::DownloadProgress(p));
                 }
+                let done = (p.clamp(0.0, 1.0) as f64 * size as f64) as u64;
+                if watch_network && done >= asked_at + NETWORK_RECHECK_BYTES {
+                    asked_at = done;
+                    return !metered();
+                }
+                true
             };
             match phone::download_apk(&apk_url, &sum_url, &folder, &ver, &mut progress) {
                 Ok(_) => reply.send(UpdateMsg::Applied(ver)),
@@ -393,15 +562,349 @@ impl Updater {
         });
     }
 
-    /// The phone's Install: hand the checked download to Android's installer, which asks the person
-    /// to confirm ([`phone::install`]). The state stays Ready, so a person who closed Android's
-    /// question can tap Install again; a failure says why.
+    /// The phone's Install: hand the checked download to Android's installer ([`Self::hand_over`]),
+    /// without a question when "Install by itself" is chosen and this version may
+    /// ([`Self::installs_without_asking`]), otherwise asking. Never before the release's signed
+    /// manifest has been read (2026-11-28, the batch critic's second review): when it lists the APK,
+    /// Android is handed only those bytes in either mode; when the check is not done yet, Install
+    /// waits for it and goes on by itself once it answers. The state stays Ready, so a person who
+    /// closed Android's question can tap Install again; a failure says why on the line.
     pub fn install_downloaded(&mut self) {
         let UpdateState::Ready { version } = &self.state else { return };
         let version = version.clone();
-        if let Err(r) = phone::install(&version) {
-            log::warn!("Updater: the installer did not open for {version}: {}", r.detail());
-            self.state = UpdateState::Failed { version, key: r.words_key(), detail: r.detail() };
+        match &self.release_check {
+            ReleaseCheck::Done(v, phone::Vetted::Signed(_) | phone::Vetted::NoManifest | phone::Vetted::NotListed) if *v == version => {
+                let by_itself = self.installs_without_asking(&version);
+                self.hand_over(&version, by_itself);
+            }
+            // Refused: the release check turns it into a refusal itself (settle_by_itself).
+            ReleaseCheck::Done(v, phone::Vetted::Refused(_)) if *v == version => {}
+            ReleaseCheck::Running(v) if *v == version => {
+                self.install_when_checked = Some(version.clone());
+                self.say(&version, "app_update.checking_release", String::new(), false);
+            }
+            _ => {
+                self.install_when_checked = Some(version.clone());
+                self.say(&version, "app_update.checking_release", String::new(), false);
+                self.start_release_check(&version);
+            }
+        }
+    }
+
+    /// The phone app downloads a version on its own when it finds one, and installs it without asking
+    /// where it may: "Install by itself" (Settings, Updates; the default) is chosen.
+    pub fn by_itself(&self) -> bool {
+        self.target == UpdateTarget::Phone && self.install_mode == InstallMode::ByItself
+    }
+
+    /// The APK's SHA-256 as the release's signed manifest names it, once the release check of
+    /// `version` found such a manifest listing it ([`phone::Vetted::Signed`]).
+    fn signed_hash(&self, version: &str) -> Option<&str> {
+        match &self.release_check {
+            ReleaseCheck::Done(v, phone::Vetted::Signed(sha256)) if v == version => Some(sha256.as_str()),
+            _ => None,
+        }
+    }
+
+    /// Whether `version` is handed to Android without a question: "Install by itself" is chosen,
+    /// this version has not fallen back to asking, and it passed the release check.
+    pub fn installs_without_asking(&self, version: &str) -> bool {
+        self.by_itself() && self.ask_this_time.as_deref() != Some(version) && self.signed_hash(version).is_some()
+    }
+
+    /// The version offered or downloaded and waiting, if the updater is at one of those steps.
+    fn offered_or_waiting(&self) -> Option<&str> {
+        match &self.state {
+            UpdateState::Available { version, .. } | UpdateState::Ready { version } => Some(version.as_str()),
+            _ => None,
+        }
+    }
+
+    /// What the line says about the version offered or waiting, when not its usual sentence: the
+    /// sentence's key and the technical detail ([`Self::note`]).
+    pub fn note_shown(&self) -> Option<(&'static str, &str)> {
+        let version = self.offered_or_waiting()?;
+        self.note.as_ref().filter(|(v, _, _)| v == version).map(|(_, key, detail)| (*key, detail.as_str()))
+    }
+
+    /// The size of the download under way, in bytes (0 when unknown).
+    pub fn download_size(&self) -> u64 {
+        self.download_size
+    }
+
+    /// The APK's size in the newest phone release the updater knows of, for Settings' words about
+    /// mobile data (read from the release, never written down).
+    pub fn newest_apk_size(&self) -> Option<u64> {
+        self.available_releases.iter().filter(|r| !r.draft && !r.prerelease).find_map(|r| phone::apk_assets(&r.assets).map(|(apk, _)| apk.size))
+    }
+
+    /// Say `key` (and `detail`, small) on the line about `version`, and, when `ask`, have this version
+    /// install by asking after all.
+    fn say(&mut self, version: &str, key: &'static str, detail: String, ask: bool) {
+        if ask {
+            self.ask_this_time = Some(version.to_string());
+        }
+        self.note = Some((version.to_string(), key, detail));
+    }
+
+    /// Stream the checked download of `version` into Android's session on a thread ([`phone::stage`];
+    /// by itself with the signed hash, so Android gets only those bytes). It is handed over when the
+    /// thread answers ([`Self::handed`]). One at a time.
+    fn hand_over(&mut self, version: &str, by_itself: bool) {
+        if self.handing {
+            return;
+        }
+        self.handing = true;
+        // The signed hash whenever the release's signed manifest lists the APK, in BOTH modes (the
+        // batch critic's second review, 2026-11-28): asking, Android's one generic confirmation is no
+        // protection against a file swapped after the manifest was made. Empty only for a release
+        // with no signed manifest listing the APK, which only ever installs by asking.
+        let sha256 = self.signed_hash(version).unwrap_or_default().to_string();
+        let (reply, stage, ver) = (self.reply(), self.android.stage, version.to_string());
+        log::info!("Updater: streaming {ver} into Android's installer{}", if by_itself { " to install by itself" } else { ", which asks the person" });
+        std::thread::spawn(move || {
+            let result = stage(&ver, by_itself, &sha256);
+            reply.send(UpdateMsg::Handed(ver, by_itself, result));
+        });
+    }
+
+    /// What became of streaming a version into Android's session ([`UpdateMsg::Handed`]). An install
+    /// the person asked for is handed over at once; one by itself only if the person is still away,
+    /// left no words behind, and the version is still the one waiting, else it is dropped (they came
+    /// back meanwhile, and Android would end the app in front of them).
+    fn handed(&mut self, version: String, by_itself: bool, result: Result<phone::Handoff, phone::Refusal>) {
+        self.handing = false;
+        match result {
+            Ok(phone::Handoff::Staged) => {
+                let still_waiting = matches!(&self.state, UpdateState::Ready { version: v } if *v == version);
+                let still_away = self.away.is_some_and(|a| !a.busy) && self.held.as_deref() != Some(version.as_str());
+                // Asked again now, not trusted from before the stream (2026-11-28, the batch critic's
+                // second review): the screen may have timed out, the 170 MB stream started, and the
+                // person woken the phone and unlocked it before the app came back to the screen.
+                let still_unwatched = self.away.is_some_and(|a| a.since.elapsed() >= AWAY_BEFORE_INSTALL) || !(self.android.screen_on)();
+                if !still_waiting || (by_itself && !(still_away && still_unwatched)) {
+                    log::info!("Updater: {version} was streamed, but the person came back (or it no longer waits): dropped");
+                    (self.android.abandon)();
+                    return;
+                }
+                if self.target == UpdateTarget::Phone {
+                    phone::mark_handed(&version);
+                }
+                if by_itself && self.stay_connected {
+                    (self.android.tell_updating)(&version);
+                }
+                match (self.android.commit)() {
+                    Ok(()) => {
+                        self.awaiting_android = true;
+                        let key = if by_itself { "app_update.installing_by_itself" } else { "app_update.asking" };
+                        self.say(&version, key, String::new(), false);
+                    }
+                    Err(r) => {
+                        phone::unmark_handed();
+                        log::warn!("Updater: Android did not take {version}: {}", r.detail());
+                        self.say(&version, r.words_key(), r.detail(), false);
+                    }
+                }
+            }
+            Ok(phone::Handoff::NeedsPerson { key, detail }) => {
+                log::info!("Updater: {version} cannot install by itself here ({key}): it asks the person. {detail}");
+                self.say(&version, key, detail, true);
+            }
+            Err(phone::Refusal::Missing(name)) => {
+                let r = phone::Refusal::Missing(name);
+                self.state = UpdateState::Failed { version, key: r.words_key(), detail: r.detail() };
+            }
+            // Not the release that was signed: deleted, and nothing offered to install, in either
+            // mode (the batch critic's second review, 2026-11-28).
+            Err(r @ phone::Refusal::NotSigned(_)) => {
+                log::warn!("Updater: {version} is not the release that was signed, so it was deleted: {}", r.detail());
+                phone::discard(&version);
+                self.state = UpdateState::Failed { version, key: r.words_key(), detail: r.detail() };
+            }
+            Err(r) => {
+                log::warn!("Updater: Android's installer did not take {version}: {}", r.detail());
+                self.say(&version, r.words_key(), r.detail(), false);
+            }
+        }
+    }
+
+    /// Android's answer about the session it was handed ([`phone::take_answer`]).
+    fn answered(&mut self, answer: phone::Answer) {
+        self.awaiting_android = false;
+        phone::unmark_handed();
+        let UpdateState::Ready { version } = &self.state else { return };
+        let version = version.clone();
+        log::info!("Updater: Android answered about {version}: {answer:?}");
+        match answer {
+            phone::Answer::Confirm => self.say(&version, "app_update.fallback_confirm", String::new(), true),
+            phone::Answer::Declined => self.say(&version, "app_update.declined", String::new(), false),
+            // Android found the file itself damaged: downloading it again is the way on.
+            phone::Answer::Failed { key: "app_update.failed_invalid", detail } => {
+                self.state = UpdateState::Failed { version, key: "app_update.failed_invalid", detail };
+            }
+            phone::Answer::Failed { key, detail } => self.say(&version, key, detail, false),
+        }
+    }
+
+    /// The person left the app (a phone's `suspended`, engine/app_lifecycle.rs): `busy` when they left
+    /// words behind, a text box with the keyboard or text typed and not yet sent or saved
+    /// (src/gui/drafts.rs `unsent_words`), which Android ending the app would lose.
+    pub fn left_app(&mut self, busy: bool) {
+        self.away = Some(Away { since: std::time::Instant::now(), busy });
+        self.install_if_away();
+    }
+
+    /// The person came back to the app: it is in use again, so nothing installs by itself.
+    pub fn came_back(&mut self) {
+        self.away = None;
+    }
+
+    /// Install by itself, now, when everything allows it: "Install by itself" is chosen, the person
+    /// is away and left no words behind, a version is downloaded and waiting that they did not say
+    /// Not now to, it passed the release check and has not fallen back to asking, no hand-off is under
+    /// way, and either the screen is off or they have been away [`AWAY_BEFORE_INSTALL`]. Called as
+    /// they leave and on each tick while away (engine/tray_window.rs).
+    pub fn install_if_away(&mut self) {
+        let Some(away) = self.away else { return };
+        if away.busy || self.handing || self.awaiting_android {
+            return;
+        }
+        let UpdateState::Ready { version } = &self.state else { return };
+        let version = version.clone();
+        if self.held.as_deref() == Some(version.as_str()) || !self.installs_without_asking(&version) {
+            return;
+        }
+        if away.since.elapsed() < AWAY_BEFORE_INSTALL && (self.android.screen_on)() {
+            return;
+        }
+        self.hand_over(&version, true);
+    }
+
+    /// Each poll, on a phone: the release check (the release's signed manifest fetched, a few
+    /// kilobytes, [`phone::vet`]) of the version downloaded and waiting, in either mode, and with
+    /// "Install by itself" also of the version offered. Then:
+    /// - a manifest that lists the APK: an Install waiting for the check goes on, Android handed only
+    ///   those bytes; with "Install by itself" an offered version downloads on its own on an unmetered
+    ///   network, or on mobile data too when the person allowed it, otherwise the line offers it with
+    ///   its size and Download, saying why;
+    /// - no manifest, or one that does not list the APK: it can only be installed by asking, and the
+    ///   line says which (the check's own words, small, under it);
+    /// - a manifest that does not check out: refused, its file deleted, nothing offered to install;
+    /// - a manifest that could not be read: tried again in a minute; nothing installs meanwhile.
+    fn settle_by_itself(&mut self) {
+        if self.target != UpdateTarget::Phone {
+            return;
+        }
+        let Some(version) = self.offered_or_waiting().map(str::to_string) else { return };
+        let offered = matches!(self.state, UpdateState::Available { .. });
+        if offered && !self.by_itself() {
+            return;
+        }
+        let now = std::time::Instant::now();
+        let vetted = match &self.release_check {
+            ReleaseCheck::Running(v) if *v == version => return,
+            ReleaseCheck::Done(v, vetted) if *v == version => vetted.clone(),
+            _ => {
+                self.start_release_check(&version);
+                return;
+            }
+        };
+        let install_waiting = self.install_when_checked.as_deref() == Some(version.as_str());
+        match vetted {
+            phone::Vetted::Refused(why) => {
+                log::warn!("Updater: {version}'s signed release manifest does not check out, so it is refused: {why}");
+                self.install_when_checked = None;
+                let r = phone::Refusal::RecordInvalid(why);
+                if !offered {
+                    phone::discard(&version);
+                }
+                self.state = UpdateState::Failed { version, key: r.words_key(), detail: r.detail() };
+                return;
+            }
+            phone::Vetted::Unreachable(why) => {
+                if self.next_release_check.is_some_and(|t| now >= t) || install_waiting {
+                    self.next_release_check = None;
+                    self.start_release_check(&version);
+                } else if self.next_release_check.is_none() {
+                    self.next_release_check = Some(now + NETWORK_RECHECK);
+                    if !offered {
+                        self.say(&version, "app_update.check_unreachable", why, false);
+                    }
+                }
+                return;
+            }
+            phone::Vetted::NoManifest | phone::Vetted::NotListed => {
+                if self.ask_this_time.as_deref() != Some(version.as_str()) {
+                    let which = if vetted == phone::Vetted::NoManifest {
+                        "this release carries no signed release manifest".to_string()
+                    } else {
+                        format!("this release's signed manifest does not list {}", phone::APK_NAME)
+                    };
+                    log::warn!("Updater: {version}: {which}; it can only be installed by asking");
+                    let key = if offered { "app_update.offer_unverified" } else { "app_update.fallback_unverified" };
+                    self.say(&version, key, which, true);
+                }
+                if install_waiting {
+                    self.install_when_checked = None;
+                    self.hand_over(&version, false);
+                }
+                return;
+            }
+            phone::Vetted::Signed(_) => {}
+        }
+        if install_waiting {
+            self.install_when_checked = None;
+            let by_itself = self.installs_without_asking(&version);
+            self.hand_over(&version, by_itself);
+            return;
+        }
+        if !offered || self.held.as_deref() == Some(version.as_str()) || self.ask_this_time.as_deref() == Some(version.as_str()) {
+            return;
+        }
+        if self.on_mobile_data {
+            log::info!("Updater: {version} found; downloading it by itself (mobile data allowed)");
+            self.download_for_phone_watched(&version, false);
+            return;
+        }
+        if self.next_network_check.is_some_and(|t| now < t) {
+            return;
+        }
+        self.next_network_check = Some(now + NETWORK_RECHECK);
+        if (self.android.metered)() {
+            self.say(&version, "app_update.offer_metered", String::new(), false);
+        } else {
+            log::info!("Updater: {version} found; downloading it by itself on an unmetered network");
+            self.download_for_phone_watched(&version, true);
+        }
+    }
+
+    /// The release check of `version` on a thread ([`phone::vet`]): the release's signed manifest
+    /// fetched and checked, before anything large is downloaded by itself and before any install.
+    fn start_release_check(&mut self, version: &str) {
+        self.release_check = ReleaseCheck::Running(version.to_string());
+        let release = self.available_releases.iter().find(|r| r.tag_name == version);
+        let manifest_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME));
+        let sig_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_SIG_NAME));
+        let (reply, ver) = (self.reply(), version.to_string());
+        std::thread::spawn(move || {
+            let vetted = phone::vet(&ver, manifest_url.as_deref(), sig_url.as_deref());
+            reply.send(UpdateMsg::Checked(ver, vetted));
+        });
+    }
+
+    /// Close on the "Updated to" line.
+    pub fn dismiss_updated(&mut self) {
+        self.updated_to = None;
+    }
+
+    /// At start, on a phone: the version the last hand-off to Android installed, said once on the
+    /// line ([`phone::take_updated`]).
+    pub fn take_updated_at_start(&mut self) {
+        self.updated_to = phone::take_updated(&self.current_version);
+        // Sessions of the app's own left from an earlier run (a failed hand-off, or the app ended
+        // between streaming and handing over) cannot install but each holds a whole APK: dropped.
+        if self.target == UpdateTarget::Phone {
+            (self.android.clear)();
         }
     }
 
@@ -442,21 +945,42 @@ impl Updater {
         }
     }
 
-    /// Not now on the update line: hide the offered version for this run.
-    pub fn hide_offer(&mut self) {
-        if let UpdateState::Available { version, .. } = &self.state {
-            self.offer_hidden = Some(version.clone());
+    /// The step of the line Not now hides ([`Self::hide_offer`]): an offer, a version downloaded and
+    /// waiting, or a stopped download, each of one version. `None` for a step Not now does not hide
+    /// (a download under way, or nothing to say).
+    fn line_step(&self) -> Option<String> {
+        match &self.state {
+            UpdateState::Available { version, .. } => Some(format!("offer {version}")),
+            UpdateState::Ready { version } => Some(format!("ready {version}")),
+            UpdateState::Failed { version, .. } => Some(format!("failed {version}")),
+            _ => None,
         }
     }
 
-    /// Whether the update line shows: an offer the person has not hidden, and every step of a
-    /// download they started (its progress, Install or Restart, a failure). A failed check does not
-    /// show there (Settings says it): a phone offline at start is not news on every page.
+    /// Not now on the update line: hide this step of it until the next start (2026-11-28: the
+    /// waiting and the stopped steps too; before, only an offer could be hidden, so a tester with a
+    /// downloaded, not installed update had the line on every page for the whole run). Settings >
+    /// Updates still shows it, and Install there still installs it when the person taps it.
+    pub fn hide_offer(&mut self) {
+        if let Some(step) = self.line_step() {
+            self.offer_hidden = Some(step);
+        }
+        // Not now means not now: an offered or waiting version neither downloads nor installs by
+        // itself for the rest of this run (2026-11-28, the batch critic).
+        if let Some(version) = self.offered_or_waiting() {
+            self.held = Some(version.to_string());
+        }
+    }
+
+    /// Whether the update line shows: each step the person has not said Not now to (an offer, a
+    /// version waiting for Install, a stopped download), a download under way, and "Updated to" after
+    /// a start that an update made. A failed check does not show there (Settings says it): a phone
+    /// offline at start is not news on every page.
     pub fn offer_shown(&self) -> bool {
         match &self.state {
-            UpdateState::Available { version, .. } => self.offer_hidden.as_deref() != Some(version.as_str()),
-            UpdateState::Downloading { .. } | UpdateState::Ready { .. } | UpdateState::Failed { .. } => true,
-            UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => false,
+            UpdateState::Downloading { .. } => true,
+            UpdateState::Available { .. } | UpdateState::Ready { .. } | UpdateState::Failed { .. } => self.offer_hidden != self.line_step(),
+            UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => self.updated_to.is_some(),
         }
     }
 
@@ -477,10 +1001,8 @@ impl Updater {
 
         // Collect messages from background thread first, then process
         let mut messages = Vec::new();
-        if let Some(ref rx) = self.rx {
-            while let Ok(msg) = rx.try_recv() {
-                messages.push(msg);
-            }
+        while let Ok(msg) = self.rx.try_recv() {
+            messages.push(msg);
         }
         for msg in messages {
             match msg {
@@ -502,20 +1024,49 @@ impl Updater {
                 }
                 UpdateMsg::Applied(ver) => {
                     self.state = UpdateState::Ready { version: ver };
+                    self.note = None;
                 }
                 UpdateMsg::Error(e) => {
                     self.state = UpdateState::Error(e);
                 }
                 UpdateMsg::Failed(key, detail) => {
-                    let version = match &self.state {
-                        UpdateState::Downloading { version, .. } => version.clone(),
-                        _ => String::new(),
+                    // Only a download under way stops; an older one's reply is old news.
+                    let UpdateState::Downloading { version, .. } = &self.state else {
+                        log::info!("Updater: an earlier download's stop came after the updater moved on: {detail}");
+                        continue;
                     };
+                    let version = version.clone();
+                    if key == phone::PAUSED_KEY {
+                        // A download by itself stopped because the phone moved onto mobile data:
+                        // offered again, waiting for Wi-Fi, from the beginning (nothing was kept).
+                        log::info!("Updater: the download of {version} stopped on mobile data; it waits for Wi-Fi");
+                        self.evaluate_update();
+                        self.next_network_check = Some(std::time::Instant::now() + NETWORK_RECHECK);
+                        self.say(&version, "app_update.offer_metered", String::new(), false);
+                        continue;
+                    }
                     log::warn!("Updater: the download of {version} stopped: {detail}");
                     self.state = UpdateState::Failed { version, key, detail };
                 }
+                UpdateMsg::Checked(ver, vetted) => {
+                    if self.release_check == ReleaseCheck::Running(ver.clone()) {
+                        log::info!("Updater: the release check of {ver}: {vetted:?}");
+                        self.release_check = ReleaseCheck::Done(ver, vetted);
+                    }
+                }
+                UpdateMsg::Handed(ver, by_itself, result) => self.handed(ver, by_itself, result),
             }
         }
+
+        // Android's answer about a session it was handed, when it gives one.
+        if self.awaiting_android {
+            if let Some(answer) = (self.android.answer)() {
+                self.answered(answer);
+            }
+        }
+        // "Install by itself": the release check, then a download on its own where the network
+        // allows it (on a phone; the desktop and "Ask me first" wait for Download).
+        self.settle_by_itself();
 
         became_available
     }
@@ -661,12 +1212,18 @@ fn parse_feed(body: &str) -> Result<Vec<ReleaseInfo>, String> {
     serde_json::from_str(body).map_err(|e| format!("Parse error: {}", e))
 }
 
-/// Stream `url` into the file `dest`, hashing the bytes as they pass (so a download is checked
-/// without reading the file again), `progress` told the share done (0 to 1) when the size is known.
-/// Returns the SHA-256 in lowercase hex. The desktop's download and the phone's both use it
-/// (2026-11-27). A failure leaves whatever was written: the caller deletes it.
+/// What [`stream_to_file`] answers when its `progress` said to stop.
 #[cfg(feature = "native")]
-fn stream_to_file(url: &str, dest: &std::path::Path, progress: &mut dyn FnMut(f32)) -> Result<String, String> {
+const STREAM_STOPPED: &str = "the download was stopped";
+
+/// Stream `url` into the file `dest`, hashing the bytes as they pass (so a download is checked
+/// without reading the file again), `progress` told the share done (0 to 1) when the size is known
+/// and answering whether to go on (2026-11-28: a download by itself stops when the phone moves onto
+/// mobile data; it then answers [`STREAM_STOPPED`]). Returns the SHA-256 in lowercase hex. The
+/// desktop's download and the phone's both use it (2026-11-27). A failure leaves whatever was
+/// written: the caller deletes it.
+#[cfg(feature = "native")]
+fn stream_to_file(url: &str, dest: &std::path::Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     let response = ureq::get(url)
         .set("User-Agent", "HumanityOS-Updater")
@@ -696,55 +1253,46 @@ fn stream_to_file(url: &str, dest: &std::path::Path, progress: &mut dyn FnMut(f3
         std::io::Write::write_all(&mut file, &buf[..n]).map_err(|e| format!("Write error: {}", e))?;
         hasher.update(&buf[..n]);
         downloaded += n as u64;
-        if total_size > 0 {
-            progress(downloaded as f32 / total_size as f32);
+        let share = if total_size > 0 { downloaded as f32 / total_size as f32 } else { 0.0 };
+        if !progress(share) {
+            return Err(STREAM_STOPPED.to_string());
         }
     }
     file.sync_all().map_err(|e| format!("Write error: {}", e))?;
     Ok(hex::encode(hasher.finalize()))
 }
 
-/// Find the correct binary asset for the current platform.
+/// The desktop binary this build updates itself with, by its exact published name
+/// (.github/workflows/build-desktop.yml `asset_name`): `None` for a platform no release carries.
 ///
-/// Prefers a **raw** binary (e.g. `HumanityOS-windows-x64.exe`) over an
-/// archive (`.tar.gz`, `.zip`). The updater writes whatever it downloads
-/// straight to disk and renames into place — if it grabs an archive it
-/// produces a corrupt "binary" that Windows reports as a 16-bit application
-/// (see BUG-034). Releases starting at v0.124.0 ship both formats; older
-/// releases only ship archives, which the updater now refuses with a
-/// helpful error rather than silently corrupting the install.
+/// EXACT NAMES (2026-11-28, the batch critic): this used to take the first asset whose name CONTAINED
+/// the platform's pattern ("linux-x64"), which also matches the server's `HumanityOS-relay-linux-x64`
+/// (and `-relay-linux-arm64` beside it soon). It worked only because GitHub lists assets in
+/// alphabetical order. A raw binary, never an archive (`.tar.gz`, `.zip`): the updater writes what it
+/// downloads straight into the exe's place, and an archive there is a corrupt "binary" (BUG-034).
+#[cfg(feature = "native")]
+fn desktop_asset_name() -> Option<&'static str> {
+    if cfg!(target_os = "windows") {
+        Some("HumanityOS-windows-x64.exe")
+    } else if cfg!(target_os = "macos") {
+        Some(if cfg!(target_arch = "aarch64") { "HumanityOS-macos-arm64" } else { "HumanityOS-macos-x64" })
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some("HumanityOS-linux-x64")
+    } else {
+        None
+    }
+}
+
+/// The asset named exactly `name` in a release's list.
+#[cfg(feature = "native")]
+fn find_desktop_asset<'a>(assets: &'a [ReleaseAsset], name: &str) -> Option<&'a ReleaseAsset> {
+    assets.iter().find(|a| a.name == name)
+}
+
+/// The desktop binary for this platform in a release's assets ([`desktop_asset_name`]).
 #[cfg(feature = "native")]
 fn find_platform_asset(assets: &[ReleaseAsset]) -> Option<&ReleaseAsset> {
-    let platform_pattern = if cfg!(target_os = "windows") {
-        "windows"
-    } else if cfg!(target_os = "macos") {
-        if cfg!(target_arch = "aarch64") {
-            "macos-arm64"
-        } else {
-            "macos-x64"
-        }
-    } else {
-        "linux-x64"
-    };
-
-    let is_archive = |name: &str| -> bool {
-        let n = name.to_lowercase();
-        n.ends_with(".tar.gz") || n.ends_with(".tgz") || n.ends_with(".gz")
-            || n.ends_with(".zip")
-    };
-
-    // First pass: a raw binary for this platform.
-    if let Some(raw) = assets.iter().find(|a| {
-        a.name.to_lowercase().contains(platform_pattern) && !is_archive(&a.name)
-    }) {
-        return Some(raw);
-    }
-
-    // No raw asset present — this is a pre-v0.124.0 release. Returning the
-    // archive would corrupt the install (the bytes downloaded are gzipped tar
-    // contents but get written straight to disk as the new exe). Refusing
-    // here surfaces a clear error in the UI.
-    None
+    find_desktop_asset(assets, desktop_asset_name()?)
 }
 
 /// Minimum acceptable binary size (1 MB). Anything smaller is almost certainly
@@ -818,6 +1366,7 @@ fn download_and_apply(
             shown = pct;
             reply.send(UpdateMsg::DownloadProgress(p));
         }
+        true
     };
     let digest_hex = match stream_to_file(url, &update_path, &mut progress) {
         Ok(hex) => hex,
@@ -1252,6 +1801,600 @@ mod tests {
         assert_eq!(fresh.updater.channel, UpdateChannel::Disabled, "looking turned off came back on after a restart");
         let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
         assert_eq!(old.update_channel, UpdateChannel::AlwaysLatest, "a config from before the setting does not look for updates");
+    }
+
+    /// "When a new version is found" is kept across a restart like "Look for updates" (config.json
+    /// `update_install`, 2026-11-28): a person who switched to Ask me first keeps it. By itself is the
+    /// default (the operator, 2026-11-28: "I feel like auto-update should be default on to protect
+    /// users."), for a fresh install and for a config from before the setting alike.
+    ///
+    /// Seen red 2026-11-28 with apply_to_gui_state not reading it back, in its first form (Ask me
+    /// first the default, Install by itself kept): "Install by itself came back as AskFirst after a
+    /// restart". Turned round the same hour, when the operator made Install by itself the default.
+    #[test]
+    fn the_install_choice_is_kept_across_a_restart_and_defaults_to_by_itself() {
+        assert_eq!(Updater::new("0.1578.0").install_mode, InstallMode::ByItself, "a fresh install must install by itself");
+        let mut state = crate::gui::GuiState::default();
+        state.updater.install_mode = InstallMode::AskFirst;
+        let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
+        let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
+        let mut fresh = crate::gui::GuiState::default();
+        reloaded.apply_to_gui_state(&mut fresh);
+        assert_eq!(fresh.updater.install_mode, InstallMode::AskFirst, "Ask me first came back as {:?} after a restart", fresh.updater.install_mode);
+        let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
+        assert_eq!(old.update_install, InstallMode::ByItself, "a config from before the setting must install by itself, the default");
+    }
+
+    /// "Also download on mobile data" is kept across a restart (config.json `update_mobile_data`),
+    /// and is off for a fresh install and for a config from before the setting: an update downloads
+    /// by itself only on Wi-Fi unless the person chose otherwise (the operator, 2026-11-28: "for people
+    /// with unlimited data they can have it auto-update on mobile data.").
+    ///
+    /// Seen red 2026-11-28 with apply_to_gui_state not reading it back: "Also download on mobile data
+    /// came back off after a restart".
+    #[test]
+    fn the_mobile_data_choice_is_kept_and_off_by_default() {
+        assert!(!Updater::new("0.1578.0").on_mobile_data, "a fresh install must not download on mobile data by itself");
+        let mut state = crate::gui::GuiState::default();
+        state.updater.on_mobile_data = true;
+        let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("serialize the config");
+        let reloaded: crate::config::AppConfig = serde_json::from_str(&json).expect("read it back");
+        let mut fresh = crate::gui::GuiState::default();
+        reloaded.apply_to_gui_state(&mut fresh);
+        assert!(fresh.updater.on_mobile_data, "Also download on mobile data came back off after a restart");
+        let old: crate::config::AppConfig = serde_json::from_str("{}").expect("a config from before the setting parses");
+        assert!(!old.update_mobile_data, "a config from before the setting must not download on mobile data by itself");
+    }
+
+    /// Every version a test streamed into "Android's session", with whether it was by itself and the
+    /// SHA-256 it was told to take. The stream runs on a thread of its own, so this is shared; tests run
+    /// side by side, so each uses versions of its own.
+    static STAGED: std::sync::Mutex<Vec<(String, bool, String)>> = std::sync::Mutex::new(Vec::new());
+
+    thread_local! {
+        /// What the test thread (where the updater's poll runs) asked of "Android" besides streaming:
+        /// "commit", "abandon", "tell <version>".
+        static CALLS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn calls() -> Vec<String> {
+        CALLS.with(|c| c.borrow().clone())
+    }
+
+    fn staging(version: &str, by_itself: bool, sha256: &str) -> Result<phone::Handoff, phone::Refusal> {
+        STAGED.lock().unwrap().push((version.to_string(), by_itself, sha256.to_string()));
+        Ok(phone::Handoff::Staged)
+    }
+
+    fn needs_the_person(version: &str, by_itself: bool, sha256: &str) -> Result<phone::Handoff, phone::Refusal> {
+        STAGED.lock().unwrap().push((version.to_string(), by_itself, sha256.to_string()));
+        Ok(if by_itself { phone::Handoff::NeedsPerson { key: "app_update.fallback_allow", detail: String::new() } } else { phone::Handoff::Staged })
+    }
+
+    fn committing() -> Result<(), phone::Refusal> {
+        CALLS.with(|c| c.borrow_mut().push("commit".into()));
+        Ok(())
+    }
+
+    fn abandoning() {
+        CALLS.with(|c| c.borrow_mut().push("abandon".into()));
+    }
+
+    fn clearing() {
+        CALLS.with(|c| c.borrow_mut().push("clear".into()));
+    }
+
+    fn telling(version: &str) {
+        CALLS.with(|c| c.borrow_mut().push(format!("tell {version}")));
+    }
+
+    fn no_answer() -> Option<phone::Answer> {
+        None
+    }
+
+    fn android_asks() -> Option<phone::Answer> {
+        Some(phone::Answer::Confirm)
+    }
+
+    fn on_wifi() -> bool {
+        false
+    }
+
+    fn on_mobile_data() -> bool {
+        true
+    }
+
+    fn screen_is_on() -> bool {
+        true
+    }
+
+    fn screen_is_off() -> bool {
+        false
+    }
+
+    /// "Android" for a test: streams and commits nothing real, on Wi-Fi, the screen on.
+    fn test_android() -> phone::Android {
+        phone::Android {
+            stage: staging,
+            commit: committing,
+            abandon: abandoning,
+            answer: no_answer,
+            metered: on_wifi,
+            screen_on: screen_is_on,
+            tell_updating: telling,
+            clear: clearing,
+        }
+    }
+
+    /// What `version` was streamed as: (by itself, the SHA-256 Android was told to take).
+    fn staged(version: &str) -> Vec<(bool, String)> {
+        STAGED.lock().unwrap().iter().filter(|(v, _, _)| v == version).map(|(_, b, s)| (*b, s.clone())).collect()
+    }
+
+    /// The SHA-256 a test's signed manifest names for the APK.
+    const SIGNED: &str = "5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1e5ab1";
+
+    /// A phone updater with `version` downloaded and waiting, the release check made with `check`.
+    fn waiting_on_phone(version: &str, mode: InstallMode, check: phone::Vetted) -> Updater {
+        let mut u = Updater::new("0.1578.0");
+        u.target = UpdateTarget::Phone;
+        u.feed = no_releases;
+        u.android = test_android();
+        u.install_mode = mode;
+        u.state = UpdateState::Ready { version: version.to_string() };
+        u.release_check = ReleaseCheck::Done(version.to_string(), check);
+        u
+    }
+
+    /// Poll until a stream under way has answered (at most two seconds).
+    fn until_handed(u: &mut Updater) {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        u.poll();
+        while u.handing && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            u.poll();
+        }
+    }
+
+    /// AN UPDATE INSTALLS BY ITSELF ONLY WHEN "INSTALL BY ITSELF" IS CHOSEN AND THE PERSON LEFT THE
+    /// APP WITHOUT WORDS BEHIND (2026-11-28): Android ends the app to replace it, so an install while
+    /// it is in use would close it under them, and one while they had a text box with the keyboard, or
+    /// words typed and not sent, would lose those words. "Ask me first" never installs by itself. The
+    /// install by itself hands Android the SHA-256 the signed release manifest names, so Android takes
+    /// only those bytes (the batch critic's finding 3).
+    ///
+    /// Seen red 2026-11-28 with install_if_away not asking whether the person left words behind: "an
+    /// update installed by itself while the person had left words behind: [(true, ...)]".
+    #[test]
+    fn an_update_installs_by_itself_only_when_the_person_left_without_words_behind() {
+        let v = "v0.1590.0";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "Ask me first installed by itself: {:?}", staged(v));
+
+        let v = "v0.1590.1";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.install_if_away();
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "an update installed by itself while the app was in use: {:?}", staged(v));
+        u.left_app(true);
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "an update installed by itself while the person had left words behind: {:?}", staged(v));
+        u.came_back();
+        u.left_app(false);
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(true, SIGNED.to_string())], "the person left without words behind: by itself, with the signed hash");
+        assert_eq!(calls(), vec!["commit".to_string()], "the stream was not handed over");
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.installing_by_itself"), "the line does not say it is installing by itself");
+    }
+
+    /// IT WAITS A MINUTE AFTER THE PERSON LEFT, UNLESS THE SCREEN IS OFF (2026-11-28, the batch
+    /// critic's finding 1): someone who pressed Home to copy a code and came straight back must not
+    /// find the app closed by Android replacing it. With the screen off nobody is looking.
+    ///
+    /// Seen red 2026-11-28 with install_if_away not waiting: "it installed the moment the person left,
+    /// the screen on".
+    #[test]
+    fn it_waits_a_minute_after_the_person_left_unless_the_screen_is_off() {
+        let v = "v0.1590.2";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.left_app(false);
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "it installed the moment the person left, the screen on");
+        u.away = Some(Away { since: std::time::Instant::now() - AWAY_BEFORE_INSTALL - std::time::Duration::from_secs(1), busy: false });
+        u.install_if_away();
+        until_handed(&mut u);
+        assert_eq!(staged(v).len(), 1, "a minute after the person left, it did not install");
+
+        let v = "v0.1590.3";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert_eq!(staged(v).len(), 1, "with the screen off it need not wait");
+    }
+
+    /// THE APP IS KEPT WHEN THE PERSON COMES BACK WHILE THE UPDATE STREAMS (2026-11-28, the batch
+    /// critic's finding 1): streaming the APK into Android's session and handing it over are two
+    /// steps, and the second asks again whether the person is still away; came back, the session is
+    /// dropped and Android never gets it.
+    ///
+    /// Seen red 2026-11-28 with handed committing whatever the person did: "the person came back while
+    /// it streamed, yet it was handed over: [\"commit\"]".
+    #[test]
+    fn the_app_is_kept_when_the_person_comes_back_while_it_streams() {
+        let v = "v0.1590.4";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.left_app(false);
+        u.came_back();
+        until_handed(&mut u);
+        assert_eq!(staged(v).len(), 1, "it did not stream");
+        assert_eq!(calls(), vec!["abandon".to_string()], "the person came back while it streamed, yet it was handed over: {:?}", calls());
+    }
+
+    /// THE PERSON IS TOLD THAT STAYING CONNECTED STOPS (2026-11-28, the batch critic's finding 4):
+    /// Android ends the app, and its stay-connected service with it, to replace it, so with Stay
+    /// connected on a notice says so just before an install by itself is handed over. Off, nothing.
+    ///
+    /// Seen red 2026-11-28 with handed not telling: "Stay connected is on, yet no notice: [\"commit\"]".
+    #[test]
+    fn the_person_is_told_staying_connected_stops() {
+        let v = "v0.1590.5";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.stay_connected = true;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert_eq!(calls(), vec![format!("tell {v}"), "commit".to_string()], "Stay connected is on, yet no notice: {:?}", calls());
+    }
+
+    /// NOT NOW MEANS NOT NOW (2026-11-28, the batch critic's finding 5): an offered or waiting version
+    /// the person said Not now to neither downloads nor installs by itself for the rest of the run.
+    ///
+    /// Seen red 2026-11-28 with Not now only hiding the line: "Not now, yet it installed by itself".
+    #[test]
+    fn not_now_keeps_an_update_from_installing_by_itself_this_run() {
+        let v = "v0.1590.6";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.hide_offer();
+        u.left_app(false);
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "Not now, yet it installed by itself");
+
+        let mut u = offered_on_phone("v0.1593.9", InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.hide_offer();
+        u.poll();
+        assert!(matches!(u.state, UpdateState::Available { .. }), "Not now, yet it downloaded by itself: {:?}", u.state);
+    }
+
+    /// A RELEASE WITHOUT A SIGNED LISTING ASKS, AND THE LINE SAYS WHICH (2026-11-28): with no person
+    /// looking at the update before it runs, only a release whose manifest, signed with the release
+    /// keys, lists the APK installs without asking. One whose signed manifest does not list the APK
+    /// (or that has no manifest) falls back to asking for that release, the line says which under it,
+    /// and Install asks Android with no hash to hold it to (a manifest that does not check out is
+    /// refused instead: the test below).
+    ///
+    /// Seen red 2026-11-28 with settle_by_itself not saying the fallback: "the line does not say why
+    /// v0.1591.0 asks: None".
+    #[test]
+    fn a_release_that_fails_the_release_check_asks_and_says_why() {
+        let v = "v0.1591.0";
+        let why = "this release's signed manifest does not list HumanityOS-android-arm64.apk";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::NotListed);
+        u.android.screen_on = screen_is_off;
+        u.poll();
+        assert_eq!(u.note_shown(), Some(("app_update.fallback_unverified", why)), "the line does not say why {v} asks: {:?}", u.note_shown());
+        let words = crate::gui::bottom_strip::update_offer::sentence(&u);
+        assert!(words.contains(v) && !words.contains("app_update."), "the line's words: {words}");
+        u.left_app(false);
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "a release that did not pass the release check installed by itself: {:?}", staged(v));
+        u.came_back();
+        u.install_downloaded();
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(false, String::new())], "Install must ask Android, with no signed hash, for a release that did not pass the check");
+        assert_eq!(calls(), vec!["commit".to_string()], "an install the person asked for is handed over at once");
+    }
+
+    /// WHEN ANDROID WANTS THE PERSON ANYWAY, THE APP ASKS THEM (2026-11-28; the reference: "Session
+    /// owners should always be prepared to handle PackageInstaller.STATUS_PENDING_USER_ACTION"):
+    /// Android's "confirm" answer, or "Install unknown apps" off, turns that release to asking, says it
+    /// as Android's rule on the line, and never tries by itself again for it; Install then asks.
+    ///
+    /// Seen red 2026-11-28 with Android's "confirm" answer not turning the release to asking: "after
+    /// Android asked for the person, v0.1592.0 installed by itself again: [true, true]".
+    #[test]
+    fn when_android_wants_the_person_the_app_asks_them() {
+        let v = "v0.1592.0";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.android.answer = android_asks;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert_eq!(staged(v).len(), 1);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.fallback_confirm"), "the line does not say Android asked: {:?}", u.note_shown());
+        u.came_back();
+        u.left_app(false);
+        until_handed(&mut u);
+        let by_itself: Vec<bool> = staged(v).iter().map(|(b, _)| *b).collect();
+        assert_eq!(by_itself, vec![true], "after Android asked for the person, {v} installed by itself again: {by_itself:?}");
+        u.came_back();
+        u.install_downloaded();
+        until_handed(&mut u);
+        let by_itself: Vec<bool> = staged(v).iter().map(|(b, _)| *b).collect();
+        assert_eq!(by_itself, vec![true, false], "Install must ask after Android asked for the person");
+
+        let v = "v0.1592.1";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.android.stage = needs_the_person;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.fallback_allow"), "the line does not say Install unknown apps is needed");
+        assert!(!u.installs_without_asking(v), "with Install unknown apps off, {v} still tries by itself");
+    }
+
+    /// A phone release carrying the APK (about 170 MB, as the real ones do) and its checksum.
+    fn phone_release(tag: &str) -> ReleaseInfo {
+        let asset = |name: &str, size: u64| ReleaseAsset { name: name.to_string(), browser_download_url: format!("https://example.invalid/{tag}/{name}"), size };
+        ReleaseInfo {
+            tag_name: tag.to_string(),
+            name: tag.to_string(),
+            body: String::new(),
+            published_at: String::new(),
+            assets: vec![asset(phone::APK_NAME, 169_035_979), asset(phone::APK_SUM_NAME, 95)],
+            prerelease: false,
+            draft: false,
+        }
+    }
+
+    /// A phone updater with `version` offered, the release check made with `check`.
+    fn offered_on_phone(version: &str, mode: InstallMode, check: phone::Vetted) -> Updater {
+        let mut u = Updater::new("0.1578.0");
+        u.target = UpdateTarget::Phone;
+        u.feed = no_releases;
+        u.android = test_android();
+        u.install_mode = mode;
+        u.available_releases = vec![phone_release(version)];
+        u.evaluate_update();
+        assert!(matches!(u.state, UpdateState::Available { .. }), "the release was not offered: {:?}", u.state);
+        u.release_check = ReleaseCheck::Done(version.to_string(), check);
+        u
+    }
+
+    /// "INSTALL BY ITSELF" DOWNLOADS ON ITS OWN ONLY ON WI-FI, AND ONLY A RELEASE THAT PASSED THE
+    /// CHECK (2026-11-28, the batch critic's finding 2, and the operator: "Default to install by
+    /// itself, with the option to auto download on wifi, and for people with unlimited data they can
+    /// have it auto-update on mobile data."): each update is the whole app again, about 170 MB. On
+    /// mobile data the line offers it with its size and Download, saying why; with "Also download on
+    /// mobile data" it downloads there too; a release whose signed manifest does not list the APK is
+    /// not downloaded on its own (it could not install by itself anyway). "Ask me first" offers it and
+    /// waits. (On this desktop the phone's updates folder does not exist, so a download started stops
+    /// at once and says so: that it stopped shows it started.)
+    ///
+    /// Seen red 2026-11-28 with settle_by_itself not asking about the network: "on mobile data, by
+    /// itself, it downloaded 161.2 MB on its own: Failed { ... }".
+    #[test]
+    fn install_by_itself_downloads_on_its_own_only_on_wifi_and_only_a_checked_release() {
+        let started = |u: &Updater| matches!(u.state, UpdateState::Failed { key: "app_update.phone_only", .. });
+
+        let mut u = offered_on_phone("v0.1593.0", InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.metered = on_mobile_data;
+        u.poll();
+        assert!(!started(&u), "on mobile data, by itself, it downloaded 161.2 MB on its own: {:?}", u.state);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_metered"), "the line does not say it waits for Wi-Fi");
+        let words = crate::gui::bottom_strip::update_offer::sentence(&u);
+        assert!(words.contains("161.2 MB") && words.contains("mobile data"), "the offer on mobile data must name its size and why it waits: {words}");
+
+        let mut u = offered_on_phone("v0.1593.1", InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.metered = on_mobile_data;
+        u.on_mobile_data = true;
+        u.poll();
+        assert!(started(&u), "Also download on mobile data is on, yet it did not download: {:?}", u.state);
+
+        let mut u = offered_on_phone("v0.1593.2", InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.poll();
+        assert!(started(&u), "on Wi-Fi, by itself, it did not download: {:?}", u.state);
+
+        let mut u = offered_on_phone("v0.1593.3", InstallMode::ByItself, phone::Vetted::NoManifest);
+        u.poll();
+        assert!(!started(&u), "a release that did not pass the check downloaded on its own: {:?}", u.state);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_unverified"));
+
+        let mut u = offered_on_phone("v0.1593.4", InstallMode::AskFirst, phone::Vetted::Signed(SIGNED.into()));
+        u.poll();
+        assert!(matches!(u.state, UpdateState::Available { .. }) && u.note_shown().is_none(), "Ask me first did not just offer it: {:?}", u.state);
+    }
+
+    /// A CHECK OR A SECOND DOWNLOAD NEVER STARTS DURING A DOWNLOAD (2026-11-28, the batch critic's
+    /// finding 6): Check now is always drawn, and a check during a download could start a second
+    /// download into the same `.part` file. The downloading line names the size.
+    ///
+    /// Seen red 2026-11-28 with check_now refusing only during a check: "Check now during a download
+    /// started a check: Checking".
+    #[test]
+    fn a_check_or_a_second_download_never_starts_during_a_download() {
+        let mut u = Updater::new("0.1578.0");
+        u.target = UpdateTarget::Phone;
+        u.feed = no_releases;
+        u.available_releases = vec![phone_release("v0.1594.0")];
+        u.download_size = 169_035_979;
+        let downloading = UpdateState::Downloading { version: "v0.1594.0".into(), progress: 0.3 };
+        u.state = downloading.clone();
+        u.check_now();
+        assert_eq!(u.state, downloading, "Check now during a download started a check: {:?}", u.state);
+        u.download_version("v0.1594.0");
+        assert_eq!(u.state, downloading, "a second download started during one: {:?}", u.state);
+        let words = crate::gui::bottom_strip::update_offer::sentence(&u);
+        assert!(words.contains("161.2 MB"), "the downloading line does not name its size: {words}");
+    }
+
+    /// THE DESKTOP TAKES ITS OWN BINARY, NEVER THE RELAY'S (2026-11-28, the batch critic): the
+    /// release's assets are matched by their exact published names (build-desktop.yml `asset_name`),
+    /// so `HumanityOS-relay-linux-x64`, listed first, is never taken for the Linux desktop app.
+    ///
+    /// Seen red 2026-11-28 with the old match on "contains linux-x64": "the Linux desktop would have
+    /// downloaded HumanityOS-relay-linux-x64".
+    #[test]
+    fn the_desktop_takes_its_own_binary_never_the_relays() {
+        let asset = |name: &str| ReleaseAsset { name: name.to_string(), browser_download_url: format!("https://example.invalid/{name}"), size: 1 };
+        let assets = vec![
+            asset("HumanityOS-relay-linux-arm64"),
+            asset("HumanityOS-relay-linux-x64"),
+            asset("HumanityOS-linux-x64.tar.gz"),
+            asset("HumanityOS-linux-x64"),
+            asset("HumanityOS-windows-x64.exe"),
+        ];
+        let linux = find_desktop_asset(&assets, "HumanityOS-linux-x64").map(|a| a.name.as_str());
+        assert_eq!(linux, Some("HumanityOS-linux-x64"), "the Linux desktop would have downloaded {}", linux.unwrap_or("nothing"));
+        let not_desktop: Vec<ReleaseAsset> = assets.iter().take(3).cloned().collect();
+        assert_eq!(find_desktop_asset(&not_desktop, "HumanityOS-linux-x64").map(|a| a.name.as_str()), None, "a relay or an archive is not the desktop binary");
+        assert_eq!(find_desktop_asset(&assets, "HumanityOS-windows-x64.exe").map(|a| a.name.as_str()), Some("HumanityOS-windows-x64.exe"));
+        assert_eq!(find_platform_asset(&assets).map(|a| a.name.as_str()), desktop_asset_name().filter(|n| assets.iter().any(|a| a.name == *n)));
+    }
+
+    fn refusing(version: &str, by_itself: bool, sha256: &str) -> Result<phone::Handoff, phone::Refusal> {
+        STAGED.lock().unwrap().push((version.to_string(), by_itself, sha256.to_string()));
+        Err(phone::Refusal::NotSigned(format!("the downloaded file's SHA-256 is {}, not the one the release's signed manifest names", "ab".repeat(32))))
+    }
+
+    /// A FILE THE SIGNED MANIFEST CONTRADICTS IS REFUSED, IN EITHER MODE (2026-11-28, the batch
+    /// critic's second review): whenever a valid signed manifest lists the APK, Android is handed its
+    /// hash whether it asks the person or not, and bytes with another hash are a refusal: the line says
+    /// it is not the release that was signed, and there is no Install (before, the mismatch fell back to
+    /// asking, and Android's one generic "update this app?" would install a file swapped after the
+    /// manifest was made; "Ask me first" never read the manifest at all).
+    ///
+    /// Seen red 2026-11-28 with hand_over handing no hash when asking: "asking, Android must be handed
+    /// the signed hash: [(false, \"\")]".
+    #[test]
+    fn a_file_the_signed_manifest_contradicts_is_refused_in_either_mode() {
+        let v = "v0.1595.0";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::Signed(SIGNED.into()));
+        u.android.stage = refusing;
+        u.install_downloaded();
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(false, SIGNED.to_string())], "asking, Android must be handed the signed hash: {:?}", staged(v));
+        assert!(
+            matches!(&u.state, UpdateState::Failed { key: "app_update.not_signed_release", .. }),
+            "a file the signed manifest contradicts must be refused, not offered: {:?}",
+            u.state
+        );
+        assert!(calls().is_empty(), "nothing may be handed over: {:?}", calls());
+
+        let v = "v0.1595.1";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.stage = refusing;
+        u.android.screen_on = screen_is_off;
+        u.left_app(false);
+        until_handed(&mut u);
+        assert!(matches!(&u.state, UpdateState::Failed { key: "app_update.not_signed_release", .. }), "by itself, a contradicted file must be refused too: {:?}", u.state);
+    }
+
+    /// "ASK ME FIRST" READS THE SIGNED MANIFEST BEFORE INSTALLING (2026-11-28): Install waits for the
+    /// release check and goes on once it answers, handing Android the signed hash; only a release with
+    /// no signed manifest, or one that does not list the APK, is installed by asking without a hash,
+    /// and the line says which.
+    ///
+    /// Seen red 2026-11-28 with Install handing over before the check: "Install handed the update over
+    /// before the release's signed manifest was read: [(false, \"\")]".
+    #[test]
+    fn ask_me_first_reads_the_signed_manifest_before_installing() {
+        let v = "v0.1595.2";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.release_check = ReleaseCheck::Running(v.to_string());
+        u.install_downloaded();
+        until_handed(&mut u);
+        assert!(staged(v).is_empty(), "Install handed the update over before the release's signed manifest was read: {:?}", staged(v));
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.checking_release"));
+        u.tx.send(UpdateMsg::Checked(v.to_string(), phone::Vetted::Signed(SIGNED.into()))).unwrap();
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(false, SIGNED.to_string())], "once checked, Install must go on with the signed hash");
+
+        let v = "v0.1595.3";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::NoManifest);
+        u.poll();
+        let note = u.note_shown();
+        assert!(note.is_some_and(|(_, d)| d.contains("no signed release manifest")), "the line must say there is no signed manifest: {note:?}");
+        u.install_downloaded();
+        until_handed(&mut u);
+        assert_eq!(staged(v), vec![(false, String::new())], "with no signed manifest, Install asks Android with no hash");
+    }
+
+    /// A RELEASE WHOSE SIGNED MANIFEST DOES NOT CHECK OUT IS REFUSED (2026-11-28): a signature that
+    /// does not verify (or another version, or not a manifest) is not a reason to ask instead; the file
+    /// is deleted and the line says so.
+    ///
+    /// Seen red 2026-11-28 with a refused check treated as asking: "a release whose signed manifest
+    /// does not check out was offered: Ready { ... }".
+    #[test]
+    fn a_release_whose_signed_manifest_does_not_check_out_is_refused() {
+        let v = "v0.1595.4";
+        let mut u = waiting_on_phone(v, InstallMode::AskFirst, phone::Vetted::Refused("ed25519 signature verification FAILED".into()));
+        u.poll();
+        assert!(
+            matches!(&u.state, UpdateState::Failed { key: "app_update.release_record_invalid", detail, .. } if detail.contains("FAILED")),
+            "a release whose signed manifest does not check out was offered: {:?}",
+            u.state
+        );
+    }
+
+    /// A SCREEN TURNED BACK ON DURING THE STREAM KEEPS THE APP (2026-11-28, the batch critic's second
+    /// review): the screen-off answer is asked again just before the hand-off; the screen timed out,
+    /// the stream started, the person woke the phone, so the session is dropped.
+    ///
+    /// Seen red 2026-11-28 with the hand-off trusting the answer from before the stream: "the screen
+    /// came back on during the stream, yet it was handed over: [\"commit\"]".
+    #[test]
+    fn a_screen_turned_back_on_during_the_stream_keeps_the_app() {
+        let v = "v0.1595.5";
+        let mut u = waiting_on_phone(v, InstallMode::ByItself, phone::Vetted::Signed(SIGNED.into()));
+        u.android.screen_on = screen_is_off;
+        u.left_app(false);
+        u.android.screen_on = screen_is_on;
+        until_handed(&mut u);
+        assert_eq!(staged(v).len(), 1, "it did not stream");
+        assert_eq!(calls(), vec!["abandon".to_string()], "the screen came back on during the stream, yet it was handed over: {:?}", calls());
+    }
+
+    /// A DOWNLOAD BY ITSELF THAT MOVES ONTO MOBILE DATA WAITS FOR WI-FI (2026-11-28): stopped cleanly
+    /// (phone::download_apk's `keep_going`), it is offered again with its size, saying it waits for
+    /// Wi-Fi; it starts again from the beginning there.
+    ///
+    /// Seen red 2026-11-28 with the stop taken for a failed download: "a download stopped for mobile
+    /// data was shown as failed: Failed { ... }".
+    #[test]
+    fn a_download_by_itself_that_moves_onto_mobile_data_waits_for_wifi() {
+        let v = "v0.1595.6";
+        let mut u = Updater::new("0.1578.0");
+        u.target = UpdateTarget::Phone;
+        u.feed = no_releases;
+        u.android = test_android();
+        u.available_releases = vec![phone_release(v)];
+        u.state = UpdateState::Downloading { version: v.to_string(), progress: 0.4 };
+        u.tx.send(UpdateMsg::Failed(phone::PAUSED_KEY, String::new())).unwrap();
+        u.poll();
+        assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == v), "a download stopped for mobile data was shown as failed: {:?}", u.state);
+        assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_metered"), "the line does not say it waits for Wi-Fi");
+    }
+
+    /// LEFTOVER SESSIONS ARE DROPPED AT START (2026-11-28, the batch critic's second review): a failed
+    /// hand-off, or the app ending between streaming and handing over, leaves a session that cannot
+    /// install but holds a whole APK; the next start drops them.
+    ///
+    /// Seen red 2026-11-28 with the start not clearing: "the start did not drop leftover sessions: []".
+    #[test]
+    fn leftover_sessions_are_dropped_at_start() {
+        let mut u = Updater::new("0.1578.0");
+        u.target = UpdateTarget::Phone;
+        u.android = test_android();
+        u.take_updated_at_start();
+        assert_eq!(calls(), vec!["clear".to_string()], "the start did not drop leftover sessions: {:?}", calls());
     }
 
     #[test]

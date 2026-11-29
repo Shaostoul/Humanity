@@ -68,6 +68,128 @@ fn the_line_takes_room_only_when_there_is_something_to_offer() {
     assert!(downloading < screen_bottom - 20.0, "a download the person started did not show: the page ends at {downloading}");
 }
 
+/// How much of the visible screen the bottom strip takes on the operator's phone turned sideways
+/// (915 x 412 points, the phone's touch sizes on, Android's bars taken off as the frame loop takes
+/// them: gui/visible_area.rs, as gui/phone_path_tests.rs models it), with the updater as `set`
+/// leaves it; `typing`: a text box on the page has the keyboard, which then covers the bottom 190
+/// points too (867 x 198 left).
+fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
+    use crate::gui::visible_area::{self, Covered};
+    let theme = crate::gui::theme::load_theme();
+    let ctx = egui::Context::default();
+    crate::gui::install_fonts(&ctx);
+    theme.apply_to_egui(&ctx);
+    theme.touch_style(&ctx);
+    let mut state = GuiState::default();
+    state.active_page = GuiPage::Humanity;
+    state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
+    set(&mut state);
+    let covered = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: if typing { 190.0 } else { 0.0 } };
+    let a_box = egui::Id::new("a bug report's description");
+    if typing {
+        ctx.memory_mut(|m| m.request_focus(a_box));
+    }
+    let mut text = String::from("It crashed when");
+    let mut taken = 0.0;
+    for _ in 0..3 {
+        let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(915.0, 412.0))), ..Default::default() };
+        visible_area::apply(&ctx, &mut input, covered);
+        let _ = ctx.run(input, |ctx| {
+            draw_for_version(ctx, &theme, &mut state, FINISHED);
+            taken = ctx.screen_rect().bottom() - ctx.available_rect().bottom();
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.add(egui::TextEdit::multiline(&mut text).id(a_box));
+            });
+        });
+    }
+    assert_eq!(ctx.wants_keyboard_input(), typing, "the box's focus is not what the test set up");
+    taken
+}
+
+/// ON A PHONE THE LINE STEPS ASIDE WHILE A TEXT BOX IS TYPED IN, in every step of it, as the
+/// unfinished-software warning and the folded chat footer do (2026-11-28, the phone tester path's
+/// finding and the batch critic's): a tester typing a bug report sideways, with an update downloaded
+/// and not installed, lost a line or two of the 198 points the keyboard leaves. With the keyboard
+/// down it takes its room again.
+///
+/// Seen red 2026-11-28 with bottom_strip::draw_at not passing the typing to the line: "typing on a
+/// phone, the line of an offer still takes 52 points of the 198 left".
+#[test]
+fn on_a_phone_the_line_steps_aside_while_a_box_is_typed_in() {
+    let steps: [(&str, fn(&mut GuiState)); 4] = [
+        ("an offer", offer),
+        ("a download under way", |s: &mut GuiState| s.updater.state = UpdateState::Downloading { version: "v0.1580.0".into(), progress: 0.4 }),
+        ("a version waiting for Install", |s: &mut GuiState| {
+            s.updater.target = UpdateTarget::Phone;
+            s.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
+        }),
+        ("a stopped download", |s: &mut GuiState| {
+            s.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: "offline".into() }
+        }),
+    ];
+    for (step, set) in steps {
+        let shown = phone_sideways_strip(set, false);
+        assert!(shown > 20.0, "with the keyboard down, the line of {step} takes no room: {shown}");
+        let typing = phone_sideways_strip(set, true);
+        assert!(typing < 0.5, "typing on a phone, the line of {step} still takes {typing:.0} points of the 198 left");
+    }
+}
+
+/// NOT NOW HIDES EACH STEP OF THE LINE UNTIL THE NEXT START (2026-11-28, the batch critic's): the
+/// offer as before, and now a version downloaded and waiting for Install and a stopped download too
+/// (before, those stayed on every page for the whole run). A step the person did not hide shows; a
+/// download under way always shows.
+///
+/// Seen red 2026-11-28 with Not now hiding only an offer: "Not now did not hide a version waiting
+/// for Install: the page ends at 798".
+#[test]
+fn not_now_hides_each_step_until_the_next_start() {
+    let screen_bottom = 900.0;
+    let waiting = |s: &mut GuiState| {
+        s.updater.target = UpdateTarget::Phone;
+        s.updater.state = UpdateState::Ready { version: "v0.1580.0".into() };
+    };
+    let stopped = |s: &mut GuiState| s.updater.state = UpdateState::Failed { version: "v0.1580.0".into(), key: "app_update.failed_download", detail: String::new() };
+    let hidden_waiting = page_ends_at(|s| {
+        waiting(s);
+        s.updater.hide_offer();
+    });
+    assert_eq!(hidden_waiting, screen_bottom, "Not now did not hide a version waiting for Install: the page ends at {hidden_waiting}");
+    let hidden_stopped = page_ends_at(|s| {
+        stopped(s);
+        s.updater.hide_offer();
+    });
+    assert_eq!(hidden_stopped, screen_bottom, "Not now did not hide a stopped download: the page ends at {hidden_stopped}");
+    let next_step = page_ends_at(|s| {
+        waiting(s);
+        s.updater.hide_offer();
+        stopped(s);
+    });
+    assert!(next_step < screen_bottom - 20.0, "hiding the waiting version hid the stop that came after it: the page ends at {next_step}");
+}
+
+/// AFTER A START AN UPDATE MADE, THE LINE SAYS "Updated to" ONCE (2026-11-28): Android ends the app
+/// to replace it and does not open it again, so the next start says what happened, until Close.
+///
+/// Seen red 2026-11-28 with offer_shown not asking about it: "the line did not say the app was
+/// updated: the page ends at 900".
+#[test]
+fn after_an_update_the_line_says_updated_once() {
+    let screen_bottom = 900.0;
+    let updated = |s: &mut GuiState| s.updater.updated_to = Some("0.1580.0".into());
+    let shown = page_ends_at(updated);
+    assert!(shown < screen_bottom - 20.0, "the line did not say the app was updated: the page ends at {shown}");
+    let mut state = GuiState::default();
+    updated(&mut state);
+    let words = line_sentence(&state.updater);
+    assert!(words.contains("v0.1580.0") && !words.contains("app_update."), "the line's words: {words}");
+    let closed = page_ends_at(|s| {
+        updated(s);
+        s.updater.dismiss_updated();
+    });
+    assert_eq!(closed, screen_bottom, "Close did not hide the Updated line");
+}
+
 /// The line says the version and its size, and each step's sentence comes from data/i18n/en.json
 /// (a missing key would show as itself).
 #[test]

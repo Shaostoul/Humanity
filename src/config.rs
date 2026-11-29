@@ -889,6 +889,18 @@ pub struct AppConfig {
     /// before, it went back to looking at every start.
     #[serde(default)]
     pub update_channel: crate::updater::UpdateChannel,
+    /// Settings > Updates on the phone, what to do with a new version (2026-11-28, src/updater.rs
+    /// `InstallMode`): download it and install it by itself when the person leaves the app (the
+    /// default, the operator's decision that day: "I feel like auto-update should be default on to
+    /// protect users."; a config from before the setting gets it too), or ask first.
+    #[serde(default)]
+    pub update_install: crate::updater::InstallMode,
+    /// Settings > Updates on the phone, "Also download on mobile data" (2026-11-28, src/updater.rs
+    /// `on_mobile_data`): off by default, and in a config from before the setting, so an update
+    /// downloads by itself only on Wi-Fi; each is the whole app again, about 170 MB. The operator that
+    /// day: "for people with unlimited data they can have it auto-update on mobile data."
+    #[serde(default)]
+    pub update_mobile_data: bool,
     /// Planet close-range surface detail (v0.816): animated ocean waves +
     /// land micro-texture on imagery planets (Earth). Orbit view identical
     /// either way (anti-alias faded); applies live via the per-frame
@@ -1743,6 +1755,8 @@ impl AppConfig {
             ai_brain: state.settings.ai_brain.clone(),
             ai_talk_offer_dismissed: state.settings.ai_talk_offer_dismissed,
             update_channel: state.updater.channel,
+            update_install: state.updater.install_mode,
+            update_mobile_data: state.updater.on_mobile_data,
             planet_surface_detail: state.settings.planet_surface_detail,
             water_fft: state.settings.water_fft,
             water_clarity: state.settings.water_clarity,
@@ -2094,6 +2108,8 @@ impl AppConfig {
         state.settings.ai_brain = self.ai_brain.clone();
         state.settings.ai_talk_offer_dismissed = self.ai_talk_offer_dismissed;
         state.updater.channel = self.update_channel;
+        state.updater.install_mode = self.update_install;
+        state.updater.on_mobile_data = self.update_mobile_data;
         state.settings.planet_surface_detail = self.planet_surface_detail;
         state.settings.water_fft = self.water_fft;
         state.settings.water_clarity = self.water_clarity;

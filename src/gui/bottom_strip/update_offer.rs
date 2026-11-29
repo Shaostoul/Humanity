@@ -6,18 +6,30 @@
 //! check on both: at start and once an hour while "Look for updates" is on) and this line says so,
 //! with the version and its size, and Download. Then it shows the download's progress, then on a
 //! phone Install (Android asks the person to confirm, src/updater/phone.rs) and on a desktop
-//! Restart to apply; a download that stopped says why and offers Try again. Not now hides an offer
-//! for this run (Settings > Updates still has it). A failed check does not show here: a phone that
+//! Restart to apply; a download that stopped says why and offers Try again. Not now hides that
+//! step of the line until the next start (an offer, a version waiting for Install, a stopped
+//! download; Settings > Updates still has it). A failed check does not show here: a phone that
 //! started offline is not news on every page (Settings says it). The desktop's world view keeps its
 //! own small notice (pages/hud.rs, the same words by key); the line is for the pages.
 //!
+//! BY ITSELF (2026-11-28, src/updater.rs `InstallMode`): with "Install by itself" (the phone's
+//! default), on mobile data the line offers the update with its size and Download, since it downloads
+//! on its own only on Wi-Fi unless the person allowed mobile data; the downloading line names the size
+//! too; the line says the version waiting installs when they leave the app; when it falls
+//! back to asking (the release check did not pass, Android wants the person, or this Android cannot
+//! install without them) it says why, naming Android's rule as Google's, the platform holder's; and
+//! after a start an update made, it says "Updated to v..." once, with Close.
+//!
 //! WHERE: in the bottom strip (bottom_strip.rs), above the unfinished-software warning and below
-//! the chat footer, so it never covers either and its height counts in [`super::height`].
+//! the chat footer, so it never covers either and its height counts in [`super::height`]. On a phone
+//! it steps aside while a text box is typed in, as the warning and the folded chat footer do
+//! (2026-11-28): sideways with the keyboard up the line took room the box needed.
 //!
 //! THE WORDS are the same keys Settings > Updates shows (`app_update.*`, data/i18n/en.json):
 //! [`sentence`] and [`actions`] are shared, so the line and the page never say different things.
-//! The website has no line: a page served by the website is always the newest, and its Download
-//! page says the phone app updates itself.
+//! They keep their glossary marks (`[[checksum]]`) and are drawn through `widgets::glossary_words`,
+//! so a marked word opens its card on both. The website has no line: a page served by the website is
+//! always the newest, and its Download page says the phone app updates itself.
 //!
 //! COST: nothing when there is nothing to offer (one match on the updater's state). The line
 //! hands the frame's context to the updater, so a background check or download wakes a phone that
@@ -28,7 +40,7 @@
 
 use egui::{RichText, Stroke};
 
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{fill, t, t_marked};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
@@ -37,11 +49,12 @@ use crate::updater::{UpdateState, UpdateTarget, Updater};
 /// The line's panel, by id.
 const PANEL: &str = "hos_update_offer";
 
-/// Draw the line when the updater has something to say ([`Updater::offer_shown`]). Returns its
-/// height in points, 0 when it did not draw.
-pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f32 {
+/// Draw the line when the updater has something to say ([`Updater::offer_shown`]), unless `aside`
+/// (a phone with a text box typed in: bottom_strip.rs `draw_at`). Returns its height in points, 0
+/// when it did not draw.
+pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, aside: bool) -> f32 {
     state.updater.set_waker(ctx);
-    if !state.updater.offer_shown() {
+    if aside || !state.updater.offer_shown() {
         return 0.0;
     }
     let panel = egui::TopBottomPanel::bottom(PANEL)
@@ -55,7 +68,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
             // The words, then the buttons; on a narrow phone the buttons wrap under the words.
             ui.horizontal_wrapped(|ui| {
                 let color = if matches!(state.updater.state, UpdateState::Failed { .. }) { theme.warning() } else { theme.text_primary() };
-                ui.label(RichText::new(sentence(&state.updater)).color(color));
+                widgets::glossary_words(ui, theme, &line_sentence(&state.updater), theme.font_size_body, color);
                 actions(ui, theme, state, true);
             });
             if let Some(d) = detail(&state.updater) {
@@ -68,57 +81,91 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
     panel.response.rect.height()
 }
 
-/// What the updater has to say, in the person's words: the offer with its version and size, the
-/// download's progress, Install or Restart, why a download stopped, or (in Settings) whether it
-/// has looked.
-pub(crate) fn sentence(u: &Updater) -> String {
-    match &u.state {
-        UpdateState::Idle => t("app_update.status_idle").to_string(),
-        UpdateState::Checking => t("app_update.status_checking").to_string(),
-        UpdateState::UpToDate => t("app_update.status_up_to_date").to_string(),
-        UpdateState::Error(_) => t("app_update.status_check_failed").to_string(),
-        UpdateState::Available { version, asset_size, .. } => {
-            let size = widgets::file_browser::human_size(*asset_size);
-            tf("app_update.offer", &[("version", version), ("size", &size)])
-        }
-        UpdateState::Downloading { version, progress } => {
-            let percent = (progress.clamp(0.0, 1.0) * 100.0).round() as i32;
-            tf("app_update.downloading", &[("version", version), ("percent", &percent)])
-        }
-        UpdateState::Ready { version } => match u.target {
-            UpdateTarget::Phone => tf("app_update.ready_phone", &[("version", version)]),
-            UpdateTarget::Desktop => tf("app_update.ready_desktop", &[("version", version)]),
-        },
-        UpdateState::Failed { key, .. } => t(*key).to_string(),
-    }
-}
-
-/// The technical part under the sentence, when there is one: why a check or a download failed.
-pub(crate) fn detail(u: &Updater) -> Option<&str> {
-    match &u.state {
-        UpdateState::Error(e) => Some(e.as_str()),
-        UpdateState::Failed { detail, .. } if !detail.is_empty() => Some(detail.as_str()),
+/// Whether the line has nothing of the update's own to say, only "Updated to" after a start an
+/// update made ([`Updater::updated_to`]).
+fn only_updated(u: &Updater) -> Option<&str> {
+    match u.state {
+        UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate | UpdateState::Error(_) => u.updated_to.as_deref(),
         _ => None,
     }
 }
 
-/// The buttons for the updater's state: Download for an offer (and Not now, on the line), Install
-/// on a phone or Restart to apply on a desktop once it is downloaded, Try again after a stop.
-/// Settings > Updates draws the same ones beside its Check now (`on_line` false).
+/// The line's words: [`sentence`], or "Updated to v..." once after a start an update made.
+fn line_sentence(u: &Updater) -> String {
+    match only_updated(u) {
+        Some(version) => fill(t_marked("app_update.updated"), &[("version", &version)]),
+        None => sentence(u),
+    }
+}
+
+/// What the updater has to say, in the person's words, with their glossary marks (draw them with
+/// `widgets::glossary_words`): the offer with its version and size, the download's progress, Install
+/// or Restart (on a phone choosing "Install by itself", that it installs when the person leaves, or
+/// why it asks this time), why a download stopped, or (in Settings) whether it has looked.
+pub(crate) fn sentence(u: &Updater) -> String {
+    match &u.state {
+        UpdateState::Idle => t_marked("app_update.status_idle").to_string(),
+        UpdateState::Checking => t_marked("app_update.status_checking").to_string(),
+        UpdateState::UpToDate => t_marked("app_update.status_up_to_date").to_string(),
+        UpdateState::Error(_) => t_marked("app_update.status_check_failed").to_string(),
+        UpdateState::Available { version, asset_size, .. } => {
+            // On "Install by itself", why this one waits for the person: mobile data, or the
+            // release check (both name the size, so a person paying for data sees it first).
+            let key = u.note_shown().map_or("app_update.offer", |(key, _)| key);
+            let size = widgets::file_browser::human_size(*asset_size);
+            fill(t_marked(key), &[("version", version), ("size", &size)])
+        }
+        UpdateState::Downloading { version, progress } => {
+            let percent = (progress.clamp(0.0, 1.0) * 100.0).round() as i32;
+            let size = widgets::file_browser::human_size(u.download_size());
+            fill(t_marked("app_update.downloading"), &[("version", version), ("size", &size), ("percent", &percent)])
+        }
+        UpdateState::Ready { version } => {
+            let key = match (u.target, u.note_shown()) {
+                (UpdateTarget::Desktop, _) => "app_update.ready_desktop",
+                (UpdateTarget::Phone, Some((note, _))) => note,
+                (UpdateTarget::Phone, None) if u.installs_without_asking(version) => "app_update.ready_by_itself",
+                (UpdateTarget::Phone, None) => "app_update.ready_phone",
+            };
+            fill(t_marked(key), &[("version", version)])
+        }
+        UpdateState::Failed { key, .. } => t_marked(key).to_string(),
+    }
+}
+
+/// The technical part under the sentence, when there is one: why a check, a download, the release
+/// check or Android's installer failed.
+pub(crate) fn detail(u: &Updater) -> Option<&str> {
+    match &u.state {
+        UpdateState::Error(e) => Some(e.as_str()),
+        UpdateState::Failed { detail, .. } if !detail.is_empty() => Some(detail.as_str()),
+        UpdateState::Ready { .. } | UpdateState::Available { .. } => u.note_shown().map(|(_, d)| d).filter(|d| !d.is_empty()),
+        _ => None,
+    }
+}
+
+/// The buttons for the updater's state: Download for an offer, Install on a phone or Restart to
+/// apply on a desktop once it is downloaded, Try again after a stop, and on the line Not now beside
+/// each of those (and Close after "Updated to"). Settings > Updates draws the same ones beside its
+/// Check now (`on_line` false).
 pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on_line: bool) {
     let phone = state.updater.target == UpdateTarget::Phone;
+    if on_line && only_updated(&state.updater).is_some() {
+        if widgets::Button::ghost(t("common.close")).hint("app_update.updated_close_hint").show(ui, theme) {
+            state.updater.dismiss_updated();
+        }
+        return;
+    }
     match state.updater.state.clone() {
         UpdateState::Available { version, .. } => {
             let hint = if phone { "app_update.download_hint_phone" } else { "app_update.download_hint_desktop" };
             if widgets::Button::primary(t("app_update.download")).hint(hint).show(ui, theme) {
                 state.updater.download_version(&version);
             }
-            if on_line && widgets::Button::ghost(t("app_update.not_now")).hint("app_update.not_now_hint").show(ui, theme) {
-                state.updater.hide_offer();
-            }
         }
-        UpdateState::Ready { .. } if phone => {
-            if widgets::Button::primary(t("app_update.install")).hint("app_update.install_hint").show(ui, theme) {
+        UpdateState::Ready { version } if phone => {
+            let hint = if state.updater.installs_without_asking(&version) { "app_update.install_now_hint" } else { "app_update.install_hint" };
+            if widgets::Button::primary(t("app_update.install")).hint(hint).show(ui, theme) {
                 state.updater.install_downloaded();
             }
         }
@@ -133,7 +180,10 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
                 state.updater.download_version(&version);
             }
         }
-        _ => {}
+        _ => return,
+    }
+    if on_line && widgets::Button::ghost(t("app_update.not_now")).hint("app_update.not_now_hint").show(ui, theme) {
+        state.updater.hide_offer();
     }
 }
 

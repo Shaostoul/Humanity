@@ -386,6 +386,13 @@ fn tick(state: &mut EngineState, now: Instant) {
     // The sounds queued since the last tick, as the frame's audio stage plays them (each on its
     // bus: a notice's on the notifications volume, BUG-265).
     crate::engine::sfx::play_queued(state);
+    // The updater's news, as the frame takes it (frame_hud_voice.rs), and on a phone left by the
+    // person an update that finished downloading meanwhile installs by itself when they chose that
+    // (src/updater.rs `install_if_away`, 2026-11-28). Nothing on a desktop's tray but the news.
+    if state.gui_state.updater.poll() {
+        state.gui_state.update_toast_visible = true;
+    }
+    state.gui_state.updater.install_if_away();
 }
 
 #[cfg(test)]

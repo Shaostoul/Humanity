@@ -27,6 +27,12 @@ thread_local! {
     static LOCAL: RefCell<CalendarPageState> = RefCell::new(CalendarPageState::default());
 }
 
+/// Whether a new event's description is being written and not yet added (src/gui/drafts.rs, which
+/// keeps the phone's install by itself from starting over it, 2026-11-28).
+pub(crate) fn unsent_event() -> bool {
+    with_local(|local| !local.new_description.trim().is_empty())
+}
+
 fn with_local<R>(f: impl FnOnce(&mut CalendarPageState) -> R) -> R {
     LOCAL.with(|s| f(&mut s.borrow_mut()))
 }

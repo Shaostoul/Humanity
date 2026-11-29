@@ -2263,9 +2263,38 @@ download says why with Try again. Not yet run on a phone.
 - The phone's part: `src/updater/phone.rs` (`apk_assets`: the release's `HumanityOS-android-arm64.apk`
   AND its `.sha256`, else nothing is offered; `download_apk`: checksum first, the APK streamed and hashed
   into `files/updates/HumanityOS-<version>.apk.part`, renamed only on a match, deleted on a mismatch;
-  `stale`/`clean_up` at start; `install`). Java: `android/java/.../UpdateInstall.java` (a provider of its
-  own serving only a checked update, read only, not exported; `install` opens Android's installer with
-  ACTION_VIEW); manifest REQUEST_INSTALL_PACKAGES and the provider; JNI `android_jni::update_install`.
+  `stale`/`clean_up` at start; `stage`, `commit`, `abandon`). Java: `android/java/.../UpdateInstall.java`
+  (a PackageInstaller session since 2026-11-28: `stage` streams the checked APK into it, hashing it and
+  taking only the signed bytes for an install by itself, `commit` and `abandon`; `metered`, `screenOn`;
+  the class is the receiver of Android's answer, not exported, kept for `take`); manifest
+  REQUEST_INSTALL_PACKAGES, UPDATE_PACKAGES_WITHOUT_USER_ACTION, ACCESS_NETWORK_STATE and the receiver;
+  JNI `android_jni::update_stage`, `update_commit`, `update_abandon`, `update_take`, `network_metered`,
+  `screen_on`.
+- Install by itself (2026-11-28, Android 12 and later): Settings > Updates on the phone, "When a new
+  version is found": Install by itself (the default, operator 2026-11-28: "I feel like auto-update should
+  be default on to protect users.") or Ask me first (`updater::InstallMode`, config.json
+  `update_install`). By itself downloads on its own only on Wi-Fi (`UpdateInstall.metered`; "Also
+  download on mobile data", off by default, config.json `update_mobile_data`, operator: "Default to
+  install by itself, with the option to auto download on wifi, and for people with unlimited data they
+  can have it auto-update on mobile data."; each update is the whole app, about 170 MB) and only a
+  release whose signed manifest lists the APK (`phone::vet`, `verify_release_artifact_with`;
+  `scripts/make-release-manifest.js` and `just sign-release` list the APK); a download by itself that
+  moves onto mobile data stops and waits for Wi-Fi. It installs when the screen turns off with the app
+  open, or a minute after the person leaves while Android keeps it running (`Updater::left_app` from
+  `engine/app_lifecycle.rs` `suspended`, `install_if_away` each tick while away in
+  `engine/tray_window.rs`), never while they left words behind (`src/gui/drafts.rs`, one list of every
+  draft read from each page's state, held by a test that fails on an unlisted multi-line text box),
+  streamed first and handed over only if, asked again then, they are still away and unwatching
+  (`stage`, `commit`, `abandon`; failed hand-offs and leftovers dropped, `clear` at start). In BOTH
+  modes the release's signed manifest is read before any install: when it lists the APK, Android is
+  handed only those bytes and a mismatch is refused and deleted; a manifest that does not check out is
+  refused; only no manifest or one not listing the APK asks without a hash, saying which. Not now holds
+  the version for the run; with Stay connected on a notice says it stops. Otherwise, and when Android
+  wants the person anyway (Android 11 and older, "Install unknown apps" off, Android asking), it asks
+  and the line says why as Android's rule.
+  "Updated to v..." once at the next start (`phone::take_updated`). The desktop's update matches its
+  binary by exact name (`desktop_asset_name`), never the relay's. Finding:
+  `docs/reference/findings/2026-11-28-android-self-update.md`.
 - The line: `src/gui/bottom_strip/update_offer.rs` (`sentence`, `detail`, `actions`, shared with
   `src/gui/pages/settings/updates.rs`, which moved out of settings.rs). Words `app_update.*`; the
   world's HUD notice uses `app_update.toast`. The phone hides the version picker and says why (Android
@@ -2277,8 +2306,13 @@ download says why with Try again. Not yet run on a phone.
 - Checks: `src/updater/phone_tests.rs` (the feed parser, newer only, a checksum mismatch refused against
   a loopback server, the Java's folder and names, the workflow), `src/updater.rs` tests (Look for
   updates off stops every check; kept across a restart), `src/gui/bottom_strip/update_offer_tests.rs`
-  (the line takes room only with something to offer), `tests/android_manifest_lint.rs` (the permission
-  and the private provider), `platform::android_java`'s test (the JNI call against the Java).
+  (the line takes room only with something to offer; since 2026-11-28 it steps aside on a phone while a
+  box is typed in, Not now hides each step until the next start, "Updated to" shows once),
+  `tests/android_manifest_lint.rs` (the permissions and the private receiver, no provider),
+  `platform::android_java`'s test (the JNI calls against the Java). Since 2026-11-28 also: the Java's
+  answers and USER_ACTION_NOT_REQUIRED only when by itself, a signed manifest not listing the APK
+  refused (`phone_tests.rs`); by itself only when left without typing, a failed check or Android asking
+  falls back to asking, Install by itself kept across a restart (`src/updater.rs` tests).
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the

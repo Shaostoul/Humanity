@@ -805,3 +805,8 @@ what we will say about it.
   section 13's source offer), Google Play's billing rule for in-app subscriptions and selling on the
   website instead, payment processors and merchants of record (Lemon Squeezy closing), federal tax
   basics; the research scan is docs/reference/research/2026-11-22-project-funding. Not legal advice.
+- [`2026-11-28-android-self-update.md`](2026-11-28-android-self-update.md),
+  whether the phone app may install its own update without the person confirming: yes on Android 12
+  and later for an update of itself, with `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, a recent target and
+  "Install unknown apps" allowed by the person; never the first install, never on Android 11 and
+  older, and Android may still ask. Android does not reopen an app it replaced.

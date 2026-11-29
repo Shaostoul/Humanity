@@ -246,6 +246,9 @@ impl EngineState {
 
         // Clean up .old files from previous updates
         if opts.services { crate::updater::Updater::cleanup_old_versions(); }
+        // On a phone the last hand-off to Android may have updated this start: said once on the
+        // update line, "Updated to v..." (src/updater/phone.rs `take_updated`, 2026-11-28).
+        if opts.services { gui_state.updater.take_updated_at_start(); }
         // A restart after an update comes back behind when this launch was (launch_focus).
         gui_state.updater.relaunch_behind = crate::engine::launch_focus::launch_in_background();
         gui_state.updater.relaunch_quiet = crate::engine::launch_focus::quiet_asked();

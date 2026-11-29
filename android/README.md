@@ -29,17 +29,47 @@ costs: [the distribution finding](../docs/reference/findings/2026-11-14-app-dist
 4. **Open HumanityOS** from the app drawer. The first start writes the app's files into its own
    private folder and takes a little longer than the ones after it.
 
-**Updating.** The app updates itself (2026-11-27). When a newer release carries the phone app, a
+**Updating.** The app updates itself (2026-11-27). On Android 12 and later, with **Install by
+itself** (the default since 2026-11-28, below), it needs nothing from you. With **Ask me first**, or
+when Android wants you anyway, when a newer release carries the phone app, a
 line at the bottom of every page says "A new version of HumanityOS is ready", with the version and
 its size. Tap **Download**: the app downloads it with its progress on that line and checks it
 against the checksum published beside it (a file that does not match is deleted, and the line says
 so). Then tap **Install**: Android asks you to confirm the update. The first time, Android also asks
 you to allow HumanityOS to install apps: tap **Settings**, turn on **Allow from this source**, and
-come back (if Android closed the app meanwhile, open it again and the line offers Install). **Not
+come back (if Android closed the app meanwhile, open it again and the line offers Install). Android
+then closes HumanityOS to replace it; open it again and the line says "Updated to v...". **Not
 now** hides the line until the app starts again. It looks when the app starts and once an hour
 while it is open; Settings, Updates, **Look for updates: Never by itself** stops that (Check now
-still looks when you press it), on a phone as on a desktop. How it works and what protects you:
-[docs/design/platforms.md](../docs/design/platforms.md), rung A2, "The app updates itself".
+still looks when you press it), on a phone as on a desktop.
+
+**Install by itself** (2026-11-28, Android 12 and later; the default, the operator's decision: "I
+feel like auto-update should be default on to protect users."). In Settings, Updates, **When a new
+version is found** is **Install by itself** unless you choose **Ask me first** (then everything in the
+paragraph above applies to every update). On Wi-Fi the app downloads a new version as soon as it
+finds one; each update is the whole app again, about 160 MB. On mobile data it waits for Wi-Fi, and
+the line offers the update with its size and Download, unless you turn on **Also download on mobile
+data** (off by default; for an unlimited data plan); a download by itself that moves onto mobile
+data stops and starts again from the beginning on Wi-Fi. It installs without Android asking when the
+screen turns off with the app open, or a minute after you leave the app if Android keeps it running
+(it often pauses the app sooner unless Stay connected is on, so locking the phone with the app open
+is the sure way), never while you are typing or have words not yet sent or saved (a chat message, a
+report, a new event, task or listing, an edit not saved); if you come back, or the screen comes back
+on, while it is being handed to Android, it waits for the next time. Open the app again afterwards
+and the line says "Updated to v...". **Not now** keeps that version from downloading or installing by itself until the
+app starts again. With **Stay connected** on, a notice says staying connected stops while it updates;
+open HumanityOS again to stay connected. Before any install, asked or not, the app reads the
+release's manifest, signed off GitHub with the project's keys: when it lists the APK, Android is
+handed only the bytes it names, and a download that does not match is deleted and refused, never
+offered. A release without such a record downloads only when you tap Download and installs only by
+asking, and the line says why.
+Android keeps some questions for you by its own rule (Google's): every update on Android 11 and
+older, allowing HumanityOS to install apps the first time (turn on **Allow from this source** once,
+with Install), and whenever it decides to ask; the line then says so and Install asks as before. What
+Android allows, with its own words:
+[docs/reference/findings/2026-11-28-android-self-update.md](../docs/reference/findings/2026-11-28-android-self-update.md).
+How it works and what protects you: [docs/design/platforms.md](../docs/design/platforms.md), rung A2,
+"The app updates itself" and "Install by itself".
 
 You can still install a newer APK by hand, the same way as the first; it replaces the old one and
 keeps your files, as long as both were signed with the project's key. An APK whose name ends in `-test-signed.apk` was
@@ -132,10 +162,16 @@ Six small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
 - `Notices`: the phone's notices, and the request to allow them.
 - `VisibleArea` (2026-11-22): how far Android's status bar, navigation bar, a camera cutout and the
   on-screen keyboard reach over the window (its insets), for the pages to stay clear of them.
-- `UpdateInstall` (2026-11-27): the app updating itself. A content provider of its own (the APK
-  carries no AndroidX, so no FileProvider) serving only a downloaded, checked update from the app's
-  `updates` folder, read only, and `install`, which opens Android's installer on it (ACTION_VIEW
-  with a one-time read grant). The manifest asks for REQUEST_INSTALL_PACKAGES for it.
+- `UpdateInstall` (2026-11-27; a PackageInstaller session since 2026-11-28): the app updating
+  itself. `stage` streams a downloaded, checked update from the app's `updates` folder into an
+  install session, asking Android for no question for Install by itself (USER_ACTION_NOT_REQUIRED,
+  Android 12 and later) and then taking only the bytes whose SHA-256 the signed release manifest
+  names; `commit` hands the session to Android once the app checked again that the person is still
+  away, `abandon` drops it; the class is the broadcast receiver Android sends the session's answer to
+  (not exported), kept for `take`. `metered` and `screenOn` answer whether the network is mobile data
+  and whether the screen is on. The manifest asks for REQUEST_INSTALL_PACKAGES,
+  UPDATE_PACKAGES_WITHOUT_USER_ACTION and ACCESS_NETWORK_STATE for it. Until 2026-11-28 it was a
+  read-only content provider opened with ACTION_VIEW, which always asks.
 - `PickFiles` (2026-11-23): Attach. A transparent activity started over the app that opens
   Android's own document picker (ACTION_OPEN_DOCUMENT, several at once), keeps what the person
   chose, and reads each chosen document's name, size and bytes through the ContentResolver. An

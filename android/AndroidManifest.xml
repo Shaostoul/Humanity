@@ -11,7 +11,7 @@
   android:hasCode is no longer false. KeyStoreBridge does the Android key store's work for
   "Remember on this device" (rung A1); ChatService keeps the app connected while it is closed and
   Notices shows its notices (rung A4); UpdateInstall hands a downloaded, checked update to
-  Android's installer (2026-11-27).
+  Android's installer (2026-11-27) and takes Android's answer (2026-11-28).
 
   configChanges: turning the phone, folding out the keyboard or changing the screen's density
   must not restart the activity (which would start the app over); winit reports a new size and
@@ -32,10 +32,22 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The app updates itself (2026-11-27, android/java/.../UpdateInstall.java, src/updater/phone.rs):
          a downloaded, checked APK is handed to Android's installer, which an app outside Google
-         Play may do only with this permission. Android still asks the person to confirm every
-         install, and the first time to allow HumanityOS to install apps at all.
-         tests/android_manifest_lint.rs holds it. -->
+         Play may do only with REQUEST_INSTALL_PACKAGES; the first time, Android asks the person to
+         allow HumanityOS to install apps at all ("Install unknown apps", theirs to turn on).
+         UPDATE_PACKAGES_WITHOUT_USER_ACTION (2026-11-28, a normal permission granted at install)
+         lets the app ask Android to install an update of itself without a question, on Android 12
+         and later, unless the person chose "Ask me first" in Settings, Updates; without it
+         Android asks about every update. Android may still ask, and the first install is always
+         the person's (docs/reference/findings/2026-11-28-android-self-update.md).
+         tests/android_manifest_lint.rs holds both. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Whether the network is metered (2026-11-28, UpdateInstall.metered: ConnectivityManager's
+         isActiveNetworkMetered requires it; a normal permission granted at install). An install by
+         itself downloads the APK, about 170 MB, on its own only on an unmetered network such as
+         Wi-Fi, unless the person allowed mobile data in Settings, Updates; on mobile data the line
+         offers it with its size instead. tests/android_manifest_lint.rs holds it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Backups (2026-11-20): nothing of the app's folder leaves the phone. allowBackup="false"
          stops the cloud backup, and before Android 12 everything; at targetSdk 31 and later some
@@ -72,16 +84,15 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <!-- The update hand-off (2026-11-27, android/java/.../UpdateInstall.java): serves a
-             downloaded update in the app's own `updates` folder, read only, to Android's installer.
-             Not exported: only an app the intent grants it to (FLAG_GRANT_READ_URI_PERMISSION, so
-             grantUriPermissions) reads it, and only that one file. The authority is written in
-             UpdateInstall.java too; tests/android_manifest_lint.rs checks they agree. -->
-        <provider
+        <!-- The update's answer (2026-11-28, android/java/.../UpdateInstall.java): Android sends what
+             became of an install session (the person's confirmation needed, declined, failed)
+             through the app's own PendingIntent to this receiver. Not exported: nothing else on the
+             phone may send it an answer. Until that day the hand-off was ACTION_VIEW over a content
+             provider of the app's own, which a session does not need, so the provider is gone.
+             tests/android_manifest_lint.rs holds it. -->
+        <receiver
             android:name="us.united_humanity.humanityos.UpdateInstall"
-            android:authorities="us.united_humanity.humanityos.update"
-            android:exported="false"
-            android:grantUriPermissions="true" />
+            android:exported="false" />
         <!-- The stay-connected service (android/java/.../ChatService.java): it only keeps the
              process, and so the app's own chat connection, alive while the app is closed.
              specialUse: dataSync stops after 6 hours a day on Android 15, and remoteMessaging

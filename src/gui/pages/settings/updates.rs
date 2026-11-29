@@ -7,6 +7,15 @@
 //! - **What the updater has to say, and its buttons**: the same sentence and the same buttons as
 //!   the update line at the bottom of every page (gui/bottom_strip/update_offer.rs `sentence`,
 //!   `detail`, `actions`), so the two never say different things.
+//! - **When a new version is found** (the phone only, 2026-11-28; src/updater.rs `InstallMode`,
+//!   config.json `update_install`): Install by itself (the default, the operator's decision that day:
+//!   "I feel like auto-update should be default on to protect users."; downloaded when found,
+//!   installed without Android asking when the person leaves the app, never while they type) or Ask
+//!   me first (the line offers it, Install hands it to Android, which asks). Its note says what the
+//!   default does, and in words what
+//!   stays the person's by Android's rule (Google's, the platform holder's): Android 11 and older,
+//!   the "Install unknown apps" switch, and whenever Android asks anyway
+//!   (docs/reference/findings/2026-11-28-android-self-update.md). The desktop has no such choice.
 //! - **Available versions**: a desktop can install any listed version; the phone app offers only
 //!   the newest, because Android does not install an older version over a newer one (a platform
 //!   holder's rule, Google's), and the page says so.
@@ -18,7 +27,7 @@ use crate::gui::bottom_strip::update_offer;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiState, VERSION};
-use crate::updater::{UpdateChannel, UpdateState, UpdateTarget};
+use crate::updater::{InstallMode, UpdateChannel, UpdateState, UpdateTarget};
 
 pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.settings.hint_display;
@@ -39,7 +48,39 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         }
         widgets::setting_hint(ui, theme, hint, t("app_update.look_note"));
 
-        // What the updater has to say: the update line's own words.
+        // When a new version is found (the phone only): install by itself (the default, first, as
+        // "Always" is above) or ask first. Kept with the settings (config.rs `update_install`).
+        if phone {
+            ui.add_space(theme.spacing_sm);
+            ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
+            let before = state.updater.install_mode;
+            ui.radio_value(&mut state.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
+                .hint("app_update.install_by_itself_hint");
+            ui.radio_value(&mut state.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
+                .hint("app_update.install_ask_hint");
+            if state.updater.install_mode != before {
+                state.settings_dirty = true;
+            }
+            // Always shown, whatever the hints setting: what the default does, Wi-Fi and the size
+            // (the batch critic, 2026-11-28: people who pay for every megabyte must see it).
+            ui.label(RichText::new(t("app_update.install_note")).size(theme.font_size_small).color(theme.text_muted()));
+            // Also download on mobile data (off by default; the operator, 2026-11-28: "for people
+            // with unlimited data they can have it auto-update on mobile data."). Its note names the
+            // real size of an update, read from the newest release.
+            if state.updater.install_mode == InstallMode::ByItself {
+                ui.add_space(theme.spacing_xs);
+                if ui.checkbox(&mut state.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
+                    state.settings_dirty = true;
+                }
+                let size_words = match state.updater.newest_apk_size() {
+                    Some(bytes) => tf("app_update.mobile_data_size", &[("size", &widgets::file_browser::human_size(bytes))]),
+                    None => t("app_update.mobile_data_size_unknown").to_string(),
+                };
+                ui.label(RichText::new(size_words).size(theme.font_size_small).color(theme.text_muted()));
+            }
+        }
+
+        // What the updater has to say: the update line's own words, glossary marks kept.
         ui.add_space(theme.spacing_sm);
         let color = match &state.updater.state {
             UpdateState::Available { .. } => theme.accent(),
@@ -47,7 +88,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             UpdateState::Ready { .. } => theme.success(),
             _ => theme.text_secondary(),
         };
-        ui.label(RichText::new(update_offer::sentence(&state.updater)).color(color));
+        widgets::glossary_words(ui, theme, &update_offer::sentence(&state.updater), theme.font_size_body, color);
         if let Some(d) = update_offer::detail(&state.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
         }
