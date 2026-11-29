@@ -14,9 +14,12 @@
 # that makes a rebuild survivable.
 #
 # Idempotent: safe to re-run at any time; every step checks before it changes.
-# Run as root on the VPS, from a clone of the repo:
+# Run as root on the VPS, from a clone of the repo, with this node's settings in node.env:
 #   git clone https://github.com/Shaostoul/Humanity.git /opt/Humanity
+#   cp /opt/Humanity/scripts/node.env.example /opt/Humanity/node.env   # then edit it
 #   bash /opt/Humanity/scripts/provision-vps.sh
+# (the project's own servers: cp /opt/Humanity/ops/vps/node.env.<server> /opt/Humanity/node.env,
+# then add HUMANITY_CERT_MAIL by hand: it is not in the repo)
 #
 # What it deliberately does NOT install:
 #   - coturn: BANNED. The old static-credential config is what got the server
@@ -34,24 +37,38 @@
 set -euo pipefail
 
 # ── Deployment identity ──────────────────────────────────────────────────────
-# Everything site-specific is a variable with the canonical instance as its
-# default, so `bash provision-vps.sh` still rebuilds united-humanity.us exactly,
-# while a self-hoster overrides via a node.env file or the environment:
+# Everything site-specific is a setting, read from /opt/Humanity/node.env
+# (gitignored; scripts/node.env.example is the template) or the environment:
 #
 #   HUMANITY_DOMAIN=shop.example.com HUMANITY_CERT_MAIL=me@example.com \
 #     bash provision-vps.sh
 #
-# or drop /opt/Humanity/node.env (gitignored) with KEY=value lines. This is the
-# seam that turns "our recovery script" into "anyone's installer" - a merchant
-# federating into the network changes these and nothing else in this file.
+# This is the seam that turns "our recovery script" into "anyone's installer" - a
+# merchant federating into the network changes these and nothing else in this file.
+#
+# NO BUILT-IN IDENTITY (2026-11-28). Until then every setting defaulted to the
+# project's own server, so a self-hoster who skipped node.env got united-humanity.us's
+# domain in their relay's settings, the project operator's mail address on their
+# certificate, and the project operator's SSH keys INSTALLED AS ROOT'S ONLY KEYS:
+# the operator could log in to their machine as root and their own keys were gone.
+# Now the domain and the mail address are required (refused, before anything
+# changes, when missing), and root's SSH keys are touched only when HUMANITY_SSH_KEYS
+# names a file of keys, which are then ADDED (section 5). The project's own servers
+# keep their settings in the repo: ops/vps/node.env.<server>, copied to node.env on a
+# rebuild, with the mail line added there by hand: a personal address never goes into
+# the repo (docs/INCIDENT-PLAYBOOK.md).
 REPO="${HUMANITY_REPO:-/opt/Humanity}"
 [ -f "$REPO/node.env" ] && { set -a; . "$REPO/node.env"; set +a; }
-DOMAIN="${HUMANITY_DOMAIN:-united-humanity.us}"
+DOMAIN="${HUMANITY_DOMAIN:-}"
 CHAT_DOMAIN="${HUMANITY_CHAT_DOMAIN:-chat.$DOMAIN}"
-CERT_MAIL="${HUMANITY_CERT_MAIL:-shaostoul@gmail.com}"
-# Extra cert names (space-separated). The canonical instance keeps its www-less
-# apex + chat subdomain; a self-hoster with only an apex leaves this empty.
+CERT_MAIL="${HUMANITY_CERT_MAIL:-}"
+# Extra cert names (space-separated). A node with only an apex and its chat
+# subdomain leaves this empty.
 CERT_EXTRA_DOMAINS="${HUMANITY_CERT_EXTRA:-}"
+# A file of SSH public keys to ADD to root's authorized_keys (section 5), a path
+# inside the repo or an absolute one. Unset: root's keys are left exactly as they are.
+SSH_KEYS="${HUMANITY_SSH_KEYS:-}"
+case "$SSH_KEYS" in "" | /*) ;; *) SSH_KEYS="$REPO/$SSH_KEYS" ;; esac
 # The relay's call forwarder and STUN responder (one UDP port), the host clients
 # are told to reach it at, and whether the firewall lets it in. Written into the
 # relay's .env below (TURN_PORT, TURN_PUBLIC_HOST); the port stays closed unless
@@ -62,8 +79,55 @@ OPEN_CALL_PORT="${HUMANITY_OPEN_CALL_PORT:-0}"
 
 say() { echo -e "\n=== $* ==="; }
 
+# Which server build this machine runs (2026-11-28). The same function, letter for letter, is in
+# scripts/relay-follow-releases.sh (scripts/tests/server-arm64.test.js holds them equal and runs
+# both). Sets RELAY_ASSET to the release's file for this machine and returns 0; or sets RELAY_WHY
+# to a sentence saying why there is none and returns 1 for a 32-bit system (no build, ever) or 2
+# for a 64-bit processor the releases do not build for (it can be built from source). getconf
+# LONG_BIT is the operating system's own width: a Raspberry Pi 4 can boot a 64-bit kernel under a
+# 32-bit Raspberry Pi OS, where uname -m alone says aarch64 and an arm64 program could not start.
+relay_asset() {
+  local machine bits
+  machine="$(uname -m)"
+  bits="$(getconf LONG_BIT 2>/dev/null)"
+  RELAY_ASSET=""
+  RELAY_WHY=""
+  case "$machine/$bits" in
+    x86_64/64 | amd64/64) RELAY_ASSET="HumanityOS-relay-linux-x64" ;;
+    aarch64/64 | arm64/64) RELAY_ASSET="HumanityOS-relay-linux-arm64" ;;
+    */32 | arm* | i?86)
+      RELAY_WHY="this computer runs a 32-bit operating system ($machine, ${bits:-32}-bit). The HumanityOS server needs a 64-bit one, on an x86-64 or arm64 processor: on a Raspberry Pi (3, 4, 5 or Zero 2 W), install Raspberry Pi OS (64-bit)."
+      return 1 ;;
+    *)
+      RELAY_WHY="there is no ready-made HumanityOS server for this computer ($machine, ${bits:-unknown}-bit): releases carry one for 64-bit x86-64 and arm64 systems. It can be built from source (docs/admin/SELF-HOSTING.md, Option B)."
+      return 2 ;;
+  esac
+}
+
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 [ -d "$REPO/.git" ] || { echo "clone the repo to $REPO first"; exit 1; }
+# The machine first, before anything on it changes: a 32-bit system is refused in words (there is
+# no server build for one); a 64-bit processor the releases do not build for builds from source
+# below (section 9).
+relay_rc=0
+relay_asset || relay_rc=$?
+if [ "$relay_rc" = 1 ]; then
+  echo "!! $RELAY_WHY"
+  exit 1
+fi
+# This node's own identity, before anything changes (no defaults: see the header).
+if [ -z "$DOMAIN" ]; then
+  echo "!! no domain: set HUMANITY_DOMAIN (the domain this node serves) in $REPO/node.env or the environment (scripts/node.env.example is the template)"
+  exit 1
+fi
+if [ -z "$CERT_MAIL" ]; then
+  echo "!! no mail address: set HUMANITY_CERT_MAIL (where Let's Encrypt sends this node's certificate warnings) in $REPO/node.env or the environment"
+  exit 1
+fi
+if [ -n "$SSH_KEYS" ] && ! grep -qE '^[^#]*(ssh-|ecdsa-|sk-)' "$SSH_KEYS" 2>/dev/null; then
+  echo "!! HUMANITY_SSH_KEYS names $SSH_KEYS, which holds no SSH public key"
+  exit 1
+fi
 say "provisioning $DOMAIN (chat: $CHAT_DOMAIN, cert mail: $CERT_MAIL)"
 
 # ── 1. Base packages ─────────────────────────────────────────────────────────
@@ -103,13 +167,35 @@ systemd-tmpfiles --create --prefix /var/log/journal 2>/dev/null || true
 systemctl restart systemd-journald
 
 # ── 5. SSH: key-only, no passwords. (Console tty login is unaffected.) ───────
+# Root's keys are the machine owner's. This section ADDS the keys in the file
+# HUMANITY_SSH_KEYS names (each one not already there) and never removes one; with
+# the setting unset it does not touch /root/.ssh/authorized_keys at all (until
+# 2026-11-28 it replaced the file with the project operator's keys on every machine,
+# see the header). Password login is turned off only once root has a key: turning
+# it off on a machine where root logs in with a password would lock its owner out.
+# To take a key away, delete its line from /root/.ssh/authorized_keys by hand.
 say "sshd"
-install -d -m 700 /root/.ssh
-# The operator key(s); public halves, committed to the repo on purpose.
-install -m 600 "$REPO/ops/vps/operator-pubkeys.txt" /root/.ssh/authorized_keys
-printf 'PermitRootLogin prohibit-password\nPasswordAuthentication no\n' \
-  > /etc/ssh/sshd_config.d/harden.conf
-systemctl reload ssh
+if [ -n "$SSH_KEYS" ]; then
+  [ -d /root/.ssh ] || { mkdir -p /root/.ssh && chmod 700 /root/.ssh; }
+  [ -f /root/.ssh/authorized_keys ] || install -m 600 /dev/null /root/.ssh/authorized_keys
+  added=0
+  while IFS= read -r key || [ -n "$key" ]; do
+    key="${key%$'\r'}"
+    case "$key" in "" | "#"*) continue ;; esac
+    if ! grep -qxF -- "$key" /root/.ssh/authorized_keys; then
+      printf '%s\n' "$key" >> /root/.ssh/authorized_keys
+      added=$((added + 1))
+    fi
+  done < "$SSH_KEYS"
+  echo "added $added SSH key(s) from $SSH_KEYS to /root/.ssh/authorized_keys (none removed)"
+fi
+if grep -qE '^[^#]*(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null; then
+  printf 'PermitRootLogin prohibit-password\nPasswordAuthentication no\n' \
+    > /etc/ssh/sshd_config.d/harden.conf
+  systemctl reload ssh
+else
+  echo "!! root has no SSH key in /root/.ssh/authorized_keys, so password login is left as it is (turning it off now would lock you out). Add your public key there, or name a file of keys with HUMANITY_SSH_KEYS, then run this again."
+fi
 
 # ── 6. No autologin consoles. The old provider image autologged root on the
 #       serial console: a passwordless root shell for anyone with panel access.
@@ -209,7 +295,9 @@ grep -q '^PUBLIC_HOSTS=' "$REPO/.env" || printf 'PUBLIC_HOSTS=%s,%s\n' "$DOMAIN"
 # So: prefer the prebuilt headless relay published by CI
 # (build-desktop.yml, job "relay"), verify its checksum, and fall back to
 # building from source only when no prebuilt binary is available for this
-# platform. HUMANITY_BUILD_FROM_SOURCE=1 forces the build path.
+# platform. HUMANITY_BUILD_FROM_SOURCE=1 forces the build path. The prebuilt
+# file is this machine's (relay_asset, at the top): HumanityOS-relay-linux-x64
+# on x86-64, HumanityOS-relay-linux-arm64 on arm64 (2026-11-28).
 #
 # Provisioning defines the MACHINE; keeping the binary current is the deploy
 # pipeline's job - which is why this is skipped entirely when a binary is
@@ -220,12 +308,16 @@ if [ -x "$REPO/target/release/HumanityOS" ]; then
 elif [ "${HUMANITY_BUILD_FROM_SOURCE:-0}" = "1" ]; then
   say "building relay from source (forced)"
   ( cd "$REPO" && cargo build --release --features relay --no-default-features )
+elif [ -z "$RELAY_ASSET" ]; then
+  say "building relay from source: $RELAY_WHY"
+  echo "(needs ~2 GB RAM and ~1.4 GB disk; on a 1 GB box set up swap first)"
+  ( cd "$REPO" && cargo build --release --features relay --no-default-features )
 else
-  say "fetching prebuilt headless relay ($RELEASE_TAG)"
+  say "fetching prebuilt headless relay $RELAY_ASSET ($RELEASE_TAG)"
   mkdir -p "$REPO/target/release"
   base="https://github.com/Shaostoul/Humanity/releases"
-  url="$base/latest/download/HumanityOS-relay-linux-x64"
-  [ "$RELEASE_TAG" = "latest" ] || url="$base/download/$RELEASE_TAG/HumanityOS-relay-linux-x64"
+  url="$base/latest/download/$RELAY_ASSET"
+  [ "$RELEASE_TAG" = "latest" ] || url="$base/download/$RELEASE_TAG/$RELAY_ASSET"
   tmp="$(mktemp -d)"
   if curl -fsSL "$url" -o "$tmp/relay" && curl -fsSL "$url.sha256" -o "$tmp/relay.sha256"; then
     # The checksum file names the CI path, so compare hashes not filenames.
@@ -438,7 +530,7 @@ fi
 # Captured, not piped: under pipefail, `producer | grep -q` fails on the
 # producer's SIGPIPE when grep quits at the first match (sixth landmine).
 sshd_eff="$(/usr/sbin/sshd -T 2>/dev/null || true)"
-grep -q "^passwordauthentication no" <<<"$sshd_eff" || { echo "!! sshd accepts passwords"; fail=1; }
+grep -q "^passwordauthentication no" <<<"$sshd_eff" || { echo "!! sshd accepts passwords (section 5 turns them off once root has an SSH key: add one, then run this again)"; fail=1; }
 nft_rules="$(/usr/sbin/nft list ruleset 2>/dev/null || true)"
 grep -q "policy drop" <<<"$nft_rules" || { echo "!! firewall is not default-deny"; fail=1; }
 swapon --show | grep -q swap || { echo "!! no swap"; fail=1; }

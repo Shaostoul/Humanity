@@ -15,8 +15,9 @@
 //   - The programs a release ships, each from the build that makes it: the desktop app for every
 //     target in .github/workflows/build-desktop.yml's matrix (read from that file, so a new platform
 //     is counted the day it is added), built `--features native`; the phone app (aarch64-linux-
-//     android, android/build-apk.sh, the default features); and the headless server
-//     (x86_64-unknown-linux-gnu, `--features relay --no-default-features`, the workflow's relay job).
+//     android, android/build-apk.sh, the default features); and the headless server on both of the
+//     machines the workflow's relay job builds it on (x86_64-unknown-linux-gnu and, since
+//     2026-11-28, aarch64-unknown-linux-gnu; `--features relay --no-default-features`).
 //   - For each, `cargo metadata --offline --filter-platform <target>` with that build's features, and
 //     a walk from humanity-engine along NORMAL dependency edges only: a build-dependency (it runs while
 //     compiling, its code is not in the program) and a dev-dependency (tests) are never followed, and
@@ -152,6 +153,7 @@ function programs(root) {
     ...desktop,
     { label: "android-arm64", target: "aarch64-linux-android", features: [] },
     { label: "server-linux-x64", target: "x86_64-unknown-linux-gnu", features: ["--features", "relay", "--no-default-features"] },
+    { label: "server-linux-arm64", target: "aarch64-unknown-linux-gnu", features: ["--features", "relay", "--no-default-features"] },
   ];
 }
 

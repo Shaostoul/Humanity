@@ -735,16 +735,20 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
       <p>
         The desktop build and the server are the same program, so any computer that can run the
         app can host a node. A relay is one binary with an embedded database and nothing else to
-        install. On the live server it uses about 20 MB of memory and half a percent of one core.
+        install. On the live server it uses about 80 MB of memory and half a percent of one core.
       </p>
       <ol>
         <li>
           <b>Get the relay.</b> Download the Linux relay build and its checksum from the latest
           release, or build from source on any platform, or press Host a node in the desktop app.
-<pre class="t-code">wget https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-relay-linux-x64
-wget https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-relay-linux-x64.sha256
-sha256sum -c HumanityOS-relay-linux-x64.sha256
-chmod +x HumanityOS-relay-linux-x64 &amp;&amp; ./HumanityOS-relay-linux-x64 --headless
+<pre class="t-code">case "$(uname -m)" in              <span class="t-note"># x86-64 or arm64 (a Raspberry Pi on a 64-bit OS)</span>
+  x86_64)  RELAY=HumanityOS-relay-linux-x64 ;;
+  aarch64) RELAY=HumanityOS-relay-linux-arm64 ;;
+esac
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY.sha256
+sha256sum -c $RELAY.sha256
+chmod +x $RELAY &amp;&amp; ./$RELAY --headless
 
 PORT=3210                      <span class="t-note"># optional, default 3210</span>
 DATABASE_PATH=data/relay.db    <span class="t-note"># optional, default data/relay.db</span>

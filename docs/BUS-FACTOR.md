@@ -37,6 +37,11 @@
   - `/opt/Humanity/data/relay.db`, SQLite (the live state)
   - `/opt/Humanity/data/backup.key` and `/opt/Humanity/data/erased-accounts.key`, machine-local secrets kept beside it and OUTSIDE `backups/` (the first opens every encrypted backup; the second is what erased accounts are remembered under). Carry both with `relay.db` when moving the server.
   - `/opt/Humanity/data/uploads/`, user-uploaded images/files
+  - `/opt/Humanity/node.env`, the server's settings for `scripts/provision-vps.sh` (its domain, its
+    certificate mail address, the operator's SSH keys to add). Kept in the repo as
+    `ops/vps/node.env.<server>` WITHOUT the mail address (a personal address never goes into the
+    repo) and copied into place on a rebuild, the mail line then added by hand: the script has no
+    built-in identity since 2026-11-28 (`docs/INCIDENT-PLAYBOOK.md`, the recovery sequence).
   - `/opt/Humanity/backups/`, automated DB snapshots (pq-wipe.sh writes here)
   - `/opt/Humanity/.env`, env vars (API_SECRET, WEBHOOK_SECRET, VAPID, etc.)
   - `/var/www/humanity/`, nginx-served web root (rsynced from `web/` on deploy)

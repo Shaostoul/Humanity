@@ -185,12 +185,30 @@ jobs:
   # compiler, not by the software - which prices a small provider out of the
   # federation over a cost the software never actually incurs. With this
   # artifact a 1 GB / 1 core / 20 GB VPS is comfortable (30x headroom on RAM).
+  #
+  # TWO MACHINES, ONE JOB (2026-11-28, operator: "Can we make arm64 servers that support
+  # HumanityOS? And would the non-game stuff run on a raspberry pi?"): the same steps on GitHub's
+  # x86-64 runner and on its arm64 one, so an Arm VPS or a Raspberry Pi with a 64-bit OS fetches
+  # HumanityOS-relay-linux-arm64 the way an x86-64 box fetches -x64. Built natively, not
+  # cross-compiled, because only a native build can also RUN the relay's test battery on that
+  # processor: docs/reference/research/2026-11-28-arm64-server-build/ compares the routes.
+  # Runnable by hand (workflow_dispatch, which builds every job but publishes nothing).
   relay:
-    name: Build relay (linux-x64, headless)
+    name: Build relay (${{ matrix.label }}, headless)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            label: linux-x64
+          - os: ubuntu-22.04-arm
+            label: linux-arm64
     # Ubuntu 22.04 (glibc 2.35), not ubuntu-latest: on ubuntu-latest the relay needed GLIBC_2.39
     # (checked on public.guide's copy, 2026-10-30), so it would not start on Debian 12 (2.36) or
-    # Ubuntu 22.04, which docs/admin/SELF-HOSTING.md supports. The check below keeps it so.
-    runs-on: ubuntu-22.04
+    # Ubuntu 22.04, which docs/admin/SELF-HOSTING.md supports. The check below keeps it so, on both
+    # machines (the arm64 runner is Ubuntu 22.04 too: libc6 2.35 for arm64).
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -206,8 +224,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: relay-linux-2204-cargo-${{ hashFiles('Cargo.lock') }}
-          restore-keys: relay-linux-2204-cargo-
+          key: relay-${{ matrix.label }}-2204-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: relay-${{ matrix.label }}-2204-cargo-
 
       # The exact feature set the VPS runs (deploy.yml and provision-vps.sh use
       # the same one). --no-default-features is what drops the GPU/windowing
@@ -226,29 +244,40 @@ jobs:
             exit 1
           fi
 
+      # The relay's test battery (`just verify-relay`), run on the machine the program is for, before
+      # anything is published: on arm64 it is the only place the server's tests ever run on that
+      # processor. A test that fails on both machines is a Linux fault, one that fails only here an
+      # arm64 one. Until 2026-11-28 the battery ran on the operator's Windows PC alone.
+      - name: The relay's test battery, on this machine (just verify-relay)
+        timeout-minutes: 45
+        run: cargo test --workspace --features relay --no-default-features --lib
+
+      # The checksum is made inside dist/, so the .sha256 names the bare file and the self-hosting
+      # guide's `sha256sum -c` finds it beside the download (it named dist/... until 2026-11-28, so
+      # that check failed for anyone who followed the guide; the scripts compare the hash alone).
       - name: Stage artifact
         shell: bash
         run: |
           mkdir -p dist
-          cp target/release/HumanityOS dist/HumanityOS-relay-linux-x64
-          sha256sum dist/HumanityOS-relay-linux-x64             > dist/HumanityOS-relay-linux-x64.sha256
+          cp target/release/HumanityOS dist/HumanityOS-relay-${{ matrix.label }}
+          (cd dist && sha256sum HumanityOS-relay-${{ matrix.label }} > HumanityOS-relay-${{ matrix.label }}.sha256)
           ls -la dist/
+          cat dist/HumanityOS-relay-${{ matrix.label }}.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: relay-linux-x64
-          path: dist/HumanityOS-relay-linux-x64*
+          name: relay-${{ matrix.label }}
+          path: dist/HumanityOS-relay-${{ matrix.label }}*
           retention-days: 14
 
       # Published on tags so a self-hoster can fetch a specific version rather
       # than whatever main happens to be. The .sha256 travels with it because a
       # binary downloaded over the network and run as a service should be
-      # checkable, and provision-vps.sh verifies it. THIRD-PARTY-NOTICES.txt (2026-11-20,
-      # scripts/gen-third-party-notices.js) travels beside it as its own asset: the relay is a bare
-      # binary with no archive around it, and the licences of the packages it links ask that their
-      # notices go wherever it goes. Every platform bundle carries the same file inside it
-      # (scripts/lib/release-files.js); the release mirror skips it by name, as it skips the relay.
+      # checkable, and provision-vps.sh and relay-follow-releases.sh verify it. The fetchers pick
+      # the file by the machine they run on (uname -m and getconf LONG_BIT) and refuse a 32-bit
+      # system in words. THIRD-PARTY-NOTICES.txt, which travels beside the relay as its own asset,
+      # is published once per release by the bundle-data job below, not by each machine here.
       - name: Publish to Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
@@ -256,9 +285,8 @@ jobs:
           draft: false
           generate_release_notes: false
           files: |
-            dist/HumanityOS-relay-linux-x64
-            dist/HumanityOS-relay-linux-x64.sha256
-            THIRD-PARTY-NOTICES.txt
+            dist/HumanityOS-relay-${{ matrix.label }}
+            dist/HumanityOS-relay-${{ matrix.label }}.sha256
 
   # Copy the release onto the VPS's release mirror (united-humanity.us/releases/<tag>/) and
   # rebuild its manifest. THE SERVER PULLS the files from this GitHub release (BUG-288,
@@ -332,12 +360,19 @@ jobs:
         # Writes data-manifest-${tag}.json in repo root: exactly the archive's files (the same
         # list, scripts/lib/release-files.js).
 
+      # THIRD-PARTY-NOTICES.txt (2026-11-20, scripts/gen-third-party-notices.js) as its own asset,
+      # for the headless relays: each is a bare binary with no archive around it, and the licences
+      # of the packages it links ask that their notices go wherever it goes. Every platform bundle
+      # carries the same file inside it (scripts/lib/release-files.js); the release mirror skips it
+      # by name, as it skips the relays. Uploaded here, once per release, since 2026-11-28: the
+      # relay job builds on two machines now, and two jobs uploading one file name would race.
       - name: Upload data bundle + manifest to GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             HumanityOS-data-${{ github.ref_name }}.tar.gz
             data-manifest-${{ github.ref_name }}.json
+            THIRD-PARTY-NOTICES.txt
       # (No workflow artifact of these two any more: the mirror job used to carry them to the VPS
       # with the platform builds, and the server now fetches them from the release itself, BUG-288.)
 

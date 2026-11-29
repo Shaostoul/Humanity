@@ -1,0 +1,11 @@
+#!/bin/bash
+# Stand-in for uname, for scripts/tests/relay-follow.test.js and server-arm64.test.js: `uname -m`
+# answers the machine the test names ($FAKE_MACHINE, x86_64 when unset), so the follower's choice of
+# server build (relay_asset) is tested for every machine on any machine, and the other cases fetch
+# the x64 build whatever computer runs them; anything else goes to the real uname.
+if [ "$*" = "-m" ]; then
+  echo "${FAKE_MACHINE:-x86_64}"
+  exit 0
+fi
+real="$(type -P -a uname | grep -vF "$STUB_DIR/" | head -n 1)"
+exec "$real" "$@"

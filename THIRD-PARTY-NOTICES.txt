@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: ba11f842a13aabc040b63b3985e2374816e8c2da0fd65fd4d645b18379b66d2f
-Body checksum: bd14cadfb068d3a926759378cf0aeb175e25d85650a1b3adafd4bab7bd5a641d
+Fingerprint: 3fe2ad37c604f040b538d9c7c970edce40ae8c3bd294307df0be6d7ac156e4ec
+Body checksum: 75416d6a59ae6a2809960b0fa18a9f409f255edf21c9db03d50ca862dcddd6b8
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (759)
 ================================================================================
@@ -27,6 +27,7 @@ Which program each package is in, by the release download it comes in:
     macos-x64: x86_64-apple-darwin, the desktop app
     android-arm64: aarch64-linux-android, the phone app
     server-linux-x64: x86_64-unknown-linux-gnu, the headless server
+    server-linux-arm64: aarch64-unknown-linux-gnu, the headless server
 
 ab_glyph 0.2.32
     Licence: Apache-2.0
@@ -43,13 +44,13 @@ ab_glyph_rasterizer 0.1.10
 adler2 2.0.1
     Licence: 0BSD OR MIT OR Apache-2.0
     Repository: https://github.com/oyvindln/adler2
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 2 LICENSE-0BSD; 3 LICENSE-APACHE; 4 LICENSE-MIT
 
 aead 0.5.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 6 LICENSE-MIT
 
 aead 0.6.1
@@ -61,7 +62,7 @@ aead 0.6.1
 aes 0.8.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/block-ciphers
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 8 LICENSE-MIT
 
 aes 0.9.3
@@ -73,7 +74,7 @@ aes 0.9.3
 aes-gcm 0.10.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/AEADs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 10 LICENSE-MIT
 
 aes-gcm 0.11.1
@@ -85,31 +86,31 @@ aes-gcm 0.11.1
 ahash 0.8.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/tkaitchuck/ahash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 13 LICENSE-MIT
 
 aho-corasick 1.1.5
     Licence: Unlicense OR MIT
     Repository: https://github.com/BurntSushi/aho-corasick
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 aligned 0.4.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-embedded-community/aligned
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 17 LICENSE-MIT
 
 aligned-vec 0.6.4
     Licence: MIT
     Repository: https://github.com/sarah-ek/aligned-vec/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 18 LICENSE
 
 allocator-api2 0.2.21
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/zakarumych/allocator-api2
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 alsa 0.11.0
@@ -175,7 +176,7 @@ anstyle-wincon 3.0.11
 anyhow 1.0.104
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/anyhow
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 anymap3 1.1.0
@@ -187,7 +188,7 @@ anymap3 1.1.0
 approx 0.5.1
     Licence: Apache-2.0
     Repository: https://github.com/brendanzab/approx
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE
 
 arboard 3.7.0
@@ -205,13 +206,13 @@ arc-swap 1.9.3
 arg_enum_proc_macro 0.3.4
     Licence: MIT
     Repository: https://github.com/lu-zero/arg_enum_proc_macro
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 33 LICENSE
 
 argon2 0.6.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/password-hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 34 LICENSE-MIT
 
 array-init 2.1.0
@@ -229,7 +230,7 @@ arrayref 0.3.9
 arrayvec 0.7.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/bluss/arrayvec
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 38 LICENSE-MIT
 
 as-raw-xcb-connection 1.0.1
@@ -241,13 +242,13 @@ as-raw-xcb-connection 1.0.1
 as-slice 0.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/japaric/as-slice
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 40 LICENSE-MIT
 
 ash 0.38.0+1.3.281
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/ash-rs/ash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 41 LICENSE-APACHE; 42 LICENSE-MIT
 
 asn1-rs 0.7.2
@@ -344,7 +345,7 @@ atomic-arena 0.1.2
 atomic-waker 1.1.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/smol-rs/atomic-waker
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT; 50 LICENSE-THIRD-PARTY
 
 atomig 0.4.3
@@ -363,19 +364,19 @@ atomig-macro 0.4.0
 av-scenechange 0.14.1
     Licence: MIT
     Repository: https://github.com/rust-av/av-scenechange
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 53 LICENSE
 
 av1-grain 0.2.5
     Licence: BSD-2-Clause
     Repository: https://github.com/rust-av/av1-grain
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 54 LICENSE
 
 avif-serialize 0.8.9
     Licence: BSD-3-Clause
     Repository: https://github.com/kornelski/avif-serialize
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 55 LICENSE
 
 aws-lc-rs 1.18.2
@@ -393,19 +394,19 @@ aws-lc-sys 0.46.0
 axum 0.8.9
     Licence: MIT
     Repository: https://github.com/tokio-rs/axum
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 59 LICENSE
 
 axum-core 0.5.6
     Licence: MIT
     Repository: https://github.com/tokio-rs/axum
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 60 LICENSE
 
 base16ct 1.0.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 61 LICENSE-MIT
 
 base64 0.13.1
@@ -417,25 +418,25 @@ base64 0.13.1
 base64 0.21.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/marshallpierce/rust-base64
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 62 LICENSE-MIT
 
 base64 0.22.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/marshallpierce/rust-base64
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 62 LICENSE-MIT
 
 base64 0.23.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/marshallpierce/rust-base64
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 63 LICENSE-MIT
 
 base64ct 1.8.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 64 LICENSE-MIT
 
 bip39 2.2.2
@@ -447,19 +448,19 @@ bip39 2.2.2
 bit-set 0.8.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/contain-rs/bit-set
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 66 LICENSE-MIT
 
 bit-vec 0.7.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/contain-rs/bit-vec
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 66 LICENSE-MIT
 
 bit-vec 0.8.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/contain-rs/bit-vec
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 66 LICENSE-MIT
 
 bit-vec 0.9.1
@@ -471,7 +472,7 @@ bit-vec 0.9.1
 bit_field 0.10.3
     Licence: Apache-2.0/MIT
     Repository: https://github.com/phil-opp/rust-bit-field
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 67 LICENSE-MIT
 
 bitcoin_hashes 0.14.101
@@ -490,31 +491,31 @@ bitflags 1.3.2
 bitflags 2.13.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/bitflags/bitflags
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 bitstream-io 4.10.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/tuffy/bitstream-io
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 69 LICENSE-MIT
 
 blahaj 0.7.0
     Licence: MIT
     Repository: https://git.distrust.co/public/blahaj
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 70 COPYRIGHT; 71 LICENSE-MIT
 
 blake2 0.11.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 72 LICENSE-MIT
 
 blake3 1.8.7
     Licence: CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception
     Repository: https://github.com/BLAKE3-team/BLAKE3
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 73 LICENSE_A2; 74 LICENSE_A2LLVM; 65 LICENSE_CC0
 
 block 0.1.6
@@ -527,13 +528,13 @@ block 0.1.6
 block-buffer 0.10.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 75 LICENSE-MIT
 
 block-buffer 0.12.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 76 LICENSE-MIT
 
 block2 0.5.1
@@ -559,37 +560,37 @@ blocking 1.7.0
 bs58 0.5.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/Nullus157/bs58-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 77 LICENSE-MIT
 
 bytemuck 1.25.2
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/bytemuck
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 78 LICENSE-APACHE; 79 LICENSE-MIT; 80 LICENSE-ZLIB
 
 bytemuck_derive 1.12.1
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/bytemuck
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 78 LICENSE-APACHE; 79 LICENSE-MIT; 80 LICENSE-ZLIB
 
 byteorder 1.5.0
     Licence: Unlicense OR MIT
     Repository: https://github.com/BurntSushi/byteorder
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 byteorder-lite 0.1.0
     Licence: Unlicense OR MIT
     Repository: https://github.com/image-rs/byteorder-lite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 15 LICENSE-MIT; 16 UNLICENSE
 
 bytes 1.12.1
     Licence: MIT
     Repository: https://github.com/tokio-rs/bytes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 81 LICENSE
 
 calloop 0.13.0
@@ -625,13 +626,13 @@ ccm 0.6.1
 cfg-if 1.0.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/cfg-if
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 85 LICENSE-MIT
 
 chacha20 0.10.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/stream-ciphers
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 11 LICENSE-MIT
 
 chacha20poly1305 0.11.0
@@ -643,25 +644,25 @@ chacha20poly1305 0.11.0
 ciborium 0.2.2
     Licence: Apache-2.0
     Repository: https://github.com/enarx/ciborium
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE
 
 ciborium-io 0.2.2
     Licence: Apache-2.0
     Repository: https://github.com/enarx/ciborium
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE
 
 ciborium-ll 0.2.2
     Licence: Apache-2.0
     Repository: https://github.com/enarx/ciborium
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE
 
 cipher 0.4.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 86 LICENSE-MIT
 
 cipher 0.5.2
@@ -680,20 +681,20 @@ clipboard-win 5.4.3
 cmov 0.5.4
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 89 LICENSE-MIT
 
 codespan-reporting 0.11.1
     Licence: Apache-2.0
     Repository: https://github.com/brendanzab/codespan
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 text follows; its Cargo.toml names its authors: Brendan Zabarauskas <bjzaba@yahoo.com.au>.
 
 color_quant 1.1.0
     Licence: MIT
     Repository: https://github.com/image-rs/color_quant.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 90 LICENSE
 
 colorchoice 1.0.5
@@ -717,19 +718,19 @@ concurrent-queue 2.5.0
 const-oid 0.10.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 84 LICENSE-MIT
 
 const-oid 0.9.6
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats/tree/master/const-oid
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 92 LICENSE-MIT
 
 constant_time_eq 0.4.2
     Licence: CC0-1.0 OR MIT-0 OR Apache-2.0
     Repository: https://github.com/cesarb/constant_time_eq
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 65 LICENSE-CC0; 93 LICENSE-MIT0
 
 core-foundation 0.10.1
@@ -783,19 +784,19 @@ cpal 0.18.2
 cpubits 0.1.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 98 LICENSE-MIT
 
 cpufeatures 0.2.17
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 99 LICENSE-MIT
 
 cpufeatures 0.3.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 84 LICENSE-MIT
 
 crc 3.4.0
@@ -814,73 +815,73 @@ crc-catalog 2.5.0
 crc32fast 1.5.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/srijs/rust-crc32fast
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 102 LICENSE-MIT
 
 crossbeam 0.8.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 103 LICENSE-APACHE; 104 LICENSE-MIT
 
 crossbeam-channel 0.5.17
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 104 LICENSE-MIT; 105 LICENSE-THIRD-PARTY
 
 crossbeam-deque 0.8.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 104 LICENSE-MIT
 
 crossbeam-epoch 0.9.21
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 104 LICENSE-MIT
 
 crossbeam-queue 0.3.14
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 104 LICENSE-MIT
 
 crossbeam-utils 0.8.23
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/crossbeam-rs/crossbeam
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 104 LICENSE-MIT
 
 crypto-bigint 0.7.10
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/crypto-bigint
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 34 LICENSE-MIT
 
 crypto-common 0.1.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 106 LICENSE-MIT
 
 crypto-common 0.2.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 107 LICENSE-MIT
 
 csv 1.4.0
     Licence: Unlicense/MIT
     Repository: https://github.com/BurntSushi/rust-csv
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 csv-core 0.1.13
     Licence: Unlicense/MIT
     Repository: https://github.com/BurntSushi/rust-csv
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 ctr 0.10.1
@@ -892,13 +893,13 @@ ctr 0.10.1
 ctr 0.9.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/block-modes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 108 LICENSE-MIT
 
 ctutils 0.4.8
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 109 LICENSE-MIT
 
 cursor-icon 1.2.0
@@ -910,7 +911,7 @@ cursor-icon 1.2.0
 curve25519-dalek 4.1.3
     Licence: BSD-3-Clause
     Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 113 LICENSE
 
 curve25519-dalek 5.0.0
@@ -935,7 +936,7 @@ dasp_sample 0.11.0
 data-encoding 2.11.1
     Licence: MIT
     Repository: https://github.com/ia0/data-encoding
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 115 LICENSE
 
 data-url 0.3.2
@@ -971,13 +972,13 @@ defmt-macros 1.2.0
 der 0.7.10
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats/tree/master/der
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 121 LICENSE-MIT
 
 der 0.8.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 84 LICENSE-MIT
 
 der-parser 10.0.0
@@ -1013,13 +1014,13 @@ derive_more-impl 2.1.1
 digest 0.10.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 125 LICENSE-MIT
 
 digest 0.11.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 126 LICENSE-MIT
 
 dimpl 0.9.0
@@ -1045,7 +1046,7 @@ dispatch2 0.3.1
 displaydoc 0.2.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/yaahc/displaydoc
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 dlib 0.5.3
@@ -1057,13 +1058,13 @@ dlib 0.5.3
 document-features 0.2.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/slint-ui/document-features
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 129 LICENSE-APACHE; 130 LICENSE-MIT
 
 downcast-rs 1.2.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/marcianx/downcast-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 131 LICENSE-MIT
 
 dpi 0.1.2
@@ -1081,7 +1082,7 @@ easyfft 0.4.2
 ecdsa 0.17.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/signatures
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 135 LICENSE-APACHE; 136 LICENSE-MIT
 
 ecolor 0.31.1
@@ -1094,13 +1095,13 @@ ecolor 0.31.1
 ed25519 2.2.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/signatures/tree/master/ed25519
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 135 LICENSE-APACHE; 137 LICENSE-MIT
 
 ed25519-dalek 2.2.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 138 LICENSE
 
 egui 0.31.1
@@ -1127,13 +1128,13 @@ egui-winit 0.31.1
 either 1.19.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rayon-rs/either
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 97 LICENSE-MIT
 
 elliptic-curve 0.14.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 139 LICENSE-MIT
 
 emath 0.31.1
@@ -1146,13 +1147,13 @@ emath 0.31.1
 ena 0.14.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/ena
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 140 LICENSE-MIT
 
 encoding_rs 0.8.42
     Licence: (Apache-2.0 OR MIT) AND BSD-3-Clause
     Repository: https://github.com/hsivonen/encoding_rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 141 COPYRIGHT; 30 LICENSE-APACHE; 142 LICENSE-MIT; 143 LICENSE-WHATWG
 
 endi 1.1.1
@@ -1202,25 +1203,25 @@ epaint_default_fonts 0.31.1
 equator 0.4.2
     Licence: MIT
     Repository: https://github.com/sarah-ek/equator/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 152 LICENSE
 
 equator-macro 0.4.2
     Licence: MIT
     Repository: https://github.com/sarah-ek/equator/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 152 LICENSE
 
 equivalent 1.0.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/indexmap-rs/equivalent
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 153 LICENSE-MIT
 
 errno 0.3.14
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/lambda-fairy/rust-errno
-    Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64
+    Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64, server-linux-arm64
     Texts: 12 LICENSE-APACHE; 154 LICENSE-MIT
 
 error-code 3.4.0
@@ -1250,7 +1251,7 @@ event-listener-strategy 0.5.4
 exr 1.74.2
     Licence: BSD-3-Clause
     Repository: https://github.com/johannesvollmer/exrs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 155 LICENSE.md
 
 extended 0.1.0
@@ -1262,13 +1263,13 @@ extended 0.1.0
 fallible-iterator 0.3.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/sfackler/rust-fallible-iterator
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 157 LICENSE-MIT
 
 fallible-streaming-iterator 0.1.9
     Licence: MIT/Apache-2.0
     Repository: https://github.com/sfackler/fallible-streaming-iterator
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 158 LICENSE-MIT
 
 fastrand 2.5.0
@@ -1280,19 +1281,19 @@ fastrand 2.5.0
 fax 0.2.7
     Licence: MIT
     Repository: https://github.com/pdf-rs/fax
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 159 LICENSE
 
 fdeflate 0.3.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/fdeflate
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE; 160 LICENSE-MIT
 
 ff 0.14.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/zkcrypto/ff
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 161 LICENSE-MIT
 
 filetime 0.2.29
@@ -1310,7 +1311,7 @@ flagset 0.4.7
 flate2 1.1.10
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/flate2-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 162 LICENSE-MIT
 
 float-cmp 0.9.0
@@ -1322,13 +1323,13 @@ float-cmp 0.9.0
 foldhash 0.1.5
     Licence: Zlib
     Repository: https://github.com/orlp/foldhash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 164 LICENSE
 
 foldhash 0.2.0
     Licence: Zlib
     Repository: https://github.com/orlp/foldhash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 164 LICENSE
 
 foreign-types 0.3.2
@@ -1364,7 +1365,7 @@ foreign-types-shared 0.3.1
 form_urlencoded 1.2.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/rust-url
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 166 LICENSE-MIT
 
 fsevent-sys 4.1.0
@@ -1376,31 +1377,31 @@ fsevent-sys 4.1.0
 futures 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-channel 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-core 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-executor 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-io 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-lite 2.6.1
@@ -1412,31 +1413,31 @@ futures-lite 2.6.1
 futures-macro 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-sink 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-task 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 futures-util 0.3.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/futures-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 168 LICENSE-APACHE; 169 LICENSE-MIT
 
 generic-array 0.14.7
     Licence: MIT
     Repository: https://github.com/fizyk20/generic-array.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 170 LICENSE
 
 generic_singleton 0.5.3
@@ -1454,25 +1455,25 @@ gethostname 1.1.0
 getrandom 0.2.17
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/getrandom
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 171 LICENSE-APACHE; 172 LICENSE-MIT
 
 getrandom 0.3.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/getrandom
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 171 LICENSE-APACHE; 173 LICENSE-MIT
 
 getrandom 0.4.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/getrandom
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 171 LICENSE-APACHE; 174 LICENSE-MIT
 
 ghash 0.5.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/universal-hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 175 LICENSE-MIT
 
 ghash 0.6.0
@@ -1484,13 +1485,13 @@ ghash 0.6.0
 gif 0.14.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/image-gif
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 176 LICENSE-MIT
 
 glam 0.29.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/bitshifter/glam-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 177 LICENSE-APACHE; 4 LICENSE-MIT
 
 glam 0.34.2
@@ -1502,7 +1503,7 @@ glam 0.34.2
 glow 0.16.0
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/grovesNL/glow
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT; 178 LICENSE-ZLIB
 
 gltf 1.4.1
@@ -1532,14 +1533,14 @@ glutin_wgl_sys 0.6.1
 gpu-alloc 0.6.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/zakarumych/gpu-alloc
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Zakarum <roman@barykin.me>.
 
 gpu-alloc-types 0.3.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/zakarumych/gpu-alloc
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Zakarum <roman@barykin.me>.
 
@@ -1552,81 +1553,81 @@ gpu-allocator 0.27.0
 gpu-descriptor 0.3.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/zakarumych/gpu-descriptor
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Zakarum <zakarumych@ya.ru>.
 
 gpu-descriptor-types 0.2.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/zakarumych/gpu-descriptor
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Zakarum <zakarumych@ya.ru>.
 
 group 0.14.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/zkcrypto/group
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 184 COPYRIGHT; 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 half 2.7.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/VoidStarKat/half-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE; 23 LICENSE-MIT
 
 hash32 0.3.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/japaric/hash32
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 40 LICENSE-MIT
 
 hashbrown 0.14.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/hashbrown
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 185 LICENSE-MIT
 
 hashbrown 0.15.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/hashbrown
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 185 LICENSE-MIT
 
 hashbrown 0.16.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/hashbrown
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 185 LICENSE-MIT
 
 hashbrown 0.17.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/hashbrown
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 185 LICENSE-MIT
 
 hashlink 0.12.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/djc/hashlink
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 186 LICENSE-MIT
 
 heapless 0.8.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-embedded/heapless
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 17 LICENSE-MIT
 
 hecs 0.10.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Ralith/hecs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 187 LICENSE-MIT
 
 hex 0.4.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/KokaKiwi/rust-hex
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 188 LICENSE-MIT
 
 hex-conservative 0.2.3
@@ -1638,26 +1639,26 @@ hex-conservative 0.2.3
 hexf-parse 0.2.1
     Licence: CC0-1.0
     Repository: https://github.com/lifthrasiir/hexf
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 65 the standard CC0-1.0 text
     Note: The published package carries no licence file at its top level, so the standard CC0-1.0 text follows; its Cargo.toml names its authors: Kang Seonghoon <public+rust@mearie.org>.
 
 hkdf 0.13.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/KDFs/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 189 LICENSE-MIT
 
 hmac 0.12.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/MACs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 125 LICENSE-MIT
 
 hmac 0.13.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/MACs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 125 LICENSE-MIT
 
 html5ever 0.40.1
@@ -1669,127 +1670,127 @@ html5ever 0.40.1
 http 1.5.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/hyperium/http
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 191 LICENSE-APACHE; 192 LICENSE-MIT
 
 http-body 1.1.0
     Licence: MIT
     Repository: https://github.com/hyperium/http-body
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 193 LICENSE
 
 http-body-util 0.1.5
     Licence: MIT
     Repository: https://github.com/hyperium/http-body
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 193 LICENSE
 
 http-range-header 0.4.2
     Licence: MIT
     Repository: https://github.com/MarcusGrass/parse-range-headers
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 194 LICENSE
 
 httparse 1.10.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/seanmonstar/httparse
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 195 LICENSE-MIT
 
 httpdate 1.0.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/pyfisch/httpdate
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 196 LICENSE-APACHE; 197 LICENSE-MIT
 
 hybrid-array 0.4.15
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hybrid-array
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 89 LICENSE-MIT
 
 hyper 1.12.0
     Licence: MIT
     Repository: https://github.com/hyperium/hyper
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 198 LICENSE
 
 hyper-rustls 0.27.10
     Licence: Apache-2.0 OR ISC OR MIT
     Repository: https://github.com/rustls/hyper-rustls
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 199 LICENSE-ISC; 200 LICENSE-MIT
 
 hyper-util 0.1.21
     Licence: MIT
     Repository: https://github.com/hyperium/hyper-util
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 201 LICENSE
 
 icu_collections 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_locale_core 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_normalizer 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_normalizer_data 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_properties 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_properties_data 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 icu_provider 2.4.0
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 idna 1.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/rust-url/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 116 LICENSE-MIT
 
 idna_adapter 1.2.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/hsivonen/idna_adapter
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 203 LICENSE-MIT
 
 image 0.25.10
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/image
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE; 160 LICENSE-MIT
 
 image-webp 0.2.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/image-webp
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE; 160 LICENSE-MIT
 
 imagesize 0.15.0
@@ -1801,13 +1802,13 @@ imagesize 0.15.0
 imgref 1.12.3
     Licence: CC0-1.0 OR Apache-2.0
     Repository: https://github.com/kornelski/imgref
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 65 LICENSE-CC0
 
 indexmap 2.14.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/indexmap-rs/indexmap
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 205 LICENSE-MIT
 
 inotify 0.10.2
@@ -1825,7 +1826,7 @@ inotify-sys 0.1.8
 inout 0.1.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 207 LICENSE-MIT
 
 inout 0.2.5
@@ -1843,7 +1844,7 @@ instant 0.1.13
 ipnet 2.12.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/krisprice/ipnet
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 210 LICENSE-APACHE; 211 LICENSE-MIT
 
 is 0.12.0
@@ -1862,13 +1863,13 @@ is_terminal_polyfill 1.70.2
 itertools 0.14.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-itertools/itertools
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 97 LICENSE-MIT
 
 itoa 1.0.18
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/itoa
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 jiff 0.2.38
@@ -1919,13 +1920,13 @@ jni-sys-macros 0.4.1
 keccak 0.2.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/sponges
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 213 LICENSE-MIT
 
 kem 0.3.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 214 LICENSE-APACHE; 107 LICENSE-MIT
 
 keyboard-types 0.8.3
@@ -1943,7 +1944,7 @@ keyring 3.6.3
 khronos-egl 6.0.0
     Licence: MIT/Apache-2.0
     Repository: https://github.com/timothee-haudebourg/khronos-egl
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 kira 0.12.6
@@ -1968,19 +1969,19 @@ kurbo 0.13.1
 lazy_static 1.5.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang-nursery/lazy-static.rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 lebe 0.5.3
     Licence: BSD-3-Clause
     Repository: https://github.com/johannesvollmer/lebe
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 219 LICENSE-BSD-3-Clause
 
 libc 0.2.191
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/libc
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 220 LICENSE-MIT
 
 libdbus-sys 0.2.7
@@ -1992,19 +1993,19 @@ libdbus-sys 0.2.7
 libloading 0.8.9
     Licence: ISC
     Repository: https://github.com/nagisa/rust_libloading/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 223 LICENSE
 
 libm 0.2.16
     Licence: MIT
     Repository: https://github.com/rust-lang/compiler-builtins
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 224 LICENSE.txt
 
 libsqlite3-sys 0.40.0
     Licence: MIT
     Repository: https://github.com/rusqlite/rusqlite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 225 LICENSE
 
 linux-raw-sys 0.12.1
@@ -2022,31 +2023,31 @@ linux-raw-sys 0.4.15
 litemap 0.8.3
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 lock_api 0.4.14
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Amanieu/parking_lot
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 228 LICENSE-MIT
 
 log 0.4.34
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/log
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 loop9 0.1.5
     Licence: MIT
     Repository: https://gitlab.com/kornelski/loop9.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 229 LICENSE
 
 lru-slab 0.1.3
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/Ralith/lru-slab
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 230 LICENSE-MIT; 231 LICENSE-ZLIB
 
 mach2 0.6.0
@@ -2071,19 +2072,19 @@ markup5ever 0.40.0
 matchers 0.2.0
     Licence: MIT
     Repository: https://github.com/hawkw/matchers
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 234 LICENSE
 
 matchit 0.8.4
     Licence: MIT AND BSD-3-Clause
     Repository: https://github.com/ibraheemdev/matchit
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 235 LICENSE; 236 LICENSE.httprouter
 
 matrixmultiply 0.3.11
     Licence: MIT/Apache-2.0
     Repository: https://github.com/bluss/matrixmultiply/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 237 LICENSE-MIT
 
 matroska-demuxer 0.8.1
@@ -2095,19 +2096,19 @@ matroska-demuxer 0.8.1
 maybe-rayon 0.1.1
     Licence: MIT
     Repository: https://github.com/shssoichiro/maybe-rayon
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 240 LICENSE
 
 md-5 0.10.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 241 LICENSE-MIT
 
 memchr 2.8.3
     Licence: Unlicense OR MIT
     Repository: https://github.com/BurntSushi/memchr
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 memmap2 0.9.12
@@ -2138,13 +2139,13 @@ midly 0.5.3
 mime 0.3.17
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/hyperium/mime
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 246 LICENSE-MIT
 
 mime_guess 2.0.5
     Licence: MIT
     Repository: https://github.com/abonander/mime_guess
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 247 LICENSE
 
 minimal-lexical 0.2.1
@@ -2156,13 +2157,13 @@ minimal-lexical 0.2.1
 miniz_oxide 0.8.9
     Licence: MIT OR Zlib OR Apache-2.0
     Repository: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 249 LICENSE; 1 LICENSE-APACHE.md; 250 LICENSE-MIT.md; 251 LICENSE-ZLIB.md
 
 miniz_oxide 0.9.1
     Licence: MIT OR Zlib OR Apache-2.0
     Repository: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 249 LICENSE; 1 LICENSE-APACHE.md; 250 LICENSE-MIT.md; 251 LICENSE-ZLIB.md
 
 mint 0.5.9
@@ -2174,31 +2175,31 @@ mint 0.5.9
 mio 1.2.4
     Licence: MIT
     Repository: https://github.com/tokio-rs/mio
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 253 LICENSE
 
 ml-dsa 0.1.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/signatures
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 254 LICENSE-APACHE; 255 LICENSE-MIT
 
 ml-kem 0.3.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/KEMs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 256 LICENSE-MIT
 
 module-lattice 0.2.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/KEMs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 256 LICENSE-MIT
 
 moxcms 0.8.1
     Licence: BSD-3-Clause OR Apache-2.0
     Repository: https://github.com/awxkee/moxcms.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 257 LICENSE-APACHE.md; 258 LICENSE.md
 
 mp4-atom 0.17.0
@@ -2216,32 +2217,32 @@ muda 0.21.2
 multer 3.1.0
     Licence: MIT
     Repository: https://github.com/rwf2/multer
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 262 LICENSE
 
 multiversion_no_op 1.0.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/hsivonen/multiversion_no_op
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 263 COPYRIGHT; 30 LICENSE-APACHE; 142 LICENSE-MIT
 
 naga 24.0.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/gfx-rs/wgpu/tree/trunk/naga
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: gfx-rs developers.
 
 nalgebra 0.33.3
     Licence: Apache-2.0
     Repository: https://github.com/dimforge/nalgebra
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 264 LICENSE
 
 nalgebra-macros 0.2.2
     Licence: Apache-2.0
     Repository: https://github.com/dimforge/nalgebra
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 265 LICENSE
 
 native-tls 0.2.18
@@ -2281,7 +2282,7 @@ ndk-sys 0.6.0+11769913
 new_debug_unreachable 1.0.6
     Licence: MIT
     Repository: https://github.com/mbrubeck/rust-debug-unreachable
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 267 LICENSE-MIT
 
 nnnoiseless 0.5.2
@@ -2293,7 +2294,7 @@ nnnoiseless 0.5.2
 no_std_io2 0.9.4
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/wcampbell0x2a/no-std-io2
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 269 LICENSE-MIT
 
 nohash-hasher 0.2.0
@@ -2305,7 +2306,7 @@ nohash-hasher 0.2.0
 noise 0.9.0
     Licence: Apache-2.0/MIT
     Repository: https://github.com/razaekel/noise-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 271 LICENSE-MIT
 
 nom 7.1.3
@@ -2317,13 +2318,13 @@ nom 7.1.3
 nom 8.0.0
     Licence: MIT
     Repository: https://github.com/rust-bakery/nom
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 272 LICENSE
 
 noop_proc_macro 0.3.0
     Licence: MIT
     Repository: https://github.com/lu-zero/noop_proc_macro
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 273 LICENSE
 
 notify 7.0.0
@@ -2341,7 +2342,7 @@ notify-types 1.0.1
 nu-ansi-term 0.50.3
     Licence: MIT
     Repository: https://github.com/nushell/nu-ansi-term
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 277 LICENSE
 
 num 0.4.3
@@ -2353,13 +2354,13 @@ num 0.4.3
 num-bigint 0.4.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-bigint
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num-complex 0.4.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-complex
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num-conv 0.2.2
@@ -2371,13 +2372,13 @@ num-conv 0.2.2
 num-derive 0.4.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-derive
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num-integer 0.1.47
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-integer
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num-iter 0.1.46
@@ -2389,13 +2390,13 @@ num-iter 0.1.46
 num-rational 0.4.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-rational
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num-traits 0.2.19
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-num/num-traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 num_enum 0.7.6
@@ -2551,7 +2552,7 @@ oid-registry 0.8.1
 once_cell 1.21.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/matklad/once_cell
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 once_cell_polyfill 1.70.2
@@ -2563,7 +2564,7 @@ once_cell_polyfill 1.70.2
 opaque-debug 0.3.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 281 LICENSE-MIT
 
 openssl 0.10.81
@@ -2593,7 +2594,7 @@ openssl-sys 0.9.117
 ordered-float 4.6.0
     Licence: MIT
     Repository: https://github.com/reem/rust-ordered-float
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 267 LICENSE-MIT
 
 ordered-stream 0.2.0
@@ -2611,7 +2612,7 @@ owned_ttf_parser 0.25.1
 p256 0.14.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/elliptic-curves
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 139 LICENSE-MIT
 
 p384 0.14.0
@@ -2629,19 +2630,19 @@ parking 2.2.1
 parking_lot 0.12.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Amanieu/parking_lot
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 228 LICENSE-MIT
 
 parking_lot_core 0.9.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Amanieu/parking_lot
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 228 LICENSE-MIT
 
 parry3d 0.17.6
     Licence: Apache-2.0
     Repository: https://github.com/dimforge/parry
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 264 LICENSE
 
 password-hash 0.5.0
@@ -2653,19 +2654,19 @@ password-hash 0.5.0
 password-hash 0.6.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 139 LICENSE-MIT
 
 paste 1.0.15
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/paste
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 pastey 0.1.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/as1100k/pastey
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 pastey 0.2.3
@@ -2683,19 +2684,19 @@ pbkdf2 0.12.2
 pem-rfc7468 1.0.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 288 LICENSE-MIT
 
 percent-encoding 2.3.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/rust-url/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 116 LICENSE-MIT
 
 phc 0.6.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 34 LICENSE-MIT
 
 phf 0.14.0
@@ -2719,7 +2720,7 @@ pico-args 0.5.0
 pin-project-lite 0.2.17
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/taiki-e/pin-project-lite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE; 4 LICENSE-MIT
 
 piper 0.2.5
@@ -2731,19 +2732,19 @@ piper 0.2.5
 pkcs8 0.10.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats/tree/master/pkcs8
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 121 LICENSE-MIT
 
 pkcs8 0.11.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 84 LICENSE-MIT
 
 png 0.18.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/image-png
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 291 LICENSE-MIT
 
 polling 3.11.0
@@ -2773,7 +2774,7 @@ polycool 0.4.0
 polyval 0.6.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/universal-hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 294 LICENSE-MIT
 
 polyval 0.7.3
@@ -2785,7 +2786,7 @@ polyval 0.7.3
 potential_utf 0.1.6
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 powerfmt 0.2.1
@@ -2797,7 +2798,7 @@ powerfmt 0.2.1
 ppv-lite86 0.2.21
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/cryptocorrosion/cryptocorrosion
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 297 LICENSE-APACHE; 298 LICENSE-MIT
 
 precomputed-hash 0.1.1
@@ -2821,13 +2822,13 @@ primal-check 0.3.4
 primefield 0.14.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/elliptic-curves
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 255 LICENSE-MIT
 
 primeorder 0.14.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/elliptic-curves
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 286 LICENSE-MIT
 
 proc-macro2 1.0.107
@@ -2839,40 +2840,40 @@ proc-macro2 1.0.107
 profiling 1.0.18
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/aclysma/profiling
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Philip Degarmo <aclysma@gmail.com>.
 
 profiling-procmacros 1.0.18
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/aclysma/profiling
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Philip Degarmo <aclysma@gmail.com>.
 
 pulp 0.22.3
     Licence: MIT
     Repository: https://github.com/sarah-quinones/pulp/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 302 LICENSE
 
 pulp-wasm-simd-flag 0.1.1
     Licence: MIT
     Repository: https://github.com/sarah-quinones/pulp/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard MIT text follows; its Cargo.toml names its authors: sarah quiñones <sarah@veganb.tw>.
 
 pxfm 0.1.30
     Licence: BSD-3-Clause OR Apache-2.0
     Repository: https://github.com/awxkee/pxfm
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 257 LICENSE-APACHE.md; 258 LICENSE.md
 
 qoi 0.4.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/aldanor/qoi-rust
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 51 LICENSE-APACHE; 303 LICENSE-MIT
 
 qrcode 0.14.1
@@ -2884,7 +2885,7 @@ qrcode 0.14.1
 quick-error 2.0.1
     Licence: MIT/Apache-2.0
     Repository: http://github.com/tailhook/quick-error
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 305 LICENSE-MIT
 
 quick-xml 0.41.0
@@ -2896,19 +2897,19 @@ quick-xml 0.41.0
 quinn 0.11.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/quinn-rs/quinn
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 307 LICENSE-MIT
 
 quinn-proto 0.11.19
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/quinn-rs/quinn
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 307 LICENSE-MIT
 
 quinn-udp 0.5.16
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/quinn-rs/quinn
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 307 LICENSE-MIT
 
 quote 1.0.47
@@ -2920,25 +2921,25 @@ quote 1.0.47
 r2d2 0.8.10
     Licence: MIT/Apache-2.0
     Repository: https://github.com/sfackler/r2d2
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 308 LICENSE-MIT
 
 rand 0.10.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 310 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand 0.8.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 310 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand 0.9.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 310 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand_chacha 0.3.1
@@ -2950,37 +2951,37 @@ rand_chacha 0.3.1
 rand_chacha 0.9.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 310 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand_core 0.10.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand_core
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 312 COPYRIGHT; 313 LICENSE-APACHE; 314 LICENSE-MIT
 
 rand_core 0.6.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 313 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand_core 0.9.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rand
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 313 LICENSE-APACHE; 311 LICENSE-MIT
 
 rand_pcg 0.10.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rngs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 313 LICENSE-APACHE; 315 LICENSE-MIT
 
 rand_xorshift 0.3.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-random/rngs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 309 COPYRIGHT; 171 LICENSE-APACHE; 311 LICENSE-MIT
 
 range-alloc 0.1.5
@@ -2992,7 +2993,7 @@ range-alloc 0.1.5
 rapier3d 0.22.0
     Licence: Apache-2.0
     Repository: https://github.com/dimforge/rapier
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 264 LICENSE
 
 rav1d 1.1.0
@@ -3004,43 +3005,43 @@ rav1d 1.1.0
 rav1e 0.8.1
     Licence: BSD-2-Clause
     Repository: https://github.com/xiph/rav1e/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 318 LICENSE; 319 PATENTS
 
 ravif 0.13.0
     Licence: BSD-3-Clause
     Repository: https://github.com/kornelski/cavif-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 320 LICENSE
 
 raw-cpuid 11.6.0
     Licence: MIT
     Repository: https://github.com/gz/rust-cpuid
-    Built into: every program (6)
+    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64
     Texts: 321 LICENSE.md
 
 raw-window-handle 0.6.2
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/rust-windowing/raw-window-handle
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-APACHE.md; 322 LICENSE-MIT.md; 323 LICENSE-ZLIB.md
 
 rawpointer 0.2.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/bluss/rawpointer/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 97 LICENSE-MIT
 
 rayon 1.12.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rayon-rs/rayon
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 140 LICENSE-MIT
 
 rayon-core 1.13.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rayon-rs/rayon
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 140 LICENSE-MIT
 
 rcgen 0.14.10
@@ -3059,19 +3060,19 @@ realfft 3.5.0
 reborrow 0.5.5
     Licence: MIT
     Repository: https://github.com/sarah-ek/reborrow/
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 18 LICENSE
 
 regex 1.13.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/regex
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 regex-automata 0.4.18
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/regex
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT
 
 regex-lite 0.1.9
@@ -3083,19 +3084,19 @@ regex-lite 0.1.9
 regex-syntax 0.8.11
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/regex
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 68 LICENSE-MIT; 325 src/unicode_tables/LICENSE-UNICODE
 
 renderdoc-sys 1.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/ebkalderon/renderdoc-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 326 LICENSE-MIT
 
 reqwest 0.12.28
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/seanmonstar/reqwest
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 327 LICENSE-APACHE; 328 LICENSE-MIT
 
 resvg 0.50.0
@@ -3107,31 +3108,31 @@ resvg 0.50.0
 rfc6979 0.6.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/signatures
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 135 LICENSE-APACHE; 136 LICENSE-MIT
 
 rgb 0.8.53
     Licence: MIT
     Repository: https://github.com/kornelski/rust-rgb
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 330 LICENSE
 
 ring 0.17.14
     Licence: Apache-2.0 AND ISC
     Repository: https://github.com/briansmith/ring
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 331 LICENSE; 332 LICENSE-BoringSSL; 333 LICENSE-other-bits; 12 src/polyfill/once_cell/LICENSE-APACHE; 334 src/polyfill/once_cell/LICENSE-MIT; 335 third_party/fiat/LICENSE
 
 robust 1.2.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/georust/robust
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 336 LICENSE-MIT
 
 ron 0.8.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/ron-rs/ron
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 337 LICENSE-MIT
 
 roxmltree 0.21.2
@@ -3143,7 +3144,7 @@ roxmltree 0.21.2
 rstar 0.12.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/georust/rstar
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names its authors: Stefan Altmayer <stoeoef@gmail.com>, The Georust Developers <mods@georust.org>.
 
@@ -3156,19 +3157,19 @@ rtrb 0.4.1
 rusqlite 0.43.0
     Licence: MIT
     Repository: https://github.com/rusqlite/rusqlite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 225 LICENSE
 
 rustc-hash 1.1.0
     Licence: Apache-2.0/MIT
     Repository: https://github.com/rust-lang-nursery/rustc-hash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 4 LICENSE-MIT
 
 rustc-hash 2.1.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/rust-lang/rustc-hash
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 rustfft 6.4.1
@@ -3198,19 +3199,19 @@ rustix 1.1.6
 rustls 0.23.46
     Licence: Apache-2.0 OR ISC OR MIT
     Repository: https://github.com/rustls/rustls
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 199 LICENSE-ISC; 200 LICENSE-MIT
 
 rustls-pki-types 1.15.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rustls/pki-types
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 340 LICENSE-APACHE; 341 LICENSE-MIT
 
 rustls-webpki 0.103.16
     Licence: ISC
     Repository: https://github.com/rustls/webpki
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 342 LICENSE
 
 rustversion 1.0.23
@@ -3222,13 +3223,13 @@ rustversion 1.0.23
 ryu 1.0.23
     Licence: Apache-2.0 OR BSL-1.0
     Repository: https://github.com/dtolnay/ryu
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 88 LICENSE-BOOST
 
 safe_arch 0.7.4
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/safe_arch
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 78 LICENSE-APACHE.md; 343 LICENSE-MIT.md; 344 LICENSE-ZLIB.md
 
 same-file 1.0.6
@@ -3246,7 +3247,7 @@ schannel 0.1.30
 scheduled-thread-pool 0.2.7
     Licence: MIT/Apache-2.0
     Repository: https://github.com/sfackler/scheduled-thread-pool
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 347 LICENSE-MIT
 
 scoped-tls 1.0.1
@@ -3258,7 +3259,7 @@ scoped-tls 1.0.1
 scopeguard 1.2.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/bluss/scopeguard
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 348 LICENSE-MIT
 
 sctk-adwaita 0.10.1
@@ -3276,7 +3277,7 @@ sctp-proto 0.10.8
 sec1 0.8.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 34 LICENSE-MIT
 
 security-framework 3.7.0
@@ -3294,31 +3295,31 @@ security-framework-sys 2.17.0
 serde 1.0.229
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/serde-rs/serde
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 serde_core 1.0.229
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/serde-rs/serde
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 serde_derive 1.0.229
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/serde-rs/serde
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 serde_json 1.0.154
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/serde-rs/json
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 serde_path_to_error 0.1.20
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/path-to-error
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 serde_repr 0.1.21
@@ -3330,25 +3331,25 @@ serde_repr 0.1.21
 serde_spanned 0.6.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/toml-rs/toml
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 28 LICENSE-MIT
 
 serde_urlencoded 0.7.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/nox/serde_urlencoded
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 353 LICENSE-MIT
 
 serdect 0.4.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 354 LICENSE-MIT
 
 sha1 0.10.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 241 LICENSE-MIT
 
 sha1 0.11.0
@@ -3360,61 +3361,61 @@ sha1 0.11.0
 sha2 0.10.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 241 LICENSE-MIT
 
 sha2 0.11.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 355 LICENSE-MIT
 
 sha3 0.12.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 356 LICENSE-MIT
 
 shake 0.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/XOFs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 357 LICENSE-MIT
 
 sharded-slab 0.1.7
     Licence: MIT
     Repository: https://github.com/hawkw/sharded-slab
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 358 LICENSE
 
 signal-hook-registry 1.4.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/vorner/signal-hook
-    Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64
+    Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64, server-linux-arm64
     Texts: 12 LICENSE-APACHE; 359 LICENSE-MIT
 
 signature 2.2.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/traits/tree/master/signature
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 137 LICENSE-MIT
 
 signature 3.0.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 136 LICENSE-MIT
 
 simba 0.9.1
     Licence: Apache-2.0
     Repository: https://github.com/dimforge/simba
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 264 LICENSE
 
 simd-adler32 0.3.10
     Licence: MIT
     Repository: https://github.com/mcountryman/simd-adler32
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 360 LICENSE.md
 
 simd_cesu8 1.2.0
@@ -3426,14 +3427,14 @@ simd_cesu8 1.2.0
 simd_helpers 0.1.0
     Licence: MIT
     Repository: https://github.com/lu-zero/simd_helpers
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard MIT text follows; its Cargo.toml names its authors: Luca Barbato <lu_zero@gentoo.org>.
 
 simdutf8 0.1.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rusticstuff/simdutf8
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE-Apache; 23 LICENSE-MIT
 
 simplecss 0.2.2
@@ -3451,13 +3452,13 @@ siphasher 1.0.4
 slab 0.4.12
     Licence: MIT
     Repository: https://github.com/tokio-rs/slab
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 364 LICENSE
 
 smallvec 1.16.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/rust-smallvec
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 365 LICENSE-MIT
 
 smithay-client-toolkit 0.19.2
@@ -3487,56 +3488,56 @@ smol_str 0.2.2
 socket2 0.6.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rust-lang/socket2
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 85 LICENSE-MIT
 
 spade 2.15.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Stoeoef/spade
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 367 LICENSE-MIT
 
 spin 0.9.9
     Licence: MIT
     Repository: https://github.com/mvdnes/spin-rs.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 368 LICENSE
 
 spirv 0.3.0+sdk-1.3.268.0
     Licence: Apache-2.0
     Repository: https://github.com/gfx-rs/rspirv
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 text follows; its Cargo.toml names its authors: Lei Zhang <antiagainst@gmail.com>.
 
 spki 0.7.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats/tree/master/spki
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 369 LICENSE-MIT
 
 spki 0.8.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/formats
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 34 LICENSE-MIT
 
 sponge-cursor 0.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 357 LICENSE-MIT
 
 stable_deref_trait 1.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/storyyeller/stable_deref_trait
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 370 LICENSE-MIT
 
 static_assertions 1.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/nvzqz/static-assertions-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 371 LICENSE-MIT
 
 str0m 0.25.0
@@ -3580,19 +3581,19 @@ string_cache 0.11.0
 strum 0.26.3
     Licence: MIT
     Repository: https://github.com/Peternator7/strum
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 373 LICENSE
 
 strum_macros 0.26.4
     Licence: MIT
     Repository: https://github.com/Peternator7/strum
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 373 LICENSE
 
 subtle 2.6.1
     Licence: BSD-3-Clause
     Repository: https://github.com/dalek-cryptography/subtle
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 374 LICENSE
 
 svgtypes 0.16.2
@@ -3670,7 +3671,7 @@ syn 3.0.9
 sync_wrapper 1.0.2
     Licence: Apache-2.0
     Repository: https://github.com/Actyx/sync_wrapper
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE
 
 task-local 0.1.1
@@ -3694,43 +3695,43 @@ tendril 0.5.1
 termcolor 1.4.1
     Licence: Unlicense OR MIT
     Repository: https://github.com/BurntSushi/termcolor
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 14 COPYING; 15 LICENSE-MIT; 16 UNLICENSE
 
 thiserror 1.0.69
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/thiserror
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 thiserror 2.0.21
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/thiserror
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 thiserror-impl 1.0.69
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/thiserror
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 thiserror-impl 2.0.21
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/dtolnay/thiserror
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 thread_local 1.1.10
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Amanieu/thread_local-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 228 LICENSE-MIT
 
 tiff 0.11.3
     Licence: MIT
     Repository: https://github.com/image-rs/image-tiff
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 382 LICENSE; 383 tests/COPYRIGHT
 
 time 0.3.55
@@ -3778,13 +3779,13 @@ tiny-skia-path 0.12.0
 tinystr 0.8.5
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 tinyvec 1.13.3
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/tinyvec
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE.md; 386 LICENSE-MIT.md; 80 LICENSE-ZLIB.md
 
 to_method 1.1.0
@@ -3796,115 +3797,115 @@ to_method 1.1.0
 tokio 1.54.1
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 387 LICENSE
 
 tokio-macros 2.7.2
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 388 LICENSE
 
 tokio-rustls 0.26.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rustls/tokio-rustls
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 389 LICENSE-APACHE; 390 LICENSE-MIT
 
 tokio-tungstenite 0.26.2
     Licence: MIT
     Repository: https://github.com/snapview/tokio-tungstenite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 391 LICENSE
 
 tokio-tungstenite 0.29.0
     Licence: MIT
     Repository: https://github.com/snapview/tokio-tungstenite
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 391 LICENSE
 
 tokio-util 0.7.20
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 387 LICENSE
 
 toml 0.8.23
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/toml-rs/toml
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 28 LICENSE-MIT
 
 toml_datetime 0.6.11
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/toml-rs/toml
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 28 LICENSE-MIT
 
 toml_edit 0.22.27
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/toml-rs/toml
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 28 LICENSE-MIT
 
 toml_write 0.1.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/toml-rs/toml
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 27 LICENSE-APACHE; 28 LICENSE-MIT
 
 tower 0.5.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 392 LICENSE
 
 tower-http 0.6.11
     Licence: MIT
     Repository: https://github.com/tower-rs/tower-http
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 393 LICENSE
 
 tower-layer 0.3.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 392 LICENSE
 
 tower-service 0.3.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 392 LICENSE
 
 tracing 0.1.44
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 394 LICENSE
 
 tracing-attributes 0.1.31
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 394 LICENSE
 
 tracing-core 0.1.36
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 394 LICENSE; 368 src/spin/LICENSE
 
 tracing-log 0.2.0
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 394 LICENSE
 
 tracing-subscriber 0.3.23
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 394 LICENSE
 
 transpose 0.2.3
@@ -3928,7 +3929,7 @@ triple_buffer 9.0.0
 try-lock 0.2.5
     Licence: MIT
     Repository: https://github.com/seanmonstar/try-lock
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 398 LICENSE
 
 ttf-parser 0.25.1
@@ -3946,13 +3947,13 @@ tungstenite 0.24.0
 tungstenite 0.26.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/snapview/tungstenite-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 399 LICENSE-MIT
 
 tungstenite 0.29.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/snapview/tungstenite-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 399 LICENSE-MIT
 
 type-map 0.5.1
@@ -3964,19 +3965,19 @@ type-map 0.5.1
 typenum 1.20.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/paholg/typenum
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 402 LICENSE; 403 LICENSE-APACHE; 404 LICENSE-MIT
 
 unicase 2.10.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/seanmonstar/unicase
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 198 LICENSE-MIT
 
 unicode-ident 1.0.27
     Licence: (MIT OR Apache-2.0) AND Unicode-3.0
     Repository: https://github.com/dtolnay/unicode-ident
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT; 405 LICENSE-UNICODE
 
 unicode-normalization 0.1.26
@@ -3994,19 +3995,19 @@ unicode-segmentation 1.13.3
 unicode-width 0.1.14
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-width
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 406 COPYRIGHT; 12 LICENSE-APACHE; 407 LICENSE-MIT
 
 unicode-xid 0.2.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-xid
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 406 COPYRIGHT; 12 LICENSE-APACHE; 407 LICENSE-MIT
 
 universal-hash 0.5.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 408 LICENSE-MIT
 
 universal-hash 0.6.1
@@ -4030,7 +4031,7 @@ untrusted 0.7.1
 untrusted 0.9.0
     Licence: ISC
     Repository: https://github.com/briansmith/untrusted
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 411 LICENSE.txt
 
 ureq 2.12.1
@@ -4042,7 +4043,7 @@ ureq 2.12.1
 url 2.5.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/rust-url
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 116 LICENSE-MIT
 
 urlencoding 2.1.3
@@ -4060,13 +4061,13 @@ usvg 0.50.0
 utf-8 0.7.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/SimonSapin/rust-utf8
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 19 LICENSE-APACHE; 4 LICENSE-MIT
 
 utf8_iter 1.0.4
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/hsivonen/utf8_iter
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 415 COPYRIGHT; 30 LICENSE-APACHE; 142 LICENSE-MIT
 
 utf8parse 0.2.2
@@ -4078,13 +4079,13 @@ utf8parse 0.2.2
 uuid 1.29.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/uuid-rs/uuid
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 417 LICENSE-MIT
 
 v_frame 0.3.9
     Licence: BSD-2-Clause
     Repository: https://github.com/rust-av/v_frame
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 418 LICENSE
 
 walkdir 2.5.0
@@ -4096,25 +4097,25 @@ walkdir 2.5.0
 want 0.3.2
     Licence: MIT
     Repository: https://github.com/seanmonstar/want
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 419 LICENSE
 
 wasm-bindgen 0.2.129
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/wasm-bindgen/wasm-bindgen
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 85 LICENSE-MIT
 
 wasm-bindgen-macro 0.2.129
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 85 LICENSE-MIT
 
 wasm-bindgen-shared 0.2.129
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 85 LICENSE-MIT
 
 wayland-backend 0.3.17
@@ -4204,49 +4205,49 @@ webbrowser 1.2.5
 webpki-roots 0.26.11
     Licence: CDLA-Permissive-2.0
     Repository: https://github.com/rustls/webpki-roots
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 427 LICENSE
 
 webpki-roots 1.0.11
     Licence: CDLA-Permissive-2.0
     Repository: https://github.com/rustls/webpki-roots
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 427 LICENSE
 
 weezl 0.1.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/weezl
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 12 LICENSE-APACHE; 428 LICENSE-MIT
 
 wgpu 24.0.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/gfx-rs/wgpu
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE.APACHE; 429 LICENSE.MIT
 
 wgpu-core 24.0.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/gfx-rs/wgpu
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE.APACHE; 429 LICENSE.MIT
 
 wgpu-hal 24.0.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/gfx-rs/wgpu
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 430 LICENSE.APACHE; 431 LICENSE.MIT
 
 wgpu-types 24.0.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/gfx-rs/wgpu
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 1 LICENSE.APACHE; 429 LICENSE.MIT
 
 wide 0.7.33
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/wide
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 344 LICENSE-ZLIB.md
 
 winapi-util 0.1.11
@@ -4408,7 +4409,7 @@ winit 0.30.13
 winnow 0.7.15
     Licence: MIT
     Repository: https://github.com/winnow-rs/winnow
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 434 LICENSE-MIT
 
 winnow 1.0.4
@@ -4420,13 +4421,13 @@ winnow 1.0.4
 wnaf 0.14.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/elliptic-curves
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 5 LICENSE-APACHE; 435 LICENSE-MIT
 
 writeable 0.6.4
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 x11-dl 2.21.0
@@ -4486,7 +4487,7 @@ xkeysym 0.2.1
 y4m 0.8.0
     Licence: MIT
     Repository: https://github.com/image-rs/y4m.git
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 443 LICENSE
 
 yasna 0.6.0
@@ -4498,13 +4499,13 @@ yasna 0.6.0
 yoke 0.8.4
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 yoke-derive 0.8.4
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zbus 5.19.0
@@ -4540,7 +4541,7 @@ zerocopy 0.7.35
 zerocopy 0.8.63
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 447 LICENSE-APACHE; 448 LICENSE-BSD; 449 LICENSE-MIT
 
 zerocopy-derive 0.7.35
@@ -4552,80 +4553,80 @@ zerocopy-derive 0.7.35
 zerocopy-derive 0.8.63
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 447 LICENSE-APACHE; 448 LICENSE-BSD; 449 LICENSE-MIT
 
 zerofrom 0.1.8
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zerofrom-derive 0.1.8
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zeroize 1.9.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 213 LICENSE-MIT
 
 zeroize_derive 1.5.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/utils
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 11 LICENSE-MIT
 
 zerotrie 0.2.5
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zerovec 0.11.9
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zerovec-derive 0.11.7
     Licence: Unicode-3.0
     Repository: https://github.com/unicode-org/icu4x
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 202 LICENSE
 
 zlib-rs 0.6.8
     Licence: Zlib
     Repository: https://github.com/trifectatechfoundation/zlib-rs
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 450 LICENSE
 
 zmij 1.0.23
     Licence: MIT
     Repository: https://github.com/dtolnay/zmij
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 4 LICENSE-MIT
 
 zune-core 0.5.3
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/etemesi254/zune-image
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 451 LICENSE-MIT; 452 LICENSE-ZLIB
 
 zune-inflate 0.2.54
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/etemesi254/zune-image/tree/main/zune-inflate
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 the standard Apache-2.0 text; 44 the standard MIT text
     Note: The published package carries no licence file at its top level, so the standard Apache-2.0 and MIT texts follow; its Cargo.toml names no authors.
 
 zune-jpeg 0.5.15
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
-    Built into: every program (6)
+    Built into: every program (7)
     Texts: 30 LICENSE-APACHE; 451 LICENSE-MIT; 452 LICENSE-ZLIB
 
 zvariant 5.15.1

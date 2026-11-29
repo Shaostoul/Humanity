@@ -21,6 +21,12 @@ The exact command, on the VPS as root:
 echo 'HUMANITY_OPEN_CALL_PORT=1' >> /opt/Humanity/node.env && bash /opt/Humanity/scripts/provision-vps.sh
 ```
 
+The `node.env` must also name the node's domain and mail address (`HUMANITY_DOMAIN`,
+`HUMANITY_CERT_MAIL`): since 2026-11-28 the script has no built-in identity and refuses to start
+without them. The project's own two servers keep their domain in the repo, `ops/vps/node.env.<server>`
+(it already carries the open call port); the mail line is set on each server by hand, since a
+personal address never goes into the repo.
+
 The provision script then writes `udp dport 3478 accept` into `/etc/nftables.conf`, loads
 it, and checks at the end that the rule is there and that the relay, and nothing else,
 listens on UDP 3478. Because the rule lives in the script's own firewall definition, it

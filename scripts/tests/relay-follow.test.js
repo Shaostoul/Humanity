@@ -19,7 +19,9 @@
 //     as a time limit or a reboot would); sqlite3 copies the database for .backup; install, chown
 //     and chmod log what they were asked (install and chmod then do it, without -o and -g, and
 //     install can kill the follower just before the new program goes in); stat
-//     answers for the database with the relay user's owner and mode; and git behaves like git run
+//     answers for the database with the relay user's owner and mode; uname -m and getconf
+//     LONG_BIT answer the machine a case names ($FAKE_MACHINE, $FAKE_LONG_BIT; x86_64 and 64
+//     otherwise, so the other cases fetch the x86-64 build on any computer); and git behaves like git run
 //     as root on a checkout another user owns, refusing it unless the call names safe.directory,
 //     so the cases below also prove that defect fixed (taking safe.directory off the script's
 //     git calls turned ten of the eleven red, all but the static unit check);
@@ -183,14 +185,16 @@ function makeWorld() {
   fs.mkdirSync(path.dirname(w.backupInstalled), { recursive: true });
   fs.writeFileSync(w.backupInstalled, STALE_BACKUP);
 
-  // GitHub: each release's relay and its .sha256.
+  // GitHub: each release's relay for both machines (2026-11-28: x86-64 and arm64), and each one's
+  // .sha256. The arm64 program's text says so, so a case can tell which one was installed.
   for (const tag of ["v0.1.0", "v0.2.0", "v0.3.0"]) {
     const dir = path.join(w.gh, "download", tag);
     fs.mkdirSync(dir, { recursive: true });
-    const relay = `relay-${tag}`;
-    fs.writeFileSync(path.join(dir, "HumanityOS-relay-linux-x64"), relay);
-    const sum = crypto.createHash("sha256").update(relay).digest("hex");
-    fs.writeFileSync(path.join(dir, "HumanityOS-relay-linux-x64.sha256"), `${sum}  HumanityOS-relay-linux-x64\n`);
+    for (const [file, relay] of [["HumanityOS-relay-linux-x64", `relay-${tag}`], ["HumanityOS-relay-linux-arm64", `relay-${tag}-arm64`]]) {
+      fs.writeFileSync(path.join(dir, file), relay);
+      const sum = crypto.createHash("sha256").update(relay).digest("hex");
+      fs.writeFileSync(path.join(dir, `${file}.sha256`), `${sum}  ${file}\n`);
+    }
   }
   setLatest(w, "v0.2.0");
   return w;
@@ -606,6 +610,44 @@ test("an older release marked Latest is not installed", () => {
     "sort -V orders versions, which newer() relies on",
   );
   cleanup(w);
+});
+
+// ARM64 SERVERS (2026-11-28): releases carry HumanityOS-relay-linux-arm64 beside -x64, and the
+// follower takes the one for the machine it runs on (`uname -m`, the stand-in answering
+// $FAKE_MACHINE). Seen red against the follower before the change (HOS_FOLLOW_SCRIPT pointed at
+// HEAD's copy): "an arm64 machine installs the arm64 build" failed, the program installed was
+// "relay-v0.2.0", the x86-64 build, which an arm64 machine cannot start.
+test("an arm64 machine installs the release's arm64 server build", () => {
+  const w = makeWorld();
+  const r = follow(w, { FAKE_MACHINE: "aarch64", FAKE_LONG_BIT: "64" });
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.out, /updated to v0\.2\.0; the relay is healthy/);
+  assert.strictEqual(read(w.relay), "relay-v0.2.0-arm64", "an arm64 machine installs the arm64 build");
+  const downloads = logLines(w).filter((l) => l.startsWith("curl ") && l.includes("/releases/download/"));
+  assert.ok(downloads.length === 2 && downloads.every((l) => /\/v0\.2\.0\/HumanityOS-relay-linux-arm64(\.sha256)? -o /.test(l)), `only the arm64 build and its checksum were fetched:\n${downloads.join("\n")}`);
+  cleanup(w);
+});
+
+// A 32-bit system has no server build: the follower says so in words on every run and exits 1
+// before asking GitHub anything, and nothing on the node changes. Two shapes: a 32-bit ARM board
+// (armv7l), and a 32-bit Raspberry Pi OS on a Pi 4's 64-bit kernel, where `uname -m` says aarch64
+// and only `getconf LONG_BIT` says 32. Seen red against HEAD's follower: both runs "updated to
+// v0.2.0" (exit 0) with the x86-64 build installed.
+test("a 32-bit system is refused in words, before GitHub is asked, with nothing changed", () => {
+  for (const [machine, bits] of [["armv7l", "32"], ["aarch64", "32"]]) {
+    const w = makeWorld();
+    const before = head(w);
+    const r = follow(w, { FAKE_MACHINE: machine, FAKE_LONG_BIT: bits });
+    assert.strictEqual(r.status, 1, `${machine}/${bits}: ${r.out}`);
+    assert.match(r.out, /\[follow\] not updating: this computer runs a 32-bit operating system/, `${machine}/${bits}: ${r.out}`);
+    assert.match(r.out, /needs a 64-bit one, on an x86-64 or arm64 processor/);
+    assert.match(r.out, /install Raspberry Pi OS \(64-bit\)/);
+    assert.ok(!logLines(w).some((l) => l.startsWith("curl ")), `${machine}/${bits}: GitHub was not asked`);
+    assert.strictEqual(read(w.relay), "relay-v0.1.0", "the running program is untouched");
+    assert.strictEqual(head(w), before, "the checkout is untouched");
+    assert.ok(!exists(state(w, "pending")), "no update was started");
+    cleanup(w);
+  }
 });
 
 // Seen red with --max-time taken off the health check's curl: "every curl call has a time limit:

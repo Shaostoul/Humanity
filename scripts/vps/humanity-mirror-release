@@ -24,7 +24,7 @@
 #        data-manifest-<tag>.json                      the per-file data manifest
 #        HumanityOS-android-<arch>.apk                 the phone app, when there is one (optional:
 #                                                      PHONE_RE says why)
-#      (not the headless relay, HumanityOS-relay-linux-x64 and its .sha256, which self-hosters
+#      (not the headless relays, HumanityOS-relay-linux-x64 and -arm64 and their .sha256, which self-hosters
 #      fetch from GitHub; not files added to the release later). A new platform is picked up by
 #      the pattern, with no edit here. The release counts as ready only when every file it takes
 #      is uploaded with a SHA-256 digest, both data files are there, and every platform has all
@@ -123,7 +123,7 @@ EXIT_REGEN = 9
 TAG_RE = re.compile(r"^v[0-9][0-9A-Za-z.+-]*$")
 # A platform's file: HumanityOS-<os>-<arch>, with .exe (Windows' program), .tar.gz or .zip, or
 # nothing (the other platforms' programs). <arch> holds no dash, which with the lookahead keeps out
-# HumanityOS-relay-linux-x64 (and its .sha256) and HumanityOS-data-<tag>.tar.gz.
+# HumanityOS-relay-linux-x64 and -arm64 (and their .sha256) and HumanityOS-data-<tag>.tar.gz.
 PLATFORM_RE = re.compile(r"^HumanityOS-(?!relay-|data-)([a-z0-9]+-[a-z0-9_]+)(\.exe|\.tar\.gz|\.zip)?$")
 DIGEST_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
 # The phone app (Android rung A2, 2026-11-20; docs/design/platforms.md): HumanityOS-android-<arch>.apk,

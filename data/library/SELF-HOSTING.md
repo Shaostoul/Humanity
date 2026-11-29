@@ -18,13 +18,34 @@ few commands, you can run a server.
 
 ## Requirements
 
-- **OS:** Linux (Debian/Ubuntu recommended), macOS, or Windows
-- **RAM:** 256MB minimum
-- **Disk:** 1GB+ (grows with messages and uploads)
+Measured on united-humanity.us on 2026-11-28, with the handful of people who use it today (more
+people connected at once need more memory):
+
+- **Processor:** 64-bit, either **x86-64** (most PCs and rented servers) or **arm64** (a
+  Raspberry Pi 3, 4 or 5 with a 64-bit system, or an Arm server such as Ampere or Graviton).
+  One core is enough: the relay used about one percent of one core. A 32-bit system (32-bit
+  Raspberry Pi OS, armhf, i386) cannot run it, and the setup scripts say so in words.
+- **Operating system:** Linux with glibc 2.35 or newer: Debian 12 or newer, Ubuntu 22.04 or
+  newer, Raspberry Pi OS (64-bit) from the Debian 12 "bookworm" release on. Releases carry the
+  server for Linux only; on Windows or macOS build it from source (Option B) or host from the
+  desktop app (below).
+- **Memory:** 512 MB at the least, 1 GB comfortable. The relay itself held about 80 MB after 40
+  minutes on united-humanity.us; the operating system, nginx and fail2ban take the rest.
+- **Disk:** the program alone is about 46 MB. A node set up with `scripts/provision-vps.sh` or the
+  Production Setup below keeps a copy of the repository (2.8 GB on united-humanity.us: the
+  website, the game's data and the project's history) and the website's own folder (about
+  0.7 GB), so plan on about 4 GB for HumanityOS on top of the operating system (and 4 GB more
+  for the swap file `provision-vps.sh` makes). Then it grows with use: the database (14 MB on
+  united-humanity.us in November 2026), uploaded files (35 MB there; the cap is yours, in Server
+  Settings) and backups (206 MB there, snapshots taken every 30 minutes and rotated). 16 GB of
+  disk is the floor, 20 GB or more leaves room to grow.
+- **No graphics card, sound or screen.** The server build links none of them.
 - **Domain + TLS:** Required for production (Let's Encrypt is free); NOT
   needed to try it out on your own machine first
 - **Rust compiler:** only if you choose to build from source (Option B
-  below) -- the normal path is a ready-made download, no compiler needed
+  below) -- the normal path is a ready-made download, no compiler needed.
+  Building needs 1 to 2 GB of memory, which is why the download exists: a
+  small Pi or a 1 GB server runs a node it could never compile.
 
 ---
 
@@ -35,28 +56,42 @@ few commands, you can run a server.
 Every release ships prebuilt binaries -- no compiler, no build step.
 
 **Take the relay binary, not the desktop one.** Each release publishes both, and
-they are different builds. `HumanityOS-relay-linux-x64` is compiled
-`--no-default-features` with only the relay feature, which is what drops the GPU
+they are different builds. `HumanityOS-relay-linux-x64` and `HumanityOS-relay-linux-arm64`
+are compiled `--no-default-features` with only the relay feature, which is what drops the GPU
 and windowing stack. The platform binaries named `HumanityOS-linux-x64`,
 `-windows-x64.exe` and `-macos-*` are the desktop app: they link winit, wgpu,
 egui and cpal, so on a minimal VPS without libasound and libudev they fail in the
 dynamic linker before printing anything useful. Passing `--headless` to the
-desktop build does not change what it linked against. The relay binary runs on any x86-64
-Linux with glibc 2.35 or newer (Ubuntu 22.04 and later, Debian 12 and later): it is built on
-Ubuntu 22.04 and the release refuses one that needs more (it needed 2.39 until 2026-10-30, when
-it was built on a newer Ubuntu).
+desktop build does not change what it linked against.
+
+**Two machines, one program each** (arm64 since 2026-11-28): `-x64` for an x86-64 computer
+(most PCs and rented servers), `-arm64` for an arm64 one (a Raspberry Pi with a 64-bit system,
+an Arm server). Both run on Linux with glibc 2.35 or newer (Ubuntu 22.04 and later, Debian 12
+and later, Raspberry Pi OS (64-bit)): each is built on Ubuntu 22.04, on a processor of its own
+kind, and the release refuses one that needs a newer glibc (it needed 2.39 until 2026-10-30,
+when it was built on a newer Ubuntu). Each release also runs the relay's tests on both kinds
+of processor before publishing them. A 32-bit system has neither: it needs a 64-bit one.
 
 ```bash
-# Linux (x64) server: the relay build, with its checksum
-wget https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-relay-linux-x64
-wget https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-relay-linux-x64.sha256
-sha256sum -c HumanityOS-relay-linux-x64.sha256
-chmod +x HumanityOS-relay-linux-x64
-./HumanityOS-relay-linux-x64 --headless
+# Which one is yours: uname -m names the processor, getconf LONG_BIT says whether the
+# system itself is 64-bit (a 32-bit Raspberry Pi OS can run on a 64-bit Pi).
+case "$(uname -m)/$(getconf LONG_BIT)" in
+  x86_64/64)  RELAY=HumanityOS-relay-linux-x64 ;;
+  aarch64/64) RELAY=HumanityOS-relay-linux-arm64 ;;
+  */32|arm*)  echo "This is a 32-bit system: the server needs a 64-bit one (on a Raspberry Pi, Raspberry Pi OS (64-bit))" ;;
+  *)          echo "No ready-made server for $(uname -m): build it from source (Option B below)" ;;
+esac
+
+# The server and its checksum
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY.sha256
+sha256sum -c $RELAY.sha256
+chmod +x $RELAY
+./$RELAY --headless
 ```
 
-There is no relay artifact for Windows or macOS today, only Linux x64. To host on
-either of those, build from source with Option B, which produces the same
+There is no relay artifact for Windows or macOS today, only Linux (x86-64 and arm64). To
+host on either of those, build from source with Option B, which produces the same
 headless binary on any platform. The Windows and macOS downloads on the releases
 page are the desktop app for playing, not for serving.
 
@@ -134,8 +169,8 @@ In the app, the same choice is **Who can connect** under **Servers > Host a
 node on this PC**: "Devices on my network" is `0.0.0.0`, "Only this computer" is
 `127.0.0.1`.
 
-It is featherweight. Measured on the live server, the relay uses about **20 MB
-of memory and half a percent of one CPU core** - it will not slow your machine
+It is featherweight. Measured on the live server (2026-11-28), the relay uses about **80 MB
+of memory and about one percent of one CPU core** - it will not slow your machine
 down.
 
 ### The genuinely easy case: a LAN-only node
@@ -177,11 +212,72 @@ VPS path below skips most of it.
 If you want a node that is always on and reachable from anywhere without
 fighting your router, a small rented server is the simplest path. The floor is
 low: **1 GB RAM, 1 core, 20 GB disk** - the cheapest tier most hosts sell,
-often a few dollars a month. `scripts/provision-vps.sh` builds the whole thing
-from a bare Debian 12 install (it fetches a prebuilt relay binary rather than
-compiling, so even a 1 GB box provisions in minutes), and
-`scripts/node.env.example` is the three-line config you edit for your own
-domain. See "Production Setup" below.
+often a few dollars a month, x86-64 or Arm alike. `scripts/provision-vps.sh` builds the whole thing
+from a bare Debian 12 or 13 install (it fetches the prebuilt relay binary for the server's
+processor rather than compiling, so even a 1 GB box provisions in minutes, and it refuses a
+32-bit system in words before changing anything), and
+`scripts/node.env.example` is the short config you copy to `/opt/Humanity/node.env` and edit
+for your own domain. See "Production Setup" below.
+
+**What `provision-vps.sh` does with SSH, and with your identity.** It needs `HUMANITY_DOMAIN` and
+`HUMANITY_CERT_MAIL` in `node.env` and refuses to start without them: nothing in it names any
+other server or person. It never removes an SSH key and never adds one you did not name: root's
+`/root/.ssh/authorized_keys` stays exactly as it is, unless `HUMANITY_SSH_KEYS` in `node.env`
+names a file of public keys, which it then adds (each one not already there). Once root has a
+key it turns password login off (key-only SSH, in `/etc/ssh/sshd_config.d/harden.conf`); while
+root has none it leaves password login as it is and says so, rather than lock you out. Taking a
+key away is yours to do: delete its line from `/root/.ssh/authorized_keys`.
+
+**Ran it before 2026-11-28?** Until then it defaulted to the project's own server: without a
+`node.env` it set up united-humanity.us's domain and the project operator's mail address, and on
+every machine it REPLACED root's `authorized_keys` with the project operator's two keys, which let
+the project operator log in to your server as root and removed your own keys. In
+`/root/.ssh/authorized_keys`, delete the keys listed in
+[`ops/vps/operator-pubkeys.txt`](https://github.com/Shaostoul/Humanity/blob/main/ops/vps/operator-pubkeys.txt)
+(compare the key text; keep yours, and add your own key first if those were the only ones), and check that
+`ALLOWED_ORIGINS`, `PUBLIC_HOSTS` and `TURN_PUBLIC_HOST` in `/opt/Humanity/.env` name your own
+domain.
+
+## Run a node on a Raspberry Pi
+
+A Raspberry Pi makes a quiet, always-on node for a household, a classroom or a club, on a few
+watts. Everything that is not the game runs on it: the server (chat, calls, the Market, files,
+backups, federation with other servers) and the website it serves, which works in the Pi's own
+browser and in every browser on your network. What does not run on a Pi is the desktop app:
+there is no build of it for a Pi (it is built for Windows, x86-64 Linux and macOS), and its 3D
+world is made for a desktop graphics card. Your PCs and phones connect to the Pi as they would to
+any server.
+
+**Which Pi.** Any model Raspberry Pi OS (64-bit) supports: the Pi 3 (3B, 3B+, 3A+), Pi 4, Pi
+400, Pi 5, Pi 500 and 500+, the Zero 2 W, and the Compute Modules 3, 3+, 4, 4S and 5 (the list on
+raspberrypi.com, read 2026-11-28). A Pi 4 or 5 with 2 GB of memory or more is the comfortable
+choice; a Pi 3 or a Zero 2 W (1 GB or 512 MB) runs a small node. The first Pi, the Pi 2 and the
+first Zero are not on that list, so they cannot run the server.
+
+**The system.** Raspberry Pi OS (64-bit), the Lite edition is enough (no desktop needed for a
+server), written with Raspberry Pi Imager; Ubuntu Server 22.04 or newer for the Pi (64-bit) works
+too. **Not the 32-bit Raspberry Pi OS**, even on a Pi 4 or 5: there it can run a 64-bit kernel, so
+`uname -m` says `aarch64`, while every program is 32-bit. `getconf LONG_BIT` must print `64`. The
+setup scripts and the release follower check both and say so plainly.
+
+**Storage: an SSD rather than a microSD card.** The database writes all the time (every message,
+every sign-in, a backup every 30 minutes), and microSD cards wear out under that and can corrupt
+data when they fail or the power is cut mid-write. Boot from a USB SSD (on a Pi 5, an NVMe SSD on
+an M.2 HAT works too), 32 GB or more. If a card is all you have: a good one (A2 rated), the
+official power supply (a supply that sags can corrupt the card), no swap file on it, and backups
+kept off the Pi (continuous backup, under Backups and restore below).
+
+**Install it and run it as a service.** First `sudo apt install git curl sqlite3` (Lite leaves
+out git). Then the Production Setup below, unchanged: its step 2 fetches the arm64 program for
+the Pi by itself, step 3 runs it as a systemd service that starts at boot and restarts if it
+stops. On a Pi at home add `PUBLIC_HOSTS=<the Pi's address>:3210` to `.env` (`192.168.1.42:3210`,
+or `raspberrypi.local:3210`; Configuration, below, explains why) and skip nginx and TLS until you
+want it reachable from outside your network. The website needs nginx in front (step 4) or the
+`web/` files copied into a `client/` folder in `/opt/Humanity`; the desktop app connects to the
+relay directly. Install the release follower too (Updating, below), and the Pi keeps itself on
+the newest release, picking the arm64 build each time. `scripts/provision-vps.sh` is written for
+a rented server with its own domain name (it also sets up the firewall, SSH, swap and
+certificates for one), so on a Pi follow the steps instead.
 
 ## Becoming the server's owner (claim code)
 
@@ -513,11 +609,31 @@ sudo mkdir -p /opt/Humanity
 sudo chown humanity:humanity /opt/Humanity
 ```
 
-### 2. Build and install
+### 2. Get the code and the program
+
+The repository (the website's files, the data the relay reads, the scripts), then the ready-made
+program for this machine's processor, checked against its `.sha256`:
 
 ```bash
 cd /opt/Humanity
 git clone https://github.com/Shaostoul/Humanity.git .
+
+case "$(uname -m)/$(getconf LONG_BIT)" in
+  x86_64/64)  RELAY=HumanityOS-relay-linux-x64 ;;
+  aarch64/64) RELAY=HumanityOS-relay-linux-arm64 ;;
+  */32|arm*)  echo "This is a 32-bit system: the server needs a 64-bit one (on a Raspberry Pi, Raspberry Pi OS (64-bit))" ;;
+  *)          echo "No ready-made server for $(uname -m): build it from source (below)" ;;
+esac
+mkdir -p target/release && cd target/release
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY
+wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY.sha256
+sha256sum -c $RELAY.sha256 && mv $RELAY HumanityOS && chmod 755 HumanityOS && rm $RELAY.sha256
+cd /opt/Humanity
+```
+
+Or build it from source instead (1 to 2 GB of memory and a long wait; not on a small Pi):
+
+```bash
 cargo build --release --features relay --no-default-features
 ```
 
@@ -968,6 +1084,10 @@ cargo build --release --features relay --no-default-features
 sudo systemctl restart humanity-relay
 ```
 
+That is the build-from-source way. With the ready-made program, fetch the release's program
+again as in Production Setup step 2 (the same lines pick x86-64 or arm64) and restart; or let the
+release follower below do all of it every hour.
+
 Clients auto-detect the server update and reload automatically.
 
 ### Staying current by itself (recommended for any node besides the main one)
@@ -975,7 +1095,9 @@ Clients auto-detect the server update and reload automatically.
 A relay that nobody updates falls behind, and when the protocol changes it can stop talking to the
 others: public.guide sat on a two-month-old version and was cut off from united-humanity.us for five
 weeks that way (BUG-192). `scripts/relay-follow-releases.sh` keeps a node on the latest release by
-itself, every hour: it downloads the release's relay and checks its sha256, backs up the database
+itself, every hour: it downloads the release's relay for this machine (`-x64` or `-arm64`, by
+`uname -m`; on a 32-bit system it says that a 64-bit one is needed and changes nothing) and
+checks its sha256, backs up the database
 and the running program, checks the repo out at the release, restarts, and waits for `/health`.
 If the relay does not come back healthy within about a minute it puts everything back (program,
 files, database) and waits for a newer release.

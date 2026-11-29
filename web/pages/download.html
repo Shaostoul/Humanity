@@ -498,7 +498,7 @@
       <h3>Host your own node</h3>
       <p>The app you just downloaded <em>is</em> the server. Run it headless to host chat, the market, or the game for others, with no separate install:</p>
       <pre><code>HumanityOS --headless</code></pre>
-      <p>That starts the WebSocket relay and REST API. Set <code>PORT</code> and <code>DATABASE_PATH</code> to place them where you want. It is featherweight: measured on our live server, the relay uses about <strong>50&nbsp;MB of memory and half a percent of one CPU core</strong>. A donated laptop or a $4/mo VPS runs it comfortably (floor: 1&nbsp;GB RAM, 1 core, 20&nbsp;GB disk).</p>
+      <p>That starts the WebSocket relay and REST API. Set <code>PORT</code> and <code>DATABASE_PATH</code> to place them where you want. It is featherweight: measured on our live server, the relay uses about <strong>80&nbsp;MB of memory and half a percent of one CPU core</strong>. A donated laptop or a $4/mo VPS runs it comfortably (floor: 1&nbsp;GB RAM, 1 core, 20&nbsp;GB disk).</p>
       <p><strong>Choose what your node hosts.</strong> A server owner decides which features they offer (chat only, the market only, the game, or all of it), and whether to let others use their relay as a backup. Switches live in <code>data/server-config.json</code>; a disabled feature is genuinely refused, not just hidden.</p>
       <p>Reachable from the internet needs a domain and an open port (a home router usually needs port-forwarding or a tunnel). A <strong>LAN-only</strong> node (a household, a classroom, a community center) needs none of that and works today. Full walkthrough: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/SELF-HOSTING.md" target="_blank">the self-hosting guide</a>.</p>
     </div>
@@ -508,9 +508,9 @@
       <p>It is all one program, but it ships two ways so a small server is never forced to carry what it will not use:</p>
       <ul>
         <li><strong>The full app</strong> (about 380&nbsp;MB on every platform: a zip that carries the program together with the game's models, textures and data). The desktop program you download above. It <em>is</em> the server too: run it with <code>--headless</code> and it hosts without a window. Best on any machine you also sit in front of. Windows releases also list a bare <code>HumanityOS-windows-x64.exe</code> (about 95&nbsp;MB); it has none of the game's files and only updates an install you already have.</li>
-        <li><strong>The headless server</strong> (about 36&nbsp;MB, <code>HumanityOS-relay-linux-x64</code> on each <a href="https://github.com/Shaostoul/Humanity/releases" target="_blank">release</a>). No graphics or audio libraries needed, so it runs on a bare Linux box, a Raspberry&nbsp;Pi, or the cheapest VPS. This is what you want for a dedicated, always-on node.</li>
+        <li><strong>The headless server</strong> (about 46&nbsp;MB, <code>HumanityOS-relay-linux-x64</code>/<code>-arm64</code> on each <a href="https://github.com/Shaostoul/Humanity/releases" target="_blank">release</a>). No graphics or audio libraries needed, so it runs on a bare Linux box, a Raspberry&nbsp;Pi, or the cheapest VPS. This is what you want for a dedicated, always-on node.</li>
       </ul>
-      <p>Either way, <strong>running</strong> the server costs about 50&nbsp;MB of memory and half a percent of one core. <strong>Building</strong> from source is the only heavy part (it needs a couple of GB of memory and a few minutes), which is exactly why the headless server is offered prebuilt: a 1&nbsp;GB box can run a node even though it could never compile one. Our setup script fetches the prebuilt binary automatically.</p>
+      <p>Either way, <strong>running</strong> the server costs about 80&nbsp;MB of memory and half a percent of one core. <strong>Building</strong> from source is the only heavy part (it needs a couple of GB of memory and a few minutes), which is exactly why the headless server is offered prebuilt: a 1&nbsp;GB box can run a node even though it could never compile one. Our setup script fetches the prebuilt binary automatically.</p>
     </div>
 
     <div class="info-panel">

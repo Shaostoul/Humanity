@@ -178,12 +178,28 @@ world follows with its own lighter settings.
 ### Linux
 
 1. **L1, the direct download.** Exists (`HumanityOS-linux-x64`, built on Ubuntu 22.04). Free.
+   The headless SERVER is built for both 64-bit Linux machines since 2026-11-28:
+   `HumanityOS-relay-linux-x64` and `HumanityOS-relay-linux-arm64` (an Arm VPS, a Raspberry Pi 3, 4,
+   5 or Zero 2 W on Raspberry Pi OS (64-bit)), one job on GitHub's free `ubuntu-22.04` and
+   `ubuntu-22.04-arm` runners that also runs the relay's test battery on each processor
+   ([research/2026-11-28-arm64-server-build](../reference/research/2026-11-28-arm64-server-build/README.md);
+   requirements and the Pi in [`../admin/SELF-HOSTING.md`](../admin/SELF-HOSTING.md)). A 32-bit
+   system has no build, and the fetchers say so.
 2. **L2, Flathub.** Possible but uncertain: everything built from source with no network (Rust
    crates vendored into the manifest), a development history it judges meaningful, and its Generative
    AI policy. HumanityOS is largely written with AI, so the submission must disclose that honestly,
    the manifest must be written by a person, and the pull request must be opened by a person ("AI
    tools or agents must not open or automate Flathub submission pull requests"). Reviewers decide.
 3. Distribution packages, Snap and AppImage were not researched; each needs its own dated read first.
+4. **L3, the desktop app for arm64 Linux (a Raspberry Pi's desktop). Not built.** The runner exists
+   (the server is built on it), and the build itself is one more row in the desktop matrix
+   (`libasound2-dev` and `libudev-dev` are packaged for arm64). What makes it more than a row: the
+   desktop updater picks `linux-x64` on every Linux (`src/updater.rs`, `find_platform_asset`) and
+   would need an arm64 branch; the release mirror counts a fixed set of platform files
+   (`scripts/vps/humanity-mirror-release`) and the download page offers one Linux build; and on a Pi
+   the 3D world must say plainly that this computer cannot run it and open on the app pages, as the
+   phone does (the hardware-notice rule). Until then a Pi runs the server and the website in its own
+   browser.
 
 ### Android (the operator's phone first)
 
@@ -488,6 +504,7 @@ The operator's split: what we can do now, free, on the hardware we have, and wha
 | macOS builds | Yes (GitHub's free macOS runners) | |
 | macOS: no Gatekeeper block | | Apple Developer Program, 99 USD a year |
 | Linux builds and downloads | Yes | |
+| The server on arm64 (Arm VPSes, Raspberry Pi) | Yes, built and tested on GitHub's free arm64 runners (2026-11-28) | |
 | Linux: Flathub | Free, if its reviewers accept the AI disclosure | |
 | Android build, APK downloads | Yes (GitHub's Linux runners, his OnePlus 9 Pro to test) | |
 | Android: past 2027 without the advanced flow | Limited Distribution registration, free, up to 50 devices | Full distribution 25 USD |

@@ -1985,13 +1985,13 @@ footer links the map on every page. Share-alike sources may be copied, credited,
   `web/pages/download.html` (`download.*`); Finding: `docs/reference/findings/2026-11-14-licence-change.md`
 
 ### Third-party notices: every linked package's licence, with the program (2026-11-20)
-`THIRD-PARTY-NOTICES.txt` carries the copyright and licence notices of the 746 Rust packages linked into the six
+`THIRD-PARTY-NOTICES.txt` carries the copyright and licence notices of the 759 Rust packages linked into the seven
 programs a release ships (the desktop targets read from build-desktop.yml's matrix, the phone app, the headless
-server; normal edges only, a proc-macro counted, its own dependencies not) and of the website's three vendored
+server for x86-64 and arm64; normal edges only, a proc-macro counted, its own dependencies not) and of the website's three vendored
 libraries: each entry's version, licence, repository and programs, and the full text of every licence and NOTICE
 file it ships, each distinct text printed once. Generated from `Cargo.lock` and the local registry, no download
 (`just notices`, `--report` for the licence counts); ships beside the program in every download and beside the
-relay as a release asset. Settings > Credits shows it (a searchable list; a package's texts below). The freshness
+relays as a release asset (uploaded once per release by the `bundle-data` job). Settings > Credits shows it (a searchable list; a package's texts below). The freshness
 test fails when Cargo.lock moves without a regeneration, the body was edited by hand, or a linked package arrives
 under a licence the dependency finding has not reviewed.
 - Generator: `scripts/gen-third-party-notices.js`, standard texts `scripts/lib/licence-texts/`, web libraries
@@ -1999,6 +1999,38 @@ under a licence the dependency finding has not reviewed.
   Web: no Credits page to mirror (the website runs none of the Rust packages); its vendored code is served with
   its licence files beside it, and the noble bundle's header names its copyright and those files; Test: `scripts/tests/third-party-notices-fresh.test.js`; Finding:
   `docs/reference/findings/2026-11-20-dependency-licences-and-agpl.md`
+
+### The ready-made server for x86-64 and arm64 Linux, and the Raspberry Pi (2026-11-28)
+Every release carries the headless relay for both 64-bit Linux machines: `HumanityOS-relay-linux-x64`
+and `HumanityOS-relay-linux-arm64` (an Arm VPS such as Ampere or Graviton, a Raspberry Pi 3, 4, 5 or
+Zero 2 W on Raspberry Pi OS (64-bit)), each with a `.sha256` that names the bare file. One job builds
+both with the same steps on GitHub's free `ubuntu-22.04` and `ubuntu-22.04-arm` runners: the glibc
+check (2.35 at most, so Debian 12 and Ubuntu 22.04 run it) and the relay's whole test battery on that
+processor before anything is published. Everything that fetches the server picks by `uname -m` and
+`getconf LONG_BIT` and refuses a 32-bit system in words (a 32-bit Raspberry Pi OS on a Pi 4's 64-bit
+kernel included): `provision-vps.sh` before it changes anything, the release follower on every run;
+the deploy builds on the runner of the VPS's own kind. The self-hosting guide gives the measured
+requirements (512 MB, 1 GB comfortable; about 4 GB of disk for a full node; no graphics card) and a
+Raspberry Pi section (models, 64-bit system, an SSD over a microSD card, a systemd service; the website
+works in the Pi's browser, the desktop app's 3D world has no Pi build).
+- Release: `.github/workflows/build-desktop.yml` (job `relay`); deploy: `.github/workflows/deploy.yml` (`plan`, `build`)
+- Fetchers: `scripts/provision-vps.sh`, `scripts/relay-follow-releases.sh` (`relay_asset`, the same text in both)
+- Docs: `docs/admin/SELF-HOSTING.md` (Requirements, Option A, Run a node on a Raspberry Pi, Production Setup step 2)
+- Tests: `scripts/tests/server-arm64.test.js`, `scripts/tests/relay-follow.test.js` (arm64 and 32-bit runs), `scripts/tests/mirror-release.test.js` (the mirror skips both relays)
+- Route comparison: `docs/reference/research/2026-11-28-arm64-server-build/`
+
+### The server installer assumes no identity: your domain, your mail, your SSH keys (2026-11-28, BUG-415)
+`scripts/provision-vps.sh` has no built-in identity: it refuses, before changing anything, without
+`HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL`; it touches root's `authorized_keys` only when
+`HUMANITY_SSH_KEYS` names a file of keys, which it adds (never replacing or removing a key); and it
+turns password login off only once root has a key, so it cannot lock anyone out. Until then it
+defaulted to united-humanity.us and installed the project operator's keys as root's only keys on
+every machine. The project's own servers keep their settings in the repo (all but the certificate
+mail address, a personal address set on each server by hand) and copy them to `node.env` on a rebuild.
+- Script: `scripts/provision-vps.sh` (the identity checks; section 5); template `scripts/node.env.example`
+- The project's servers: `ops/vps/node.env.united-humanity.us`, `ops/vps/node.env.public.guide`
+- Docs: `docs/admin/SELF-HOSTING.md` ("What provision-vps.sh does with SSH, and with your identity"), `docs/INCIDENT-PLAYBOOK.md` (the recovery sequence)
+- Test: `scripts/tests/provision-identity.test.js`
 
 ### WebSocket Relay
 Message routing with authentication, rate limiting, federation.

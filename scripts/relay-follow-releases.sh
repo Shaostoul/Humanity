@@ -29,9 +29,11 @@
 #      goes on only if it is NEWER than the installed one. GitHub's "Latest"
 #      pointer has moved backwards before (a stray release took it once), so
 #      an older one is never installed.
-#   2. Downloads HumanityOS-relay-linux-x64 and its .sha256 from that release
-#      and refuses a file whose hash does not match (the same check
-#      provision-vps.sh makes).
+#   2. Downloads this machine's server build and its .sha256 from that release
+#      (HumanityOS-relay-linux-x64 on x86-64, -arm64 on arm64, chosen by
+#      relay_asset below; a 32-bit system has none, and every run says so and
+#      exits 1 before asking GitHub anything) and refuses a file whose hash
+#      does not match (the same check provision-vps.sh makes).
 #   3. Fetches the release's tag and checks, without changing anything, that
 #      the node's own edits to tracked files (data/server-config.json, say)
 #      fit onto the release. If they do not, it changes nothing, names the
@@ -101,6 +103,31 @@ SKIPPED="$STATE_DIR/skipped_tag"
 INSTALLED="$STATE_DIR/installed_tag"
 
 say() { echo "[follow] $*"; }
+
+# Which server build this machine runs (2026-11-28). The same function, letter for letter, is in
+# scripts/provision-vps.sh (scripts/tests/server-arm64.test.js holds them equal and runs both).
+# Sets RELAY_ASSET to the release's file for this machine and returns 0; or sets RELAY_WHY to a
+# sentence saying why there is none and returns 1 for a 32-bit system (no build, ever) or 2 for a
+# 64-bit processor the releases do not build for (it can be built from source). getconf LONG_BIT
+# is the operating system's own width: a Raspberry Pi 4 can boot a 64-bit kernel under a 32-bit
+# Raspberry Pi OS, where uname -m alone says aarch64 and an arm64 program could not start.
+relay_asset() {
+  local machine bits
+  machine="$(uname -m)"
+  bits="$(getconf LONG_BIT 2>/dev/null)"
+  RELAY_ASSET=""
+  RELAY_WHY=""
+  case "$machine/$bits" in
+    x86_64/64 | amd64/64) RELAY_ASSET="HumanityOS-relay-linux-x64" ;;
+    aarch64/64 | arm64/64) RELAY_ASSET="HumanityOS-relay-linux-arm64" ;;
+    */32 | arm* | i?86)
+      RELAY_WHY="this computer runs a 32-bit operating system ($machine, ${bits:-32}-bit). The HumanityOS server needs a 64-bit one, on an x86-64 or arm64 processor: on a Raspberry Pi (3, 4, 5 or Zero 2 W), install Raspberry Pi OS (64-bit)."
+      return 1 ;;
+    *)
+      RELAY_WHY="there is no ready-made HumanityOS server for this computer ($machine, ${bits:-unknown}-bit): releases carry one for 64-bit x86-64 and arm64 systems. It can be built from source (docs/admin/SELF-HOSTING.md, Option B)."
+      return 2 ;;
+  esac
+}
 
 # git on the checkout. safe.directory: the checkout is the relay user's and this runs as root.
 # core.fileMode=false: a local executable bit is not a local edit. umask 022: files git writes
@@ -259,6 +286,13 @@ case "$(readlink -f "$0" 2>/dev/null || echo "$0")" in
   "$REPO"/*) say "this copy runs from inside $REPO, where a roll back to an older release can delete it; install it at $INSTALLED_COPY and point the unit there (docs/admin/SELF-HOSTING.md)" ;;
 esac
 
+# The release's server build for this machine, before anything is asked of GitHub: a machine with
+# no build cannot follow releases, and says so on every run (exit 1, so the unit's status shows it).
+if ! relay_asset; then
+  say "not updating: $RELAY_WHY"
+  exit 1
+fi
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -298,8 +332,8 @@ if [ "$latest" = "$(cat "$SKIPPED" 2>/dev/null || true)" ]; then
 fi
 say "updating ${installed:-an unknown version} to $latest"
 
-# 2. Download and verify.
-url="$DOWNLOAD_BASE/$latest/HumanityOS-relay-linux-x64"
+# 2. Download and verify: this machine's build (relay_asset, above).
+url="$DOWNLOAD_BASE/$latest/$RELAY_ASSET"
 if ! curl -fsSL --max-time 600 "$url" -o "$tmp/relay" || ! curl -fsSL --max-time 30 "$url.sha256" -o "$tmp/relay.sha256"; then
   say "could not download the relay for $latest; trying again next time"
   exit 0

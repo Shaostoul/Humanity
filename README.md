@@ -128,12 +128,12 @@ Works **fully offline**. Native 3D world bundled.
 <td valign="top" width="33%">
 
 ### 🏠 Run your own server
-1. Download `HumanityOS-relay-linux-x64` (the server build) from [Releases](https://github.com/Shaostoul/Humanity/releases/latest)
-2. `chmod +x HumanityOS-relay-linux-x64`
-3. `./HumanityOS-relay-linux-x64 --headless`
+1. Download the server build for your machine from [Releases](https://github.com/Shaostoul/Humanity/releases/latest): `HumanityOS-relay-linux-x64` (x86-64) or `HumanityOS-relay-linux-arm64` (arm64: a Raspberry Pi on a 64-bit OS, an Arm server)
+2. `chmod +x HumanityOS-relay-linux-*`
+3. `./HumanityOS-relay-linux-* --headless`
 4. nginx + systemd in front
 
-No compiler, no Docker. Under 10 minutes from download to live. Building from source instead adds roughly 7 minutes of compile time. **[Full guide →](docs/admin/SELF-HOSTING.md)**
+No compiler, no Docker, no graphics card: 512 MB of memory is enough. Under 10 minutes from download to live. Building from source instead adds roughly 7 minutes of compile time. **[Full guide →](docs/admin/SELF-HOSTING.md)**
 
 </td>
 </tr>

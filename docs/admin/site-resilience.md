@@ -85,10 +85,16 @@ switching nameservers back at any time.
   (CX22, ~4.5 EUR/mo, Falkenstein/Helsinki), OVH, or Racknerd all fit. Any
   Debian 12 x64 box with 2 GB RAM works (the relay idles at ~20 MB RSS).
 - Boot Debian 12, add the operator SSH key, then from this repo:
-  1. Copy `ops/vps/node.env.example` to `node.env` on the box and set the
-     3 domain lines (this is the domain-parametric seam built 2026-08-11;
-     for a pure mirror, a subdomain like `mirror.united-humanity.us` or a
-     sibling domain both work).
+  1. Copy `ops/vps/node.env.united-humanity.us` (the main server's settings) to
+     `/opt/Humanity/node.env` on the box and change its domain lines (this is the
+     domain-parametric seam built 2026-08-11; for a pure mirror, a subdomain like
+     `mirror.united-humanity.us` or a sibling domain both work). Keep its
+     `HUMANITY_SSH_KEYS=ops/vps/operator-pubkeys.txt` line: since 2026-11-28 the script
+     adds the operator's keys only when that line asks for them, and refuses to
+     start without a domain and a mail address. Add the mail line on the box by
+     hand (`echo 'HUMANITY_CERT_MAIL=<address>' >> /opt/Humanity/node.env`): it is a
+     personal address and stays out of the repo. Commit the new server's file,
+     without that line, beside it as `ops/vps/node.env.<server>`.
   2. Run `scripts/provision-vps.sh`. It installs nginx, certs, the relay,
      backups, and the assertions; it is idempotent and fetches the prebuilt
      relay binary (sha256-verified) instead of compiling.

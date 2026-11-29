@@ -73,14 +73,15 @@ function content(name, size) {
 }
 
 // The 14 files the mirror holds (four platforms' program and two archives, the data archive and
-// manifest), and three it does not: the headless relay and its .sha256, and a file added later.
+// manifest), and five it does not: the headless relays (x86-64 and, since 2026-11-28, arm64) and
+// their .sha256 files, and a file added later.
 function releaseFiles(tag) {
   const mirrored = [`data-manifest-${tag}.json`, `HumanityOS-data-${tag}.tar.gz`];
   for (const label of ["windows-x64", "linux-x64", "macos-arm64", "macos-x64"]) {
     mirrored.push(label.startsWith("windows") ? `HumanityOS-${label}.exe` : `HumanityOS-${label}`);
     mirrored.push(`HumanityOS-${label}.tar.gz`, `HumanityOS-${label}.zip`);
   }
-  const others = ["HumanityOS-relay-linux-x64", "HumanityOS-relay-linux-x64.sha256", "release-manifest.json"];
+  const others = ["HumanityOS-relay-linux-x64", "HumanityOS-relay-linux-x64.sha256", "HumanityOS-relay-linux-arm64", "HumanityOS-relay-linux-arm64.sha256", "release-manifest.json"];
   const files = new Map();
   [...mirrored, ...others].forEach((name, i) => {
     const size = name.startsWith("data-manifest") ? 3000 : 20000 + i * 7919;
@@ -308,15 +309,16 @@ function assertPublished(w) {
 // Seen red with the relay's exclusion taken out of the platform pattern (`(?!relay-|data-)` became
 // `(?!data-)` and `[a-z0-9_]+` became `[a-z0-9_-]+`): the relay's program was taken as a platform
 // of its own, and the run refused the release, "not ready: the relay-linux-x64 tar.gz is missing"
-// (exit 4, and so did 12 other cases). Seen red with the paging taken out (`url =
-// next_link(headers)` became `url = None`): only the first ten assets were seen, "not ready: the
-// macos-arm64 zip is missing" (exit 4).
+// (exit 4, and so did 12 other cases); seen red the same way on 2026-11-28 for the arm64 relay
+// added beside it: "not ready: the relay-linux-arm64 tar.gz is missing". Seen red with the paging
+// taken out (`url = next_link(headers)` became `url = None`): only the first ten assets were seen,
+// "not ready: the macos-arm64 zip is missing" (exit 4).
 test("a release becomes exactly the mirror's 14 files, every byte checked, and the manifest lists it", async () => {
   const w = await world();
   const r = await runPuller(w, FAST);
   assert.strictEqual(r.code, 0, r.out);
   assertPublished(w);
-  for (const skipped of ["HumanityOS-relay-linux-x64", "HumanityOS-relay-linux-x64.sha256", "release-manifest.json"]) {
+  for (const skipped of ["HumanityOS-relay-linux-x64", "HumanityOS-relay-linux-x64.sha256", "HumanityOS-relay-linux-arm64", "HumanityOS-relay-linux-arm64.sha256", "release-manifest.json"]) {
     assert.match(r.out, new RegExp(`skipping ${skipped.replace(/[.]/g, "\\.")} \\(not part of the mirror\\)`));
   }
   assert.match(r.out, /\[mirror v0\.9\.0\] RESULT: ok: published 14 files/);

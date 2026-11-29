@@ -448,4 +448,11 @@ a whole-box outage was invisible for 12 hours - the off-box uptime check
 3. Reply to the abuse ticket with SPECIFIC cause + remediation; ask for flow
    logs; reinstall the OS rather than disinfect.
 4. ssh-keygen -R the hostname on the operator PC (host key changes on
-   reinstall), then provision-vps.sh does the rest.
+   reinstall), clone the repo to /opt/Humanity, copy the server's settings into
+   place (`cp /opt/Humanity/ops/vps/node.env.united-humanity.us /opt/Humanity/node.env`,
+   or `node.env.public.guide`), add the certificate mail line by hand
+   (`echo 'HUMANITY_CERT_MAIL=<address>' >> /opt/Humanity/node.env`: a personal
+   address, so it is never in the repo), then provision-vps.sh does the rest. Since
+   2026-11-28 the script has no built-in identity: without the domain or the mail
+   line it refuses to start and names the missing one, and the operator's SSH keys
+   are added only because the file's `HUMANITY_SSH_KEYS` line names them.

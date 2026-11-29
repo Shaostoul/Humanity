@@ -1,0 +1,11 @@
+#!/bin/bash
+# Stand-in for getconf, for scripts/tests/relay-follow.test.js and server-arm64.test.js:
+# `getconf LONG_BIT` answers the operating system's width the test names ($FAKE_LONG_BIT, 64 when
+# unset: 32 is a 32-bit system, as a 32-bit Raspberry Pi OS on a 64-bit kernel); anything else goes
+# to the real getconf.
+if [ "$*" = "LONG_BIT" ]; then
+  echo "${FAKE_LONG_BIT:-64}"
+  exit 0
+fi
+real="$(type -P -a getconf | grep -vF "$STUB_DIR/" | head -n 1)"
+exec "$real" "$@"

@@ -31,7 +31,9 @@ concurrency:
 #           Debian 12's (2.36), the oldest a self-hoster may run (docs/admin/SELF-HOSTING.md); both
 #           project servers run Debian 13 (2.41) since 2026-11-27. ubuntu-latest's newer glibc gives
 #           a program Debian 12 refuses to start (the release relay built there needs GLIBC_2.39).
-#           It checks that, too.
+#           It checks that, too. It runs on GitHub's runner of the VPS's own kind, x86-64 or arm64
+#           (the plan reads `uname -m` from the VPS, 2026-11-28), so a move to an Arm VPS needs no
+#           change here.
 #   deploy  updates the checkout, the timers and the web root as before, swaps the new program in
 #           with one rename, and restarts only if the plan says so, then waits for /health.
 
@@ -42,6 +44,7 @@ jobs:
     outputs:
       build: ${{ steps.plan.outputs.build }}
       restart: ${{ steps.plan.outputs.restart }}
+      runner: ${{ steps.plan.outputs.runner }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +70,18 @@ jobs:
           built_from=$($SSH 'cat /opt/Humanity/target/release/HumanityOS.source 2>/dev/null || true')
           started_at=$($SSH 'cat /opt/Humanity/target/release/HumanityOS.started 2>/dev/null || true')
           echo "The running program was built from: ${built_from:-unknown}; last restart at: ${started_at:-unknown}"
+          # The VPS's machine type (2026-11-28): the build runs on GitHub's runner of the same kind,
+          # x86-64 or arm64, so the program swapped in is one the VPS can run (the same rule as
+          # provision-vps.sh and relay-follow-releases.sh: uname -m, and getconf LONG_BIT for a
+          # 32-bit system on a 64-bit processor, which has no server build).
+          machine=$($SSH 'echo "$(uname -m)/$(getconf LONG_BIT)"')
+          case "$machine" in
+            x86_64/64) runner=ubuntu-22.04 ;;
+            aarch64/64) runner=ubuntu-22.04-arm ;;
+            *) echo "::error::the VPS is a $machine machine: the server is built for 64-bit x86-64 and arm64 systems only"; exit 1 ;;
+          esac
+          echo "The VPS is $machine: the relay is built on $runner"
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
           known() { [ -n "$1" ] && git cat-file -e "$1^{commit}" 2>/dev/null; }
           build=true
           if known "$built_from" && git diff --quiet "$built_from" "$GITHUB_SHA" -- src crates Cargo.toml Cargo.lock build.rs rust-toolchain.toml .cargo; then
@@ -86,7 +101,9 @@ jobs:
     name: Build the relay (on GitHub, not the VPS)
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: ubuntu-22.04
+    # ubuntu-22.04 or ubuntu-22.04-arm, whichever matches the VPS (the plan reads it); both are
+    # Ubuntu 22.04, glibc 2.35, so the check below holds on either.
+    runs-on: ${{ needs.plan.outputs.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -103,8 +120,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: deploy-relay-2204-${{ hashFiles('Cargo.lock') }}
-          restore-keys: deploy-relay-2204-
+          key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: deploy-relay-2204-${{ runner.arch }}-
 
       # The feature set the VPS runs: --no-default-features drops the GPU and windowing stack.
       - name: Build the relay

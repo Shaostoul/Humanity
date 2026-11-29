@@ -152,7 +152,7 @@ the user-facing theme.
 | Feature | Status | Details |
 |---------|--------|---------|
 | Unified binary | ✅ | One workspace, one binary, `HumanityOS.exe`: the root package at `src/` and the crates the crate split cut out of it, `crates/humanity-core/` and `crates/humanity-protocol/` (rung 1, 2026-11-01), `crates/humanity-ship/`, `crates/humanity-terrain/` and `crates/humanity-systems/` (rung 2, 2026-11-02); former `server/`/`native/`/`crates/` folded in (v0.90.0). Server relay = `src/relay/` |
-| Headless mode | ✅ | `HumanityOS --headless` for server-only (VPS, Raspberry Pi) |
+| Headless mode | ✅ | `HumanityOS --headless` for server-only. Releases carry the server for 64-bit Linux on x86-64 and, since 2026-11-28, arm64 (`HumanityOS-relay-linux-x64`, `-arm64`; an Arm VPS or a Raspberry Pi 3/4/5 or Zero 2 W on Raspberry Pi OS (64-bit)), each built on its own kind of runner with the relay test battery run there; the fetchers pick by `uname -m` and refuse a 32-bit system in words. Needs glibc 2.35+, 512 MB (1 GB comfortable), about 4 GB of disk for a full node (`docs/admin/SELF-HOSTING.md`, Requirements and the Raspberry Pi section) |
 | Default build | ✅ | Includes relay + renderer + game. Feature flags: `native`, `relay`, `wasm` |
 | The crate split | 🟡 | Ten crates decided (operator, 2026-10-30, `docs/design/crate-split.md`); rung 0 (no reference points up the plan), rung 1 (the workspace, core and protocol cut out) and rung 2 (ship, terrain and systems cut out) done, rungs 3 and 4 planned. The 17 unused crates of before v0.90 stay deleted |
 | Config location | ✅ | `%APPDATA%/HumanityOS/` (stable across exe versions) |
