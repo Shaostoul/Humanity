@@ -212,6 +212,16 @@ compile there says so. The wrapper's header has the detail; docs/design/cross-pl
   `HUMANITY_DXC_DIR` (the game's DXC, found as the rigs find it) so the tests' DX12 shaders do
   not compile on the slow FXC.
 
+### Seeing a test red: restore with a fresh timestamp
+
+A break-and-restore red run (edit the source, see the test fail, put the file back) must restore
+the file with a NEW modification time: `fs.writeFileSync(path, keptText)`, `cp`, or `touch` the
+file afterwards. Node's `fs.copyFileSync` on Windows keeps the kept copy's old timestamp, so cargo
+sees the source as unchanged and links the deliberately broken build: the next "green" run is
+either a false failure on correct code or, worse, a stale binary. Two agents hit this on
+2026-11-29 (the DM key schedule's red checks; a federation test failing on correct code in the
+profile-links branch) though it had been recorded once before (2026-11-24).
+
 ## Lints
 
 `just lints` (scripts/run-lints.js) compiles each lint once per content (its source, `rustc -V`,
