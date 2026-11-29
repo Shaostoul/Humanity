@@ -164,7 +164,7 @@ pub fn door_actor_distance(p: &PanelPlacement, camera: Option<Vec3>, others: &[V
     let (sill, head) = (p.center.y, p.center.y + p.size.y);
     let across = |a: &Vec3| {
         if feet_reach_door(a.y, sill, head) {
-            ((a.x - p.center.x).powi(2) + (a.z - p.center.z).powi(2)).sqrt()
+            (crate::det_math::powi(a.x - p.center.x, 2) + crate::det_math::powi(a.z - p.center.z, 2)).sqrt()
         } else {
             f32::MAX
         }
@@ -264,7 +264,7 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
         }
         let dir = span / len; // 2D unit along the wall
         // Pure yaw that maps panel-local +X (1,0,0) onto the wall direction (dir.x, 0, dir.y).
-        let rotation = Quat::from_rotation_y((-dir.y).atan2(dir.x));
+        let rotation = Quat::from_rotation_y(crate::det_math::atan2(-dir.y, dir.x));
         for op in &wall.openings {
             if op.width <= 0.01 {
                 continue;

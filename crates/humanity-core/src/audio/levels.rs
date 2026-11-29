@@ -114,11 +114,11 @@ pub fn levelling_gain(sound: &SoundLoudness, target_lufs: f64, ceiling_dbtp: f64
     }
     let mut db = target_lufs - sound.lufs;
     if db > 0.0 {
-        let played_peak = sound.true_peak_dbtp + if volume > 0.0 { 20.0 * volume.log10() } else { f64::NEG_INFINITY };
+        let played_peak = sound.true_peak_dbtp + if volume > 0.0 { 20.0 * crate::det_math::log10(volume) } else { f64::NEG_INFINITY };
         let headroom = if played_peak.is_finite() { (ceiling_dbtp - played_peak).max(0.0) } else { max_boost_db };
         db = db.min(max_boost_db).min(headroom);
     }
-    10f64.powf(db / 20.0)
+    crate::det_math::powf(10f64, db / 20.0)
 }
 
 /// The level the sound at `path`, played at authored `volume`, plays at: 1.0 with "Even out

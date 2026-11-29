@@ -435,7 +435,7 @@ pub(crate) fn spawn_herd(
                 // Golden-angle scatter: deterministic, spread out.
                 let a = i as f32 * 2.399_963 + pi as f32 * 1.7;
                 let r = p.spread * (0.45 + 0.55 * (i as f32 + 1.0) / p.count as f32);
-                let pos = anchor + Vec3::new(a.cos() * r, 0.0, a.sin() * r);
+                let pos = anchor + Vec3::new(humanity_core::det_math::cos(a) * r, 0.0, humanity_core::det_math::sin(a) * r);
                 let n = per_species.entry(def.id.as_str()).or_insert(0);
                 let slot = humanity_systems::livestock::herd_slot(&def.id, *n);
                 *n += 1;
@@ -547,7 +547,7 @@ pub(crate) fn spawn_wilds(
             for i in 0..count {
                 let a = i as f32 * 2.399_963 + si as f32 * 1.7;
                 let r = s.radius * (0.4 + 0.6 * (i as f32 + 1.0) / s.count.max(1) as f32);
-                let pos = center + Vec3::new(a.cos() * r, 0.0, a.sin() * r);
+                let pos = center + Vec3::new(humanity_core::det_math::cos(a) * r, 0.0, humanity_core::det_math::sin(a) * r);
                 bundles.push(((
                     humanity_core::ecs::components::Creature {
                         def_id: def.id.clone(),

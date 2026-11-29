@@ -39,7 +39,7 @@ pub const STAND_LON: f64 = -122.695;
 
 /// A direction `east_m`, `north_m` metres from the standing point.
 pub fn near_stand(east_m: f64, north_m: f64) -> DVec3 {
-    let m_per_lon = M_PER_DEG_LON_EQUATOR * STAND_LAT.to_radians().cos();
+    let m_per_lon = M_PER_DEG_LON_EQUATOR * crate::det_math::cos(STAND_LAT.to_radians());
     latlon_to_dir_f64(STAND_LAT + north_m / M_PER_DEG_LAT, STAND_LON + east_m / m_per_lon)
 }
 

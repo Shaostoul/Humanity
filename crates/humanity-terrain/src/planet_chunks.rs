@@ -590,7 +590,7 @@ pub fn pick_tree_species(def: &PlanetDef, dir: DVec3, elev_m: f32, r5: u64) -> u
     if reg.is_empty() {
         return 0;
     }
-    let lat_deg = dir.y.clamp(-1.0, 1.0).asin().to_degrees() as f32;
+    let lat_deg = crate::det_math::asin(dir.y.clamp(-1.0, 1.0)).to_degrees() as f32;
     reg.pick([dir.x, dir.y, dir.z], lat_deg, elev_m, def.radius, (r5 >> 9) as u32)
         .unwrap_or(0)
 }
@@ -993,7 +993,7 @@ pub fn patch_bounds(corners: &[DVec3; 3], radius_m: f64, band: &RadialBand) -> P
     ];
     let mut ang: f64 = 0.0;
     for d in corners.iter().chain(mids.iter()) {
-        ang = ang.max(center_dir.dot(*d).clamp(-1.0, 1.0).acos());
+        ang = ang.max(crate::det_math::acos(center_dir.dot(*d).clamp(-1.0, 1.0)));
     }
     // Tiny slack for the f64 trig round-trip.
     let ang_radius = ang + 1e-9;
@@ -1032,9 +1032,9 @@ pub fn horizon_culled(bounds: &PatchBounds, cam_local_m: DVec3, occluder_r_m: f6
         return false;
     }
     let cam_dir = cam_local_m / d;
-    let horizon = (occluder_r_m / d).clamp(-1.0, 1.0).acos();
-    let lift = (occluder_r_m / bounds.max_r_m.max(occluder_r_m)).clamp(-1.0, 1.0).acos();
-    let patch_angle = bounds.center_dir.dot(cam_dir).clamp(-1.0, 1.0).acos();
+    let horizon = crate::det_math::acos((occluder_r_m / d).clamp(-1.0, 1.0));
+    let lift = crate::det_math::acos((occluder_r_m / bounds.max_r_m.max(occluder_r_m)).clamp(-1.0, 1.0));
+    let patch_angle = crate::det_math::acos(bounds.center_dir.dot(cam_dir).clamp(-1.0, 1.0));
     patch_angle - bounds.ang_radius > horizon + lift
 }
 
@@ -2173,8 +2173,8 @@ pub fn build_patch_mesh_at_density(
         let mut lats = [0.0f64; 3];
         let mut lons = [0.0f64; 3];
         for i in 0..3 {
-            lats[i] = cn[i].y.clamp(-1.0, 1.0).asin();
-            lons[i] = (-cn[i].z).atan2(cn[i].x);
+            lats[i] = crate::det_math::asin(cn[i].y.clamp(-1.0, 1.0));
+            lons[i] = crate::det_math::atan2(-cn[i].z, cn[i].x);
         }
         let lat_min = lats.iter().cloned().fold(f64::MAX, f64::min);
         let lat_max = lats.iter().cloned().fold(f64::MIN, f64::max);
@@ -2240,9 +2240,9 @@ pub fn build_patch_mesh_at_density(
                         let r5 = next();
                         let lat = (iy as f64 + (r0 % 4096) as f64 / 4096.0) * cell;
                         let lon = (ix as f64 + (r1 % 4096) as f64 / 4096.0) * cell;
-                        let cl = lat.cos();
+                        let cl = crate::det_math::cos(lat);
                         let dir =
-                            glam::DVec3::new(cl * lon.cos(), lat.sin(), -cl * lon.sin());
+                            glam::DVec3::new(cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon));
                         if !inside(dir) {
                             continue;
                         }
@@ -2330,7 +2330,7 @@ pub fn build_patch_mesh_at_density(
                         let az = (r2 % 6283) as f32 / 1000.0;
                         let east = glam::Vec3::Y.cross(up).normalize_or_zero();
                         let north = up.cross(east).normalize_or_zero();
-                        let side_a = (east * az.cos() + north * az.sin()).normalize_or_zero();
+                        let side_a = (east * crate::det_math::cos(az) + north * crate::det_math::sin(az)).normalize_or_zero();
                         let side_b = up.cross(side_a).normalize_or_zero();
                         if side_a.length_squared() < 0.5 {
                             continue; // polar degenerate

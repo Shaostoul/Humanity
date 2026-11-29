@@ -660,7 +660,7 @@ fn nearest_quarter_turn(q: Quat) -> (u8, f32) {
     for t in 0..4u8 {
         // The rotation that takes the quarter turn to q; its angle is the gap between them.
         let d = quarter_turn(t).conjugate() * q;
-        let gap = 2.0 * Vec3::new(d.x, d.y, d.z).length().atan2(d.w.abs());
+        let gap = 2.0 * crate::det_math::atan2(Vec3::new(d.x, d.y, d.z).length(), d.w.abs());
         if gap < best.1 {
             best = (t, gap);
         }

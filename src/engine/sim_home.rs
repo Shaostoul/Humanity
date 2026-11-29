@@ -135,7 +135,7 @@ impl Homestead {
     /// what the windowed frame reads from its camera, controller and drive (frame_bridges.rs).
     fn place(&self, eye: glam::Vec3) -> BodyPlace<'static> {
         let (yaw, pitch) = self.built.spawn.map_or((0.0, 0.0), |s| (s.yaw, s.pitch));
-        let forward = glam::Vec3::new(yaw.cos() * pitch.cos(), pitch.sin(), yaw.sin() * pitch.cos());
+        let forward = glam::Vec3::new(humanity_core::det_math::cos(yaw) * humanity_core::det_math::cos(pitch), humanity_core::det_math::sin(pitch), humanity_core::det_math::sin(yaw) * humanity_core::det_math::cos(pitch));
         let dampener = self
             .sim
             .data_store

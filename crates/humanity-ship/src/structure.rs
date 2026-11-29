@@ -701,7 +701,7 @@ pub fn balustrade_into(spec: &GuardSpec, a: (f32, f32), b: (f32, f32), y0: f32, 
     }
     let mut local = (Vec::new(), Vec::new());
     balustrade_local(spec, 0.0, len, y1 - y0, &mut local);
-    yawed_into(local, Vec3::new(a.0, y0, a.1), (-dz).atan2(dx), out);
+    yawed_into(local, Vec3::new(a.0, y0, a.1), crate::det_math::atan2(-dz, dx), out);
 }
 
 /// A straight wall rail by `spec` from `p0` to `p1` (its centre line), on the wall at `wall_z` (a
@@ -763,7 +763,7 @@ fn tube_into(p0: Vec3, p1: Vec3, r: f32, sides: u32, out: &mut (Vec<Vertex>, Vec
     let e2 = a.cross(e1);
     let ring = |k: u32| {
         let t = k as f32 / sides as f32 * std::f32::consts::TAU;
-        e1 * t.cos() + e2 * t.sin()
+        e1 * crate::det_math::cos(t) + e2 * crate::det_math::sin(t)
     };
     let base = out.0.len() as u32;
     for k in 0..=sides {
@@ -800,7 +800,7 @@ fn tube_into(p0: Vec3, p1: Vec3, r: f32, sides: u32, out: &mut (Vec<Vertex>, Vec
 /// Local-frame geometry turned by `yaw_rad` about Y and moved to `pos`, appended to `out`: the
 /// transform `structure_mesh` uses (local +X maps to (cos yaw, -sin yaw)), normals turned too.
 fn yawed_into(local: (Vec<Vertex>, Vec<u32>), pos: Vec3, yaw_rad: f32, out: &mut (Vec<Vertex>, Vec<u32>)) {
-    let (s, c) = yaw_rad.sin_cos();
+    let (s, c) = crate::det_math::sin_cos(yaw_rad);
     let rot = |x: f32, z: f32| (x * c + z * s, -x * s + z * c);
     let base = out.0.len() as u32;
     out.0.extend(local.0.into_iter().map(|mut v| {
@@ -893,7 +893,7 @@ fn push_tri(out: &mut (Vec<Vertex>, Vec<u32>), a: Vertex, b: Vertex, c: Vertex, 
 /// Y) and translated to `pos`. Normals are rotated too so lighting is correct.
 pub fn structure_mesh(ty: &StructureType, pos: Vec3, yaw_rad: f32) -> (Vec<Vertex>, Vec<u32>) {
     let (mut verts, indices) = local_mesh(ty);
-    let (s, c) = yaw_rad.sin_cos();
+    let (s, c) = crate::det_math::sin_cos(yaw_rad);
     let rot = |x: f32, z: f32| (x * c + z * s, -x * s + z * c);
     for v in &mut verts {
         let (px, pz) = rot(v.position[0], v.position[2]);
@@ -908,7 +908,7 @@ pub fn structure_mesh(ty: &StructureType, pos: Vec3, yaw_rad: f32) -> (Vec<Verte
 /// by the footing + footprint tests so they agree exactly with the rendered geometry (v0.584), and
 /// by an elevator's reach (ship/lifts.rs `Lift::reaches`).
 pub fn world_to_local_xz(pos: (f32, f32, f32), yaw_rad: f32, px: f32, pz: f32) -> (f32, f32) {
-    let (s, c) = yaw_rad.sin_cos();
+    let (s, c) = crate::det_math::sin_cos(yaw_rad);
     let (dx, dz) = (px - pos.0, pz - pos.2);
     // structure_mesh maps local->world by (x*c + z*s, -x*s + z*c); this is the inverse rotation.
     (dx * c - dz * s, dx * s + dz * c)
@@ -967,7 +967,7 @@ pub fn walk_surface(ty: &StructureType, pos: (f32, f32, f32), yaw_rad: f32, px: 
 /// axis-aligned bounding box enclosing the rotated footprint.
 pub fn rotated_half_extents(ty: &StructureType, yaw_rad: f32) -> (f32, f32, f32) {
     let (w, h, d) = ty.size;
-    let (s, c) = yaw_rad.sin_cos();
+    let (s, c) = crate::det_math::sin_cos(yaw_rad);
     let hw = (w * 0.5 * c.abs()) + (d * 0.5 * s.abs());
     let hd = (w * 0.5 * s.abs()) + (d * 0.5 * c.abs());
     (hw, h, hd)

@@ -109,7 +109,7 @@ pub fn trees_in_cell(density: f32, cell_lat_rad: f64) -> u32 {
         return 0;
     }
     let per_cell = (((TREES_PER_CELL as f32) * d).round() as u32).max(1);
-    ((per_cell as f64) * cell_lat_rad.cos().max(0.0)).round() as u32
+    ((per_cell as f64) * crate::det_math::cos(cell_lat_rad).max(0.0)).round() as u32
 }
 
 /// One near-field tree from the planet-fixed vegetation stream (v0.911):
@@ -849,7 +849,7 @@ pub fn near_tree_instances_at_density(
 ) -> Vec<NearTree> {
     let mut out = Vec::new();
     let center = center_dir.normalize();
-    let lat_c = center.y.clamp(-1.0, 1.0).asin();
+    let lat_c = crate::det_math::asin(center.y.clamp(-1.0, 1.0));
     // No trees on the caps (mirrors the bake's polar gate).
     if lat_c.abs() > 1.5 {
         return out;
@@ -863,9 +863,9 @@ pub fn near_tree_instances_at_density(
     let mut n_green = 0u32;
     let mut elev_samples: Vec<f32> = Vec::new();
     let mut green_samples: Vec<[f32; 3]> = Vec::new();
-    let lon_c = (-center.z).atan2(center.x);
+    let lon_c = crate::det_math::atan2(-center.z, center.x);
     let ang = radius_m / def.radius.max(1.0);
-    let cos_ang = ang.cos();
+    let cos_ang = crate::det_math::cos(ang);
     let sea = def.sea_level.clamp(0.0, 1.0);
     // One registry lock per harvest, mirroring the card bake's per-patch
     // snapshot (the installed map packs, map_ground). Disc pre-reject: away
@@ -891,7 +891,7 @@ pub fn near_tree_instances_at_density(
     });
     let salt: u64 = 0x51F0_A11C;
     let lat_span = ang / cell;
-    let lon_span = ang / (cell * lat_c.cos().max(0.05));
+    let lon_span = ang / (cell * crate::det_math::cos(lat_c).max(0.05));
     let ylo = ((lat_c / cell).floor() as i64) - lat_span.ceil() as i64 - 1;
     let yhi = ((lat_c / cell).floor() as i64) + lat_span.ceil() as i64 + 1;
     let xlo = ((lon_c / cell).floor() as i64) - lon_span.ceil() as i64 - 1;
@@ -908,7 +908,7 @@ pub fn near_tree_instances_at_density(
     // camera; lon distance is cos(lat)-weighted to keep rings round.
     let cy = lat_c / cell;
     let cx = lon_c / cell;
-    let coslat = lat_c.cos().max(0.05);
+    let coslat = crate::det_math::cos(lat_c).max(0.05);
     let mut cells: Vec<(i64, i64)> = Vec::with_capacity(
         ((yhi - ylo + 1) * (xhi - xlo + 1)).max(0) as usize,
     );
@@ -970,8 +970,8 @@ pub fn near_tree_instances_at_density(
                 n_total += 1;
                 let lat = (iy as f64 + (r0 % 4096) as f64 / 4096.0) * cell;
                 let lon = (ix as f64 + (r1 % 4096) as f64 / 4096.0) * cell;
-                let cl = lat.cos();
-                let dir = DVec3::new(cl * lon.cos(), lat.sin(), -cl * lon.sin());
+                let cl = crate::det_math::cos(lat);
+                let dir = DVec3::new(cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon));
                 if dir.dot(center) < cos_ang {
                     n_out += 1;
                     continue;

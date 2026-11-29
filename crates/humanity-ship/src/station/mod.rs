@@ -85,7 +85,7 @@ pub fn compass_north_yaw(surface_mode: bool, riding: bool, station_rot: glam::DQ
         return None;
     }
     // The camera's world-basis yaw convention: forward = (sin yaw, 0, -cos yaw).
-    Some(n.x.atan2(-n.z) as f32)
+    Some(crate::det_math::atan2(n.x, -n.z) as f32)
 }
 
 /// Load every `data/stations/*.ron`.

@@ -383,7 +383,7 @@ impl VehicleSystem {
             }
             let dir = to / dist;
             tf.position += dir * step;
-            tf.rotation = Quat::from_rotation_y((-dir.z).atan2(dir.x));
+            tf.rotation = Quat::from_rotation_y(crate::det_math::atan2(-dir.z, dir.x));
         }
         for e in arrived {
             let _ = world.remove_one::<humanity_core::ecs::components::VehicleRoute>(e);

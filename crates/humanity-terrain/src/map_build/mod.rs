@@ -321,7 +321,7 @@ impl Builder {
                 self.gedtm.bilinear(lat, lon)?
             } else {
                 let half_lat = spacing * 0.5 / 111_195.0;
-                self.gedtm.box_mean(lat, lon, half_lat, half_lat / lat.to_radians().cos().max(0.05))?
+                self.gedtm.box_mean(lat, lon, half_lat, half_lat / crate::det_math::cos(lat.to_radians()).max(0.05))?
             };
             out.push(h.map_or(map_pack::NODATA, map_pack::metres_to_dm));
         }
@@ -337,7 +337,7 @@ impl Builder {
         for d in tile_lattice(tile, segs).ok_or("lattice")? {
             let (lat, lon) = dir_to_latlon_f64(d);
             let h = if coarse {
-                let (dl, dn) = (spacing / 3.0 / 111_195.0, spacing / 3.0 / 111_195.0 / lat.to_radians().cos().max(0.05));
+                let (dl, dn) = (spacing / 3.0 / 111_195.0, spacing / 3.0 / 111_195.0 / crate::det_math::cos(lat.to_radians()).max(0.05));
                 let mut acc = Some(0.0);
                 for i in -1..=1 {
                     for j in -1..=1 {
@@ -647,7 +647,7 @@ pub fn notices() -> Vec<String> {
 
 /// The packs any part of a place's box falls in (Silverdale's old rectangle straddles two).
 pub fn place_packs(p: &Place, depth: u8) -> Vec<PatchId> {
-    let (dlat, dlon) = (p.half_north_m / 110_540.0, p.half_east_m / (111_320.0 * p.lat.to_radians().cos()));
+    let (dlat, dlon) = (p.half_north_m / 110_540.0, p.half_east_m / (111_320.0 * crate::det_math::cos(p.lat.to_radians())));
     let mut v = Vec::new();
     for i in 0..=20 {
         for j in 0..=20 {
@@ -715,7 +715,7 @@ pub fn check_place(packs: &[map_pack::Pack], place: &Place) -> (Vec<String>, Vec
     }
     // Counts and names over the level-12 tiles the place's box touches.
     let m_lat = 110_540.0;
-    let m_lon = 111_320.0 * place.lat.to_radians().cos();
+    let m_lon = 111_320.0 * crate::det_math::cos(place.lat.to_radians());
     let (dlat, dlon) = (place.half_north_m / m_lat, place.half_east_m / m_lon);
     let mut tiles: Vec<PatchId> = Vec::new();
     let mut la = place.lat - dlat;

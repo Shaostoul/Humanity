@@ -409,9 +409,9 @@ pub fn clear_sky_beam_w_m2(sun_sin: f32) -> f64 {
     if s <= 0.0 {
         return 0.0;
     }
-    let elevation_deg = s.min(1.0).asin().to_degrees();
-    let air_mass = 1.0 / (s + 0.50572 * (elevation_deg + 6.07995).powf(-1.6364));
-    MEINEL_BEAM_W_M2 * 0.7_f64.powf(air_mass.powf(0.678))
+    let elevation_deg = crate::det_math::asin(s.min(1.0)).to_degrees();
+    let air_mass = 1.0 / (s + 0.50572 * crate::det_math::powf(elevation_deg + 6.07995, -1.6364));
+    MEINEL_BEAM_W_M2 * crate::det_math::powf(0.7_f64, crate::det_math::powf(air_mass, 0.678))
 }
 
 /// The share of a standing body's radiating area the sun's beam falls on,
@@ -422,7 +422,7 @@ pub fn clear_sky_beam_w_m2(sun_sin: f32) -> f64 {
 /// averaged over the azimuths at 0, 45, 60 and 90 degrees: about 0.31 with the
 /// sun on the horizon and 0.08 with it overhead.
 pub fn projected_area_factor(elevation_deg: f64) -> f64 {
-    0.308 * (elevation_deg * (0.998 - elevation_deg * elevation_deg / 50_000.0)).to_radians().cos()
+    0.308 * crate::det_math::cos((elevation_deg * (0.998 - elevation_deg * elevation_deg / 50_000.0)).to_radians())
 }
 
 /// How far the sun raises a standing person's mean radiant temperature in
@@ -440,7 +440,7 @@ pub fn sun_mrt_rise_c(sun_sin: f32, cloud: f32) -> f64 {
     let clear_beam = clear_sky_beam_w_m2(sun_sin);
     let beam = clear_beam * (1.0 - f64::from(cloud.clamp(0.0, 1.0)));
     let diffuse = DIFFUSE_SHARE * clear_beam;
-    let fp = projected_area_factor(s.min(1.0).asin().to_degrees());
+    let fp = projected_area_factor(crate::det_math::asin(s.min(1.0)).to_degrees());
     // In the open the whole sky vault is in view and the whole body in sun
     // (SolarCal's f_svv and f_bes are both 1).
     let e_diffuse = SOLARCAL_F_EFF * 0.5 * diffuse;
@@ -468,11 +468,11 @@ pub fn sun_mrt_rise_c(sun_sin: f32, cloud: f32) -> f64 {
 /// matters on a hot day.
 pub fn open_sky_radiant_c(air_c: f32, cloud: f32, sun_sin: f32) -> f32 {
     let t_air = f64::from(air_c) + 273.15;
-    let t_clear = SWINBANK_CLEAR_SKY * t_air.powf(1.5);
+    let t_clear = SWINBANK_CLEAR_SKY * crate::det_math::powf(t_air, 1.5);
     let c = f64::from(cloud.clamp(0.0, 1.0));
-    let sky4 = (1.0 - c) * t_clear.powi(4) + c * t_air.powi(4);
-    let open4 = OPEN_SKY_VIEW * sky4 + (1.0 - OPEN_SKY_VIEW) * t_air.powi(4);
-    (open4.powf(0.25) - 273.15 + sun_mrt_rise_c(sun_sin, cloud)) as f32
+    let sky4 = (1.0 - c) * crate::det_math::powi(t_clear, 4) + c * crate::det_math::powi(t_air, 4);
+    let open4 = OPEN_SKY_VIEW * sky4 + (1.0 - OPEN_SKY_VIEW) * crate::det_math::powi(t_air, 4);
+    (crate::det_math::powf(open4, 0.25) - 273.15 + sun_mrt_rise_c(sun_sin, cloud)) as f32
 }
 
 /// The mean radiant temperature, C, with a radiant source such as a fire
@@ -493,7 +493,7 @@ pub fn radiant_with_source_c(radiant_c: f32, absorbed_w_m2: f64) -> f32 {
         return radiant_c;
     }
     let t = f64::from(radiant_c) + 273.15;
-    ((t.powi(4) + absorbed_w_m2 / SIGMA).powf(0.25) - 273.15) as f32
+    (crate::det_math::powf(crate::det_math::powi(t, 4) + absorbed_w_m2 / SIGMA, 0.25) - 273.15) as f32
 }
 
 /// How hard rain or snow lands on an unsheltered person, 0 to 1, from what the
@@ -507,7 +507,7 @@ pub fn precipitation(falling: Falling) -> f32 {
 /// Saturated water vapour pressure over water, mmHg (the model's own
 /// Antoine-form fit, `p_sat_torr` in pythermalcomfort).
 fn sat_vapour_mmhg(t_c: f64) -> f64 {
-    (18.6686 - 4030.183 / (t_c + 235.0)).exp()
+    crate::det_math::exp(18.6686 - 4030.183 / (t_c + 235.0))
 }
 
 /// The air-side numbers every step needs.
@@ -533,16 +533,16 @@ fn air(ex: &Exposure, clo: f64, met: f64) -> Air {
     let v = ex.air_speed();
     // Natural convection, forced convection, and the convection the body's
     // own movement makes (ASHRAE 55's activity term, scaled by pressure here).
-    let mut h_c = (3.0 * atm.powf(0.53)).max(8.600001 * (v * atm).powf(0.53));
+    let mut h_c = (3.0 * crate::det_math::powf(atm, 0.53)).max(8.600001 * crate::det_math::powf(v * atm, 0.53));
     if met > 0.85 {
-        h_c = h_c.max(5.66 * (met - 0.85).powf(0.39) * atm.powf(0.53));
+        h_c = h_c.max(5.66 * crate::det_math::powf(met - 0.85, 0.39) * crate::det_math::powf(atm, 0.53));
     }
     Air {
         h_c,
         f_cl: 1.0 + 0.15 * clo,
         lewis: 2.2 / atm,
         vapour_mmhg: f64::from(ex.relative_humidity.clamp(0.0, 1.0)) * sat_vapour_mmhg(f64::from(ex.air_c)),
-        wet_max: if clo > 0.0 { 0.59 * v.powf(-0.08) } else { 0.38 * v.powf(-0.29) },
+        wet_max: if clo > 0.0 { 0.59 * crate::det_math::powf(v, -0.08) } else { 0.38 * crate::det_math::powf(v, -0.29) },
         i_cl: if clo > 0.0 { 0.45 } else { 1.0 },
     }
 }
@@ -559,7 +559,7 @@ fn air(ex: &Exposure, clo: f64, met: f64) -> Air {
 pub fn operative_c(ex: &Exposure, met: f32) -> f32 {
     let a = air(ex, 0.0, f64::from(met));
     let (t_air, t_rad) = (f64::from(ex.air_c), f64::from(ex.radiant_c));
-    let h_r = 4.0 * EMISSIVITY * SIGMA * ((t_air + t_rad) / 2.0 + 273.15).powi(3) * RADIATING_SHARE;
+    let h_r = 4.0 * EMISSIVITY * SIGMA * crate::det_math::powi((t_air + t_rad) / 2.0 + 273.15, 3) * RADIATING_SHARE;
     ((h_r * t_rad + a.h_c * t_air) / (h_r + a.h_c)) as f32
 }
 
@@ -647,7 +647,7 @@ impl BodyHeat {
         let mut t_cl = t_air;
         let (mut r_air, mut t_op) = (0.0, t_air);
         for _ in 0..30 {
-            let h_r = 4.0 * EMISSIVITY * SIGMA * ((t_cl + t_rad) / 2.0 + 273.15).powi(3) * RADIATING_SHARE;
+            let h_r = 4.0 * EMISSIVITY * SIGMA * crate::det_math::powi((t_cl + t_rad) / 2.0 + 273.15, 3) * RADIATING_SHARE;
             let h_t = h_r + a.h_c;
             r_air = 1.0 / (a.f_cl * h_t);
             t_op = (h_r * t_rad + a.h_c * t_air) / h_t;
@@ -709,7 +709,7 @@ impl BodyHeat {
 
         // Sweat, and how much of it the air can take (the skin's wettedness,
         // capped at the most that can be wet: sweat past it drips).
-        let mut sweat_heat = 0.68 * (SWEAT_GAIN * body_signal.max(0.0) * (skin_warm / 10.7).exp()).min(SWEAT_MAX);
+        let mut sweat_heat = 0.68 * (SWEAT_GAIN * body_signal.max(0.0) * crate::det_math::exp(skin_warm / 10.7)).min(SWEAT_MAX);
         // What the glands put out, before the air decides how much of it can
         // evaporate: the water it costs is all of it, dripped or dried
         // (review of 2026-09-29).
@@ -745,9 +745,9 @@ impl BodyHeat {
         self.shiver_w_m2 = drive * fade * self.shiver_capacity;
         let dt_h = dt / 3600.0;
         if self.shiver_w_m2 > 0.05 * SHIVER_PEAK_W_M2 {
-            self.shiver_load += (self.shiver_w_m2 / SHIVER_PEAK_W_M2).powf(SHIVER_ENDURANCE_EXPONENT) * dt_h;
+            self.shiver_load += crate::det_math::powf(self.shiver_w_m2 / SHIVER_PEAK_W_M2, SHIVER_ENDURANCE_EXPONENT) * dt_h;
             if self.shiver_load > SHIVER_ENDURANCE {
-                self.shiver_capacity *= (1.0 - SHIVER_FATIGUE_PER_H).powf(dt_h);
+                self.shiver_capacity *= crate::det_math::powf(1.0 - SHIVER_FATIGUE_PER_H, dt_h);
             }
         } else {
             self.shiver_load = (self.shiver_load - SHIVER_RECOVERY_PER_H * dt_h).max(0.0);

@@ -18,7 +18,7 @@ use crate::time::GameTime;
 /// Matches the sun arc in `TimeSystem`: up from 6h to 18h, peaking at noon.
 pub fn sun_factor(hour: f32) -> f32 {
     if (6.0..=18.0).contains(&hour) {
-        (((hour - 6.0) / 12.0) * std::f32::consts::PI).sin().max(0.0)
+        crate::det_math::sin(((hour - 6.0) / 12.0) * std::f32::consts::PI).max(0.0)
     } else {
         0.0
     }
@@ -28,7 +28,7 @@ pub fn sun_factor(hour: f32) -> f32 {
 /// the body's unrotated frame, in the longitude convention the planet spin
 /// uses (`atan2(-z, x)`, `dev_travel::planet_spin_from_time`).
 pub fn site_longitude_deg(site: &crate::construction::PlanetSite) -> f64 {
-    (-site.origin.z).atan2(site.origin.x).to_degrees()
+    crate::det_math::atan2(-site.origin.z, site.origin.x).to_degrees()
 }
 
 /// Share of the clear sky's sunlight that reaches the ground under `cloud`
@@ -38,7 +38,7 @@ pub fn site_longitude_deg(site: &crate::construction::PlanetSite) -> f64 {
 /// quarter; a half-covered sky still lets through about 93 percent, because
 /// the broken cloud mostly misses the sun.
 pub fn cloud_light_share(cloud: f32) -> f32 {
-    1.0 - 0.75 * cloud.clamp(0.0, 1.0).powf(3.4)
+    1.0 - 0.75 * crate::det_math::powf(cloud.clamp(0.0, 1.0), 3.4)
 }
 
 pub struct SolarSystem;

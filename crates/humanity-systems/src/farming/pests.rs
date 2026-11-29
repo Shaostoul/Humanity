@@ -176,7 +176,7 @@ impl PestDef {
     /// fold_days (the standard r = ln R0 / T). Aphids: ln 80 / 11 = 0.40.
     pub fn growth_rate(&self) -> f64 {
         if self.fold > 1.0 && self.fold_days > 0.0 {
-            self.fold.ln() / self.fold_days
+            crate::det_math::ln(self.fold) / self.fold_days
         } else {
             0.0
         }
@@ -431,11 +431,11 @@ pub fn grow(p0: f64, r: f64, a: f64, days: f64) -> f64 {
     if q0 <= 0.0 {
         return p0;
     }
-    let ln_q = q0.ln() + (r + a) * days;
+    let ln_q = crate::det_math::ln(q0) + (r + a) * days;
     if ln_q > 700.0 {
         return 1.0;
     }
-    let q = ln_q.exp();
+    let q = crate::det_math::exp(ln_q);
     ((q - a) / (q + r)).clamp(0.0, 1.0)
 }
 
@@ -448,7 +448,7 @@ pub fn decay(p: f64, half_life: f64, days: f64) -> f64 {
     if !(half_life > 0.0) {
         return 0.0;
     }
-    p * 0.5f64.powf(days / half_life)
+    p * crate::det_math::powf(0.5f64, days / half_life)
 }
 
 /// Grow a pressure as `grow` does while the natural enemies released in the area take `m` of it
@@ -481,7 +481,7 @@ pub fn grow_removed(p0: f64, r: f64, a: f64, m: f64, days: f64) -> f64 {
         // No breeding: dP/dt = a - (a + m) P, straight to its balance.
         let k = a + m;
         let eq = a / k;
-        return (eq + (p0 - eq) * (-k * days).exp()).clamp(0.0, 1.0);
+        return (eq + (p0 - eq) * crate::det_math::exp(-k * days)).clamp(0.0, 1.0);
     }
     // The roots, each from the form that does not cancel (their product is -a / r).
     let disc = (b * b + 4.0 * r * a).sqrt();
@@ -501,7 +501,7 @@ pub fn grow_removed(p0: f64, r: f64, a: f64, m: f64, days: f64) -> f64 {
         // At the lower root (zero, with nothing arriving): it stays there.
         return p0;
     }
-    let u = (p0 - p1) / (p0 - p2) * (-r * gap * days).exp();
+    let u = (p0 - p1) / (p0 - p2) * crate::det_math::exp(-r * gap * days);
     ((p1 - u * p2) / (1.0 - u)).clamp(0.0, 1.0)
 }
 
@@ -583,14 +583,14 @@ fn step_part(area: &mut AreaPests, data: &PestData, favour_sum: &[f64], n_crops:
             .releases
             .keys()
             .filter_map(|cid| data.control(cid).and_then(|c| c.removes_per_day.get(&pest.id)))
-            .map(|k| -(1.0 - k.clamp(0.0, 1.0)).ln())
+            .map(|k| -crate::det_math::ln(1.0 - k.clamp(0.0, 1.0)))
             .sum();
         st.level = if share > 0.0 {
             grow_removed(st.level, pest.growth_rate() * share * guard, pest.arrival_per_day * share * guard * shut, eaten, days)
         } else {
             let left = decay(st.level, pest.no_host_half_life_days, days);
             if eaten > 0.0 {
-                left * (-eaten * days).exp()
+                left * crate::det_math::exp(-eaten * days)
             } else {
                 left
             }

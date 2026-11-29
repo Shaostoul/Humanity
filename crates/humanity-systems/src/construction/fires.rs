@@ -320,7 +320,7 @@ pub fn warmth_at(world: &hecs::World, registry: Option<&BlueprintRegistry>, body
         }
         let to_fire = source - middle;
         let d = to_fire.length();
-        let below_deg = if d > 0.0 { (to_fire.dot(up) / d).clamp(-1.0, 1.0).asin().to_degrees().abs() } else { 90.0 };
+        let below_deg = if d > 0.0 { crate::det_math::asin((to_fire.dot(up) / d).clamp(-1.0, 1.0)).to_degrees().abs() } else { 90.0 };
         absorbed += crate::body_heat::projected_area_factor(below_deg) * irradiance_w_m2(f64::from(burn.radiant_watts), d);
     }
     absorbed

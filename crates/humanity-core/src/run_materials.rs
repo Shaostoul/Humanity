@@ -445,7 +445,7 @@ pub fn srgb_to_linear(c: u8) -> f32 {
     if c <= 0.04045 {
         c / 12.92
     } else {
-        ((c + 0.055) / 1.055).powf(2.4)
+        crate::det_math::powf((c + 0.055) / 1.055, 2.4)
     }
 }
 

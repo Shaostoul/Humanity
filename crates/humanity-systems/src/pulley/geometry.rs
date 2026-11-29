@@ -110,7 +110,7 @@ impl BlockDims {
         // Pin: double shear, or bending over an estimate of the sheave stack's span.
         let span_est = n * sheave_w + (n - 1.0) * 0.3 * d + 2.0 * gap;
         let pin_shear = (2.0 * f_u / (PI * tau)).sqrt();
-        let pin_bend = (32.0 * (f_u * span_est / 8.0) / (PI * sigma)).cbrt();
+        let pin_bend = crate::det_math::cbrt(32.0 * (f_u * span_est / 8.0) / (PI * sigma));
         let pin_d = pin_shear.max(pin_bend).max(0.25 * d);
         let cheek_w = flange_d + 2.0 * (0.1 * flange_d).max(d);
         let cheek_t = (f_u / (2.0 * sigma * (cheek_w - pin_d).max(pin_d)))
@@ -188,15 +188,15 @@ impl BlockDims {
     /// Solid volume, cubic metres (the mass is this x the material's density).
     pub fn volume_m3(&self) -> f64 {
         let shackle_bow = 2.0 * self.shackle_inner_h + PI * 0.5 * (self.shackle_inner_w + self.shackle_d);
-        let shackle = PI / 4.0 * self.shackle_d.powi(2) * shackle_bow
-            + PI / 4.0 * self.shackle_pin_d.powi(2) * (self.shackle_inner_w + 2.0 * self.shackle_d);
+        let shackle = PI / 4.0 * crate::det_math::powi(self.shackle_d, 2) * shackle_bow
+            + PI / 4.0 * crate::det_math::powi(self.shackle_pin_d, 2) * (self.shackle_inner_w + 2.0 * self.shackle_d);
         if self.sheaves == 0 {
             return shackle;
         }
         let n = self.sheaves as f64;
         // A sheave is a disc less its bore, about three quarters solid once the groove is cut.
-        let sheave = PI / 4.0 * (self.flange_d.powi(2) - self.pin_d.powi(2)) * self.sheave_w * 0.75;
-        let pin = PI / 4.0 * self.pin_d.powi(2) * self.width;
+        let sheave = PI / 4.0 * (crate::det_math::powi(self.flange_d, 2) - crate::det_math::powi(self.pin_d, 2)) * self.sheave_w * 0.75;
+        let pin = PI / 4.0 * crate::det_math::powi(self.pin_d, 2) * self.width;
         let plates = (2.0 * self.cheek_t + (n - 1.0) * self.partition_t) * self.cheek_w * self.cheek_h;
         n * sheave + pin + plates + shackle
     }
@@ -263,7 +263,7 @@ impl BlockDims {
         let steps = 12;
         for k in 0..=steps {
             let a = std::f32::consts::PI * (1.0 - k as f32 / steps as f32);
-            path.push(Vec3::new(crown_r * a.cos(), crown_c + s * crown_r * a.sin(), 0.0));
+            path.push(Vec3::new(crown_r * crate::det_math::cos(a), crown_c + s * crown_r * crate::det_math::sin(a), 0.0));
         }
         path.push(Vec3::new(leg_x, py, 0.0));
         m.add_tube(&path, 0.5 * self.shackle_d as f32, RING_SIDES);
@@ -282,7 +282,7 @@ impl BlockDims {
         let steps = 8;
         for k in 0..=steps {
             let a = PI * k as f64 / steps as f64;
-            p.push((x - groove_r * a.cos(), tread + groove_r - groove_r * a.sin()));
+            p.push((x - groove_r * crate::det_math::cos(a), tread + groove_r - groove_r * crate::det_math::sin(a)));
         }
         p.push((x + hw, flange));
         p.push((x + hw, bore));
@@ -399,7 +399,7 @@ impl MeshData {
             let (nx, nr) = (tr, -tx);
             for k in 0..n {
                 let a = std::f64::consts::TAU * k as f64 / n as f64;
-                let (c, s) = (a.cos(), a.sin());
+                let (c, s) = (crate::det_math::cos(a), crate::det_math::sin(a));
                 let p = Vec3::new(x as f32, (r * s) as f32, (r * c) as f32);
                 let nn = Vec3::new(nx as f32, (nr * s) as f32, (nr * c) as f32);
                 self.push(p, nn);
@@ -448,7 +448,7 @@ impl MeshData {
             let binormal = t.cross(normal);
             for k in 0..n {
                 let a = std::f32::consts::TAU * k as f32 / n as f32;
-                let off = normal * a.cos() + binormal * a.sin();
+                let off = normal * crate::det_math::cos(a) + binormal * crate::det_math::sin(a);
                 self.push(pts[i] + off * radius, off);
             }
         }
@@ -522,7 +522,7 @@ impl StageShape {
             start_straight(&mut path, last_end, first, &mut straights);
             for s in 1..=arc_steps {
                 let a = std::f32::consts::PI * s as f32 / arc_steps as f32;
-                path.push(Vec3::new(x, y0 + sgn * r * a.sin(), sgn * r * a.cos()));
+                path.push(Vec3::new(x, y0 + sgn * r * crate::det_math::sin(a), sgn * r * crate::det_math::cos(a)));
             }
             last_end = path.last().copied();
         }

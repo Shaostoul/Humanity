@@ -637,19 +637,19 @@ pub fn near_grass_instances_at_cover(
 ) -> Vec<NearGrass> {
     let mut out: Vec<NearGrass> = Vec::new();
     let center = center_dir.normalize();
-    let lat_c = center.y.clamp(-1.0, 1.0).asin();
+    let lat_c = crate::det_math::asin(center.y.clamp(-1.0, 1.0));
     // No grass on the caps (mirrors the tree harvest's polar gate; lon cells
     // degenerate there and the biome gate would reject the ice anyway).
     if lat_c.abs() > 1.5 {
         return out;
     }
-    let lon_c = (-center.z).atan2(center.x);
+    let lon_c = crate::det_math::atan2(-center.z, center.x);
     let margin_m = margin_m.clamp(0.0, grass_far_m() as f64);
     // The superset reaches `margin_m` further than the ramp does: a camera
     // that far from the harvest centre still sees the last of the ramp.
     let far_m = far_m.clamp(1.0, grass_far_m() as f64) + margin_m;
     let ang = far_m / def.radius.max(1.0);
-    let cos_ang = ang.cos();
+    let cos_ang = crate::det_math::cos(ang);
     let sea = def.sea_level.clamp(0.0, 1.0);
     let range_m = match source {
         ElevationSource::Heightmap { hm, .. } => hm.max_meters() - hm.min_meters(),
@@ -682,7 +682,7 @@ pub fn near_grass_instances_at_cover(
     let peak_filler = grass_filler_per_m2_at(cover);
     // Metres per radian of latitude; longitude is this times cos(lat).
     let m_per_rad = def.radius.max(1.0);
-    let coslat = lat_c.cos().max(0.05);
+    let coslat = crate::det_math::cos(lat_c).max(0.05);
 
     // ── Planet-fixed ground lattice ──
     // Node (i, j) sits at lat = i * lcell, lon = j * lcell with lcell =
@@ -701,10 +701,10 @@ pub fn near_grass_instances_at_cover(
     let mut nodes: Vec<GrassGroundNode> = Vec::with_capacity(nw * nh);
     for iy in nylo..=nyhi {
         let nlat = iy as f64 * lcell;
-        let (clat, slat) = (nlat.cos(), nlat.sin());
+        let (clat, slat) = (crate::det_math::cos(nlat), crate::det_math::sin(nlat));
         for ix in nxlo..=nxhi {
             let nlon = ix as f64 * lcell;
-            let d = DVec3::new(clat * nlon.cos(), slat, -clat * nlon.sin());
+            let d = DVec3::new(clat * crate::det_math::cos(nlon), slat, -clat * crate::det_math::sin(nlon));
             let e = match source {
                 ElevationSource::Heightmap { hm, detail, tiles, .. } => {
                     // The DRAWN elevation - the same function the player's
@@ -785,7 +785,7 @@ pub fn near_grass_instances_at_cover(
         }
         let cell_lat = (iy as f64 + 0.5) * cell;
         let cell_lon = (ix as f64 + 0.5) * cell;
-        let cell_coslat = cell_lat.cos().max(0.0);
+        let cell_coslat = crate::det_math::cos(cell_lat).max(0.0);
         // Cell-level cull: how close can this cell get to the camera? If even
         // its nearest corner is past the ramp's end, no item in it can be
         // accepted, so skip it without touching its stream (legal because
@@ -793,7 +793,7 @@ pub fn near_grass_instances_at_cover(
         // cell cannot desynchronise any other).
         let dy = (cell_lat - lat_c).abs() - cell * 0.5;
         let dx = ((cell_lon - lon_c).abs() - cell * 0.5) * coslat;
-        let near_rad = (dy.max(0.0).powi(2) + dx.max(0.0).powi(2)).sqrt();
+        let near_rad = (crate::det_math::powi(dy.max(0.0), 2) + crate::det_math::powi(dx.max(0.0), 2)).sqrt();
         let near_m = near_rad * m_per_rad;
         if near_m >= far_m {
             continue;
@@ -933,8 +933,8 @@ pub fn near_grass_instances_at_cover(
                 if thr >= p_here {
                     continue;
                 }
-                let cl = lat.cos();
-                let dir = DVec3::new(cl * lon.cos(), lat.sin(), -cl * lon.sin());
+                let cl = crate::det_math::cos(lat);
+                let dir = DVec3::new(cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon));
                 if dir.dot(center) < cos_ang {
                     continue;
                 }

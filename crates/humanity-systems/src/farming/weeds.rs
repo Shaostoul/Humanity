@@ -318,10 +318,10 @@ fn step_part(area: &mut AreaWeeds, data: &WeedData, days: f64) {
     // The bank: first-order decline to 5% in bank_to_5pct_days (Burnside),
     // plus the seed the stand sets, taken at the step's mean cover. Solved as
     // a linear equation, so a long step cannot overshoot.
-    let k = if data.bank_to_5pct_days > 0.0 { 20f64.ln() / data.bank_to_5pct_days } else { 0.0 };
+    let k = if data.bank_to_5pct_days > 0.0 { crate::det_math::ln(20f64) / data.bank_to_5pct_days } else { 0.0 };
     let seed = data.seed_set_per_day.max(0.0) * 0.5 * (before + area.level);
     area.bank = if k > 0.0 {
-        let keep = (-k * days).exp();
+        let keep = crate::det_math::exp(-k * days);
         area.bank * keep + seed * (1.0 - keep) / k
     } else {
         area.bank + seed * days

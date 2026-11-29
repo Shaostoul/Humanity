@@ -268,7 +268,7 @@ impl<'a, 'b> DrawnPatchSurface<'a, 'b> {
     /// the normalized cross product of its endpoints; the cap clears the edge
     /// when the centre is at least `sin(ang)` inside it.
     fn cap_inside(c: &[DVec3; 3], center: DVec3, ang_rad: f64) -> bool {
-        let s = ang_rad.sin();
+        let s = crate::det_math::sin(ang_rad);
         for i in 0..3 {
             let n = c[i].cross(c[(i + 1) % 3]);
             let nl = n.length();

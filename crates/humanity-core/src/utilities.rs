@@ -279,7 +279,7 @@ pub fn conduit_type(id: &str) -> Option<&'static ConduitType> {
 /// AWG 0 ('1/0' family approximated) anchors near 53.5 mm^2. Used for display + future resistance calc.
 pub fn awg_to_mm2(awg: i32) -> f32 {
     // d(mm) = 0.127 * 92^((36-awg)/39); area = pi/4 * d^2.
-    let d_mm = 0.127 * 92f32.powf((36 - awg) as f32 / 39.0);
+    let d_mm = 0.127 * crate::det_math::powf(92f32, (36 - awg) as f32 / 39.0);
     std::f32::consts::PI * 0.25 * d_mm * d_mm
 }
 

@@ -190,7 +190,7 @@ pub fn settle_radius(current: f64, rest: f64, dt: f64, rate: f64) -> f64 {
     if current <= rest {
         return rest;
     }
-    let eased = rest + (current - rest) * (-rate * dt.max(0.0)).exp();
+    let eased = rest + (current - rest) * crate::det_math::exp(-rate * dt.max(0.0));
     eased.max(rest)
 }
 

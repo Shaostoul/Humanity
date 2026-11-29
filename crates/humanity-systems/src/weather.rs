@@ -120,7 +120,7 @@ impl Weather {
     /// Wind speed at the player, m/s (the magnitude of the east and north
     /// components). What the body heat model is exposed to.
     pub fn wind_speed_at_player(&self) -> f32 {
-        self.wind_east_at_player.hypot(self.wind_north_at_player)
+        crate::det_math::hypot(self.wind_east_at_player, self.wind_north_at_player)
     }
 
     /// The sea state the wind where the player is raises, 0 (glassy) to 1
@@ -144,7 +144,7 @@ impl Weather {
 pub fn ocean_fft_wind_target(pin: Option<f32>, wind_at_player: Option<(f32, f32)>) -> f32 {
     match (pin, wind_at_player) {
         (Some(p), _) => 0.5 + p.clamp(0.0, 1.0) * 24.5,
-        (None, Some((east, north))) => east.hypot(north),
+        (None, Some((east, north))) => crate::det_math::hypot(east, north),
         (None, None) => 8.0,
     }
 }
@@ -487,7 +487,7 @@ impl WeatherSystem {
 
         // Randomize wind direction on weather change
         let angle: f32 = self.rng.random_range(0.0..std::f32::consts::TAU);
-        self.weather.wind_direction = Vec3::new(angle.cos(), 0.0, angle.sin()).normalize();
+        self.weather.wind_direction = Vec3::new(crate::det_math::cos(angle), 0.0, crate::det_math::sin(angle)).normalize();
     }
 }
 
@@ -764,7 +764,7 @@ impl System for WeatherSystem {
 /// time, so the Moon's afternoon heat used to arrive at longitude 0's
 /// afternoon wherever the player stood.
 pub fn local_solar_hour(gt: &GameTime, env: &BodyEnvironment, home_lon_deg: f64) -> f32 {
-    let lon = if env.locked { (-env.up_dir.z).atan2(env.up_dir.x).to_degrees() } else { home_lon_deg };
+    let lon = if env.locked { crate::det_math::atan2(-env.up_dir.z, env.up_dir.x).to_degrees() } else { home_lon_deg };
     gt.solar_hour_at(lon)
 }
 

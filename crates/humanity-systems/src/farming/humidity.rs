@@ -193,7 +193,7 @@ impl HumidityData {
     /// Saturation vapour pressure at `t_c`, kPa: FAO-56 equation 11,
     /// e°(T) = 0.6108 exp[17.27 T / (T + 237.3)].
     pub fn saturation_kpa(&self, t_c: f64) -> f64 {
-        self.svp_a_kpa * (self.svp_b * t_c / (t_c + self.svp_c_c)).exp()
+        self.svp_a_kpa * crate::det_math::exp(self.svp_b * t_c / (t_c + self.svp_c_c))
     }
 
     /// Water vapour's gas constant, J/(kg K): dry air's over the
@@ -301,7 +301,7 @@ pub fn step_vapour(v0: f64, source: f64, n: f64, outside: f64, hours: f64, sat: 
     }
     let v = if n > 1e-12 {
         let eq = outside + source / n;
-        eq + (v0 - eq) * (-n * hours).exp()
+        eq + (v0 - eq) * crate::det_math::exp(-n * hours)
     } else {
         v0 + source * hours
     };
@@ -412,7 +412,7 @@ pub fn health_ceiling(d: &HumidityData, def: Option<&PlantDef>, rh: f64) -> f32 
         return 100.0;
     };
     let loss = if rh < lo && !def.needs_light {
-        (off / d.fungi_loss_full_at_rh.max(1e-9)).powi(2).min(1.0)
+        crate::det_math::powi(off / d.fungi_loss_full_at_rh.max(1e-9), 2).min(1.0)
     } else {
         d.stress_loss_max.clamp(0.0, 1.0) * (off / d.stress_full_at_rh.max(1e-9)).min(1.0)
     };
@@ -1534,7 +1534,7 @@ pub fn step_rooms(
                 (f.watts * if f.powered { duty[f.room] } else { duty_req[f.room] }) as f32
             } else {
                 let s = if f.powered { speed[f.room] } else { speed_req[f.room] };
-                (f.watts * s.powf(d.fan_power_exponent.max(1.0))) as f32
+                (f.watts * crate::det_math::powf(s, d.fan_power_exponent.max(1.0))) as f32
             };
         }
     }
@@ -1588,7 +1588,7 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     let outside = ri.map_or(map.home_vapour, |i| map.outside(i, &mem.rooms));
     let st = mem.rooms.entry(room.id.clone()).or_insert(RoomAir { vapour_g_m3: outside, ..Default::default() });
     let before = st.vapour_g_m3;
-    st.vapour_g_m3 = outside + (before - outside) * (-air_changes.max(0.0)).exp();
+    st.vapour_g_m3 = outside + (before - outside) * crate::det_math::exp(-air_changes.max(0.0));
     // At the room's own temperature, its heaters' warmth included (2026-10-05).
     let t_room = room_temp_at(d, st.warmed_k);
     let (rh0, rh1) = (d.rh_of(before, t_room).min(1.0), d.rh_of(st.vapour_g_m3, t_room).min(1.0));
@@ -1606,7 +1606,7 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     let target = before.min(d.notice_above_rh * d.vapour_at(1.0, t_room));
     let back = if n > 1e-12 {
         let eq = outside + source / n;
-        (eq > target && st.vapour_g_m3 < target).then(|| ((st.vapour_g_m3 - eq) / (target - eq)).ln() / n)
+        (eq > target && st.vapour_g_m3 < target).then(|| crate::det_math::ln((st.vapour_g_m3 - eq) / (target - eq)) / n)
     } else {
         (source > 0.0 && st.vapour_g_m3 < target).then(|| (target - st.vapour_g_m3) / source)
     };
@@ -1934,7 +1934,7 @@ impl GuiView {
                         let w: f64 = here
                             .iter()
                             .filter(|f| f.powered)
-                            .map(|f| f.watts * st.fan_speed.powf(d.fan_power_exponent.max(1.0)))
+                            .map(|f| f.watts * crate::det_math::powf(st.fan_speed, d.fan_power_exponent.max(1.0)))
                             .sum();
                         parts.push(format!("exhaust fan at {:.0}%, {w:.0} W", st.fan_speed * 100.0));
                     }

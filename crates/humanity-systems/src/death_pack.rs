@@ -578,9 +578,9 @@ pub fn nearest_dry(up: DVec3, radius_m: f64, s: &ShoreSearch, ground: &impl Fn(D
     let (east, north) = tangent_basis(up);
     let radius_m = radius_m.max(1.0);
     let along = |bearing: f64, dist_m: f64| {
-        let t = east * bearing.cos() + north * bearing.sin();
+        let t = east * crate::det_math::cos(bearing) + north * crate::det_math::sin(bearing);
         let a = dist_m / radius_m;
-        (up * a.cos() + t * a.sin()).normalize()
+        (up * crate::det_math::cos(a) + t * crate::det_math::sin(a)).normalize()
     };
     let dry = |d: DVec3| !ground(d).1;
     let n = s.bearings.max(4);

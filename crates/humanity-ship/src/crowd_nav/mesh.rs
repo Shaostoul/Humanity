@@ -19,7 +19,7 @@ impl Footprint {
     /// The footprint's own frame: point (x, z) turned back by its yaw about its centre.
     fn local(&self, x: f32, z: f32) -> (f32, f32) {
         let (dx, dz) = (x - self.centre.0, z - self.centre.1);
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
         // The inverse of glam's turn about +Y: x' = x cos - z sin... turned by -yaw.
         (c * dx - s * dz, s * dx + c * dz)
     }
@@ -29,7 +29,7 @@ impl Footprint {
         let (lx, lz) = self.local(x, z);
         let qx = lx.abs() - self.half.0;
         let qz = lz.abs() - self.half.1;
-        let outside = (qx.max(0.0).powi(2) + qz.max(0.0).powi(2)).sqrt();
+        let outside = (crate::det_math::powi(qx.max(0.0), 2) + crate::det_math::powi(qz.max(0.0), 2)).sqrt();
         outside + qx.max(qz).min(0.0)
     }
 
@@ -40,7 +40,7 @@ impl Footprint {
 
     /// The world box round the turned footprint, (min x, min z, max x, max z).
     pub fn bounds(&self) -> (f32, f32, f32, f32) {
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
         let ex = c.abs() * self.half.0 + s.abs() * self.half.1;
         let ez = s.abs() * self.half.0 + c.abs() * self.half.1;
         (self.centre.0 - ex, self.centre.1 - ez, self.centre.0 + ex, self.centre.1 + ez)
@@ -78,7 +78,7 @@ impl Footprint {
     /// wider than about 1.45 m (its half width over the body's radius / (sqrt 2 - 1)) can be
     /// settled into a corner pocket instead; walking never takes it there, the edges hold it out.
     pub fn walls(&self) -> [WallSegment; 5] {
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
         // A point of the footprint's own frame in the world (glam's turn about +Y by `yaw`).
         let world = |lx: f32, lz: f32| (self.centre.0 + c * lx + s * lz, self.centre.1 - s * lx + c * lz);
         let (hx, hz) = self.half;
@@ -302,7 +302,7 @@ impl NavMesh {
             for (k, o) in near.iter().enumerate() {
                 if walk[k] && o.0 != i16::MAX {
                     // The nearest non-floor cell's near face, not its centre.
-                    let d = ((o.0 as f32).powi(2) + (o.1 as f32).powi(2)).sqrt() * cell - 0.5 * cell;
+                    let d = (crate::det_math::powi(o.0 as f32, 2) + crate::det_math::powi(o.1 as f32, 2)).sqrt() * cell - 0.5 * cell;
                     if d < r {
                         walk[k] = false;
                     }

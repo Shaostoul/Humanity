@@ -29,8 +29,17 @@ bytemuck = { version = "1", features = ["derive"] }
 hecs = "0.10"
 noise = "0.9"
 rand = "0.9"
-rapier3d = "0.22"
-glam = { version = "0.29", features = ["serde"] }
+# enhanced-determinism (2026-11-28, BUG-426): rapier computes the same bits on every platform (its
+# maths through the libm crate, its sets in insertion order), so a server and a desktop stepping the
+# same bodies agree. Needs nothing new: libm and indexmap were already in the build.
+rapier3d = { version = "0.22", features = ["enhanced-determinism"] }
+# "libm" (2026-11-28, BUG-426): glam's own transcendental calls (Quat::from_rotation_y, from_axis_angle,
+# slerp, from_euler) through the libm crate instead of the platform's maths library, so a rotation the
+# simulation computes is the same bits on Windows and Linux (humanity_core::det_math says why).
+glam = { version = "0.29", features = ["serde", "libm"] }
+# The deterministic maths behind humanity_core::det_math (BUG-426): the Rust project's own pure-Rust
+# libm (MIT), already in the build under rapier's maths crates, so adopting it downloaded nothing.
+libm = "0.2.16"
 # Audio. 0.9 -> 0.12 (2026-11-06, the security cadence): 0.9 carried ringbuf 0.3
 # (RUSTSEC-2026-0293); 0.12 uses rtrb. 0.12 takes volumes in decibels and panning as -1..1, so
 # humanity_core::audio::{decibels, panning} convert at the edge. Default features off: the
@@ -537,6 +546,12 @@ opt-level = 3
 [profile.dev.package.image]
 opt-level = 3
 [profile.dev.package.png]
+opt-level = 3
+# The deterministic maths every simulation crate calls (humanity_core::det_math, BUG-426, 2026-11-28):
+# unoptimised, its exp and pow are several times slower than the platform's (always optimised), and
+# the farm's tests spend their time in them. Rust never changes a float result with the optimisation
+# level (no fast-maths), so the bits are the same as in the release build.
+[profile.dev.package.libm]
 opt-level = 3
 [profile.dev.package.zune-jpeg]
 opt-level = 3

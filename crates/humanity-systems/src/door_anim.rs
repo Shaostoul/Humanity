@@ -263,7 +263,7 @@ pub fn ease_open(open: f32, target: f32, dt: f32) -> f32 {
 /// `ease_open` at another `rate` (per second): a door a hand pushes swings at the push's pace
 /// (`HandOpen::swing_rate`).
 pub fn ease_open_at(open: f32, target: f32, dt: f32, rate: f32) -> f32 {
-    let ease = 1.0 - (-dt.max(0.0) * rate.max(0.0)).exp();
+    let ease = 1.0 - crate::det_math::exp(-dt.max(0.0) * rate.max(0.0));
     (open + (target - open) * ease).clamp(0.0, 1.0)
 }
 

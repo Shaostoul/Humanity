@@ -78,7 +78,7 @@ pub fn synthesize(def: &PlanetDef) -> PlanetHeightmap {
     let base_freq = def.noise_frequency.max(0.5) as f64;
     // Normalize by the geometric amp sum so the octave count never changes
     // the overall amplitude, only the texture.
-    let amp_sum: f64 = (0..octaves).map(|i| 0.5_f64.powi(i as i32)).sum();
+    let amp_sum: f64 = (0..octaves).map(|i| crate::det_math::powi(0.5_f64, i as i32)).sum();
     for y in 0..h {
         let lat = 90.0 - (y as f32 + 0.5) * 180.0 / GRID_H as f32;
         for x in 0..w {
@@ -112,12 +112,12 @@ pub fn synthesize(def: &PlanetDef) -> PlanetHeightmap {
     for _ in 0..crater_count {
         // Uniform point on the sphere: z uniform in [-1,1], lon uniform.
         let sin_lat = rng.f01() * 2.0 - 1.0;
-        let clat = sin_lat.clamp(-1.0, 1.0).asin().to_degrees();
+        let clat = crate::det_math::asin(sin_lat.clamp(-1.0, 1.0)).to_degrees();
         let clon = rng.f01() * 360.0 - 180.0;
         let center = latlon_to_dir(clat, clon);
         // u^3 biases small: most craters near r_min, a rare few near r_max.
         let u = rng.f01();
-        let r_m = r_min * (r_max / r_min).powf(u * u * u);
+        let r_m = r_min * crate::det_math::powf(r_max / r_min, u * u * u);
         let depth = (r_m * 0.12).min(relief * 0.6);
         let rim_h = depth * 0.3;
         let a_rad = r_m / radius_m; // angular radius of the rim circle
@@ -126,7 +126,7 @@ pub fn synthesize(def: &PlanetDef) -> PlanetHeightmap {
         // longitude span stretches toward the poles; clamp to the full grid
         // when it wraps. Great-circle distance below is pole-safe.
         let half_lat = a_deg * 1.3;
-        let half_lon = (a_deg * 1.3 / clat.to_radians().cos().abs().max(0.15)).min(180.0);
+        let half_lon = (a_deg * 1.3 / crate::det_math::cos(clat.to_radians()).abs().max(0.15)).min(180.0);
         let y0 = (((90.0 - (clat + half_lat)) / 180.0 * GRID_H as f32) - 0.5).floor() as i64;
         let y1 = (((90.0 - (clat - half_lat)) / 180.0 * GRID_H as f32) + 0.5).ceil() as i64;
         let x0 = ((((clon - half_lon) + 180.0) / 360.0 * GRID_W as f32) - 0.5).floor() as i64;
@@ -137,7 +137,7 @@ pub fn synthesize(def: &PlanetDef) -> PlanetHeightmap {
                 let xi = gx.rem_euclid(GRID_W as i64) as usize;
                 let lon = -180.0 + (xi as f32 + 0.5) * 360.0 / GRID_W as f32;
                 let dir = latlon_to_dir(lat, lon);
-                let ang = center.dot(dir).clamp(-1.0, 1.0).acos();
+                let ang = crate::det_math::acos(center.dot(dir).clamp(-1.0, 1.0));
                 let d = ang / a_rad;
                 if d >= 1.3 {
                     continue;
@@ -148,7 +148,7 @@ pub fn synthesize(def: &PlanetDef) -> PlanetHeightmap {
                     *cell += depth * (d * d - 1.0);
                 }
                 // Raised rim centered just outside the bowl edge.
-                let rw = (1.0 - ((d - 1.05) / 0.25).powi(2)).max(0.0);
+                let rw = (1.0 - crate::det_math::powi((d - 1.05) / 0.25, 2)).max(0.0);
                 *cell += rim_h * rw * rw;
             }
         }

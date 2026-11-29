@@ -221,7 +221,7 @@ pub struct FeltGravity {
 /// without a clamp anywhere in the code.
 pub fn felt_gravity(state: &FlightState, damp: &DampenerDef) -> FeltGravity {
     let hypot = |t: f32, s: f32| (t * t + s * s).sqrt();
-    let tilt = |t: f32, s: f32| if s > 0.0 { t.atan2(s).to_degrees() } else { 0.0 };
+    let tilt = |t: f32, s: f32| if s > 0.0 { crate::det_math::atan2(t, s).to_degrees() } else { 0.0 };
 
     let raw_g = hypot(state.thrust_g, state.spin_g);
     let cancel = if state.dampeners_online {

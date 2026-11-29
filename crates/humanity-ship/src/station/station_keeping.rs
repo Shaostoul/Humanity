@@ -111,7 +111,7 @@ pub fn atmospheric_density(altitude_m: f64) -> f64 {
         }
     }
     let (base_km, base_rho, scale_km) = layer;
-    base_rho * (-(h_km - base_km) / scale_km).exp()
+    base_rho * crate::det_math::exp(-(h_km - base_km) / scale_km)
 }
 
 /// How a spacecraft's shape and mass resist drag: `Cd * A / m`, in m^2/kg.
@@ -193,7 +193,7 @@ pub fn time_to_reentry_s(
 pub fn collinear_efold_time(mass_ratio: f64, orbital_period: f64) -> f64 {
     let gamma = l1_gamma(mass_ratio);
     // Effective gravity gradient at the point, in normalized units.
-    let c = (1.0 - mass_ratio) / (1.0 - gamma).powi(3) + mass_ratio / gamma.powi(3);
+    let c = (1.0 - mass_ratio) / crate::det_math::powi(1.0 - gamma, 3) + mass_ratio / crate::det_math::powi(gamma, 3);
     // Unstable root of the linearised planar characteristic equation
     // lambda^4 + (2 - c) lambda^2 + (1 + c - 2 c^2) = 0.
     let lambda = (((c - 2.0) + (9.0 * c * c - 8.0 * c).sqrt()) / 2.0).sqrt();
@@ -204,7 +204,7 @@ pub fn collinear_efold_time(mass_ratio: f64, orbital_period: f64) -> f64 {
 /// Solves the quintic by bisection: robust, and this is not a hot path.
 fn l1_gamma(mass_ratio: f64) -> f64 {
     let f = |g: f64| {
-        g.powi(5) - (3.0 - mass_ratio) * g.powi(4) + (3.0 - 2.0 * mass_ratio) * g.powi(3)
+        crate::det_math::powi(g, 5) - (3.0 - mass_ratio) * crate::det_math::powi(g, 4) + (3.0 - 2.0 * mass_ratio) * crate::det_math::powi(g, 3)
             - mass_ratio * g * g
             + 2.0 * mass_ratio * g
             - mass_ratio

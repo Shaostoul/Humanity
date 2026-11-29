@@ -76,7 +76,7 @@ impl WaterBody {
             },
             ph: 7.0,
             contamination: 0.0,
-            surface_area_m2: (volume_liters / 1000.0).powf(0.667) * 10.0,
+            surface_area_m2: crate::det_math::powf(volume_liters / 1000.0, 0.667) * 10.0,
             elevation_m: 0.0,
             downstream: Vec::new(),
         }
@@ -185,8 +185,7 @@ impl HydrologySystem {
 
             // -- Evaporation (temperature-dependent, seasonal) --
             if body.body_type != WaterBodyType::Aquifer {
-                let temp_factor = ((body.temperature_k as f64 - 273.0) * EVAPORATION_TEMP_COEFF)
-                    .exp()
+                let temp_factor = crate::det_math::exp((body.temperature_k as f64 - 273.0) * EVAPORATION_TEMP_COEFF)
                     .max(0.0);
                 let seasonal = Self::seasonal_evaporation(season);
                 let evap = BASE_EVAPORATION_RATE * body.surface_area_m2 * temp_factor * seasonal * dt_d;

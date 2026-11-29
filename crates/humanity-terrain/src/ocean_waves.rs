@@ -142,7 +142,7 @@ fn trains_height(trains: &[WaveTrain], p_m: glam::DVec3, t: f32) -> f32 {
     for tr in trains {
         let d = glam::DVec3::new(tr.dir[0] as f64, tr.dir[1] as f64, tr.dir[2] as f64);
         let phase = wgsl_fract64(p_m.dot(d) / tr.lambda_m as f64 - (t * tr.cps) as f64);
-        h += tr.height_m * (phase as f32 * TAU).cos();
+        h += tr.height_m * crate::det_math::cos(phase as f32 * TAU);
     }
     h
 }

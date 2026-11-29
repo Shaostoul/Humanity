@@ -207,7 +207,7 @@ impl System for FireSystem {
 
             // Spread check: the chance a flammable in reach catches within the tick, from the
             // dose (exact for any length of tick: 1 - e^(-rate x dose)).
-            let chance = 1.0 - (-SPREAD_CHANCE_PER_SEC * burn.dose_s).exp();
+            let chance = 1.0 - crate::det_math::exp(-SPREAD_CHANCE_PER_SEC * burn.dose_s);
             for (target, target_pos, ignition_dist, fuel) in &flammables {
                 let dist = fire_pos.distance(*target_pos);
                 if dist > *ignition_dist { continue; }

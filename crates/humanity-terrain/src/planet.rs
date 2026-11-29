@@ -321,7 +321,7 @@ pub fn projected_pixel_diameter(
         return 0.0;
     }
     let ratio = (radius / distance).min(1.0);
-    let angular_diameter = 2.0 * ratio.asin();
+    let angular_diameter = 2.0 * crate::det_math::asin(ratio);
     let fov_y_rad = (fov_y_deg.max(1.0) as f64).to_radians();
     ((angular_diameter / fov_y_rad) * viewport_h_px.max(1.0) as f64) as f32
 }
@@ -343,7 +343,7 @@ pub fn lod_level_for_pixels(px: f32, px_per_level: f32, max_level: u32) -> u32 {
         // Also catches NaN: any comparison with NaN is false -> coarsest level.
         return 0;
     }
-    let level = (px / base).log2().floor() as i64 + 1;
+    let level = crate::det_math::log2(px / base).floor() as i64 + 1;
     (level.max(0) as u32).min(max_level.min(MAX_SKY_SUBDIVISION))
 }
 

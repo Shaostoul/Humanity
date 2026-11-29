@@ -61,8 +61,8 @@ pub fn look_angles(dir: DVec3) -> (f32, f32) {
         return (0.0, 0.0);
     }
     let max_pitch = std::f64::consts::FRAC_PI_2 - 0.01;
-    let pitch = d.y.asin().clamp(-max_pitch, max_pitch);
-    let yaw = d.x.atan2(-d.z);
+    let pitch = crate::det_math::asin(d.y).clamp(-max_pitch, max_pitch);
+    let yaw = crate::det_math::atan2(d.x, -d.z);
     (yaw as f32, pitch as f32)
 }
 
@@ -71,7 +71,7 @@ pub fn look_angles(dir: DVec3) -> (f32, f32) {
 /// are round-trip tested together.
 pub fn look_dir(yaw: f32, pitch: f32) -> DVec3 {
     let (y, p) = (yaw as f64, pitch as f64);
-    DVec3::new(y.sin() * p.cos(), p.sin(), -y.cos() * p.cos())
+    DVec3::new(crate::det_math::sin(y) * crate::det_math::cos(p), crate::det_math::sin(p), -crate::det_math::cos(y) * crate::det_math::cos(p))
 }
 
 /// Planet spin angle from GAME TIME (v0.878 sun-frame unification).

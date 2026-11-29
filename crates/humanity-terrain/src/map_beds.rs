@@ -165,7 +165,7 @@ fn foot(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
     let t = if len2 > 0.0 { ((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len2 } else { 0.0 };
     let tc = t.clamp(0.0, 1.0);
     let q = (a.0 + tc * dx, a.1 + tc * dy);
-    (((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt(), t)
+    ((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2)).sqrt(), t)
 }
 
 /// The level-12 tiles touching `tile` (itself, across its edges and round its corners): a small
@@ -179,7 +179,7 @@ pub(crate) fn neighbour_tiles(tile: &PatchId) -> Vec<PatchId> {
         let n = a.cross(e);
         for i in 0..12 {
             let th = i as f64 * std::f64::consts::TAU / 12.0;
-            let d = (a + (e * th.cos() + n * th.sin()) * (2.0 / R)).normalize();
+            let d = (a + (e * crate::det_math::cos(th) + n * crate::det_math::sin(th)) * (2.0 / R)).normalize();
             let t = tile_containing_dir(d, tile.depth);
             if !v.contains(&t) {
                 v.push(t);
@@ -287,7 +287,7 @@ fn floor_of(set: &MapSet, pad: &Pad) -> Option<f32> {
         hs.push(set.land_at(latlon_to_dir_f64(la, lo), finest)?);
     }
     let step_lat = set.levels.beds.pad_sample_m / 111_195.0;
-    let step_lon = step_lat / ll[0].0.to_radians().cos().max(0.05);
+    let step_lon = step_lat / crate::det_math::cos(ll[0].0.to_radians()).max(0.05);
     let (mut s, mut n, mut w, mut e) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
     for &(la, lo) in &ll {
         s = s.min(la);
@@ -435,7 +435,7 @@ impl BedTile {
                     continue;
                 }
                 let (bx, by) = ((pad.bbox.0 - p.0).max(p.0 - pad.bbox.2).max(0.0), (pad.bbox.1 - p.1).max(p.1 - pad.bbox.3).max(0.0));
-                if bx * bx + by * by > (bp.apron_m + bp.reach_m).powi(2) {
+                if bx * bx + by * by > crate::det_math::powi(bp.apron_m + bp.reach_m, 2) {
                     continue;
                 }
                 let r = if inside(&pad.ring, p) {

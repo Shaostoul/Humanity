@@ -306,7 +306,7 @@ fn segments_impl(home: &HomeStructure, shell_cuts: &[ShellCut], sight: bool) -> 
         }
         let ht = wall.resolved_thickness() * 0.5;
         let (wy0, wy1) = wall.y_range();
-        let len = ((wall.b.0 - wall.a.0).powi(2) + (wall.b.1 - wall.a.1).powi(2)).sqrt();
+        let len = (crate::det_math::powi(wall.b.0 - wall.a.0, 2) + crate::det_math::powi(wall.b.1 - wall.a.1, 2)).sqrt();
         if len < 1e-4 {
             continue;
         }
@@ -373,7 +373,7 @@ fn box_faces(segs: &mut Vec<WallSegment>, pos: (f32, f32, f32), rot_deg: f32, si
     if hw <= 0.0 || hd <= 0.0 || top <= 0.0 {
         return;
     }
-    let (s, c) = rot_deg.to_radians().sin_cos();
+    let (s, c) = crate::det_math::sin_cos(rot_deg.to_radians());
     // A piece's local (x, z) at world (pos.x + x cos + z sin, pos.z - x sin + z cos)
     // (`structure::structure_mesh`'s turn).
     let world = |l: (f32, f32)| (pos.0 + l.0 * c + l.1 * s, pos.2 - l.0 * s + l.1 * c);
@@ -413,7 +413,7 @@ fn frame_posts(segs: &mut Vec<WallSegment>, ps: &PlacedStructure, ty: &Structure
     if hw <= 0.0 || hd <= 0.0 || h <= 0.0 {
         return;
     }
-    let (s, c) = ps.rot_deg.to_radians().sin_cos();
+    let (s, c) = crate::det_math::sin_cos(ps.rot_deg.to_radians());
     // A piece's local (x, z) at world (pos.x + x cos + z sin, pos.z - x sin + z cos)
     // (`structure::structure_mesh`'s turn).
     let world = |lx: f32, lz: f32| (ps.pos.0 + lx * c + lz * s, ps.pos.2 - lx * s + lz * c);
@@ -511,7 +511,7 @@ fn heights_left(heights: (f32, f32), over: &[&Opened]) -> Vec<(f32, f32)> {
 /// with the wall tool (`SegmentKind::Guard`). The segment runs along the piece's width through its
 /// middle, turned with it.
 fn guard_piece_segment(ps: &PlacedStructure, ty: &StructureType) -> WallSegment {
-    let (s, c) = ps.rot_deg.to_radians().sin_cos();
+    let (s, c) = crate::det_math::sin_cos(ps.rot_deg.to_radians());
     let hw = ty.size.0 * 0.5;
     // A piece's local (x, 0) lies at world (x cos, -x sin) from its middle
     // (`structure::structure_mesh`'s turn).
@@ -562,7 +562,7 @@ fn stair_faces(segs: &mut Vec<WallSegment>, ps: &PlacedStructure, ty: &Structure
         }
         _ => return,
     };
-    let (s, c) = ps.rot_deg.to_radians().sin_cos();
+    let (s, c) = crate::det_math::sin_cos(ps.rot_deg.to_radians());
     // A piece's local (x, z) at world (pos.x + x cos + z sin, pos.z - x sin + z cos)
     // (`structure::structure_mesh`'s turn).
     let world = |lx: f32, lz: f32| (ps.pos.0 + lx * c + lz * s, ps.pos.2 - lx * s + lz * c);
@@ -729,7 +729,7 @@ fn closest_on_seg(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> (f32, f32, 
     let len2 = dx * dx + dz * dz;
     let t = if len2 < 1e-9 { 0.0 } else { (((px - ax) * dx + (pz - az) * dz) / len2).clamp(0.0, 1.0) };
     let (cx, cz) = (ax + dx * t, az + dz * t);
-    let dist = ((px - cx).powi(2) + (pz - cz).powi(2)).sqrt();
+    let dist = (crate::det_math::powi(px - cx, 2) + crate::det_math::powi(pz - cz, 2)).sqrt();
     (cx, cz, dist)
 }
 

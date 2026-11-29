@@ -20,11 +20,11 @@ happens to the code.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 | Card | Lines | May use | What it is for | Requests |
 |---|---:|---|---|---:|
-| [humanity-core](humanity-core.md) | 21,831 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
+| [humanity-core](humanity-core.md) | 22,547 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
 | [humanity-protocol](humanity-protocol.md) | 18,435 | core | What the app and the server must agree on, byte for byte. | 0 |
-| [humanity-ship](humanity-ship.md) | 41,645 | core | The home and the ship as places a person stands in. | 0 |
-| [humanity-terrain](humanity-terrain.md) | 32,208 | core | Planets as shapes and numbers. | 0 |
-| [humanity-systems](humanity-systems.md) | 89,706 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
+| [humanity-ship](humanity-ship.md) | 41,649 | core | The home and the ship as places a person stands in. | 0 |
+| [humanity-terrain](humanity-terrain.md) | 32,212 | core | Planets as shapes and numbers. | 0 |
+| [humanity-systems](humanity-systems.md) | 89,723 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,075 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
 | [humanity-animation](humanity-animation.md) | 6,444 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
 | [humanity-ai-protocol](humanity-ai-protocol.md) | 453 | nothing | The messages HumanityOS and its AI engine speak to each other. | 0 |

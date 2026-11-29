@@ -15,6 +15,10 @@
 //! Asteroids use sparse octree voxel volumes.
 //! Both environments are procedurally generated from seed data.
 
+/// The deterministic maths (humanity_core::det_math, BUG-426, 2026-11-28): exp, ln, powf, sin, cos and
+/// the rest as the same bits on every platform. Re-exported so this crate calls `crate::det_math::exp(x)`
+/// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
+pub(crate) use humanity_core::det_math;
 pub mod asteroid;
 pub mod heightmap;
 pub mod icosphere;

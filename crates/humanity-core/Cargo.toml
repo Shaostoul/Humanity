@@ -36,6 +36,8 @@ toml = { workspace = true }
 csv = { workspace = true }
 bytemuck = { workspace = true }
 blake3 = { workspace = true }
+# det_math (BUG-426, 2026-11-28): the same transcendental bits on every platform.
+libm = { workspace = true }
 notify = { workspace = true, optional = true }
 memory-stats = { workspace = true, optional = true }
 kira = { workspace = true, optional = true }

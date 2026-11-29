@@ -191,8 +191,8 @@ pub fn build_far_tree_sheet(
     // gate is free away from any pack.
     let map = crate::map_ground::snapshot().filter(|m| m.any_in_disc(cam_dir, FAR_TREE_FAR_M));
     let anchor = cam_dir * radius;
-    let cam_lat = cam_dir.y.clamp(-1.0, 1.0).asin();
-    let cam_lon = (-cam_dir.z).atan2(cam_dir.x);
+    let cam_lat = crate::det_math::asin(cam_dir.y.clamp(-1.0, 1.0));
+    let cam_lon = crate::det_math::atan2(-cam_dir.z, cam_dir.x);
 
     let mut vertices: Vec<SurfaceVertexData> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
@@ -255,7 +255,7 @@ pub fn build_far_tree_sheet(
         let yhi = ((cam_lat + ang_outer) / cell).floor() as i64;
         for iy in (ylo..=yhi).filter(|iy| iy.rem_euclid(stride_i) == 0) {
             let cell_lat = (iy as f64 + 0.5) * cell;
-            let cl = cell_lat.cos();
+            let cl = crate::det_math::cos(cell_lat);
             if cl < 0.05 {
                 continue; // polar caps: lon cells degenerate; no trees anyway
             }
@@ -275,8 +275,8 @@ pub fn build_far_tree_sheet(
                 // draws to the bake, so it stands on a real baked tree).
                 let lat = (iy as f64 + (r0 % 4096) as f64 / 4096.0) * cell;
                 let lon = (ix as f64 + (r1 % 4096) as f64 / 4096.0) * cell;
-                let cl2 = lat.cos();
-                let dir = DVec3::new(cl2 * lon.cos(), lat.sin(), -cl2 * lon.sin());
+                let cl2 = crate::det_math::cos(lat);
+                let dir = DVec3::new(cl2 * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl2 * crate::det_math::sin(lon));
                 let dist = (dir * radius - cam_local).length();
                 if dist < inner || dist > outer {
                     continue;
@@ -321,7 +321,7 @@ pub fn build_far_tree_sheet(
                 let east = glam::Vec3::Y.cross(up).normalize_or_zero();
                 let north = up.cross(east).normalize_or_zero();
                 let az = (r3 % 6283) as f32 / 1000.0;
-                let side = east * az.cos() + north * az.sin();
+                let side = east * crate::det_math::cos(az) + north * crate::det_math::sin(az);
                 // Canopy green from the local imagery, gently darkened +
                 // varied per cell (v3: 0.5x read as black slabs against
                 // bright terrain - forests are darker than grass, not

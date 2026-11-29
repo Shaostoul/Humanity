@@ -150,7 +150,7 @@ impl System for AISystem {
                 if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
                     tf.position += desired_vel * dt;
                     tf.rotation =
-                        glam::Quat::from_rotation_y(f32::atan2(desired_vel.x, desired_vel.z));
+                        glam::Quat::from_rotation_y(crate::det_math::atan2(desired_vel.x, desired_vel.z));
                 }
             }
 
@@ -382,7 +382,7 @@ impl AISystem {
             let rng = self.draws.primed();
             let angle: f32 = rng.random_range(0.0..std::f32::consts::TAU);
             let dist: f32 = rng.random_range(2.0..WANDER_RADIUS);
-            let target_pos = me.position + Vec3::new(angle.cos() * dist, 0.0, angle.sin() * dist);
+            let target_pos = me.position + Vec3::new(crate::det_math::cos(angle) * dist, 0.0, crate::det_math::sin(angle) * dist);
             self.wander_targets.insert(me.id, target_pos);
             *timer = rng.random_range(3.0..8.0); // wander for 3-8 seconds
         }

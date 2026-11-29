@@ -227,7 +227,7 @@ fn seg_dist(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> (f64, (f64, f64)) {
     let len2 = dx * dx + dy * dy;
     let t = if len2 > 0.0 { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
     let q = (a.0 + t * dx, a.1 + t * dy);
-    (((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt(), q)
+    ((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2)).sqrt(), q)
 }
 
 impl ShoreField {
@@ -923,7 +923,7 @@ impl MapSet {
                 } else {
                     sh.default_a
                 };
-                let profile = datum - a * dist.powf(2.0 / 3.0);
+                let profile = datum - a * crate::det_math::powf(dist, 2.0 / 3.0);
                 let natural = if bi == 0 {
                     match sea_h() {
                         Some(s) => profile + (s.min(b.surface_m - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m),

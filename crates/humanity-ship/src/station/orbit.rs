@@ -158,7 +158,7 @@ pub fn semi_major_axis_m(def: &OrbitDef, mu: f64, parent_rotation_s: f64) -> f64
 /// Kepler's third law, solved for a: `a = (mu * (T / 2pi)^2)^(1/3)`.
 pub fn axis_from_period(period_s: f64, mu: f64) -> f64 {
     let n = std::f64::consts::TAU / period_s;
-    (mu / (n * n)).cbrt()
+    crate::det_math::cbrt(mu / (n * n))
 }
 
 /// Orbital period in physical seconds for a given semi-major axis.
@@ -187,7 +187,7 @@ pub fn propagate(
     let ea = humanity_core::cosmos::kepler_solve(m.rem_euclid(std::f64::consts::TAU), e);
 
     // Perifocal frame.
-    let (se, ce) = ea.sin_cos();
+    let (se, ce) = crate::det_math::sin_cos(ea);
     let p = DVec3::new(a * (ce - e), a * (1.0 - e * e).sqrt() * se, 0.0);
     // Time derivative of the above, via dE/dt = n / (1 - e cos E).
     let edot = n / (1.0 - e * ce);

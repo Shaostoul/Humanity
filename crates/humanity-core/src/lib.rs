@@ -11,6 +11,9 @@
 //! [dev-dependencies]).
 
 pub mod ecs;
+/// Deterministic maths (BUG-426, 2026-11-28): exp, ln, powf, sin, cos, atan2 and the rest as the same
+/// bits on every platform, which the simulation crates call instead of the std methods.
+pub mod det_math;
 pub mod physics;
 pub mod audio;
 pub mod input;

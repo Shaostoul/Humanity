@@ -169,7 +169,7 @@ impl Agent {
         for _ in 0..24 {
             let a = self.rand() * std::f32::consts::TAU;
             let r = self.roam * self.rand().sqrt();
-            let p = self.home + Vec2::new(a.cos(), a.sin()) * r;
+            let p = self.home + Vec2::new(crate::det_math::cos(a), crate::det_math::sin(a)) * r;
             if let Some(k) = mesh.poly_at(p) {
                 if mesh.component(k) == piece && p.distance(self.pos) > 1.0 {
                     return Some(p);
@@ -393,7 +393,7 @@ pub fn step(mesh: &NavMesh, agents: &mut [Agent], dt: f32, params: &CrowdParams)
             a.pos = slide(mesh, a.pos, to, &mut a.vel);
             let speed = a.vel.length();
             if speed > 0.15 {
-                let want = a.vel.x.atan2(a.vel.y);
+                let want = crate::det_math::atan2(a.vel.x, a.vel.y);
                 let mut d = (want - a.facing).rem_euclid(std::f32::consts::TAU);
                 if d > std::f32::consts::PI {
                     d -= std::f32::consts::TAU;

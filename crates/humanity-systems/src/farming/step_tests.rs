@@ -173,6 +173,15 @@ fn the_garden_with_its_air_ends_within_the_air_couplings_bound() {
 /// bounds pass, so the garden, not the farm code, moved. The bounds below are restated to the new
 /// measured spread. The real fix is farm-clock.md rung 3 (the air solved between events), which
 /// should bring them back to a tenth of the step.
+///
+/// RE-MEASURED 2026-11-28 (BUG-426), because the maths changed, not the garden: the farm's exp, ln
+/// and powf became `humanity_core::det_math`'s (the same bits on every computer) instead of the
+/// platform's, and that last-bit change moves the same camelina's death in bed_b, the crossing near
+/// the cap described above, to 624 s at 600 s (1.04 steps; 557 s on Microsoft's maths, and under one
+/// step on glibc's, where CI's Linux run passed) and 805 s at 3,600 s; growing_seconds 372 s and
+/// 422 s. Seen red at one step ("10x: crop.health_seconds differs by 6.241e2 ... over 6e2"). So the
+/// death's bound is a step and a tenth: where a crossing near the cap lands within a step is decided
+/// by the last bits, and rung 3 is still the fix.
 pub(super) fn tolerance(key: &str, air: bool, step_s: f64) -> (f64, f64) {
     let exact = match key {
         "crop.water" | "soil.uptake" => (1e-6, 0.0),
@@ -195,7 +204,7 @@ pub(super) fn tolerance(key: &str, air: bool, step_s: f64) -> (f64, f64) {
     // The air's coupling, first order in the step: per second of it.
     match key {
         "crop.growing_seconds" | "crop.planted_at" => (0.7 * step_s, 0.0),
-        "crop.health_seconds" => (step_s, 0.0),
+        "crop.health_seconds" => (1.1 * step_s, 0.0),
         "soil.uptake" => (3.5e-7 * step_s, 0.0),
         "soil.store.n" | "soil.store.p2o5" | "soil.store.k2o" => (0.0, 5e-3_f64.max(2e-7 * step_s)),
         "memory.pests.level" => (1e-4, 0.0),

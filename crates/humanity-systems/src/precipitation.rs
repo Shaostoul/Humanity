@@ -80,7 +80,7 @@ pub fn snow_share(temp_c: f32, rh: f32, pressure_kpa: f32) -> f32 {
     let rh_pct = (rh * 100.0).clamp(FIT_RH_PCT.0, FIT_RH_PCT.1);
     let ps = pressure_kpa.clamp(FIT_KPA.0, FIT_KPA.1);
     let z = ALPHA + BETA_PER_C * temp_c + GAMMA_PER_RH_PCT * rh_pct + LAMBDA_PER_KPA * ps;
-    1.0 / (1.0 + z.exp())
+    1.0 / (1.0 + crate::det_math::exp(z))
 }
 
 /// What is falling at one place, each 0 (none) to 1 (a downpour), and the two

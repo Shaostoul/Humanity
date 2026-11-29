@@ -54,7 +54,7 @@ pub fn srgb_byte_to_linear(b: u8) -> f32 {
     if c <= 0.04045 {
         c / 12.92
     } else {
-        ((c + 0.055) / 1.055).powf(2.4)
+        crate::det_math::powf((c + 0.055) / 1.055, 2.4)
     }
 }
 
@@ -68,7 +68,7 @@ pub fn linear_to_srgb_byte(l: f32) -> u8 {
     let s = if c <= 0.003_130_8 {
         c * 12.92
     } else {
-        1.055 * c.powf(1.0 / 2.4) - 0.055
+        1.055 * c.powf(1.0 / 2.4) - 0.055 // det-math-exempt: a texel's colour, drawn only, and the planet bake calls it 25 million times (libm's f32 powf is 5x the platform's; BUG-426)
     };
     (s * 255.0).round() as u8
 }

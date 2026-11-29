@@ -39,8 +39,8 @@ pub fn tangent_basis(up: Vec3) -> (Vec3, Vec3) {
 pub fn surface_forward(up: Vec3, yaw: f32, pitch: f32) -> Vec3 {
     let up = up.normalize_or_zero();
     let (east, north) = tangent_basis(up);
-    let horizontal = north * yaw.cos() + east * yaw.sin();
-    (horizontal * pitch.cos() + up * pitch.sin()).normalize_or_zero()
+    let horizontal = north * crate::det_math::cos(yaw) + east * crate::det_math::sin(yaw);
+    (horizontal * crate::det_math::cos(pitch) + up * crate::det_math::sin(pitch)).normalize_or_zero()
 }
 
 /// Inverse of `surface_forward`: the (yaw, pitch) that aim a surface-oriented
@@ -56,9 +56,9 @@ pub fn surface_look_angles(up: Vec3, dir: Vec3) -> (f32, f32) {
     }
     let (east, north) = tangent_basis(up);
     let max_pitch = std::f32::consts::FRAC_PI_2 - 0.01;
-    let pitch = d.dot(up).clamp(-1.0, 1.0).asin().clamp(-max_pitch, max_pitch);
+    let pitch = crate::det_math::asin(d.dot(up).clamp(-1.0, 1.0)).clamp(-max_pitch, max_pitch);
     // horizontal = cos(yaw)*north + sin(yaw)*east  =>  yaw = atan2(e, n).
-    let yaw = d.dot(east).atan2(d.dot(north));
+    let yaw = crate::det_math::atan2(d.dot(east), d.dot(north));
     (yaw, pitch)
 }
 
@@ -73,8 +73,8 @@ pub fn world_look_angles(dir: Vec3) -> (f32, f32) {
         return (0.0, 0.0);
     }
     let max_pitch = std::f32::consts::FRAC_PI_2 - 0.01;
-    let pitch = d.y.clamp(-1.0, 1.0).asin().clamp(-max_pitch, max_pitch);
-    let yaw = d.x.atan2(-d.z);
+    let pitch = crate::det_math::asin(d.y.clamp(-1.0, 1.0)).clamp(-max_pitch, max_pitch);
+    let yaw = crate::det_math::atan2(d.x, -d.z);
     (yaw, pitch)
 }
 

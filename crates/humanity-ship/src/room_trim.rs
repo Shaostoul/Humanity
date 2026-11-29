@@ -215,7 +215,7 @@ fn storey_polys(hs: &HomeStructure, storeys: &[Storey], k: usize, feet: &[crate:
         let pts: Vec<Vec2> = (0..n)
             .map(|i| {
                 let ang = (i as f32 / n as f32) * std::f32::consts::TAU;
-                Vec2::new(c.cx + ang.cos() * c.radius, c.cz + ang.sin() * c.radius)
+                Vec2::new(c.cx + crate::det_math::cos(ang) * c.radius, c.cz + crate::det_math::sin(ang) * c.radius)
             })
             .collect();
         polys.push(Poly::new(pts, vec![Src::Column; n], opaque(c.material), c.top));

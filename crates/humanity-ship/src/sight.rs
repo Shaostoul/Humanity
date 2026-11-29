@@ -219,7 +219,7 @@ pub fn solid_pieces(home: &HomeStructure) -> impl Iterator<Item = PieceSolid> + 
         // A hair wider than the turned footprint, so rounding never shaves the piece's own edge.
         let pad = 1e-3;
         let bounds = SlabBox { min: foot - Vec3::new(bx + pad, pad, bz + pad), max: foot + Vec3::new(bx + pad, height + pad, bz + pad) };
-        Some(PieceSolid { foot, sin_cos: yaw.sin_cos(), half: (w * 0.5, d * 0.5), top, bounds })
+        Some(PieceSolid { foot, sin_cos: crate::det_math::sin_cos(yaw), half: (w * 0.5, d * 0.5), top, bounds })
     })
 }
 

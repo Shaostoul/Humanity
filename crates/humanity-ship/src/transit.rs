@@ -73,7 +73,7 @@ impl ShipStructure {
                     from_at: at(ps.pos),
                     to_at: at(partner.pos),
                     from_yaw: ps.rot_deg.to_radians(),
-                    reach_m: (ty.size.0 * 0.5 + 0.05).hypot(ty.size.2 * 0.5 + 0.05),
+                    reach_m: crate::det_math::hypot(ty.size.0 * 0.5 + 0.05, ty.size.2 * 0.5 + 0.05),
                 });
             }
         }

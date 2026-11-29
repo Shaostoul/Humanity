@@ -59,7 +59,7 @@ impl System for PlayerControllerSystem {
             .copied()
             .unwrap_or(0.0);
 
-        let (sin_yaw, cos_yaw) = yaw.sin_cos();
+        let (sin_yaw, cos_yaw) = crate::det_math::sin_cos(yaw);
         let forward_dir = Vec3::new(-sin_yaw, 0.0, -cos_yaw);
         let right_dir = Vec3::new(cos_yaw, 0.0, -sin_yaw);
 

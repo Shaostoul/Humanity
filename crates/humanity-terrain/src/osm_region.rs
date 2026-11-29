@@ -225,7 +225,7 @@ pub fn region_meters_to_latlon(
     e_m: f64,
     n_m: f64,
 ) -> (f64, f64) {
-    let cos_lat = origin_lat.to_radians().cos();
+    let cos_lat = crate::det_math::cos(origin_lat.to_radians());
     let m_per_deg_lon = (M_PER_DEG_LON_EQUATOR * cos_lat).abs().max(MIN_COS_LAT);
     let lat = origin_lat + n_m / M_PER_DEG_LAT;
     let lon = origin_lon + e_m / m_per_deg_lon;
@@ -244,7 +244,7 @@ pub fn latlon_to_region_meters(
     lat_deg: f64,
     lon_deg: f64,
 ) -> (f64, f64) {
-    let cos_lat = origin_lat.to_radians().cos();
+    let cos_lat = crate::det_math::cos(origin_lat.to_radians());
     let m_per_deg_lon = (M_PER_DEG_LON_EQUATOR * cos_lat).abs().max(MIN_COS_LAT);
     let e_m = (lon_deg - origin_lon) * m_per_deg_lon;
     let n_m = (lat_deg - origin_lat) * M_PER_DEG_LAT;
@@ -268,8 +268,8 @@ pub fn latlon_to_region_meters(
 pub fn latlon_to_dir_f64(lat_deg: f64, lon_deg: f64) -> DVec3 {
     let lat = lat_deg.to_radians();
     let lon = lon_deg.to_radians();
-    let cl = lat.cos();
-    DVec3::new(cl * lon.cos(), lat.sin(), -cl * lon.sin())
+    let cl = crate::det_math::cos(lat);
+    DVec3::new(cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon))
 }
 
 /// Unit direction in the body's UNROTATED local frame -> (latitude,

@@ -105,6 +105,23 @@ or a crop ripening reads as a change and rebuilds what it should keep (`engine/g
 And **a change-detection test must check that the change is visible** before it compares the kept
 result with one from scratch: where nothing shows, the two agree whatever the key misses.
 
+**Deterministic maths in the simulation** (BUG-426, 2026-11-28): Rust's `f64::exp`, `ln`, `powf`,
+`sin`, `cos`, `atan2` and the other transcendental methods call the operating system's maths
+library, and Microsoft's, glibc's and Apple's differ in the last bit for some inputs (the farming
+golden recorded on Windows ended in another state on Linux: MSVC's `ln` is one bit off on 64 of the
+run's 28,011 inputs). A server and a desktop, or a companion host and the player's PC, must compute
+the same bits, so the core, ship, terrain and systems crates (and the engine's sim files) call
+`crate::det_math::exp(x)`, `crate::det_math::powf(x, p)`, `crate::det_math::atan2(y, x)` instead
+(`humanity_core::det_math::...` from the engine): the pure-Rust `libm` crate, the same instructions
+on every target. Each takes f32 or f64 and is named as the std method. Already exact everywhere and
+fine as they are: `+ - * /`, `sqrt`, `mul_add`, `abs`, `floor`, `round`, `min`, `max`, `clamp`,
+`to_radians`. glam's own rotations (`Quat::from_rotation_y`, `slerp`) are deterministic through its
+`libm` feature, rapier through `enhanced-determinism` (the workspace Cargo.toml). The renderer, the
+GUI and the rest of `src/` stay on std: they draw. `tests/det_math_lint.rs` (in `just lints`) refuses
+a std call in those crates' non-test code; a line that must keep one (a glam vector's own `powf`)
+ends with `// det-math-exempt: <why>`. `humanity_core::det_math`'s tests pin every function's bits
+on a spread of inputs, so a platform that disagrees fails there first.
+
 **Signed profile replication** (no home server):
 Profiles are signed objects. Any server caches them. Latest timestamp wins.
 ProfileGossip messages propagate profiles between federated servers.

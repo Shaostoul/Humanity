@@ -135,7 +135,7 @@ const G: f64 = 9.80665;
 /// clamp identically (see SECH_ARG_CLAMP).
 #[inline]
 fn sech(x: f64) -> f64 {
-    1.0 / x.clamp(-SECH_ARG_CLAMP, SECH_ARG_CLAMP).cosh()
+    1.0 / crate::det_math::cosh(x.clamp(-SECH_ARG_CLAMP, SECH_ARG_CLAMP))
 }
 
 #[inline]
@@ -250,7 +250,7 @@ impl Soliton {
 
     fn lateral_envelope(&self, p: DVec2) -> f64 {
         let lateral = p.dot(DVec2::new(-self.dir.y, self.dir.x));
-        (-(lateral * lateral) / (self.lateral_m * self.lateral_m + 1.0)).exp()
+        crate::det_math::exp(-(lateral * lateral) / (self.lateral_m * self.lateral_m + 1.0))
     }
 
     /// Vertical height only (the ride / cheap-iteration form).
@@ -323,7 +323,7 @@ impl Vortex {
         }
         let x = self.normalized_radius(p);
         Vortex::rankine(x)
-            * (-x * x * VORTEX_ENV_K).exp()
+            * crate::det_math::exp(-x * x * VORTEX_ENV_K)
             * (self.strength_m * VORTEX_SHEAR_PER_STRENGTH).min(VORTEX_SHEAR_CAP)
     }
 
@@ -333,7 +333,7 @@ impl Vortex {
             return 0.0;
         }
         let x = self.normalized_radius(p);
-        Vortex::rankine(x) * (-x * x * VORTEX_ENV_K).exp() * self.strength_m * VORTEX_HEIGHT_GAIN
+        Vortex::rankine(x) * crate::det_math::exp(-x * x * VORTEX_ENV_K) * self.strength_m * VORTEX_HEIGHT_GAIN
     }
 
     /// Rotation angle (radians) applied to the wave-texture lookup at p and
@@ -348,7 +348,7 @@ impl Vortex {
         } else {
             1.0 / (x * x * VORTEX_SWIRL_TAIL_A + VORTEX_SWIRL_TAIL_B)
         };
-        vt * (-x * x * VORTEX_SWIRL_ENV_K).exp() * self.strength_m * VORTEX_SWIRL_RATE * t_s
+        vt * crate::det_math::exp(-x * x * VORTEX_SWIRL_ENV_K) * self.strength_m * VORTEX_SWIRL_RATE * t_s
     }
 }
 
@@ -357,7 +357,7 @@ impl RogueWave {
     fn envelope(&self, p: DVec2) -> f64 {
         let d = p - self.center;
         let r = self.radius_m.max(1.0);
-        (-d.dot(d) / (r * r)).exp()
+        crate::det_math::exp(-d.dot(d) / (r * r))
     }
 
     #[inline]
@@ -370,11 +370,11 @@ impl RogueWave {
     /// Normalized peaky carrier in [-1, 1]: three incommensurate modes,
     /// crest-sharpened so crests spike and troughs flatten.
     pub fn carrier(phase: f64) -> f64 {
-        let g = (phase.cos()
-            + (phase * ROGUE_MODE2_FREQ + ROGUE_MODE2_PHASE).cos() * ROGUE_MODE2_AMP
-            + (phase * ROGUE_MODE3_FREQ + ROGUE_MODE3_PHASE).cos() * ROGUE_MODE3_AMP)
+        let g = (crate::det_math::cos(phase)
+            + crate::det_math::cos(phase * ROGUE_MODE2_FREQ + ROGUE_MODE2_PHASE) * ROGUE_MODE2_AMP
+            + crate::det_math::cos(phase * ROGUE_MODE3_FREQ + ROGUE_MODE3_PHASE) * ROGUE_MODE3_AMP)
             / ROGUE_NORM;
-        g.signum() * g.abs().powf(ROGUE_SHARPEN_POW)
+        g.signum() * crate::det_math::powf(g.abs(), ROGUE_SHARPEN_POW)
     }
 
     /// Drawn height: full peaky group.
@@ -403,7 +403,7 @@ impl RogueWave {
         let env = self.envelope(p);
         let phase = self.carrier_phase(p);
         let peaky = Self::carrier(phase);
-        let push = self.dir * (-phase.sin() * env * self.amp_m * ROGUE_PUSH_GAIN);
+        let push = self.dir * (-crate::det_math::sin(phase) * env * self.amp_m * ROGUE_PUSH_GAIN);
         let crest = smoothstep(0.55, 1.0, peaky) * env;
         (peaky * env * self.amp_m, push, crest)
     }
@@ -422,7 +422,7 @@ impl Hurricane {
             return 0.0;
         }
         let x = self.normalized_radius(p);
-        (-x * x * HURRICANE_EYE_CALM_K).exp()
+        crate::det_math::exp(-x * x * HURRICANE_EYE_CALM_K)
     }
 
     /// Eyewall swell ring minus the mild eye depression, in meters.
@@ -431,9 +431,9 @@ impl Hurricane {
             return 0.0;
         }
         let x = self.normalized_radius(p);
-        let ring = (-((x - HURRICANE_RING_POS) * HURRICANE_RING_WIDTH_K).powi(2)).exp();
+        let ring = crate::det_math::exp(-crate::det_math::powi((x - HURRICANE_RING_POS) * HURRICANE_RING_WIDTH_K, 2));
         ring * self.intensity_m * HURRICANE_RING_GAIN
-            - (-x * x * HURRICANE_EYE_CALM_K).exp() * self.intensity_m * HURRICANE_EYE_DEPRESSION
+            - crate::det_math::exp(-x * x * HURRICANE_EYE_CALM_K) * self.intensity_m * HURRICANE_EYE_DEPRESSION
     }
 
     /// Rotation angle for the wave-texture lookup (the cyclonic drift of the
@@ -443,7 +443,7 @@ impl Hurricane {
             return 0.0;
         }
         let x = self.normalized_radius(p);
-        let vt = if x < 1.0 { x * HURRICANE_TANG_INNER } else { 1.0 / x.max(1e-3).powf(HURRICANE_TANG_OUT_POW) };
+        let vt = if x < 1.0 { x * HURRICANE_TANG_INNER } else { 1.0 / crate::det_math::powf(x.max(1e-3), HURRICANE_TANG_OUT_POW) };
         vt * self.intensity_m * HURRICANE_SWIRL_RATE * t_s
     }
 }
@@ -526,13 +526,13 @@ impl OceanEvents {
             }
             let ang = v.swirl_angle(q, t_s);
             let d = q - v.center;
-            let (s, c) = ang.sin_cos();
+            let (s, c) = crate::det_math::sin_cos(ang);
             q = v.center + DVec2::new(c * d.x - s * d.y, s * d.x + c * d.y);
         }
         if self.hurricane.intensity_m > EVENT_ACTIVE_EPS {
             let ang = self.hurricane.swirl_angle(q, t_s);
             let d = q - self.hurricane.center;
-            let (s, c) = ang.sin_cos();
+            let (s, c) = crate::det_math::sin_cos(ang);
             q = self.hurricane.center + DVec2::new(c * d.x - s * d.y, s * d.x + c * d.y);
         }
         q

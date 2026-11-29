@@ -316,7 +316,7 @@ pub fn step_unit(u: &mut UnitPh, data: &SoilPhData, days: f64) {
     }
     for (pool, left) in u.pending.iter_mut() {
         let h = data.half_life(pool);
-        let reacted = if h > 0.0 { *left * (1.0 - 0.5f64.powf(days / h)) } else { *left };
+        let reacted = if h > 0.0 { *left * (1.0 - crate::det_math::powf(0.5f64, days / h)) } else { *left };
         u.ph += reacted;
         *left -= reacted;
         // What is too small to keep reacts at once rather than vanishing, so

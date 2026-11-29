@@ -512,7 +512,7 @@ pub fn decibels(amplitude: f64) -> kira::Decibels {
     if !(amplitude > 0.0) {
         return kira::Decibels::SILENCE;
     }
-    kira::Decibels((20.0 * amplitude.log10()).max(floor) as f32)
+    kira::Decibels((20.0 * crate::det_math::log10(amplitude)).max(floor) as f32)
 }
 
 /// Our panning (0 = hard left, 0.5 = centre, 1 = hard right, what kira 0.9 took) as kira 0.12's
@@ -630,12 +630,12 @@ mod kira_edge_tests {
         crate::reuse::set_enabled(false);
         let (_, measured_now) = audio.one_shot(path, 0.25, "sfx").expect("reuse off");
         crate::reuse::set_enabled(true);
-        assert!((20.0 * (measured_now / on).log10()).abs() < 0.01, "measured on the spot: {measured_now} against the table's {on}");
+        assert!((20.0 * crate::det_math::log10(measured_now / on)).abs() < 0.01, "measured on the spot: {measured_now} against the table's {on}");
         audio.set_master_volume(0.0);
         audio.play_sound_vol(path, 0.25).expect("plays with the setting on");
         audio.set_even_loudness(false);
         audio.play_sound_vol(path, 0.25).expect("plays with it off");
-        println!("grass footstep at volume 0.25, master 0.5: off {off:.4}, on {on:.4} (x{want:.3}, {:+.2} dB)", 20.0 * want.log10());
+        println!("grass footstep at volume 0.25, master 0.5: off {off:.4}, on {on:.4} (x{want:.3}, {:+.2} dB)", 20.0 * crate::det_math::log10(want));
     }
 }
 
@@ -664,7 +664,7 @@ mod sound_level_tests {
     }
 
     fn db(ratio: f64) -> f64 {
-        20.0 * ratio.log10()
+        20.0 * crate::det_math::log10(ratio)
     }
 
     /// A LEVEL CHANGES WHAT A SOUND PLAYS AT BY EXACTLY ITS dB, on top of "Even out loudness" and

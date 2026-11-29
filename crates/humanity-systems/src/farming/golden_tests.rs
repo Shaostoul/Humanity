@@ -17,6 +17,11 @@
 //!
 //! When a change is MEANT to alter the garden's behaviour, rerun with HUMANITY_WRITE_GOLDEN=1 and
 //! say in the commit why the state moved. A speed change must never need that.
+//!
+//! The digest is the same on every computer (BUG-426, 2026-11-28): the farm's exp, ln and powf are
+//! `humanity_core::det_math`'s, not the operating system's, whose last bits differ (the golden
+//! recorded on Windows used to end elsewhere on Linux, through Microsoft's `ln`). Recorded on
+//! Windows; CI's Linux x64 and arm64 relay jobs run this same test against the same file.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;

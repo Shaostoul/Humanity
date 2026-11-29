@@ -23,10 +23,10 @@ both it compiles once and stays built.
   - no gate (every build): `crates/humanity-terrain/src/asteroid.rs`, `crates/humanity-terrain/src/heightmap.rs`, `crates/humanity-terrain/src/icosphere.rs`, `crates/humanity-terrain/src/planet.rs`, `crates/humanity-terrain/src/planet_albedo.rs`, `crates/humanity-terrain/src/planet_chunks.rs`, `crates/humanity-terrain/src/grass.rs`, `crates/humanity-terrain/src/drawn_surface.rs`, `crates/humanity-terrain/src/far_trees.rs`, `crates/humanity-terrain/src/tree_card_stage.rs`, `crates/humanity-terrain/src/card_hull.rs`, `crates/humanity-terrain/src/tree_registry.rs`, `crates/humanity-terrain/src/plant_mesh.rs`, `crates/humanity-terrain/src/near_tree_gate.rs`, `crates/humanity-terrain/src/osm_region.rs`, `crates/humanity-terrain/src/map_tiles.rs`, `crates/humanity-terrain/src/map_pack.rs`, `crates/humanity-terrain/src/map_levels.rs`, `crates/humanity-terrain/src/map_ground.rs`, `crates/humanity-terrain/src/ocean_events.rs`, `crates/humanity-terrain/src/ocean_fft.rs`, `crates/humanity-terrain/src/ocean_mask.rs`, `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/terrain_tiles.rs`, `crates/humanity-terrain/src/planet_heightmap.rs`, `crates/humanity-terrain/src/procedural_heightmap.rs`, `crates/humanity-terrain/src/planet_surface.rs`, `crates/humanity-terrain/src/celestial_projection.rs`
   - `any(test, feature = "map-build")`: `crates/humanity-terrain/src/map_build/`
   - test builds only: `crates/humanity-terrain/src/crossing_tests.rs`
-- **Size:** 32,208 lines in 49 files, 1,691 of them in 8 test files.
+- **Size:** 32,212 lines in 49 files, 1,691 of them in 8 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,713 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 948 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/water_patches.rs` 317 of 450, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 23, `test-support` 8, `map-build` 1.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 5.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 6.
 - **May be used by** (the plan): systems, relay, renderer, gui, engine. **Used today by:** engine 176, renderer 38, gui 33, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 290 tests, and this runs exactly them, checked against every test's name:
@@ -60,6 +60,11 @@ And 95 more items, 146 references (`node scripts/crate-cards.js --interface huma
 
 ## Rules
 
+- **The same bits on every computer.** No std `exp`, `ln`, `powf`, `powi`, `sin`, `cos`, `atan2` or other
+  transcendental method in non-test code: call `crate::det_math` (the core's, re-exported), the pure-Rust libm, because
+  the platform maths libraries differ in the last bit and a server and a desktop must agree (the
+  farming golden diverged on Linux through MSVC's `ln`). Source: [BUGS.md](../BUGS.md), BUG-426, and
+  [det_math_lint.rs](../../tests/det_math_lint.rs) (in `just lints`).
 - **f32 at planet scale is a defect class.** Keep planet positions AND unit directions in f64
   (`DVec3`) all the way to a terrain or data sampler, downcast only at a coarse-data boundary, and
   check the whole chain, callers included. Source: [renderer.md](../ai/renderer.md), "f32 at planet

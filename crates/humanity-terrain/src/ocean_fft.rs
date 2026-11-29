@@ -94,7 +94,7 @@ pub fn whitecap_coverage(wind_speed_ms: f32) -> f32 {
     if wind_speed_ms < 3.0 {
         return 0.0;
     }
-    (3.84e-6 * wind_speed_ms.powf(3.41)).min(0.35)
+    (3.84e-6 * crate::det_math::powf(wind_speed_ms, 3.41)).min(0.35)
 }
 
 /// One FFT ocean cascade over a periodic `tile_m` square, `n` x `n`
@@ -148,7 +148,7 @@ impl Rng {
     fn gauss(&mut self) -> f32 {
         let u1 = self.next_f32().max(1.0e-7);
         let u2 = self.next_f32();
-        (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos()
+        (-2.0 * crate::det_math::ln(u1)).sqrt() * crate::det_math::cos(TAU * u2)
     }
 }
 
@@ -162,12 +162,12 @@ fn jonswap_dir(k: glam::Vec2, wind_speed: f32, wind_dir: glam::Vec2, fetch_m: f3
     let w = (G * kl).sqrt();
     // Peak frequency from wind + fetch (JONSWAP empirical form).
     let x = (G * fetch_m / (wind_speed * wind_speed)).max(1.0);
-    let wp = 22.0 * (G / wind_speed) * x.powf(-0.33);
-    let alpha = 0.076 * x.powf(-0.22);
+    let wp = 22.0 * (G / wind_speed) * crate::det_math::powf(x, -0.33);
+    let alpha = 0.076 * crate::det_math::powf(x, -0.22);
     let sigma = if w <= wp { 0.07 } else { 0.09 };
-    let r = (-(w - wp) * (w - wp) / (2.0 * sigma * sigma * wp * wp)).exp();
+    let r = crate::det_math::exp(-(w - wp) * (w - wp) / (2.0 * sigma * sigma * wp * wp));
     let gamma: f32 = 3.3;
-    let s_w = alpha * G * G / w.powi(5) * (-1.25 * (wp / w).powi(4)).exp() * gamma.powf(r);
+    let s_w = alpha * G * G / crate::det_math::powi(w, 5) * crate::det_math::exp(-1.25 * crate::det_math::powi(wp / w, 4)) * crate::det_math::powf(gamma, r);
     // Direction: cos^2 spread, zero energy upwind (one-sided seas).
     let c = (k / kl).dot(wind_dir);
     if c <= 0.0 {
@@ -245,7 +245,7 @@ impl OceanFft {
         lambda_range: (f32, f32),
     ) -> Self {
         assert!(n.is_power_of_two(), "FFT size must be a power of two");
-        let wind_dir = glam::Vec2::new(wind_dir_rad.cos(), wind_dir_rad.sin());
+        let wind_dir = glam::Vec2::new(crate::det_math::cos(wind_dir_rad), crate::det_math::sin(wind_dir_rad));
         let mut rng = Rng(seed | 1);
         let mut h0 = vec![[0.0f32; 2]; n * n];
         let mut omega = vec![0.0f32; n * n];
@@ -302,7 +302,7 @@ impl OceanFft {
                 let j = ((n - y) % n) * n + ((n - x) % n); // -k bin
                 let (c, s) = {
                     let a = self.omega[i] * t;
-                    (a.cos(), a.sin())
+                    (crate::det_math::cos(a), crate::det_math::sin(a))
                 };
                 let a = self.h0[i];
                 let b = self.h0[j];
@@ -396,7 +396,7 @@ impl OceanFft {
         // pinned to Monahan by construction no matter what the dynamics do.
         let dt = (t - self.last_t).clamp(0.0, 1.0);
         self.last_t = t;
-        let decay = (-dt / FOAM_DECAY_TAU_S).exp();
+        let decay = crate::det_math::exp(-dt / FOAM_DECAY_TAU_S);
         for i in 0..n * n {
             // Positive where the surface folds (jac < 1 = compression), then
             // torn up by periodic noise so the crest lines break into patches
@@ -677,7 +677,7 @@ fn ifft(buf: &mut [[f32; 2]]) {
     let mut len = 2;
     while len <= n {
         let ang = TAU / len as f32; // +sign = inverse transform
-        let (wc, ws) = (ang.cos(), ang.sin());
+        let (wc, ws) = (crate::det_math::cos(ang), crate::det_math::sin(ang));
         let mut i = 0;
         while i < n {
             let (mut cr, mut ci) = (1.0f32, 0.0f32);

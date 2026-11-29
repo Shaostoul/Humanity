@@ -13,6 +13,10 @@
 //! the root's `native` turns it on) and `test-support` (the fixtures other crates' tests use, turned
 //! on only by their [dev-dependencies]).
 
+/// The deterministic maths (humanity_core::det_math, BUG-426, 2026-11-28): exp, ln, powf, sin, cos and
+/// the rest as the same bits on every platform. Re-exported so this crate calls `crate::det_math::exp(x)`
+/// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
+pub(crate) use humanity_core::det_math;
 /// Planetary-surface FPS math (task #76 increment 1): tangent-frame camera
 /// basis (up = local radial) + stand/walk ground clamp. Pure glam, so its unit
 /// tests run under every feature set.

@@ -214,7 +214,7 @@ impl LifeSupportData {
     pub fn co2_factor(&self, ppm: f64) -> f64 {
         let b = self.co2_gain_per_doubling.max(0.0) / std::f64::consts::LN_2;
         let base = self.co2_doubling_base_ppm.max(1e-9);
-        let at = |c: f64| 1.0 + b * (c.max(1e-9) / base).ln();
+        let at = |c: f64| 1.0 + b * crate::det_math::ln(c.max(1e-9) / base);
         let r = at(self.co2_reference_ppm);
         if !(r > 0.0) || !ppm.is_finite() {
             return 0.0;
@@ -400,7 +400,7 @@ pub fn relax(x0: f64, s: f64, sinks: &[(f64, f64)], hours: f64, ceiling: f64) ->
     let free = |t: f64| -> (f64, f64) {
         if k > 1e-12 {
             let eq = m / k;
-            let e = (-k * t).exp();
+            let e = crate::det_math::exp(-k * t);
             (eq + (x0 - eq) * e, eq * t + (x0 - eq) * (1.0 - e) / k)
         } else {
             (x0 + m * t, x0 * t + 0.5 * m * t * t)
@@ -411,7 +411,7 @@ pub fn relax(x0: f64, s: f64, sinks: &[(f64, f64)], hours: f64, ceiling: f64) ->
         let t = if k > 1e-12 {
             let eq = m / k;
             let a = (eq - x0) / (eq - bound);
-            (a > 1.0).then(|| a.ln() / k)?
+            (a > 1.0).then(|| crate::det_math::ln(a) / k)?
         } else if m.abs() > 1e-15 {
             let t = (bound - x0) / m;
             (t > 0.0).then_some(t)?
@@ -485,7 +485,7 @@ pub fn time_to(x0: f64, s: f64, sinks: &[(f64, f64)], target: f64) -> Option<f64
     if k > 1e-12 {
         let eq = m / k;
         let a = (eq - x0) / (eq - target);
-        (a > 1.0 && a.is_finite()).then(|| a.ln() / k)
+        (a > 1.0 && a.is_finite()).then(|| crate::det_math::ln(a) / k)
     } else if m.abs() > 1e-15 {
         let t = (target - x0) / m;
         (t > 0.0).then_some(t)
@@ -673,7 +673,7 @@ pub fn step_home(
     let fixed_share = if uptake_g_h * h > 0.0 { (taken_home_g / (uptake_g_h * h)).clamp(0.0, 1.0) } else { 0.0 };
     let o2_home_g = inp.photo_o2_g_day / 24.0 * ld.co2_factor(ppm0) * h * fixed_share;
     let o2_in = o2_home_g + inp.o2_made_g - inp.o2_used_g - breath.o2_g_day / 24.0 * h;
-    let o2_leak = state.o2_g_m3 * (1.0 - (-f_leak * h).exp());
+    let o2_leak = state.o2_g_m3 * (1.0 - crate::det_math::exp(-f_leak * h));
     state.o2_g_m3 = (state.o2_g_m3 + o2_in / v - o2_leak).max(0.0);
 
     // The day's loops, for the panel.

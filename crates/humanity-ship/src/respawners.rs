@@ -101,7 +101,7 @@ pub fn is_respawner(home: &MachineHome, machine: &str) -> bool {
 pub fn wake_floor(pos: Vec3, depth: f32, rotation_deg: f32) -> Vec3 {
     let yaw = rotation_deg.to_radians();
     let out = depth * 0.5 + DOOR_CLEARANCE_M;
-    Vec3::new(pos.x + yaw.sin() * out, pos.y, pos.z + yaw.cos() * out)
+    Vec3::new(pos.x + crate::det_math::sin(yaw) * out, pos.y, pos.z + crate::det_math::cos(yaw) * out)
 }
 
 /// Every respawner of machine file `home` (a household merged with the ship's rows, or the ship's

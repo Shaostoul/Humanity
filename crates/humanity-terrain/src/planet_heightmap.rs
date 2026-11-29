@@ -54,8 +54,8 @@ pub const HEIGHTMAP_MAGIC: &[u8; 7] = b"HOSHGT1";
 /// (the planet visibly rotates anyway); the handedness is not.
 #[inline]
 pub fn dir_to_latlon_deg(unit: Vec3) -> (f32, f32) {
-    let lat = unit.y.clamp(-1.0, 1.0).asin().to_degrees();
-    let lon = (-unit.z).atan2(unit.x).to_degrees();
+    let lat = crate::det_math::asin(unit.y.clamp(-1.0, 1.0)).to_degrees();
+    let lon = crate::det_math::atan2(-unit.z, unit.x).to_degrees();
     (lat, lon)
 }
 
@@ -64,8 +64,8 @@ pub fn dir_to_latlon_deg(unit: Vec3) -> (f32, f32) {
 /// global grid at ~3.6 m ground steps, which drew staircase ripples on
 /// smooth slopes (operator's bm-7 report). Same handedness, same formula.
 pub fn dir_to_latlon_deg_f64(unit: glam::DVec3) -> (f64, f64) {
-    let lat = unit.y.clamp(-1.0, 1.0).asin().to_degrees();
-    let lon = (-unit.z).atan2(unit.x).to_degrees();
+    let lat = crate::det_math::asin(unit.y.clamp(-1.0, 1.0)).to_degrees();
+    let lon = crate::det_math::atan2(-unit.z, unit.x).to_degrees();
     (lat, lon)
 }
 
@@ -77,8 +77,8 @@ pub fn dir_to_latlon_deg_f64(unit: glam::DVec3) -> (f64, f64) {
 pub fn latlon_to_dir(lat_deg: f32, lon_deg: f32) -> Vec3 {
     let lat = lat_deg.to_radians();
     let lon = lon_deg.to_radians();
-    let cl = lat.cos();
-    Vec3::new(cl * lon.cos(), lat.sin(), -cl * lon.sin())
+    let cl = crate::det_math::cos(lat);
+    Vec3::new(cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon))
 }
 
 /// One bilinear sample's integer/fractional decomposition on a

@@ -182,7 +182,7 @@ impl MoveDecl {
 
 /// Distance across the floor (x and z), metres.
 pub fn floor_distance(a: Vec3, b: Vec3) -> f32 {
-    ((a.x - b.x).powi(2) + (a.z - b.z).powi(2)).sqrt()
+    (crate::det_math::powi(a.x - b.x, 2) + crate::det_math::powi(a.z - b.z, 2)).sqrt()
 }
 
 // ── Reach by storey (ship homes increment 7) ──────────────────────────────────────────────────

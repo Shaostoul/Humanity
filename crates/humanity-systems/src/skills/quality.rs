@@ -142,7 +142,7 @@ impl Variety {
     /// below `floor`.
     pub fn factor(&self, attempt: u32, full: u32) -> f32 {
         let past = attempt.saturating_sub(full.max(1));
-        self.per_repeat.clamp(0.0, 1.0).powi(past.min(1000) as i32).max(self.floor.clamp(0.0, 1.0))
+        crate::det_math::powi(self.per_repeat.clamp(0.0, 1.0), past.min(1000) as i32).max(self.floor.clamp(0.0, 1.0))
     }
 }
 

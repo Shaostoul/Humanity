@@ -442,8 +442,8 @@ impl TimeSystem {
 
         if hour >= 6.0 && hour <= 18.0 {
             // Daytime: sun arcs from east (+X) to west (-X), peaking at Y=1
-            let y = angle.sin();
-            let x = angle.cos();
+            let y = crate::det_math::sin(angle);
+            let x = crate::det_math::cos(angle);
             Vec3::new(x, y.max(0.01), -0.3).normalize()
         } else {
             // Nighttime: sun below horizon, provide faint moonlight direction

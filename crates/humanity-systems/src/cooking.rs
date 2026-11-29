@@ -249,12 +249,12 @@ fn minutes_to(start: f32, medium: f32, tau: f32, target: f32) -> Option<f32> {
     if medium <= target {
         return None;
     }
-    Some(tau * ((medium - start) / (medium - target)).ln())
+    Some(tau * crate::det_math::ln((medium - start) / (medium - target)))
 }
 
 /// The temperature inside after `minutes` in a medium at `medium`.
 pub fn core_after(start: f32, medium: f32, tau: f32, minutes: f32) -> f32 {
-    medium - (medium - start) * (-minutes.max(0.0) / tau.max(1e-3)).exp()
+    medium - (medium - start) * crate::det_math::exp(-minutes.max(0.0) / tau.max(1e-3))
 }
 
 /// How `class` cooked by `method` at `heat` for `minutes` comes out (docs/design/cooking.md

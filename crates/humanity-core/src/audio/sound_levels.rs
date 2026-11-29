@@ -75,7 +75,7 @@ pub fn kept_db(db: f32) -> Option<f32> {
 /// A level in dB as the amplitude it multiplies a sound by: 10^(dB / 20) (0 dB is 1.0, -6 dB about
 /// half, +12 dB about four times).
 pub fn db_to_gain(db: f32) -> f64 {
-    10f64.powf(db as f64 / 20.0)
+    crate::det_math::powf(10f64, db as f64 / 20.0)
 }
 
 /// The person's level for the sound `id`, dB (0 for a sound they have not set).

@@ -272,7 +272,7 @@ pub struct Outcome {
 /// basis, docs/design/preserving.md section 1).
 pub fn water_after(water_start: f32, rate_per_h: f32, hours: f32) -> f32 {
     let w0 = water_start.clamp(0.0, 0.999);
-    let x = w0 / (1.0 - w0) * (-rate_per_h.max(0.0) * hours.max(0.0)).exp();
+    let x = w0 / (1.0 - w0) * crate::det_math::exp(-rate_per_h.max(0.0) * hours.max(0.0));
     x / (1.0 + x)
 }
 
@@ -286,7 +286,7 @@ pub fn hours_to_dry(water_start: f32, rate_per_h: f32, water_done: f32) -> Optio
     }
     let x0 = water_start / (1.0 - water_start);
     let xd = water_done / (1.0 - water_done);
-    Some((x0 / xd).ln() / rate_per_h)
+    Some(crate::det_math::ln(x0 / xd) / rate_per_h)
 }
 
 /// The weight that comes out of drying `weight_in`: the solids stay, the water falls to `water_done`.

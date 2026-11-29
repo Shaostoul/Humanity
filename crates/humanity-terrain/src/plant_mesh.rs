@@ -469,9 +469,9 @@ impl PlantMeshBuilder {
             let a1 = ((i + 1) as f32) / (n as f32) * std::f32::consts::TAU;
             let p = |ang: f32, at: [f32; 3], r: f32| {
                 [
-                    at[0] + (side[0] * ang.cos() + up[0] * ang.sin()) * r,
-                    at[1] + (side[1] * ang.cos() + up[1] * ang.sin()) * r,
-                    at[2] + (side[2] * ang.cos() + up[2] * ang.sin()) * r,
+                    at[0] + (side[0] * crate::det_math::cos(ang) + up[0] * crate::det_math::sin(ang)) * r,
+                    at[1] + (side[1] * crate::det_math::cos(ang) + up[1] * crate::det_math::sin(ang)) * r,
+                    at[2] + (side[2] * crate::det_math::cos(ang) + up[2] * crate::det_math::sin(ang)) * r,
                 ]
             };
             let (b0, b1) = (p(a0, from, r0), p(a1, from, r0));
@@ -483,9 +483,9 @@ impl PlantMeshBuilder {
             let slope = (r0 - r1) / alen;
             let rad = |ang: f32| {
                 norm([
-                    side[0] * ang.cos() + up[0] * ang.sin() + ax[0] * slope,
-                    side[1] * ang.cos() + up[1] * ang.sin() + ax[1] * slope,
-                    side[2] * ang.cos() + up[2] * ang.sin() + ax[2] * slope,
+                    side[0] * crate::det_math::cos(ang) + up[0] * crate::det_math::sin(ang) + ax[0] * slope,
+                    side[1] * crate::det_math::cos(ang) + up[1] * crate::det_math::sin(ang) + ax[1] * slope,
+                    side[2] * crate::det_math::cos(ang) + up[2] * crate::det_math::sin(ang) + ax[2] * slope,
                 ])
             };
             let (n0, n1) = (rad(a0), rad(a1));
@@ -571,8 +571,8 @@ impl PlantMeshBuilder {
         for i in 0..n {
             let a0 = (i as f32) / (n as f32) * std::f32::consts::TAU;
             let a1 = ((i + 1) as f32) / (n as f32) * std::f32::consts::TAU;
-            let p0 = [top[0] + a0.cos() * r, top[1], top[2] + a0.sin() * r];
-            let p1 = [top[0] + a1.cos() * r, top[1], top[2] + a1.sin() * r];
+            let p0 = [top[0] + crate::det_math::cos(a0) * r, top[1], top[2] + crate::det_math::sin(a0) * r];
+            let p1 = [top[0] + crate::det_math::cos(a1) * r, top[1], top[2] + crate::det_math::sin(a1) * r];
             // The rim runs p0 -> p1 clockwise seen from above, so the side
             // goes p0, p1, apex and the cap p0, top, p1 to be counter-
             // clockwise from outside (found with BUG-128, 2026-10-03: they
@@ -610,9 +610,9 @@ pub fn ring_basis(ax: [f32; 3]) -> ([f32; 3], [f32; 3]) {
 /// flared surface normal needs.
 pub fn ring_dir(side: [f32; 3], up: [f32; 3], ang: f32) -> [f32; 3] {
     [
-        side[0] * ang.cos() + up[0] * ang.sin(),
-        side[1] * ang.cos() + up[1] * ang.sin(),
-        side[2] * ang.cos() + up[2] * ang.sin(),
+        side[0] * crate::det_math::cos(ang) + up[0] * crate::det_math::sin(ang),
+        side[1] * crate::det_math::cos(ang) + up[1] * crate::det_math::sin(ang),
+        side[2] * crate::det_math::cos(ang) + up[2] * crate::det_math::sin(ang),
     ]
 }
 
@@ -620,9 +620,9 @@ pub fn ring_dir(side: [f32; 3], up: [f32; 3], ang: f32) -> [f32; 3] {
 /// frame `ring_basis` returns. Same expression `tube` inlines.
 pub fn ring_point(at: [f32; 3], side: [f32; 3], up: [f32; 3], ang: f32, r: f32) -> [f32; 3] {
     [
-        at[0] + (side[0] * ang.cos() + up[0] * ang.sin()) * r,
-        at[1] + (side[1] * ang.cos() + up[1] * ang.sin()) * r,
-        at[2] + (side[2] * ang.cos() + up[2] * ang.sin()) * r,
+        at[0] + (side[0] * crate::det_math::cos(ang) + up[0] * crate::det_math::sin(ang)) * r,
+        at[1] + (side[1] * crate::det_math::cos(ang) + up[1] * crate::det_math::sin(ang)) * r,
+        at[2] + (side[2] * crate::det_math::cos(ang) + up[2] * crate::det_math::sin(ang)) * r,
     ]
 }
 
@@ -726,7 +726,7 @@ pub fn build_plant(
                 let frac = (i as f32 + 1.0) / (leaves as f32 + 1.0);
                 let at = lerp3(base, top, frac);
                 let ang = i as f32 * 2.39996 + rng.range(-0.2, 0.2); // golden angle
-                let dir = [ang.cos(), -droop.sin(), ang.sin()];
+                let dir = [crate::det_math::cos(ang), -crate::det_math::sin(droop), crate::det_math::sin(ang)];
                 b.leaf(at, dir, spread * 0.4 * (1.0 - frac * 0.5), spread * 0.16, 0.8, jit(&mut rng, leaf_c));
             }
             // Amaranth-style plume once flowering: a warm cone of color up top.
@@ -749,7 +749,7 @@ pub fn build_plant(
                 ];
                 b.tube(prev, next, def.stem_radius * g * (1.0 - frac * 0.5), def.stem_radius * g * (1.0 - frac * 0.6), 4, stem_c);
                 let ang = rng.range(0.0, std::f32::consts::TAU);
-                b.leaf(next, [ang.cos(), -droop.sin() * 0.5, ang.sin()], spread * 0.3, spread * 0.14, 0.6, jit(&mut rng, leaf_c));
+                b.leaf(next, [crate::det_math::cos(ang), -crate::det_math::sin(droop) * 0.5, crate::det_math::sin(ang)], spread * 0.3, spread * 0.14, 0.6, jit(&mut rng, leaf_c));
                 // Fruit truss at mid segments once fruiting: a short stalk
                 // drops from the node and the fruits hang touching it (they
                 // used to float beside the vine unattached).
@@ -765,7 +765,7 @@ pub fn build_plant(
                         let fc = wilted(lerp3(def.fruit_color_unripe, def.fruit_color_ripe, rp), wilt * 0.5);
                         let ka = rng.range(0.0, std::f32::consts::TAU);
                         b.fruit_sphere(
-                            [truss[0] + ka.cos() * fr * 0.7, truss[1] - fr * (0.6 + 0.5 * k as f32), truss[2] + ka.sin() * fr * 0.7],
+                            [truss[0] + crate::det_math::cos(ka) * fr * 0.7, truss[1] - fr * (0.6 + 0.5 * k as f32), truss[2] + crate::det_math::sin(ka) * fr * 0.7],
                             fr,
                             0.9,
                             fc,
@@ -783,9 +783,9 @@ pub fn build_plant(
             for i in 0..branches {
                 let ang = i as f32 / branches as f32 * std::f32::consts::TAU + rng.range(-0.2, 0.2);
                 let tip = [
-                    trunk_top[0] + ang.cos() * spread * 0.5,
-                    trunk_top[1] + height * 0.35 - droop.sin() * 0.2,
-                    trunk_top[2] + ang.sin() * spread * 0.5,
+                    trunk_top[0] + crate::det_math::cos(ang) * spread * 0.5,
+                    trunk_top[1] + height * 0.35 - crate::det_math::sin(droop) * 0.2,
+                    trunk_top[2] + crate::det_math::sin(ang) * spread * 0.5,
                 ];
                 b.tube(trunk_top, tip, def.stem_radius * 0.5 * g, 0.01 * g, 4, stem_c);
                 // Leaf tufts along the branch tip.
@@ -793,7 +793,7 @@ pub fn build_plant(
                     let f = (k as f32 + 1.0) / ((def.leaf_count.max(2) / 2) as f32 + 1.0);
                     let at = lerp3(trunk_top, tip, f);
                     let la = rng.range(0.0, std::f32::consts::TAU);
-                    b.leaf(at, [la.cos(), 0.2 - droop.sin(), la.sin()], spread * 0.2, spread * 0.1, 0.5, jit(&mut rng, leaf_c));
+                    b.leaf(at, [crate::det_math::cos(la), 0.2 - crate::det_math::sin(droop), crate::det_math::sin(la)], spread * 0.2, spread * 0.1, 0.5, jit(&mut rng, leaf_c));
                 }
                 if t >= def.fruit_at && def.fruit_kind != "none" && i < def.fruit_count {
                     let ripeness = ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0);
@@ -812,8 +812,8 @@ pub fn build_plant(
             let straps = ((def.leaf_count as f32) * g).ceil().max(2.0) as u32;
             for i in 0..straps {
                 let ang = i as f32 / straps as f32 * std::f32::consts::TAU + rng.range(-0.15, 0.15);
-                let bend = droop.sin() * 0.4 + rng.range(0.0, 0.15);
-                let dir = [ang.cos() * (0.25 + bend), 1.0 - bend, ang.sin() * (0.25 + bend)];
+                let bend = crate::det_math::sin(droop) * 0.4 + rng.range(0.0, 0.15);
+                let dir = [crate::det_math::cos(ang) * (0.25 + bend), 1.0 - bend, crate::det_math::sin(ang) * (0.25 + bend)];
                 b.leaf(base, norm(dir), height, def.spread_m * 0.08, 0.2, jit(&mut rng, leaf_c));
             }
             // Bulb hint at the base.
@@ -824,8 +824,8 @@ pub fn build_plant(
             let straps = def.leaf_count.max(6);
             for i in 0..straps {
                 let ang = i as f32 * 2.39996;
-                let tilt = 0.5 + (i % 3) as f32 * 0.18 + droop.sin() * 0.3;
-                let dir = norm([ang.cos() * tilt, 1.0 - tilt * 0.6, ang.sin() * tilt]);
+                let tilt = 0.5 + (i % 3) as f32 * 0.18 + crate::det_math::sin(droop) * 0.3;
+                let dir = norm([crate::det_math::cos(ang) * tilt, 1.0 - tilt * 0.6, crate::det_math::sin(ang) * tilt]);
                 b.leaf(base, dir, spread * 0.55, spread * 0.09, 0.1, jit(&mut rng, leaf_c));
             }
             if t >= def.fruit_at {
@@ -839,7 +839,7 @@ pub fn build_plant(
                 for i in 0..5u32 {
                     let ang = i as f32 / 5.0 * std::f32::consts::TAU;
                     let ctop = [base[0], fh + def.fruit_size * 1.15, base[2]];
-                    b.leaf(ctop, norm([ang.cos() * 0.4, 1.0, ang.sin() * 0.4]), def.fruit_size * 0.9, def.fruit_size * 0.2, 0.1, leaf_c);
+                    b.leaf(ctop, norm([crate::det_math::cos(ang) * 0.4, 1.0, crate::det_math::sin(ang) * 0.4]), def.fruit_size * 0.9, def.fruit_size * 0.2, 0.1, leaf_c);
                 }
             }
         }
@@ -853,8 +853,8 @@ pub fn build_plant(
             let leaves = ((def.leaf_count as f32) * (0.3 + 0.7 * g)).ceil().max(2.0) as u32;
             for i in 0..leaves {
                 let ang = i as f32 * 2.39996 + rng.range(-0.15, 0.15); // golden angle spiral
-                let up = (0.75 - droop.sin()).max(-0.25);
-                let dir = norm([ang.cos(), up, ang.sin()]);
+                let up = (0.75 - crate::det_math::sin(droop)).max(-0.25);
+                let dir = norm([crate::det_math::cos(ang), up, crate::det_math::sin(ang)]);
                 let llen = spread * 0.5 * rng.range(0.85, 1.1);
                 // Petiole arcs: rises steeply from the crown, then flattens
                 // outward - two segments so the arc is visible.
@@ -865,7 +865,7 @@ pub fn build_plant(
                 ];
                 let pet_end = [
                     base[0] + dir[0] * llen * 0.55,
-                    knee[1] + llen * 0.06 - droop.sin() * llen * 0.15,
+                    knee[1] + llen * 0.06 - crate::det_math::sin(droop) * llen * 0.15,
                     base[2] + dir[2] * llen * 0.55,
                 ];
                 let pr = 0.0035 * (1.0 + g);
@@ -876,11 +876,11 @@ pub fn build_plant(
                 // up toward the light like a real strawberry leaf.
                 let blade = llen * 0.42;
                 let lc = jit(&mut rng, leaf_c);
-                let flat = norm([dir[0], 0.12 - droop.sin() * 0.5, dir[2]]);
+                let flat = norm([dir[0], 0.12 - crate::det_math::sin(droop) * 0.5, dir[2]]);
                 b.leaf(pet_end, flat, blade, blade * 0.6, 0.6, lc);
                 for s in [-1.0f32, 1.0] {
                     let ra = 0.7 * s; // ~40 deg splay
-                    let (sa, ca) = (ra.sin(), ra.cos());
+                    let (sa, ca) = (crate::det_math::sin(ra), crate::det_math::cos(ra));
                     let rot = [
                         flat[0] * ca - flat[2] * sa,
                         flat[1] * 0.9,
@@ -896,7 +896,7 @@ pub fn build_plant(
             if flowering {
                 for _ in 0..2u32 {
                     let ang = rng.range(0.0, std::f32::consts::TAU);
-                    let lean = [ang.cos() * 0.35, 1.0, ang.sin() * 0.35];
+                    let lean = [crate::det_math::cos(ang) * 0.35, 1.0, crate::det_math::sin(ang) * 0.35];
                     let ftop = [
                         base[0] + lean[0] * height * 0.55,
                         base[1] + height * 0.62,
@@ -906,7 +906,7 @@ pub fn build_plant(
                     let psz = 0.022 + def.fruit_size * 0.25; // petal length, metres
                     for p in 0..def.petal_count.min(6) {
                         let pa = p as f32 / def.petal_count.min(6) as f32 * std::f32::consts::TAU;
-                        b.petal(ftop, norm([pa.cos(), 0.18, pa.sin()]), psz, psz * 0.7, wilted(def.flower_color, wilt));
+                        b.petal(ftop, norm([crate::det_math::cos(pa), 0.18, crate::det_math::sin(pa)]), psz, psz * 0.7, wilted(def.flower_color, wilt));
                     }
                     // Flower center: a tiny upward cone reads as the yellow eye
                     // without a whole sphere's triangle count.
@@ -926,14 +926,14 @@ pub fn build_plant(
                     let ang = i as f32 / n as f32 * std::f32::consts::TAU + rng.range(-0.3, 0.3);
                     let crown = [base[0], base[1] + height * 0.30, base[2]];
                     let elbow = [
-                        base[0] + ang.cos() * spread * 0.30,
+                        base[0] + crate::det_math::cos(ang) * spread * 0.30,
                         base[1] + height * 0.22,
-                        base[2] + ang.sin() * spread * 0.30,
+                        base[2] + crate::det_math::sin(ang) * spread * 0.30,
                     ];
                     let hang = [
-                        base[0] + ang.cos() * spread * 0.38,
+                        base[0] + crate::det_math::cos(ang) * spread * 0.38,
                         base[1] - 0.015 - 0.02 * rp,
-                        base[2] + ang.sin() * spread * 0.38,
+                        base[2] + crate::det_math::sin(ang) * spread * 0.38,
                     ];
                     b.tube(crown, elbow, 0.0028, 0.0022, 3, stem_c);
                     b.tube(elbow, hang, 0.0022, 0.0016, 3, stem_c);
@@ -948,7 +948,7 @@ pub fn build_plant(
                         let sa = s as f32 / 3.0 * std::f32::consts::TAU;
                         b.petal(
                             [hang[0], hang[1] + 0.002, hang[2]],
-                            norm([sa.cos(), -0.25, sa.sin()]),
+                            norm([crate::det_math::cos(sa), -0.25, crate::det_math::sin(sa)]),
                             fs * 0.5,
                             fs * 0.3,
                             wilted([0.30, 0.55, 0.25], wilt),

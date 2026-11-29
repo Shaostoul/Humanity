@@ -14,6 +14,10 @@
 //! desktop app's parts; the root's `native` turns it on) and `test-support` (the fixtures other
 //! crates' tests use, turned on only by their [dev-dependencies]).
 
+/// The deterministic maths (humanity_core::det_math, BUG-426, 2026-11-28): exp, ln, powf, sin, cos and
+/// the rest as the same bits on every platform. Re-exported so this crate calls `crate::det_math::exp(x)`
+/// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
+pub(crate) use humanity_core::det_math;
 pub mod assembly;
 /// Where a piece built in the shared world is kept: a plot (`plot:p3`) or a shared space
 /// (`zone:commons`), and what lies inside one (increment 5 of

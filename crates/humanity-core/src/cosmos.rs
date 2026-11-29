@@ -179,9 +179,9 @@ pub fn rotation_angles_deg(rot: &RotationElements, sim_time_seconds: f64) -> (f6
         + rot.prime_meridian_deg[2] * d * d;
     for term in &rot.periodic {
         let e = (term.angle0_deg + term.angle_deg_per_day * d).rem_euclid(360.0).to_radians();
-        ra += term.ra_sin * e.sin();
-        dec += term.dec_cos * e.cos();
-        w += term.w_sin * e.sin();
+        ra += term.ra_sin * crate::det_math::sin(e);
+        dec += term.dec_cos * crate::det_math::cos(e);
+        w += term.w_sin * crate::det_math::sin(e);
     }
     (ra, dec, w)
 }
@@ -303,7 +303,7 @@ fn parse_hex_rgb(s: &str) -> Option<[u8; 3]> {
 /// as `scripts/build-body-colors.js`.
 pub fn grey_at_albedo(albedo: f64) -> [u8; 3] {
     let c = albedo.clamp(0.0, 1.0);
-    let s = if c <= 0.003_130_8 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 };
+    let s = if c <= 0.003_130_8 { c * 12.92 } else { 1.055 * crate::det_math::powf(c, 1.0 / 2.4) - 0.055 };
     let g = (s * 255.0).round() as u8;
     [g, g, g]
 }
@@ -564,7 +564,7 @@ pub fn find_body(id: &str) -> Option<&'static SolBody> {
 pub fn kepler_solve(mean_anom: f64, ecc: f64) -> f64 {
     let mut e_anom = mean_anom;
     for _ in 0..12 {
-        let delta = (e_anom - ecc * e_anom.sin() - mean_anom) / (1.0 - ecc * e_anom.cos());
+        let delta = (e_anom - ecc * crate::det_math::sin(e_anom) - mean_anom) / (1.0 - ecc * crate::det_math::cos(e_anom));
         e_anom -= delta;
         if delta.abs() < 1e-12 { break; }
     }
@@ -638,9 +638,9 @@ pub fn mean_anomaly_deg_at(body: &SolBody, sim_time_seconds: f64) -> f64 {
 /// rotation Rz(node) * Rx(inclination) * Rz(argument of periapsis).
 fn perifocal_axes_ecliptic(body: &SolBody, sim_time_seconds: f64) -> (glam::DVec3, glam::DVec3) {
     let (node_deg, arg_deg) = orbit_angles_deg_at(body, sim_time_seconds);
-    let (s_om, c_om) = node_deg.to_radians().sin_cos();
-    let (s_inc, c_inc) = body.inclination_deg.to_radians().sin_cos();
-    let (s_w, c_w) = arg_deg.to_radians().sin_cos();
+    let (s_om, c_om) = crate::det_math::sin_cos(node_deg.to_radians());
+    let (s_inc, c_inc) = crate::det_math::sin_cos(body.inclination_deg.to_radians());
+    let (s_w, c_w) = crate::det_math::sin_cos(arg_deg.to_radians());
     (
         glam::DVec3::new(c_om * c_w - s_om * s_w * c_inc, s_om * c_w + c_om * s_w * c_inc, s_w * s_inc),
         glam::DVec3::new(-c_om * s_w - s_om * c_w * c_inc, -s_om * s_w + c_om * c_w * c_inc, c_w * s_inc),
@@ -669,8 +669,8 @@ pub fn body_position_relative_au(body: &SolBody, sim_time_seconds: f64) -> glam:
     // Perifocal coordinates: periapsis along +X of the orbital plane.
     //   x = a * (cos E - e)
     //   y = a * sqrt(1 - e²) * sin E
-    let x_peri = a_au * (ea.cos() - e);
-    let y_peri = a_au * (1.0 - e * e).sqrt() * ea.sin();
+    let x_peri = a_au * (crate::det_math::cos(ea) - e);
+    let y_peri = a_au * (1.0 - e * e).sqrt() * crate::det_math::sin(ea);
     // The perifocal (x, y, 0) vector in the ecliptic frame, then into the
     // world by the one mapping every reader shares (BUG-140).
     let (p, q) = perifocal_axes_ecliptic(body, sim_time_seconds);
@@ -755,7 +755,7 @@ pub fn orbit_point_au(body: &SolBody, ea: f64, sim_time_seconds: f64) -> glam::D
     let Some(a_au) = semi_major_axis_au(body) else { return glam::DVec3::ZERO };
     let e = body.eccentricity.clamp(0.0, 0.99);
     let (p, q) = perifocal_axes_ecliptic(body, sim_time_seconds);
-    world_from_ecliptic(p * (a_au * (ea.cos() - e)) + q * (a_au * (1.0 - e * e).sqrt() * ea.sin()))
+    world_from_ecliptic(p * (a_au * (crate::det_math::cos(ea) - e)) + q * (a_au * (1.0 - e * e).sqrt() * crate::det_math::sin(ea)))
 }
 
 /// The orbit as it lies at `sim_time_seconds`, ready to sample fast: (A, B,
@@ -794,8 +794,8 @@ pub fn sample_orbit_points(body: &SolBody, n: usize, sim_time_seconds: f64) -> V
         // Sample uniformly in eccentric anomaly so high-e ellipses still
         // produce well-spaced points around the curve.
         let ea = (i as f64 / n as f64) * std::f64::consts::TAU;
-        let x_peri = a_au * (ea.cos() - e);
-        let y_peri = a_au * (1.0 - e * e).sqrt() * ea.sin();
+        let x_peri = a_au * (crate::det_math::cos(ea) - e);
+        let y_peri = a_au * (1.0 - e * e).sqrt() * crate::det_math::sin(ea);
         out.push(world_from_ecliptic(p * x_peri + q * y_peri));
     }
     out

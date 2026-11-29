@@ -216,7 +216,7 @@ pub fn grass_detail_key() -> u32 {
 /// Blade half-width at parameter `t` along the midrib, before normalization.
 #[inline]
 fn blade_width(t: f32) -> f32 {
-    GRASS_BLADE_W0 * (1.0 - t).max(0.0).powf(GRASS_BLADE_TAPER)
+    GRASS_BLADE_W0 * crate::det_math::powf((1.0 - t).max(0.0), GRASS_BLADE_TAPER)
 }
 
 /// Deterministic per-blade jitter, 0..1, from an integer hash of the blade
@@ -378,12 +378,12 @@ pub fn grass_tiller_mesh_at(detail: GrassDetail) -> (PlantMeshBuilder, GrassTill
         let ra = kf * 2.399_963_2 + (blade_jitter01(k, 1) - 0.5) * 1.1;
         let rr = GRASS_ROOT_SPREAD_MIN
             + (GRASS_ROOT_SPREAD_MAX - GRASS_ROOT_SPREAD_MIN) * blade_jitter01(k, 2).sqrt();
-        let root = Vec3::new(ra.cos() * rr, 0.0, ra.sin() * rr);
+        let root = Vec3::new(crate::det_math::cos(ra) * rr, 0.0, crate::det_math::sin(ra) * rr);
         // ── LEAN: loosely away from the tussock centre ──
         // Not exactly outward (that is a parasol) and not free (that is a
         // tangle): +-34 degrees of the root's own bearing.
         let az = ra + (blade_jitter01(k, 3) - 0.5) * 1.2;
-        let side = Vec3::new(az.cos(), 0.0, az.sin());
+        let side = Vec3::new(crate::det_math::cos(az), 0.0, crate::det_math::sin(az));
         // ── SPLAY: three INDEPENDENT draws ──
         // Tip height, outward reach and the bend point come from different
         // hash salts, so a tall blade is not automatically the far-reaching

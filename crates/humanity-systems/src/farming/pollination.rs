@@ -389,8 +389,8 @@ pub fn hive_cover(hives: &[[f32; 3]], plots: &[GrowPlot], reach_m: f64) -> HashS
 /// aliases: the one a device standing there serves.
 pub fn nearest_plot(pos: [f32; 3], plots: &[GrowPlot]) -> Option<&GrowPlot> {
     plots.iter().filter(|p| !p.outdoors).min_by(|a, b| {
-        let da = (a.pos[0] - pos[0]).powi(2) + (a.pos[2] - pos[2]).powi(2);
-        let db = (b.pos[0] - pos[0]).powi(2) + (b.pos[2] - pos[2]).powi(2);
+        let da = crate::det_math::powi(a.pos[0] - pos[0], 2) + crate::det_math::powi(a.pos[2] - pos[2], 2);
+        let db = crate::det_math::powi(b.pos[0] - pos[0], 2) + crate::det_math::powi(b.pos[2] - pos[2], 2);
         da.total_cmp(&db)
     })
 }

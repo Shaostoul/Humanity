@@ -122,7 +122,7 @@ pub struct AirAt {
 impl AirAt {
     /// Prevailing wind speed, m/s.
     pub fn wind_speed(&self) -> f64 {
-        self.wind_east.hypot(self.wind_north)
+        crate::det_math::hypot(self.wind_east, self.wind_north)
     }
 }
 
@@ -261,7 +261,7 @@ impl ClimateRow {
         let b = sea.1 + (lnd.1 - sea.1) * land;
         let ang = self.season_angle(year_fraction);
         let p2 = 1.5 * x * x - 0.5;
-        self.sea_level_mean_c + self.p2_c * p2 + x * (a * ang.cos() + b * ang.sin())
+        self.sea_level_mean_c + self.p2_c * p2 + x * (a * crate::det_math::cos(ang) + b * crate::det_math::sin(ang))
     }
 
     /// The air column: (temperature K, pressure kPa) at geometric altitude
@@ -282,9 +282,9 @@ impl ClimateRow {
         let hl = h.min(hb);
         let t1 = (ts - l1 * hl).max(MIN_COLUMN_TEMP_K);
         let p1 = if l1.abs() > ISOTHERMAL_LAPSE {
-            self.surface_pressure_kpa * (t1 / ts).powf(k / l1)
+            self.surface_pressure_kpa * crate::det_math::powf(t1 / ts, k / l1)
         } else {
-            self.surface_pressure_kpa * (-k * hl / ts).exp()
+            self.surface_pressure_kpa * crate::det_math::exp(-k * hl / ts)
         };
         if h <= hb {
             return (t1, p1);
@@ -292,9 +292,9 @@ impl ClimateRow {
         let hu = h - hb;
         let t2 = (t1 - l2 * hu).max(MIN_COLUMN_TEMP_K);
         let p2 = if l2.abs() > ISOTHERMAL_LAPSE {
-            p1 * (t2 / t1).powf(k / l2)
+            p1 * crate::det_math::powf(t2 / t1, k / l2)
         } else {
-            p1 * (-k * hu / t1).exp()
+            p1 * crate::det_math::exp(-k * hu / t1)
         };
         (t2, p2)
     }
@@ -304,7 +304,7 @@ impl ClimateRow {
     pub fn wind_east_north(&self, dir: DVec3, year_fraction: f64) -> (f64, f64) {
         let s = sine_series_basis(dir.y);
         let ang = self.season_angle(year_fraction);
-        let (c, sn) = (ang.cos(), ang.sin());
+        let (c, sn) = (crate::det_math::cos(ang), crate::det_math::sin(ang));
         let mut u = 0.0;
         let mut v = 0.0;
         for (n, basis) in s.iter().enumerate() {
@@ -393,11 +393,11 @@ pub fn land_fraction_around(lat_deg: f64, lon_deg: f64, is_ocean: impl Fn(f64, f
     let mut land = if is_ocean(lat_deg, lon_deg) { 0 } else { 1 };
     // Longitude degrees per degree of arc grow toward the poles; capped so the
     // ring stays finite right at a pole (where every longitude is one place).
-    let lon_scale = 1.0 / lat_deg.to_radians().cos().max(0.05);
+    let lon_scale = 1.0 / crate::det_math::cos(lat_deg.to_radians()).max(0.05);
     for k in 0..8 {
         let bearing = (k as f64 * 45.0).to_radians();
-        let lat = (lat_deg + LAND_RING_DEG * bearing.cos()).clamp(-90.0, 90.0);
-        let lon = lon_deg + LAND_RING_DEG * bearing.sin() * lon_scale;
+        let lat = (lat_deg + LAND_RING_DEG * crate::det_math::cos(bearing)).clamp(-90.0, 90.0);
+        let lon = lon_deg + LAND_RING_DEG * crate::det_math::sin(bearing) * lon_scale;
         if !is_ocean(lat, lon) {
             land += 1;
         }
@@ -451,6 +451,6 @@ pub mod fixtures {
     /// handedness (terrain::planet_heightmap::latlon_to_dir), in f64.
     pub fn dir_at(lat: f64, lon: f64) -> DVec3 {
         let (la, lo) = (lat.to_radians(), lon.to_radians());
-        DVec3::new(la.cos() * lo.cos(), la.sin(), -la.cos() * lo.sin())
+        DVec3::new(crate::det_math::cos(la) * crate::det_math::cos(lo), crate::det_math::sin(la), -crate::det_math::cos(la) * crate::det_math::sin(lo))
     }
 }

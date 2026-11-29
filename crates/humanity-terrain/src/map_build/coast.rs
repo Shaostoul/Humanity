@@ -38,7 +38,7 @@ pub fn border_t(c: &[DVec3; 3], p: DVec3) -> f64 {
     }
     let k = best.1;
     let (a, b) = (c[k], c[(k + 1) % 3]);
-    let ang = |u: DVec3, v: DVec3| u.cross(v).length().atan2(u.dot(v));
+    let ang = |u: DVec3, v: DVec3| crate::det_math::atan2(u.cross(v).length(), u.dot(v));
     k as f64 + (ang(a, p) / ang(a, b)).clamp(0.0, 1.0)
 }
 

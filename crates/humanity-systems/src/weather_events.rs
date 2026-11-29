@@ -188,7 +188,7 @@ pub fn place_event_core(anchor: glam::DVec3, bearing_rad: f64, dist_m: f64) -> g
     }
     let east = east.normalize();
     let north = dir.cross(east);
-    let offset = (east * bearing_rad.cos() + north * bearing_rad.sin()) * dist_m;
+    let offset = (east * crate::det_math::cos(bearing_rad) + north * crate::det_math::sin(bearing_rad)) * dist_m;
     (anchor + offset).normalize() * r
 }
 

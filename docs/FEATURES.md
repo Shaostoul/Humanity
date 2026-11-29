@@ -6581,6 +6581,24 @@ start is seeded by the sim side for both the windowed game and the soak
 Input or View; the step first and once; the step reads no view state, the view writes no sim state;
 the walk steps through `frame_step::run`), `tests/sim_gpu_free_lint.rs`.
 
+### The simulation computes the same bits on every computer: deterministic maths (2026-11-28, BUG-426)
+`humanity_core::det_math` (`crates/humanity-core/src/det_math.rs`): exp, exp2, exp_m1, ln, ln_1p,
+log2, log10, log, powf, powi, sin, cos, tan, sin_cos, asin, acos, atan, atan2, the hyperbolic
+functions, cbrt and hypot, each for f32 and f64 and named as the std method, backed by the pure-Rust
+`libm` crate (MIT, the Rust project's own, already in the build) instead of the operating system's
+maths library, whose last bits differ between Windows, Linux and macOS. Every call in the core, ship,
+terrain and systems crates' non-test code and in the engine's simulation files goes through it
+(about 480 call sites, re-exported as `crate::det_math` in the three upper crates); glam's own
+rotations use libm by its `libm` feature and rapier steps deterministically by its
+`enhanced-determinism` feature (the workspace Cargo.toml). So a home simulated on a Linux host
+(docs/design/companion-play.md, rungs 3a to 5) and on the player's Windows desktop, or an MMO server
+and its clients, compute the same state. The farming golden was re-recorded once for it (the
+platform maths, not a gameplay change). Tests: `det_math_tests.rs` pins every function's bits on a
+spread of inputs (taken from libm on Windows; Linux CI must agree), `tests/det_math_lint.rs` (in
+`just lints`) refuses a std transcendental call in those crates' non-test code, with
+`// det-math-exempt: <why>` for a justified line. The rule: docs/ai/code-patterns.md, "Deterministic
+maths in the simulation".
+
 ### The rigs' verbs as one table, and the storeys rig with no window or GPU (2026-11-20)
 The headless sim runner's increment 5 (`docs/design/headless-sim-runner.md`, "Built so far"). The
 rig verbs that change the simulation (walk, illness, gameplay, face, hold, console, time,

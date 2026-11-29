@@ -495,7 +495,7 @@ impl PlacedMachine {
         // front face at rotation 0 is -Z; the yaw turns it about Y the same
         // way the renderer turns the body mesh (`Quat::from_rotation_y`).
         let yaw = yaw_deg.to_radians();
-        let front = (-yaw.sin(), -yaw.cos());
+        let front = (-crate::det_math::sin(yaw), -crate::det_math::cos(yaw));
         let half_depth = self.size.2 * 0.5;
         let position = (
             self.pos.0 + front.0 * half_depth,
@@ -1482,7 +1482,7 @@ pub fn plan_half_extents(shape: &str, size: (f32, f32, f32), rotation_deg: f32) 
         "pyramid" => (size.0 * 0.5, size.0 * 0.5),
         _ => (size.0 * 0.5, size.2 * 0.5),
     };
-    let (s, c) = rotation_deg.to_radians().sin_cos();
+    let (s, c) = crate::det_math::sin_cos(rotation_deg.to_radians());
     (c.abs() * hx + s.abs() * hz, s.abs() * hx + c.abs() * hz)
 }
 
@@ -2607,7 +2607,7 @@ impl MachineHome {
         let a = all.iter().find(|i| i.id == from)?;
         let b = all.iter().find(|i| i.id == to)?;
         let (p, q) = (Self::run_pos(a, zones), Self::run_pos(b, zones));
-        Some(((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2) + (p.2 - q.2).powi(2)).sqrt().max(1.0))
+        Some((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2) + crate::det_math::powi(p.2 - q.2, 2)).sqrt().max(1.0))
     }
 
     /// `buildability_report` with the ship's zones (`ShipStructure::zone_rects`), so the run
@@ -2784,7 +2784,7 @@ impl MachineHome {
             let by_id: std::collections::HashMap<&str, &MachineInstance> =
                 everyone.iter().map(|i| (i.id.as_str(), i)).collect();
             let dist = |a: (f32, f32, f32), b: (f32, f32, f32)| {
-                ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2) + (a.2 - b.2).powi(2)).sqrt()
+                (crate::det_math::powi(a.0 - b.0, 2) + crate::det_math::powi(a.1 - b.1, 2) + crate::det_math::powi(a.2 - b.2, 2)).sqrt()
             };
             let mut worst = CheckStatus::Pass;
             let mut sized = 0usize; // runs we auto-sized or validated OK/marginal
@@ -2869,7 +2869,7 @@ impl MachineHome {
             let by_id: std::collections::HashMap<&str, &MachineInstance> =
                 everyone.iter().map(|i| (i.id.as_str(), i)).collect();
             let dist = |a: (f32, f32, f32), b: (f32, f32, f32)| {
-                ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2) + (a.2 - b.2).powi(2)).sqrt()
+                (crate::det_math::powi(a.0 - b.0, 2) + crate::det_math::powi(a.1 - b.1, 2) + crate::det_math::powi(a.2 - b.2, 2)).sqrt()
             };
             let mut worst = CheckStatus::Pass;
             let mut sized = 0usize;

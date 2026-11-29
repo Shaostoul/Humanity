@@ -126,7 +126,7 @@ pub struct BodyEnvironment {
 /// and the constructors' `up_dir`, consistent with their `latitude_deg`.
 fn dir_at_latitude(latitude_deg: f32) -> glam::DVec3 {
     let la = f64::from(latitude_deg).to_radians();
-    glam::DVec3::new(la.cos(), la.sin(), 0.0)
+    glam::DVec3::new(crate::det_math::cos(la), crate::det_math::sin(la), 0.0)
 }
 
 impl Default for BodyEnvironment {
@@ -241,14 +241,14 @@ pub fn surface_temperature_c(env: &BodyEnvironment, season: Season, hour: f32) -
     let lat_rad = env.latitude_deg.abs().min(90.0).to_radians();
     let ref_rad = REFERENCE_LATITUDE_DEG.to_radians();
     // Cosine insolation gradient, zero at the reference latitude.
-    let lat_shift = LATITUDE_GRADIENT_C * (lat_rad.cos() - ref_rad.cos());
+    let lat_shift = LATITUDE_GRADIENT_C * (crate::det_math::cos(lat_rad) - crate::det_math::cos(ref_rad));
 
     let mut t = if env.body_id == "earth" {
         // Seasonal deviation from the annual mean, scaled by latitude:
         // amplitude 1.0 at the 45 deg reference (table preserved), ~0 at
         // the equator (perpetual near-mean), ~1.41 at the poles.
         let season_dev = earth_season_c(season) - EARTH_ANNUAL_MEAN_C;
-        let amplitude = lat_rad.sin() / ref_rad.sin();
+        let amplitude = crate::det_math::sin(lat_rad) / crate::det_math::sin(ref_rad);
         EARTH_ANNUAL_MEAN_C + lat_shift + season_dev * amplitude
     } else {
         (env.mean_temperature_k - 273.15) + lat_shift
@@ -286,7 +286,7 @@ pub fn diurnal_swing_c(env: &BodyEnvironment, hour: f32) -> f32 {
         return 0.0;
     }
     let phase = ((hour - DIURNAL_PEAK_HOUR) / 24.0) * std::f32::consts::TAU;
-    swing * phase.cos()
+    swing * crate::det_math::cos(phase)
 }
 
 /// The PLAYER-POSITIONAL part of the model ONLY: the latitude gradient
@@ -354,7 +354,7 @@ pub fn environment_for_frame_lock(
         return BodyEnvironment::default();
     };
     // Spin-invariant latitude: bodies spin about +Y.
-    let latitude_deg = up_dir.y.clamp(-1.0, 1.0).asin().to_degrees() as f32;
+    let latitude_deg = crate::det_math::asin(up_dir.y.clamp(-1.0, 1.0)).to_degrees() as f32;
     let land_fraction = land_fraction.clamp(0.0, 1.0);
     // The <= 0.0 guard is the whole FIX: without it a missing catalog
     // field reads as 0 K and drags the temperature model to absolute

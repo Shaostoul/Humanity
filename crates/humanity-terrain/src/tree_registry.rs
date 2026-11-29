@@ -135,10 +135,10 @@ impl TreeDef {
         }
         let lat = (self.region_lat_deg as f64).to_radians();
         let lon = (self.region_lon_deg as f64).to_radians();
-        let cl = lat.cos();
+        let cl = crate::det_math::cos(lat);
         // Matches the spawn site's dir construction in planet_chunks.rs:
         // (cos(lat)cos(lon), sin(lat), -cos(lat)sin(lon)).
-        Some([cl * lon.cos(), lat.sin(), -cl * lon.sin()])
+        Some([cl * crate::det_math::cos(lon), crate::det_math::sin(lat), -cl * crate::det_math::sin(lon)])
     }
 }
 
@@ -234,7 +234,7 @@ impl TreeRegistry {
         if let Some(c) = t.region_dir() {
             // Great-circle angle between the cell and the region centre.
             let d = (dir[0] * c[0] + dir[1] * c[1] + dir[2] * c[2]).clamp(-1.0, 1.0);
-            let ang = d.acos();
+            let ang = crate::det_math::acos(d);
             let max_ang = (t.region_radius_km as f64 * 1000.0) / planet_radius_m.max(1.0);
             if ang > max_ang {
                 return false;

@@ -125,7 +125,7 @@ impl KeepOut {
     /// `half_w` each way across it and from `z0` to `z1` along its own z (its run), each side
     /// `FOOTPRINT_SLACK_M` further out, as the footing reads it.
     pub fn of_piece(pos: (f32, f32), yaw: f32, half_w: f32, z0: f32, z1: f32, why: NoStanding) -> Self {
-        let (s, c) = yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(yaw);
         let mid = (z0 + z1) * 0.5;
         KeepOut {
             centre: (pos.0 + mid * s, pos.1 + mid * c),
@@ -137,14 +137,14 @@ impl KeepOut {
 
     /// The spot (x, z) in its own frame (the inverse of the piece's turn).
     fn local(&self, x: f32, z: f32) -> (f32, f32) {
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
         let (dx, dz) = (x - self.centre.0, z - self.centre.1);
         (dx * c - dz * s, dx * s + dz * c)
     }
 
     /// A point of its own frame, body-local.
     fn world(&self, lx: f32, lz: f32) -> (f32, f32) {
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
         (self.centre.0 + lx * c + lz * s, self.centre.1 - lx * s + lz * c)
     }
 
@@ -525,7 +525,7 @@ pub fn nearest_standing_clear_of(hs: &HomeStructure, k: usize, x: f32, z: f32, k
                 from = to;
             }
             for p in found {
-                let rank = (wall_collision::sight_blocked((sx, sz), p, &walls), (p.0 - x).hypot(p.1 - z));
+                let rank = (wall_collision::sight_blocked((sx, sz), p, &walls), crate::det_math::hypot(p.0 - x, p.1 - z));
                 if best.is_none_or(|(_, r)| rank < r) && standing_among(hs, k, p.0, p.1, keep_out, &wall_segs).is_ok() {
                     best = Some((p, rank));
                 }
@@ -559,7 +559,7 @@ const ON_LINE_M: f32 = 1e-3;
 /// How far the point `p` is from the segment `a`..`b` (plan, metres).
 fn distance_to_segment(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
     let q = closest_on_segment(p, a, b);
-    (p.0 - q.0).hypot(p.1 - q.1)
+    crate::det_math::hypot(p.0 - q.0, p.1 - q.1)
 }
 
 /// The point of the segment `a`..`b` nearest `p` (plan).
@@ -578,10 +578,10 @@ fn ways_off_wall(p: (f32, f32), s: &WallSegment, clear: f32) -> [Option<(f32, f3
     let q = closest_on_segment(p, s.a, s.b);
     let r = clear + 1e-3;
     let (dx, dz) = (s.b.0 - s.a.0, s.b.1 - s.a.1);
-    let len = dx.hypot(dz);
+    let len = crate::det_math::hypot(dx, dz);
     let across = (len > 1e-6).then(|| (-dz / len, dx / len));
     let (ox, oz) = (p.0 - q.0, p.1 - q.1);
-    let away = ox.hypot(oz);
+    let away = crate::det_math::hypot(ox, oz);
     [
         across.map(|n| (q.0 + n.0 * r, q.1 + n.1 * r)),
         across.map(|n| (q.0 - n.0 * r, q.1 - n.1 * r)),

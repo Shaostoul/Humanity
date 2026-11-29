@@ -129,7 +129,7 @@ impl SkillDef {
 
 /// XP to go from `level - 1` to `level` for a skill of XP base `base`: base x level^1.5.
 pub fn xp_for_level_at(base: u32, level: u32) -> u32 {
-    (base as f64 * (level as f64).powf(1.5)) as u32
+    (base as f64 * crate::det_math::powf(level as f64, 1.5)) as u32
 }
 
 /// How much one attempt teaches, as a multiplier on its base XP (docs/design/skills.md section 3,
@@ -157,7 +157,7 @@ pub fn difficulty_weight(level: u32, difficulty: Option<u32>) -> f32 {
             } else if gap >= 0 {
                 1.25
             } else {
-                (0.75f32.powi((-gap - 1) as i32)).max(0.1)
+                (crate::det_math::powi(0.75f32, (-gap - 1) as i32)).max(0.1)
             }
         }
     }

@@ -287,7 +287,7 @@ impl DestinationDef {
     /// None when the place does not resolve (a guest's front door; a kind of
     /// room the ship does not have), so nobody stands in it.
     pub fn distance_from(&self, player: glam::Vec3, aboard: Aboard<'_>) -> Option<f32> {
-        let to = |c: (f32, f32)| (player.x - c.0).hypot(player.z - c.1);
+        let to = |c: (f32, f32)| crate::det_math::hypot(player.x - c.0, player.z - c.1);
         let feet = humanity_ship::moves::feet_y(player.y);
         let on_storey = |d: f32, there: bool| if there { d } else { f32::INFINITY };
         match &self.at {
@@ -386,7 +386,7 @@ impl ShipVolume {
     pub fn distance_from(&self, p: glam::Vec3) -> f32 {
         let dx = (self.min.0 - p.x).max(p.x - self.max.0).max(0.0);
         let dz = (self.min.1 - p.z).max(p.z - self.max.1).max(0.0);
-        dx.hypot(dz)
+        crate::det_math::hypot(dx, dz)
     }
 
     /// True when feet at height `feet_y` stand on this volume's storey (ship

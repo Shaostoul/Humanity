@@ -94,7 +94,7 @@ impl CreatureDef {
     /// roughly water density: chicken ~0.15, sheep ~0.43, cow ~0.89. Clamped
     /// so a beetle is still visible and a whale still fits on screen.
     pub fn body_side(&self) -> f32 {
-        (self.weight_kg.max(0.1) / 1000.0).cbrt().clamp(0.12, 1.2)
+        crate::det_math::cbrt(self.weight_kg.max(0.1) / 1000.0).clamp(0.12, 1.2)
     }
 
     /// Parse the loot_table column (`raw_poultry:100:1:2|feather:80:1:3`)
@@ -639,13 +639,13 @@ impl System for LivestockSystem {
                 let away = (tf.position - threat_pos).normalize_or_zero();
                 if away.length_squared() > 0.0 {
                     tf.position += away * (c.speed * 2.0) * dt;
-                    tf.rotation = Quat::from_rotation_y(f32::atan2(away.x, away.z));
+                    tf.rotation = Quat::from_rotation_y(crate::det_math::atan2(away.x, away.z));
                 }
                 continue;
             }
             let t = self.t * 0.22 + c.phase;
             let target = c.anchor
-                + Vec3::new(t.sin(), 0.0, (t * 0.63 + 1.7).cos()) * c.range;
+                + Vec3::new(crate::det_math::sin(t), 0.0, crate::det_math::cos(t * 0.63 + 1.7)) * c.range;
             let to = target - tf.position;
             let dist = to.length();
             if dist > 0.15 {
@@ -654,7 +654,7 @@ impl System for LivestockSystem {
                 tf.position += dir * step;
                 // Face travel direction: yaw 0 looks down +Z, matching the
                 // render pass placing the head at rotation * +Z.
-                tf.rotation = Quat::from_rotation_y(f32::atan2(dir.x, dir.z));
+                tf.rotation = Quat::from_rotation_y(crate::det_math::atan2(dir.x, dir.z));
             }
         }
     }

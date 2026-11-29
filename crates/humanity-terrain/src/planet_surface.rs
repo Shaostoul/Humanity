@@ -325,7 +325,7 @@ pub fn surface_color(
 pub fn land_gain(raw: [f32; 3]) -> f32 {
     let luma = 0.299 * raw[0] + 0.587 * raw[1] + 0.114 * raw[2];
     let shadow_lift = if luma > 0.0005 && luma < LAND_SHADOW_KNEE {
-        LAND_SHADOW_KNEE * (luma / LAND_SHADOW_KNEE).powf(LAND_SHADOW_EXP) / luma
+        LAND_SHADOW_KNEE * (luma / LAND_SHADOW_KNEE).powf(LAND_SHADOW_EXP) / luma // det-math-exempt: a texel's colour, drawn only, once per land texel of the planet bake (libm's f32 powf is 5x the platform's; BUG-426)
     } else {
         1.0
     };
@@ -507,7 +507,7 @@ fn bake_albedo_rows(
         // registration (planet_heightmap module doc): row 0 is the
         // northernmost row, column 0 the westernmost column.
         let lat = 90.0 - (y as f32 + 0.5) * 180.0 / h as f32;
-        let abs_sin_lat = lat.to_radians().sin().abs();
+        let abs_sin_lat = crate::det_math::sin(lat.to_radians()).abs();
         for x in 0..w {
             let lon = -180.0 + (x as f32 + 0.5) * 360.0 / w as f32;
             let raw = al.texel_linear(x, y);

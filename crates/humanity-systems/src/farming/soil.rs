@@ -576,7 +576,7 @@ pub fn release_organic(
             } else {
                 ((year + 1.0) * GARDEN_YEAR_DAYS - c.age_days).max(1e-9).min(left)
             };
-            let out = c.n * (1.0 - (1.0 - rate).powf(step / GARDEN_YEAR_DAYS));
+            let out = c.n * (1.0 - crate::det_math::powf(1.0 - rate, step / GARDEN_YEAR_DAYS));
             c.n -= out;
             released += out;
             c.age_days += step;

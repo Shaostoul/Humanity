@@ -91,7 +91,7 @@ impl Biquad {
         let [a1, a2] = self.a;
         let warp = |rate: f64| {
             let w = std::f64::consts::PI * exact_hz / rate;
-            std::f64::consts::TAU * exact_hz / w.tan()
+            std::f64::consts::TAU * exact_hz / crate::det_math::tan(w)
         };
         let k = warp(from_rate);
         // z^-1 = (k - s) / (k + s), both sides times (k + s)^2: N(s) = n0 + n1 s + n2 s^2.
@@ -108,10 +108,10 @@ impl Biquad {
     /// The filter's gain at `freq` Hz for `rate`, in dB (a test compares rates with it).
     pub fn gain_db(self, freq: f64, rate: f64) -> f64 {
         let w = std::f64::consts::TAU * freq / rate;
-        let (c1, s1, c2, s2) = (w.cos(), -w.sin(), (2.0 * w).cos(), -(2.0 * w).sin());
+        let (c1, s1, c2, s2) = (crate::det_math::cos(w), -crate::det_math::sin(w), crate::det_math::cos(2.0 * w), -crate::det_math::sin(2.0 * w));
         let num = (self.b[0] + self.b[1] * c1 + self.b[2] * c2, self.b[1] * s1 + self.b[2] * s2);
         let den = (1.0 + self.a[0] * c1 + self.a[1] * c2, self.a[0] * s1 + self.a[1] * s2);
-        10.0 * ((num.0 * num.0 + num.1 * num.1) / (den.0 * den.0 + den.1 * den.1)).log10()
+        10.0 * crate::det_math::log10((num.0 * num.0 + num.1 * num.1) / (den.0 * den.0 + den.1 * den.1))
     }
 }
 
@@ -142,7 +142,7 @@ impl BiquadState {
 /// Silence is minus infinity.
 pub fn lufs(mean_square: f64) -> f64 {
     if mean_square > 0.0 {
-        -0.691 + 10.0 * mean_square.log10()
+        -0.691 + 10.0 * crate::det_math::log10(mean_square)
     } else {
         f64::NEG_INFINITY
     }
@@ -150,7 +150,7 @@ pub fn lufs(mean_square: f64) -> f64 {
 
 /// The mean square that reads `lufs` (the inverse of [`lufs`]).
 fn mean_square_of(lufs: f64) -> f64 {
-    10f64.powf((lufs + 0.691) / 10.0)
+    crate::det_math::powf(10f64, (lufs + 0.691) / 10.0)
 }
 
 /// BS.1770-5 Annex 2: the 48-tap, 4-phase interpolating filter for true-peak metering, as printed
@@ -379,7 +379,7 @@ impl LoudnessMeter {
     /// The highest true peak so far, dBTP (minus infinity for silence).
     pub fn true_peak_dbtp(&self) -> f64 {
         if self.true_peak > 0.0 {
-            20.0 * self.true_peak.log10()
+            20.0 * crate::det_math::log10(self.true_peak)
         } else {
             f64::NEG_INFINITY
         }

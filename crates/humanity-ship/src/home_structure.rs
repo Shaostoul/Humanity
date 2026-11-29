@@ -1105,7 +1105,7 @@ impl HomeStructure {
                     "a": [w.a.0, w.a.1],
                     "b": [w.b.0, w.b.1],
                     "length_m": (dx * dx + dz * dz).sqrt(),
-                    "heading_deg": dz.atan2(dx).to_degrees(),
+                    "heading_deg": crate::det_math::atan2(dz, dx).to_degrees(),
                     "thickness_m": w.resolved_thickness(),
                     "material": wall_material(w.material).map(|m| m.name.clone()),
                     "openings": w.openings.len(),
@@ -1529,7 +1529,7 @@ impl HomeStructure {
                 _ => continue, // partner must be a platform
             }
             let (a, b) = ((ps.pos.0, ps.pos.2), (pj.pos.0, pj.pos.2));
-            let len = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+            let len = (crate::det_math::powi(b.0 - a.0, 2) + crate::det_math::powi(b.1 - a.1, 2)).sqrt();
             if len < 0.5 {
                 continue;
             }
@@ -2252,7 +2252,7 @@ impl HomeStructure {
         let mut incidence: std::collections::HashMap<(i32, i32), Vec<(usize, V2, f32)>> = std::collections::HashMap::new();
         for (i, wseg) in self.walls.iter().enumerate() {
             let half = wseg.resolved_thickness() * 0.5;
-            let len = ((wseg.b.0 - wseg.a.0).powi(2) + (wseg.b.1 - wseg.a.1).powi(2)).sqrt().max(1e-6);
+            let len = (crate::det_math::powi(wseg.b.0 - wseg.a.0, 2) + crate::det_math::powi(wseg.b.1 - wseg.a.1, 2)).sqrt().max(1e-6);
             let dir = ((wseg.b.0 - wseg.a.0) / len, (wseg.b.1 - wseg.a.1) / len);
             incidence.entry(ck(wseg.a)).or_default().push((i, dir, half));
             incidence.entry(ck(wseg.b)).or_default().push((i, (-dir.0, -dir.1), half));
@@ -2283,7 +2283,7 @@ impl HomeStructure {
                 let (ca, clip_a) = clip_end_to_walls(wseg.a, wseg.b, i, &self.walls, |j| clips(i, j));
                 let (cb, _clip_b) = clip_end_to_walls(wseg.b, wseg.a, i, &self.walls, |j| clips(i, j));
                 let half = wseg.resolved_thickness() * 0.5;
-                let len = ((cb.0 - ca.0).powi(2) + (cb.1 - ca.1).powi(2)).sqrt().max(1e-6);
+                let len = (crate::det_math::powi(cb.0 - ca.0, 2) + crate::det_math::powi(cb.1 - ca.1, 2)).sqrt().max(1e-6);
                 let fwd = ((cb.0 - ca.0) / len, (cb.1 - ca.1) / len);
                 let (al, ar) = end_corners(i, ca, fwd, half, true);
                 let (bl, br) = end_corners(i, cb, fwd, half, false);
@@ -2346,7 +2346,7 @@ fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     let len2 = abx * abx + abz * abz;
     let t = if len2 < 1e-9 { 0.0 } else { ((apx * abx + apz * abz) / len2).clamp(0.0, 1.0) };
     let (cx, cz) = (a.0 + abx * t, a.1 + abz * t);
-    ((px - cx).powi(2) + (pz - cz).powi(2)).sqrt()
+    (crate::det_math::powi(px - cx, 2) + crate::det_math::powi(pz - cz, 2)).sqrt()
 }
 
 /// The glazing bars under a glass roof over a `w` x `d` box whose roof is at `h` (2026-11-14), in the
@@ -2508,7 +2508,7 @@ fn wall_end_miter(
     let l = line_intersect(w_left, w_dir, left_adj, adj_dir)?;
     let r = line_intersect(w_right, w_dir, right_adj, adj_dir)?;
     // Bail on an absurd cutback (very acute angle) so a degenerate join squares off, not spikes.
-    let far = |p: V2| ((p.0 - c.0).powi(2) + (p.1 - c.1).powi(2)).sqrt() > 6.0 * (adj_half + 0.05);
+    let far = |p: V2| (crate::det_math::powi(p.0 - c.0, 2) + crate::det_math::powi(p.1 - c.1, 2)).sqrt() > 6.0 * (adj_half + 0.05);
     if far(l) || far(r) {
         return None;
     }
@@ -2572,7 +2572,7 @@ fn clip_end_to_walls(e: V2, from: V2, wi: usize, walls: &[InteriorWall], can_cli
         }
     }
     if clipped {
-        (best_e, ((best_e.0 - e.0).powi(2) + (best_e.1 - e.1).powi(2)).sqrt())
+        (best_e, (crate::det_math::powi(best_e.0 - e.0, 2) + crate::det_math::powi(best_e.1 - e.1, 2)).sqrt())
     } else {
         (e, 0.0)
     }
@@ -2633,7 +2633,7 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
     let mut idx: Vec<u32> = Vec::new();
     for i in 0..=segments {
         let ang = (i as f32 / segments as f32) * TAU;
-        let (s, c) = ang.sin_cos();
+        let (s, c) = crate::det_math::sin_cos(ang);
         let u = i as f32 / segments as f32;
         // Metre-true UVs around the shell (v0.695): u spans the real
         // circumference and v the real height, so grain stays isotropic.
@@ -2684,7 +2684,7 @@ fn wall_with_openings(
     br: V2,
 ) -> (Vec<Vertex>, Vec<u32>) {
     let mut out: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-    let total = ((b.x - a.x).powi(2) + (b.z - a.z).powi(2)).sqrt();
+    let total = (crate::det_math::powi(b.x - a.x, 2) + crate::det_math::powi(b.z - a.z, 2)).sqrt();
     if total < 1e-4 {
         return out;
     }
@@ -2761,7 +2761,7 @@ fn guard_with_openings(
     openings: &[Opening],
 ) -> (Vec<Vertex>, Vec<u32>) {
     let mut out: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-    let total = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
+    let total = (crate::det_math::powi(b.0 - a.0, 2) + crate::det_math::powi(b.1 - a.1, 2)).sqrt();
     if total < 1e-4 {
         return out;
     }

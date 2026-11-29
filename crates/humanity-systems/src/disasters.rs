@@ -263,7 +263,7 @@ impl DisasterSystem {
                         log::warn!("Entity {:?} crossed event horizon — spaghettification!", entity);
                     } else {
                         // Tidal forces: inverse square.
-                        let tidal = (event_horizon / dist).powi(2) * 100.0;
+                        let tidal = crate::det_math::powi(event_horizon / dist, 2) * 100.0;
                         dmg = tidal * dt;
                     }
                 }

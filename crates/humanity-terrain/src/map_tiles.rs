@@ -397,7 +397,7 @@ pub fn ring_area_sr(ring: &[DVec3], origin: DVec3) -> f64 {
             let (a, b) = (ring[i], ring[(i + 1) % n]);
             let num = o.dot((a - o).cross(b - o));
             let den = 1.0 + o.dot(a) + a.dot(b) + b.dot(o);
-            2.0 * num.atan2(den)
+            2.0 * crate::det_math::atan2(num, den)
         })
         .sum()
 }
