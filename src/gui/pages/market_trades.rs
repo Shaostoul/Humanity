@@ -1,4 +1,5 @@
-//! The Market's trades: live escrow trades against the connected relay (v0.756, closure ladder
+//! The Market's trades: live trades against the connected relay, both people confirming (not escrow:
+//! the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure ladder
 //! rung 5; the Trade page, `pages/trade.rs`, until 2026-11-27, when it joined the Market page,
 //! docs/design/page-audit-2026-11-24.md section 5 item 1). The relay stores the whole flow
 //! (request, accept/reject, per-side item offers, dual confirm, cancel) and delivers state through

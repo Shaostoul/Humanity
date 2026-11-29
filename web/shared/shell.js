@@ -572,7 +572,7 @@
     .hub-nav .mobile-menu-btn {
       /* v0.699.2: shown on desktop too as a "More" overflow menu. The drawer
          holds every page that doesn't fit the 14-tab app-mirror row, so on
-         desktop those pages (Trade, Organisations, Wallet, Market, Governance,
+         desktop those pages (Organisations, Wallet, Market, Governance,
          Calendar, Notes, ...) were unreachable by click -- exactly the
          "hidden pages I can't access" the 2026-07-04 audit surfaced. */
       display: inline-flex;

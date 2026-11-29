@@ -9,7 +9,7 @@
 // visibility, budget and each person's share) come over the socket too
 // (`server_settings_request` answered with `server_settings_state`). A page
 // cannot borrow Chat's socket: it lives in another tab. So the page signs in
-// the way the Trade and Tasks pages do (trade-app.js, tasks-app.js):
+// itself, the way the Tasks page does (tasks-app.js):
 //   1. it sends `identify` with the person's Dilithium3 public key;
 //   2. the relay answers `identify_challenge {nonce}`;
 //   3. the page signs "hum/identify/v2\n{audience}\n{nonce}\n{public_key}" and answers

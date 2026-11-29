@@ -42,6 +42,8 @@
 
     /* Small button sizing for JS-emitted buttons */
     .btn-sm{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-xl);font-size:0.8rem}
+    /* The section tabs (Directory to Sell orders) and Create Listing */
+    .market-tab{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm)}
     /* Invalid-field highlight (JS adds this class when a required field is empty) */
     .input-error{border-color:var(--danger)}
 
@@ -226,6 +228,11 @@
       .trade-view{grid-template-columns:1fr;gap:var(--space-md)}
       .ob-table{display:block;overflow-x:auto}
     }
+    /* A finger's size on a touch screen (2026-11-28): theme.css's touch rule has no weight (:where),
+       so the 32 px the classes above set would beat it; they take the theme's touch token here,
+       last, so it wins over them. Measured by scripts/phone-web.js (the market page in
+       scripts/lib/phone-path.json). */
+    @media (pointer: coarse){.btn-sm,.dir-toggle,.market-tab{min-height:var(--touch-target);min-width:var(--touch-target)}}
 </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -267,13 +274,13 @@
 
   <!-- Sub-navigation -->
   <div style="display:flex;gap:var(--space-md);margin-bottom:var(--space-xl);flex-wrap:wrap;align-items:center;">
-   <button class="btn btn-clickable" data-on-click="showMarketSection('directory')" id="market-nav-directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="grid" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_directory">Directory</span></button>
-   <button class="btn" data-on-click="showMarketSection('marketplace')" id="market-nav-marketplace" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="market" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_classifieds">Classifieds</span></button>
-   <button class="btn" data-on-click="showMarketSection('stores')" id="market-nav-stores" data-i18n-tip="market.tab_stores_hint" data-tip-desc="Shows a list of outside stores you can visit." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="storefront" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_stores">Stores</span></button>
-   <button class="btn" data-on-click="showMarketSection('mylistings')" id="market-nav-mylistings" data-i18n-tip="market.tab_my_listings_hint" data-tip-desc="Shows only the listings you have put up." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="tasklist" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_my_listings">My Listings</span></button>
-   <button class="btn" data-on-click="showMarketSection('orders')" id="market-nav-orders" data-i18n-tip="market.orders.tab_hint" data-tip-desc="Shows open sell orders for game items, such as wood or iron, at a price per unit." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm);"><span data-icon="coin" data-size="16" aria-hidden="true"></span> <span data-i18n="market.orders.tab">Sell orders</span></button>
+   <button class="btn btn-clickable market-tab" data-on-click="showMarketSection('directory')" id="market-nav-directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers."><span data-icon="grid" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_directory">Directory</span></button>
+   <button class="btn market-tab" data-on-click="showMarketSection('marketplace')" id="market-nav-marketplace" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something."><span data-icon="market" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_classifieds">Classifieds</span></button>
+   <button class="btn market-tab" data-on-click="showMarketSection('stores')" id="market-nav-stores" data-i18n-tip="market.tab_stores_hint" data-tip-desc="Shows a list of outside stores you can visit."><span data-icon="storefront" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_stores">Stores</span></button>
+   <button class="btn market-tab" data-on-click="showMarketSection('mylistings')" id="market-nav-mylistings" data-i18n-tip="market.tab_my_listings_hint" data-tip-desc="Shows only the listings you have put up."><span data-icon="tasklist" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_my_listings">My Listings</span></button>
+   <button class="btn market-tab" data-on-click="showMarketSection('orders')" id="market-nav-orders" data-i18n-tip="market.orders.tab_hint" data-tip-desc="Shows open sell orders for game items, such as wood or iron, at a price per unit."><span data-icon="coin" data-size="16" aria-hidden="true"></span> <span data-i18n="market.orders.tab">Sell orders</span></button>
    <span style="flex:1;"></span>
-   <button class="btn btn-clickable" data-on-click="openListingModal()" id="market-create-btn" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" data-tip-desc="Opens a form to put up something you want to give, trade or sell." style="min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:none;">+ Create Listing</button>
+   <button class="btn btn-clickable market-tab" data-on-click="openListingModal()" id="market-create-btn" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" data-tip-desc="Opens a form to put up something you want to give, trade or sell." style="display:none;">+ Create Listing</button>
   </div>
 
   <!-- Directory Section: the signed provider/offering catalog. Mirrors the
@@ -511,13 +518,13 @@
      getPqDmStoreKey, which read the seed from the localStorage backup Chat writes;
      `relay-session.js` signs the relay's identify challenge with it. -->
 <script src="/chat/pq.js?v=20261122"></script>
-<script src="/shared/pq-relay-auth.js?v=20261121"></script>
-<script src="/shared/relay-session.js?v=20261123"></script>
+<script src="/shared/pq-relay-auth.js?v=20261128"></script>
+<script src="/shared/relay-session.js?v=20261128"></script>
 <!-- REACH_REFUSED_TRADE: the chat's sentence when a trade request is refused. -->
 <script src="/shared/reach.js?v=4"></script>
 <!-- Chat's local store, opened read-only for the friendship pass a friend gave you. -->
 <script src="/chat/chat-dm-store.js?v=20261122"></script>
-<script src="/pages/market-trades.js?v=20261127"></script>
+<script src="/pages/market-trades.js?v=20261128"></script>
 <script src="/pages/market-app.js?v=20261128"></script>
 </body>
 </html>

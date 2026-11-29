@@ -138,7 +138,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // opened it and leaves the middle of the page you are reading about visible.
     let (align, offset) = if pinned {
         // Under both rows of the top menu (navigation rung 2).
-        (egui::Align2::CENTER_TOP, egui::vec2(0.0, crate::gui::pages::escape_menu::rows_height(theme) + 8.0))
+        (egui::Align2::CENTER_TOP, egui::vec2(0.0, crate::gui::pages::escape_menu::rows_height(ctx, theme) + 8.0))
     } else {
         (egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
     };
@@ -354,7 +354,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
             .min_size(egui::Vec2::splat(crate::gui::pages::escape_menu::corner_size(ctx, theme)));
             let resp = ui.add(btn);
             // Its hint under both rows of the top menu, never over the secondary row.
-            crate::gui::widgets::hint::below(&resp, crate::gui::pages::escape_menu::rows_height(theme)).on_hover_text(tooltip);
+            crate::gui::widgets::hint::below(&resp, crate::gui::pages::escape_menu::rows_height(ctx, theme)).on_hover_text(tooltip);
             if resp.clicked() {
                 state.help_panel_pinned = !pinned;
             }

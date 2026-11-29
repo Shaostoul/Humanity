@@ -42,3 +42,29 @@ fn with_no_world_running_the_page_says_so() {
     assert!(texts.iter().any(|t| t.contains("while you are in the world")), "{texts:?}");
     assert!(!texts.iter().any(|t| t == "0 W"), "no zero readings: {texts:?}");
 }
+
+/// ON A PHONE THE PAGE SAYS THE WORLD NEEDS THE DESKTOP (CLAUDE.md's hardware-notice rule): a phone
+/// never enters the world, so "while you are in the world" would promise numbers that never come.
+/// The page is in the phone's Play row and on Play's hub, so it shows the 3D world's notice there,
+/// as Play's own page does (pages/play.rs), what it needs and what works instead.
+///
+/// Seen red 2026-11-28 before the change: the phone's page painted only "Nothing is running yet:
+/// these numbers come from your home's machines while you are in the world."
+#[test]
+fn on_a_phone_the_page_says_the_world_needs_the_desktop() {
+    use humanity_core::platform::device::{self, Capability};
+    struct Back;
+    impl Drop for Back {
+        fn drop(&mut self) {
+            device::set_phone_preview_here(None);
+        }
+    }
+    let _back = Back;
+    device::set_phone_preview_here(Some(true));
+    let mut gs = GuiState::default();
+    let texts = painted(&mut gs);
+    let notice = humanity_core::i18n::t(device::notice_key(Capability::World3d));
+    let first = notice.split(". ").next().unwrap_or(notice);
+    assert!(texts.iter().any(|t| t.contains(first)), "the 3D world's notice {first:?} is shown: {texts:?}");
+    assert!(!texts.iter().any(|t| t.contains("while you are in the world")), "no promise of numbers from a world a phone cannot enter: {texts:?}");
+}

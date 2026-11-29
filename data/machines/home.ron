@@ -5559,8 +5559,11 @@
     //  - West wall (x 34), facing east: one row of three over the bed, 1.3 to 2.44 m over the floor
     //    (the bed is 0.68 m tall, the nightstands 0.55 m), z 30.93 to 37.07, read facing it, which
     //    runs north (`along` -z).
-    // The Profile page (the body and health, and the Skills section) keeps its own screen by the
-    // mirror on the east wall (profile_screen_1), so no wall names it again.
+    // The Profile page keeps its own screen by the mirror on the east wall (profile_screen_1), so no
+    // wall names it again. It shows the part of Profile last chosen, on the main screen or on the
+    // wall (one choice, GuiState::active_profile_section, since 2026-11-27): a tap on the wall's own
+    // list of parts chooses for the main page too (screen_surface.rs
+    // `the_profile_wall_screen_follows_the_profile_part`).
     screen_walls: [
         (
             id_prefix: "bedroom",

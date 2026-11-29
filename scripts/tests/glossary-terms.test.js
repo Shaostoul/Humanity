@@ -58,12 +58,25 @@ function badMarks(file, flat) {
   return bad;
 }
 
-/** Rust key reads in a source: [{key, marked}] (t_marked keeps marks; t, t_dyn, tf, tn strip them). */
+/** Rust key reads in a source: [{key, marked}] (t_marked keeps marks; t, t_dyn, tf, tn strip them,
+ *  and so does every hint reader: `.hint("key")`, `.hint_dyn("key")`, `.hint_below(y, "key")`,
+ *  `.hint_dyn_below(y, "key")` and `with_hint(ui, "key", ..)` show the key's words with t() in a
+ *  hover tip, src/gui/widgets/hint.rs, where a mark cannot be rested on). Before 2026-11-28 this
+ *  read only the t family, so three pack download hints kept marks no one could ever see. */
 function rustReads(src) {
   const out = [];
+  const at = (i) => src.slice(0, i).split('\n').length;
   const re = /\b(t_marked|t_dyn|tf|tn|t)\(\s*"([a-z0-9_.]+)"/g;
   let m;
-  while ((m = re.exec(src)) !== null) out.push({ key: m[2], marked: m[1] === 't_marked', line: src.slice(0, m.index).split('\n').length });
+  while ((m = re.exec(src)) !== null) out.push({ key: m[2], marked: m[1] === 't_marked', line: at(m.index) });
+  // The hint readers: the key is the call's first string literal (after `y` in the _below forms,
+  // after `ui` in with_hint).
+  const hint = /(\.hint(?:_dyn)?(?:_below)?|\bwith_hint)\(([^"\n;]*?)"([a-z0-9_.]+)"/g;
+  while ((m = hint.exec(src)) !== null) out.push({ key: m[3], marked: false, line: at(m.index), how: m[1].replace(/^\./, '') });
+  // A button's words and its hint chosen together, `(t("words"), "hint")`, then `.hint(key)` (the
+  // pack rows in settings/instruments.rs and settings/furniture.rs pick Download, Update or Try again).
+  const pair = /\(\s*t\(\s*"[a-z0-9_.]+"\s*\)\s*,\s*"([a-z0-9_.]+)"\s*\)/g;
+  while ((m = pair.exec(src)) !== null) out.push({ key: m[1], marked: false, line: at(m.index), how: 'a (words, hint) pair' });
   return out;
 }
 
@@ -136,7 +149,9 @@ test('a key that marks glossary terms is drawn with its marks on both apps', () 
     const rel = path.relative(ROOT, f).replace(/\\/g, '/');
     if (rel === 'crates/humanity-core/src/i18n.rs') continue; // the reader itself and its tests
     for (const r of rustReads(fs.readFileSync(f, 'utf8'))) {
-      if (!r.marked && MARKED.has(r.key)) bad.push(rel + ':' + r.line + ' reads "' + r.key + '" without its marks (use t_marked + widgets::glossary_words)');
+      if (r.marked || !MARKED.has(r.key)) continue;
+      if (r.how) bad.push(rel + ':' + r.line + ' shows "' + r.key + '" as a hint (' + r.how + '), a hover tip whose marks cannot be rested on: give the hint words without marks');
+      else bad.push(rel + ':' + r.line + ' reads "' + r.key + '" without its marks (use t_marked + widgets::glossary_words)');
     }
   }
   for (const f of W.webFiles()) {
@@ -155,6 +170,17 @@ test('the glossary checks can fail', () => {
   assert.deepStrictEqual(badMarks('x.json', { 'a.b': 'see [[relay' }), ['x.json a.b: unbalanced [[ ]]']);
   const reads = rustReads('t("a.b") t_marked("c.d") tf("e.f", &[])');
   assert.deepStrictEqual(reads.map((r) => [r.key, r.marked]), [['a.b', false], ['c.d', true], ['e.f', false]]);
+  // The hint readers are plain reads too (each was missed before 2026-11-28).
+  const hints = rustReads([
+    'Button::primary(t_marked("g.h")).hint("p.download_hint").show(ui, theme);',
+    'resp.hint_dyn("q.r");',
+    'resp.hint_below(rows_height(ui.ctx(), theme), "s.t");',
+    'resp.hint_dyn_below(rows_height(ui.ctx(), theme), "u.v");',
+    'with_hint(ui, "w.x", |ui| widgets::toggle(ui, theme, label, &mut v));',
+    'resp.hint(key);',
+    '(t("y.download"), "y.download_hint")',
+  ].join('\n'));
+  assert.deepStrictEqual(hints.filter((r) => r.how).map((r) => [r.key, r.how]), [['p.download_hint', 'hint'], ['q.r', 'hint_dyn'], ['s.t', 'hint_below'], ['u.v', 'hint_dyn_below'], ['w.x', 'with_hint'], ['y.download_hint', 'a (words, hint) pair']]);
 });
 
 test('marks per page (GLOSSARY_REPORT=1 prints them)', () => {

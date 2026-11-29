@@ -41,10 +41,23 @@ struct TermSpan {
 
 /// Draw a marked string (see the module doc) at `size` in `color`.
 pub fn glossary_words(ui: &mut Ui, theme: &Theme, marked: &str, size: f32, color: Color32) -> Response {
+    let wrap = ui.available_width().max(40.0);
+    words_wrapped_at(ui, theme, marked, size, color, wrap)
+}
+
+/// [`glossary_words`] on one line, never wrapped: for a cell of an `egui::Grid`, whose column is as
+/// wide as its widest cell was last frame, so words wrapped to the room the cell offers narrow the
+/// column frame by frame until each word stands on a line of its own (2026-11-28: Ship status's
+/// readings, so drawn, ran its power card off the bottom of a wall screen).
+pub fn glossary_line(ui: &mut Ui, theme: &Theme, marked: &str, size: f32, color: Color32) -> Response {
+    words_wrapped_at(ui, theme, marked, size, color, f32::INFINITY)
+}
+
+fn words_wrapped_at(ui: &mut Ui, theme: &Theme, marked: &str, size: f32, color: Color32, wrap: f32) -> Response {
     let gl = crate::gui::glossary::glossary();
     let font = FontId::proportional(size);
     let mut job = LayoutJob::default();
-    job.wrap.max_width = ui.available_width().max(40.0);
+    job.wrap.max_width = wrap;
     let mut spans: Vec<TermSpan> = Vec::new();
     let mut at = 0usize;
     let mut plain = String::new();

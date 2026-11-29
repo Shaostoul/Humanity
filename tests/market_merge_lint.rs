@@ -13,8 +13,10 @@
 //!    `GuiPage::Real` (comments may tell the history).
 //! 2. The old files are gone: `src/gui/pages/trade.rs`, `src/gui/pages/real.rs`,
 //!    `web/pages/trade.html`, `web/pages/trade-app.js`.
-//! 3. No page of the website, no menu file and no server file routes the address `/trade`
-//!    (`/api/trade/...`, the order book's REST routes, names the trade records and stays).
+//! 3. No page of the website, no file under data/ (the menu file, the help topics, the guides), no
+//!    server file and no doc people read routes the address `/trade` (`/api/trade/...`, the order
+//!    book's REST routes, names the trade records and stays). The docs' records stay as written:
+//!    docs/history/, CHANGELOG, a file whose name carries its date, and a doc's quoted change notes.
 //! 4. The menu file has no Trade entry and no page id `trade` or `real`; the dispatch table gives
 //!    no page the id `trade` or `real`.
 //!
@@ -133,19 +135,54 @@ fn the_old_page_files_are_gone() {
     }
 }
 
+/// The docs people read: every Markdown file under docs/, except the records kept as written
+/// (docs/history/, CHANGELOG, and a file whose name carries the date it was written, such as the
+/// page audit of 2026-11-24 or a dated finding).
+fn read_docs() -> Vec<PathBuf> {
+    let mut docs = Vec::new();
+    files_under(&repo().join("docs"), &["md"], &mut docs);
+    docs.retain(|p| {
+        let rel = p.strip_prefix(repo()).unwrap_or(p).to_string_lossy().replace('\\', "/");
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        !rel.starts_with("docs/history/") && !name.starts_with("CHANGELOG") && !dated(name)
+    });
+    docs
+}
+
+/// Whether a file name carries a date, `YYYY-MM-DD`.
+fn dated(name: &str) -> bool {
+    let b = name.as_bytes();
+    (0..b.len().saturating_sub(9)).any(|i| {
+        let d = |j: usize| b[i + j].is_ascii_digit();
+        d(0) && d(1) && d(2) && d(3) && b[i + 4] == b'-' && d(5) && d(6) && b[i + 7] == b'-' && d(8) && d(9)
+    })
+}
+
+/// A Markdown line that tells history rather than pointing anywhere: a quoted change note (`> `,
+/// as docs/PAGES.md writes each rename and merge).
+fn history_line(line: &str) -> bool {
+    line.trim_start().starts_with('>')
+}
+
 #[test]
 fn nothing_routes_the_trade_address() {
     let mut files = Vec::new();
     files_under(&repo().join("web"), &["html", "js", "xml", "json"], &mut files);
     files_under(&repo().join("scripts/nginx"), &["conf"], &mut files);
-    for f in ["data/gui/navigation.json", "data/site/page_meta.json", "scripts/preview-server.js"] {
-        files.push(repo().join(f));
-    }
+    files.push(repo().join("scripts/preview-server.js"));
+    // ALL of data/ (2026-11-28: the help topics and the sim guides still sent people to /trade a day
+    // after it went, where only the menu file and the page list were read).
+    files_under(&repo().join("data"), &["json", "ron", "toml", "csv", "md", "txt"], &mut files);
+    files.extend(read_docs());
     let mut hits = Vec::new();
     for f in &files {
         let Ok(text) = fs::read_to_string(f) else { continue };
+        // Markdown has no code comments (a `* ` line is a list item there): only its change notes
+        // tell history. Everything else skips its comment lines.
+        let markdown = f.extension().and_then(|x| x.to_str()) == Some("md");
         for (n, line) in text.lines().enumerate() {
-            if !comment_line(line) && routes_trade(line) {
+            let history = if markdown { history_line(line) } else { comment_line(line) };
+            if !history && routes_trade(line) {
                 hits.push(format!("{}:{} routes /trade: {}", f.strip_prefix(repo()).unwrap_or(f).display(), n + 1, line.trim()));
             }
         }
@@ -180,4 +217,12 @@ fn the_route_reader_finds_routes_and_leaves_the_api_alone() {
     assert!(comment_line("  // the address /trade went"));
     assert!(comment_line(" * The address /trade is gone"));
     assert!(!comment_line("  mobileLink('/trade', 'Trade')"));
+    // What data/ and the docs held on 2026-11-28, and what the docs keep as history.
+    assert!(routes_trade("    \"/trade\": ["));
+    assert!(routes_trade("          \"url\": \"/trade\","));
+    assert!(routes_trade("| Trade | `/trade` | Life row |"));
+    assert!(history_line("> logic is `pages/market_trades.rs` now), the `/trade` address"));
+    assert!(!history_line("| Trade | `/trade` | Life row |"));
+    assert!(dated("page-audit-2026-11-24.md") && dated("2026-09-19-twitch.md"));
+    assert!(!dated("PAGES.md") && !dated("top-menu-and-game-pages.md"));
 }

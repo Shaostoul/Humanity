@@ -22,7 +22,8 @@
 //!
 //! WHAT IS DATA: every button, its order, words, hint, icon, colour token and the page it opens
 //! is data/gui/navigation.json (gui/navigation.rs reads it), the same file the website's menu is
-//! drawn from. The sizes are theme tokens (`nav_primary_height` and its siblings); the colours are
+//! drawn from. The sizes are theme tokens (`nav_primary_height` and its siblings, raised to a
+//! finger's size on a phone: [`primary_height`] says how, 2026-11-28); the colours are
 //! one token per category (`nav_cat_<id>`). A button is added, moved or renamed in the file, never
 //! here. This file draws what the file says and does what a click asks.
 //!
@@ -130,16 +131,57 @@ pub fn end_preview(ctx: &egui::Context) -> bool {
 
 /// The y offset that centres a square of `size` in the primary row, for the buttons anchored at
 /// the window's top-right corner (the notices bell, help).
-pub fn corner_y(theme: &Theme, size: f32) -> f32 {
-    ((theme.nav_primary_height - size) * 0.5).max(2.0)
+pub fn corner_y(ctx: &egui::Context, theme: &Theme, size: f32) -> f32 {
+    // A phone's row is exactly a finger tall, and so are its corner buttons ([`finger`]).
+    let edge = if finger(ctx).is_some() { 0.0 } else { 2.0 };
+    ((primary_height(ctx, theme) - size) * 0.5).max(edge)
 }
 
 /// How far the two rows (and the line under them) reach down the window, in points: where the
 /// pinned help panel hangs from, and the line every hint of the rows' buttons opens under
 /// (`Hint::hint_below`), so no hint covers the secondary row (the operator, 2026-11-04: "The
 /// tooltip popup blocks the secondary top menu buttons.").
-pub fn rows_height(theme: &Theme) -> f32 {
-    theme.nav_primary_height + theme.nav_secondary_height + theme.nav_separator_height
+pub fn rows_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+    primary_height(ctx, theme) + secondary_height(ctx, theme) + theme.nav_separator_height
+}
+
+/// THE ROWS ON A PHONE (2026-11-28, BUG-417). A finger needs the theme's touch target (44 points
+/// by default) either way, and the theme's row sizes are a desktop's (buttons 36 and 30 points
+/// tall). While the touch sizes are on (widgets/touch.rs; the theme turns them on exactly on a
+/// phone) each row is exactly the touch target tall and its buttons fill it, every one at least the
+/// touch target wide too. With the default theme the two rows then take what the desktop's take (44
+/// and 44 against 48 and 40), so nothing under them on a phone loses room: a first try at 48 and 48
+/// cost the chat's turned phone a part of its fourth line of messages (chat/phone_layout_tests.rs)
+/// and the Files page its fit. A desktop draws the theme's sizes as before. Read from the context
+/// rather than the phone switch, so a test lays the phone's rows out with the phone's style
+/// (gui/phone_path_tests.rs measures them).
+fn finger(ctx: &egui::Context) -> Option<f32> {
+    crate::gui::widgets::touch::target(ctx)
+}
+
+/// The primary row's height ([`finger`]).
+pub fn primary_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+    finger(ctx).unwrap_or(theme.nav_primary_height)
+}
+
+/// The secondary row's height ([`finger`]).
+pub fn secondary_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+    finger(ctx).unwrap_or(theme.nav_secondary_height)
+}
+
+/// The primary row's buttons' height ([`finger`]).
+fn primary_button_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+    finger(ctx).unwrap_or(theme.nav_primary_button_height.min(theme.nav_primary_height))
+}
+
+/// The secondary row's tabs' height ([`finger`]).
+fn secondary_button_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+    finger(ctx).unwrap_or(theme.nav_secondary_button_height.min(theme.nav_secondary_height))
+}
+
+/// The least width of a button in either row: a finger's on a phone ([`finger`]), none on a desktop.
+fn least_width(ctx: &egui::Context) -> f32 {
+    finger(ctx).unwrap_or(0.0)
 }
 
 /// The side of the two square buttons in the window's top-right corner (help, and the notices bell
@@ -149,7 +191,9 @@ pub fn rows_height(theme: &Theme) -> f32 {
 /// out the phone's corner with the phone's style.
 pub fn corner_size(ctx: &egui::Context, theme: &Theme) -> f32 {
     let control = ctx.style().spacing.interact_size.y;
-    control.max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE).min((theme.nav_primary_height - 4.0).max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE))
+    // A phone's row is exactly a finger tall ([`finger`]), so its corner buttons fill it.
+    let room = if finger(ctx).is_some() { 0.0 } else { 4.0 };
+    control.max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE).min((primary_height(ctx, theme) - room).max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE))
 }
 
 /// Where the corner button `slot` stands (0: help, at the right edge; 1: the notices bell, left of
@@ -161,7 +205,7 @@ pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
     let size = corner_size(ctx, theme);
     let screen = ctx.screen_rect();
     let right = screen.right() - 8.0 - slot as f32 * (size + crate::gui::notice_panel::BELL_GAP);
-    Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(theme, size)), Vec2::splat(size))
+    Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(ctx, theme, size)), Vec2::splat(size))
 }
 
 /// Which corner slot the notices bell stands in: beside help on a desktop (slot 1), in help's own
@@ -320,7 +364,7 @@ struct PrimaryOut {
 fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &Menu, docked: Option<usize>, preview: Option<usize>) -> PrimaryOut {
     let mut out = PrimaryOut { hovered: None, rect: Rect::NOTHING, first_x: 0.0, clicked: false };
     egui::TopBottomPanel::top("nav_primary")
-        .exact_height(theme.nav_primary_height)
+        .exact_height(primary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 0)))
         // The RGB line under both rows is the divider; the panel's own grey line would double it.
         .show_separator_line(false)
@@ -328,7 +372,9 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             let full = ui.max_rect();
             out.rect = ui.min_rect().union(full).expand2(egui::vec2(8.0, 0.0));
             let cy = full.center().y;
-            let bh = theme.nav_primary_button_height.min(theme.nav_primary_height);
+            // A finger's size on a phone (`finger`): the arrows and Aa are squares of it.
+            let bh = primary_button_height(ctx, theme);
+            let least = least_width(ctx);
             let mode = state.nav_display_mode;
             let mut x = full.left();
 
@@ -348,8 +394,8 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             // The categories that fit, in order; the rest under More.
             let size = theme.font_size_body;
             let icon = mode.show_icon().then_some(theme.nav_icon_size);
-            let widths: Vec<f32> = menu.desktop.iter().map(|c| button_width(ui, t_dyn(&c.button.label), size, icon, mode.show_label())).collect();
-            let more_w = button_width(ui, t("nav.more"), size, None, true) + GAP;
+            let widths: Vec<f32> = menu.desktop.iter().map(|c| button_width(ui, t_dyn(&c.button.label), size, icon, mode.show_label()).max(least)).collect();
+            let more_w = button_width(ui, t("nav.more"), size, None, true).max(least) + GAP;
             let fit = fitting(&widths, (aa.left() - 10.0 - x).max(0.0), more_w);
             for (ci, cat) in menu.desktop.iter().enumerate().take(fit) {
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(widths[ci], bh));
@@ -380,7 +426,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             let fill = if aa_resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
             ui.painter().rect_filled(aa, CornerRadius::same(6), fill);
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
-            if aa_resp.hint_below(rows_height(theme), "nav.display_mode_hint").clicked() {
+            if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
                 state.nav_display_mode = state.nav_display_mode.next();
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
                 crate::config::AppConfig::from_gui_state(state).save();
@@ -412,7 +458,7 @@ fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect,
     } else {
         crate::gui::widgets::icons::paint_arrow_right(ui.painter(), ir, ink);
     }
-    if resp.hint_below(rows_height(theme), hint).clicked() && can {
+    if resp.hint_below(rows_height(ui.ctx(), theme), hint).clicked() && can {
         if back {
             crate::gui::history::ask_back(ui.ctx(), state);
         } else {
@@ -471,7 +517,7 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let hovered = resp.hovered();
     let mut clicked = false;
     // Its hint under both rows, never over the secondary row the pointer goes to next.
-    let resp = resp.hint_dyn_below(rows_height(theme), &b.hint);
+    let resp = resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint);
     // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Play is
     // still a press on Play, so it opens the hub too rather than doing nothing.
     let long_press = b.page == GuiPage::Play && resp.drag_stopped();
@@ -495,7 +541,7 @@ fn more_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, 
     let g = painter.layout_no_wrap(t("nav.more").to_string(), FontId::proportional(size), ink);
     painter.galley(egui::pos2(r.left() + PAD, r.center().y - g.size().y / 2.0), g, ink);
     // Its hint under both rows; the list opens under the button itself.
-    let resp = resp.hint_below(rows_height(theme), "nav.more_hint");
+    let resp = resp.hint_below(rows_height(ui.ctx(), theme), "nav.more_hint");
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup));
     }
@@ -525,7 +571,7 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
     let cat = shown.and_then(|ci| menu.desktop.get(ci));
     let col = cat.map_or(theme.text_muted(), |c| colour(theme, c));
     egui::TopBottomPanel::top("nav_secondary")
-        .exact_height(theme.nav_secondary_height)
+        .exact_height(secondary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_secondary()).inner_margin(egui::Margin::symmetric(8, 0)))
         .show_separator_line(false)
         .show(ctx, |ui| {
@@ -534,9 +580,12 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
             ui.painter().rect_filled(rect, CornerRadius::ZERO, tint(col, if previewing { 26 } else { 12 }));
             let Some(cat) = cat else { return };
             let cy = full.center().y;
-            let bh = theme.nav_secondary_button_height.min(theme.nav_secondary_height);
+            // A finger's size on a phone (`finger`), the tabs in the sideways row included: sliding
+            // the row does not make a tab any bigger.
+            let bh = secondary_button_height(ctx, theme);
+            let least = least_width(ctx);
             let size = theme.nav_secondary_font_size;
-            let widths: Vec<f32> = cat.items.iter().map(|b| button_width(ui, t_dyn(&b.label), size, None, true)).collect();
+            let widths: Vec<f32> = cat.items.iter().map(|b| button_width(ui, t_dyn(&b.label), size, None, true).max(least)).collect();
             // ON A PHONE the row keeps no More of its own (2026-11-27, docs/design/chat-layout.md,
             // "The phone layout", target 2: the operator's phone showed a More in each row): the
             // primary row's More is the one More, and this row shows its tabs from its left edge,
@@ -557,7 +606,7 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
                     });
                 return;
             }
-            let more_w = button_width(ui, t("nav.more"), size, None, true) + GAP;
+            let more_w = button_width(ui, t("nav.more"), size, None, true).max(least) + GAP;
             let x0 = first_x.max(full.left());
             let fit = fitting(&widths, (full.right() - x0).max(0.0), more_w);
             let mut x = x0;
@@ -593,7 +642,7 @@ fn secondary_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect
     let ink = if is_here || resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
     let g = painter.layout_no_wrap(words.to_string(), FontId::proportional(size), ink);
     painter.galley(egui::pos2(r.left() + PAD, r.center().y - g.size().y / 2.0), g, ink);
-    if resp.hint_dyn_below(rows_height(theme), &b.hint).clicked() {
+    if resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint).clicked() {
         open(state, b);
     }
 }

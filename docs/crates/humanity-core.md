@@ -23,7 +23,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 21,753 lines in 69 files, 922 of them in 4 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 42, `test-support` 9, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** engine 826, gui 822, systems 494, renderer 103, relay 68, net 65, ship 65, animation 21, terrain 5.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** engine 826, gui 826, systems 494, renderer 103, relay 68, net 66, ship 65, animation 21, terrain 5.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 255 tests, and this runs exactly them, checked against every test's name:
 
@@ -48,10 +48,10 @@ just test-lib --crate humanity-core
 | `ecs::components::Controllable` | 59 | systems 29, engine 28, gui 2 |
 | `frame_costs::stage` | 55 | engine 33, systems 16, gui 4, renderer 2 |
 | `frame_costs::span` | 52 | engine 52 |
+| `i18n::tf` | 44 | gui 36, engine 5, net 2, ship 1 |
 | `vertex::Vertex` | 44 | engine 19, renderer 14, ship 8, terrain 3 |
-| `ecs::systems::System` | 43 | systems 41, engine 1, net 1 |
 
-And 305 more items, 1,248 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 305 more items, 1,252 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

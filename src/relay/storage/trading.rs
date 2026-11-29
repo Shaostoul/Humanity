@@ -1,9 +1,16 @@
-//! Peer-to-peer trading with escrow + order-book market trading.
-//! Items are "locked" in DB while a trade is active — they aren't removed
-//! from inventory until both parties confirm and the trade completes.
+//! Peer-to-peer trades, guarded by both people confirming, and the order book's sell orders.
 //!
-//! The order book allows players to post sell orders at a fixed price
-//! and other players to buy (with partial fills supported).
+//! NOT ESCROW. The server holds nobody's items: each player's backpack lives in their own game and
+//! their own save. This file keeps each trade's record (who, the two offers, the two confirmations,
+//! the status), and what guards a trade is that it completes only when both people have confirmed
+//! (`complete_trade`), a changed offer clears both confirmations (`update_trade_items`), and the
+//! desktop game will not let you confirm items you no longer carry, withdrawing a confirmation
+//! whose items have left the backpack (gui/pages/market_trades.rs `tick`). When a trade completes,
+//! each player's own game hands over its side (`market_trades::settle_completed`).
+//!
+//! THE ORDER BOOK lets players post sell orders at a fixed price and others buy some or all of what
+//! is left. A fill only RECORDS the sale (`fill_trade_order`: the count goes down, a history row is
+//! written); no items and no money move, and the website says so when you buy.
 
 use super::Storage;
 use rusqlite::{params, OptionalExtension};
@@ -459,7 +466,7 @@ mod tests {
     /// Happy path: pending → active (accepted) → both confirm → complete.
     /// Verifies the canonical trade lifecycle.
     #[test]
-    fn escrow_happy_path() {
+    fn trade_happy_path() {
         let db = fresh_db();
         db.create_trade("t1", "alice", "bob", Some("hi")).unwrap();
         let t = db.get_trade("t1").unwrap().unwrap();

@@ -8618,3 +8618,52 @@ he noticed the "2+ hour task".
 - **Cause**: the release job ran `sha256sum dist/HumanityOS-relay-linux-x64 > dist/...sha256`, so the file names the CI path; `sha256sum -c` beside a download looks for `dist/...` and fails. The scripts (provision-vps.sh, the release follower) compare the hash alone and never noticed.
 - **Fix**: `.github/workflows/build-desktop.yml`, the relay job's Stage step makes the checksum inside `dist/`, so it names the bare file, for both relays (x86-64 and arm64).
 - **Held by**: `scripts/tests/server-arm64.test.js`, the release job's test (it checks that "the .sha256 is made inside dist/ and names the bare file"; the test was seen red on the workflow as it was).
+
+## BUG-417: on a phone the top menu's buttons were under a finger's size, and the phone sweep never measured them (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the critic's review of wave 1's seams (2026-11-28). The operator, 2026-11-27: the phone must be usable so people can test it.
+- **Cause**: the top menu drew the theme's desktop sizes on a phone too: the primary row's buttons 36 points tall (Back, Forward, Aa, the categories, More) and the secondary row's tabs 30, in a 40-point row; the phone's sideways-sliding second row draws its tabs through `ui.interact`, which `Theme::touch_style` never enlarges. The phone sweep (`src/gui/phone_path_tests.rs`) skipped every control above the rows' line for the finger-size check as well as for fitting, though only fitting has the "slides sideways by design" excuse, and it drew the desktop's second row because the process-wide phone switch is off in tests.
+- **Fix**: on a phone (the touch sizes on, `widgets::touch::target`) each row is exactly the touch target tall and its buttons fill it, every one at least the touch target wide too (`escape_menu::primary_height`, `secondary_height`: 44 and 44 with the default theme, so the two rows take what the desktop's 48 and 40 took and nothing under them loses room; a first try at 48 and 48 cost the turned phone's chat part of its fourth line of messages). The corner buttons fill the primary row. `rows_height`, `corner_y` and `layers::urgent_top` take the context so everything hung under the rows follows. The sweep lays its thread out as a phone (`device::set_phone_preview_here`), so it draws the phone's second row, and measures TAP on the rows too (FIT still only under them).
+- **Held by**, seen red first: `gui::visible_area::phone_path_tests::every_page_on_the_testers_path_fits_a_phone` (red with the sweep changed and the menu not: the held scenes failed on the rows alone, "settings_account (held at no fault): upright: TAP: \"Aa\" is 36 x 36 points", "\"Server settings\" is 125 x 30 points", "\"More\" is 65 x 36 points"; every budget scene rose by its row faults).
+
+## BUG-418: on a 360-point phone the Chat page hid its menus and header while typing, though they fit (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the critic's review of wave 1's seams (2026-11-28): the chat's phone layout and the phone tester path were built side by side.
+- **Cause**: `chat/phone.rs` `typing_on_short_screen` decides whether the conversation takes the screen while the keyboard is up, weighing the bottom strip as last drawn on the page. It noted the strip only when its height was above zero, and on a phone the strip's warning steps aside while a box is typed in (bottom_strip.rs), so while typing it kept weighing the warning from before the box was tapped (about 130 points at 360 wide). The layout tests never focused the box.
+- **Fix**: the strip's height is kept for the way it was drawn, typed in or not (asked as the strip asks it: a touch screen and a box with the keyboard's focus), on every frame it was drawn, zero included; while typing the choice weighs the strip as drawn while typing.
+- **Held by**, seen red first: `gui::pages::chat::phone_layout_tests::typing_keeps_the_menus_where_they_fit`, the message box focused on a 360 x 780 phone and on the operator's 412 x 915 upright (the menus stay) and turned (the conversation takes the screen): "360 x 780, keyboard up: the conversation took the screen while typing, though the menus, the header, the box and four lines fit" (the list 283.5 points with 365 visible).
+
+## BUG-419: on a phone the Ship status page promised numbers "while you are in the world", which a phone never enters (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the critic's review of wave 1's seams (2026-11-28): the page sits in the phone's Play row and on Play's hub.
+- **Cause**: with no world running the page said "Nothing is running yet: these numbers come from your home's machines while you are in the world." on every device, breaking CLAUDE.md's hardware-notice rule on a phone, which has no 3D world yet.
+- **Fix**: on a device without `Capability::World3d` the page shows the 3D world's notice (what it needs, what works instead), as Play's page does.
+- **Held by**, seen red first: `gui::pages::ship_status::tests::on_a_phone_the_page_says_the_world_needs_the_desktop` (red before: the phone's page painted only the "while you are in the world" line).
+
+## BUG-420: the website's Market had controls a finger could not hit, and no phone check looked at it (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the critic's review of wave 1's seams (2026-11-28): the Market merge and the website's phone path were built side by side.
+- **Cause**: the section tabs (Directory to the new Sell orders) set `min-height:32px` inline, and the page's `.btn-sm` (Try again) and `.dir-toggle` (Offerings, Providers, Refresh) classes set 32 px too; all beat theme.css's touch rule, which has no weight (`:where`). The page was not in `scripts/lib/phone-path.json`.
+- **Fix**: the tabs' sizes moved into a `.market-tab` class, and on a touch screen `.btn-sm`, `.dir-toggle` and `.market-tab` take `--touch-target` (a rule last in the page's style). The Market is in the phone path, held at no fault.
+- **Held by**, seen red first: `just verify-phone-web` with the Market added (red before: 9 TAP faults upright, 8 sideways, "<button> \"Sell orders\" is 101 x 34", "<button> \"Try again\" is 95 x 34").
+
+## BUG-423: the chat's input bar drew 2 points taller than it reserved, its foot under the keyboard while typing on a phone (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** BUG-418's test, the first to measure the Chat page with its box focused and nothing standing under the bar.
+- **Cause**: the bar reserves its other parts as last drawn plus the box's offer (`composer::reserve`, `box_needed`), but measured those parts as the bar less the box's ALLOCATION, which stood about 2 points over the offer. So it reserved 81.5 points and drew 83.5, and its foot went under whatever stood below: the bottom strip on most pages (unseen), the keyboard on a phone being typed in, where the strip steps aside.
+- **Fix**: the parts are measured against the box's offer (`INPUT_BOX_H_ID` holds the offer), so the reservation is the bar as drawn.
+- **Held by**, seen red first: `gui::pages::chat::phone_layout_tests::typing_keeps_the_menus_where_they_fit` (red once BUG-418 was fixed: "360 x 780, keyboard up: the input bar [[0.0 307.5] - [360.0 391.0]] is not inside the visible area [[0.0 24.0] - [360.0 389.0]] while typing").
+
+## BUG-421: buying from a sell order said "Bought." when nothing changed hands (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the glossary pass (2026-11-28), writing the Sell Order entry from the code.
+- **Cause**: the relay's fill (`storage/trading.rs` `fill_trade_order`) only records the sale: the order's count goes down and a history row is written; no items and no money move (the server holds no one's). The website's Market answered a fill with "Bought." (`market.orders.bought`) and the Buy button's hint said it "Buys".
+- **Fix**: the page says the sale is recorded, that nothing has changed hands, and how to get the items, a trade with the seller (`market.orders.sale_recorded`, the old key removed; `buy_hint` says it records). The desktop has no flow that buys from sell orders.
+- **Held by**, seen red first: `scripts/tests/market-trades-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
+
+## BUG-422: glossary marks in hover hints never showed, and the glossary check could not see them (FIXED 2026-11-28, found 2026-11-28)
+
+**Found by** the glossary pass (2026-11-28): it marked "checksum" in the three pack download hints.
+- **Cause**: a hint's words are read with t() and shown in a hover tip (`widgets/hint.rs`), which strips a mark, and a tip cannot be rested on anyway. `scripts/tests/glossary-terms.test.js` read only the t family, not `.hint("key")`, `.hint_dyn`, `.hint_below`, `.hint_dyn_below`, `with_hint(ui, "key", ..)` or a button's `(t("words"), "hint")` pair, so the marks lost there went unnoticed.
+- **Fix**: the test reads those too; the hint keys carry no marks (the three pack download hints and `pulley.schematic_hint` say the term in plain words), and the directory checkbox on Privacy and Profile, whose hint was the marked paragraph drawn under it, has a short hint of its own (`privacy.directory_hint`).
+- **Held by**, seen red first: the glossary test's "a key that marks glossary terms is drawn with its marks on both apps" (red on six once it read the hint readers: "src/gui/pages/settings/garments.rs:185 shows \"garment_textures.download_hint\" as a hint", the instrument and model pack hints, the pulley schematic's, and privacy.directory_does on Privacy and Profile).

@@ -256,7 +256,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         {
             use crate::gui::widgets::Hint;
             ui.checkbox(&mut state.profile_directory_listed, humanity_core::i18n::t("privacy.directory_label"))
-                .hint("privacy.directory_does");
+                .hint("privacy.directory_hint");
         }
         widgets::glossary_words(
             ui,

@@ -311,7 +311,7 @@ pub struct CreateReviewRequest {
     pub signature: String,
 }
 
-/// POST /api/listings/{id}/reviews — create a review (authenticated via Ed25519 sig).
+/// POST /api/listings/{id}/reviews — create a review (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
 pub async fn create_listing_review(
     State(state): State<Arc<RelayState>>,
     axum::extract::Path(listing_id): axum::extract::Path<String>,
@@ -418,7 +418,7 @@ pub struct CreateTradeOrderRequest {
     pub currency: Option<String>,
 }
 
-/// POST /api/trade/orders — create a sell order (authenticated via Ed25519 sig).
+/// POST /api/trade/orders — create a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
 pub async fn create_trade_order(
     State(state): State<Arc<RelayState>>,
     Json(body): Json<CreateTradeOrderRequest>,
@@ -456,7 +456,7 @@ pub async fn create_trade_order(
     }
 }
 
-/// DELETE /api/trade/orders/{id} — cancel a sell order (authenticated via Ed25519 sig).
+/// DELETE /api/trade/orders/{id} — cancel a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
 pub async fn cancel_trade_order(
     State(state): State<Arc<RelayState>>,
     axum::extract::Path(order_id): axum::extract::Path<i64>,
@@ -481,7 +481,7 @@ pub struct FillOrderRequest {
     pub quantity: i64,
 }
 
-/// POST /api/trade/orders/{id}/fill — buy from a sell order (authenticated via Ed25519 sig).
+/// POST /api/trade/orders/{id}/fill — record a purchase from a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs). Only the record: no items and no money move (storage/trading.rs).
 pub async fn fill_trade_order(
     State(state): State<Arc<RelayState>>,
     axum::extract::Path(order_id): axum::extract::Path<i64>,

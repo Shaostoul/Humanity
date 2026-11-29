@@ -163,9 +163,6 @@
     "/market": [
       "real-sim"
     ],
-    "/trade": [
-      "real-sim"
-    ],
     "/onboarding": [
       "onboarding",
       "recovery-phrase"

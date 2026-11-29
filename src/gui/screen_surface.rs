@@ -2056,6 +2056,52 @@ mod tests {
         );
     }
 
+    /// What `text` the surface painted on its settled run, if any (the dev IPC's `find`).
+    fn painted_text(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, text: &str) -> Option<FoundText> {
+        core.run(theme, state);
+        core.find_text(text);
+        core.run(theme, state);
+        core.take_found_text().flatten()
+    }
+
+    /// THE BEDROOM'S PROFILE SCREEN SHOWS THE PART OF PROFILE LAST CHOSEN (2026-11-28). Since the
+    /// rename of 2026-11-27 the wall screen by the mirror (`profile_screen_1`, source "profile")
+    /// draws the one Profile page against the app's own GuiState, so it follows
+    /// `active_profile_section`: the part the main screen last chose is the part the wall shows,
+    /// and a tap on the wall's own list of parts chooses for the main page too. One choice, not two
+    /// (the old alias forced a part of its own). This pins that: the body's part, then the Skills
+    /// part, then a tap on Skills on the wall moving the app's choice.
+    ///
+    /// Seen red 2026-11-28 with profile_page::draw made to force its part
+    /// (`state.active_profile_section = "body".into()` at its top): "the wall left the body part".
+    #[test]
+    fn the_profile_wall_screen_follows_the_profile_part() {
+        let mut theme = load_theme();
+        let mut state = inventory_state();
+        state.active_page = GuiPage::None;
+        let (w, h) = (1280u32, 720u32);
+        let mut core = ScreenCore::new("profile_screen_1", "profile", w, h, &theme);
+
+        state.active_profile_section = "body".into();
+        assert!(painted_text(&mut core, &mut theme, &mut state, "Clothing Measurements").is_some(), "the wall shows the body part the app last chose");
+
+        state.active_profile_section = "skills".into();
+        assert!(painted_text(&mut core, &mut theme, &mut state, "Clothing Measurements").is_none(), "the wall left the body part");
+        let skills = painted_text(&mut core, &mut theme, &mut state, humanity_core::i18n::t("skills_page.title")).expect("the Skills title or its row");
+        assert!(skills.matches >= 2, "the wall shows the Skills part the app last chose (its row and its title): {} match", skills.matches);
+
+        // A tap on the wall's Skills row, from the body's part: the app's own choice moves with it.
+        state.active_profile_section = "body".into();
+        let row = painted_text(&mut core, &mut theme, &mut state, humanity_core::i18n::t("skills_page.title")).expect("the Skills row in the wall's list");
+        let uv = (row.rect.center().x / w as f32, row.rect.center().y / h as f32);
+        core.button(uv, true);
+        core.run(&mut theme, &mut state);
+        core.button(uv, false);
+        core.run(&mut theme, &mut state);
+        assert_eq!(state.active_profile_section, "skills", "a tap on the wall's Skills chooses Skills for the app too");
+        assert_eq!(state.active_page, GuiPage::None, "and the app stays in the world");
+    }
+
     /// BUG-136, THE TILE ITSELF: the Inventory page's Weight tile draws the
     /// inventory system's limit (`GuiState::carry`), with the worn pack's
     /// bonus and the gravity where the player stands, and the line under the

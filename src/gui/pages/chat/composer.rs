@@ -317,8 +317,6 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                             edit.show(ui)
                         })
                         });
-                    // The space the box took in the row (its allocation, as drawn).
-                    let composer_drawn_h = composer_alloc.response.rect.height();
                     let composer = composer_alloc.inner;
                     // The text's own height, for next frame's offer and the bar's reservation.
                     let text_h = composer.inner.response.rect.height();
@@ -327,15 +325,24 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         ui.ctx().data_mut(|d| d.insert_temp(text_id, text_h));
                         ui.ctx().request_repaint();
                     }
-                    // The box's height as shown, so the bar's other parts can be measured below: the
-                    // space it took in the row, NOT the scroll area's `inner_rect`, which egui reports at
+                    // The box's height, so the bar's other parts can be measured below: never the
+                    // scroll area's `inner_rect`, which egui reports at
                     // its minimum scrolled height (64 px) whatever the box shows. With that figure the
                     // bar's other parts read 64 px too small. While they were under 64 px the difference
                     // went negative, the first-frame 52 px estimate stood in and happened to fit; once the
                     // line above the box (who can read this channel, 2026-11-02) made them taller, the bar
                     // reserved about 22 px for 70 px of content and the box drew under the window's
                     // bottom edge (operator, 2026-11-15: "I can't see the chat bar to type in").
-                    ui.ctx().data_mut(|d| d.insert_temp(place.id(INPUT_BOX_H_ID), composer_drawn_h));
+                    //
+                    // The box's OFFER, not its allocation, is what the rest is measured against
+                    // (2026-11-28, BUG-423): the reservation adds the offer back (`box_needed` in
+                    // `reserve`, the same `composer_text_h`), and the allocation stood about 2 points
+                    // over the offer, so the bar reserved 81.5 points and drew 83.5, its foot under
+                    // whatever stood below: under the keyboard on a phone being typed in, where the
+                    // strip below steps aside (chat/phone_layout_tests.rs
+                    // `typing_keeps_the_menus_where_they_fit`). Measured against the offer, the
+                    // rest carries that excess and the reservation is the bar as drawn.
+                    ui.ctx().data_mut(|d| d.insert_temp(place.id(INPUT_BOX_H_ID), box_want));
                     // Lines beyond the first, for next frame's bar height.
                     let extra = composer_extra_of(&composer.inner.galley);
                     let extra_id = place.id(COMPOSER_EXTRA_ID);
@@ -633,7 +640,8 @@ const SHORT_ID: &str = "chat_input_bar_short";
 /// Where the chat's input bar keeps its height as last drawn WITHOUT its text box (toolbar,
 /// margins, reply banner, typing line), so the reservation fits the bar at any text size.
 pub(crate) const INPUT_BAR_REST_ID: &str = "chat_input_bar_rest_h";
-/// Where the chat's text box keeps its height as shown this frame (for `INPUT_BAR_REST_ID`).
+/// Where the chat's text box keeps the height it was offered this frame (for `INPUT_BAR_REST_ID`:
+/// the reservation adds the same offer back, so the two agree; BUG-423).
 pub(crate) const INPUT_BOX_H_ID: &str = "chat_input_box_h";
 
 /// Where the composer's measured extra height (its lines beyond the first) is kept between frames.

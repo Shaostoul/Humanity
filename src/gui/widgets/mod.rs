@@ -94,7 +94,7 @@ pub use hint::{with_hint, Hint};
 /// underlined and shows its definition on hover, the desktop twin of the
 /// website's `[data-term]` overlay (2026-10-23). See `widgets/glossary_text.rs`.
 pub mod glossary_text;
-pub use glossary_text::{definition_card, glossary_note, glossary_text, glossary_words};
+pub use glossary_text::{definition_card, glossary_line, glossary_note, glossary_text, glossary_words};
 /// Lay out only what is on screen (2026-10-31): a block of a long list that lies wholly outside
 /// its scroll area's view takes the space it took last time instead of being laid out, keyed by
 /// what decides its size and off with the Dev page's "Turn off all reuse". The Inventory page's

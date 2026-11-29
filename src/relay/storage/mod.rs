@@ -2545,7 +2545,7 @@ impl Storage {
             }
         }
 
-        // Peer-to-peer trades with escrow.
+        // Peer-to-peer trades: the record of each, both people confirm (not escrow: trading.rs).
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS trades (
                 id                TEXT PRIMARY KEY,

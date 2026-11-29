@@ -21,6 +21,10 @@
 //! 5. The top menu's file, data/gui/navigation.json (2026-11-03, navigation rung 1): every
 //!    website address in it is a page, and every web page is in it exactly once (none lost,
 //!    none twice). Its desktop twin is a lib test (src/gui/navigation_tests.rs).
+//! 6. The change notes' present count, `Count: **N** variants (M pages + `None`)`, equals the
+//!    enum (N every variant, M all but `None`). Added 2026-11-28: the Market merge's note said 36
+//!    (35 pages + None) while the code had 37, Ship status having come the same day. A later note
+//!    that gives a new Count turns the older one into history ("the count was N then").
 //! Deliberately NOT checked: prose accuracy (only a human can audit purpose
 //! text) and per-variant row format (the doc groups variants into tables of
 //! different shapes; a mention anywhere is the invariant that prevents rot).
@@ -260,4 +264,53 @@ fn native_page_count_in_the_heading_matches_the_enum() {
         "docs/PAGES.md claims {claimed} native GuiPage page variants but src/gui/mod.rs has {pages} \
          (excluding `None`) -- update the heading in docs/PAGES.md (and add/remove the page rows)"
     );
+}
+
+/// The counts a change note gives as the present one: each `Count: **N** variants (M pages + `None`)`
+/// in `doc`, with the note's quoted lines joined (a note wraps across `> ` lines). (N, M) each.
+fn present_counts(doc: &str) -> Vec<(usize, usize)> {
+    let joined = doc.replace("\r\n", "\n").replace("\n> ", " ");
+    let mut out = Vec::new();
+    let mut rest = joined.as_str();
+    while let Some(at) = rest.find("Count: **") {
+        rest = &rest[at + "Count: **".len()..];
+        let n: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        let after = rest[n.len()..].trim_start_matches("**").trim_start();
+        let Some(pages_part) = after.strip_prefix("variants (") else { continue };
+        let m: String = pages_part.chars().take_while(|c| c.is_ascii_digit()).collect();
+        let shaped = pages_part[m.len()..].starts_with(" pages + `None`)");
+        if let (true, Ok(n), Ok(m)) = (shaped, n.parse::<usize>(), m.parse::<usize>()) {
+            out.push((n, m));
+        }
+    }
+    out
+}
+
+/// THE CHANGE NOTE'S COUNT (2026-11-28). The heading was held to the enum (test 4) but the prose of
+/// the newest change note was not, and the Market merge's note said "36 variants (35 pages + None)"
+/// while the code had 37: the merge took two away the same day the bedroom command center added Ship
+/// status. Seen red on that tree: "docs/PAGES.md's change note says Count: 36 variants (35 pages +
+/// None) but src/gui/mod.rs has 37 (36 pages + None)".
+#[test]
+fn the_change_notes_count_matches_the_enum() {
+    let doc = fs::read_to_string(repo().join("docs/PAGES.md")).expect("read docs/PAGES.md");
+    let variants = gui_page_variants();
+    let total = variants.len();
+    let pages = variants.iter().filter(|v| *v != "None").count();
+    let counts = present_counts(&doc);
+    assert!(!counts.is_empty(), "docs/PAGES.md gives no `Count: **N** variants (M pages + `None`)` in a change note");
+    for (n, m) in counts {
+        assert!(
+            n == total && m == pages,
+            "docs/PAGES.md's change note says Count: {n} variants ({m} pages + None) but src/gui/mod.rs has {total} ({pages} pages + None) -- \
+             update the note (and say what changed the count)"
+        );
+    }
+}
+
+#[test]
+fn the_count_reader_reads_a_wrapped_note() {
+    let note = "> the unused placeholder.rs was deleted. Count: **36**\n> variants (35 pages + `None`), down from 38;";
+    assert_eq!(present_counts(note), vec![(36, 35)]);
+    assert_eq!(present_counts("leaving **36** variants (35 pages + the `None`"), vec![]);
 }

@@ -9,12 +9,13 @@
 //! guided tour, and every page the phone's top menu offers, Settings' sections each on their own),
 //! drawn headless (no GPU) at the operator's phone (a OnePlus 9 Pro, 412 x 915 points) upright and
 //! turned sideways, with Android's bars taken off the screen the way the frame loop takes them
-//! (`visible_area::apply`) and the phone's touch sizes set the way the theme sets them on a phone
-//! (`Theme::touch_style`). Three kinds of fault are measured on what egui actually laid out:
+//! (`visible_area::apply`), laid out as a phone lays it out (the sweep's thread is in the phone
+//! preview, so the theme sets the phone's touch sizes, `Theme::touch_style`, and the top menu and
+//! the pages draw a phone's layout). Three kinds of fault are measured on what egui actually laid out:
 //! - FIT: a word drawn past the side of the visible area, or cut off by the edge of what holds it
 //!   (no sideways scrolling on a phone);
-//! - TAP: a control a finger cannot hit: smaller than the theme's `touch_target` (44 points) either
-//!   way. 44 points is Apple's minimum ("Provide ample touch targets for interactive elements. Try
+//! - TAP: a control a finger cannot hit, the top menu's rows included: smaller than the theme's
+//!   `touch_target` (44 points) either way. 44 points is Apple's minimum ("Provide ample touch targets for interactive elements. Try
 //!   to maintain a minimum tappable area of 44x44 pt for all controls", Human Interface Guidelines,
 //!   Accessibility, read 2026-11-27) and WCAG 2.2's 2.5.5 Target Size (Enhanced), 44 by 44 CSS
 //!   pixels; Android's own is 48 dp (Material Design, "Touch targets", about 7 to 10 mm). egui
@@ -93,14 +94,34 @@ struct Scene {
     draw: Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)>,
 }
 
+/// This thread laid out as a phone (`device::set_phone_preview_here`), back to the process's answer
+/// when the sweep ends, failed or not.
+struct PhoneHere;
+impl Drop for PhoneHere {
+    fn drop(&mut self) {
+        humanity_core::platform::device::set_phone_preview_here(None);
+        crate::gui::pages::maps::set_clock_for_snapshot(None);
+    }
+}
+
+/// The moment the Maps page is drawn at, as the snapshots pin it (engine/crossing_tests/
+/// ui_snapshots.rs): it draws the sky as of the clock, so on the real clock its planets' labels and
+/// its list of sky events moved between runs, and its count with them (2026-11-28: 39 and 40 against
+/// a budget of 38 written the day before).
+const MAPS_CLOCK: f64 = 843_782_400.0;
+
 fn headless() -> (egui::Context, Theme) {
+    // The phone's layout and its touch sizes, as on a phone, through this thread's own phone
+    // preview, so the tests beside the sweep keep their view: the theme turns the touch sizes on
+    // (`Theme::touch_style`) and every page and the top menu draw what a phone draws. (2026-11-28:
+    // with only the touch sizes set, the top menu drew the desktop's second row, its More and all,
+    // and the sweep measured a menu no phone shows.)
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    crate::gui::pages::maps::set_clock_for_snapshot(Some(MAPS_CLOCK));
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
-    // The phone's touch sizes, exactly as the theme sets them on a phone, without the process-wide
-    // phone switch every test shares.
-    theme.touch_style(&ctx);
     (ctx, theme)
 }
 
@@ -297,8 +318,11 @@ fn is_text_box(ctx: &egui::Context, id: egui::Id) -> bool {
 }
 
 /// The FIT and TAP faults of the last frame drawn (`out`) of a scene on a screen whose visible
-/// part is `visible`, below the top menu's rows (`below`: they scroll sideways by design,
-/// docs/design/navigation.md section 7).
+/// part is `visible`. FIT is measured below the top menu's rows (`below`: the second row scrolls
+/// sideways by design and the first puts what does not fit under More, docs/design/navigation.md
+/// section 7); TAP everywhere, the rows included, since sliding a row sideways does not make its
+/// tabs any bigger. (2026-11-28: TAP skipped the rows too, and the phone's top menu stood at 36 and
+/// 30 points, under a finger's 44, with nothing to say so.)
 fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rect, below: f32, touch: f32) -> Vec<String> {
     let mut faults = Vec::new();
     let words = texts(out);
@@ -326,9 +350,7 @@ fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rec
     }
     let bar = ctx.style().spacing.scroll.bar_width + 1.0;
     for t in &all {
-        if t.rect.max.y <= below + 0.5 {
-            continue;
-        }
+        let in_rows = t.rect.max.y <= below + 0.5;
         // A scroll bar: a finger scrolls by dragging what is in the area (egui's drag to scroll),
         // not by holding the bar.
         if t.rect.width().min(t.rect.height()) <= bar && t.rect.width().max(t.rect.height()) >= 2.0 * touch {
@@ -340,10 +362,11 @@ fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rec
             continue;
         }
         let name = name_of(&words, t);
-        if t.shown.min.x > t.rect.min.x + 1.0 || t.shown.max.x < t.rect.max.x - 1.0 || t.rect.max.x > visible.max.x + 1.0 || t.rect.min.x < visible.min.x - 1.0 {
+        if !in_rows && (t.shown.min.x > t.rect.min.x + 1.0 || t.shown.max.x < t.rect.max.x - 1.0 || t.rect.max.x > visible.max.x + 1.0 || t.rect.min.x < visible.min.x - 1.0) {
             faults.push(format!("FIT: the control {name:?} at x {:.0}..{:.0} is cut off at the side", t.rect.min.x, t.rect.max.x));
         }
-        // A control partly scrolled out of its area is measured by its whole rectangle.
+        // A control partly scrolled out of its area is measured by its whole rectangle; the top
+        // menu's rows are measured like everything else.
         if t.rect.height() < touch - 0.5 || t.rect.width() < touch - 0.5 {
             faults.push(format!("TAP: {name:?} is {:.0} x {:.0} points (a finger needs {touch:.0} x {touch:.0})", t.rect.width(), t.rect.height()));
         }
@@ -413,7 +436,7 @@ fn scene_faults(scene: &Scene) -> Vec<String> {
         }
         let out = out.expect("frames ran");
         let visible = ctx.screen_rect();
-        let below = if matches!(state.active_page, GuiPage::MainMenu) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&theme) };
+        let below = if matches!(state.active_page, GuiPage::MainMenu) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
         for f in layout_faults(&ctx, &out, visible, below, theme.touch_target) {
             faults.push(format!("{}: {f}", view.name));
         }
@@ -452,6 +475,7 @@ fn read_budget() -> std::collections::BTreeMap<String, usize> {
 /// rest at no more than their budget (module notes).
 #[test]
 fn every_page_on_the_testers_path_fits_a_phone() {
+    let _phone = PhoneHere;
     let budget = read_budget();
     let mode = std::env::var("PHONE_PATH_RATCHET_WRITE").unwrap_or_default();
     let mut counts = std::collections::BTreeMap::new();

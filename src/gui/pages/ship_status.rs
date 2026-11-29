@@ -20,7 +20,7 @@
 //! browser (the Quests and Home pages' rule); docs/PAGES.md says so on its row.
 
 use egui::{Frame, RichText, ScrollArea};
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{fill, t, t_marked, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards};
@@ -90,7 +90,8 @@ fn running(gs: &GuiState) -> bool {
         || gs.air_pressure_atm != 0.0
 }
 
-/// One reading: its label and its value in words.
+/// One reading: its label and its value in words, either carrying glossary marks (`t_marked`; the
+/// card draws both with `widgets::glossary_line`, so a marked term opens its card).
 type Row = (&'static str, String);
 
 fn power_rows(gs: &GuiState) -> Vec<Row> {
@@ -103,16 +104,16 @@ fn power_rows(gs: &GuiState) -> Vec<Row> {
     if let Some(pct) = battery_pct(gs) {
         rows.push((
             t("ship_status.battery"),
-            tf("ship_status.kwh_of", &[("n", &kwh(gs.power_battery_wh)), ("cap", &kwh(gs.power_battery_capacity_wh)), ("pct", &format!("{pct:.0}"))]),
+            fill(t_marked("ship_status.kwh_of"), &[("n", &kwh(gs.power_battery_wh)), ("cap", &kwh(gs.power_battery_capacity_wh)), ("pct", &format!("{pct:.0}"))]),
         ));
     }
     rows.push((t("ship_status.hours_left"), tf("ship_status.hours", &[("n", &format!("{:.1}", gs.power_autonomy_hours))])));
-    rows.push((t("ship_status.reactor"), t(if ship.fed { "ship_status.reactor_on" } else { "ship_status.reactor_off" }).to_string()));
+    rows.push((t_marked("ship_status.reactor"), t(if ship.fed { "ship_status.reactor_on" } else { "ship_status.reactor_off" }).to_string()));
     rows.push((t("ship_status.drawing"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.drawn_w))])));
     rows.push((t("ship_status.returning"), tf("ship_status.watts", &[("n", &format!("{:.0}", ship.returned_w))])));
     // The ship's meter: what the home has drawn and given back in all.
-    rows.push((t("ship_status.drawn_total"), tf("ship_status.kwh", &[("n", &kwh(ship.drawn_wh as f32))])));
-    rows.push((t("ship_status.returned_total"), tf("ship_status.kwh", &[("n", &kwh(ship.returned_wh as f32))])));
+    rows.push((t("ship_status.drawn_total"), fill(t_marked("ship_status.kwh"), &[("n", &kwh(ship.drawn_wh as f32))])));
+    rows.push((t("ship_status.returned_total"), fill(t_marked("ship_status.kwh"), &[("n", &kwh(ship.returned_wh as f32))])));
     rows
 }
 
@@ -128,7 +129,7 @@ fn air_rows(gs: &GuiState) -> Vec<Row> {
     vec![
         (t("ship_status.oxygen"), tf("ship_status.percent", &[("n", &format!("{:.1}", gs.air_o2_pct))])),
         (t("ship_status.co2"), tf("ship_status.percent", &[("n", &format!("{:.2}", gs.air_co2_pct))])),
-        (t("ship_status.pressure"), tf("ship_status.atm", &[("n", &format!("{:.2}", gs.air_pressure_atm))])),
+        (t("ship_status.pressure"), fill(t_marked("ship_status.atm"), &[("n", &format!("{:.2}", gs.air_pressure_atm))])),
         (t("ship_status.temperature"), tf("ship_status.celsius", &[("n", &format!("{:.1}", gs.air_temp_c))])),
     ]
 }
@@ -151,10 +152,18 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         });
     });
-    ui.label(RichText::new(t("ship_status.lead")).size(theme.font_size_small).color(theme.text_muted()));
+    widgets::glossary_words(ui, theme, t_marked("ship_status.lead"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_md);
     if !running(state) {
-        ui.label(RichText::new(t("ship_status.not_running")).size(theme.font_size_body).color(theme.text_secondary()));
+        // A phone never enters the world (Android rung A1), so "while you are in the world" would
+        // promise numbers that never come: it says what the world needs and what works instead,
+        // as Play's page does (CLAUDE.md's hardware-notice rule; 2026-11-28, BUG-419).
+        use humanity_core::platform::device::{self, Capability};
+        if device::has(Capability::World3d) {
+            ui.label(RichText::new(t("ship_status.not_running")).size(theme.font_size_body).color(theme.text_secondary()));
+        } else {
+            widgets::alert(ui, theme, widgets::AlertKind::Info, t(device::notice_key(Capability::World3d)));
+        }
         return;
     }
     let gs: &GuiState = state;
@@ -195,8 +204,8 @@ fn card(ui: &mut egui::Ui, theme: &Theme, title: &str, s: State, words: &str, fi
     ui.add_space(theme.spacing_sm);
     egui::Grid::new(("ship_status_rows", title)).num_columns(2).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for (label, value) in rows {
-            ui.label(RichText::new(*label).size(theme.font_size_body).color(theme.text_secondary()));
-            ui.label(RichText::new(value).size(theme.font_size_body).strong().color(theme.text_primary()));
+            widgets::glossary_line(ui, theme, label, theme.font_size_body, theme.text_secondary());
+            widgets::glossary_line(ui, theme, value, theme.font_size_body, theme.text_primary());
             ui.end_row();
         }
     });

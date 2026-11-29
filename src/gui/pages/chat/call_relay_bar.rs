@@ -38,7 +38,7 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     };
     let mut dismiss = false;
     // The call's own bar, in the urgent band (layer 2, gui/layers.rs), at the top centre under the menus.
-    let top = crate::gui::layers::urgent_top(theme, state.active_page);
+    let top = crate::gui::layers::urgent_top(ctx, theme, state.active_page);
     crate::gui::layers::window(ctx, egui::Id::new("voice_room_relay_bar"), "voice_room_relay_bar", crate::gui::layers::Layer::Urgent)
         .title_bar(false)
         .collapsible(false)

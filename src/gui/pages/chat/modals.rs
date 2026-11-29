@@ -1344,7 +1344,7 @@ const INCOMING_CALL: &str = "Incoming call";
 
 /// Where a call's bar stands in the urgent band: under the incoming call's card while one rings.
 fn call_bar_top(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> f32 {
-    let top = layers::urgent_top(theme, state.active_page);
+    let top = layers::urgent_top(ctx, theme, state.active_page);
     let card = state.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::new(INCOMING_CALL))));
     card.map_or(top, |r| top + r.height() + theme.spacing_sm)
 }
@@ -1358,7 +1358,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
     let mut decline = false;
     // The urgent band (layer 2, gui/layers.rs): at the top centre under the menus, over any popup
     // (the operator, 2026-11-03: "Yes."), never taking its typing; Back and Escape leave it alone.
-    let top = layers::urgent_top(theme, state.active_page);
+    let top = layers::urgent_top(ctx, theme, state.active_page);
     layers::window(ctx, egui::Id::new(INCOMING_CALL), INCOMING_CALL, layers::Layer::Urgent)
         .collapsible(false)
         .resizable(false)

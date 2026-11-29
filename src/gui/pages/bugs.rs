@@ -20,7 +20,7 @@ use crate::gui::widgets::TouchField;
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{t, t_marked, tf, tn};
 use crate::gui::widgets::{with_hint, Hint};
 
 // Severity and category lists are loaded from `data/bugs/taxonomy.json` into
@@ -447,8 +447,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.label(RichText::new(t("bugs.who_sees")).size(theme.font_size_small).color(theme.text_muted()));
                         ui.add_space(theme.spacing_xs);
                         // A report carries no picture yet: how a tester shows a screenshot, from a
-                        // phone too (docs/design/phone-tester-path.md, "Reporting a bug").
-                        ui.label(RichText::new(t("bugs.screenshot_note")).size(theme.font_size_small).color(theme.text_muted()));
+                        // phone too (docs/design/phone-tester-path.md, "Reporting a bug"). Its
+                        // "screenshot" is a marked glossary word: the card says how to take one.
+                        widgets::glossary_words(ui, theme, t_marked("bugs.screenshot_note"), theme.font_size_small, theme.text_muted());
                         ui.add_space(theme.spacing_xs);
 
                         // Submit: goes to the server, not to a local list.

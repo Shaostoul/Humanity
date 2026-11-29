@@ -167,13 +167,13 @@
 
   /**
    * The key Chat's local store (/chat/chat-dm-store.js) is encrypted under,
-   * for a standalone page that only READS that store: the Trade page reads the
-   * friendship pass a friend gave this person, to present it with a trade
-   * request. Derived from the same seed exactly as Chat derives it
+   * for a standalone page that only READS that store: the Market's trades
+   * (market-trades.js) read the friendship pass a friend gave this person, to
+   * present it with a trade request. Derived from the same seed exactly as Chat derives it
    * (getDmStoreKey in /chat/crypto.js): HKDF-SHA-256 with an empty salt and
    * the info "hum/dm-store-web/v1", to a non-extractable AES-256-GCM key.
    * Decrypt only, since a page reading Chat's store must never write to it.
-   * scripts/tests/trade-page-web.test.js opens a store that Chat's own code
+   * scripts/tests/market-trades-web.test.js opens a store that Chat's own code
    * wrote, so the two derivations cannot drift apart unnoticed.
    *
    * @returns {Promise<CryptoKey|null>} null without a readable seed.

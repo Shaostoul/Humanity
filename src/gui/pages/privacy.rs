@@ -348,7 +348,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // Directory listing (same switch as the Profile page).
     if ui
         .checkbox(&mut state.profile_directory_listed, t("privacy.directory_label"))
-        .hint("privacy.directory_does")
+        .hint("privacy.directory_hint")
         .changed()
     {
         // The whole profile goes (own_profile.rs `pump`, with Step F's recovery-phrase guard;

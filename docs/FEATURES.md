@@ -1463,13 +1463,19 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading with Escrow (part of the Market since 2026-11-27)
-Direct player-to-player item exchange with dual confirmation. Since 2026-11-27 it is part of the
+### P2P Trading: both people confirm (part of the Market since 2026-11-27)
+Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
+items (each player's backpack lives in their own game). What guards a trade is that it happens only
+when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
+desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
+items have left the backpack (`market_trades::tick`). Since 2026-11-27 it is part of the
 Market page, not a page of its own (page audit 2026-11-24, section 5 item 1): your trades in progress
 at the top of the Market, Trade with someone, Make an offer on a listing (a trade request to the
 seller naming the listing, opened by itself when the relay sends it back), the trade box, and the
 finished trades in your trade history. The website's order book (sell orders, `/api/trade/*`) is the
-Market's Sell orders view, and what you bought and sold from it sits in the same history. The web
+Market's Sell orders view, and what you bought and sold from it sits in the same history. Buying from
+a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
+the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
 page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
 - Native: `src/gui/pages/market_trades.rs` (the band, the open trade, the offer on a listing, and the
   relay flow: `tick`, `route_trade_frame`, `settle_completed`), `src/gui/pages/market.rs`
@@ -2181,10 +2187,14 @@ steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pr
   keyboard); Settings' sections as one box across the top on a narrow screen; glossary words opened by
   a TAP on a phone; Skip setup lands on the Chat page on a phone. Measured by the sweep
   `src/gui/phone_path_tests.rs` (every first-run step, the tour, Settings' sections and every menu page
-  at 412 x 915 upright and sideways: FIT, TAP, KEYBOARD; budget `tests/fixtures/phone-path-budget.txt`)
-  and on the website by `scripts/phone-web.js` (`just verify-phone-web`, pages in
-  `scripts/lib/phone-path.json`) with the "pointer: coarse" rules in `web/shared/theme.css`
-  (`--touch-target`). The Bugs page in both apps says how to send a screenshot (`bugs.screenshot_note`).
+  at 412 x 915 upright and sideways, laid out as a phone lays it out: FIT, TAP, KEYBOARD, TAP on the
+  top menu's rows too; budget `tests/fixtures/phone-path-budget.txt`) and on the website by
+  `scripts/phone-web.js` (`just verify-phone-web`, pages in `scripts/lib/phone-path.json`, the Market
+  among them since 2026-11-28) with the "pointer: coarse" rules in `web/shared/theme.css`
+  (`--touch-target`). On a phone the top menu's two rows are a finger tall, every button in them at
+  least the touch target (`escape_menu::primary_height`, `secondary_height`; 2026-11-28, BUG-417).
+  The Bugs page in both apps says how to send a screenshot (`bugs.screenshot_note`; the word is
+  marked, and the glossary's Screenshot entry says how to take one on each kind of device).
 - The Chat page's phone layout (2026-11-27, docs/design/chat-layout.md "The phone layout"): ONE header
   row over the conversation (`src/gui/pages/chat/phone_header.rs`: the Rooms arrow, "server / # room"
   with the connection dot and the description under it, the room menu with Copy link, Switch server,
@@ -3020,7 +3030,7 @@ a shared ship, only the backpack counts, and the page says why.
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
 ### Trades in the Market (the Trade page until 2026-11-27)
-P2P trading, part of the Market page since 2026-11-27 (see P2P Trading with Escrow). Since v0.1433.0
+P2P trading, part of the Market page since 2026-11-27 (see P2P Trading: both people confirm). Since v0.1433.0
 a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
 you carry the whole offer, and when the trade completes each player's game hands over its side, with
 the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do
@@ -3226,7 +3236,7 @@ The operator's ask: a proximity click for in-game screen buttons with a line fro
 - Docs: `docs/design/in-world-screens.md` ("Aim assist, any size, and each screen's own settings": the whole feature and its rungs; rungs 3 to 5, rules, live channels through the embedded-browser host and neighbour snapping, are designed, not built)
 
 ### The Bedroom command center: screen walls, every page screen live, the Ship status page (in-world screens rung 3, the control room, 2026-11-27)
-The operator, 2026-11-21: "We can treat the bedroom as the battlestation/command center for one player. So, we can setup multiple TVs to cover all the game menu pages." SCREEN WALLS: one `screen_walls` entry in a home's machine file expands at load into ordinary placed screens, one per page (`<id_prefix>_<page>`, the first cell at `origin`, columns along `along`, rows down, the top row filled first, each picture `size_m` with the def's bezel); every cell has the cog, the build editor's handles and its own saved size, because the first edit to a cell turns its wall into ordinary instances with the same ids, places, sizes and pages (`detach_array_member`, as for an array cell). A page named twice in the file's walls, or one an ordinary screen in the same room already shows, is refused with a warning (logged at load; its cell left empty so the others keep their places); an unknown page id shows the screens' "No source named" notice. THE BEDROOM: nine 87-inch cells (1.92 x 1.08 m pictures, 1280 x 720 surfaces): Inventory, Crafting, Quests, Maps, Ship status and Home in two rows on the south wall (clear of the door), Chat, Tasks and Calendar in one row over the bed on the west wall, with the Profile screen beside the mirror kept as it was; in both of the Homestead's households (home.ron, home_solo.ron); the chair and coffee table moved back from the south wall to face it. EVERY PAGE SCREEN LIVE: every page screen in view within 40 m joins the turns (`framed_in_view`; before, only the nearest four of any kind were framed, so a fifth page screen froze), still one page draw a frame (N screens each at fps / N, the hovered one every frame), the screens with a provider (video, camera, web) keeping the nearest-four cap; the Dev page's "turn off all reuse" switch draws every page screen in view every frame. SHIP STATUS: a new page (Play row of the top menu, and a bedroom cell) with the home's power, water and air as cards, each with its state in words and colour, read from the same GuiState mirrors as the HUD's power line and the dev MCP's `game_home_state`; it says so when no world is running.
+The operator, 2026-11-21: "We can treat the bedroom as the battlestation/command center for one player. So, we can setup multiple TVs to cover all the game menu pages." SCREEN WALLS: one `screen_walls` entry in a home's machine file expands at load into ordinary placed screens, one per page (`<id_prefix>_<page>`, the first cell at `origin`, columns along `along`, rows down, the top row filled first, each picture `size_m` with the def's bezel); every cell has the cog, the build editor's handles and its own saved size, because the first edit to a cell turns its wall into ordinary instances with the same ids, places, sizes and pages (`detach_array_member`, as for an array cell). A page named twice in the file's walls, or one an ordinary screen in the same room already shows, is refused with a warning (logged at load; its cell left empty so the others keep their places); an unknown page id shows the screens' "No source named" notice. THE BEDROOM: nine 87-inch cells (1.92 x 1.08 m pictures, 1280 x 720 surfaces): Inventory, Crafting, Quests, Maps, Ship status and Home in two rows on the south wall (clear of the door), Chat, Tasks and Calendar in one row over the bed on the west wall, with the Profile screen beside the mirror kept as it was (it shows the part of Profile last chosen, on the main screen or on the wall, one choice: `the_profile_wall_screen_follows_the_profile_part`); in both of the Homestead's households (home.ron, home_solo.ron); the chair and coffee table moved back from the south wall to face it. EVERY PAGE SCREEN LIVE: every page screen in view within 40 m joins the turns (`framed_in_view`; before, only the nearest four of any kind were framed, so a fifth page screen froze), still one page draw a frame (N screens each at fps / N, the hovered one every frame), the screens with a provider (video, camera, web) keeping the nearest-four cap; the Dev page's "turn off all reuse" switch draws every page screen in view every frame. SHIP STATUS: a new page (Play row of the top menu, and a bedroom cell) with the home's power, water and air as cards, each with its state in words and colour, read from the same GuiState mirrors as the HUD's power line and the dev MCP's `game_home_state`; it says so when no world is running, and on a phone, which has no 3D world yet, it shows the 3D world's notice instead (what it needs, what works instead; 2026-11-28, BUG-419). The ship's reactor, atm and kWh on it are marked glossary words.
 - Native: `crates/humanity-ship/src/machines/screen_walls.rs` (`ScreenWall`, `expand`, `cell_id`, `cell_offset`), `crates/humanity-ship/src/machines.rs` (`MachineHome::screen_walls`, `HouseholdMachines::screen_walls`, `all_instances`, `detach_array_member`, `screen_wall_problems`), `src/engine/screens.rs` (`framed_in_view`, `frame_surfaces`), `src/gui/pages/ship_status.rs`, `src/gui/dispatch.rs` (page id `ship_status`)
 - Data: `data/machines/home.ron` and `home_solo.ron` (`screen_walls`), `data/gui/navigation.json` (the Play row's Ship status), `data/i18n/en.json` (`ship_status.*`)
 - Tests: `crates/humanity-ship/src/machines/screen_walls_tests.rs`, `src/engine/screens.rs` (`twelve_page_screens_in_view_are_each_redrawn_within_twelve_frames`), `src/engine/screens/control_room_tests.rs` (the shipped walls name real pages and overlap nothing; in `just validate-data`), `src/gui/pages/ship_status_tests.rs`

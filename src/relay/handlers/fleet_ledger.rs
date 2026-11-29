@@ -22,7 +22,7 @@
 //!
 //! HOW A GIVE KEEPS ITEMS STRAIGHT. The relay holds no inventories yet (each player's backpack
 //! lives in their own game and their own save; holdings on the server are increment 8 of the
-//! design), exactly as for P2P trades (gui/pages/trade.rs). So a give is two halves:
+//! design), exactly as for P2P trades (gui/pages/market_trades.rs). So a give is two halves:
 //!   1. the game takes the items OUT of its backpack and holds them with the give (saved with
 //!      the backpack, engine/fleet.rs), then asks with `game_fleet_give` {give_id, home,
 //!      entity_id (the store), item_id, quantity, creative};

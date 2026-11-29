@@ -16,11 +16,11 @@ checklist to hand a tester, and the list of things not to be surprised by.
 |---|---|---|
 | The check | `src/gui/phone_path_tests.rs` (in `just test-lib`, no GPU) | `scripts/phone-web.js` (`just verify-phone-web`, a headless Chromium on a throwaway profile) |
 | What it draws | every first-run step, the passphrase window, the guided tour, Settings' sections each scrolled to, and every page the top menu offers as a tester who has joined a server sees it (the folded chat footer at the bottom) | every page in `scripts/lib/phone-path.json`, the chat's first-run guide at each of its five steps |
-| Sizes | 412 x 915 upright, 915 x 412 sideways, Android's status and navigation bars taken off the screen the way the app does (`gui/visible_area.rs`) | the same, emulating a touch phone ("pointer: coarse", "hover: none") |
+| Sizes | 412 x 915 upright, 915 x 412 sideways, Android's status and navigation bars taken off the screen the way the app does (`gui/visible_area.rs`), each page laid out as a phone lays it out (the sweep's thread is in the phone preview, `device::set_phone_preview_here`) | the same, emulating a touch phone ("pointer: coarse", "hover: none") |
 | FIT | a word drawn past the side of the screen, or cut off by what holds it | the page scrolls sideways, or something reaches past the side outside a row made to scroll sideways |
-| TAP | a control smaller than the theme's touch target (44 points) either way | a control smaller than 44 x 44 CSS px (a link or a marked word inside a sentence excepted, as WCAG excepts it) |
+| TAP | a control smaller than the theme's touch target (44 points) either way, the top menu's two rows included (FIT is measured under them: the second row slides sideways, the first puts the rest under More) | a control smaller than 44 x 44 CSS px (a link or a marked word inside a sentence excepted, as WCAG excepts it) |
 | KEYBOARD | a text box tapped with the keyboard down, the keyboard then coming up (330 points upright, 190 sideways): the box ends above it, whole (not clipped by what holds it) | a text box tapped with the screen made as short as the keyboard leaves it: the box (its first line, for a tall one) is on screen and nothing fixed lies over it |
-| Held at no fault | the first-run steps, the passphrase window, the tour, Settings > Account, Profile, Bugs | the welcome step, the first-run guide's five steps, Settings, Profile, Bugs, Download, How-to, Recovery |
+| Held at no fault | the first-run steps, the passphrase window, the tour, Settings > Account, Profile, Bugs | the welcome step, the first-run guide's five steps, Settings, Profile, Bugs, Download, How-to, Recovery, Market |
 | The rest | held to `tests/fixtures/phone-path-budget.txt`, which only goes down (`PHONE_PATH_RATCHET_WRITE=1` locks a win in; `=init` installed it) | listed in the report |
 
 **44 points.** Apple's minimum: "Provide ample touch targets for interactive elements. Try to
@@ -50,10 +50,13 @@ Widgets), 44 by default; the website reads the same number as `--touch-target`
 5. **You're Ready.** Enter HumanityOS opens the Chat page (on a phone).
 6. **The guided tour** (`src/gui/first_minutes.rs`) starts over the first page.
 7. **The top menu** (`src/gui/pages/escape_menu.rs`, from `data/gui/navigation.json`): the primary
-   row of icons over words scrolls sideways (by design, `docs/design/navigation.md` section 7), the
-   bell, and the second row of the chosen category. Every page it offers is in the sweep.
+   row (the categories that fit, the rest under More, `docs/design/navigation.md` section 7), the
+   bell, and the second row of the chosen category, which slides sideways under the finger for the
+   tabs that do not fit (no More of its own on a phone). On a phone both rows are a finger tall and
+   every button in them at least the touch target (2026-11-28, BUG-417: they were 36 and 30 points).
+   Every page it offers is in the sweep.
 8. **Settings** and its sections: on a phone held upright the sections are one box across the top
-   (Section: Account), and each section gets the whole width.
+   (Settings, then a box naming the section shown: Account), and each section gets the whole width.
 9. **Profile** (Your life > Profile), **Help** (the help panel, `widgets/help_modal.rs`) and the
    **glossary**: a marked word (underlined in the accent colour) opens its card when TAPPED on a
    phone, and the next tap closes it.

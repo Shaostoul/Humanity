@@ -1533,6 +1533,12 @@
       "category": "platform",
       "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the app's Touch target on a phone slider in Settings, Widgets makes them bigger or smaller."
     },
+    "screenshot": {
+      "term": "Screenshot",
+      "category": "platform",
+      "definition": "A picture of exactly what is on your screen, saved as an image you can send to someone. On most Android phones you press the power and volume-down buttons together; on an iPhone, the side button and volume-up; on Windows, the Windows key and Print Screen (the picture lands in Pictures, Screenshots); on a Mac, Shift, Command and 3. A HumanityOS bug report carries words only for now, so to show what went wrong you post the picture in the chat with the report's number.",
+      "link": "https://en.wikipedia.org/wiki/Screenshot"
+    },
     "utc": {
       "term": "UTC (Coordinated Universal Time)",
       "category": "platform",

@@ -38,9 +38,12 @@ const ROOM_TAPPED: &str = "chat_phone_room_tapped";
 pub(crate) const MESSAGES_RECT_ID: &str = "chat_messages_list_rect";
 /// Where the Chat page's input bar keeps its rectangle as drawn (chat/composer.rs).
 pub(crate) const INPUT_BAR_RECT_ID: &str = "chat_input_bar_rect";
-/// The bottom strip's height when it was last drawn on this page (it is not drawn while the
-/// conversation takes a short screen, and the choice must not change with it).
+/// The bottom strip's height when it was last drawn on this page with no box typed in, and with one
+/// typed in: on a phone its warning steps aside while a box is typed in (bottom_strip.rs), so the
+/// strip is shorter then. It is not drawn at all while the conversation takes a short screen, and
+/// the choice must not change with that.
 const STRIP_H_ID: &str = "chat_phone_strip_h";
+const STRIP_TYPING_H_ID: &str = "chat_phone_strip_typing_h";
 /// Less than this covering the window's bottom is a navigation bar; this much or more is the
 /// on-screen keyboard (a phone's keyboard is a few hundred points tall, its bars under fifty).
 const KEYBOARD_LEAST: f32 = 120.0;
@@ -67,6 +70,14 @@ pub(crate) fn keyboard_up(ctx: &egui::Context) -> bool {
     crate::gui::visible_area::covered(ctx).bottom >= KEYBOARD_LEAST
 }
 
+/// Where the strip's height is kept for the strip as drawn now: typed in or not, asked the way the
+/// bottom strip asks it before it steps its warning aside (a touch screen and a box with the
+/// keyboard's focus, bottom_strip.rs `typing_on_phone`).
+fn strip_key(ctx: &egui::Context) -> egui::Id {
+    let typing = crate::gui::widgets::touch::target(ctx).is_some() && ctx.wants_keyboard_input();
+    egui::Id::new(if typing { STRIP_TYPING_H_ID } else { STRIP_H_ID })
+}
+
 /// Whether `page` is a phone's Chat being typed in on a screen too short for the top menu's two
 /// rows, the header, the input bar, the bottom strip and four lines of messages together (the
 /// phone turned with the keyboard up). Then the conversation takes the screen: the app's frame
@@ -74,6 +85,12 @@ pub(crate) fn keyboard_up(ctx: &egui::Context) -> bool {
 /// the page its header, until the keyboard goes down. Everything it weighs is the same whichever
 /// way it answers (the theme's rows and a stacked bar, the strip as last drawn on the page), so
 /// the answer cannot flip back and forth from one frame to the next.
+///
+/// THE STRIP WEIGHED IS THE ONE DRAWN NOW (2026-11-28, BUG-418): while a box is typed in, the strip
+/// as last drawn while typing, its warning stepped aside (nothing yet, before the first such frame:
+/// the warning is not drawn then). It weighed the strip from before the box was tapped, warning and
+/// all (about 130 points on a 360-point-wide phone), so upright on a 360 x 780 phone the
+/// conversation took the screen though the menus and the header fit.
 pub(crate) fn typing_on_short_screen(ctx: &egui::Context, theme: &Theme, page: GuiPage) -> bool {
     if page != GuiPage::Chat || !humanity_core::platform::device::phone() || !keyboard_up(ctx) {
         return false;
@@ -83,9 +100,10 @@ pub(crate) fn typing_on_short_screen(ctx: &egui::Context, theme: &Theme, page: G
     // the theme, not as last drawn: on a short screen the bar is one row and shorter, and weighing
     // that would answer "not short" the next frame and flip back and forth.
     let bar = 2.0 * theme.touch_target;
-    let strip = ctx.data(|d| d.get_temp::<f32>(egui::Id::new(STRIP_H_ID))).unwrap_or(0.0);
+    let key = strip_key(ctx);
+    let strip = ctx.data(|d| d.get_temp::<f32>(key)).unwrap_or(0.0);
     let header = theme.touch_target + 2.0 * theme.spacing_xs;
-    let need = crate::gui::pages::escape_menu::rows_height(theme) + header + bar + strip + 4.0 * line;
+    let need = crate::gui::pages::escape_menu::rows_height(ctx, theme) + header + bar + strip + 4.0 * line;
     ctx.screen_rect().height() < need
 }
 
@@ -98,10 +116,13 @@ pub(super) fn room_tapped(ctx: &egui::Context) {
 
 /// Draw Chat's columns as a phone shows them (the module docs).
 pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // The bottom strip as drawn this frame (it is drawn before the page), for the choice above.
-    let strip = crate::gui::bottom_strip::height(ctx);
-    if strip > 0.0 {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(STRIP_H_ID), strip));
+    // The bottom strip as drawn this frame (it is drawn before the page), for the choice above,
+    // kept for the way it was drawn (typed in or not). Only on a frame it was drawn: it is left out
+    // exactly when the conversation takes a short screen, and the choice must not change with that.
+    if !typing_on_short_screen(ctx, theme, GuiPage::Chat) {
+        let strip = crate::gui::bottom_strip::height(ctx);
+        let key = strip_key(ctx);
+        ctx.data_mut(|d| d.insert_temp(key, strip));
     }
     let id = egui::Id::new(SHOWS_ROOMS);
     // A phone opens on a conversation: the room this person had open on this server (kept per

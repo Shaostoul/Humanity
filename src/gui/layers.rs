@@ -229,11 +229,11 @@ pub const TOOLTIPS: Order = Order::Tooltip;
 
 /// The top of the urgent band: just under both rows of the top menu on a page, near the top of the
 /// window where there is no menu (the world, the title screen).
-pub fn urgent_top(theme: &crate::gui::theme::Theme, page: crate::gui::GuiPage) -> f32 {
+pub fn urgent_top(ctx: &egui::Context, theme: &crate::gui::theme::Theme, page: crate::gui::GuiPage) -> f32 {
     if matches!(page, crate::gui::GuiPage::None | crate::gui::GuiPage::MainMenu) {
         8.0
     } else {
-        crate::gui::pages::escape_menu::rows_height(theme) + 8.0
+        crate::gui::pages::escape_menu::rows_height(ctx, theme) + 8.0
     }
 }
 

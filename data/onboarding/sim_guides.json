@@ -140,8 +140,8 @@
       "guides": [
         {
           "name": "Trading Guide",
-          "url": "/trade",
-          "description": "P2P trading, escrow system, and marketplace listings."
+          "url": "/market",
+          "description": "Trades with other players (both of you confirm), sell orders, and marketplace listings."
         },
         {
           "name": "Economy Overview",

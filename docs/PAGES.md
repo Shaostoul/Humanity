@@ -26,8 +26,9 @@
 > (no redirect) and both nav entries are gone; the website's order book became the Market's Sell orders
 > view. The same day the `GuiPage::Profile` ALIAS was deleted and the page it forwarded to, `Real`, took
 > the name people see: `GuiPage::Profile`, `pages/profile_page.rs` (was real.rs), page id `profile`,
-> `GuiState::active_profile_section`; and the unused placeholder.rs was deleted. Count: **36**
-> variants (35 pages + `None`), down from 38; the website: 44 standalone pages, down from 45.
+> `GuiState::active_profile_section`; and the unused placeholder.rs was deleted. Count: **37**
+> variants (36 pages + `None`): 38 less Trade and the Profile alias, plus `ShipStatus`, which the
+> bedroom command center added the same day; the website: 44 standalone pages, down from 45.
 
 > **Earlier change (v0.699.0, 2026-07-04):** removed 17 dead `GuiPage` variants — the 5
 > category-landing pages (`OverviewReality/Sim/Tools/Settings/Dev`) and the 12

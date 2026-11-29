@@ -787,3 +787,29 @@ test("an offer on a listing asks its seller to trade, names the listing in one s
 //  - market-app.js as it was before the merge (its own unsigned socket, BUG-411): all seven socket
 //    tests failed, the first at its wait for a signed sign-in ("timed out waiting for the
 //    identify_response": the old page never answered the challenge).
+
+// ── What buying from a sell order really does (2026-11-28) ────────────────────────────────────
+
+// BUYING FROM A SELL ORDER SAYS WHAT HAPPENED: the relay only records the sale (storage/trading.rs
+// `fill_trade_order`: the order's count goes down and a history row is written; no items and no
+// money move), so the page says the sale is recorded, that nothing changed hands, and how to get
+// the items, never "Bought.".
+//
+// Seen red 2026-11-28 against the page before the change (HEAD's market-trades.js and its words in a
+// copy of web/, HOS_WEB_DIR): it failed at "the words say the sale is only recorded", the page
+// having said "Bought.".
+test("buying from a sell order says the sale is only recorded and nothing changed hands", async () => {
+  const me = await person(9);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const page = await signedInPage({ storage, idb });
+  await page.call("fillOrder", 7, 3);
+  await settle();
+  assert.ok(page.fetches.some((f) => f.url === "/api/trade/orders/7/fill"), "the fill is sent");
+  const said = page.alerts[0] || "";
+  const words = page.call("(k, v) => i18n.t(k, v)", "market.orders.sale_recorded", { n: 3 });
+  assert.equal(said, words, "the words say the sale is only recorded");
+  assert.match(said, /Nothing has changed hands/, "it says nothing moved");
+  assert.match(said, /bought 3 /, "it names how many");
+});

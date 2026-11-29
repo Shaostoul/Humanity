@@ -42,6 +42,11 @@ const LANDSCAPE_KEYS: Stance = Stance { name: "landscape, keyboard up", screen: 
 
 const ALL: [Stance; 4] = [PORTRAIT, PORTRAIT_KEYS, LANDSCAPE, LANDSCAPE_KEYS];
 
+/// A smaller phone upright, 360 x 780 points (a common small Android screen), the bars as on his.
+const SMALL: Stance = Stance { name: "360 x 780", screen: egui::vec2(360.0, 780.0), cover: Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 }, keyboard: false };
+/// The same with the keyboard up (the same 343 points as on his phone).
+const SMALL_KEYS: Stance = Stance { name: "360 x 780, keyboard up", screen: egui::vec2(360.0, 780.0), cover: Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 343.0 + 48.0 }, keyboard: true };
+
 /// This thread's phone preview, off again when the test ends (even when it fails).
 struct PhoneHere;
 impl Drop for PhoneHere {
@@ -255,6 +260,44 @@ fn the_messages_keep_four_lines_in_every_stance() {
         assert!(m.list.height() >= four, "{}: the list is {:.1} points tall, under four lines ({four:.1})", stance.name, m.list.height());
         assert!(m.list.bottom() <= m.bar.top() + 0.5, "{}: the list {:?} runs under the input bar {:?}", stance.name, m.list, m.bar);
         assert!(m.visible.expand(0.5).contains_rect(m.bar), "{}: the input bar {:?} is not inside the visible area {:?}", stance.name, m.bar, m.visible);
+    }
+}
+
+/// TYPING KEEPS THE MENUS WHERE THEY FIT (2026-11-28): with the message box focused and the keyboard
+/// up, the conversation takes the screen only when the menus, the header, the box and four lines of
+/// messages do not fit in what the keyboard leaves. The choice weighs what is drawn while typing:
+/// on a phone the bottom strip's warning steps aside while a box is typed in (bottom_strip.rs), so
+/// a warning that is not drawn must not count. Upright on a 360 x 780 phone and on his 412 x 915
+/// the menus stay; turned with the keyboard up the screen is too short, and the conversation
+/// takes it.
+///
+/// The other tests here never focus the box, so none saw this. Seen red 2026-11-28 before the
+/// change: "360 x 780, keyboard up: the conversation took the screen while typing, though the
+/// menus, the header, the box and four lines fit" (the choice still weighed the warning's height
+/// from before the box was tapped).
+#[test]
+fn typing_keeps_the_menus_where_they_fit() {
+    for (down, up, room) in [(SMALL, SMALL_KEYS, true), (PORTRAIT, PORTRAIT_KEYS, true), (LANDSCAPE, LANDSCAPE_KEYS, false)] {
+        let (ctx, theme, _here) = phone_ctx();
+        let mut state = chat_state();
+        // The conversation as it stands before the box is tapped: the warning drawn at the bottom.
+        let _ = settled(&ctx, &theme, &mut state, &down);
+        ctx.memory_mut(|m| m.request_focus(egui::Id::new(composer::INPUT_ID)));
+        let _ = settled(&ctx, &theme, &mut state, &up);
+        assert!(ctx.wants_keyboard_input(), "{}: the message box has the keyboard", up.name);
+        let took = phone::typing_on_short_screen(&ctx, &theme, state.active_page);
+        let m = measure(&ctx);
+        let four = 4.0 * message_line(&ctx, &theme);
+        eprintln!("{}: typing, the conversation took the screen: {took}; the list {:.1} (four lines {four:.1}), above {:.1}, the bar {:.1}, visible {:.1}", up.name, m.list.height(), m.list.top() - m.visible.top(), m.bar.height(), m.visible.height());
+        if room {
+            assert!(!took, "{}: the conversation took the screen while typing, though the menus, the header, the box and four lines fit", up.name);
+            assert!(ctx.read_response(egui::Id::new("nav_back")).is_some(), "{}: the top menu is not drawn while typing", up.name);
+            assert!(phone::drawn(&ctx, "header").is_some(), "{}: the room's header is not drawn while typing", up.name);
+        } else {
+            assert!(took, "{}: the menus stayed while typing on a screen too short for them", up.name);
+        }
+        assert!(m.list.height() >= four, "{}: the list is {:.1} points tall while typing, under four lines ({four:.1})", up.name, m.list.height());
+        assert!(m.visible.expand(0.5).contains_rect(m.bar), "{}: the input bar {:?} is not inside the visible area {:?} while typing", up.name, m.bar, m.visible);
     }
 }
 

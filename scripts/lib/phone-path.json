@@ -14,6 +14,7 @@
     { "name": "download", "url": "/download", "held": true },
     { "name": "how_to", "url": "/how-to", "held": true },
     { "name": "recovery", "url": "/recovery", "held": true },
+    { "name": "market", "url": "/market", "held": true, "setup": "identity", "note": "the one Market (2026-11-27 merge): its tabs, Sell orders among them, and the trades band, whose Try again shows when signing in fails (no server answers here). Added 2026-11-28: nobody checked its phone fit, and its tabs were 32 px tall" },
     { "name": "front_door", "url": "/index.html", "held": false },
     { "name": "humanity", "url": "/humanity", "held": false },
     { "name": "library", "url": "/library", "held": false },

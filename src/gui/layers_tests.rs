@@ -189,7 +189,7 @@ fn the_shade_covers_both_menus_and_the_warning() {
     }
     let bell = app.rect(Id::new("notice_bell_button"), "the bell");
     let help = app.rect(Id::new("help_toggle_button"), "the help button");
-    let rows = crate::gui::pages::escape_menu::rows_height(&app.theme);
+    let rows = crate::gui::pages::escape_menu::rows_height(&app.ctx, &app.theme);
     assert!(app.warning_h > 0.0, "the warning shows");
     let warning_y = H - app.warning_h / 2.0;
     for (what, p) in [
