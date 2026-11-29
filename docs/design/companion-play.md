@@ -676,8 +676,10 @@ owner, the version a change is recorded at, the answers kept for resends, each t
 each sender's bucket, the person's settings). On the desktop the engine queues every press
 (`GuiState::home_acts`, src/gui/home_acts.rs) and judges them once a step (src/engine/home_acts.rs,
 before the systems tick, in the step the soak runs too). The walk-up card's Auto-build, the Mining
-panel's Launch and its Keep mining box (and Stop), and Your home's controls all send through it;
-nothing writes those settings onto a machine any other way. The card and the page draw the same
+panel's Launch and its Keep mining box (and Stop), and Your home's controls all send through it.
+Since the review of the same day, nothing else writes those settings onto a machine: until then
+`machine_levels` also wrote each machine's recipe back from its own record, unchecked (BUG-433), and
+that path is gone. The card and the page draw the same
 control functions (`home_acts::recipe_control`, `keep_control`, `power_control`,
 `setpoint_control`); a keep target or a setpoint is changed on a draft and sent once with Set. Each
 surface shows its last refusal in the judge's words. Where a person would look for a hand job's
@@ -688,8 +690,12 @@ world.
 
 - **The judge's order.** Section 4.4 puts "fresh" before "what", and section 4.6 says a target
   already true is never refused. Both cannot hold for a stale press whose target is already what it
-  asks, so the judge runs: who, what, rate, already true (done, nothing changed), fresh, then apply.
-  A press that cannot be applied at all is told why rather than told it is stale.
+  asks, so the judge runs "already true" (done, nothing changed) before "fresh", and "what" before
+  both: a press that cannot be applied at all is told why rather than told it is stale. And section
+  4.4 put the rate last, which the review of 2026-11-29 showed lets any press refused earlier go
+  unmetered. The order as built: shape (an id, key or device past its cap refused before anything is
+  counted or kept), rate (every press takes a token, a refused one too), who, what, already true,
+  fresh, then apply.
 - **"Refused once" is once per change per device.** The host remembers which devices a change was
   told to; that device's next press applies even on the same old view, so a device whose view never
   refreshed is not refused for ever (section 4.6 assumed the view always refreshes in between).
@@ -702,10 +708,19 @@ world.
   and counted as no demand; a genset never started), the crafting tick (no batch starts:
   `AutoState::SwitchedOff`; the tick checked no power for automated machines at all), the time away
   and the day record obey.
-- **The settings needed a home.** Every load spawns the machines from their layout, so the card's
-  Auto-build pick was already lost on each reload (BUG-433). What a person sets is the host's record,
-  saved as `WorldSave::machine_settings` and put back on the machines every step
-  (`home_actions::enforce`), whenever they respawn.
+- **The settings needed a home, and only one.** Every load spawns the machines from their layout, so
+  the switch and the thermostat needed a record; what a person sets is the host's record, saved as
+  `WorldSave::machine_settings` and put back on the machines every step and right after world
+  entry's respawn (`home_actions::enforce`), through the judge's own checks. The rung first claimed
+  the Auto-build pick had been lost on every reload; it had not (`machine_levels` saved it), and that
+  second, unchecked record is what the review found (BUG-433): it is gone, and a machine's own
+  station now comes from its type's data (`AutoDefault`), never from the recipe it runs. A removed
+  machine's settings go with it (`home_actions::forget`, where the engine despawns a machine the
+  layout no longer has), because the next machine of its type takes the lowest free id.
+- **The ship's machines are not the home's.** The ship's own rows are merged into every household's
+  layout (marked `ShipMachine`; the editor locks them). The judge refuses them
+  (`Reason::NotInThisHome`), a row of switches for a type leaves them out (the Commons' CO2 fan is a
+  `tent_co2_fan` like the household's six), and the walk-up card standing at one offers nothing.
 - **Setpoints where the type has one** turned out to be the heaters only: a heater's thermostat is
   per machine (`SpaceHeater::setpoint_c`), while the humidifiers' and fans' setpoints are per room
   type in `data/garden/humidity.ron`, not a machine's to change, so they wait for a design of their
@@ -726,8 +741,13 @@ world.
 - **The page's drone controls** are Keep mining off for now. A new trip, or keeping mining again,
   needs the asteroids and their ores, which the view does not carry; the Mining panel keeps those
   until rung 6 sends them.
-- **The rate limit** is section 5's bucket (ten at once, then one a second, per sender). A refusal
-  for pace is never kept for a resend, or a resend a moment later would be refused for ten minutes.
+- **The rate limit** is section 5's bucket (ten at once, then one a second, per sender), taken by
+  every press, refused or not. Only the owner's answers are kept for resends (a stranger's resend
+  changes nothing either way), by id in a map, for ten minutes and never more than 1,024 of them; at
+  most 1,024 senders' buckets are counted at once. A refusal for pace is never kept, or a resend a
+  moment later would be refused for ten minutes. (As first built, every answer but a refusal for pace
+  was kept and only presses that passed "who" and "what" were metered, so a stranger sending fresh
+  ids could fill the host's memory and slow the owner's home: the review's first finding.)
 
 **Measured** (2026-11-29, the shipped family homestead, as rung 1 measured it): the view is **6,403
 bytes** of JSON as it starts (the switches 927 of them) and **15,410** with every grow machine
@@ -740,10 +760,15 @@ and `engine::home_acts::tests::the_card_and_the_page_send_through_the_one_judge`
 the same refusal from both surfaces, at the judge and through the engine's queue);
 `a_stale_seen_v_is_refused_once`; `a_target_already_true_is_a_no_op`; and beside them the owner and
 admin rule, what a machine does not take, the drone's one trip, resends and the bucket, the settings
-coming back on a respawned home (BUG-433), the switch folds, the electrical system keeping a
+coming back on a respawned home, the switch folds, the electrical system keeping a
 switched-off load off, and the card's and the page's controls queueing the press with the right
 machines and version (`hud::counter_card_tests::the_cards_controls_send_through_the_one_judge`,
-`your_home::tests::the_pages_controls_send_through_the_one_judge_with_the_views_version`).
+`your_home::tests::the_pages_controls_send_through_the_one_judge_with_the_views_version`). The
+review's (2026-11-29): a stranger's flood metered and keeping nothing, a malformed press
+refused before anything is counted or kept, the owner's kept answers bounded, the ship's machines not
+the home's, the station the machine type's (BUG-433, with `machine_levels`'
+`the_recipe_a_machine_runs_is_not_a_level`), a removed machine's settings going with it, and
+`enforce` putting back only what a press could set.
 
 ## 12. Questions only the operator can answer
 

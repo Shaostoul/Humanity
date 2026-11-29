@@ -74,6 +74,7 @@ mod tests {
         for id in ["smelter_1", "smelter_2"] {
             world.spawn((
                 AutoRefine { recipe_id: "smelt_iron".into(), keep: Some(20) },
+                humanity_core::ecs::components::AutoDefault("smelt_iron".into()),
                 PowerConsumer { draw_watts: 2000.0, priority: 3, enabled: true },
                 MachineInstanceId(id.into()),
                 MachineType("smelter".into()),

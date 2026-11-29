@@ -424,6 +424,9 @@ pub(crate) fn spawn_home_machine_entity(
             e,
             humanity_core::ecs::components::AutoRefine { recipe_id: recipe_id.clone(), keep: def.auto_keep },
         );
+        // Its own station, from its data, for the one judge (humanity_systems::home_actions): what
+        // it may be set to make, whatever it makes now.
+        let _ = world.insert_one(e, humanity_core::ecs::components::AutoDefault(recipe_id.clone()));
     }
     // Typed container (v0.728, "containers show contents"): the machine IS
     // a volume-capped, content-class-typed vessel (grain silo, fuel drum).

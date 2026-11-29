@@ -171,6 +171,7 @@ pub fn refusal_words(reason: &Reason, state: &GuiState) -> String {
     match reason {
         Reason::Stale { now, at } => tf(key, &[("what", &act_words(now, state)), ("when", &ago(*at, state))]),
         Reason::NoSuchMachine { machine } => tf(key, &[("machine", &machine_name(state, machine))]),
+        Reason::NotInThisHome { machine } => tf(key, &[("machine", &machine_name(state, machine))]),
         Reason::NoSuchControl { machine } => tf(key, &[("machine", &machine_name(state, machine))]),
         Reason::NotItsRecipe { recipe } => tf(key, &[("recipe", &recipe_name(state, recipe))]),
         Reason::KeepOutOfRange { max } => tf(key, &[("max", max)]),
@@ -312,13 +313,19 @@ pub fn power_control(ui: &mut Ui, theme: &Theme, on: u32, count: u32) -> Option<
     send
 }
 
-/// The recipes an automated machine running `current` may run: those of the same station, by name.
-pub fn station_options(state: &GuiState, current: &str) -> Vec<(String, String)> {
-    let Some(station) = state.craft_recipes.iter().find(|r| r.id == current).map(|r| r.station_required.clone()).filter(|s| !s.is_empty()) else {
+/// The recipes an automated machine of type `kind` may be set to make, by name: its own station's,
+/// the station of the recipe its data runs it on (the household's catalog), as the judge decides it
+/// (`home_actions::recipes_for`). Empty when the catalog does not have the type (a view sent to a
+/// phone names it from the shipped data in rung 6).
+pub fn station_options(state: &GuiState, kind: &str) -> Vec<(String, String)> {
+    let Some(default) = state.home_machines.as_ref().and_then(|h| h.catalog.get(kind)).and_then(|d| d.auto_recipe.clone()) else {
+        return Vec::new();
+    };
+    let Some(station) = state.craft_recipes.iter().find(|r| r.id == default).map(|r| r.station_required.clone()).filter(|s| !s.is_empty()) else {
         return Vec::new();
     };
     let mut out: Vec<(String, String)> = state.craft_recipes.iter().filter(|r| r.station_required == station).map(|r| (r.id.clone(), r.name.clone())).collect();
-    out.sort_by(|a, b| a.1.cmp(&b.1));
+    out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     out
 }
 

@@ -753,7 +753,7 @@ fn machines_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView
         // What it makes and keeps, set as the walk-up card sets it (gui/home_acts.rs), for every
         // machine of the fold at once.
         let salt = m.ids.join(",");
-        let options = home_acts::station_options(state, &m.recipe);
+        let options = home_acts::station_options(state, &m.machine);
         let fold = || Machines::Ids(m.ids.clone());
         if options.is_empty() {
             line(ui, theme, &tf("your_home.machine_makes", &[("recipe", &m.recipe_name)]), theme.text_secondary());

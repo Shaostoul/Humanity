@@ -807,12 +807,20 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
         .map(|(e, mid)| (mid.0.clone(), e))
         .collect();
     // Despawn entities whose machine no longer exists in the editor state.
+    let mut removed: Vec<String> = Vec::new();
     for (id, e) in &existing {
         if !placed_ids.contains(id.as_str()) {
             let _ = state.game_world.world.despawn(*e);
             log::info!("[Machines] despawned removed machine entity {id}");
+            removed.push(id.clone());
         }
     }
+    // A removed machine's settings go with it (companion play rung 2's review): the next machine of
+    // its type is given the lowest free id, which may be this one's, and must not inherit them. Only
+    // one gone from the layout itself: a placement can skip a machine still in the layout (its room's
+    // geometry missing), and that one keeps its settings for when it comes back.
+    removed.retain(|id| !inst_by_id.contains_key(id.as_str()));
+    humanity_systems::home_actions::forget(&state.data_store, &removed);
     let containers = state
         .data_store
         .get::<humanity_systems::inventory::containers::ContainerRegistry>("container_registry");

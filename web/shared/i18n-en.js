@@ -4928,6 +4928,7 @@ window.HOS_I18N_EN = {
     "no_such_asteroid": "No asteroid called {{target}} is known any more.",
     "no_such_control": "{{machine}} has no such setting.",
     "no_such_machine": "{{machine}} is not in this home any more.",
+    "not_in_this_home": "{{machine}} belongs to the ship, not to your home, so it is not yours to set: the ship's crew runs it.",
     "not_its_recipe": "This machine cannot make {{recipe}}: it makes only what its own station makes.",
     "not_yours": "Only this home's owner can set its machines.",
     "rate_limited": "Too many changes at once; try again in a moment.",

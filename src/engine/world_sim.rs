@@ -325,6 +325,10 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             if !orphaned.is_empty() {
                 log::warn!("Machines: {} saved machine levels had no machine to go to: {:?}", orphaned.len(), orphaned);
             }
+            // And what the person set on them (companion play rung 2: the recipe and keep target,
+            // the switch, the thermostat), put back now, before any system reads the new machines,
+            // rather than at the next step's bridges.
+            humanity_systems::home_actions::enforce(world, data_store);
 
             // ── Starter livestock (v0.751, ladder rung 7) ── farm animals near the outdoor
             // fields, only for a home whose start carries a herd (`spawn_herd`).

@@ -199,7 +199,8 @@ pub struct WorldSave {
     /// What the person set on the home's machines (companion play rung 2, 2026-11-29,
     /// `home_actions::MachineSetting`): what each automated machine makes and keeps, what is
     /// switched off, each thermostat. Put back on the machines after they spawn from the layout
-    /// (`home_actions::enforce`); before this the Auto-build pick was lost on every reload (BUG-433).
+    /// (`home_actions::enforce`, through the judge's checks). The only record of them: since
+    /// BUG-433 `machine_levels` no longer carries a machine's recipe.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub machine_settings: Vec<crate::home_actions::MachineSetting>,
     /// What each home machine holds, by instance id (2026-09-27): a battery

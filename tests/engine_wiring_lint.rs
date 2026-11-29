@@ -283,7 +283,11 @@ fn frame_src() -> String {
     // The startup's simulation, built without the GPU (2026-11-15): the DataStore's slots are made there.
     // And the engine's boot, moved out of lib.rs `resumed` (increment 4, 2026-11-15).
     // And the skill rows the frame's mirror stage builds (frame_mirrors.rs calls it, 2026-11-21).
-    for sim in ["engine/sim_boot.rs", "engine/world_sim.rs", "engine/engine_boot.rs", "engine/skills_mirror.rs"] {
+    // And the registries' loads themselves (engine/registries.rs, `put(store, .., key, ..)`): the
+    // recipe registry's key was found here only by chance, through the walk-up card's own lookup in
+    // frame_cards.rs, until companion play rung 2's review moved that lookup into
+    // humanity_systems::home_actions (2026-11-29); the check is about the load, so it reads the load.
+    for sim in ["engine/sim_boot.rs", "engine/world_sim.rs", "engine/engine_boot.rs", "engine/skills_mirror.rs", "engine/registries.rs"] {
         src.push('\n');
         src.push_str(&src_file(sim));
     }

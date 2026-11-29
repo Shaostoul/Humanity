@@ -15,15 +15,18 @@
 //! ACTIONS ARE TARGET STATES, NEVER TOGGLES (section 4.3): "the pump on", "the mill makes flour and
 //! keeps 20", "the drone keeps mining asteroid A-3". A target sent twice is the same target, so a resend
 //! after a dropped connection does nothing more, and a target already true is answered done and
-//! unchanged, never refused (section 4.6). Each carries an `id`: the host answers a resend of an id with
-//! its first answer, kept [`ANSWER_KEEP_MS`] (ten minutes).
+//! unchanged, never refused (section 4.6). Each carries an `id`: the host answers the OWNER's resend of
+//! an id with its first answer, kept [`ANSWER_KEEP_MS`] (ten minutes). Nobody else's answer is kept:
+//! a stranger's resend changes nothing either way, and keeping it would let a stranger fill the host's
+//! memory (the review of 2026-11-29).
 //!
 //! WHAT THERE IS TO SET (the operator's answer of 2026-11-28 holds: actions only for what the home's
 //! machines can do), each read off the machine's own components, which its data made (infinite of X: a
 //! new machine row with a power draw gets a switch, one with a thermostat range gets a setpoint, with no
 //! code here):
 //! - [`Act::Makes`]: what an automated machine (`AutoRefine`) makes and the number it keeps on hand, a
-//!   recipe of its own station only;
+//!   recipe of its own station only: the station of the recipe its data runs it on ([`AutoDefault`]),
+//!   never of the recipe it happens to run now;
 //! - [`Act::Power`]: a machine on or off (any placed machine with a power draw, and a generator that
 //!   burns fuel), kept as [`SwitchedOff`], which the electrical, crafting and time-away code obey;
 //! - [`Act::Setpoint`]: a heater's thermostat, within its data's range ([`Thermostat`]);
@@ -34,13 +37,20 @@
 //! look for them.
 //!
 //! THE JUDGE ([`act`]), in this order:
-//! 1. **Who.** The sender's key owns this home ([`Host::owner`]). A server's admins do not act on
+//! 0. **Shape.** An id, key or device past [`MAX_ID_LEN`] / [`MAX_KEY_LEN`] (or empty) is refused
+//!    before anything is counted or kept, so a malformed press costs a length check and nothing else.
+//! 1. **Rate.** EVERY press takes a token from its sender's bucket, whatever becomes of it: [`BURST`] at
+//!    once, then one every second (section 5). A refused press is metered like any other, so neither a
+//!    stranger nor the owner can make the host do more work than the bucket allows. At most
+//!    [`MAX_BUCKETS`] senders are counted at once; a bucket that has refilled is the same as none and is
+//!    dropped to make room.
+//! 2. **Who.** The sender's key owns this home ([`Host::owner`]). A server's admins do not act on
 //!    players' homes (the operator, 2026-11-28: "Agreed"; they can release a plot, which ends it), so an
 //!    admin who is not the owner is refused in words that say so.
-//! 2. **What.** Every machine named is in this home and takes this control, and the target makes sense:
-//!    a recipe of the machine's own station, a keep within [`MAX_KEEP`], a setpoint within the type's
-//!    range, a known asteroid and a manifest the hold carries.
-//! 3. **Rate.** Within the sender's bucket: [`BURST`] at once, then one every second (section 5).
+//! 3. **What.** Every machine named is this home's ([`home_machine`]: the ship's machines merged into
+//!    every household's layout are not) and takes this control, and the target makes sense: a recipe of
+//!    the machine's own station, a keep within [`MAX_KEEP`], a setpoint within the type's range, a known
+//!    asteroid and a manifest the hold carries. The same checks decide what [`enforce`] may put back.
 //! 4. **Already true?** Then it is done and nothing changes (section 4.6: "never a refusal").
 //! 5. **Fresh.** Refused ONCE when another device changed the same target since the view the press was
 //!    made on (`seen_v`), saying what it is now and when; pressing again applies it (section 4.6).
@@ -50,26 +60,31 @@
 //! Costs are not checked at the press, because a setting costs nothing: the machine pays its power and
 //! inputs as it runs (section 4.4).
 //!
-//! THE PERSON'S SETTINGS ARE THE HOST'S RECORD ([`Host`]'s settings, saved in
+//! THE PERSON'S SETTINGS ARE THE HOST'S RECORD, AND THE ONLY ONE ([`Host`]'s settings, saved in
 //! `WorldSave::machine_settings`): a machine respawned from its layout (a world reload, a layout edit)
-//! comes back as its data made it, so [`enforce`], run on every step, puts the record back on it. Before
-//! this rung the walk-up card's Auto-build pick lived only on the entity and was lost on every reload
-//! (BUG-433).
+//! comes back as its data made it, so [`enforce`], run on every step and right after world entry's
+//! respawn, puts the record back on it, checked by the judge's own rules. Until the review of 2026-11-29
+//! `machine_levels` also saved and restored each machine's recipe, unchecked, so a save could make a
+//! smelter a mill; that path is gone (BUG-433). A removed machine's settings go with it
+//! ([`forget`], where the engine despawns a machine the layout no longer has), because a new machine
+//! of the same type is given the lowest free id and would otherwise inherit them.
 //!
 //! No feature gate: the relay compiles it (`cargo check --features relay --no-default-features`),
 //! beside `home_view` and `construction::shared`. It speaks in word keys and arguments, never English.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
 use humanity_core::ecs::components::{
-    AsteroidBody, AutoRefine, Drone, MachineInstanceId, MachineType, PowerConsumer, PowerGenerator, SpaceHeater, SwitchedOff, Thermostat,
+    AsteroidBody, AutoDefault, AutoRefine, Drone, MachineInstanceId, MachineType, PowerConsumer, PowerGenerator, SpaceHeater, SwitchedOff,
+    Thermostat,
 };
 use humanity_core::hot_reload::data_store::DataStore;
 
 use crate::crafting::RecipeRegistry;
+use crate::ship_power::ShipMachine;
 
 #[cfg(test)]
 mod tests;
@@ -88,6 +103,14 @@ pub const MAX_KEEP: u32 = 9_999;
 /// The most machines one action names, and the longest id or recipe it carries, bytes.
 pub const MAX_MACHINES: usize = 256;
 pub const MAX_ID_LEN: usize = 96;
+/// The longest sender key or device a press may carry, bytes (a server's `did:hum:` key is far
+/// shorter; this computer's is [`THIS_COMPUTER`]).
+pub const MAX_KEY_LEN: usize = 128;
+/// The most senders whose buckets are counted at once (section 5's per-identity buckets).
+pub const MAX_BUCKETS: usize = 1024;
+/// The most answers kept for resends at once. The owner's bucket already holds them to about 610 in
+/// ten minutes; this bounds them whatever the bucket says.
+pub const MAX_ANSWERS: usize = 1024;
 /// The most ores one trip's manifest lists.
 pub const MAX_MANIFEST: usize = 16;
 
@@ -169,6 +192,9 @@ pub enum Reason {
     Stale { now: Act, at: f64 },
     /// No machine with this id (or of this type) in this home.
     NoSuchMachine { machine: String },
+    /// The machine (`machine`, its type) is there but is not this home's: one of the ship's, merged
+    /// into every household's layout and run by its crew.
+    NotInThisHome { machine: String },
     /// The machine (`machine`, its type) does not take this control.
     NoSuchControl { machine: String },
     /// The recipe is not one the machine's own station makes.
@@ -197,6 +223,7 @@ impl Reason {
             Reason::AdminsDoNotAct => "home_actions.admins_do_not_act",
             Reason::Stale { .. } => "home_actions.stale",
             Reason::NoSuchMachine { .. } => "home_actions.no_such_machine",
+            Reason::NotInThisHome { .. } => "home_actions.not_in_this_home",
             Reason::NoSuchControl { .. } => "home_actions.no_such_control",
             Reason::NotItsRecipe { .. } => "home_actions.not_its_recipe",
             Reason::KeepOutOfRange { .. } => "home_actions.keep_out_of_range",
@@ -254,8 +281,8 @@ struct Change {
 }
 
 /// The home's host, as far as actions go (rung 3's `HomeHost` holds it with the home): whose home
-/// this is, the latest view version issued, the answers kept for resends, each target's last change,
-/// each sender's bucket, and the person's settings.
+/// this is, the latest view version issued, the owner's answers kept for resends, each target's last
+/// change, each sender's bucket, and the person's settings.
 ///
 /// reuse: none: every field is the host's own state, never a copy of something kept elsewhere.
 #[derive(Debug, Clone)]
@@ -264,9 +291,13 @@ pub struct Host {
     pub owner: String,
     /// The latest view version the host issued (`HomeView::version`); a change is recorded at it.
     pub version: u64,
-    answers: VecDeque<(String, String, u64, Answer)>,
+    /// The owner's answers by press id (when, what), at most [`MAX_ANSWERS`], for a resend.
+    answers: HashMap<String, (u64, Answer)>,
+    /// The same ids oldest first, to let them go after [`ANSWER_KEEP_MS`] or past the cap.
+    answer_order: VecDeque<(u64, String)>,
     changes: BTreeMap<String, Change>,
-    buckets: BTreeMap<String, (f64, u64)>,
+    /// Each sender's bucket by key: (tokens, when last counted), at most [`MAX_BUCKETS`].
+    buckets: HashMap<String, (f64, u64)>,
     settings: BTreeMap<String, MachineSetting>,
 }
 
@@ -278,7 +309,15 @@ impl Default for Host {
 
 impl Host {
     pub fn new(owner: &str) -> Self {
-        Host { owner: owner.to_string(), version: 0, answers: VecDeque::new(), changes: BTreeMap::new(), buckets: BTreeMap::new(), settings: BTreeMap::new() }
+        Host {
+            owner: owner.to_string(),
+            version: 0,
+            answers: HashMap::new(),
+            answer_order: VecDeque::new(),
+            changes: BTreeMap::new(),
+            buckets: HashMap::new(),
+            settings: BTreeMap::new(),
+        }
     }
 
     /// The person's settings, for the save (by machine id).
@@ -289,6 +328,26 @@ impl Host {
     /// Put back the settings a save carried (the save is authoritative: none clears them).
     pub fn restore(&mut self, saved: &[MachineSetting]) {
         self.settings = saved.iter().map(|s| (s.machine.clone(), s.clone())).collect();
+    }
+
+    /// Let go of the answers older than [`ANSWER_KEEP_MS`], and of the oldest past [`MAX_ANSWERS`].
+    fn expire(&mut self, now_ms: u64) {
+        while let Some((at, id)) = self.answer_order.front() {
+            if now_ms.saturating_sub(*at) < ANSWER_KEEP_MS && self.answer_order.len() <= MAX_ANSWERS {
+                break;
+            }
+            if self.answers.get(id).is_some_and(|(t, _)| t == at) {
+                self.answers.remove(id);
+            }
+            self.answer_order.pop_front();
+        }
+    }
+
+    /// Keep the owner's answer to press `id`, for a resend.
+    fn keep(&mut self, id: &str, now_ms: u64, answer: Answer) {
+        self.answers.insert(id.to_string(), (now_ms, answer));
+        self.answer_order.push_back((now_ms, id.to_string()));
+        self.expire(now_ms);
     }
 }
 
@@ -332,16 +391,23 @@ impl Controls {
     }
 }
 
-/// The controls `e` takes (none for an entity that is not a placed machine).
+/// Is `e` one of this home's machines: a placed machine (an instance id) that is not the ship's? The
+/// ship's own machines are merged into every household's layout (`MachineHome::merge_ship_machines`)
+/// and marked `ShipMachine` when they spawn; the editor locks them, and nothing here sets them.
+pub fn home_machine(world: &hecs::World, e: hecs::Entity) -> bool {
+    world.get::<&MachineInstanceId>(e).is_ok() && world.get::<&ShipMachine>(e).is_err()
+}
+
+/// The controls `e` takes (none for an entity that is not one of this home's machines).
 pub fn controls_of(world: &hecs::World, e: hecs::Entity) -> Controls {
-    let Ok(mut q) = world.query_one::<(Option<&MachineInstanceId>, Option<&AutoRefine>, Option<&PowerConsumer>, Option<&PowerGenerator>, Option<&SpaceHeater>, Option<&Thermostat>, Option<&SwitchedOff>)>(e)
+    if !home_machine(world, e) {
+        return Controls::default();
+    }
+    let Ok(mut q) = world.query_one::<(Option<&AutoRefine>, Option<&PowerConsumer>, Option<&PowerGenerator>, Option<&SpaceHeater>, Option<&Thermostat>, Option<&SwitchedOff>)>(e)
     else {
         return Controls::default();
     };
-    let Some((id, auto, pc, generator, heater, thermostat, off)) = q.get() else { return Controls::default() };
-    if id.is_none() {
-        return Controls::default();
-    }
+    let Some((auto, pc, generator, heater, thermostat, off)) = q.get() else { return Controls::default() };
     Controls {
         makes: auto.map(|a| (a.recipe_id.clone(), a.keep)),
         on: takes_switch(pc, generator).then_some(off.is_none()),
@@ -355,9 +421,69 @@ fn takes_switch(pc: Option<&PowerConsumer>, generator: Option<&PowerGenerator>) 
     pc.is_some() || generator.is_some_and(|g| g.fuel_per_second > 0.0)
 }
 
-/// The placed machine with instance id `id`.
+/// The placed machine with instance id `id` (the home's or the ship's: [`home_machine`] tells which).
 pub fn machine(world: &hecs::World, id: &str) -> Option<hecs::Entity> {
     world.query::<&MachineInstanceId>().iter().find(|(_, m)| m.0 == id).map(|(e, _)| e)
+}
+
+/// The station an automated machine may make recipes of: the station of the recipe its data runs it
+/// on ([`AutoDefault`]). None for a machine with no data recipe or a recipe with no station.
+fn own_station(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Entity) -> Option<String> {
+    let default = world.get::<&AutoDefault>(e).ok()?;
+    recipes?.recipes.get(&default.0)?.required_station.clone()
+}
+
+/// The recipes this home's automated machine `e` may be set to make, (id, name) by name: its own
+/// station's (the walk-up card's Auto-build list). Empty for any other machine.
+pub fn recipes_for(world: &hecs::World, data: &DataStore, e: hecs::Entity) -> Vec<(String, String)> {
+    let recipes = data.get::<RecipeRegistry>("recipe_registry");
+    if !home_machine(world, e) {
+        return Vec::new();
+    }
+    let (Some(reg), Some(station)) = (recipes, own_station(world, recipes, e)) else { return Vec::new() };
+    let mut out: Vec<(String, String)> = reg.recipes_for_station(&station).iter().map(|r| (r.id.clone(), r.name.clone())).collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    out
+}
+
+/// THE CHECKS ON ONE MACHINE, shared by the judge and [`enforce`] so the record is never put back in a
+/// way a press could not set (the review of 2026-11-29: enforce put back a keep of 0, which rests a
+/// machine for ever). Each assumes `e` is one of this home's machines.
+///
+/// What it makes: an automated machine, a recipe of its own station, a keep of 1 to [`MAX_KEEP`] or
+/// none.
+fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Entity, recipe: &str, keep: Option<u32>) -> Result<(), Reason> {
+    if recipe.is_empty() || recipe.len() > MAX_ID_LEN {
+        return Err(Reason::BadShape);
+    }
+    if keep.is_some_and(|k| k == 0 || k > MAX_KEEP) {
+        return Err(Reason::KeepOutOfRange { max: MAX_KEEP });
+    }
+    if world.get::<&AutoRefine>(e).is_err() {
+        return Err(no_control(world, e));
+    }
+    let wanted = recipes.and_then(|r| r.recipes.get(recipe)).and_then(|r| r.required_station.clone());
+    match own_station(world, recipes, e) {
+        Some(own) if wanted.as_deref() == Some(own.as_str()) => Ok(()),
+        _ => Err(Reason::NotItsRecipe { recipe: recipe.to_string() }),
+    }
+}
+
+/// A switch: a machine with a power draw, or a generator that burns fuel.
+fn power_ok(world: &hecs::World, e: hecs::Entity) -> Result<(), Reason> {
+    if controls_of(world, e).on.is_some() { Ok(()) } else { Err(no_control(world, e)) }
+}
+
+/// A thermostat its owner sets, and a setpoint within its range.
+fn setpoint_ok(world: &hecs::World, e: hecs::Entity, celsius: f32) -> Result<(), Reason> {
+    if !celsius.is_finite() {
+        return Err(Reason::BadShape);
+    }
+    let Some((_, lo, hi)) = controls_of(world, e).setpoint else { return Err(no_control(world, e)) };
+    if celsius < lo || celsius > hi {
+        return Err(Reason::SetpointOutOfRange { min: lo, max: hi });
+    }
+    Ok(())
 }
 
 /// The machines of one type that have a switch or a thermostat, folded: how many, how many are on
@@ -374,10 +500,11 @@ pub struct SwitchFold {
     pub setpoint: Option<(f32, f32, f32)>,
 }
 
-/// Every type of machine in the home with a switch or a thermostat, folded by type, in type order.
+/// Every type of machine in the home with a switch or a thermostat, folded by type, in type order (the
+/// ship's machines left out: they are not the home's).
 pub fn switch_folds(world: &hecs::World) -> Vec<SwitchFold> {
     let mut folds: BTreeMap<String, SwitchFold> = BTreeMap::new();
-    for (e, (_, mt)) in world.query::<(&MachineInstanceId, Option<&MachineType>)>().iter() {
+    for (e, (_, mt)) in world.query::<(&MachineInstanceId, Option<&MachineType>)>().without::<&ShipMachine>().iter() {
         let c = controls_of(world, e);
         if c.on.is_none() && c.setpoint.is_none() {
             continue;
@@ -402,15 +529,27 @@ pub fn switch_folds(world: &hecs::World) -> Vec<SwitchFold> {
 /// The ONE path every sender takes (the module notes). `now_ms` is the host's wall clock, for the
 /// answers kept and the buckets.
 pub fn act(host: &mut Host, world: &mut hecs::World, data: &DataStore, from: &Sender, action: &Action, now_ms: u64) -> Answer {
-    host.answers.retain(|(_, _, at, _)| now_ms.saturating_sub(*at) < ANSWER_KEEP_MS);
-    if let Some((_, _, _, kept)) = host.answers.iter().find(|(id, key, _, _)| *id == action.id && *key == from.key) {
-        return kept.clone();
+    let refused = |reason: Reason| Answer::Refused { reason };
+    // 0. Shape, before anything is counted or kept.
+    let too_long = |s: &str, max: usize| s.is_empty() || s.len() > max;
+    if too_long(&action.id, MAX_ID_LEN) || too_long(&from.key, MAX_KEY_LEN) || too_long(&from.device, MAX_KEY_LEN) {
+        return refused(Reason::BadShape);
     }
-    let answer = judge_and_apply(host, world, data, from, action, now_ms);
-    // Kept for a resend, but never "too fast": a resend of that one, a moment later, is judged again
-    // (kept, it would be refused for pace for ten minutes).
-    if answer != (Answer::Refused { reason: Reason::RateLimited }) {
-        host.answers.push_back((action.id.clone(), from.key.clone(), now_ms, answer.clone()));
+    // 1. Rate: every press, whatever becomes of it, a resend too.
+    if !take_token(host, &from.key, now_ms) {
+        return refused(Reason::RateLimited);
+    }
+    // A resend of one of the owner's presses gets its first answer; nobody else's is kept.
+    host.expire(now_ms);
+    let owner = from.key == host.owner;
+    if owner {
+        if let Some((_, kept)) = host.answers.get(&action.id) {
+            return kept.clone();
+        }
+    }
+    let answer = judge_and_apply(host, world, data, from, action);
+    if owner {
+        host.keep(&action.id, now_ms, answer.clone());
     }
     answer
 }
@@ -427,24 +566,17 @@ pub fn act_here(world: &mut hecs::World, data: &DataStore, from: &Sender, action
     act(&mut host, world, data, from, action, now_ms)
 }
 
-fn judge_and_apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, from: &Sender, action: &Action, now_ms: u64) -> Answer {
+fn judge_and_apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, from: &Sender, action: &Action) -> Answer {
     let refused = |reason: Reason| Answer::Refused { reason };
-    // 1. Who.
+    // 2. Who.
     if from.key != host.owner {
         return refused(if from.admin { Reason::AdminsDoNotAct } else { Reason::NotYours });
     }
-    if action.id.len() > MAX_ID_LEN {
-        return refused(Reason::BadShape);
-    }
-    // 2. What.
+    // 3. What.
     let plan = match what(world, data, &action.act) {
         Ok(p) => p,
         Err(r) => return refused(r),
     };
-    // 3. Rate.
-    if !take_token(host, &from.key, now_ms) {
-        return refused(Reason::RateLimited);
-    }
     // 4. Already true: done, nothing changed.
     if already_true(world, data, &action.act, &plan) {
         return Answer::Done { changed: false };
@@ -475,8 +607,16 @@ fn judge_and_apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, f
     Answer::Done { changed: true }
 }
 
-/// The bucket: [`BURST`] tokens, [`REFILL_PER_S`] back each second.
+/// The bucket: [`BURST`] tokens, [`REFILL_PER_S`] back each second. A new sender past
+/// [`MAX_BUCKETS`] makes room by dropping the buckets that have refilled (the same as no bucket);
+/// with none to drop it is refused, so a crowd of senders cannot grow the map either.
 fn take_token(host: &mut Host, key: &str, now_ms: u64) -> bool {
+    if !host.buckets.contains_key(key) && host.buckets.len() >= MAX_BUCKETS {
+        host.buckets.retain(|_, (tokens, last)| *tokens + now_ms.saturating_sub(*last) as f64 / 1000.0 * REFILL_PER_S < BURST);
+        if host.buckets.len() >= MAX_BUCKETS {
+            return false;
+        }
+    }
     let (tokens, last) = host.buckets.entry(key.to_string()).or_insert((BURST, now_ms));
     let back = now_ms.saturating_sub(*last) as f64 / 1000.0 * REFILL_PER_S;
     *tokens = (*tokens + back).min(BURST);
@@ -501,22 +641,9 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
     match act {
         Act::Makes { machines, recipe, keep } => {
             let ms = resolve(world, machines)?;
-            if recipe.is_empty() || recipe.len() > MAX_ID_LEN {
-                return Err(Reason::BadShape);
-            }
-            if keep.is_some_and(|k| k == 0 || k > MAX_KEEP) {
-                return Err(Reason::KeepOutOfRange { max: MAX_KEEP });
-            }
             let recipes = data.get::<RecipeRegistry>("recipe_registry");
-            let wanted = recipes.and_then(|r| r.recipes.get(recipe)).and_then(|r| r.required_station.clone());
             for (e, _) in &ms {
-                // The machine's own station: the station of the recipe it runs, which every accepted
-                // change keeps (its data's auto_recipe at spawn).
-                let Ok(auto) = world.get::<&AutoRefine>(*e) else { return Err(no_control(world, *e)) };
-                let station = recipes.and_then(|r| r.recipes.get(&auto.recipe_id)).and_then(|r| r.required_station.clone());
-                if wanted.is_none() || station != wanted {
-                    return Err(Reason::NotItsRecipe { recipe: recipe.clone() });
-                }
+                makes_ok(world, recipes, *e, recipe, *keep)?;
             }
             let targets = ms.iter().map(|(_, id)| format!("makes/{id}")).collect();
             Ok(Plan { machines: ms, targets })
@@ -524,23 +651,15 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
         Act::Power { machines, .. } => {
             let ms = resolve(world, machines)?;
             for (e, _) in &ms {
-                if controls_of(world, *e).on.is_none() {
-                    return Err(no_control(world, *e));
-                }
+                power_ok(world, *e)?;
             }
             let targets = ms.iter().map(|(_, id)| format!("power/{id}")).collect();
             Ok(Plan { machines: ms, targets })
         }
         Act::Setpoint { machines, celsius } => {
             let ms = resolve(world, machines)?;
-            if !celsius.is_finite() {
-                return Err(Reason::BadShape);
-            }
             for (e, _) in &ms {
-                let Some((_, lo, hi)) = controls_of(world, *e).setpoint else { return Err(no_control(world, *e)) };
-                if *celsius < lo || *celsius > hi {
-                    return Err(Reason::SetpointOutOfRange { min: lo, max: hi });
-                }
+                setpoint_ok(world, *e, *celsius)?;
             }
             let targets = ms.iter().map(|(_, id)| format!("setpoint/{id}")).collect();
             Ok(Plan { machines: ms, targets })
@@ -564,8 +683,9 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
     }
 }
 
-/// The machines an action names, each with its instance id: all there, at least one, at most
-/// [`MAX_MACHINES`].
+/// The machines an action names, each with its instance id: all there and all this home's, at least
+/// one, at most [`MAX_MACHINES`]. `Every(type)` names this home's machines of the type, never the
+/// ship's of the same type (the Commons' CO2 fan is a `tent_co2_fan` too).
 fn resolve(world: &hecs::World, machines: &Machines) -> Result<Vec<(hecs::Entity, String)>, Reason> {
     match machines {
         Machines::Ids(ids) => {
@@ -575,6 +695,9 @@ fn resolve(world: &hecs::World, machines: &Machines) -> Result<Vec<(hecs::Entity
             let mut out = Vec::new();
             for id in ids {
                 let Some(e) = machine(world, id) else { return Err(Reason::NoSuchMachine { machine: id.clone() }) };
+                if !home_machine(world, e) {
+                    return Err(Reason::NotInThisHome { machine: world.get::<&MachineType>(e).map(|m| m.0.clone()).unwrap_or_default() });
+                }
                 if !out.iter().any(|(_, i): &(hecs::Entity, String)| i == id) {
                     out.push((e, id.clone()));
                 }
@@ -587,6 +710,7 @@ fn resolve(world: &hecs::World, machines: &Machines) -> Result<Vec<(hecs::Entity
             }
             let mut out: Vec<(hecs::Entity, String)> = world
                 .query::<(&MachineInstanceId, &MachineType)>()
+                .without::<&ShipMachine>()
                 .iter()
                 .filter(|(_, (_, mt))| mt.0 == *kind)
                 .map(|(e, (id, _))| (e, id.0.clone()))
@@ -697,10 +821,12 @@ fn switch(world: &mut hecs::World, e: hecs::Entity, on: bool) {
 
 // ── The record put back on the machines ─────────────────────────────────────────────────────
 
-/// Put the person's settings back on the machines that carry them (every step, before the systems
-/// tick): a machine respawned as its data made it (a reload, a layout edit) is set again. Only what
-/// still makes sense is put back: a recipe of its own station, a switch it has, a setpoint within its
-/// range. Nothing to do, and nothing read, with no settings.
+/// Put the person's settings back on this home's machines that carry them (every step, before the
+/// systems tick, and right after world entry respawns the machines): a machine respawned as its data
+/// made it (a reload, a layout edit) is set again. Only what a press could set is put back, by the
+/// judge's own checks (`makes_ok`, `power_ok`, `setpoint_ok`): a recipe of its own station with a keep
+/// in range, a switch it has, a setpoint within its range; never on one of the ship's machines.
+/// Nothing to do, and nothing read, with no settings.
 pub fn enforce(world: &mut hecs::World, data: &DataStore) {
     let Some(Ok(host)) = data.get::<Mutex<Host>>(KEY).map(|m| m.lock()) else { return };
     if host.settings.is_empty() {
@@ -708,32 +834,48 @@ pub fn enforce(world: &mut hecs::World, data: &DataStore) {
     }
     let found: Vec<(hecs::Entity, MachineSetting)> = world
         .query::<&MachineInstanceId>()
+        .without::<&ShipMachine>()
         .iter()
         .filter_map(|(e, id)| host.settings.get(&id.0).map(|s| (e, s.clone())))
         .collect();
     drop(host);
     let recipes = data.get::<RecipeRegistry>("recipe_registry");
-    let station = |id: &str| recipes.and_then(|r| r.recipes.get(id)).and_then(|r| r.required_station.clone());
     for (e, s) in found {
         let c = controls_of(world, e);
-        if let (Some((recipe, keep)), Some((now_recipe, now_keep))) = (&s.makes, &c.makes) {
-            let same_station = station(recipe.as_str()).is_some() && station(recipe.as_str()) == station(now_recipe.as_str());
-            if same_station && (recipe != now_recipe || keep != now_keep) {
+        if let (Some((recipe, keep)), Some(now)) = (&s.makes, &c.makes) {
+            if now != &(recipe.clone(), *keep) && makes_ok(world, recipes, e, recipe, *keep).is_ok() {
                 if let Ok(mut a) = world.get::<&mut AutoRefine>(e) {
                     a.recipe_id = recipe.clone();
                     a.keep = *keep;
                 }
             }
         }
-        if c.on.is_some_and(|on| on == s.off) {
+        if c.on.is_some_and(|on| on == s.off) && power_ok(world, e).is_ok() {
             switch(world, e, !s.off);
         }
-        if let (Some(want), Some((set, lo, hi))) = (s.celsius, c.setpoint) {
-            if want != set && want >= lo && want <= hi {
+        if let (Some(want), Some((set, _, _))) = (s.celsius, c.setpoint) {
+            if want != set && setpoint_ok(world, e, want).is_ok() {
                 if let Ok(mut h) = world.get::<&mut SpaceHeater>(e) {
                     h.setpoint_c = want;
                 }
             }
+        }
+    }
+}
+
+/// Let go of the settings of machines that were removed from the home (the engine calls it where it
+/// despawns a machine the layout no longer has, engine/home_meshes.rs `sync_machine_entities`). A new
+/// machine of the same type is given the lowest free id (`MachineHome::unique_instance_id`), so a
+/// removed smelter's "off" would otherwise switch off the next smelter built. Not done in [`enforce`]:
+/// a world load despawns every machine and respawns it later in the frame, and the settings must
+/// survive that.
+pub fn forget(data: &DataStore, removed: &[String]) {
+    if removed.is_empty() {
+        return;
+    }
+    if let Some(Ok(mut h)) = data.get::<Mutex<Host>>(KEY).map(|m| m.lock()) {
+        for id in removed {
+            h.settings.remove(id);
         }
     }
 }

@@ -202,7 +202,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // sharing the machine's station (the fixed auto_recipe in
     // home.ron is now just the DEFAULT, not the only choice).
     {
-        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId};
+        use humanity_core::ecs::components::MachineInstanceId;
         let mut current: Option<String> = None;
         let mut options: Vec<(String, String)> = Vec::new();
         let mut container_pub: Option<(String, String, u32)> = None;
@@ -219,42 +219,17 @@ pub(crate) fn run(state: &mut EngineState) {
         if let Some(mid) = sel_mid {
             // What the pinned machine takes, for the card's controls (companion play rung 2): read
             // here, set only through the one judge (engine/home_acts.rs), as Your home sets it.
+            // Only this home's machines take controls: a ship's machine (the Commons' fan) shows none
+            // (home_actions::controls_of), and its recipe list is empty. The list is the machine's own
+            // station's recipes, from its data, never from what it happens to make now.
             let world = &state.game_world.world;
             if let Some(e) = humanity_systems::home_actions::machine(world, &mid) {
                 let controls = humanity_systems::home_actions::controls_of(world, e);
                 if controls.any() {
+                    current = controls.makes.as_ref().map(|(r, _)| r.clone());
+                    options = humanity_systems::home_actions::recipes_for(world, &state.data_store, e);
                     let kind = world.get::<&humanity_core::ecs::components::MachineType>(e).map(|m| m.0.clone()).unwrap_or_default();
                     state.gui_state.home_acts.card = Some(crate::gui::home_acts::CardControls { machine: mid.clone(), kind, controls });
-                }
-            }
-            for (_e, (id, auto)) in state
-                .game_world
-                .world
-                .query::<(&MachineInstanceId, &AutoRefine)>()
-                .iter()
-            {
-                if id.0 != mid {
-                    continue;
-                }
-                current = Some(auto.recipe_id.clone());
-                break;
-            }
-            if let Some(cur) = &current {
-                if let Some(reg) = state
-                    .data_store
-                    .get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry")
-                {
-                    if let Some(station) =
-                        reg.recipes.get(cur).and_then(|r| r.required_station.clone())
-                    {
-                        let mut opts: Vec<(String, String)> = reg
-                            .recipes_for_station(&station)
-                            .iter()
-                            .map(|r| (r.id.clone(), r.name.clone()))
-                            .collect();
-                        opts.sort_by(|a, b| a.1.cmp(&b.1));
-                        options = opts;
-                    }
                 }
             }
 

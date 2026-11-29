@@ -1259,6 +1259,13 @@ pub struct AutoRefine {
     pub keep: Option<u32>,
 }
 
+/// The recipe an automated machine's data runs it on (`MachineDef::auto_recipe`), set when it spawns
+/// beside its `AutoRefine` (companion play rung 2's review, 2026-11-29). Its station is the machine's
+/// own: what the machine may be set to make is that station's recipes, whatever it makes now, so a
+/// recipe written onto the machine by any other path never turns a smelter into a mill.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AutoDefault(pub String);
+
 /// A machine its owner switched off (companion play rung 2, 2026-11-29,
 /// `humanity_systems::home_actions`): its owner's choice, kept apart from
 /// `PowerConsumer::enabled`, which is the ElectricalSystem's own record of

@@ -752,8 +752,11 @@ fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
     let recipes = data.get::<crate::crafting::RecipeRegistry>("recipe_registry");
     let lines = auto_lines::lines(data);
     let mut out: Vec<AutoMachine> = Vec::new();
+    // The home's own machines only: the page sets these (rung 2), and the ship's are not the home's
+    // (`home_actions::home_machine`).
     let mut rows: Vec<(String, AutoMachine)> = world
         .query::<(&AutoRefine, Option<&MachineInstanceId>, Option<&MachineType>)>()
+        .without::<&crate::ship_power::ShipMachine>()
         .iter()
         .map(|(_e, (auto, id, mt))| {
             let id = id.map(|i| i.0.clone()).unwrap_or_default();
