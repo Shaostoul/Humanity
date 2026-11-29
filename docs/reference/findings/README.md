@@ -818,3 +818,16 @@ what we will say about it.
   credentials in open source); Rumble only by the creator's own Live Stream API address, which
   carries their stream key; no scraping on any of the three; embedding through each platform's own
   player, unobscured, adverts intact. The plan built on it: docs/design/stream-live-status.md.
+- [`2026-11-29-twitch-developer-agreement.md`](2026-11-29-twitch-developer-agreement.md),
+  what accepting Twitch's Developer Services Agreement (last modified 12/04/2024) commits the project
+  to, read whole: with no legal entity the person who registers signs personally; it already binds once
+  Twitch's player is embedded, app or not; Client IDs public, secrets never; 24-hour cache, no sharing
+  or re-syndication of Twitch data; Twitch's own player only, adverts and marks untouched, not on sites
+  that target children under 13, no fee for watching; revocable at will; an uncapped indemnity;
+  California law. Red flags: the personal indemnity, rung 3's automatic "I'm live" as possible sharing
+  of Twitch data, the recoloured Glitch icon.
+- [`2026-11-29-youtube-rumble-contacts.md`](2026-11-29-youtube-rumble-contacts.md),
+  where to ask YouTube and Rumble in writing: YouTube through its API Services audit form
+  (support.google.com/youtube/contact/yt_api_form), which needs a Google Cloud project and accepting the
+  API terms; Rumble publishes no permissions contact, so support@rumble.com, then Rumble Legal (the
+  address at the foot of rumble.com/s/privacy, or by post). The letters: docs/outreach/drafts/.

@@ -228,16 +228,31 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
    Friends only on their channel once, and the I'm live switch says when every stream link is
    friends only.
 
+For decisions 1 to 3 (researched 2026-11-29): what the Twitch agreement commits the signer to, in
+plain words with its red flags, is
+[`2026-11-29-twitch-developer-agreement.md`](../reference/findings/2026-11-29-twitch-developer-agreement.md)
+(among them: it already binds once Twitch's player is embedded, and rung 3's automatic "I'm live" may
+count as sharing Twitch data, its unknown 1). Where to write to YouTube and Rumble is
+[`2026-11-29-youtube-rumble-contacts.md`](../reference/findings/2026-11-29-youtube-rumble-contacts.md),
+and the letters are drafted in
+[`docs/outreach/drafts/2026-11-29-youtube-api-request.md`](../outreach/drafts/2026-11-29-youtube-api-request.md)
+and [`docs/outreach/drafts/2026-11-29-rumble-api-request.md`](../outreach/drafts/2026-11-29-rumble-api-request.md).
+
 ### The operator's answers (2026-11-29)
 
-- 1, the Twitch app: he asked "What's the agreement?" first; a dated finding summarising the
-  Twitch Developer Services Agreement is being written
-  (docs/reference/findings/2026-11-30-twitch-developer-agreement.md) before he decides.
-- 2 and 3, YouTube and Rumble: "Alright, I guess research who I contact and draft a message." The
-  contacts and the two drafts go in docs/outreach/drafts/ for him to send.
-- 4, in-game watching: yes as recommended. He asked whether Twitch video can ever play in-game; the
-  answer is the codec findings above (the picture through the operating system's own decoder, the
-  sound the open problem, and the US H.264 patents expiring from December 2026).
+- 1, the Twitch app, after the agreement's summary (its uncapped indemnity would fall on one
+  private person, as the project has no legal entity): "Agreed. Let's not embed until things are
+  better for us." So no Twitch app is registered and Twitch's player is never embedded; Twitch stays
+  a "Watch on Twitch" link that opens twitch.tv, revisited when a legal entity can sign.
+- 2, YouTube: "Guess we'll wait for later." The letter stays drafted; sending it needs a Google
+  Cloud project, his legal name and address, and accepting YouTube's API terms first.
+- 3, Rumble: he opened www.rum.group by hand (its robots.txt bars our agents): RUM Group Inc.'s
+  footer lists only support@rumble.com and the Longboat Key address, no business or developer
+  contact, so the letter goes to support@rumble.com, his to send.
+- 4, in-game watching: yes as recommended, YouTube first (Twitch excluded by decision 1). He asked
+  whether Twitch video can ever play in-game; the answer is the codec findings in
+  embedded-browser.md (the picture through the operating system's own decoder, the sound the open
+  problem, and the US H.264 patents expiring from December 2026).
 - 5 and 6: "Sounds reasonable to start."
 
 ## 6. Where the code is
