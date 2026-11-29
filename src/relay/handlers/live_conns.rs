@@ -288,6 +288,14 @@ pub fn is_placeholder_name(name: &str) -> bool {
             && n[DESKTOP.len()..].bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// What a socket is told when its name went while it was signing in (a revoke or a release between
+/// the name check and the bind, handlers/profile_gate.rs `bound_name_still_held`).
+pub const NAME_LOST_WHILE_SIGNING_IN: &str = "This device's name was released, or this device was removed from it, while it was signing in. Choose a name, or link this device again from one that holds it.";
+
+/// What a socket is told when the server could not check or register its name (a database error):
+/// that one sign-in fails, never binds without the name registered.
+pub const NAME_CHECK_FAILED: &str = "The server could not check your name just now. Please try again in a moment.";
+
 /// The words a refused registration of `name` says (`register_name_unless_erased` found it taken a
 /// moment ago, or released from this identity by an admin today), for its `name_taken`.
 pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_accounts::NameRegistered) -> String {
@@ -318,9 +326,10 @@ pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_ac
 /// rename usually the old one, and the sign-in path writes whatever this
 /// returns into the member row, so a nameless sign-in undid the rename.
 ///
-/// The live name counts only while it is still registered to the key (a bot's, which is never
-/// registered, always): a socket of a key revoked or erased while it stayed open still showed the
-/// name, and a new nameless socket of that key took it over (2026-11-29, the third critic's review).
+/// The live name counts only while it is still registered to the key, or the key is a bot's (bots
+/// sign in by the `bot_` prefix, which no person's key has, and their names need no registration):
+/// a socket of a key revoked or erased while it stayed open still showed the name, and a new
+/// nameless socket of that key took it over (2026-11-29, the third critic's review).
 pub async fn settle_name(state: &RelayState, key: &str, offered: Option<String>) -> Option<String> {
     if offered.as_deref().is_some_and(|n| !is_placeholder_name(n)) {
         return offered;

@@ -69,7 +69,12 @@ pub async fn carry_out(state: &Arc<RelayState>, key: &str, name: &str, by: Erase
     let left = crate::relay::handlers::home_plots::leave_world_for_erase(state, key).await;
     // Asked before the rows go: linked servers are told to remove their copies only if there are any.
     let posted_shared = crate::relay::handlers::federation_log::posted_in_shared_rooms(state, key);
+    // Every name the key holds, read before its registrations go, so each one's status leaves
+    // memory too once nobody holds it (handlers/profile_gate.rs `forget_statuses_of_released`).
+    let mut names = state.db.names_of_key(key);
+    names.push(name.to_string());
     let mut receipt = state.db.delete_account(key, name);
+    crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &names).await;
     crate::relay::handlers::federation_log::after_erase(state, key, posted_shared).await;
     left.add_to(&mut receipt); // the plot freed there, and the pieces that came down with it, count with the rest
     let summary: Vec<String> = erased_counts(&receipt).iter().map(|(label, n)| format!("{label}: {n}")).collect();

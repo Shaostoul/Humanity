@@ -137,21 +137,50 @@ pub async fn revoke_command(state: &RelayState, my_key: &str, name: Option<&str>
     }
 }
 
-/// After a signing-in socket of `key` is bound under `name` (relay.rs, right after the socket is
-/// put in the peer list): when the name is no longer registered to the key, the registration went
-/// while it was signing in (a revoke or a release between the name check and the bind, which
-/// `close_sockets_of` could not see, the socket not yet being listed), so the socket is signed out
-/// as the revoke would have done (2026-11-29, the third critic's review). A bot's name, a placeholder
-/// and no name are never registered and pass. True when the socket may stay.
-pub async fn bound_name_still_held(state: &RelayState, key: &str, name: Option<&str>) -> bool {
+/// After a signing-in socket of `key` (connection `conn_id`) is put in the peer list under `name`
+/// (relay.rs, right after the bind, before its upload token or any "came online"): when the name is
+/// no longer registered to the key, the registration went while it was signing in (a revoke or a
+/// release between the name check and the bind, which `close_sockets_of` could not see, the socket
+/// not yet being listed). Then this socket's entry comes out of the peer list and the live set again
+/// and False is returned: the caller tells it why and closes it (2026-11-29, the third and fourth
+/// critics' reviews; the key's other sockets were closed by the revoke or the release itself, so
+/// they are left alone). A bot (signed in by the `bot_` prefix, which no person's key has), a
+/// placeholder and no name pass. True when the socket may stay.
+pub async fn bound_name_still_held(state: &RelayState, key: &str, name: Option<&str>, conn_id: u64) -> bool {
     let Some(name) = name.filter(|n| !key.starts_with("bot_") && !crate::relay::handlers::live_conns::is_placeholder_name(n)) else {
         return true;
     };
     if state.db.holds_name(name, key) {
         return true;
     }
-    close_sockets_of(state, &[key.to_string()]).await;
+    {
+        let mut peers = state.peers.write().await;
+        if peers.get(key).is_some_and(|p| p.conn_id == conn_id) {
+            peers.remove(key);
+        }
+    }
+    let _ = crate::relay::handlers::live_conns::release_closed(state, key, conn_id).await;
     false
+}
+
+/// The status each of `names` shows comes out of memory once no key holds the name (2026-11-29, the
+/// fourth critic's review): what people are sent (the peer list, the full user list) is read from
+/// `state.user_statuses`, which nothing emptied, so after an erase, a release or a kick the next
+/// person to take the name showed the last one's status text. Called beside each database tidy
+/// (storage/profile.rs `tidy_released_name`, storage/account.rs `delete_account_in`).
+pub async fn forget_statuses_of_released(state: &RelayState, names: &[String]) {
+    let gone: Vec<String> = names
+        .iter()
+        .filter(|n| state.db.keys_for_name(n).map(|keys| keys.is_empty()).unwrap_or(false))
+        .map(|n| n.to_lowercase())
+        .collect();
+    if gone.is_empty() {
+        return;
+    }
+    let mut statuses = state.user_statuses.write().await;
+    for name in gone {
+        statuses.remove(&name);
+    }
 }
 
 /// The keys of the sockets open now under `name` (a released name's holders).

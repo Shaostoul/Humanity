@@ -150,6 +150,9 @@ pub enum LinkRedeemed {
     /// The key holds the owner role (the second review, R5): never bound under another name;
     /// nothing written, the code kept.
     OwnerKey,
+    /// An admin released the code's name from this key, which cannot take it back, by a link code
+    /// either, before `until_ms` (Unix milliseconds): nothing written, the code kept.
+    ReleasedFromYou { name: String, until_ms: i64 },
 }
 
 impl Storage {
@@ -238,10 +241,7 @@ impl Storage {
                 return Ok(NameRegistered::Taken);
             }
             conn.execute("DELETE FROM name_release_holds WHERE until_ms <= ?1", params![now])?;
-            let held: Option<i64> = conn
-                .query_row("SELECT until_ms FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND public_key = ?2", params![name, key], |r| r.get(0))
-                .optional()?;
-            if let Some(until_ms) = held {
+            if let Some(until_ms) = super::messages::release_hold_on(conn, name, key, now)? {
                 return Ok(NameRegistered::ReleasedFromYou { until_ms });
             }
             super::messages::register_name_on(conn, name, key)?;
@@ -274,6 +274,18 @@ impl Storage {
             }
             if super::messages::owner_key_on(conn, key)? {
                 return Ok(LinkRedeemed::OwnerKey);
+            }
+            // An admin released the code's name from this key today: nothing written, the code kept
+            // (2026-11-29, the fourth critic's review; `redeem_link_code_on` holds the same floor).
+            use rusqlite::OptionalExtension;
+            let now = super::now_millis() as i64;
+            let named: Option<String> = conn
+                .query_row("SELECT name FROM link_codes WHERE code = ?1 COLLATE NOCASE AND expires_at > ?2", params![code, now], |r| r.get(0))
+                .optional()?;
+            if let Some(name) = named {
+                if let Some(until_ms) = super::messages::release_hold_on(conn, &name, key, now)? {
+                    return Ok(LinkRedeemed::ReleasedFromYou { name, until_ms });
+                }
             }
             Ok(match super::messages::redeem_link_code_on(conn, code, key)? {
                 Some(name) => LinkRedeemed::Linked(name),

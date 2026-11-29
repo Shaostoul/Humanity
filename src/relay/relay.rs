@@ -3140,6 +3140,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await;
                             return;
                         }
+                        Ok(LinkRedeemed::ReleasedFromYou { name, until_ms }) => {
+                            let refused = crate::relay::storage::erased_accounts::NameRegistered::ReleasedFromYou { until_ms };
+                            let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(&name, &refused) };
+                            let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                            continue;
+                        }
                         Ok(LinkRedeemed::OwnerKey) => {
                             let err = RelayMessage::System { message: crate::relay::handlers::owner::OWNER_LINK_REFUSED.to_string() };
                             let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
@@ -3240,7 +3246,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                                         continue;
                                     }
-                                    Err(e) => tracing::error!("Failed to register name: {e}"),
+                                    // This one sign-in fails, never binds unregistered (2026-11-29, the fourth critic's
+                                    // review: it then lost its name at the bind check).
+                                    Err(e) => {
+                                        tracing::error!("Failed to register name: {e}");
+                                        let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_CHECK_FAILED.to_string() };
+                                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                                        continue;
+                                    }
                                 }
                             }
                             Ok(Some(true)) => {
@@ -3257,6 +3270,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             Err(e) => {
                                 tracing::error!("Name check error: {e}");
+                                let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_CHECK_FAILED.to_string() };
+                                let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                                continue;
                             }
                         }
                     }
@@ -3304,19 +3320,30 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
                 // The name may have gone while this socket signed in (a revoke or a release between the
-                // check above and this line, which could not see a socket not yet listed): then it is
-                // signed out now, as the revoke would have done (handlers/profile_gate.rs).
-                if !crate::relay::handlers::profile_gate::bound_name_still_held(&state, &public_key, final_name.as_deref()).await {
-                    info!("A socket of {} lost its name while signing in; signed out", crate::relay::handlers::federation::key_in_log(&public_key));
+                // check above and this line, which could not see a socket not yet listed): then this
+                // socket is taken off the list again and closed, before it has an upload token or anyone
+                // is told it arrived (handlers/profile_gate.rs).
+                if !crate::relay::handlers::profile_gate::bound_name_still_held(&state, &public_key, final_name.as_deref(), my_conn_id).await {
+                    info!("A socket of {} lost its name while signing in; closed", crate::relay::handlers::federation::key_in_log(&public_key));
+                    let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_LOST_WHILE_SIGNING_IN.to_string() };
+                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                    let _ = ws_tx.close().await;
+                    return;
                 }
                 state.upload_tokens.write().await.insert(upload_token.clone(), public_key.clone());
                 my_upload_token = upload_token.clone();
                 peer_key = public_key.clone();
 
-                // Load persisted user status.
+                // Load persisted user status; with none stored, none is shown (2026-11-29: a status
+                // left in memory by the name's last holder showed as this person's).
                 if let Some(ref name) = final_name {
-                    if let Ok(Some((status, status_text))) = state.db.load_user_status(name) {
-                        state.user_statuses.write().await.insert(name.to_lowercase(), (status, status_text));
+                    match state.db.load_user_status(name) {
+                        Ok(Some((status, status_text))) => {
+                            state.user_statuses.write().await.insert(name.to_lowercase(), (status, status_text));
+                        }
+                        _ => {
+                            state.user_statuses.write().await.remove(&name.to_lowercase());
+                        }
                     }
                 }
 
@@ -4342,6 +4369,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         // Braced so tests/admin_action_coverage.rs reads it as a command the relay answers.
                                         "/name-release" => {
                                             crate::relay::handlers::role_commands::name_command(&state_clone, &my_key_for_recv, "/name-release", trimmed.split_whitespace().nth(1).unwrap_or("")).await
+                                        }
+                                        // Lift the day a released name is held from the identities it was taken from.
+                                        "/name-unhold" => {
+                                            crate::relay::handlers::role_commands::name_command(&state_clone, &my_key_for_recv, "/name-unhold", trimmed.split_whitespace().nth(1).unwrap_or("")).await
                                         }
                                         "/lockdown" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();

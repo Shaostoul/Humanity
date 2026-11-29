@@ -765,7 +765,10 @@ fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
 ///
 /// Seen red 2026-11-29 with the hold check taken out of `revoke_device`: "a socket showing Ann
 /// without her name revoked her phone" failed; and with the prefix matched by LIKE again:
-/// "/revoke %%%%%% took every other device" failed.
+/// "/revoke %%%%%% took every other device" failed. The short prefix is the tablet's own first five
+/// characters (the fourth critic's review: "a" matched no test key, so it could not fail); with the
+/// least length taken out of `revoke_command` and `revoke_device`: "nothing revoked: a short prefix
+/// on the devices list's path neither" failed (left 2).
 #[test]
 fn a_revoke_needs_the_name_and_a_plain_prefix() {
     use crate::relay::handlers::profile_gate::revoke_command;
@@ -779,11 +782,95 @@ fn a_revoke_needs_the_name_and_a_plain_prefix() {
     assert!(keys.is_empty() && said.contains("not registered"), "a socket showing Ann without her name revoked her phone: {said}");
     let (said, keys) = block(revoke_command(&st, &phone, Some("Ann"), "%%%%%%"));
     assert!(keys.is_empty(), "/revoke %%%%%% took every other device: {keys:?} ({said})");
-    block(crate::relay::handlers::msg_handlers::handle_device_revoke(&st, &phone, "a".to_string()));
+    block(crate::relay::handlers::msg_handlers::handle_device_revoke(&st, &phone, humanity_core::text::prefix(&tablet, 5).to_string()));
     assert_eq!(st.db.keys_for_name("Ann").unwrap().len(), 3, "nothing revoked: a short prefix on the devices list's path neither");
     let (said, keys) = block(revoke_command(&st, &phone, Some("Ann"), humanity_core::text::prefix(&tablet, 16)));
     assert_eq!(keys, vec![tablet.clone()], "{said}");
     assert_eq!(st.db.keys_for_name("Ann").unwrap().len(), 2, "her tablet, and only it, is off her name");
+}
+
+/// A STATUS LEAVES WITH ITS NAME, IN WHAT PEOPLE ARE SENT (2026-11-29, the fourth critic's review):
+/// the peer list and the full user list read each status from memory, which nothing emptied, so
+/// after Ann erased her account, the next person to register "Ann" showed as "at the oncologist"; a
+/// release and a kick the same. Now each takes the name's status out of memory once no key holds
+/// it, and a sign-in whose name has no stored status shows none.
+///
+/// Seen red 2026-11-29 with `forget_statuses_of_released` doing nothing: "Bea, who took Ann's name,
+/// is sent Ann's status" failed (left "at the oncologist").
+#[test]
+fn a_status_leaves_with_its_name_in_what_people_are_sent() {
+    use crate::relay::handlers::account_erase::{carry_out, ErasedBy};
+    let st = fresh_state();
+    let (ann, bea, cy, dee, admin) = (key_of(101), key_of(102), key_of(103), key_of(104), key_of(105));
+    sign_in(&st, &admin, "Admin");
+    st.db.set_role(&admin, "admin").unwrap();
+    let set_status = |name: &str, text: &str| {
+        st.db.save_user_status(name, "busy", text).unwrap();
+        block(async { st.user_statuses.write().await.insert(name.to_lowercase(), ("busy".to_string(), text.to_string())) });
+    };
+    // What a person is sent: their entry in the peer list, and the name's row in the full user list.
+    let sent_status = |key: &str, name: &str| -> (String, String) {
+        let peers = block(crate::relay::handlers::live_conns::peer_list_for(&st, key, "token"));
+        let in_peers = peers.iter().find(|p| p.public_key == key).map(|p| p.status_text.clone()).unwrap_or_default();
+        let mut rx = st.broadcast_tx.subscribe();
+        block(crate::relay::handlers::broadcast::broadcast_full_user_list(&st));
+        let mut in_users = String::new();
+        while let Ok(m) = rx.try_recv() {
+            if let RelayMessage::FullUserList { users } = m {
+                in_users = users.iter().find(|u| u.name.eq_ignore_ascii_case(name)).map(|u| u.status_text.clone()).unwrap_or_default();
+            }
+        }
+        (in_peers, in_users)
+    };
+
+    sign_in(&st, &ann, "Ann");
+    set_status("Ann", "at the oncologist");
+    block(carry_out(&st, &ann, "Ann", ErasedBy::Themselves));
+    sign_in(&st, &bea, "Ann");
+    assert_eq!(sent_status(&bea, "Ann"), (String::new(), String::new()), "Bea, who took Ann's name, is sent Ann's status");
+
+    sign_in(&st, &cy, "Cy");
+    set_status("Cy", "moving house");
+    block(crate::relay::handlers::role_commands::name_command(&st, &admin, "/name-release", "Cy"));
+    sign_in(&st, &key_of(106), "Cy");
+    assert_eq!(sent_status(&key_of(106), "Cy"), (String::new(), String::new()), "the next holder of a released name is sent its status");
+
+    sign_in(&st, &dee, "Dee");
+    set_status("Dee", "in hospital");
+    block(crate::relay::handlers::msg_handlers::handle_mod_action(&st, &admin, "kick", &dee, ""));
+    sign_in(&st, &key_of(107), "Dee");
+    assert_eq!(sent_status(&key_of(107), "Dee"), (String::new(), String::new()), "the next holder of a kicked name is sent its status");
+}
+
+/// A RELEASED NAME CANNOT COME BACK BY A LINK CODE EITHER, UNTIL AN ADMIN LIFTS THE HOLD (2026-11-29,
+/// the fourth critic's review): the day a released name is held from the identities it was taken
+/// from was read only when a name was claimed, so a throwaway identity claimed it and `/link`ed the
+/// released key back within a minute. The link code is refused with the same words and kept; an
+/// admin's `/name-unhold` (in the registry, so both apps' "Every admin action" list offers it)
+/// lifts the hold, and the code then works.
+///
+/// Seen red 2026-11-29 with the hold check taken out of `redeem_link_code_unless_erased` and
+/// `redeem_link_code_on`: "the released key came back by a link code" failed (left Linked("Mia")).
+#[test]
+fn a_released_name_cannot_come_back_by_a_link_code() {
+    use crate::relay::handlers::profile_gate::link_command;
+    use crate::relay::storage::erased_accounts::LinkRedeemed;
+    let st = fresh_state();
+    let (mia, admin, throwaway) = (key_of(111), key_of(112), key_of(113));
+    sign_in(&st, &mia, "Mia");
+    sign_in(&st, &admin, "Admin");
+    st.db.set_role(&admin, "admin").unwrap();
+    block(crate::relay::handlers::role_commands::name_command(&st, &admin, "/name-release", "Mia"));
+    sign_in(&st, &throwaway, "Mia");
+    let code = code_in(&link_command(&st, &throwaway, "Mia")).expect("the throwaway holds Mia");
+    let refused = st.db.redeem_link_code_unless_erased(&code, &mia).unwrap();
+    assert!(matches!(refused, LinkRedeemed::ReleasedFromYou { .. }), "the released key came back by a link code: {refused:?}");
+    assert!(!st.db.keys_for_name("Mia").unwrap().contains(&mia));
+    let (said, changed) = crate::relay::handlers::role_commands::name_command_in(&st, &throwaway, "/name-unhold", "Mia");
+    assert!(!changed && said.starts_with("Only admins"), "{said}");
+    let (said, changed) = crate::relay::handlers::role_commands::name_command_in(&st, &admin, "/name-unhold", "Mia");
+    assert!(changed && said.contains("lifted"), "{said}");
+    assert_eq!(st.db.redeem_link_code_unless_erased(&code, &mia).unwrap(), LinkRedeemed::Linked("Mia".into()), "the code was kept, and works once the hold is lifted");
 }
 
 /// AN ERASED ACCOUNT IS SIGNED OUT, AND NO SOCKET KEEPS A NAME ITS KEY LOST (2026-11-29, the third
@@ -818,16 +905,21 @@ fn an_erased_account_is_signed_out_and_no_socket_keeps_a_lost_name() {
     online_as(&st, &cy, "Ann");
     assert_ne!(block(crate::relay::handlers::live_conns::settle_name(&st, &cy, None)).as_deref(), Some("Ann"), "a new socket of a key without the name takes it over");
 
-    sign_in(&st, &dee, "Dee");
+    sign_in(&st, &dee, "Dee"); // its socket bound as connection 1 (online_as)
     st.db.release_name("Dee").unwrap(); // between the name check and the bind
-    assert!(!block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, &dee, Some("Dee"))), "a socket bound under a name lost while signing in stays");
-    assert!(!listed(&dee) && block(async { st.kicked_keys.read().await.contains(&dee) }), "and it is signed out");
+    assert!(!block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, &dee, Some("Dee"), 1)), "a socket bound under a name lost while signing in stays");
+    assert!(!listed(&dee), "it comes off the peer list again");
+    assert!(!block(async { st.kicked_keys.read().await.contains(&dee) }), "and only it: the key's other sockets are not marked");
     for (key, name) in [(admin.as_str(), Some("Admin")), (cy.as_str(), Some("Player")), (cy.as_str(), None), ("bot_x", Some("Helper"))] {
-        assert!(block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, key, name)), "{name:?} is kept");
+        assert!(block(crate::relay::handlers::profile_gate::bound_name_still_held(&st, key, name, 1)), "{name:?} is kept");
     }
     let relay = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/relay/relay.rs")).unwrap().replace("\r\n", "\n");
     let bind = relay.find("state.peers.write().await.insert(public_key.clone(), peer);").expect("the bind");
-    assert!(humanity_core::text::prefix(&relay[bind..], 600).contains("bound_name_still_held(&state, &public_key, final_name.as_deref())"), "relay.rs checks the name right after the bind");
+    let after_bind = humanity_core::text::prefix(&relay[bind..], 2400);
+    assert!(after_bind.contains("bound_name_still_held(&state, &public_key, final_name.as_deref(), my_conn_id)"), "relay.rs checks the name right after the bind");
+    let check = after_bind.find("bound_name_still_held").expect("the check");
+    let token = after_bind.find("state.upload_tokens.write().await.insert").expect("the upload token, after the check");
+    assert!(check < token && after_bind[check..token].contains("return;"), "and stops before the upload token and the arrival");
 }
 
 /// TWO DEVICES SAVING AT ONCE BOTH KEEP THEIR LINKS (2026-11-29, the second critic's review): each

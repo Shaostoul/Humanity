@@ -247,11 +247,33 @@ pub(super) fn holds_name_on(conn: &rusqlite::Connection, name: &str, key: &str) 
 }
 
 impl Storage {
+    /// Every name registered to `key` (empty when none, or when they cannot be read).
+    pub fn names_of_key(&self, key: &str) -> Vec<String> {
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1")?;
+            let names = stmt.query_map(params![key], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>();
+            names
+        })
+        .unwrap_or_default()
+    }
+
     /// Whether `key` is registered to `name` now, read on the writer so it sees every write
     /// before it (a revoke or a release that just finished). False when it cannot be read.
     pub fn holds_name(&self, name: &str, key: &str) -> bool {
         self.with_conn(|conn| holds_name_query(conn, name, key)).unwrap_or(false)
     }
+}
+
+/// Until when an admin's release keeps `key` from taking `name` back (Unix milliseconds), or None
+/// (storage/channels.rs `release_name`); a hold whose time is past keeps nobody out.
+pub(super) fn release_hold_on(conn: &rusqlite::Connection, name: &str, key: &str, now_ms: i64) -> Result<Option<i64>, rusqlite::Error> {
+    use rusqlite::OptionalExtension;
+    conn.query_row(
+        "SELECT until_ms FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND public_key = ?2 AND until_ms > ?3",
+        params![name, key, now_ms],
+        |r| r.get(0),
+    )
+    .optional()
 }
 
 fn holds_name_query(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
@@ -281,6 +303,10 @@ pub(super) fn redeem_link_code_on(conn: &rusqlite::Connection, code: &str, publi
     );
 
     match result {
+        // A code for a name an admin released from this key today registers nothing and is kept
+        // (2026-11-29, the fourth critic's review: a throwaway identity claimed the name and linked
+        // the released key back within a minute). `redeem_link_code_unless_erased` says why first.
+        Ok((name, _)) if release_hold_on(conn, &name, public_key, now)?.is_some() => Ok(None),
         // A code for a placeholder name, or one whose maker no longer holds the name (a revoked
         // device, a released name), registers nobody (2026-11-29, the second critic's review); it
         // is used up all the same.

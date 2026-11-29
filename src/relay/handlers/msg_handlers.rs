@@ -1332,6 +1332,15 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             // (b) persist a ban so they can't reconnect (ban only).
             let mut affected_keys: std::collections::HashSet<String> =
                 std::collections::HashSet::new();
+            // The names the kick takes, read before they go: each one's status leaves memory once
+            // nobody holds it (2026-11-29, handlers/profile_gate.rs `forget_statuses_of_released`).
+            let mut names_taken: Vec<String> = Vec::new();
+            if !target.is_empty() {
+                names_taken.extend(state.db.names_of_key(target));
+            }
+            if !target_name.is_empty() {
+                names_taken.push(target_name.to_string());
+            }
             if !target.is_empty() {
                 affected_keys.insert(target.to_string());
                 if let Ok(true) = state.db.leave_server(target) {
@@ -1358,6 +1367,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             }
 
             let did_something = total_members_deleted > 0 || total_names_deleted > 0;
+            crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &names_taken).await;
 
             // BAN: persist every affected key to the banned_keys table,
             // recording the display name (the kick path above already

@@ -507,6 +507,12 @@ impl Storage {
         })
     }
 
+    /// Lift every hold a release put on `name` (an admin's `/name-unhold`): the identities it was
+    /// taken from may claim it again at once. How many holds went.
+    pub fn lift_release_holds(&self, name: &str) -> Result<usize, rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE", params![name]))
+    }
+
     /// Get all public keys registered to a name.
     pub fn keys_for_name(&self, name: &str) -> Result<Vec<String>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.

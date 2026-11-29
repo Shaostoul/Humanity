@@ -454,12 +454,22 @@
     {
       "id": "members.name_release",
       "label": "Release a name",
-      "description": "Free a registered name so someone else can take it.",
+      "description": "Free a registered name so someone else can take it. The identities it is taken from are signed out and cannot take it back for a day (Lift a released name's hold undoes that).",
       "category": "members",
       "role": "admin",
       "danger": "caution",
       "inputs": [ { "name": "name", "label": "The name", "kind": "text", "required": true, "max_len": 64 } ],
       "chat": "/name-release {name}"
+    },
+    {
+      "id": "members.name_unhold",
+      "label": "Lift a released name's hold",
+      "description": "A released name is kept from the identities it was taken from for a day, so they cannot take it straight back. Lift that, for a name released by mistake: they may claim it again at once.",
+      "category": "members",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [ { "name": "name", "label": "The name", "kind": "text", "required": true, "max_len": 64 } ],
+      "chat": "/name-unhold {name}"
     },
     {
       "id": "members.users",

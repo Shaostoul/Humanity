@@ -35,6 +35,7 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     if !is_admin_role(&state.db.get_role(me).unwrap_or_default()) {
         let what = match cmd {
             "/name-release" => "release names",
+            "/name-unhold" => "lift a released name's hold",
             "/donor" => "set donor status",
             "/unverify" => "unverify users",
             _ => "verify users",
@@ -43,6 +44,19 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     }
     if target.is_empty() {
         return (format!("Usage: {cmd} <name>"), false);
+    }
+    // A released name is held from the identities it was taken from for a day (storage/channels.rs
+    // `release_name`); an admin who released it by mistake lifts that here (2026-11-29, the fourth
+    // critic's review). It touches no key's role or name, so the owner refusal below has nothing to do.
+    if cmd == "/name-unhold" {
+        return match state.db.lift_release_holds(target) {
+            Ok(n) if n > 0 => (format!("The hold on '{target}' is lifted: the identity it was released from may claim it again."), true),
+            Ok(_) => (format!("No hold on '{target}': nobody is kept from claiming it."), false),
+            Err(e) => {
+                tracing::error!("Lifting a name hold failed: {e}");
+                ("The hold could not be lifted; the server's log says why.".into(), false)
+            }
+        };
     }
     let keys = match state.db.keys_for_name(target) {
         Ok(k) if !k.is_empty() => k,
@@ -96,6 +110,7 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
     let (words, changed) = name_command_in(state, me, cmd, target);
     if releasing && changed {
         crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
+        crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &[target.to_string()]).await;
     }
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
     if changed {
@@ -119,6 +134,7 @@ pub async fn gc_command(state: &Arc<RelayState>, me: &str) -> String {
                 let holders = crate::relay::handlers::profile_gate::keys_signed_in_as(state, name).await;
                 crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
             }
+            crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &deleted).await;
             format!("🧹 Garbage collected {} inactive name(s): {}", deleted.len(), deleted.join(", "))
         }
         Err(e) => {

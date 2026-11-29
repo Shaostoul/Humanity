@@ -615,6 +615,11 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_registered_names_name
                 ON registered_names(name COLLATE NOCASE);
 
+            -- A key's names (2026-11-29): every pass check asks which names its issuer holds
+            -- (storage/friend_passes.rs), and the primary key starts with the name.
+            CREATE INDEX IF NOT EXISTS idx_registered_names_key
+                ON registered_names(public_key);
+
             CREATE TABLE IF NOT EXISTS link_codes (
                 code        TEXT PRIMARY KEY,
                 name        TEXT NOT NULL COLLATE NOCASE,
@@ -1630,13 +1635,6 @@ impl Storage {
             CREATE UNIQUE INDEX IF NOT EXISTS idx_fleet_ledger_give ON fleet_ledger(public_key, give_id) WHERE give_id IS NOT NULL;"
         )?;
 
-        // Withdrawn friendship passes (2026-10-09, storage/friend_passes.rs; blocking-and-safe-
-        // mode.md 10b): the serials a person has taken back, under a keyed one-way fingerprint
-        // of the key that gave them (the erased-accounts secret, its own domain), never the key.
-        // No end date (a pass has none), and kept past an account erase, since a row names
-        // nobody. WITHOUT ROWID: small rows, looked up by their key. A new table in a batch of
-        // its own, its key over its own CREATE TABLE columns, so a live database from before it
-        // simply gains it (BUG-046 concerns ALTER-added columns only).
         // The keys an admin's /name-release took a name from, and until when they cannot take it back
         // (2026-11-29, storage/channels.rs `release_name`). A new table, so an older database simply
         // gains it (BUG-046 concerns ALTER-added columns only).
@@ -1648,13 +1646,30 @@ impl Storage {
                 PRIMARY KEY (name, public_key)
             ) WITHOUT ROWID;"
         )?;
+
+        // Withdrawn friendship passes (2026-10-09, storage/friend_passes.rs; blocking-and-safe-
+        // mode.md 10b): the serials a person has taken back, under a keyed one-way fingerprint
+        // of the key that gave them, or of a name the withdrawing device held (2026-11-29), with
+        // the fingerprint of the key that wrote the row (`written_by`, empty in rows from before,
+        // which their issuer wrote); the erased-accounts secret, its own domain, never the key.
+        // No end date (a pass has none), and kept past an account erase, since a row names
+        // nobody. WITHOUT ROWID: small rows, looked up by their key. A new table in a batch of
+        // its own, its key over its own CREATE TABLE columns, so a live database from before it
+        // simply gains it; `written_by` is added to an older one by the ALTER right after it,
+        // and its index comes after that (BUG-046).
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS friend_cert_revocations (
                 issuer_fingerprint TEXT    NOT NULL,
                 serial             TEXT    NOT NULL,
                 revoked_day        INTEGER NOT NULL,
+                written_by         TEXT    NOT NULL DEFAULT '',
                 PRIMARY KEY (issuer_fingerprint, serial)
             ) WITHOUT ROWID;"
+        )?;
+        let _ = conn.execute("ALTER TABLE friend_cert_revocations ADD COLUMN written_by TEXT NOT NULL DEFAULT ''", []);
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_friend_cert_revocations_writer
+                ON friend_cert_revocations ((CASE WHEN written_by = '' THEN issuer_fingerprint ELSE written_by END));"
         )?;
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
