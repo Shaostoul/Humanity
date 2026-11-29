@@ -80,6 +80,10 @@
     plus: '<line x1="24" y1="8" x2="24" y2="40"/><line x1="8" y1="24" x2="40" y2="24"/>',
     minus: '<line x1="8" y1="24" x2="40" y2="24"/>',
     menu: '<line x1="6" y1="12" x2="42" y2="12"/><line x1="6" y1="24" x2="42" y2="24"/><line x1="6" y1="36" x2="42" y2="36"/>',
+    // The chat's phone row (2026-11-27, chat-phone.js): the Rooms arrow, as the desktop app's
+    // widgets/icons.rs paint_arrow_left, and a menu's three dots, as its paint_dots_vertical.
+    'arrow-left': '<line x1="40" y1="24" x2="8" y2="24"/><polyline points="22,10 8,24 22,38" fill="none"/>',
+    'dots-vertical': '<circle cx="24" cy="10" r="3.5" fill="currentColor"/><circle cx="24" cy="24" r="3.5" fill="currentColor"/><circle cx="24" cy="38" r="3.5" fill="currentColor"/>',
     eye: '<path d="M4,24 Q24,6 44,24 Q24,42 4,24 Z" fill="none"/><circle cx="24" cy="24" r="6"/>',
     'eye-off': '<path d="M4,24 Q24,6 44,24 Q24,42 4,24 Z" fill="none"/><circle cx="24" cy="24" r="6"/><line x1="8" y1="40" x2="40" y2="8"/>',
     info: '<circle cx="24" cy="24" r="18"/><line x1="24" y1="20" x2="24" y2="34"/><circle cx="24" cy="14" r="2" fill="currentColor" stroke="none"/>',

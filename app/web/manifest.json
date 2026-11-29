@@ -1041,9 +1041,9 @@
     },
     {
       "path": "/bugs.html",
-      "hash": "sha256:fb069d9c403b71a35b81dd22a8e9040373b2767f5566432bb1e091862121e13b",
-      "size": 15038,
-      "modified": 1795351587
+      "hash": "sha256:9989fc39b67f3ea9303b70246bd40883b9cf7e10a685528207575cd77f259723",
+      "size": 15353,
+      "modified": 1795909040
     },
     {
       "path": "/calculator.html",
@@ -1172,6 +1172,12 @@
       "modified": 1795183547
     },
     {
+      "path": "/chat/chat-phone.js",
+      "hash": "sha256:1f852e66bb1ba7d7420d1772c65aed83681c2ba561b0b272b05d6b069f95be8e",
+      "size": 11132,
+      "modified": 1795838560
+    },
+    {
       "path": "/chat/chat-privacy.js",
       "hash": "sha256:4285b7e2c2ebc458b911ebb5591410cfd298d52e0854a123c894e0da3a53ec5f",
       "size": 80113,
@@ -1281,9 +1287,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:6212c3321042ce20bca32716d51fb8f50f05e677f713c606a23ec7112cd33023",
-      "size": 67043,
-      "modified": 1795498047
+      "hash": "sha256:2ff841858af7eabf9386cd3f300c640f2402621a125647f7cb46bc8940f37619",
+      "size": 69560,
+      "modified": 1795910645
     },
     {
       "path": "/chat/inputs.css",
@@ -1308,6 +1314,12 @@
       "hash": "sha256:ec3ce969492c0c963b5aa3cd6f91fe1764ee904a1ac5532fc41e92aef94d05c2",
       "size": 22948,
       "modified": 1793793624
+    },
+    {
+      "path": "/chat/phone.css",
+      "hash": "sha256:e0f8955dd6424bce4c1a7043e0768bd9effe0d8aaa99cdbf842248cbd8995f01",
+      "size": 6749,
+      "modified": 1795838560
     },
     {
       "path": "/chat/pq.js",
@@ -1371,9 +1383,9 @@
     },
     {
       "path": "/download.html",
-      "hash": "sha256:e11a4e95bc085d1ab2d985d4366829cb4ebf930eb3531ea385d957306cac69a9",
-      "size": 42804,
-      "modified": 1795498047
+      "hash": "sha256:38fd92642ccc3fb46caf4a6fab5bce0fb60d9339711ef1196b4858f87d8c96c1",
+      "size": 42747,
+      "modified": 1795910645
     },
     {
       "path": "/files.html",
@@ -1449,9 +1461,9 @@
     },
     {
       "path": "/market.html",
-      "hash": "sha256:668b76b57f778e7664270aee986bda3e0f050a642f19cd6d86fb83c82cdc3e97",
-      "size": 37951,
-      "modified": 1795344966
+      "hash": "sha256:f42d50722df0cdc64c4dc757bbc61c3607a5acdb3b31f905507672b7c68fa946",
+      "size": 53676,
+      "modified": 1795903520
     },
     {
       "path": "/mission.html",
@@ -1581,9 +1593,9 @@
     },
     {
       "path": "/pages/download-app.js",
-      "hash": "sha256:d43ec200d7aed57a132117a2bbebc13b5d7680ceba79795a38d4d6c2d49dbb25",
+      "hash": "sha256:d8a6bf37f2fb2cd6a3a74da00e4e9e39ff7d3c1deb863e30a08040c7a16d063f",
       "size": 15676,
-      "modified": 1795498047
+      "modified": 1795910645
     },
     {
       "path": "/pages/files-add.js",
@@ -1731,9 +1743,15 @@
     },
     {
       "path": "/pages/market-app.js",
-      "hash": "sha256:2e8cd84e3415afe74621f8d98a3105af16bfb2bcc76f25531642d2a26081a2ef",
-      "size": 62613,
-      "modified": 1795344966
+      "hash": "sha256:2b917369a7a301dac68826f44a669667d687c04aab9811294bcd6d6b79d7df0c",
+      "size": 63793,
+      "modified": 1795903520
+    },
+    {
+      "path": "/pages/market-trades.js",
+      "hash": "sha256:0c6843593bc23ceb8e614ab343545ed09ef5a9ff7637e48478a7b359cde0ee1f",
+      "size": 35502,
+      "modified": 1795903520
     },
     {
       "path": "/pages/mission-redirect.js",
@@ -1773,9 +1791,9 @@
     },
     {
       "path": "/pages/ops-app.js",
-      "hash": "sha256:ebe1e142ae3bc78590b684c15fff6e70d889f9d807c234562a72391b59bf9f57",
+      "hash": "sha256:22f31ff1cbdbf6a59cf2c3003d528b37bbc34c3445f31ff918d8c51f4a550627",
       "size": 3646,
-      "modified": 1795498047
+      "modified": 1795910645
     },
     {
       "path": "/pages/orgs-app.js",
@@ -1809,9 +1827,9 @@
     },
     {
       "path": "/pages/settings-app.js",
-      "hash": "sha256:0eab2589cf99a007164775bca30948318f4287153d33a1191c344d4c4428b2ff",
+      "hash": "sha256:49e7dccf4ac1f522f205214e8f3d7b2275a7105c640daeab77cea57f32e9f327",
       "size": 127139,
-      "modified": 1795498047
+      "modified": 1795910645
     },
     {
       "path": "/pages/settings-icons.js",
@@ -1835,12 +1853,6 @@
       "path": "/pages/tasks-app.js",
       "hash": "sha256:ca85d97f6ccd43516779e544183643ecb35c1e3ce11db58be92c1ff5b7600a74",
       "size": 97011,
-      "modified": 1795351587
-    },
-    {
-      "path": "/pages/trade-app.js",
-      "hash": "sha256:d4b12e733491133dd6e5e435fa9505436386753afd999db45dc0e35688dc0f4a",
-      "size": 36363,
       "modified": 1795351587
     },
     {
@@ -1917,9 +1929,9 @@
     },
     {
       "path": "/settings.html",
-      "hash": "sha256:9a3053a3cd3e9d7d2884272260da3f0d17777dba4d98beb177b600f35770c559",
-      "size": 140314,
-      "modified": 1795498047
+      "hash": "sha256:ad82f56d80c9393b6ce073ee4ed12228a8350bbbb09f0921c5bafcb1b752abb0",
+      "size": 140660,
+      "modified": 1795910645
     },
     {
       "path": "/shared/accessibility.js",
@@ -2109,9 +2121,9 @@
     },
     {
       "path": "/shared/i18n-en.js",
-      "hash": "sha256:6d2a3603a28b69e476c75670fd4fb0ffa97827090a35338b12f4d5bd79530837",
-      "size": 687013,
-      "modified": 1795497655
+      "hash": "sha256:a49c16cf72ed30b50efbb427e7f4f4697b78560b1bdab0e7abfe22fae8ccc1c4",
+      "size": 705249,
+      "modified": 1795909040
     },
     {
       "path": "/shared/i18n.js",
@@ -2121,9 +2133,9 @@
     },
     {
       "path": "/shared/icons.js",
-      "hash": "sha256:94b28e6278656641f8a51024f717eae575aca8f4c57ff8695448d6f0de2ea6fd",
-      "size": 16818,
-      "modified": 1792834670
+      "hash": "sha256:e0b0c723ed958e9c460293a49a966b66d6fa94fb38656a7e7376052d3c8312f3",
+      "size": 17305,
+      "modified": 1795838560
     },
     {
       "path": "/shared/icons/icon-192.png",
@@ -2295,9 +2307,9 @@
     },
     {
       "path": "/shared/phrase-cover.js",
-      "hash": "sha256:9607f10c2e738a779c2010446c71a7893cf4896baf32b2f4bf74a968a63cb9f7",
-      "size": 8721,
-      "modified": 1792899682
+      "hash": "sha256:65cfcadb1e385fb76ab5b94d99c4e0b3c26531fc155c4ac49aabe69c7c5e57d4",
+      "size": 9015,
+      "modified": 1795909040
     },
     {
       "path": "/shared/pq-identity.js",
@@ -2385,9 +2397,9 @@
     },
     {
       "path": "/shared/secret-field.js",
-      "hash": "sha256:77592d3363213da023c9c02c63b36697a9a92b95cf1814d99779fdc12805a1c5",
-      "size": 6774,
-      "modified": 1795399127
+      "hash": "sha256:77790f9b8edb15f96c68b3d1ea66465e0fd9d935e6f9e43907593557795cefc0",
+      "size": 6848,
+      "modified": 1795909040
     },
     {
       "path": "/shared/self-mail.js",
@@ -2409,9 +2421,9 @@
     },
     {
       "path": "/shared/shell.js",
-      "hash": "sha256:ed6eac6b109d0fb5d0e6f4bb23d50be81e6c2c4c9ab87a602eaaf3e2afb46f8d",
-      "size": 134334,
-      "modified": 1795498047
+      "hash": "sha256:0b888da78463a0d4d731ca20d13164ab161825e27ff6e6da9dd99b5d451088f5",
+      "size": 134291,
+      "modified": 1795910645
     },
     {
       "path": "/shared/ship-plan.js",
@@ -2439,15 +2451,15 @@
     },
     {
       "path": "/shared/sw.js",
-      "hash": "sha256:6bdf68889253826d89ffab16a3e76b15fc0b9583115cb259a8e99cd6a64ee869",
+      "hash": "sha256:43307b7cf6cb3834c9da2ceed0739dbc329a7aab68564eba02d81ebf34d4853d",
       "size": 7204,
-      "modified": 1795498047
+      "modified": 1795910645
     },
     {
       "path": "/shared/theme.css",
-      "hash": "sha256:bf94c0395fb2fcffc3a93330c37f219d35dc18c20376534cb0a1af10bf45bbcf",
-      "size": 19652,
-      "modified": 1795229660
+      "hash": "sha256:423645ab7007f03f3e53adad0648de73638d995c455ad08e8b463f3861db022e",
+      "size": 23205,
+      "modified": 1795909040
     },
     {
       "path": "/shared/tint-section.css",
@@ -2528,12 +2540,6 @@
       "modified": 1795351587
     },
     {
-      "path": "/trade.html",
-      "hash": "sha256:b047ed0977a3319f785ffd31f8f7036fcfbdecddc2eaeb9af027554adb03f99f",
-      "size": 17390,
-      "modified": 1795351587
-    },
-    {
       "path": "/wallet-guide.html",
       "hash": "sha256:064ef1f230a0c3fde92de95b7b84bf47baa88a3280fd7a1f6b844e67ba94c480",
       "size": 7196,
@@ -2567,9 +2573,9 @@
       "path": "/index.html",
       "hash": "sha256:807ef9ccfde6574793792f240c8ca2fbab9472f7b7c766a7804bff183fa12a23",
       "size": 208,
-      "modified": 1795498071
+      "modified": 1795910651
     }
   ],
-  "total_size": 18824091,
-  "file_count": 428
+  "total_size": 18866348,
+  "file_count": 429
 }

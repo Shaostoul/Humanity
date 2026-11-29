@@ -1,0 +1,175 @@
+/* phone.css: the chat page on a phone (2026-11-27; docs/design/chat-layout.md, "The phone layout"),
+   the desktop app's chat/phone.rs and chat/phone_header.rs mirrored under the chat's phone width
+   (640 px, as layout.css, sidebar.css and inputs.css). chat-phone.js fills the room bar and opens
+   its menus; scripts/tests/chat-phone-web.test.js holds these rules. Theme tokens only. */
+
+/* A desktop shows only the room header inside the room bar, as before. */
+#room-bar-rooms,
+#room-bar-title,
+#room-bar-menu,
+#composer-tools-btn { display: none; }
+.phone-menu[hidden] { display: none; }
+
+/* A menu's list (the room menu, the message tools): the page's drop-down layer. */
+.phone-menu {
+  position: absolute;
+  z-index: var(--z-page-float);
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-xs);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.phone-menu-item {
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+.phone-menu-item:hover,
+.phone-menu-item:focus-visible { background: var(--bg-hover); border-color: var(--accent); outline: none; }
+
+/* About this room: a small window over the page. */
+#room-info {
+  position: fixed;
+  z-index: var(--z-popup);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: var(--space-xl);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+#room-info[hidden] { display: none; }
+#room-info .room-info-name { margin: 0 0 var(--space-md); font-size: var(--text-xl); color: var(--text); overflow-wrap: anywhere; }
+#room-info .room-info-head { margin: var(--space-md) 0 0; font-size: var(--text-xs); color: var(--text-muted); }
+#room-info .room-info-text { margin: var(--space-xs) 0 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+#room-info .room-info-close {
+  margin-top: var(--space-xl);
+  min-height: 44px;
+  padding: 0 var(--space-xl);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  /* ONE ROW ABOVE THE MESSAGES. The page's own header row folds into the room bar: its buttons are
+     in the room menu (chat-phone.js), its popovers (the sounds, the account) still open from it. */
+  #chat-screen > header {
+    min-height: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+  #chat-screen > header > :not(#sound-menu):not(#identity-menu) { display: none !important; }
+  #chat-screen > header #sound-menu,
+  #chat-screen > header #identity-menu { position: fixed !important; top: var(--room-bar-bottom, 96px) !important; right: 8px !important; }
+  /* The server strip folds into the room bar's title and its Switch server; its list, when opened
+     from the menu, hangs under the room bar. */
+  body.chat-phone #hos-server-strip {
+    height: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+  body.chat-phone #hos-server-strip > :not(.hos-strip-switch-wrap),
+  body.chat-phone #hos-server-strip .hos-strip-switch { display: none !important; }
+  body.chat-phone #hos-server-strip .hos-strip-menu { position: fixed; top: var(--room-bar-bottom, 96px); right: 8px; }
+
+  /* The room bar: the arrow, the title over its description, the menu, one row a finger tall. */
+  #room-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    height: 48px;
+    /* The right end keeps the menu clear of the site's help button, fixed at the top right just
+       under the nav on every page (shell.js, 38 px at 10 px from the edge), as layout.css keeps
+       the header's icons clear of it. */
+    padding: 2px calc(38px + 10px + var(--space-xs)) 2px var(--space-xs);
+    background: var(--bg-sidebar-dark);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #room-bar #channel-header { display: none !important; }
+  #room-bar-rooms,
+  #room-bar-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--text);
+    cursor: pointer;
+  }
+  #room-bar-rooms:hover,
+  #room-bar-rooms:focus-visible,
+  #room-bar-menu:hover,
+  #room-bar-menu:focus-visible { border-color: var(--accent); outline: none; }
+  #room-bar-title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    cursor: pointer;
+  }
+  #room-bar-line,
+  #room-bar-desc {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #room-bar-line { font-size: var(--text-base); font-weight: 600; color: var(--text); line-height: 1.25; }
+  #room-bar-desc { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.3; }
+  #room-bar-desc[hidden] { display: none; }
+  #room-bar-list { right: calc(38px + 10px + var(--space-xs)); top: calc(100% + 2px); }
+
+  /* THE BOX ON ITS OWN ROW, the whole width; under it Attach, the message tools and Send. The
+     search, the pins, the help and the command palette are in the tools menu. */
+  #composer-box {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--space-xs);
+    gap: var(--space-xs);
+  }
+  #composer-box #msg-input { order: -1; flex: 1 0 100%; min-height: 40px; padding: var(--space-sm) var(--space-md); }
+  #composer-box #cmd-palette-btn,
+  #composer-box #composer-search-btn,
+  #composer-box #composer-pins-btn,
+  #composer-box #help-btn { display: none; }
+  #composer-box #attach-btn { order: 1; min-height: 44px; }
+  #composer-box #composer-tools-btn { display: inline-flex; order: 2; min-width: 44px; min-height: 44px; }
+  #composer-box #send-btn { order: 3; margin-left: auto; min-height: 44px; }
+  #composer-tools-list { left: var(--space-xs); bottom: calc(100% + 2px); }
+  #input-area { padding: var(--space-xs) var(--space-sm) var(--space-3xl); }
+  /* The typing line keeps no empty row of its own while nobody types. */
+  #typing-indicator:empty { min-height: 0; padding: 0; }
+}

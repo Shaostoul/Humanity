@@ -1211,7 +1211,6 @@
       mobileLink('/files',   'Files') +
       mobileLink('/wallet',    'Wallet') +
       mobileLink('/market',    'Market') +
-      mobileLink('/trade',     'Trade') +
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
       mobileLink('/orgs',      'Organisations') +
       mobileLink('/donate',    'Donate') +
@@ -2156,7 +2155,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1573.0';
+    var CURRENT_VERSION = '0.1574.0';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min

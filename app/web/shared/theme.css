@@ -206,6 +206,7 @@
   /* Widget sizing */
   --button-height: 16px;
   --input-height: 23.880001px;
+  --touch-target: 44px;
   --sidebar-width: 200.3646px;
   --modal-width: 300px;
   --row-height: 15.883123px;
@@ -469,6 +470,58 @@ input[type="range"]:focus-visible {
   .cat-chip {
     min-height: 24px;
     min-width: 24px;
+  }
+}
+
+/* The Show/Hide eye beside a passphrase box (web/shared/secret-field.js). */
+.hos-secret-toggle { min-width: 36px; min-height: 36px; }
+
+/* A finger's controls on a touch screen (2026-11-27, docs/design/phone-tester-path.md): every control
+   at least --touch-target (the theme's Touch target, 44 px: Apple's minimum, "44x44 pt for all
+   controls", and WCAG 2.2's 2.5.5 Target Size (Enhanced), 44 by 44 CSS px), the website's mirror of
+   the app's touch sizes (src/gui/widgets/touch.rs). "pointer: coarse" is a phone or a tablet at any
+   width: turned sideways a phone is wider than the 600 px rule above. A link or a marked word
+   inside a sentence keeps its size (inline, as WCAG exempts it). A text box being typed in stays
+   above the bottom strip (scroll-padding: the browser scrolls a focused box clear of it).
+   Measured by scripts/phone-web.js (`just verify-phone-web`). */
+@media (pointer: coarse) {
+  /* Every control, at no weight (:where), so a page that sizes its own control larger keeps its size. */
+  :where(button, select, summary,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+    [role="button"], [role="tab"], [role="switch"], [role="checkbox"]) {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+  /* The shell's own small controls, over the 24 px rule above. */
+  .hub-nav a, .site-footer .footer-links a, .footer-toggle, .hos-wip-more, #mobile-hub-drawer a,
+  .card-btn, .fd-privacy a, .fd-head > a, .hos-secret-toggle {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+  .hub-nav a, .site-footer .footer-links a, .hos-wip-more, #mobile-hub-drawer a, .card-btn,
+  .fd-privacy a, .fd-head > a {
+    display: inline-flex;
+    align-items: center;
+  }
+  :where(input[type="range"]) { min-height: var(--touch-target); }
+  /* A pane divider (web/pages/files-panes.js) a finger can hold. */
+  :where([role="separator"][tabindex]) { min-height: var(--touch-target); min-width: var(--touch-target); }
+  :where(textarea) { min-height: calc(var(--touch-target) * 2); }
+  :where(label:has(> input[type="checkbox"]), label:has(> input[type="radio"])) {
+    min-height: var(--touch-target);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  html {
+    scroll-padding-top: calc(var(--hos-nav-h, 0px) + var(--space-md));
+    scroll-padding-bottom: calc(var(--hos-wip-h, 0px) + var(--space-md));
+  }
+  /* While a text box is typed in, the keyboard takes half the screen (most of it turned sideways):
+     the unfinished-software strip and the footer's tab step aside until the box is left, so the box
+     and the line being typed show. */
+  body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]):focus) :is(.hos-wip-strip, .footer-toggle) {
+    display: none;
   }
 }
 

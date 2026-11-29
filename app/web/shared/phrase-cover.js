@@ -116,7 +116,8 @@
     return { hide, isShown: () => up };
   }
 
-  /** The 24 words of `phrase`, numbered in four columns, covered until Show the words.
+  /** The 24 words of `phrase`, numbered in as many columns as fit (four on a desktop; on a phone
+   *  the fourth ran past the screen's edge, 2026-11-27), covered until Show the words.
    *  `opts.onChange(shown)` is called each time the cover is drawn, covered or shown, the first
    *  time included: a Copy button beside the words is there only while they are shown (BUG-214),
    *  as on the desktop. */
@@ -124,7 +125,7 @@
     const list = String(phrase || '').trim().split(/\s+/).filter(Boolean);
     const doc = host.ownerDocument;
     const grid = (shown) => (body) => {
-      body.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-sm);margin:var(--space-lg) 0 var(--space-sm)';
+      body.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5em),1fr));gap:var(--space-sm);margin:var(--space-lg) 0 var(--space-sm)';
       list.forEach((word, i) => {
         const cell = doc.createElement('div');
         cell.className = 'phrase-cover-cell';
