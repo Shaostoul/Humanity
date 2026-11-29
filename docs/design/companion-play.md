@@ -512,7 +512,7 @@ server, sealed to your own key (question 5).
 
 | | Simplified (the Forgiving ruleset) | Full realism (the Realistic ruleset) |
 |---|---|---|
-| While your character is away | The away rules: your home lives on, nothing is ruined | Recommended (question 2): the full rules, with the panel and its notices as your way to respond |
+| While your character is away | The away rules: your home lives on, nothing is ruined | Set by the **perpetual play** switch (question 2, answered 2026-11-28), a world or server setting that starts off: off, the away rules; on, the full rules, with the panel and its notices as your way to respond |
 | The home's network | Always up: every machine reports and takes commands | The panel reaches only machines on a powered home network (the home server and router, and the uplink when you are away from home), and shows only what the home's sensors report; a home that loses power to its network goes quiet, with a `home_offline` notice |
 | The panel's controls | Every machine control | The same controls, through the network |
 | Hands jobs | Need your character in the world | The same |
@@ -607,7 +607,38 @@ ones the server will send in rung 6; only where the view comes from changes late
 
 ## 12. Questions only the operator can answer
 
-Each has a recommendation; the plan proceeds on the recommendation unless he says otherwise.
+Each had a recommendation. **Answered by the operator on 2026-11-28** (his words quoted under each);
+the plan follows the answers, which change question 2 and add a later rung to question 6.
+
+- **1. Yes:** "Sure." The page is **Your home**, under Play.
+- **2. Realistic, with a perpetual play toggle:** "We'll probably want realistic mode with a toggle
+  for the perpetual play mechanic. Not everyone has the time to tend to things on that strict of a
+  schedule. It should be a toggle for single-player and MMOs." So the full rules while you are away
+  become their own switch, **perpetual play**, beside the Realistic and Forgiving modes: on, your
+  home keeps running its full rules while your character is away (tanks can run dry, crops can
+  die, the panel and notices are how you respond); off, the away rules hold (nothing is ruined while
+  you are away). It is a world setting in single player and a server setting on a server (one rule
+  for everyone sharing that world, so nobody's home is held to a stricter clock than a neighbour's),
+  and it starts **off**, since not everyone can tend a home on that schedule. Each world and server
+  says plainly which it plays. (Whether a server may let each player choose is left for when a
+  server asks for it.)
+- **3. Keep it:** "That works for me." The in-world Garden panel keeps acting at any distance.
+- **4. Yes, once game and real life are separated well:** "Yeah, we need to figure out how to
+  elegantly separate game stuff from real-life stuff. The real/sim toggle was not the right
+  choice." Rung 10 stays, and waits for that separation (the paused navigation redesign; never a
+  Real/Sim toggle, two-realities.md).
+- **The Ship status page folds into Your home** (asked 2026-11-28 after the bedroom command center
+  added it: "Sure."): when Your home is built, Ship status becomes its power, water and air
+  section and the separate page goes, so the home has one place.
+- **5. Notices only, to start:** "We'll try the notices only to see how it tests." Rung 9's sealed
+  notices to your own mailbox; the sealed summary and actions wait on how notices test.
+- **6. No, with a repair path later:** "Agreed. Though there may come a time where something breaks
+  and they need an admin to fix it." Admins keep only releasing a plot. A later rung designs an
+  admin **repair**, for when a home is broken by a fault rather than by play: asked for or agreed to
+  by the home's owner, limited to putting the home back in working order, and written to the
+  server's signed moderation log like every other admin action.
+
+The questions as they were asked:
 
 1. **What is the page called?** Recommend **"Your home"**, under Play: the words the game's notices
    already use for the game home (`kind_game_event`, "Your home"), and right for a Cabin, a flat or

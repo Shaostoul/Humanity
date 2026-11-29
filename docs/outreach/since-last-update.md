@@ -89,6 +89,15 @@ Each line is written the way a player would hear it; the release notes and
 - On a phone, Chat opens on your last room or #global, a tapped room always opens, and the rooms list has a Close button; the desktop's shortcut help no longer shows on phones.
 - A new install's music starts at a third of full volume.
 
+### v0.1574.0 (28 November 2026)
+
+- The phone app updates itself: a line at the bottom of every page offers a new version, the app downloads it and checks it, and Install hands it to Android, which asks you to confirm. The desktop pages show the same line.
+- Chat fits a phone: one header row, one More, and the message box on its own full-width row; the rows above your messages went from about a third of the screen to a sixth. The website matches it.
+- Every page a tester meets fits a phone: buttons and boxes big enough for a finger, boxes kept above the keyboard, and the unfinished-software notice a few lines tall instead of a narrow column.
+- One Market for listings and trades: your trades in progress at the top, Make an offer on a listing to start one, finished trades in a history. The website's Market now signs in, so its listings reach the server.
+- The bedroom command center: nine live screens on two walls of the game home, and a Ship status page for the home's power, water and air.
+- united-humanity.us runs Debian 13, like public.guide, and accepts only modern encrypted connections.
+
 ### Next release
 
 
