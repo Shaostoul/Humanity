@@ -4289,7 +4289,11 @@ mod storey_fields_tests {
     #[test]
     fn the_storey_fields_move_no_shipped_file() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let pretty = || ron::ser::PrettyConfig::default().struct_names(false);
+        // ron's PrettyConfig::default() ends lines with "\r\n" on Windows and "\n" everywhere else,
+        // so the pretty pins only held on Windows: the first Linux CI run of this battery
+        // (2026-11-28, the arm64 server build) failed on all three pretty lines. One line ending
+        // for every platform, so the pins mean the same bytes on Windows, Linux and arm64.
+        let pretty = || ron::ser::PrettyConfig::default().struct_names(false).new_line("\n".to_string());
         let fnv = |text: String| format!("{:016x}", fnv1a64(text.as_bytes()));
         let ship = ShipStructure::load_ship_file(&data).expect("the ship file loads");
         let built_in: ShipStructure = ron::from_str(humanity_core::embedded_data::SHIP_STRUCTURE_RON).expect("the built-in ship parses");
@@ -4307,9 +4311,12 @@ mod storey_fields_tests {
             // General Services and its corridor (2026-11-21, game-setting-and-intro.md rung 2)
             // moved these three on purpose; before it they were 92f6b6a8296ea952 (twice) and
             // f6e8760010cf92d6.
+            // The three pretty pins were re-taken with "\n" line endings on 2026-11-28 (they had
+            // been taken with Windows' "\r\n": 320f09c294add553, 2cbd4bb7bedbff4b, ffb704a6e5cf699b);
+            // the content is unchanged, and the compact pins never depended on line endings.
             "680c871f1a6cafb7",
             "680c871f1a6cafb7",
-            "320f09c294add553",
+            "712b772bc61ea77d",
             // The homestead's upper floor (increment 7, lane C1, 2026-10-20) moved these two on
             // purpose; before it they were 7f2c00ab2c30e0ce and d015569462471165. Then ramp-1
             // became the train platform's 1:17 boarding ramp (2026-10-21; it was 069cc7d553362752
@@ -4320,9 +4327,9 @@ mod storey_fields_tests {
             // 0.1 m east so its casing and stool clear the shower under it (room finishes rung 2,
             // 2026-11-15; it was 395ca90c0b7aea56 and e8477b1870a5c5ca).
             "c919258cd1e60407",
-            "2cbd4bb7bedbff4b",
+            "a83eb974d89707dd",
             "da22405ff5cb9a36",
-            "ffb704a6e5cf699b",
+            "a358c8f276e75c1e",
         ];
         let moved: Vec<String> = now
             .iter()
