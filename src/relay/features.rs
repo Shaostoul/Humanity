@@ -437,7 +437,7 @@ pub fn gate_notice(feature: Feature, msg_type: &str, raw: &serde_json::Value) ->
 pub const WS_ALWAYS_ON: &[&str] = &[
     // Handshake and transport floor.
     "identify", "identify_challenge", "identify_response", "system", "private",
-    "name_taken", "peer_list", "peer_joined", "peer_left", "full_user_list",
+    "name_taken", "name_held", "peer_list", "peer_joined", "peer_left", "full_user_list",
     "set_status", "online", "unreachable",
     // The owner administering their own server.
     "backup_run", "backup_list", "backup_list_request",

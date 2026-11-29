@@ -789,6 +789,13 @@ pub enum RelayMessage {
     },
 
     /// Name is taken — client should pick a different name.
+    /// The name cannot be used just now, and the person decides (2026-11-29, the fifth critic's
+    /// review): an admin released it from this identity for a day, or this device lost it while
+    /// signing in. Unlike `name_taken`, an app keeps its saved name, renames itself to nothing and
+    /// does not redial by itself; it shows the words and lets the person choose.
+    #[serde(rename = "name_held")]
+    NameHeld { message: String },
+
     #[serde(rename = "name_taken")]
     NameTaken {
         message: String,
@@ -3142,7 +3149,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         }
                         Ok(LinkRedeemed::ReleasedFromYou { name, until_ms }) => {
                             let refused = crate::relay::storage::erased_accounts::NameRegistered::ReleasedFromYou { until_ms };
-                            let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(&name, &refused) };
+                            let err = RelayMessage::NameHeld { message: crate::relay::handlers::live_conns::name_refused_words(&name, &refused) };
                             let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                             continue;
                         }
@@ -3241,18 +3248,24 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 match state.db.register_name_unless_erased(name, &public_key) {
                                     Ok(NameRegistered::Registered) => info!("Name '{name}' registered to {}", crate::relay::handlers::federation::key_in_log(&public_key)),
                                     Ok(NameRegistered::ErasedHere) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
-                                    Ok(refused @ (NameRegistered::Taken | NameRegistered::ReleasedFromYou { .. })) => {
+                                    Ok(refused @ NameRegistered::Taken) => {
                                         let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
                                         let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                                         continue;
                                     }
-                                    // This one sign-in fails, never binds unregistered (2026-11-29, the fourth critic's
-                                    // review: it then lost its name at the bind check).
-                                    Err(e) => {
-                                        tracing::error!("Failed to register name: {e}");
-                                        let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_CHECK_FAILED.to_string() };
+                                    // Held from this identity for a day: said, and the person chooses (`name_held`).
+                                    Ok(refused @ NameRegistered::ReleasedFromYou { .. }) => {
+                                        let err = RelayMessage::NameHeld { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
                                         let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                                         continue;
+                                    }
+                                    // This one sign-in fails, never binds unregistered (2026-11-29, the fourth critic's
+                                    // review), and is said as a passing fault: the socket closes and the app redials
+                                    // later with its name as it is (the fifth: `name_taken` renamed the desktop for good).
+                                    Err(e) => {
+                                        tracing::error!("Failed to register name: {e}");
+                                        crate::relay::handlers::live_conns::name_check_failed(&mut ws_tx).await;
+                                        return;
                                     }
                                 }
                             }
@@ -3270,9 +3283,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             Err(e) => {
                                 tracing::error!("Name check error: {e}");
-                                let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_CHECK_FAILED.to_string() };
-                                let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                                continue;
+                                crate::relay::handlers::live_conns::name_check_failed(&mut ws_tx).await;
+                                return;
                             }
                         }
                     }
@@ -3325,7 +3337,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // is told it arrived (handlers/profile_gate.rs).
                 if !crate::relay::handlers::profile_gate::bound_name_still_held(&state, &public_key, final_name.as_deref(), my_conn_id).await {
                     info!("A socket of {} lost its name while signing in; closed", crate::relay::handlers::federation::key_in_log(&public_key));
-                    let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::NAME_LOST_WHILE_SIGNING_IN.to_string() };
+                    let err = RelayMessage::NameHeld { message: crate::relay::handlers::live_conns::NAME_LOST_WHILE_SIGNING_IN.to_string() };
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                     let _ = ws_tx.close().await;
                     return;

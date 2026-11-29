@@ -45,13 +45,11 @@ pub fn friend_pass(state: &Arc<RelayState>, issuer: &str, grantee: &str, cert: O
     Some(pass)
 }
 
-/// The pass `cert` that any of `owners` (the keys one name is registered to: one person's devices)
-/// gave `grantee`, as [`friend_pass`] checks it. A withdrawal by any of the person's devices
-/// counts for all of them, and still counts after the device that made it is revoked or erased
-/// (2026-11-29, the critics' reviews): the storage records it under the withdrawing key and each
-/// name it holds, and a pass counts as withdrawn under its issuer's key or any name the issuer
-/// holds now (storage/friend_passes.rs, the module note), so this and every reach gate
-/// (handlers/reach.rs, which call [`friend_pass`]) share the one check.
+/// The pass `cert` that any of `owners` (the keys one name is registered to: one person's devices,
+/// each a key of its own) gave `grantee`, as [`friend_pass`] checks it: verified against the key
+/// that gave it, and withdrawn when that key took it back (storage/friend_passes.rs, the module
+/// note: a withdrawal is its key's, whatever names the key holds). The same check every reach gate
+/// makes (handlers/reach.rs, which call [`friend_pass`]).
 pub fn friend_pass_from_owner(state: &Arc<RelayState>, owners: &[String], grantee: &str, cert: Option<&str>) -> Option<FriendPass> {
     owners.iter().find_map(|owner| friend_pass(state, owner, grantee, cert))
 }

@@ -1377,6 +1377,22 @@ pub(crate) fn on_frame(
                 log::info!("Received {} board tasks from the server", gs.board_tasks.len());
             }
         }
+        // The name cannot be used just now (an admin released it from this identity for a day, or this
+        // device lost it while signing in): the server's words in the chat and the status line, the
+        // saved name kept, no placeholder, nothing saved, and no redial by itself, so the person
+        // chooses (2026-11-29, the fifth critic's review; `name_taken` below renames).
+        Some("name_held") => {
+            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
+            log::warn!("Name held: {}", clip(msg, 160));
+            crate::engine::friend_code::server_line(gs, msg);
+            if let Some(ref mut client) = gs.ws_client {
+                client.disconnect();
+            }
+            gs.ws_client = None;
+            gs.ws_identified = false;
+            gs.ws_manually_disconnected = true;
+            gs.ws_status = msg.to_string();
+        }
         Some("name_taken") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
             log::warn!("Name taken: {}. Disconnecting and reconnecting with unique name.", msg);
@@ -1612,6 +1628,34 @@ mod clip_tests {
         assert_eq!(super::clip("short", 300), "short");
         let list = format!("__trade_list__:{}", "x".repeat(5000));
         assert_eq!(super::clip(&list, 160).len(), 163, "a long trade list is clipped for run.log");
+    }
+}
+
+#[cfg(test)]
+mod name_held_tests {
+    use crate::gui::GuiState;
+
+    /// A NAME HELD KEEPS THE NAME AND WAITS FOR THE PERSON (2026-11-29, the fifth critic's review): on
+    /// `name_held` (a day's hold after an admin's release, or the name lost while signing in) the app
+    /// keeps its name, saves nothing, says the server's words, and does not redial by itself; on
+    /// `name_taken` it renamed itself to "DesktopUser_" and digits and saved that for good.
+    ///
+    /// Seen red 2026-11-29 with the `name_held` arm taken out: "no redial by itself" failed. (Not
+    /// run red as `name_taken`: that arm saves the config, which a test must not write.)
+    #[test]
+    fn a_name_held_keeps_the_name_and_waits_for_the_person() {
+        let mut gs = GuiState::default();
+        gs.user_name = "Mia".to_string();
+        gs.profile_name = "Mia".to_string();
+        let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
+        gs.ws_client = Some(client);
+        let mut world = hecs::World::new();
+        let mut out = Vec::new();
+        let frame = serde_json::json!({ "type": "name_held", "message": "An admin of this server released the name 'Mia' from this identity." });
+        super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
+        assert_eq!((gs.user_name.as_str(), gs.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
+        assert!(gs.ws_client.is_none() && gs.ws_manually_disconnected, "no redial by itself");
+        assert!(gs.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.ws_status);
     }
 }
 

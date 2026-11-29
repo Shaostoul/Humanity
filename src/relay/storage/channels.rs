@@ -508,9 +508,14 @@ impl Storage {
     }
 
     /// Lift every hold a release put on `name` (an admin's `/name-unhold`): the identities it was
-    /// taken from may claim it again at once. How many holds went.
+    /// taken from may claim it again at once. How many holds were still running (one whose day had
+    /// passed kept nobody out, so it is cleared without counting).
     pub fn lift_release_holds(&self, name: &str) -> Result<usize, rusqlite::Error> {
-        self.with_conn(|conn| conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE", params![name]))
+        let now = super::now_millis() as i64;
+        self.with_conn(|conn| {
+            conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND until_ms <= ?2", params![name, now])?;
+            conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE", params![name])
+        })
     }
 
     /// Get all public keys registered to a name.

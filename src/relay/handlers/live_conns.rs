@@ -294,7 +294,23 @@ pub const NAME_LOST_WHILE_SIGNING_IN: &str = "This device's name was released, o
 
 /// What a socket is told when the server could not check or register its name (a database error):
 /// that one sign-in fails, never binds without the name registered.
-pub const NAME_CHECK_FAILED: &str = "The server could not check your name just now. Please try again in a moment.";
+pub const NAME_CHECK_FAILED: &str = "The server could not check your name just now; your app will try again in a moment.";
+
+/// A database error while checking or registering a signing-in socket's name: said as a passing
+/// fault (`system`), and the socket closed, so the app redials later with its name as it is
+/// (2026-11-29, the fifth critic's review: sent as `name_taken`, it renamed the desktop to a
+/// placeholder for good and made the website forget its name, over a fault that passes).
+pub async fn name_check_failed<S>(ws_tx: &mut S)
+where
+    S: futures::Sink<axum::extract::ws::Message> + Unpin,
+{
+    use futures::SinkExt;
+    let said = crate::relay::relay::RelayMessage::System { message: NAME_CHECK_FAILED.to_string() };
+    if let Ok(json) = serde_json::to_string(&said) {
+        let _ = ws_tx.send(axum::extract::ws::Message::Text(json.into())).await;
+    }
+    let _ = ws_tx.close().await;
+}
 
 /// The words a refused registration of `name` says (`register_name_unless_erased` found it taken a
 /// moment ago, or released from this identity by an admin today), for its `name_taken`.
@@ -364,6 +380,10 @@ mod presence_hidden_tests;
 #[cfg(test)]
 #[path = "reserved_names_tests.rs"]
 mod reserved_names_tests;
+
+#[cfg(test)]
+#[path = "name_held_tests.rs"]
+mod name_held_tests;
 
 #[cfg(test)]
 mod tests {

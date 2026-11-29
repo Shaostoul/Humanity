@@ -814,7 +814,7 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             let url = state.gui_state.connections[ci].url.clone();
             crate::gui::pages::chat::line_limit::on_refused(&mut state.gui_state, &url, &val, Some(ci));
         }
-        Some("name_taken") => {
+        Some("name_taken") | Some("name_held") => {
             // Retrying with the same name would loop forever; stop redialing
             // and surface why. The user resolves it from the active side.
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");

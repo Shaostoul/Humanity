@@ -7,24 +7,23 @@
 //! of the signed-in socket that sent `cert_revoke` (handlers/friend_passes.rs), so nobody can
 //! withdraw a pass they did not give.
 //!
-//! A WITHDRAWAL IS THE PERSON'S, NOT ONE DEVICE'S (2026-11-29, the third and fourth critics'
-//! reviews). A person's devices share the passes they gave (web/chat/chat-dm-store.js, "Passes
-//! across my own devices"), so the phone may withdraw a pass the laptop gave; the apps keep only
-//! the serial of each pass, not which device gave it. So a withdrawal is recorded under the key
-//! that sent it (its own passes) and under each NAME that key holds when it sends it (a keyed
-//! fingerprint of the name, in its own domain), written once each; and a pass counts as withdrawn
-//! when a row for its serial sits under its issuer's key or under a name its issuer holds now.
-//! - It survives the withdrawing device being revoked or erased: the row is the name's, not the
-//!   device's.
-//! - It reaches only devices under a name the withdrawing device held: a key holding "Bob" and
-//!   "Ann" carries nothing from Bob's phone to Ann's laptop, which holds only "Ann".
-//! - Every row names who wrote it (`written_by`, a fingerprint like the rest; empty in rows from
-//!   before 2026-11-29, which their issuer wrote), and the ceiling counts only the rows a key wrote
-//!   itself, so no other device can fill its allowance, and the table grows by at most
-//!   [`FRIEND_CERT_WITHDRAWALS_MAX`] rows a key, however many keys share a name.
-//! The third review copied each withdrawal to every key sharing a name with the sender, which let
-//! a stolen device fill the laptop's allowance for good and grew the table with the square of the
-//! keys linked under one name; the fourth review found it, and this replaced it.
+//! A WITHDRAWAL IS ITS KEY'S, WHATEVER NAMES THAT KEY HOLDS (2026-11-29, the fifth critic's review,
+//! which settled three reviews of this). A pass is given by a key, and the only devices that know
+//! it are those holding that key: both apps share the passes they gave through the self-copy into
+//! the key's own mailbox, which a device takes only when it comes from its own key
+//! (web/chat/chat-social.js and chat-privacy.js `inner.from === myKey`, src/engine/dm.rs
+//! `inner.from == me`), and `cert_revoked` goes only to that key's sockets. A device linked under the
+//! same name by a link code has a key of its own, gets none of those copies, and never withdraws
+//! another key's passes. So the row is kept under the one key that gave the pass and took it back:
+//! - it never lapses, whatever names that key gains or loses (a release, `/gc`, a kick, a revoke,
+//!   an erase), since no name is part of it;
+//! - a revoked or stolen device with its own key can withdraw only its own passes, before or after;
+//! - the ceiling is one row a withdrawal, per key, and a resend of a recorded one is answered as
+//!   recorded before the ceiling is asked;
+//! - nothing reaches another key, so nothing travels.
+//! The second review's reading (a phone withdrawing a pass its laptop gave, as different keys) and
+//! the name-scoped rows of the third and fourth reviews built on it described a flow no app has; the
+//! fifth review found the name scope lapsed when the giving key lost the name, and this replaced it.
 //!
 //! NOT THE KEY: A KEYED FINGERPRINT OF IT (the coordinator's review, 2026-10-09). Public keys
 //! are public, so a row holding one would tell whoever holds a copy of the database (a backup,
@@ -67,18 +66,6 @@ pub const FRIEND_CERT_WITHDRAWALS_MAX: usize = 4_096;
 /// same secret.
 const WITHDRAWAL_FINGERPRINT_CONTEXT: &[u8] = b"hum/withdrawn-pass/v1\n";
 
-/// Domain separation for a name's fingerprint: never the same value as a key's.
-const WITHDRAWAL_NAME_CONTEXT: &[u8] = b"hum/withdrawn-pass-name/v1\n";
-
-/// The one-way fingerprint a withdrawal is kept under for everyone holding `name` (see the module
-/// note): 64 hex characters, the name trimmed and lower-cased as names are compared.
-pub fn withdrawal_name_fingerprint(secret: &[u8; 32], name: &str) -> String {
-    let mut h = blake3::Hasher::new_keyed(secret);
-    h.update(WITHDRAWAL_NAME_CONTEXT);
-    h.update(name.trim().to_ascii_lowercase().as_bytes());
-    h.finalize().to_hex().to_string()
-}
-
 /// The one-way fingerprint a withdrawal by `issuer_key` is kept under, with this relay's
 /// `secret`: 64 hex characters. Trimmed and lower-cased first, so one identity written in
 /// upper-case hex is the same issuer.
@@ -103,26 +90,6 @@ pub enum FriendCertWithdrawal {
     CannotKeep,
 }
 
-/// The fingerprints a withdrawal by, or a pass of, `key` is kept under: its own key's, then each
-/// name it holds now (read through `idx_registered_names_key`).
-fn scopes_of_on(conn: &rusqlite::Connection, secret: &[u8; 32], key: &str) -> Result<Vec<String>, rusqlite::Error> {
-    let mut stmt = conn.prepare("SELECT DISTINCT lower(name) FROM registered_names WHERE public_key = ?1")?;
-    let names = stmt.query_map(params![key], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
-    let mut scopes = vec![withdrawal_fingerprint(secret, key)];
-    scopes.extend(names.iter().map(|n| withdrawal_name_fingerprint(secret, n)));
-    Ok(scopes)
-}
-
-/// How many rows `writer_fp` wrote (a row from before `written_by`, empty, was written by its
-/// issuer), on `idx_friend_cert_revocations_writer`.
-fn written_by_on(conn: &rusqlite::Connection, writer_fp: &str) -> Result<i64, rusqlite::Error> {
-    conn.query_row(
-        "SELECT COUNT(*) FROM friend_cert_revocations WHERE (CASE WHEN written_by = '' THEN issuer_fingerprint ELSE written_by END) = ?1",
-        params![writer_fp],
-        |r| r.get(0),
-    )
-}
-
 impl Storage {
     /// The fingerprint `issuer_key`'s withdrawals are kept under on this relay.
     pub fn friend_pass_withdrawal_fingerprint(&self, issuer_key: &str) -> String {
@@ -136,41 +103,32 @@ impl Storage {
             return Ok(FriendCertWithdrawal::CannotKeep);
         }
         let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
-        let secret = self.erase_secret;
         self.with_conn(|conn| {
-            // Under its own key and each name it holds now (the module note), each row once.
-            let scopes = scopes_of_on(conn, &secret, issuer_key)?;
-            let mut missing = Vec::new();
-            for scope in &scopes {
-                let there: bool = conn.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
-                    params![scope, serial],
-                    |r| r.get(0),
-                )?;
-                if !there {
-                    missing.push(scope.clone());
-                }
-            }
-            if missing.is_empty() {
+            let exists: bool = conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
+                params![fp, serial],
+                |r| r.get(0),
+            )?;
+            if exists {
                 return Ok(FriendCertWithdrawal::AlreadyWithdrawn);
             }
-            // The ceiling counts only what this key wrote itself.
-            if written_by_on(conn, &fp)? as usize + missing.len() > FRIEND_CERT_WITHDRAWALS_MAX {
+            let have: i64 = conn.query_row(
+                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
+                params![fp],
+                |r| r.get(0),
+            )?;
+            if have as usize >= FRIEND_CERT_WITHDRAWALS_MAX {
                 return Ok(FriendCertWithdrawal::TooMany);
             }
-            let already = missing.len() < scopes.len();
-            for scope in missing {
-                conn.execute(
-                    "INSERT INTO friend_cert_revocations (issuer_fingerprint, serial, revoked_day, written_by) VALUES (?1, ?2, ?3, ?4)",
-                    params![scope, serial, day, fp],
-                )?;
-            }
-            Ok(if already { FriendCertWithdrawal::AlreadyWithdrawn } else { FriendCertWithdrawal::Recorded })
+            conn.execute(
+                "INSERT INTO friend_cert_revocations (issuer_fingerprint, serial, revoked_day) VALUES (?1, ?2, ?3)",
+                params![fp, serial, day],
+            )?;
+            Ok(FriendCertWithdrawal::Recorded)
         })
     }
 
-    /// Has the pass named `serial` that `issuer_key` gave been taken back, by that key or by any
-    /// device under a name it holds now (see the module note)? Answers YES when it cannot know: a
+    /// Has `issuer_key` taken back the pass named `serial`? Answers YES when it cannot know: a
     /// run that cannot keep its fingerprint secret (see the module note), or a database that
     /// cannot be read. The sender then falls back to the stranger's lane (their message still
     /// goes, within the daily budget), which is the safe side of not knowing whether consent
@@ -179,19 +137,13 @@ impl Storage {
         if !self.erase_secret_kept {
             return true;
         }
-        let secret = self.erase_secret;
+        let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
         self.with_read_conn(|conn| {
-            for scope in scopes_of_on(conn, &secret, issuer_key)? {
-                let withdrawn = conn.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
-                    params![scope, serial],
-                    |r| r.get::<_, bool>(0),
-                )?;
-                if withdrawn {
-                    return Ok(true);
-                }
-            }
-            Ok(false)
+            conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM friend_cert_revocations WHERE issuer_fingerprint = ?1 AND serial = ?2)",
+                params![fp, serial],
+                |r| r.get::<_, bool>(0),
+            )
         })
         .unwrap_or_else(|e| {
             tracing::error!("friend passes: could not read the withdrawals: {e}");
@@ -199,10 +151,17 @@ impl Storage {
         })
     }
 
-    /// How many withdrawal rows `issuer_key` wrote (what its ceiling counts).
+    /// How many withdrawals `issuer_key` has on record.
     pub fn friend_cert_withdrawals_of(&self, issuer_key: &str) -> usize {
         let fp = self.friend_pass_withdrawal_fingerprint(issuer_key);
-        self.with_read_conn(|conn| written_by_on(conn, &fp)).unwrap_or(0) as usize
+        self.with_read_conn(|conn| {
+            conn.query_row(
+                "SELECT COUNT(*) FROM friend_cert_revocations WHERE issuer_fingerprint = ?1",
+                params![fp],
+                |r| r.get::<_, i64>(0),
+            )
+        })
+        .unwrap_or(0) as usize
     }
 }
 
@@ -244,19 +203,17 @@ mod tests {
         assert_eq!(db.withdraw_friend_cert(ada, serial, 20_001).unwrap(), FriendCertWithdrawal::AlreadyWithdrawn);
         assert_eq!(db.friend_cert_withdrawals_of(ada), 1);
 
-        // What is stored: the fingerprint, the serial, the day and who wrote it (a fingerprint too,
-        // 2026-11-29). Nothing that holds the key.
-        let (cols, stored, writers): (Vec<String>, Vec<String>, Vec<String>) = db
+        // What is stored: the fingerprint, the serial and the day. Nothing that holds the key.
+        let (cols, stored): (Vec<String>, Vec<String>) = db
             .with_read_conn(|c| {
                 let mut st = c.prepare("PRAGMA table_info(friend_cert_revocations)")?;
                 let cols: Vec<String> = st.query_map([], |r| r.get::<_, String>(1))?.filter_map(|r| r.ok()).collect();
-                let mut st = c.prepare("SELECT issuer_fingerprint, written_by FROM friend_cert_revocations")?;
-                let rows: Vec<(String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.filter_map(|r| r.ok()).collect();
-                Ok((cols, rows.iter().map(|r| r.0.clone()).collect(), rows.into_iter().map(|r| r.1).collect()))
+                let mut st = c.prepare("SELECT issuer_fingerprint FROM friend_cert_revocations")?;
+                let fps: Vec<String> = st.query_map([], |r| r.get::<_, String>(0))?.filter_map(|r| r.ok()).collect();
+                Ok((cols, fps))
             })
             .unwrap();
-        assert_eq!(cols, ["issuer_fingerprint", "serial", "revoked_day", "written_by"]);
-        assert_eq!(writers, vec![db.friend_pass_withdrawal_fingerprint(ada)], "who wrote it, as a fingerprint");
+        assert_eq!(cols, ["issuer_fingerprint", "serial", "revoked_day"]);
         let lower = ada.to_lowercase();
         assert!(stored.iter().all(|v| !v.to_lowercase().contains(humanity_core::text::prefix(&lower, 8)) && v.len() == 64), "a stored value holds the key: {stored:?}");
         assert_eq!(stored, vec![db.friend_pass_withdrawal_fingerprint(ada)]);
@@ -279,6 +236,10 @@ mod tests {
         });
         assert_eq!(db.withdraw_friend_cert("spam_key", &format!("{:032x}", 0xffff_ffffu32), 20_000).unwrap(), FriendCertWithdrawal::Recorded);
         assert_eq!(db.withdraw_friend_cert("spam_key", &format!("{:032x}", 0xffff_fffeu32), 20_000).unwrap(), FriendCertWithdrawal::TooMany);
+        // A resend of one already recorded is answered as recorded at the ceiling too (its
+        // `cert_revoked` goes, so the app stops resending), with names gained or not (2026-11-29).
+        db.register_name("Spam", "spam_key").unwrap();
+        assert_eq!(db.withdraw_friend_cert("spam_key", &format!("{:032x}", 1), 20_001).unwrap(), FriendCertWithdrawal::AlreadyWithdrawn, "a resend at the ceiling");
         assert_eq!(db.friend_cert_withdrawals_of("spam_key"), FRIEND_CERT_WITHDRAWALS_MAX);
         assert_eq!(db.withdraw_friend_cert(ada, "ffeeddccbbaa99887766554433221100", 20_000).unwrap(), FriendCertWithdrawal::Recorded, "the ceiling is per key");
 
@@ -305,77 +266,50 @@ mod tests {
     /// recorded or confirmed, and every pass counts as withdrawn this run.
     /// Seen red 2026-10-09 with the `erase_secret_kept` check taken out of
     /// `friend_cert_withdrawn`: "every pass counts as withdrawn when the secret cannot be kept".
-    /// The fourth critic's review (2026-11-29) of the third review's fan-out, which copied each
-    /// withdrawal to every key sharing a name with the sender. Each of the three tests below was seen
-    /// red against that fan-out (2fbbe345f's `withdraw_friend_cert` and `friend_cert_withdrawn` put
-    /// back), each failing on its own named check.
-    fn serial(key: usize, i: usize) -> String {
-        format!("{:016x}{:016x}", key, i)
-    }
-
-    /// THE TABLE GROWS BY WHAT EACH KEY WRITES, never with the square of the keys linked under one
-    /// name: five keys linked to "Ann" in turn, each withdrawing 50 passes once linked, leave 500 rows
-    /// (each withdrawal under its own key and under "Ann"), where the fan-out left 750 and growing;
-    /// each key's count is what it wrote; and any device's withdrawal holds for the others.
-    /// Red against the fan-out: "five keys under one name leave 500 rows" (left 750).
+    /// A WITHDRAWAL IS ITS KEY'S, WHATEVER NAMES THE KEY LOSES (2026-11-29, the fifth critic's review:
+    /// the name-scoped rows of the third and fourth reviews lapsed when the key that gave the pass
+    /// stopped holding the name). One key for each way a key loses a name, each taking back a pass
+    /// it gave first: an admin's `/name-release`, `/gc`, a kick by key and by name, a revoke from
+    /// another of its devices, and an erase. Each pass stays withdrawn, and when the key takes a name
+    /// again. A key that did not give a pass cannot take it back.
+    ///
+    /// Seen red 2026-11-29 with the withdrawal kept under the key's names only (a78e2a12e's scope
+    /// without the key's own row): "lapsed when the key's name was released" failed.
     #[test]
-    fn withdrawals_grow_by_what_each_key_writes() {
-        let db = Storage::open_temp("withdrawals_bounded");
-        for k in 0..5 {
-            db.register_name("Ann", &format!("ann_key_{k}")).unwrap();
-            for i in 0..50 {
-                assert_eq!(db.withdraw_friend_cert(&format!("ann_key_{k}"), &serial(k, i), 20_000).unwrap(), FriendCertWithdrawal::Recorded);
-            }
+    fn a_withdrawal_is_its_keys_whatever_names_it_loses() {
+        let dir = fresh_dir("names_lost");
+        let db = Storage::open(&dir.join("relay.db")).expect("open");
+        let serial = |n: u8| format!("{:032x}", 0x5e00 + n as u32);
+        let paths = ["released", "collected", "kicked by key", "kicked by name", "revoked", "erased"];
+        for i in 0..paths.len() {
+            let (key, name) = (format!("key_{i:02}_issuer"), format!("Name{i}"));
+            db.register_name(&name, &key).unwrap();
+            assert_eq!(db.withdraw_friend_cert(&key, &serial(i as u8), 20_000).unwrap(), FriendCertWithdrawal::Recorded);
         }
-        let rows = db.with_conn(|c| c.query_row("SELECT COUNT(*) FROM friend_cert_revocations", [], |r| r.get::<_, i64>(0))).unwrap();
-        assert_eq!(rows, 500, "five keys under one name leave 500 rows");
-        for k in 0..5 {
-            assert_eq!(db.friend_cert_withdrawals_of(&format!("ann_key_{k}")), 100, "each key's count is what it wrote");
-            assert!(db.friend_cert_withdrawn("ann_key_0", &serial(k, 0)), "a withdrawal by any device under Ann holds for Ann's first key");
+        db.release_name("Name0").unwrap();
+        db.delete_registered_name("key_02_issuer").unwrap();
+        db.delete_registered_names_by_name("Name3").unwrap();
+        db.register_name("Name4", "key_04_phone").unwrap();
+        db.revoke_device("key_04_phone", "Name4", "key_04_issuer").unwrap();
+        let uploads = humanity_core::test_temp::dir("names_lost_uploads");
+        let members = humanity_core::test_temp::dir("names_lost_members");
+        let resume = humanity_core::test_temp::dir("names_lost_resume");
+        let waiting = humanity_core::test_temp::dir("names_lost_waiting");
+        let folders = crate::relay::storage::files::Folders { uploads: &uploads, members: &members, resume: &resume, waiting: &waiting };
+        db.delete_account_in("key_05_issuer", "Name5", folders);
+        // Last: /gc takes every name nobody has written under in 90 days, these included.
+        assert!(db.garbage_collect_names(90).unwrap().contains(&"Name1".to_string()), "test setup: /gc takes Name1");
+        for (i, path) in paths.iter().enumerate() {
+            let key = format!("key_{i:02}_issuer");
+            assert!(db.names_of_key(&key).is_empty(), "test setup: {path} took the key's name");
+            assert!(db.friend_cert_withdrawn(&key, &serial(i as u8)), "lapsed when the key's name was {path}");
+            db.register_name(&format!("Again{i}"), &key).unwrap();
+            assert!(db.friend_cert_withdrawn(&key, &serial(i as u8)), "lapsed when the key took a name again after it was {path}");
         }
-    }
-
-    /// A STOLEN DEVICE CANNOT FILL ANOTHER KEY'S ALLOWANCE: a phone linked under "Cleo" withdraws until
-    /// its own allowance is full, through the real door, and is revoked; the laptop still withdraws.
-    /// Its rows stay bounded by its own allowance. The fan-out had copied each under the laptop's key,
-    /// leaving the laptop at TooMany for good. Red against the fan-out: "the laptop still withdraws
-    /// once the phone that filled its allowance is revoked" (left TooMany).
-    #[test]
-    fn a_stolen_device_cannot_fill_another_keys_allowance() {
-        let db = Storage::open_temp("withdrawals_lockout");
-        let (laptop, phone) = ("laptop_key", "phone_key");
-        db.register_name("Cleo", laptop).unwrap();
-        db.register_name("Cleo", phone).unwrap();
-        let mut i = 0usize;
-        while db.withdraw_friend_cert(phone, &serial(99, i), 20_000).unwrap() == FriendCertWithdrawal::Recorded {
-            i += 1;
-        }
-        assert!(db.friend_cert_withdrawals_of(phone) <= FRIEND_CERT_WITHDRAWALS_MAX, "the phone's rows are bounded by its allowance");
-        assert_eq!(db.revoke_device(laptop, "Cleo", phone).unwrap(), crate::relay::storage::Revoked::Keys(vec![phone.to_string()]));
-        assert_eq!(db.withdraw_friend_cert(laptop, &serial(98, 0), 20_000).unwrap(), FriendCertWithdrawal::Recorded, "the laptop still withdraws once the phone that filled its allowance is revoked");
-    }
-
-    /// A WITHDRAWAL DOES NOT TRAVEL TWO HOPS, AND OUTLIVES THE DEVICE THAT MADE IT: a key holding
-    /// "Bob" and "Dana" carries nothing Bob's phone withdrew to Dana's laptop, which holds only
-    /// "Dana" (it does reach the key holding "Bob"); and Eve's phone's withdrawal holds for her laptop
-    /// after the phone is revoked. Red against the fan-out: "Bob's phone's withdrawal reached Dana's
-    /// laptop".
-    #[test]
-    fn a_withdrawal_does_not_travel_two_hops() {
-        let db = Storage::open_temp("withdrawals_two_hops");
-        db.register_name("Bob", "both_key").unwrap();
-        db.register_name("Dana", "both_key").unwrap();
-        db.register_name("Bob", "bobs_phone").unwrap();
-        db.register_name("Dana", "danas_laptop").unwrap();
-        assert_eq!(db.withdraw_friend_cert("bobs_phone", &serial(77, 0), 20_000).unwrap(), FriendCertWithdrawal::Recorded);
-        assert!(!db.friend_cert_withdrawn("danas_laptop", &serial(77, 0)), "Bob's phone's withdrawal reached Dana's laptop");
-        assert!(db.friend_cert_withdrawn("both_key", &serial(77, 0)), "it does reach the key holding Bob too");
-
-        db.register_name("Eve", "eve_laptop").unwrap();
-        db.register_name("Eve", "eve_phone").unwrap();
-        assert_eq!(db.withdraw_friend_cert("eve_phone", &serial(55, 0), 20_000).unwrap(), FriendCertWithdrawal::Recorded);
-        db.revoke_device("eve_laptop", "Eve", "eve_phone").unwrap();
-        assert!(db.friend_cert_withdrawn("eve_laptop", &serial(55, 0)), "the phone's withdrawal holds after the phone is revoked");
+        db.register_name("Shared", "giver").unwrap();
+        db.register_name("Shared", "linked").unwrap();
+        db.withdraw_friend_cert("linked", &serial(99), 20_000).unwrap();
+        assert!(!db.friend_cert_withdrawn("giver", &serial(99)), "a key took back a pass it did not give");
     }
 
     #[test]

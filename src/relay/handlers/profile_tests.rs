@@ -718,20 +718,22 @@ fn a_friends_pass_works_while_the_owner_is_offline() {
     assert!(stranger.get("socials_for_friends").is_none() && stranger.get("location").is_none(), "a pass made out to Bob is nobody else's: {stranger}");
 }
 
-/// A PASS ONE OF THE OWNER'S DEVICES GAVE AND ANOTHER TOOK BACK UNLOCKS NOTHING, EVEN ONCE THAT
-/// DEVICE IS REVOKED (2026-11-29, the second and third critics' reviews): a withdrawal was kept
-/// under the key that sent it, and a person's devices share their passes, so Ann's laptop's pass to
-/// Bob kept unlocking after her phone withdrew it, and once the second review made every key of hers
-/// count, it unlocked again the moment the phone was revoked. A withdrawal is Ann's now, kept under
-/// each of her keys: it holds for her profile and for every reach gate (DMs, trades, calls, which
-/// call `friend_pass`).
+/// A WITHDRAWN PASS STAYS WITHDRAWN WHATEVER NAMES ITS KEY LOSES, AND NO OTHER KEY TAKES BACK A
+/// PASS IT DID NOT GIVE (2026-11-29, the fifth critic's review, settling the second, third and
+/// fourth). A pass is given by one key, and only devices holding that key know it (the apps share
+/// the passes they gave through the key's own mailbox), so a withdrawal is that key's: Ann's laptop
+/// takes back its pass to Bob, and her profile and every reach gate (DMs, trades, calls, which call
+/// `friend_pass`) refuse it, from any of her keys, and still once her phone has revoked the laptop.
+/// Her phone, a key of its own, taking back the serial of another of the laptop's passes changes
+/// nothing for it: a linked device never sees those passes, and nobody withdraws a pass they did not
+/// give.
 ///
-/// Seen red 2026-11-29 with `friend_pass_from_owner` asking only the key that gave the pass: "the
-/// pass her phone withdrew still shows Bob what Ann keeps for friends" failed. And with the
-/// withdrawal recorded only under the phone's key (the second review's fix): "the withdrawal stops
-/// counting once the phone that made it is revoked" failed.
+/// Seen red 2026-11-29 against the name-scoped withdrawals of a78e2a12e: "the phone, a key of its
+/// own, took back a pass it did not give" failed (the phone's row under "Ann" withdrew the laptop's
+/// pass).
 #[test]
-fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
+fn a_withdrawn_pass_stays_withdrawn_whatever_names_its_key_loses() {
+    use crate::relay::handlers::friend_passes::{friend_pass, handle_cert_revoke, test_pass};
     let st = fresh_state();
     let (ann, phone, bob) = (key_of(61), key_of(62), key_of(63));
     sign_in(&st, &ann, "Ann");
@@ -740,20 +742,24 @@ fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
     let sent = send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": "{}", "socials_for_friends": friends, "location": "Lisbon", "privacy": r#"{"location":"private"}"# }));
     assert!(notices(&sent, &ann).is_empty(), "{:?}", notices(&sent, &ann));
     link_device(&st, "Ann", &ann, &phone);
-    let (pass, serial) = crate::relay::handlers::friend_passes::test_pass(&st, &[61; 32], &ann, &bob);
+    let (pass, serial) = test_pass(&st, &[61; 32], &ann, &bob);
+    let (other_pass, other_serial) = test_pass(&st, &[61; 32], &ann, &bob);
     let asked = || -> Value {
         let frame = json!({ "type": "profile_request", "name": "Ann", "friend_cert": pass });
         send(&st, &bob, frame).iter().map(|m| serde_json::to_value(m).unwrap()).find(|w| w["type"] == "profile_data" && w["target"] == bob.as_str()).expect("an answer")
     };
     assert_eq!(asked()["socials_for_friends"], friends, "test setup: the laptop's pass shows Bob what Ann keeps for friends");
-    block(crate::relay::handlers::friend_passes::handle_cert_revoke(&st, &phone, &json!({ "type": "cert_revoke", "serial": serial })));
+
+    block(handle_cert_revoke(&st, &phone, &json!({ "type": "cert_revoke", "serial": other_serial })));
+    assert!(friend_pass(&st, &ann, &bob, Some(&other_pass)).is_some(), "the phone, a key of its own, took back a pass it did not give");
+
+    block(handle_cert_revoke(&st, &ann, &json!({ "type": "cert_revoke", "serial": serial })));
     let seen = asked();
-    assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the pass her phone withdrew still shows Bob what Ann keeps for friends: {seen}");
-    let (said, _) = block(crate::relay::handlers::profile_gate::revoke_command(&st, &ann, Some("Ann"), humanity_core::text::prefix(&phone, 16)));
-    assert!(said.starts_with("Revoked 1"), "test setup: the laptop revokes the phone: {said}");
-    let seen = asked();
-    assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the withdrawal stops counting once the phone that made it is revoked: {seen}");
-    assert!(crate::relay::handlers::friend_passes::friend_pass(&st, &ann, &bob, Some(&pass)).is_none(), "the reach gates' check takes the pass again");
+    assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the pass the laptop took back still shows Bob what Ann keeps for friends: {seen}");
+    assert!(friend_pass(&st, &ann, &bob, Some(&pass)).is_none(), "and the reach gates' check refuses it");
+    let (said, _) = block(crate::relay::handlers::profile_gate::revoke_command(&st, &phone, Some("Ann"), humanity_core::text::prefix(&ann, 16)));
+    assert!(said.starts_with("Revoked 1"), "test setup: the phone revokes the laptop: {said}");
+    assert!(friend_pass(&st, &ann, &bob, Some(&pass)).is_none(), "the withdrawal lapsed when the laptop lost the name");
 }
 
 /// A REVOKE NEEDS THE NAME AND A PLAIN PREFIX (2026-11-29, the third critic's review): `/revoke`

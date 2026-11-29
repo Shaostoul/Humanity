@@ -68,6 +68,33 @@ fn a_released_name_stays_released() {
     assert_eq!(st.db.register_name_unless_erased("Old", &mia).unwrap(), NameRegistered::Registered, "a hold that has run out keeps nobody out");
 }
 
+/// /NAME-RELEASE AND /NAME-UNHOLD ARE IN THE ADMIN LOG, AND /NAME-UNHOLD SAYS WHAT IS TRUE (2026-11-29,
+/// the fifth critic's review): a chat command never reached the admin log, the registry's own record
+/// of what admins did; lifting a hold on a name someone has claimed since said the released identity
+/// "may claim it again"; and a hold whose day had passed was reported as lifted.
+///
+/// Seen red 2026-11-29 with the admin log append taken out of `name_command`: "/name-release is in
+/// the admin log" failed; and with the taken check taken out: "it says the name is claimed" failed.
+#[test]
+fn the_name_commands_are_logged_and_say_what_is_true() {
+    let (st, _own, adm, mia) = server("name_log");
+    let st = std::sync::Arc::new(st);
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(name_command(&st, &adm, "/name-release", "Mia"));
+    let logged = |action: &str| st.db.admin_log_recent(50).unwrap().iter().filter(|r| r.action == action).count();
+    assert_eq!(logged("members.name_release"), 1, "/name-release is in the admin log");
+    st.db.register_name("Mia", "someone_else").unwrap();
+    let (said, changed) = name_command_in(&st, &adm, "/name-unhold", "Mia");
+    assert!(changed && said.contains("claimed") && !said.contains("may claim it again"), "it says the name is claimed: {said}");
+    rt.block_on(name_command(&st, &adm, "/name-unhold", "Mia"));
+    assert_eq!(logged("members.name_unhold"), 1, "/name-unhold is in the admin log");
+    st.db.with_conn(|c| c.execute("INSERT INTO name_release_holds (name, public_key, until_ms) VALUES ('Gone', ?1, 1)", rusqlite::params![mia])).unwrap();
+    let (said, changed) = name_command_in(&st, &adm, "/name-unhold", "Gone");
+    assert!(!changed && said.starts_with("No hold"), "a hold whose day has passed is not reported lifted: {said}");
+    rt.block_on(name_command(&st, &mia, "/name-unhold", "Gone"));
+    assert_eq!(logged("members.name_unhold"), 1, "a member's refused command is not an admin's action");
+}
+
 /// The role picker (`set_user_role`): the owner role in any spelling is never assigned, the owner's
 /// own role never changed, each with words for the admin; a member's role is set, stored
 /// canonical. Seen red 2026-11-20 with the storage's canonical form taken out (the exact-word guard

@@ -49,7 +49,9 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     // `release_name`); an admin who released it by mistake lifts that here (2026-11-29, the fourth
     // critic's review). It touches no key's role or name, so the owner refusal below has nothing to do.
     if cmd == "/name-unhold" {
+        let taken = state.db.keys_for_name(target).map(|k| !k.is_empty()).unwrap_or(false);
         return match state.db.lift_release_holds(target) {
+            Ok(n) if n > 0 && taken => (format!("The hold on '{target}' is lifted, but another identity has claimed '{target}' since, so the one it was released from cannot take it."), true),
             Ok(n) if n > 0 => (format!("The hold on '{target}' is lifted: the identity it was released from may claim it again."), true),
             Ok(_) => (format!("No hold on '{target}': nobody is kept from claiming it."), false),
             Err(e) => {
@@ -108,6 +110,18 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
         holders.extend(crate::relay::handlers::profile_gate::keys_signed_in_as(state, target).await);
     }
     let (words, changed) = name_command_in(state, me, cmd, target);
+    // In the admin log, as the registry's own actions are (2026-11-29, the fifth critic's review: a
+    // chat command never reached it). Only an admin's: anyone else was refused before anything ran.
+    let logged = match cmd {
+        "/name-release" => Some("members.name_release"),
+        "/name-unhold" => Some("members.name_unhold"),
+        _ => None,
+    };
+    if let Some(action) = logged.filter(|_| is_admin_role(&state.db.get_role(me).unwrap_or_default())) {
+        if let Err(e) = state.db.admin_log_append(me, action, &words, changed) {
+            tracing::error!("admin log: could not record {action}: {e}");
+        }
+    }
     if releasing && changed {
         crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
         crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &[target.to_string()]).await;

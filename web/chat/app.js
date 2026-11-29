@@ -1942,6 +1942,25 @@ async function handleMessage(msg) {
       }
       break;
     }
+    case 'name_held': {
+      // The name cannot be used just now (an admin released it from this identity for a day, or this
+      // device lost it while signing in): the server's words on the sign-in screen, the saved name
+      // kept, and nothing redials by itself, so the person chooses (2026-11-29, the fifth critic's
+      // review; name_taken below forgets the name).
+      clearTimeout(reconnectTimer);
+      reconnectDelay = 1000;
+      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('chat-screen').style.display = 'none';
+      const heldEl = document.getElementById('login-error');
+      heldEl.textContent = msg.message;
+      heldEl.style.display = 'block';
+      document.getElementById('crypto-status').textContent = '';
+      identityConfirmed = false;
+      endCallBeforeLeaving();
+      if (ws) { ws.onclose = null; ws.close(); ws = null; }
+      setStatus('disconnected', window.i18n ? i18n.t('chat.name_held_status') : ''); // i18n-exempt: 'disconnected' is the status dot's class; the words come by key
+      break;
+    }
     case 'name_taken': {
       // Stop reconnecting, this is a permanent error, not a transient disconnect.
       clearTimeout(reconnectTimer);

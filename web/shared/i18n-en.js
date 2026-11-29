@@ -159,6 +159,7 @@ window.HOS_I18N_EN = {
     "send": "Send",
     "loading_image": "Loading image… {{file}}",
     "mention_title": "Mention: @{{partial}}",
+    "name_held_status": "This name cannot be used just now",
     "online": "online",
     "code_copied": "Copied",
     "code_copy": "Copy",

@@ -164,9 +164,10 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
 - A link kept for friends is shown only to someone holding the person's friendship pass, on the
   server where the pass was given, and is in no copy for other servers. The pass is checked against
   every key the person's name is registered to, so it works while they are offline and whichever
-  of their devices gave it; withdrawn from any of those devices, it unlocks nothing, here and at
-  every gate that asks for a pass (messages, trades, calls), and stays withdrawn when that device
-  is later revoked or erased.
+  of their devices gave it. Withdrawn by the key that gave it (any device holding that key), it
+  unlocks nothing, here and at every gate that asks for a pass (messages, trades, calls), whatever
+  names that key later gains or loses; a device linked under the name with a key of its own never
+  takes back another key's pass.
 - A profile is kept only under a name registered to the key saving it. A placeholder name
   ("Player", "Anonymous", "DesktopUser_1234") is registered to nobody: a save under one is refused
   in plain words (choose a name first), the app neither asks for nor sends a profile under it, and
