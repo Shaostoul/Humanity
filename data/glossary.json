@@ -1066,8 +1066,13 @@
     "public key": {
       "term": "Public Key",
       "category": "crypto",
-      "definition": "The shareable half of a cryptographic key pair. Used to verify signatures and encrypt messages. In HumanityOS, your public key is your identity and wallet address.",
+      "definition": "The half of your key that is safe to show anyone; the other half, your private key, stays secret on your device. In HumanityOS your public key is the long code that names your account on every server, and apps use it to check that a message or post really came from you. In Chat, open someone's profile and click their key to copy it; your wallet address is a separate key.",
       "link": "https://en.wikipedia.org/wiki/Public-key_cryptography"
+    },
+    "identity": {
+      "term": "Identity",
+      "category": "crypto",
+      "definition": "Your HumanityOS account: a key your own device makes from your 24-word recovery phrase, with no sign-up and no company holding it. Its public half names you on every server and its private half signs what you post, so nobody else can post as you. If you lose the device, the recovery phrase makes the same identity again on another."
     },
     "private key": {
       "term": "Private Key",
@@ -1144,14 +1149,20 @@
     "signature": {
       "term": "Signature (crypto)",
       "category": "crypto",
-      "definition": "A cryptographic proof that a message was created by the holder of a specific private key. Anyone with the public key can verify it, but cannot forge it.",
+      "definition": "A mark made with a private key that proves who made a message, request or file, and that nothing in it changed since. Anyone with the matching public key can check it, but nobody without the private key can make one. HumanityOS signs what you post and send with your key, and the phone app's files are signed with the project's key, so Android accepts an update only when it carries the same key as the app already installed.",
       "link": "https://en.wikipedia.org/wiki/Digital_signature"
     },
     "hash": {
       "term": "Hash",
       "category": "crypto",
-      "definition": "A fixed-size output produced by a hash function from arbitrary input. Even a tiny change in input produces a completely different hash. Used for data integrity and passwords.",
+      "definition": "A short fingerprint worked out from a piece of data, such as a file: the same data always gives the same hash, and changing even one letter gives a completely different one. You cannot turn a hash back into the data it came from. A checksum is a hash published beside a download so the download can be checked.",
       "link": "https://en.wikipedia.org/wiki/Cryptographic_hash_function"
+    },
+    "checksum": {
+      "term": "Checksum",
+      "category": "platform",
+      "definition": "A short code worked out from every byte of a file and published beside it, so a download can be checked: if even one byte arrived damaged or was changed, the code no longer matches. HumanityOS checks each phone update and each add-on pack it downloads against its published checksum and refuses a file that does not match. It proves you got the file that was published, not who published it.",
+      "link": "https://en.wikipedia.org/wiki/Checksum"
     },
     "blake3": {
       "term": "BLAKE3",
@@ -1339,13 +1350,18 @@
     "escrow": {
       "term": "Escrow",
       "category": "platform",
-      "definition": "A neutral hold on the goods in a deal until both sides do their part. A HumanityOS trade locks both players' items while it is open and swaps them only when both press confirm, and changing the items resets both confirmations.",
+      "definition": "A neutral hold on the goods in a deal until both sides do their part, so neither has to go first. HumanityOS trades are not true escrow yet, because the server holds no one's items: a trade happens only when both of you confirm, changing an offer clears both confirmations, and the desktop game will not let you confirm until you carry everything you offered.",
       "link": "https://en.wikipedia.org/wiki/Escrow"
+    },
+    "sell order": {
+      "term": "Sell Order",
+      "category": "platform",
+      "definition": "A standing offer, on the website's Market page, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself."
     },
     "listing": {
       "term": "Listing",
       "category": "platform",
-      "definition": "One item or service offered for sale on the Market page, with a price, photos, messages, and reviews. Anyone signed in on that server can publish one."
+      "definition": "One thing offered on the Market page, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer either messages the seller privately or makes an offer, which opens a trade with them."
     },
     "trust_score": {
       "term": "Trust Score",
@@ -1429,6 +1445,17 @@
       "definition": "Software whose source code, the human-readable instructions it is built from, is published for anyone to read, change, and share. It means you can check what a program really does instead of trusting a promise about it.",
       "link": "https://en.wikipedia.org/wiki/Open_source"
     },
+    "github": {
+      "term": "GitHub",
+      "category": "platform",
+      "definition": "A website where many open-source projects keep their code and publish their downloads. HumanityOS keeps its code and its releases there, and the app asks GitHub whether a new version is out when it starts and once an hour, unless Settings, Updates is set to Never by itself.",
+      "link": "https://en.wikipedia.org/wiki/GitHub"
+    },
+    "platform holder": {
+      "term": "Platform Holder",
+      "category": "platform",
+      "definition": "The company that owns a system other people's apps run on and sets its rules, such as Google for Android, Apple for the iPhone, or Microsoft, Sony and Nintendo for their game consoles. When HumanityOS says something is a platform holder's rule, the limit is that company's business decision, not a law and not our choice, and it changes only if they change it."
+    },
     "public_domain": {
       "term": "Public Domain",
       "category": "platform",
@@ -1459,12 +1486,6 @@
       "definition": "A Creative Commons licence: anyone may use, change and share the work, even to sell, as long as they credit its maker, link the licence and say what they changed. Unlike CC0 it is not public domain: the credit is a condition, and dropping it ends the permission.",
       "link": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "public domain": {
-      "term": "Public Domain",
-      "category": "platform",
-      "definition": "Belonging to everyone. Nobody holds the rights to a work in the public domain, so anyone may use, copy, change and share it, for any purpose, without asking. HumanityOS places its game data and the Humanity Accord there with CC0.",
-      "link": "https://en.wikipedia.org/wiki/Public_domain"
-    },
     "warranty": {
       "term": "Warranty",
       "category": "platform",
@@ -1483,7 +1504,34 @@
     "native_app": {
       "term": "Native App",
       "category": "platform",
-      "definition": "A program installed and run directly on your computer, rather than a page opened in a web browser. The HumanityOS native app is the full version, including the 3D simulation."
+      "definition": "A program installed and run directly on your computer or phone, rather than a page opened in a web browser. HumanityOS has a desktop app, the full version with the 3D world, and a phone app for Android that has the app's pages but not the 3D world yet."
+    },
+    "apk": {
+      "term": "APK",
+      "category": "platform",
+      "definition": "An Android app packed into one file whose name ends in .apk (short for Android package). The HumanityOS phone app is the file HumanityOS-android-arm64.apk: you download it once from the Download page to install the app, and after that the app downloads each new one itself.",
+      "link": "https://en.wikipedia.org/wiki/Apk_(file_format)"
+    },
+    "sideloading": {
+      "term": "Sideloading",
+      "category": "platform",
+      "definition": "Installing an app from a file you downloaded yourself instead of from an app store such as Google Play. The HumanityOS phone app is installed this way, so Android asks you once to allow it, and Google Play Protect may warn that it does not recognise the developer.",
+      "link": "https://en.wikipedia.org/wiki/Sideloading"
+    },
+    "allow from this source": {
+      "term": "Allow from this source (Android)",
+      "category": "platform",
+      "definition": "The Android switch that lets one app, such as your browser, Files or HumanityOS itself, install apps that do not come from Google Play. Android asks for it the first time that app installs something: your browser or Files app for the first install, and HumanityOS for its own updates. You can turn it off again afterwards, and Android asks again the next time."
+    },
+    "installer": {
+      "term": "Installer",
+      "category": "platform",
+      "definition": "The part of a computer or phone that puts an app on it or updates it. On Android, HumanityOS hands each downloaded and checked update to the phone's own installer, which asks you to confirm before it replaces the app, and your files stay."
+    },
+    "touch target": {
+      "term": "Touch Target",
+      "category": "platform",
+      "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the app's Touch target on a phone slider in Settings, Widgets makes them bigger or smaller."
     },
     "utc": {
       "term": "UTC (Coordinated Universal Time)",
@@ -1601,7 +1649,7 @@
     "pin": {
       "term": "Pin (message)",
       "category": "platform",
-      "definition": "Marking a message so it stays easy to find from the channel header, no matter how much is said afterwards. Anyone can list a channel's pins; adding and removing them is a moderator action."
+      "definition": "Marking a message so it stays easy to find in a room's list of pinned messages, however much is said after it. Admins and moderators pin a room's messages for everyone; on the website you can also pin a message just for yourself, kept only in that browser."
     },
     "friend_code": {
       "term": "Friend Code",
@@ -1720,6 +1768,11 @@
       "category": "governance",
       "definition": "A resource that belongs to everyone and to nobody in particular, such as an ocean, an atmosphere, or a body of public knowledge. The Accord requires commons to be managed for long-term use instead of claimed or drained.",
       "link": "https://en.wikipedia.org/wiki/Commons"
+    },
+    "commons_chat": {
+      "term": "Commons (chat)",
+      "category": "platform",
+      "definition": "The part of the chat's room list for rooms that two or more of your servers share because those servers are linked to each other. Such a room is shown once instead of once per server, and the room's header names which of your servers carry it. It is a different thing from a commons in the Accord's sense, a resource that belongs to everyone."
     },
     "quorum": {
       "term": "Quorum",
@@ -2100,6 +2153,12 @@
       "category": "engineering",
       "definition": "The unit of pressure, and of material strength, in the metric system. One megapascal (MPa) is a million pascals, and building materials are normally compared in MPa.",
       "link": "https://en.wikipedia.org/wiki/Pascal_(unit)"
+    },
+    "atm": {
+      "term": "atm (Atmosphere)",
+      "category": "engineering",
+      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Ship status page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
+      "link": "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
     },
     "kelvin": {
       "term": "Kelvin (K)",
@@ -2811,6 +2870,11 @@
       "term": "General Services",
       "category": "gaming",
       "definition": "The ship's public hall beside the Medical Bay, with a respawner anyone may wake in, bunks you can sleep in and a medbay. It is where you wake if you have no home of your own aboard."
+    },
+    "ship_reactor": {
+      "term": "Ship's Reactor",
+      "category": "gaming",
+      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Home and Ship status pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
     },
     "frontier": {
       "term": "Frontier",

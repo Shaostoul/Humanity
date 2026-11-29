@@ -409,7 +409,7 @@
              newest release carries HumanityOS-android-arm64.apk, otherwise "not published yet".
              download-app.js picks one from /releases/manifest.json; the words stay here, by key. -->
         <div class="arch" id="android-arch-none" data-i18n="download.android_arch_none">Phone app · not published yet</div>
-        <div class="arch" id="android-arch-apk" data-i18n="download.android_arch_apk" hidden>APK · phones with Android 8 or newer (64-bit)</div>
+        <div class="arch" id="android-arch-apk" data-i18n="download.android_arch_apk" hidden><span data-term="APK">APK</span> · phones with Android 8 or newer (64-bit)</div>
         <div class="detail" id="android-detail-none" data-i18n="download.android_none_detail">The phone app is not published yet: no release carries it so far. Until one does, use the website on your phone's browser and add it to your home screen.</div>
         <div class="detail" id="android-detail-apk" data-i18n="download.android_apk_detail" hidden>The app's pages (chat, your profile, tasks, the Library, settings and more) on your phone. The 3D world needs the desktop app for now. Install steps are below the cards.</div>
         <a href="/chat" class="card-btn" id="android-use-web" data-i18n="download.android_use_web" data-i18n-tip="download.android_use_web_hint" data-tip-desc="Opens HumanityOS in this browser. On a phone you can add it to your home screen from the browser's menu.">Use the website</a>
@@ -440,20 +440,20 @@
          when the newest release carries the APK (download-app.js). -->
     <div class="info-panel" id="android-install" hidden>
       <h3 data-i18n="download.android_install_title">Install the phone app</h3>
-      <p data-i18n="download.android_install_intro">You install the app file yourself (people call this sideloading). Google Play is not used.</p>
+      <p data-i18n="download.android_install_intro">You install the app file yourself (people call this <span data-term="sideloading">sideloading</span>). Google Play is not used.</p>
       <ol>
         <li data-i18n="download.android_step_get">Get the app file. On your phone, tap Download the phone app above. It saves a file named HumanityOS-android-arm64.apk.</li>
-        <li data-i18n="download.android_step_allow">Allow your browser (or Files app) to install apps. The first time, Android says your phone is not allowed to install unknown apps from this source. Tap Settings, turn on Allow from this source, and go back. On a OnePlus phone the same switch is under Settings, Apps, Special app access, Install unknown apps. You can turn it off again after installing.</li>
+        <li data-i18n="download.android_step_allow">Allow your browser (or Files app) to install apps. The first time, Android says your phone is not allowed to install unknown apps from this source. Tap Settings, turn on <span data-term="Allow from this source">Allow from this source</span>, and go back. On a OnePlus phone the same switch is under Settings, Apps, Special app access, Install unknown apps. You can turn it off again after installing.</li>
         <li data-i18n="download.android_step_install">Tap Install. Google Play Protect may say it does not recognise the developer and offer to scan the app. Scanning is fine, and Install anyway (under More details on some phones) finishes it. It warns because the app is not from Google Play, not because anything was found.</li>
         <li data-i18n="download.android_step_open">Open HumanityOS from your app drawer. The first start copies the app's files into its own private folder, so it takes a little longer than later starts.</li>
       </ol>
       <h4 data-i18n="download.android_updating_title">Updating</h4>
-      <p data-i18n="download.android_updating">The app updates itself. When a new version is out, a line at the bottom of its pages says so: tap Download, and once it is downloaded and checked, tap Install. Android asks you to confirm the update, and the first time to allow HumanityOS to install apps. Your files stay. You can still install a newer app file by hand the same way as the first; it replaces the old app as long as both were signed with the project's key.</p>
-      <p data-i18n="download.android_test_signed">A test-signed app file (its name ends in -test-signed.apk) cannot be updated in place: a later app file will not install over it, and uninstalling it deletes the app's files, your identity included. Before you uninstall one, write down your <span data-term="recovery phrase">recovery phrase</span> (Settings, Account: Reveal recovery phrase) so you can restore your identity afterwards.</p>
+      <p data-i18n="download.android_updating">The app updates itself. When a new version is out, a line at the bottom of its pages says so: tap Download, and once it is downloaded and checked against its <span data-term="checksum">checksum</span>, tap Install. Android asks you to confirm the update, and the first time to allow HumanityOS to install apps. Your files stay. You can still install a newer app file by hand the same way as the first; it replaces the old app as long as both were <span data-term="signature">signed</span> with the project's key.</p>
+      <p data-i18n="download.android_test_signed">A test-signed app file (its name ends in -test-signed.apk) cannot be updated in place: a later app file will not install over it, and uninstalling it deletes the app's files, your <span data-term="identity">identity</span> included. Before you uninstall one, write down your <span data-term="recovery phrase">recovery phrase</span> (Settings, Account: Reveal recovery phrase) so you can restore your identity afterwards.</p>
       <h4 data-i18n="download.android_lacks_title">What the phone app does not have yet</h4>
       <ul>
         <li data-i18n="download.android_lacks_world">The 3D world: it needs lighter graphics settings and a test on a phone's graphics chip first. Use the desktop app for the world.</li>
-        <li data-i18n="download.android_lacks_programs">Starting other programs from the Apps page: Android lets an app start only its own code (a rule of Google's, the platform holder). Open them on the phone yourself.</li>
+        <li data-i18n="download.android_lacks_programs">Starting other programs from the Apps page: Android lets an app start only its own code (a rule of Google's, the <span data-term="platform holder">platform holder</span>). Open them on the phone yourself.</li>
         <li data-i18n="download.android_lacks_paste">Pasting a picture from the clipboard: attach the picture as a file instead.</li>
       </ul>
     </div>
