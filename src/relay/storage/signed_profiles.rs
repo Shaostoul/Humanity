@@ -161,14 +161,6 @@ impl Storage {
             rows.collect()
         })
     }
-
-    /// Count total signed profiles cached on this server.
-    pub fn count_signed_profiles(&self) -> Result<i64, rusqlite::Error> {
-        // Read-only COUNT. Read pool.
-        self.with_read_conn(|conn| {
-            conn.query_row("SELECT COUNT(*) FROM signed_profiles", [], |row| row.get(0))
-        })
-    }
 }
 
 #[cfg(test)]

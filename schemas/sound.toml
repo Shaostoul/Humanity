@@ -3,7 +3,7 @@
 #
 # Every sound in the game is registered in sounds.csv. The AudioManager
 # (crates/humanity-core/src/audio/mod.rs) loads sound entries at startup and the
-# spatial audio system (crates/humanity-core/src/audio/spatial.rs) positions 3D sounds
+# spatial path (`AudioManager::play_spatial`, the same file) positions 3D sounds
 # in the world. The kira crate handles playback, mixing, and real-time
 # volume control across separate audio buses.
 #
@@ -125,7 +125,7 @@ required = true
 default = false
 description = """
 Whether this sound is positioned in 3D space. When true, the
-SpatialAudio system (crates/humanity-core/src/audio/spatial.rs) pans the sound based
+spatial path (AudioManager::play_spatial, crates/humanity-core/src/audio/mod.rs) pans the sound based
 on the listener's position and orientation. When false, the sound plays
 at uniform volume on both channels (used for music, UI, ambient beds).
 The kira spatial emitter is created only for spatial sounds."""
@@ -287,7 +287,7 @@ maps file paths to loaded sound data. Bus volumes are stored as f64 fields
 system."""
 
 spatial_positioning = """
-The SpatialAudio module (crates/humanity-core/src/audio/spatial.rs) manages 3D positioned
+The spatial path (AudioManager::play_spatial; the empty audio/spatial.rs stub was removed 2026-11-29) manages 3D positioned
 sounds. Each spatial sound is associated with an ECS entity that has a
 Transform component. Every frame, SpatialAudio updates the kira emitter
 positions based on entity transforms and the listener (camera) position.

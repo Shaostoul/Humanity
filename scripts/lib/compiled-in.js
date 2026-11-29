@@ -111,13 +111,6 @@ const FALLBACK_SITES = {
     "Settings > Data's \"Use the game's copy\" for one kept file, pressed by the player: moves their file aside and writes the built-in copy in its place, then notes it; refused in a source tree or a linked folder (why_left_alone)",
   "src/assets/mod.rs::parse_embedded_csv":
     "private; called only by AssetManager::load_csv_or_embedded, after the disk file is absent, unreadable or does not parse",
-  "src/assets/mod.rs::parse_embedded_toml":
-    "private; called only by AssetManager::load_toml_or_embedded, after the disk file is absent, unreadable or does not parse",
-  "src/assets/mod.rs::parse_embedded_ron":
-    "private; called only by AssetManager::load_ron_or_embedded, after the disk file is absent, unreadable or does not parse",
-  "src/assets/mod.rs::parse_embedded_json":
-    "private; called only by AssetManager::load_json_or_embedded, after the disk file is absent, unreadable or does not parse",
-  "src/assets/mod.rs::get_embedded_str": "public but has no caller in src/",
   "crates/humanity-systems/src/env_layer1.rs::shipped":
     "the climate table for a reader whose DataStore has none; engine::registries puts data/environment/climate.ron (disk first) in the game's DataStore at boot, so in the game it serves only tests",
   "crates/humanity-ship/src/ship_structure.rs::built_in_ship_file":

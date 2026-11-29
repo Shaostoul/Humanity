@@ -155,8 +155,8 @@ Also verified. These are the real work, and none of them are hinted at by the
 "crew NPCs work" surface.
 
 - **No pathfinding of any kind.** Both `crates/humanity-systems/src/ai/flow_field.rs` and
-  `crates/humanity-systems/src/ai/behavior.rs` are 26-line dead stubs with zero call sites and
-  non-existent data files, despite a doc comment claiming flow fields support
+  `crates/humanity-systems/src/ai/behavior.rs` were 26-line dead stubs with zero call sites and
+  non-existent data files (both removed 2026-11-29, [kiss-pass.md](kiss-pass.md)), despite a doc comment claiming flow fields support
   "million-agent navigation". Crew walk in straight lines through walls today,
   and that is documented in `data/npc/chores.ron` as an accepted first-step
   limitation. At 6 crew it reads as a quirk. At 500 it is the whole scene.

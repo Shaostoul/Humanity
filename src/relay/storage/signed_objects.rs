@@ -15,7 +15,7 @@
 use rusqlite::{OptionalExtension, params};
 
 use super::Storage;
-use humanity_protocol::error::{Error, Result as CoreResult};
+use humanity_protocol::error::Result as CoreResult;
 use humanity_protocol::object::Object;
 use humanity_protocol::pq_crypto::DILITHIUM_PK_LEN;
 
@@ -529,20 +529,12 @@ impl SignedObjectRecord {
     }
 }
 
-// Suppress unused-import warning for Error if no caller of this module uses it directly.
-#[allow(dead_code)]
-fn _import_anchor(e: Error) -> Error {
-    e
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use humanity_protocol::object::ObjectBuilder;
     use humanity_protocol::pq_crypto::DilithiumKeypair;
     use humanity_protocol::encoding::{cbor_map, cbor_text};
-    use std::path::PathBuf;
-    use std::sync::Mutex;
 
     /// Create a temp-file backed Storage for tests. We can't use Connection::open_in_memory
     /// directly because `Storage::open` requires `&Path` and runs the migration batch.
@@ -700,14 +692,6 @@ mod tests {
         assert_eq!(original_canonical, recovered_canonical);
         assert_eq!(recovered.object_id().unwrap().to_hex(), original_id);
     }
-
-    // Hold a static lock across tests to avoid rusqlite WAL file contention on Windows
-    // when the same temp filename pattern collides. Combined with unique timestamps in
-    // make_test_storage this should never actually contend, but the lock is cheap.
-    #[allow(dead_code)]
-    static _SERIALIZE: Mutex<()> = Mutex::new(());
-    #[allow(dead_code)]
-    fn _path_unused() -> PathBuf { PathBuf::new() }
 }
 
 #[cfg(test)]

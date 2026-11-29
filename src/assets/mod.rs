@@ -7,7 +7,6 @@
 //! On native: reads from disk, watches for changes via notify.
 //! On WASM: data fetched via HTTP from the server.
 
-pub mod loader;
 /// Comment-preserving single-field RON value rewriter (Planet Tuner enabler,
 /// docs/design/artificial-planet.md). Pure std, ungated on purpose.
 pub mod ron_edit;
@@ -26,6 +25,7 @@ use std::path::PathBuf;
 #[cfg(feature = "native")]
 use serde::de::DeserializeOwned;
 
+#[cfg(feature = "native")]
 use humanity_core::embedded_data;
 
 /// CPU-side mesh data decoded from a glTF file — plain vertex/index arrays,
@@ -224,67 +224,6 @@ impl AssetManager {
     /// The root data directory.
     pub fn data_dir(&self) -> &PathBuf {
         &self.data_dir
-    }
-
-    /// Load and parse a CSV file into a Vec<T>. Results are cached by path.
-    /// Skips comment lines (starting with #).
-    #[cfg(feature = "native")]
-    pub fn load_csv<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&Vec<T>, String> {
-        if !parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            let path = self.data_dir.join(relative_path);
-            let bytes = std::fs::read(&path)
-                .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
-            let records: Vec<T> = humanity_core::data_parse::parse_csv(&bytes)?;
-            log::info!("Loaded {} records from {}", records.len(), relative_path);
-            self.cache.insert(relative_path.to_string(), Box::new(records));
-        }
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<Vec<T>>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    /// Load and parse a TOML file into T. Results are cached by path.
-    #[cfg(feature = "native")]
-    pub fn load_toml<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&T, String> {
-        if !parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            let path = self.data_dir.join(relative_path);
-            let bytes = std::fs::read(&path)
-                .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
-            let value: T = humanity_core::data_parse::parse_toml(&bytes)?;
-            log::info!("Loaded TOML: {}", relative_path);
-            self.cache.insert(relative_path.to_string(), Box::new(value));
-        }
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<T>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    /// Load and parse a RON file into T. Results are cached by path.
-    #[cfg(feature = "native")]
-    pub fn load_ron<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&T, String> {
-        if !parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            let path = self.data_dir.join(relative_path);
-            let bytes = std::fs::read(&path)
-                .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
-            let value: T = humanity_core::data_parse::parse_ron(&bytes)?;
-            log::info!("Loaded RON: {}", relative_path);
-            self.cache.insert(relative_path.to_string(), Box::new(value));
-        }
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<T>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
     }
 
     /// Parse a GLTF/GLB into an engine Mesh WITHOUT caching or registering it
@@ -574,151 +513,9 @@ impl AssetManager {
             .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
     }
 
-    /// Load TOML: disk first, then embedded fallback.
-    #[cfg(feature = "native")]
-    pub fn load_toml_or_embedded<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&T, String> {
-        if parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            return self.cache
-                .get(relative_path)
-                .and_then(|v| v.downcast_ref::<T>())
-                .ok_or_else(|| format!("Type mismatch for cached {relative_path}"));
-        }
-
-        let path = self.data_dir.join(relative_path);
-        let value: T = if path.exists() {
-            match std::fs::read(&path) {
-                Ok(bytes) => {
-                    match humanity_core::data_parse::parse_toml(&bytes) {
-                        Ok(v) => {
-                            log::info!("Loaded TOML from disk: {relative_path}");
-                            v
-                        }
-                        Err(e) => {
-                            log::warn!("Disk TOML parse failed for {relative_path}: {e}, trying embedded");
-                            Self::parse_embedded_toml(relative_path)?
-                        }
-                    }
-                }
-                Err(e) => {
-                    log::warn!("Disk read failed for {relative_path}: {e}, trying embedded");
-                    Self::parse_embedded_toml(relative_path)?
-                }
-            }
-        } else {
-            log::info!("File not on disk, using embedded: {relative_path}");
-            Self::parse_embedded_toml(relative_path)?
-        };
-
-        self.cache.insert(relative_path.to_string(), Box::new(value));
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<T>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    /// Load RON: disk first, then embedded fallback.
-    #[cfg(feature = "native")]
-    pub fn load_ron_or_embedded<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&T, String> {
-        if parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            return self.cache
-                .get(relative_path)
-                .and_then(|v| v.downcast_ref::<T>())
-                .ok_or_else(|| format!("Type mismatch for cached {relative_path}"));
-        }
-
-        let path = self.data_dir.join(relative_path);
-        let value: T = if path.exists() {
-            match std::fs::read(&path) {
-                Ok(bytes) => {
-                    match humanity_core::data_parse::parse_ron(&bytes) {
-                        Ok(v) => {
-                            log::info!("Loaded RON from disk: {relative_path}");
-                            v
-                        }
-                        Err(e) => {
-                            log::warn!("Disk RON parse failed for {relative_path}: {e}, trying embedded");
-                            Self::parse_embedded_ron(relative_path)?
-                        }
-                    }
-                }
-                Err(e) => {
-                    log::warn!("Disk read failed for {relative_path}: {e}, trying embedded");
-                    Self::parse_embedded_ron(relative_path)?
-                }
-            }
-        } else {
-            log::info!("File not on disk, using embedded: {relative_path}");
-            Self::parse_embedded_ron(relative_path)?
-        };
-
-        self.cache.insert(relative_path.to_string(), Box::new(value));
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<T>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    /// Load JSON: disk first, then embedded fallback.
-    #[cfg(feature = "native")]
-    pub fn load_json_or_embedded<T: DeserializeOwned + Send + Sync + 'static>(
-        &mut self,
-        relative_path: &str,
-    ) -> Result<&T, String> {
-        if parse_kept(humanity_core::reuse::enabled(), self.cache.contains_key(relative_path)) {
-            return self.cache
-                .get(relative_path)
-                .and_then(|v| v.downcast_ref::<T>())
-                .ok_or_else(|| format!("Type mismatch for cached {relative_path}"));
-        }
-
-        let path = self.data_dir.join(relative_path);
-        let value: T = if path.exists() {
-            match std::fs::read(&path) {
-                Ok(bytes) => {
-                    match humanity_core::data_parse::parse_json(&bytes) {
-                        Ok(v) => {
-                            log::info!("Loaded JSON from disk: {relative_path}");
-                            v
-                        }
-                        Err(e) => {
-                            log::warn!("Disk JSON parse failed for {relative_path}: {e}, trying embedded");
-                            Self::parse_embedded_json(relative_path)?
-                        }
-                    }
-                }
-                Err(e) => {
-                    log::warn!("Disk read failed for {relative_path}: {e}, trying embedded");
-                    Self::parse_embedded_json(relative_path)?
-                }
-            }
-        } else {
-            log::info!("File not on disk, using embedded: {relative_path}");
-            Self::parse_embedded_json(relative_path)?
-        };
-
-        self.cache.insert(relative_path.to_string(), Box::new(value));
-        self.cache
-            .get(relative_path)
-            .and_then(|v| v.downcast_ref::<T>())
-            .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    /// Get raw embedded text for a path (useful for non-deserialized access).
-    pub fn get_embedded_str(relative_path: &str) -> Option<&'static str> {
-        let text = embedded_data::get_embedded(relative_path)?;
-        embedded_data::note_builtin_copy(relative_path, "AssetManager::get_embedded_str served the built-in copy");
-        Some(text)
-    }
-
     // ── Private embedded parse helpers ──────────────────────────────
 
-    // The four embedded fallbacks serve only the native loaders above.
+    // The embedded fallback serves only the native CSV loader above.
     #[cfg(feature = "native")]
     fn parse_embedded_csv<T: DeserializeOwned>(path: &str) -> Result<Vec<T>, String> {
         let text = embedded_data::get_embedded(path)
@@ -729,51 +526,11 @@ impl AssetManager {
         humanity_core::data_parse::parse_csv(text.as_bytes())
     }
 
-    #[cfg(feature = "native")]
-    fn parse_embedded_toml<T: DeserializeOwned>(path: &str) -> Result<T, String> {
-        let text = embedded_data::get_embedded(path)
-            .ok_or_else(|| format!("No embedded fallback for {path}"))?;
-        // The caller's disk copy was missing, unreadable or did not parse (it logged
-        // which): say that this run serves the built-in copy (BUG-133).
-        embedded_data::note_builtin_copy(path, "AssetManager fell back to the built-in copy (see the line above)");
-        humanity_core::data_parse::parse_toml(text.as_bytes())
-    }
-
-    #[cfg(feature = "native")]
-    fn parse_embedded_ron<T: DeserializeOwned>(path: &str) -> Result<T, String> {
-        let text = embedded_data::get_embedded(path)
-            .ok_or_else(|| format!("No embedded fallback for {path}"))?;
-        // The caller's disk copy was missing, unreadable or did not parse (it logged
-        // which): say that this run serves the built-in copy (BUG-133).
-        embedded_data::note_builtin_copy(path, "AssetManager fell back to the built-in copy (see the line above)");
-        humanity_core::data_parse::parse_ron(text.as_bytes())
-    }
-
-    #[cfg(feature = "native")]
-    fn parse_embedded_json<T: DeserializeOwned>(path: &str) -> Result<T, String> {
-        let text = embedded_data::get_embedded(path)
-            .ok_or_else(|| format!("No embedded fallback for {path}"))?;
-        // The caller's disk copy was missing, unreadable or did not parse (it logged
-        // which): say that this run serves the built-in copy (BUG-133).
-        embedded_data::note_builtin_copy(path, "AssetManager fell back to the built-in copy (see the line above)");
-        humanity_core::data_parse::parse_json(text.as_bytes())
-    }
-
     /// Invalidate a cached entry (called by hot-reload on file change).
     pub fn invalidate(&mut self, relative_path: &str) {
         if self.cache.remove(relative_path).is_some() {
             log::info!("Cache invalidated: {}", relative_path);
         }
-    }
-
-    /// Store pre-parsed data (used by WASM where data arrives via fetch).
-    pub fn store<T: Send + Sync + 'static>(&mut self, key: &str, value: T) {
-        self.cache.insert(key.to_string(), Box::new(value));
-    }
-
-    /// Retrieve cached data by key.
-    pub fn get<T: 'static>(&self, key: &str) -> Option<&T> {
-        self.cache.get(key).and_then(|v| v.downcast_ref::<T>())
     }
 }
 

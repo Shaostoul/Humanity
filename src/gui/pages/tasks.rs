@@ -110,9 +110,9 @@ impl Default for TaskPageState {
             kind: Kind::default(),
             selected_task: None,
             project_filter: String::new(),
-            // Loaded from data/tasks/default_projects.json (see load_default_projects()).
-            // Falls back to empty Vec if the file is missing — user can add projects via UI.
-            projects: load_default_projects(),
+            // data/tasks/default_projects.json, through the shared loader (the data folder, with the
+            // built-in copy behind it); empty if neither reads, and the person adds projects in the page.
+            projects: crate::gui::load_default_task_projects(&humanity_core::storage::data_dir()),
             new_labels_input: String::new(),
             new_project: String::new(),
             editing: false,
@@ -123,18 +123,6 @@ impl Default for TaskPageState {
             open_step: HashMap::new(),
         }
     }
-}
-
-/// Read the default project list from `data/tasks/default_projects.json`.
-/// Used by `TaskPageState::default()` on first lazy init.
-fn load_default_projects() -> Vec<String> {
-    #[derive(serde::Deserialize)]
-    struct File { projects: Vec<String> }
-    std::fs::read_to_string("data/tasks/default_projects.json")
-        .ok()
-        .and_then(|s| serde_json::from_str::<File>(&s).ok())
-        .map(|f| f.projects)
-        .unwrap_or_default()
 }
 
 fn with_state<R>(f: impl FnOnce(&mut TaskPageState) -> R) -> R {

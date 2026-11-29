@@ -1,7 +1,8 @@
-//! Platform abstraction for native vs WASM.
-//!
-//! Game code calls these functions without caring which platform runs underneath.
-//! On native: std::fs, std::time, println. On WASM: fetch, performance.now(), console.log.
+//! What differs by platform: the Windows registry, the phone's device facts, key file and Java
+//! calls (the submodules below), and two WASM-only helpers. The native twins of those helpers
+//! (`log_info`, `current_time_secs`, `load_asset_bytes_sync`) had no caller and were removed by
+//! the 2026-11-29 KISS pass; whether the `wasm` feature itself is alive is an open question in
+//! docs/design/kiss-pass.md.
 
 /// Reading the Windows registry, and only reading (KEY_READ): Steam's and GOG's records, Windows'
 /// installed-programs list, the display adapters' memory. Here since the crate split's rung 0 (it
@@ -29,21 +30,6 @@ pub mod android_java;
 #[cfg(all(target_os = "android", feature = "native"))]
 pub mod android_jni;
 
-/// Log a message through the platform's logging mechanism.
-pub fn log_info(msg: &str) {
-    log::info!("{}", msg);
-}
-
-/// Get the current time in seconds (monotonic).
-#[cfg(feature = "native")]
-pub fn current_time_secs() -> f64 {
-    use std::time::SystemTime;
-    SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs_f64()
-}
-
 /// Get the current time in seconds (from performance.now(), monotonic).
 #[cfg(feature = "wasm")]
 pub fn current_time_secs() -> f64 {
@@ -53,12 +39,6 @@ pub fn current_time_secs() -> f64 {
         .expect("no performance API")
         .now()
         / 1000.0
-}
-
-/// Load asset bytes from disk (native) — synchronous.
-#[cfg(feature = "native")]
-pub fn load_asset_bytes_sync(path: &str) -> Result<Vec<u8>, String> {
-    std::fs::read(path).map_err(|e| format!("Failed to load {}: {}", path, e))
 }
 
 /// Load asset bytes via fetch (WASM) — async only.

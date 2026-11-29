@@ -38,7 +38,6 @@ pub const FETCHING: &str = "Fetching the sound...";
 pub const READING: &str = "Reading the sound for its waveform...";
 pub const WAITING_FOR_SOUND: &str = "Waiting for the app's sound output...";
 pub const START_AGAIN: &str = "Start again";
-pub const SEEK_TIP: &str = "Press anywhere on the waveform to go there.";
 
 /// What it says when the file will not play: the decoder's reason, then what to do.
 pub fn cannot_play_words(why: &str) -> String {

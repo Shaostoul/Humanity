@@ -109,7 +109,6 @@ impl EngineState {
         // button can open the same panel without F1 ever being touched, so they
         // are loaded up front now; the lazy path below stays as a safety net.
         gui_state.keymaps = crate::gui::pages::keymap::load_keymaps(&data_dir);
-        gui_state.map_planets = crate::gui::load_planets();
         // Home storage at the start, from the sim side so the headless homestead has the same stores
         // (the saved pool replaces it below, after the config, when progress is being kept).
         crate::engine::sim_boot::seed_home_storage(&mut gui_state, &data_dir);
@@ -171,7 +170,7 @@ impl EngineState {
         // v0.197.0: ai_usage_filters loader removed.
         // v0.415.0: resource_categories + onboarding concepts/core-pages
         // loaders removed with their retired pages.
-        // Note: TaskPageState reads data/tasks/default_projects.json itself
+        // Note: TaskPageState reads data/tasks/default_projects.json (`load_default_task_projects`)
         // on its first lazy-init (it's a thread-local in pages/tasks.rs).
         // Populate the live studio state from the loaded presets.
         gui_state.studio.sources = gui_state
@@ -188,13 +187,6 @@ impl EngineState {
         // program holding a frozen copy of the just-loaded source arrangement
         // so the Program pane renders sensibly before the first manual Cut.
         gui_state.studio.cut_to_program();
-        // Default to Earth if present.
-        gui_state.map_selected_planet = gui_state
-            .map_planets
-            .iter()
-            .position(|p| p.name == "Earth")
-            .or(if gui_state.map_planets.is_empty() { None } else { Some(0) });
-
         // Load persistent config and apply to GUI state. Fresh installs
         // (no config.json yet) SKIP the apply so GuiState keeps its
         // designed defaults -- AppConfig's derived Default is all-zeroes

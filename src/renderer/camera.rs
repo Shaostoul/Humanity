@@ -11,7 +11,6 @@
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Mat4, Quat, Vec3};
 
-use super::light::RoomLight;
 // The celestial pass's projection (`celestial_projection` below wraps it): terrain's since the
 // crate split's rung 0, beside the patch selector's frustum that is built from it.
 use humanity_terrain::celestial_projection::celestial_projection;
@@ -652,44 +651,6 @@ impl Camera {
         celestial_projection(self.fov_degrees, self.aspect)
     }
 
-    /// Build GPU uniform data with room lights (v0.639: point OR spot, see `RoomLight`).
-    pub fn uniforms_with_lights(&self, lights: &[RoomLight]) -> CameraUniforms {
-        let pos = self.effective_position();
-        let mut light_positions = [[0.0_f32; 4]; 8];
-        let mut light_colors = [[0.0_f32; 4]; 8];
-        let mut light_spot = [[0.0_f32, -1.0, 0.0, -1.0]; 8];
-        let mut light_cone_inner = [[0.0_f32; 4]; 8];
-        let count = lights.len().min(8);
-        for (i, l) in lights.iter().take(8).enumerate() {
-            light_positions[i] = [l.pos.x, l.pos.y, l.pos.z, l.intensity];
-            light_colors[i] = [l.color[0], l.color[1], l.color[2], l.range];
-            light_spot[i] = [l.dir.x, l.dir.y, l.dir.z, l.cos_outer];
-            light_cone_inner[i] = [l.cos_inner, 0.0, 0.0, 0.0];
-        }
-        let vp = self.view_projection_matrix().to_cols_array_2d();
-        CameraUniforms {
-            view_proj: vp,
-            view_pos: [pos.x, pos.y, pos.z, 1.0],
-            light_positions,
-            light_colors,
-            light_spot,
-            light_cone_inner,
-            light_count: [count as f32, 0.0, 0.0, 0.0],
-            // Default sun: warm sunlight from upper-right (same as former shader constants)
-            sun_direction: [0.3, 1.0, 0.5, 2.5],
-            sun_color: [1.0, 0.95, 0.9, 0.0],
-            // Default fill: cool, from lower-left
-            fill_direction: [-0.5, 0.3, -0.3, 0.6],
-            fill_color: [0.4, 0.5, 0.7, 0.0],
-            // Ocean disaster events: dead calm until the renderer pokes the
-            // live rows (row 11 w = 0 means the shader skips the field).
-            ocean_event: [[0.0; 4]; 14],
-            prev_view_proj: vp,
-            taa: [0.0; 4],
-            taa_hash: [0.0; 4],
-        }
-    }
-
     /// Start a smooth transition to a new camera mode.
     pub fn switch_mode(&mut self, new_mode: CameraMode) {
         if new_mode == self.mode {
@@ -744,11 +705,6 @@ impl Camera {
                 self.transition = None;
             }
         }
-    }
-
-    /// Whether the camera is currently transitioning between modes.
-    pub fn is_transitioning(&self) -> bool {
-        self.transition.is_some()
     }
 }
 
@@ -1199,11 +1155,6 @@ impl CameraController {
             2 => self.mouse_right = pressed,
             _ => {}
         }
-    }
-
-    /// Legacy helper: set right-mouse pressed state.
-    pub fn set_mouse_pressed(&mut self, pressed: bool) {
-        self.mouse_right = pressed;
     }
 
     /// Accumulate mouse motion delta.

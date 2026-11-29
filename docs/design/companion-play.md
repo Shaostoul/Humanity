@@ -821,10 +821,11 @@ The questions as they were asked:
   yet"). When a per-domain mode choice exists, the panel shows a domain's controls by it
   (engagement-modes.md: "UI panels filter what to expose based on the player's chosen mode");
   until then the panel shows every domain the home has.
-- **`crates/humanity-systems/src/farming/automation.rs` is an empty stub** ("Off-screen farming
-  autonomy", a `FarmAutomation` with only a TODO, reading a `config/farming_automation.ron` that
-  does not exist), declared in `farming/mod.rs` and used by nothing. The time-away ledger and the
-  farm clock do its job; it is dead code to remove.
+- **REMOVED 2026-11-29: `crates/humanity-systems/src/farming/automation.rs` was an empty stub**
+  ("Off-screen farming autonomy", a `FarmAutomation` with only a TODO, reading a
+  `config/farming_automation.ron` that did not exist), declared in `farming/mod.rs` and used by
+  nothing. The time-away ledger and the farm clock do its job. Removed by the first Keep It Stupid
+  Simple pass ([kiss-pass.md](kiss-pass.md)).
 
 ## Related
 

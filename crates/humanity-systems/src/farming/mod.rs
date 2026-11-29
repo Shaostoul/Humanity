@@ -5,13 +5,11 @@
 //! Growth stages are data-driven: each plant species defines its own stage
 //! names in plants.csv (colon-separated). Default stages are used when missing.
 
-pub mod crops;
 pub mod soil;
 pub mod pests;
 pub mod pollination;
 pub mod lighting;
 pub mod soil_ph;
-pub mod automation;
 pub mod units;
 pub mod picking;
 pub mod humidity;

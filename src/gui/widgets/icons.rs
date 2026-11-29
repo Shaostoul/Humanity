@@ -599,25 +599,6 @@ pub fn paint_picture(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.circle_filled(Pos2::new(frame.right() - w * 0.18, frame.top() + w * 0.17), w * 0.07, color);
 }
 
-/// Gamepad (2026-10-18): a controller's rounded body with a cross on the left and two buttons on
-/// the right, the Games library's nav icon. Distinct from Play's triangle, which enters this
-/// game's world; this is the other games on the computer.
-pub fn paint_gamepad(painter: &egui::Painter, rect: Rect, color: Color32) {
-    let c = rect.center();
-    let w = rect.width().min(rect.height());
-    let stroke = Stroke::new((w * 0.09).max(1.0), color);
-    let body = Rect::from_center_size(c, Vec2::new(w * 0.9, w * 0.52));
-    painter.rect_stroke(body, egui::CornerRadius::same((w * 0.22) as u8), stroke, egui::StrokeKind::Inside);
-    // The cross, on the left.
-    let cross = Pos2::new(c.x - w * 0.22, c.y);
-    let arm = w * 0.12;
-    painter.line_segment([Pos2::new(cross.x - arm, cross.y), Pos2::new(cross.x + arm, cross.y)], stroke);
-    painter.line_segment([Pos2::new(cross.x, cross.y - arm), Pos2::new(cross.x, cross.y + arm)], stroke);
-    // Two buttons, on the right.
-    painter.circle_filled(Pos2::new(c.x + w * 0.15, c.y + w * 0.05), w * 0.055, color);
-    painter.circle_filled(Pos2::new(c.x + w * 0.27, c.y - w * 0.06), w * 0.055, color);
-}
-
 /// Apps (2026-10-19): four rounded squares, two by two, the usual mark for "all your apps"; the
 /// Apps page's nav icon (games, HumanityOS's own tools, other programs, help and services).
 pub fn paint_apps(painter: &egui::Painter, rect: Rect, color: Color32) {

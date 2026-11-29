@@ -145,8 +145,7 @@ impl Storage {
 
     // ── Federation methods ──
 
-    /// A federated server record.
-    #[allow(dead_code)]
+    /// Add a federated server record (a no-op when the id is already there).
     pub fn add_federated_server(
         &self,
         server_id: &str,
@@ -362,20 +361,6 @@ impl Storage {
         })
     }
 
-    /// Read the voice_enabled flag for a channel. Returns true if the
-    /// row is missing (defensive default — better to allow voice in
-    /// the unlikely-no-row case than to silently disable it).
-    pub fn is_channel_voice_enabled(&self, channel_id: &str) -> Result<bool, rusqlite::Error> {
-        self.with_conn(|conn| {
-            let val: i32 = conn.query_row(
-                "SELECT COALESCE(voice_enabled, 1) FROM channels WHERE id = ?1",
-                params![channel_id],
-                |row| row.get(0),
-            ).unwrap_or(1);
-            Ok(val != 0)
-        })
-    }
-
     // ── Voice Channel methods ──
 
     /// Create a voice channel. Returns the new channel ID.
@@ -433,21 +418,6 @@ impl Storage {
                 params![new_name, id],
             )?;
             Ok(rows > 0)
-        })
-    }
-
-    /// Check if a voice channel exists.
-    pub fn voice_channel_exists(&self, id: i64) -> Result<bool, rusqlite::Error> {
-        self.with_conn(|conn| {
-            match conn.query_row(
-                "SELECT 1 FROM voice_channels WHERE id = ?1",
-                params![id],
-                |_| Ok(()),
-            ) {
-                Ok(_) => Ok(true),
-                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(false),
-                Err(e) => Err(e),
-            }
         })
     }
 

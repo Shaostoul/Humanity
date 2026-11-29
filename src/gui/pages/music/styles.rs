@@ -69,11 +69,6 @@ pub fn note_words(e: &ScoreEntry, n: &StyleNote) -> String {
     }
 }
 
-/// The style piece `e` plays in now (None: its own instruments).
-pub fn style_now(state: &GuiState, e: &ScoreEntry) -> Option<String> {
-    state.settings.music.style_for(&e.id, is_imported(e))
-}
-
 /// What the person is told about piece `e` in style `style`: the engine's notes while it plays in
 /// that style (each drum key it strikes included), else what the style decides from the index alone.
 pub fn notes_for(state: &GuiState, styles: &[SoundStyle], e: &ScoreEntry, style: Option<&str>) -> Vec<StyleNote> {

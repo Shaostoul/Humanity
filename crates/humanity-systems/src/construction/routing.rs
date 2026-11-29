@@ -18,30 +18,15 @@
 //! bands from the ship's scheme, ISO 14726 (`ship::pipe_marking`); the reasons are in
 //! docs/reference/findings/2026-10-04-pipe-marking-standards.md.
 //!
-//! Pure geometry (glam only) so it compiles under every feature set; the renderer turns
-//! the `PipePart` plan into meshes in `lib.rs::load_world` (native).
+//! Pure geometry (glam only) so it compiles under every feature set. NOTHING DRAWS THE PLAN
+//! since v0.530 (2026-06-24): the live connection lines replaced the baked routed runs, and this
+//! module was kept "for a possible future realistic routing render mode". Whether to wire it back
+//! or remove it is an open question in docs/design/kiss-pass.md.
 
 use glam::Vec3;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::Path;
-
-/// Route type for infrastructure lines.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum RouteType {
-    Pipe,
-    Wire,
-    Ventilation,
-}
-
-/// Auto-routes infrastructure through a structure.
-pub struct AutoRouter;
-
-impl AutoRouter {
-    pub fn new() -> Self {
-        Self
-    }
-}
 
 /// Per-kind run parameters: which vertical lane the service rides in (so power, water,
 /// waste etc. stack without overlapping) and the pipe's outer radius (water pipe is

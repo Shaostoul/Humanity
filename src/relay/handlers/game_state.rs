@@ -869,22 +869,6 @@ impl GameWorld {
 
     // ── Entity management ──
 
-    /// Create a new entity in the world and return its ID.
-    pub fn spawn_entity(&mut self, entity_type: &str, position: [f32; 3]) -> u64 {
-        let id = self.next_entity_id;
-        self.next_entity_id += 1;
-        let entity = GameEntity {
-            entity_type: entity_type.to_string(),
-            position,
-            rotation: [0.0, 0.0, 0.0, 1.0],
-            owner: None,
-            components: serde_json::Value::Object(serde_json::Map::new()),
-            last_update: self.game_time,
-        };
-        self.entities.insert(id, entity);
-        id
-    }
-
     /// Spawn a player entity owned by the given public key, at `position` ([0, 1, 0] means
     /// "nowhere named": `default_spawn_position`, the Commons). Grants the explore_ship starter
     /// quest (ship_world.rs `explore_quest`), the room they spawn in, if any, already visited.
@@ -1303,11 +1287,6 @@ impl GameWorld {
     /// case got past "refused while they are in the world").
     pub fn plot_holder_in_world(&self, owner: &str) -> bool {
         self.entities.values().any(|e| e.entity_type == "player" && e.owner.as_deref().is_some_and(|k| plot_owner_id(k) == owner))
-    }
-
-    /// Remove an entity from the world. Returns true if it existed.
-    pub fn despawn_entity(&mut self, id: u64) -> bool {
-        self.entities.remove(&id).is_some()
     }
 
     /// Remove the player entity owned by the given key. Returns the entity ID if found.

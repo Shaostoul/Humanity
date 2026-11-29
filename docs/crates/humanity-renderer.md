@@ -15,10 +15,10 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 82,401 lines in 92 files, 4,057 of them in 10 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/celestial.rs` 1,945 of 1,950, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 743 of 750, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,678 of 2,800, `renderer/tree_mesh.rs` 5,956 of 6,400, `renderer/scene_draw.rs` 665 of 750, `renderer/overlay_draw.rs` 390 of 550, `renderer/material_bind_groups.rs` 231 of 350, `renderer/view_depth.rs` 160 of 250, `renderer/surface.rs` 289 of 500, `renderer/shadow_cutout.rs` 102 of 250.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 82, `wasm` 10.
-- **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 103, terrain 38.
+- **Size:** 81,731 lines in 89 files, 4,057 of them in 10 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/celestial.rs` 1,945 of 1,950, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 743 of 750, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,676 of 2,800, `renderer/tree_mesh.rs` 5,956 of 6,400, `renderer/scene_draw.rs` 665 of 750, `renderer/overlay_draw.rs` 390 of 550, `renderer/material_bind_groups.rs` 231 of 350, `renderer/view_depth.rs` 160 of 250, `renderer/surface.rs` 289 of 500, `renderer/shadow_cutout.rs` 102 of 250.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 73, `wasm` 10.
+- **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 86, terrain 38.
 - **May be used by** (the plan): gui, engine. **Used today by:** engine 391, gui 72.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 613 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

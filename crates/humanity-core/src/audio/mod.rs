@@ -3,7 +3,6 @@
 //! Handles music, sound effects, ambient layers, and spatial audio.
 //! All audio code is gated behind the `native` feature (kira doesn't support WASM).
 
-pub mod spatial;
 
 /// ITU-R BS.1770 loudness: the meter that says how loud a sound is (docs/design/loudness.md).
 pub mod loudness;

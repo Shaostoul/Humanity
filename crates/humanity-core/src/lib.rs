@@ -19,7 +19,7 @@ pub mod audio;
 pub mod input;
 // The core's modules that came down from above in the crate split's rung 0 (2026-10-31,
 // docs/design/crate-split.md); each file's header says why it lives there.
-/// The data files' parsers (CSV, TOML, RON, JSON), pure and ungated (was `assets::loader`).
+/// The data files' parsers (CSV, RON, JSON), pure and ungated (was `assets::loader`).
 pub mod data_parse;
 /// The one mesh vertex: plain data every mesh builder writes (was `renderer::mesh::Vertex`), and
 /// the skinned vertex characters bend with (character animation rung 1, 2026-11-08).

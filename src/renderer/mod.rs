@@ -86,7 +86,6 @@ pub mod deferred_build;
 /// (the two were `renderer::frame_costs` until the crate split's rung 0).
 pub mod gpu_costs;
 pub mod ground_textures;
-pub mod floating_origin;
 pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
@@ -96,7 +95,6 @@ pub mod line;
 pub mod material_bind_groups;
 pub mod materials;
 pub mod mesh;
-pub mod multi_scale;
 /// Post-passes drawn over a finished frame: orbit lines and particle billboards, CPU and GPU.
 /// Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod overlay_draw;

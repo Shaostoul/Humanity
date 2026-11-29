@@ -30,7 +30,7 @@
 #     - Manages enter/exit transitions (player entity gets Controllable swapped)
 #     - Mech-specific: torso twist, heat management, jump jets
 #     - Ship-specific: thruster groups, gravity drive, FTL
-#     - Propulsion physics in crates/humanity-systems/src/vehicles/propulsion.rs
+#     - Propulsion physics: not built (the empty PropulsionDef stub was removed 2026-11-29)
 #
 #   Audio — sound_id references an entry in data/audio/ for engine loops,
 #     horn, collision SFX. Spatial 3D audio via kira crate.

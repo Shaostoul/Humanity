@@ -85,9 +85,6 @@ pub struct Pose {
 }
 
 impl Pose {
-    pub fn with_len(n: usize) -> Self {
-        Pose { joints: vec![Trs::IDENTITY; n] }
-    }
 }
 
 /// `out = a` blended toward `b` by `w`, joint by joint. `out` is resized to fit.

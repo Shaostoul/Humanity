@@ -77,11 +77,6 @@ pub const FFT_TARGET_RMS_M: f32 = 0.386;
 /// buoyancy twin holds exactly); the horizontal field is realized purely
 /// to find where crests pinch - which is where real seas whitecap.
 pub const CHOP_LAMBDA: f32 = 1.0;
-/// Jacobian threshold + sharpness. SUPERSEDED for the mask itself by the
-/// coverage-targeted threshold in `update` (v0.1051) - kept because the
-/// lockstep tests pin them and they still document the original heuristic.
-pub const FOAM_J_THR: f32 = 0.90;
-pub const FOAM_SHARP: f32 = 3.0;
 
 /// Whitecap foam e-folding time (s): how long a broken crest keeps its foam.
 pub const FOAM_DECAY_TAU_S: f32 = 1.5;

@@ -351,24 +351,9 @@ pub fn duration_words(secs: f64) -> String {
     }
 }
 
-/// Mission phase durations (real seconds). Dev-scale; tune later / move to data.
-const OUTBOUND_SECS: f32 = 5.0;
-const MINING_SECS: f32 = 5.0;
-const RETURNING_SECS: f32 = 5.0;
 /// Total ore units a drone's hold carries per trip (a manifest's units sum to this).
 /// Exposed so the Mining UI can cap the allocation.
 pub const DRONE_CAPACITY: u32 = 10;
-
-/// Real seconds the given mission phase lasts — exposed so the Mining UI can draw
-/// a per-stage progress bar (the operator's "show the drone is working" cue).
-pub fn phase_secs(phase: &DronePhase) -> f32 {
-    match phase {
-        DronePhase::Outbound => OUTBOUND_SECS,
-        DronePhase::Mining => MINING_SECS,
-        DronePhase::Returning => RETURNING_SECS,
-        DronePhase::Done => 0.0,
-    }
-}
 
 /// What a drone needs done to OTHER entities this tick — computed while iterating
 /// drones (a `&mut Drone` query) and applied afterwards, so the cross-entity

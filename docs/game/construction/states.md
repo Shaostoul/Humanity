@@ -107,10 +107,11 @@ analysis step, not yet wired into every placement automatically (see `PRIORITIES
 
 ## Routing State (utility runs through a structure)
 
-Used by `AutoRouter` (`routing.rs`), which turns a straight machine-to-machine connection
+Used by `plan_pipe` (`crates/humanity-systems/src/construction/routing.rs`; nothing draws its
+plan since v0.530), which turns a straight machine-to-machine connection
 into a realistic orthogonal run:
 
-- `RouteType` (enum): `Pipe`, `Wire`, `Ventilation`
+- The run's kind: a lane in `RoutingRules` (power rides highest, waste lowest)
 - Per-run geometry: riser up, right-angle overhead run, riser down (the "up-over-down"
   pattern), with elbows at corners, fitting collars at machine ports, support brackets at
   code-derived spacing, and shutoff valves on fluid lines at destination inlets

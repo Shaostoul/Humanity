@@ -316,7 +316,7 @@ kind of gameplay there is.
 - Delete or repurpose: data/skills/default_profile.json (dead path, wrong
   ids), data/psychology.ron (its system was deleted; keep the file only if
   a morale sim is genuinely planned), economy/fleet.rs's reference to
-  nonexistent resources.csv, CombatSystem's private status-effect fork
+  nonexistent resources.csv (DONE 2026-11-29: the file was removed, docs/design/kiss-pass.md), CombatSystem's private status-effect fork
   (use the CSV-backed StatusEffects component instead).
 - Two building models (blueprint Structures vs HomeStructure editor) need a
   reconciliation note in the construction design doc when rung 2 lands;

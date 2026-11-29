@@ -4,10 +4,7 @@
 //! Vehicle kits load from `data/vehicles/kits.ron` (DataStore["vehicle_kit_registry"]);
 //! the vehicles themselves are items in `data/items.csv`. (This header used to name a
 //! `data/vehicles.csv` that does not exist; BUG-157, 2026-10-05.)
-//! Ship-specific logic in `ships.rs`, propulsion physics in `propulsion.rs`.
 
-pub mod ships;
-pub mod propulsion;
 
 use std::collections::HashMap;
 
@@ -183,18 +180,6 @@ impl VehicleSystem {
         Self {
             mech_states: HashMap::new(),
         }
-    }
-
-    /// Get mech state for an entity (read-only).
-    pub fn mech_state(&self, entity_bits: u64) -> Option<&MechState> {
-        self.mech_states.get(&entity_bits)
-    }
-
-    /// Check whether a mech is overheated (weapons disabled).
-    pub fn is_overheated(&self, entity_bits: u64) -> bool {
-        self.mech_states
-            .get(&entity_bits)
-            .map_or(false, |s| s.overheated)
     }
 }
 

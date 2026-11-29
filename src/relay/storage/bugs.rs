@@ -1,7 +1,7 @@
 //! Bug report storage: CRUD for community bug reports with voting.
 
 use super::Storage;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
 /// A bug report record from the database.
 #[derive(Debug, Clone)]
@@ -135,20 +135,6 @@ impl Storage {
             let mut stmt = conn.prepare(&sql)?;
             let rows = stmt.query_map(params_ref.as_slice(), map_bug_row)?;
             rows.collect()
-        })
-    }
-
-    /// Get a single bug report by ID.
-    pub fn get_bug_by_id(&self, id: i64) -> Result<Option<BugReport>, rusqlite::Error> {
-        self.with_conn(|conn| {
-            conn.query_row(
-                "SELECT id, title, description, steps, expected, actual, severity, category,
-                        reporter_key, reporter_name, browser_info, page_url, version,
-                        status, votes, created_at, updated_at
-                 FROM bug_reports WHERE id = ?1",
-                params![id],
-                map_bug_row,
-            ).optional()
         })
     }
 

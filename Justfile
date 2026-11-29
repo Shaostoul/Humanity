@@ -851,6 +851,10 @@ lints:
     # paragraphs), or Ours with a reason. The typed loaders' tests hold the same in validate-data;
     # this is the half CI runs, which runs no lib tests. Under 0.2 s.
     node scripts/check-run-sources.js
+    # The Keep It Stupid Simple ratchet (docs/design/kiss-pass.md, 2026-11-29): no NEW pub item that
+    # nothing in the code names (rustc never warns about a pub item in a library crate, and every
+    # crate of ours is one). Kept ones carry a reason in scripts/unreferenced-keep.json. About a second.
+    node scripts/check-unreferenced.js
 
 # Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
 # a byte-order mark a file did not have, UTF-16, or Windows-1252 mojibake ("the em

@@ -73,67 +73,6 @@ impl Storage {
         })
     }
 
-    /// Load messages after a given row ID (for API polling).
-    pub fn load_messages_after(&self, after_id: i64, limit: usize) -> Result<(Vec<RelayMessage>, i64), rusqlite::Error> {
-        // Read-only: SELECT + query_map (API polling cursor). Read pool.
-        self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT id, raw_json FROM messages
-                 WHERE id > ?1 AND msg_type = 'chat'
-                 ORDER BY id ASC
-                 LIMIT ?2"
-            )?;
-
-            let mut messages = Vec::new();
-            let mut max_id = after_id;
-
-            let rows = stmt.query_map(params![after_id, limit], |row| {
-                let id: i64 = row.get(0)?;
-                let raw: String = row.get(1)?;
-                Ok((id, raw))
-            })?;
-
-            for row in rows {
-                if let Ok((id, raw)) = row {
-                    if id > max_id {
-                        max_id = id;
-                    }
-                    if let Ok(msg) = serde_json::from_str::<RelayMessage>(&raw) {
-                        messages.push(msg);
-                    }
-                }
-            }
-
-            Ok((messages, max_id))
-        })
-    }
-
-    /// Get the current max message ID (for cursor).
-    pub fn max_message_id(&self) -> Result<i64, rusqlite::Error> {
-        // Read-only MAX (cursor). Read pool.
-        self.with_read_conn(|conn| {
-            conn.query_row(
-                "SELECT COALESCE(MAX(id), 0) FROM messages",
-                [],
-                |row| row.get(0),
-            )
-        })
-    }
-
-    /// Record a peer's last-seen timestamp.
-    pub fn upsert_peer(&self, public_key: &str, display_name: Option<&str>, timestamp: i64) -> Result<(), rusqlite::Error> {
-        self.with_conn(|conn| {
-            conn.execute(
-                "INSERT INTO peers (public_key, display_name, last_seen)
-                 VALUES (?1, ?2, ?3)
-                 ON CONFLICT(public_key)
-                 DO UPDATE SET display_name = COALESCE(?2, display_name), last_seen = ?3",
-                params![public_key, display_name, timestamp],
-            )?;
-            Ok(())
-        })
-    }
-
     /// Check if a name is registered and whether the given key is authorized for it.
     /// Returns: Ok(None) if name is free, Ok(Some(true)) if key is authorized,
     /// Ok(Some(false)) if name is taken by other keys.

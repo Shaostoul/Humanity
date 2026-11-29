@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 use super::Storage;
-use humanity_protocol::did::{Fingerprint, fingerprint_to_hex};
+use humanity_protocol::did::fingerprint_to_hex;
 
 /// 5-minute cache TTL for trust scores.
 const CACHE_TTL_MS: i64 = 5 * 60 * 1000;
@@ -297,12 +297,6 @@ impl Storage {
             computed_at: now,
             cached: false,
         })
-    }
-
-    /// Convenience: compute (with cache) for a fingerprint instead of DID string.
-    pub fn get_trust_score_for_fp(&self, fp: &Fingerprint) -> Result<TrustScore, String> {
-        let did = humanity_protocol::did::fingerprint_to_did(fp);
-        self.get_trust_score(&did, false)
     }
 }
 

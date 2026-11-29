@@ -116,7 +116,7 @@
     },
     {
       "id": "gardening_farming", "family": "food", "name": "Gardening and farming", "skills": ["farming"], "status": "live",
-      "evidence": ["crates/humanity-systems/src/farming/mod.rs", "crates/humanity-systems/src/farming/soil_ph.rs", "crates/humanity-systems/src/farming/pests.rs", "crates/humanity-systems/src/farming/automation.rs", "data/plants.csv"],
+      "evidence": ["crates/humanity-systems/src/farming/mod.rs", "crates/humanity-systems/src/farming/soil_ph.rs", "crates/humanity-systems/src/farming/pests.rs", "crates/humanity-systems/src/farming/clock.rs", "data/plants.csv"],
       "features_heading": "Farming",
       "design_doc": "docs/design/survival-garden.md", "levels_setting": "garden_pests", "tier": "T1",
       "real_life_twin": "Library guides on growing food; a real garden planner is an idea",

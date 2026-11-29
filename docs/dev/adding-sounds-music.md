@@ -83,12 +83,14 @@ relay build gets a stub struct):
   `[sfx.footstep_grass]`, `[ambient.rain]`, ...) into dotted-ID entries with
   `path`, `volume`, `loop`, `spatial`, `falloff_min/max`, `bus`, `variations`,
   `tags`. Graceful degradation: any parse failure returns an empty catalog.
-- `path_or(id, fallback)` falls back to the hardcoded constants at the top of
-  the file (`UI_CLICK`, `FOOTSTEP_GRASS`, `MUSIC_MENU`, ...).
+- `path_or(id, fallback)` falls back to a path the caller gives: the footsteps' five
+  `FOOTSTEP_*` constants at the top of the file, or the one `engine::sfx::play_one` is
+  handed. (The other twenty fallback constants were read by nothing and were removed
+  2026-11-29, docs/design/kiss-pass.md.)
 - `SurfaceType::footstep_sound_from(catalog)` picks footstep sounds per surface.
 
-**Known path inconsistency to resolve when wiring:** the fallback constants in
-`sounds.rs` point at `data/audio/...`, while `data/sounds.toml`'s header says
+**Known path inconsistency to resolve when wiring:** the footstep fallback constants in
+`sounds.rs` point at `data/audio/...` (files that do not exist), while `data/sounds.toml`'s header says
 paths are relative to `assets/audio/` and its entries carry `audio/...` paths.
 Pick ONE convention when you do the integration (recommendation below) and fix
 whichever side loses.

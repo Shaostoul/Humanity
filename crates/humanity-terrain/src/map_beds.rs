@@ -582,11 +582,6 @@ impl BedTile {
             .map(|h| (h.road, if h.road { self.roads[h.feature as usize].osm_id } else { self.pads[h.feature as usize - self.roads.len()].osm_id }))
             .collect()
     }
-
-    /// How many road pieces and pads this tile weighs (the Dev readout and the log).
-    pub(crate) fn counts(&self) -> (usize, usize) {
-        (self.roads.len(), self.pads.len())
-    }
 }
 
 #[cfg(test)]

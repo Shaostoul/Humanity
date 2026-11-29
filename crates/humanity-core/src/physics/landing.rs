@@ -76,9 +76,4 @@ impl FallWatch {
     pub fn take(&mut self) -> Option<f32> {
         self.pending.take()
     }
-
-    /// Whether the time off the ground so far is exempt (for tests).
-    pub fn is_exempt(&self) -> bool {
-        self.exempt
-    }
 }

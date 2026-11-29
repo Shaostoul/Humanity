@@ -11,7 +11,6 @@
 //! What the trading post pays for a better craft grade, and the parts price
 //! that keeps it from paying people to loop its own goods: `parts` (BUG-146).
 
-pub mod fleet;
 pub mod parts;
 
 use humanity_core::hot_reload::data_store::DataStore;

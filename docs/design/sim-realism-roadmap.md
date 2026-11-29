@@ -46,7 +46,7 @@ release), M (2-3), L (multi-release arc).
 | 19 | **No dynamic light-source component + lighting isn't a need.** No `PointLight`/`LightSource` in `src/`; lamps are build-editor toggles, not a simulated need drawing power over night hours. Cheap immersion; ties to the already-live electrical load. | environment | S |
 | 20 | **In-world comms is absent / messages teleport.** No antenna/relay/range/line-of-sight; chat rides a magic always-on WebSocket; LoRa exists but is feature-gated and not in the normal path; light-speed delay (critical for the solar-system setting) is never applied. | internet-comms | L |
 
-**Honorable mentions (21+):** spoiled food still gives full nutrition (`food.rs:526` TODO); nutrition is calories-only despite full vitamin/mineral data; generator `fuel_per_second` is a hardcoded 0.0 stub; hot/cold water never split (no water heater = a top-2 missing home energy demand); off-screen farm growth undefined (`FarmAutomation` empty stub); openings are structurally weightless (a 4 m window in a load-bearing wall is free).
+**Honorable mentions (21+):** spoiled food still gives full nutrition (`food.rs:526` TODO); nutrition is calories-only despite full vitamin/mineral data; generator `fuel_per_second` is a hardcoded 0.0 stub; hot/cold water never split (no water heater = a top-2 missing home energy demand); off-screen farm growth undefined (since defined by the farm clock and the time-away ledger, docs/design/farm-clock.md; the empty `FarmAutomation` stub was removed 2026-11-29, docs/design/kiss-pass.md); openings are structurally weightless (a 4 m window in a load-bearing wall is free).
 
 ---
 

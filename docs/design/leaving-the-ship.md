@@ -95,8 +95,9 @@ so: docs/user/skills/floating_and_boats.md:536-539, navigating_without_instrumen
   corridor. The relay's rooms are zones, so it is no room either (ship-homes increment 3, "as
   built": the districts are not rooms).
 - **No vehicle that flies.** kits.ron has no spacecraft row; data/items.csv has no engine,
-  thruster, parachute, heat shield or propellant item; `PropulsionDef` and `ShipSystems` are used
-  by nothing (crates/humanity-systems/src/vehicles/propulsion.rs:9, ships.rs:9); of the vehicle, docking and
+  thruster, parachute, heat shield or propellant item; `PropulsionDef` and `ShipSystems` were used
+  by nothing (crates/humanity-systems/src/vehicles/propulsion.rs:9, ships.rs:9; both removed
+  2026-11-29, [kiss-pass.md](kiss-pass.md)); of the vehicle, docking and
   transportation systems only `VehicleSystem` is registered (src/lib.rs:1321).
 - **No route, timetable, seat or trip.**
 - **No planet on the relay.** Its world is the ship file in ship metres (src/relay/handlers/game_state.rs:751-785,

@@ -188,14 +188,15 @@ Failure modes:
 Purpose: auto-route a pipe/wire/ventilation run between two machine ports through a
 structure.
 
-Implementation: `AutoRouter` (`routing.rs`) turns a straight point-to-point connection
+Implementation: `plan_pipe` (`crates/humanity-systems/src/construction/routing.rs`; nothing
+draws its plan since v0.530, an open question in docs/design/kiss-pass.md) turns a straight point-to-point connection
 into an orthogonal "up-over-down" run: riser at the source, overhead run along a
 service-lane band, riser down at the destination, decorated with elbows, fitting collars,
 code-spaced support brackets, and (for fluid lines) a shutoff valve at the destination
 inlet.
 
 Inputs:
-- `RouteType` (`Pipe` | `Wire` | `Ventilation`)
+- the run's kind (a `RoutingRules` lane: power, water, waste and the rest)
 - source and destination machine port positions
 - rules from `data/routing_rules.ron` (lane assignment per route type, so power/water/
   ventilation don't overlap in the same riser lane)

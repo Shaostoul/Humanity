@@ -117,10 +117,6 @@ impl Port {
     pub fn fluid_in(utility: Utility, flow_lpm: f32) -> Port {
         Port { utility, dir: PortDir::In, label: format!("{} in", utility.id()), watts: 0.0, flow_lpm, mbps: 0.0, anchor: (0.0, 0.0, 0.0) }
     }
-    /// A fluid/air OUT port for `utility` at `flow_lpm` litres/min.
-    pub fn fluid_out(utility: Utility, flow_lpm: f32) -> Port {
-        Port { utility, dir: PortDir::Out, label: format!("{} out", utility.id()), watts: 0.0, flow_lpm, mbps: 0.0, anchor: (0.0, 0.0, 0.0) }
-    }
     /// A DATA IN port (a device demanding `mbps` of throughput). (v0.621)
     pub fn data_in(mbps: f32) -> Port {
         Port { utility: Utility::Data, dir: PortDir::In, label: "data in".into(), watts: 0.0, flow_lpm: 0.0, mbps, anchor: (0.0, 0.0, 0.0) }

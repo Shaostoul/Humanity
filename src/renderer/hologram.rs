@@ -1,52 +1,25 @@
 //! Solar system hologram — miniature display for room-scale rendering.
 //!
-//! Loads celestial body data from `data/world/solar_system.ron` and generates
-//! meshes for a tabletop-sized solar system with logarithmically scaled orbits.
-//! Planet sizes are exaggerated for visibility. Fits within a 5x5 meter room.
+//! Builds a tabletop-sized solar system from the canonical `humanity_core::cosmos` model
+//! (`generate_hologram_from_cosmos`) with logarithmically scaled orbits, and its meshes.
+//! Planet sizes are exaggerated for visibility. Fits within a 5x5 meter room. (Until the
+//! 2026-11-29 KISS pass it also kept the old path that read `data/world/solar_system.ron` and a
+//! hardcoded fallback; nothing had called either since v0.262.13.)
 
 use glam::Vec3;
-use serde::Deserialize;
 use std::f32::consts::PI;
-use std::path::Path;
 
 use super::mesh::Mesh;
 use humanity_core::vertex::Vertex;
 
-// ── RON data structures ─────────────────────────────────────
-
-/// Body type enum matching the RON file format.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+/// What kind of body a hologram body is.
+#[derive(Debug, Clone, PartialEq)]
 pub enum BodyType {
     Star,
     Planet,
     DwarfPlanet,
     Moon,
     AsteroidBelt,
-}
-
-/// A single celestial body as defined in solar_system.ron.
-#[derive(Debug, Clone, Deserialize)]
-pub struct CelestialBodyDef {
-    pub name: String,
-    pub body_type: BodyType,
-    pub parent: Option<String>,
-    pub radius_m: f64,
-    pub mass_kg: f64,
-    pub orbital_radius_m: f64,
-    pub orbital_period_s: f64,
-    pub orbital_eccentricity: f64,
-    pub orbital_inclination_deg: f64,
-    pub rotation_period_s: f64,
-    pub axial_tilt_deg: f64,
-    pub color: (f32, f32, f32, f32),
-    pub has_atmosphere: bool,
-    pub has_rings: bool,
-}
-
-/// Top-level RON file structure.
-#[derive(Debug, Deserialize)]
-pub struct SolarSystemData {
-    pub bodies: Vec<CelestialBodyDef>,
 }
 
 // ── Hologram output ─────────────────────────────────────────
@@ -100,47 +73,6 @@ const MAX_PLANET_RADIUS: f32 = 0.055;
 /// Maximum visual radius for moons.
 const MAX_MOON_RADIUS: f32 = 0.02;
 
-// ── Loading ─────────────────────────────────────────────────
-
-/// Load solar system data from the RON file on disk, falling back to embedded data.
-pub fn load_solar_system(data_dir: &Path) -> Option<SolarSystemData> {
-    // Try disk first (modding support)
-    let path = data_dir.join("world").join("solar_system.ron");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => {
-            log::info!("Loaded solar_system.ron from disk: {}", path.display());
-            t
-        }
-        Err(e) => {
-            // Fall back to embedded data
-            match humanity_core::embedded_data::get_embedded("world/solar_system.ron") {
-                Some(embedded) => {
-                    humanity_core::embedded_data::note_builtin_copy(
-                        "world/solar_system.ron",
-                        format_args!("{} could not be read ({e})", path.display()),
-                    );
-                    embedded.to_string()
-                }
-                None => {
-                    log::warn!("solar_system.ron not found on disk or embedded");
-                    return None;
-                }
-            }
-        }
-    };
-
-    match ron::from_str::<SolarSystemData>(&text) {
-        Ok(data) => {
-            log::info!("Parsed {} celestial bodies from solar_system.ron", data.bodies.len());
-            Some(data)
-        }
-        Err(e) => {
-            log::warn!("Failed to parse solar_system.ron: {e}");
-            None
-        }
-    }
-}
-
 // ── Orbit scaling ───────────────────────────────────────────
 
 /// Map an orbital radius in meters to hologram-space meters using log scaling.
@@ -182,127 +114,6 @@ fn radius_to_visual(radius_m: f64, body_type: &BodyType) -> f32 {
 }
 
 // ── Generation ──────────────────────────────────────────────
-
-/// Build the hologram from loaded RON data.
-///
-/// Bodies orbiting the Sun are placed in the XZ plane at log-scaled distances.
-/// Moons are placed near their parent planet at a smaller scale.
-/// All positions are relative to the hologram center (Sun at origin).
-pub fn generate_hologram_from_data(data: &SolarSystemData) -> SolarSystemHologram {
-    // Collect Sun-orbiting bodies to find orbit range
-    let sun_orbiters: Vec<&CelestialBodyDef> = data.bodies.iter()
-        .filter(|b| {
-            b.parent.as_deref() == Some("Sun") &&
-            b.body_type != BodyType::AsteroidBelt &&
-            b.orbital_radius_m > 0.0
-        })
-        .collect();
-
-    let min_orbit = sun_orbiters.iter()
-        .map(|b| b.orbital_radius_m)
-        .fold(f64::INFINITY, f64::min);
-    let max_orbit = sun_orbiters.iter()
-        .map(|b| b.orbital_radius_m)
-        .fold(0.0_f64, f64::max);
-
-    let mut bodies = Vec::with_capacity(data.bodies.len());
-
-    // First pass: Sun + Sun-orbiting bodies
-    let mut body_positions: std::collections::HashMap<String, Vec3> = std::collections::HashMap::new();
-
-    for (i, def) in data.bodies.iter().enumerate() {
-        match def.body_type {
-            BodyType::AsteroidBelt => continue,
-            _ => {}
-        }
-
-        if def.parent.is_none() || def.parent.as_deref() == Some("Sun") || def.parent.as_deref().is_none() {
-            let orbit_radius = if def.orbital_radius_m <= 0.0 {
-                0.0
-            } else {
-                orbit_to_hologram(def.orbital_radius_m, min_orbit, max_orbit)
-            };
-
-            // Golden angle spacing for Sun-orbiting bodies
-            let angle = if def.body_type == BodyType::Star {
-                0.0
-            } else {
-                (i as f32) * 2.399_655
-            };
-
-            let x = orbit_radius * angle.cos();
-            let z = orbit_radius * angle.sin();
-            let pos = Vec3::new(x, 0.0, z);
-
-            body_positions.insert(def.name.clone(), pos);
-
-            let visual_radius = radius_to_visual(def.radius_m, &def.body_type);
-
-            bodies.push(HologramBody {
-                name: def.name.clone(),
-                body_type: def.body_type.clone(),
-                parent: def.parent.clone(),
-                local_position: pos,
-                radius: visual_radius,
-                color: [def.color.0, def.color.1, def.color.2, def.color.3],
-                orbit_radius,
-                has_rings: def.has_rings,
-                has_atmosphere: def.has_atmosphere,
-            });
-        }
-    }
-
-    // Second pass: moons (orbit around their parent planet)
-    for (i, def) in data.bodies.iter().enumerate() {
-        if def.body_type != BodyType::Moon {
-            continue;
-        }
-
-        let parent_name = match &def.parent {
-            Some(p) => p.as_str(),
-            None => continue,
-        };
-
-        let parent_pos = match body_positions.get(parent_name) {
-            Some(pos) => *pos,
-            None => continue,
-        };
-
-        // Scale moon orbits relative to parent: small offset
-        // Log-scale from closest (~9,400km Phobos) to farthest (~3,560,000km Iapetus)
-        let moon_min = 9_000_000.0_f64;   // 9,000 km
-        let moon_max = 4_000_000_000.0_f64; // 4,000,000 km
-        let orbit_r = {
-            let log_min = moon_min.ln();
-            let log_max = moon_max.ln();
-            let t = ((def.orbital_radius_m.max(moon_min).ln() - log_min) / (log_max - log_min)).clamp(0.0, 1.0) as f32;
-            0.06 + t * 0.10  // 6cm to 16cm from parent
-        };
-        let angle = (i as f32) * 2.399_655;
-        let offset = Vec3::new(
-            orbit_r * angle.cos(),
-            0.0,
-            orbit_r * angle.sin(),
-        );
-        let pos = parent_pos + offset;
-
-        let visual_radius = radius_to_visual(def.radius_m, &def.body_type);
-
-        bodies.push(HologramBody {
-            name: def.name.clone(),
-            body_type: def.body_type.clone(),
-            parent: def.parent.clone(),
-            local_position: pos,
-            radius: visual_radius,
-            color: [def.color.0, def.color.1, def.color.2, def.color.3],
-            orbit_radius: orbit_r,
-            has_rings: def.has_rings,
-            has_atmosphere: def.has_atmosphere,
-        });
-    }
-
-    SolarSystemHologram { bodies }
-}
 
 /// Build the in-home holo-orrery from the CANONICAL `humanity_core::cosmos`
 /// model (v0.262.13, map-sync increment C).
@@ -435,60 +246,6 @@ pub fn generate_hologram_from_cosmos(sim_time_seconds: f64) -> SolarSystemHologr
             orbit_radius: orbit_r,
             has_rings: false,
             has_atmosphere: false,
-        });
-    }
-
-    SolarSystemHologram { bodies }
-}
-
-/// Fallback: generate hardcoded hologram if RON loading fails.
-pub fn generate_hologram_fallback() -> SolarSystemHologram {
-    struct PlanetDef {
-        name: &'static str,
-        orbit_au: f32,
-        visual_radius: f32,
-        color: [f32; 4],
-    }
-
-    let planets = [
-        PlanetDef { name: "Sun",     orbit_au: 0.0,   visual_radius: 0.12, color: [1.0, 0.95, 0.8, 1.0] },
-        PlanetDef { name: "Mercury", orbit_au: 0.39,  visual_radius: 0.015, color: [0.6, 0.55, 0.5, 1.0] },
-        PlanetDef { name: "Venus",   orbit_au: 0.72,  visual_radius: 0.025, color: [0.9, 0.8, 0.5, 1.0] },
-        PlanetDef { name: "Earth",   orbit_au: 1.0,   visual_radius: 0.03, color: [0.2, 0.4, 0.8, 1.0] },
-        PlanetDef { name: "Mars",    orbit_au: 1.52,  visual_radius: 0.02, color: [0.8, 0.4, 0.2, 1.0] },
-        PlanetDef { name: "Jupiter", orbit_au: 5.20,  visual_radius: 0.06, color: [0.8, 0.7, 0.5, 1.0] },
-        PlanetDef { name: "Saturn",  orbit_au: 9.54,  visual_radius: 0.055, color: [0.9, 0.8, 0.55, 1.0] },
-        PlanetDef { name: "Uranus",  orbit_au: 19.19, visual_radius: 0.04, color: [0.6, 0.8, 0.9, 1.0] },
-        PlanetDef { name: "Neptune", orbit_au: 30.07, visual_radius: 0.035, color: [0.3, 0.4, 0.9, 1.0] },
-    ];
-
-    let log_min = (0.39_f32).ln();
-    let log_max = (30.0_f32).ln();
-
-    let mut bodies = Vec::with_capacity(planets.len());
-
-    for (i, p) in planets.iter().enumerate() {
-        let orbit_radius = if p.orbit_au == 0.0 {
-            0.0
-        } else {
-            let t = (p.orbit_au.ln() - log_min) / (log_max - log_min);
-            MIN_HOLOGRAM_RADIUS + t * (MAX_HOLOGRAM_RADIUS - MIN_HOLOGRAM_RADIUS)
-        };
-
-        let angle = if i == 0 { 0.0 } else { (i as f32) * 2.399_655 };
-        let x = orbit_radius * angle.cos();
-        let z = orbit_radius * angle.sin();
-
-        bodies.push(HologramBody {
-            name: p.name.to_string(),
-            body_type: if i == 0 { BodyType::Star } else { BodyType::Planet },
-            parent: if i == 0 { None } else { Some("Sun".to_string()) },
-            local_position: Vec3::new(x, 0.0, z),
-            radius: p.visual_radius,
-            color: p.color,
-            orbit_radius,
-            has_rings: matches!(p.name, "Saturn" | "Uranus" | "Neptune"),
-            has_atmosphere: !matches!(p.name, "Sun" | "Mercury"),
         });
     }
 

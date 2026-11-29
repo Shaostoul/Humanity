@@ -462,10 +462,6 @@ impl ParticleSystem {
         self.emitter_defs.get(name)
     }
 
-    pub fn particle_count(&self) -> usize {
-        self.emitters.iter().map(|e| e.particles.len()).sum()
-    }
-
     /// First live emitter of a type (the ambient leaf/dust emitters are
     /// singletons managed by type, because emitter INDICES are unstable
     /// across tick()'s retain).
@@ -505,18 +501,6 @@ impl ParticleSystem {
             }
         }
         (alpha, additive)
-    }
-
-    /// Collect all particle vertices for GPU upload.
-    pub fn collect_all_vertices(&self) -> Vec<ParticleVertexData> {
-        let mut verts = Vec::with_capacity(self.particle_count());
-        for emitter in &self.emitters {
-            let Some(def) = self.emitter_defs.get(&emitter.emitter_type) else {
-                continue;
-            };
-            verts.extend(emitter.collect_vertices(def.streak_stretch, def));
-        }
-        verts
     }
 }
 

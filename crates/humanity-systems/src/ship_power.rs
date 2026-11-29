@@ -177,16 +177,6 @@ pub fn ship_machines_feed_watts(data: &DataStore) -> Option<f64> {
     data.get::<ShipPowerData>(DATA_KEY).map(|d| d.electric_watts.max(0.0))
 }
 
-/// The watts the tap of `home` may take now: `ship_machines_feed_watts` for the ship's own
-/// machines, `feed_watts` for a household's island.
-pub fn tap_watts(data: &DataStore, home: &str) -> Option<f64> {
-    if home == SHIP_MACHINES {
-        ship_machines_feed_watts(data)
-    } else {
-        feed_watts(data)
-    }
-}
-
 /// Add to the ledger (a no-op with none registered).
 pub fn record(data: &DataStore, home: &str, utility: &str, drawn: f64, returned: f64) {
     if let Some(Ok(mut l)) = data.get::<std::sync::Mutex<ShipSupplyLedger>>(LEDGER_KEY).map(|m| m.lock()) {

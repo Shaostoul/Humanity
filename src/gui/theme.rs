@@ -718,12 +718,6 @@ impl Theme {
     pub fn studio_afk(&self) -> Color32 { Self::c32(&self.studio_afk) }
     pub fn studio_meter_bg(&self) -> Color32 { Self::c32(&self.studio_meter_bg) }
 
-    /// Icon circle radius (half icon_size minus border padding).
-    pub fn icon_radius(&self) -> f32 { self.icon_size / 2.0 - 2.0 }
-
-    /// Half of row_gap, used as inner gap between elements.
-    pub fn half_gap(&self) -> f32 { self.row_gap / 2.0 }
-
     /// Save the current theme to data/gui/theme.ron.
     pub fn save(&self) {
         let paths = [

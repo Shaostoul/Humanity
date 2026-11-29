@@ -32,7 +32,6 @@ use crate::gui::widgets;
 use crate::gui::GuiState;
 use crate::how_to::library::{Library, Pages};
 use crate::how_to::runs::{Run, RunStore};
-use crate::how_to::view::View;
 
 mod list;
 mod rail;
@@ -290,11 +289,6 @@ fn announce_timers(ui: &egui::Ui, lib: &Library, state: &mut GuiState) {
     }
 }
 
-/// The view the person chose.
-pub fn chosen_view(state: &GuiState) -> View {
-    state.settings.how_to_view
-}
-
 /// The words of a hazard.
 pub fn hazard_word(h: crate::how_to::model::Hazard) -> &'static str {
     use crate::how_to::model::Hazard;
@@ -371,9 +365,4 @@ pub fn time_words(t: &crate::how_to::model::Time) -> String {
 /// An item's name, from items.csv, or its id as words.
 pub fn item_name(lib: &Library, id: &str) -> String {
     lib.item_names.get(id).cloned().unwrap_or_else(|| crate::how_to::view::item_words(id))
-}
-
-/// Whether a how-to or a branch shows: developer ones only with Developer mode on.
-pub fn audience_shows(theme: &Theme, a: crate::how_to::model::Audience) -> bool {
-    a != crate::how_to::model::Audience::Developer || theme.nav_dev_visible
 }

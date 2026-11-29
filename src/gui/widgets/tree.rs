@@ -66,11 +66,6 @@ impl TreeState {
         self.selected = Some(id.to_string());
     }
 
-    /// Clear selection.
-    pub fn clear_selection(&mut self) {
-        self.selected = None;
-    }
-
     /// Whether the given node is selected.
     pub fn is_selected(&self, id: &str) -> bool {
         self.selected.as_deref() == Some(id)

@@ -33,8 +33,9 @@ same two ideas in combination:
    the player periodically so the rendered scene stays near the origin
    regardless of "absolute" galactic position.
 
-We already have the floating-origin half (`src/renderer/floating_origin.rs`,
-wired into `EngineState`). This doc specifies the hierarchy.
+The floating-origin half is the renderer's camera-relative drawing. (This line once named
+`src/renderer/floating_origin.rs` as "wired into `EngineState`"; it was a 37-line stub nothing
+used, removed 2026-11-29, [kiss-pass.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/kiss-pass.md).) This doc specifies the hierarchy.
 
 ---
 
@@ -430,8 +431,8 @@ with no special-case "what chunk am I in?" bookkeeping.
 
 ## 12. Renderer integration
 
-The existing floating origin (`src/renderer/floating_origin.rs`) handles
-the "keep render coordinates near zero" half. With this model:
+The renderer's camera-relative drawing (not the removed `src/renderer/floating_origin.rs` stub)
+handles the "keep render coordinates near zero" half. With this model:
 
 - **Per frame**: compute the player's world position from their container chain.
 - Pass that world position to `FloatingOrigin::recenter_if_needed()`.
@@ -1694,7 +1695,6 @@ Phase 1 status (2026-05-09):
 - `docs/design/maps-multi-scale.md`, web-side render hierarchy (galaxy →
   street); continues to apply on top of this model
 - `docs/design/infinite-of-x.md`, design rule this whole doc is in service of
-- `src/renderer/floating_origin.rs`, existing floating origin
 - `crates/humanity-ship/src/`, ship layout parser (Fibonacci spiral generator)
 - `crates/humanity-core/src/ecs/`, hecs ECS where the position component will live
 - `data/solar_system/bodies.json`, current single-system data, slated for

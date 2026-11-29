@@ -142,17 +142,4 @@ impl Icosphere {
     pub fn face_count_at_level(level: u32) -> u64 {
         20 * 4u64.pow(level)
     }
-
-    /// Generate vertex positions scaled to a given radius.
-    pub fn scaled_vertices(&self, radius: f32) -> Vec<Vec3> {
-        self.vertices.iter().map(|v| *v * radius).collect()
-    }
-
-    /// Get the center point of a face (average of its 3 vertices), on the unit sphere.
-    pub fn face_center(&self, face: &Face) -> Vec3 {
-        let v0 = self.vertices[face.v0 as usize];
-        let v1 = self.vertices[face.v1 as usize];
-        let v2 = self.vertices[face.v2 as usize];
-        ((v0 + v1 + v2) / 3.0).normalize()
-    }
 }

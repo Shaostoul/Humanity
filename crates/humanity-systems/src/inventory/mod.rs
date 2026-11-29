@@ -519,32 +519,6 @@ impl Inventory {
         true
     }
 
-    /// Remove like `remove_item` and say which grades left (2026-09-26): a
-    /// list of (grade, count), for pricing a sale by grade.
-    pub fn remove_item_report(&mut self, item_id: &str, mut quantity: u32) -> Vec<(u8, u32)> {
-        let mut out: Vec<(u8, u32)> = Vec::new();
-        for slot in self.slots.iter_mut().rev() {
-            if quantity == 0 {
-                break;
-            }
-            if let Some(stack) = slot {
-                if stack.item_id == item_id {
-                    let take = stack.quantity.min(quantity);
-                    stack.quantity -= take;
-                    quantity -= take;
-                    match out.iter_mut().find(|(q, _)| *q == stack.quality) {
-                        Some(e) => e.1 += take,
-                        None => out.push((stack.quality, take)),
-                    }
-                    if stack.quantity == 0 {
-                        *slot = None;
-                    }
-                }
-            }
-        }
-        out
-    }
-
     /// Count total quantity of an item across all stacks.
     pub fn count_item(&self, item_id: &str) -> u32 {
         self.slots
@@ -553,42 +527,6 @@ impl Inventory {
             .filter(|s| s.item_id == item_id)
             .map(|s| s.quantity)
             .sum()
-    }
-
-    /// Transfer items from this inventory to another.
-    /// Returns the number of items that could NOT be transferred.
-    pub fn transfer_to(
-        &mut self,
-        target: &mut Inventory,
-        item_id: &str,
-        quantity: u32,
-        max_stack: u32,
-    ) -> u32 {
-        let available = self.count_item(item_id).min(quantity);
-        if available == 0 {
-            return quantity;
-        }
-
-        // Try to add to target first
-        let overflow = target.add_item(item_id, available, max_stack);
-        let actually_transferred = available - overflow;
-
-        // Remove only what was successfully added
-        if actually_transferred > 0 {
-            self.remove_item(item_id, actually_transferred);
-        }
-
-        quantity - actually_transferred
-    }
-
-    /// Number of occupied slots.
-    pub fn used_slots(&self) -> usize {
-        self.slots.iter().filter(|s| s.is_some()).count()
-    }
-
-    /// Number of empty slots.
-    pub fn empty_slots(&self) -> usize {
-        self.max_slots - self.used_slots()
     }
 
     /// All distinct item IDs and their total quantities.

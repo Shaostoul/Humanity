@@ -7,6 +7,12 @@
 /release-manifest.json
 /release-manifest.json.sig.json
 *.old.exe
+# The debug databases and link leftovers MSVC writes beside a hand-compiled lint or test
+# (`rustc --test ... -o t.exe` leaves t.pdb): a 3 MB prlint.pdb was committed this way on
+# 2026-07-23 and sat in the tree until the 2026-11-29 KISS pass (docs/design/kiss-pass.md).
+*.pdb
+*.ilk
+*.exp
 
 # The build slot (scripts/build-slot.js, `just build-slot`): its exe and the machine-local cargo
 # config that turns it on are per machine, never committed. A checked-in config would point every
@@ -106,6 +112,10 @@ data/galaxy_glow_ultra.png
 # levels above the shipped 1K): downloaded data, like the instrument packs. The catalog
 # (data/characters/garment_packs.ron) IS tracked.
 /data/characters/packs/
+# Furniture model packs installed from Settings > Graphics > Furniture models: downloaded data, like
+# the packs above. The catalog (data/models/packs.ron) IS tracked. (Added 2026-11-29: the folder sat
+# untracked on the operator's PC, one `git add` away from committing a downloaded release asset.)
+/data/models/packs/
 wallpapers/
 # DXC shader-compiler DLLs beside the taskbar exe (refreshed by archive-build.js)
 /dxcompiler.dll

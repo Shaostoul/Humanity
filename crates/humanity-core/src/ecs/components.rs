@@ -1606,11 +1606,6 @@ impl AsteroidBody {
             0
         }
     }
-
-    /// True if this asteroid still holds at least one unit of a given ore.
-    pub fn has_ore(&self, ore_id: &str) -> bool {
-        self.ores.iter().any(|(id, q)| id == ore_id && *q >= 1.0)
-    }
 }
 
 /// A mining drone's mission phase.

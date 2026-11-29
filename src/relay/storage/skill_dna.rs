@@ -49,18 +49,6 @@ impl Storage {
         })
     }
 
-    pub fn get_top_skills(&self, user_key: &str, limit: usize) -> Result<Vec<(String, i32)>, rusqlite::Error> {
-        self.with_conn(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT skill_id, level FROM user_skills WHERE user_key = ?1 AND level > 0 ORDER BY level DESC, reality_xp DESC LIMIT ?2"
-            )?;
-            let results = stmt.query_map(params![user_key, limit], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })?.filter_map(|r| r.ok()).collect();
-            Ok(results)
-        })
-    }
-
     pub fn get_display_name(&self, public_key: &str) -> Result<Option<String>, rusqlite::Error> {
         self.with_conn(|conn| {
             let mut stmt = conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1 LIMIT 1")?;

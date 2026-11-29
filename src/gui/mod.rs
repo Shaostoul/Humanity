@@ -1049,7 +1049,6 @@ pub struct GuiState {
     pub profile_streaming_live: bool,
 
     // ── Map state ──
-    pub map_planets: Vec<GuiPlanet>,
     /// Seeded entities (You, your home, a vehicle, …) — each a container with its
     /// own contents + optional location. Loaded at startup; the inventory view
     /// renders them as top-level nodes, injecting live items at kind:"backpack".
@@ -1134,8 +1133,6 @@ pub struct GuiState {
     /// The Dev page's open part, an id from `pages::dev_tab::SECTIONS` (the Dev row's items open
     /// them since navigation rung 2; the Humanity page has no parts since then).
     pub active_dev_section: String,
-    pub map_selected_planet: Option<usize>,
-    pub map_zoom: f32,
 
     // ── Market state ──
     /// Abilities panel rows (v0.753), rebuilt while the Profile page is open.
@@ -1501,8 +1498,6 @@ pub struct GuiState {
     pub player_health_max: f32,
     /// Inventory items from the player entity's Inventory component.
     pub inventory_items: Vec<Option<GuiItemSlot>>,
-    /// Total inventory slot count.
-    pub inventory_max_slots: usize,
     /// Current game time snapshot.
     pub game_time: Option<GuiGameTime>,
     /// Current weather snapshot.
@@ -2240,11 +2235,6 @@ pub struct GuiState {
     pub peer_kyber_keys: std::collections::HashMap<String, String>,
     /// Key cards: the pins, what was asked of the servers, who has none (engine/key_cards.rs).
     pub key_cards: crate::engine::key_cards::KeyCardsState,
-    /// Map of voice-channel NAME -> its numeric relay id (as a string). Populated
-    /// from voice_channel_list (the id is i64 on the wire). Needed because the
-    /// relay tracks voice rooms by numeric id, but the chat UI keys channels by
-    /// name; this lets the join/leave send the correct room_id. (Phase C, v0.491.)
-    pub voice_channel_ids: std::collections::HashMap<String, String>,
     /// Count of inbound voice Opus frames received (Phase C diagnostics, v0.492).
     /// Proves audio is flowing over the WebRTC pipe before playback (Phase D).
     pub voice_rx_frames: u64,
@@ -2453,7 +2443,6 @@ pub struct GuiState {
     // pattern self-closed on the trigger click — the popup flickered
     // on for one frame then disappeared (operator bug 2026-05-08).
     pub dm_settings_popup_open: bool,
-    pub groups_settings_popup_open: bool,
 
     /// Notification preferences (v0.641, was unwired client-side despite the relay + web
     /// client already fully supporting it -- see `update_notification_prefs`/
@@ -2681,10 +2670,6 @@ pub struct GuiState {
     // ── Server settings page (mod / admin actions) ──
     /// Username target for kick/mute/ban/verify/promote actions.
     pub server_settings_target_user: String,
-    /// Channel name input for create/delete/readonly actions.
-    pub server_settings_channel_name: String,
-    /// Last-generated invite code (shown after admin clicks "Generate invite").
-    pub server_settings_invite_code: String,
     /// Draft input for "Redeem friend code" (Server Settings → User). (v0.722)
     pub redeem_code_draft: String,
     /// Draft input for "Revoke a device" key prefix (Server Settings → User). (v0.722)
@@ -3430,9 +3415,6 @@ impl Default for GuiState {
             profile_streaming_url: String::new(),
             profile_streaming_live: false,
 
-            // Map defaults: populated from the cosmos catalog at startup in
-            // lib.rs (see `load_planets`). Empty at construction.
-            map_planets: Vec::new(),
             places: Vec::new(),
             homestead_design: None,
             homestead_loops: Vec::new(),
@@ -3455,8 +3437,6 @@ impl Default for GuiState {
             // "inventory" default was removed from the list long ago).
             active_profile_section: "body".to_string(),
             active_dev_section: crate::gui::pages::dev_tab::FIRST_SECTION.to_string(),
-            map_selected_planet: None,
-            map_zoom: 1.0,
 
             // Market defaults
             abilities: Vec::new(),
@@ -3618,7 +3598,6 @@ impl Default for GuiState {
             player_health: 100.0,
             player_health_max: 100.0,
             inventory_items: Vec::new(),
-            inventory_max_slots: 36,
             game_time: None,
             weather: None,
             power_generation: 0.0,
@@ -3950,7 +3929,6 @@ impl Default for GuiState {
             own_key_card: String::new(),
             peer_kyber_keys: std::collections::HashMap::new(),
             key_cards: Default::default(),
-            voice_channel_ids: std::collections::HashMap::new(),
             voice_rx_frames: 0,
             voice_active_room: None,
             voice_incumbents_captured: false,
@@ -3986,7 +3964,6 @@ impl Default for GuiState {
             server_settings_new_channel: ChannelDraft::default(),
             show_create_group_modal: false,
             dm_settings_popup_open: false,
-            groups_settings_popup_open: false,
             notif_dm_enabled: true,
             notif_mentions_enabled: true,
             notif_tasks_enabled: true,
@@ -4100,8 +4077,6 @@ impl Default for GuiState {
             edit_channel_description: String::new(),
             edit_channel_confirm_delete: false,
             server_settings_target_user: String::new(),
-            server_settings_channel_name: String::new(),
-            server_settings_invite_code: String::new(),
             redeem_code_draft: String::new(),
             revoke_key_draft: String::new(),
             server_settings_status: String::new(),

@@ -565,19 +565,6 @@ pub struct GuiAbility {
     pub description: String,
 }
 
-/// Planet data for the map viewer.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone)]
-pub struct GuiPlanet {
-    pub name: String,
-    pub planet_type: String,
-    pub radius_km: f64,
-    pub gravity: f64,
-    pub atmosphere: String,
-    pub moons: u32,
-    pub orbit_radius_au: f64,
-}
-
 /// A calendar event.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

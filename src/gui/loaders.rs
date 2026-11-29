@@ -31,7 +31,7 @@
 //! change rather than a motion.
 //!
 //! Takes `use super::*` the way the chat page's children do, so the GUI value
-//! types these loaders fill in (`CatalogEntry`, `GuiPlanet`, `GuiRecipe`, the
+//! types these loaders fill in (`CatalogEntry`, `GuiRecipe`, the
 //! studio types) arrive without a single one of them being widened.
 
 use super::*;
@@ -62,57 +62,6 @@ pub fn load_external_catalog(data_dir: &std::path::Path) -> Vec<CatalogEntry> {
             Vec::new()
         }
     }
-}
-
-/// Build the Maps page's planet list from the cosmos catalog.
-///
-/// This used to parse `data/solar_system/bodies.json`, a file that stopped
-/// shipping long ago, so the native Maps page's planet list rendered EMPTY
-/// on every fresh checkout while the error line scrolled past unnoticed
-/// (found by the 2026-08-12 planet-physics audit). The cosmos catalog
-/// (`data/star_systems/sol.json`, parsed once by `cosmos::sol_bodies`) is
-/// the single source of truth for body facts, so build from it directly:
-/// one parse, no duplicated schema to drift.
-#[cfg(feature = "native")]
-pub fn load_planets() -> Vec<GuiPlanet> {
-    humanity_core::cosmos::sol_bodies()
-        .iter()
-        .filter(|b| {
-            // Planets and dwarf planets only: the Maps page draws the
-            // simple heliocentric view, so the Sun, moons, asteroids and
-            // comets are skipped (moons still show as each planet's count).
-            matches!(
-                b.body_type.as_str(),
-                "terrestrial" | "gas_giant" | "ice_giant" | "dwarf_planet" | "artificial"
-            )
-        })
-        .map(|b| {
-            let planet_type = match b.body_type.as_str() {
-                "terrestrial" => "Rocky",
-                "gas_giant" => "Gas Giant",
-                "ice_giant" => "Ice Giant",
-                "dwarf_planet" => "Dwarf",
-                "artificial" => "Artificial",
-                other => other,
-            }
-            .to_string();
-            GuiPlanet {
-                name: b.name.clone(),
-                planet_type,
-                radius_km: b.radius_km,
-                gravity: b.surface_gravity_ms2,
-                // Pre-formatted "top components" summary from the catalog;
-                // empty string means no atmosphere worth listing.
-                atmosphere: if b.atmosphere_summary.is_empty() {
-                    "None".to_string()
-                } else {
-                    b.atmosphere_summary.clone()
-                },
-                moons: b.children.len() as u32,
-                orbit_radius_au: b.semi_major_axis_au,
-            }
-        })
-        .collect()
 }
 
 // ─── Infinite-of-X data loaders (v0.123.0) ─────────────────────────────────
@@ -1583,33 +1532,3 @@ pub fn load_default_player_skills(data_dir: &std::path::Path) -> Vec<(String, f3
         .map(|f| f.skills.into_iter().map(|s| (s.name, s.xp)).collect())
         .unwrap_or_default()
 }
-
-// Moved here from gui/mod.rs (2026-09-27), beside the function it tests.
-#[cfg(all(test, feature = "native"))]
-mod map_planet_tests {
-    // The Maps page planet list rendered EMPTY for months because
-    // load_planets read a bodies.json that stopped shipping and the error
-    // only went to stderr. This asserts the OUTCOME (a populated list with
-    // believable facts), so a broken data path can never again pass silently.
-    #[test]
-    fn maps_page_planet_list_is_populated_from_the_catalog() {
-        let planets = super::load_planets();
-        assert!(
-            planets.len() >= 8,
-            "expected at least the 8 major planets, got {}",
-            planets.len()
-        );
-        let earth = planets
-            .iter()
-            .find(|p| p.name == "Earth")
-            .expect("Earth present in the Maps planet list");
-        assert!((earth.gravity - 9.81).abs() < 0.2, "Earth gravity ~9.81");
-        assert!(earth.moons >= 1, "Earth should list at least the Moon");
-        assert!(
-            (earth.orbit_radius_au - 1.0).abs() < 0.05,
-            "Earth orbits at ~1 AU"
-        );
-        assert!(!earth.atmosphere.is_empty() && earth.atmosphere != "None");
-    }
-}
-

@@ -286,7 +286,6 @@ impl Storage {
     /// get the connection directly and any pool error is mapped into a
     /// `rusqlite::Error`; closures that already return `Result<_, rusqlite::Error>`
     /// compose cleanly via `?`.
-    #[allow(dead_code)] // Opt-in accessor: read-heavy paths adopt it incrementally.
     pub(crate) fn with_read_conn<F, T>(&self, f: F) -> Result<T, rusqlite::Error>
     where
         F: FnOnce(&Connection) -> Result<T, rusqlite::Error>,

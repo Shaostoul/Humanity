@@ -234,7 +234,7 @@ closed in v0.745 and v0.749.)
   `DisasterSystem` (`systems/disasters.rs:227-290`), which already does
   radius-falloff damage to anything with `Transform + Health`.
 - **Equipment: from scratch.** There is no durability model. Item `durability` is
-  display-only, `ShipSystems { hull_integrity, ... }` is never constructed, and
+  display-only, `ShipSystems { hull_integrity, ... }` was never constructed (removed 2026-11-29), and
   the structural-load analysis module is orphaned. The one live precedent is
   `Container.damage_ratio` (`systems/inventory/containers.rs:159`).
 
@@ -246,9 +246,9 @@ own read.
 
 **Important: nothing can currently PRODUCE a g-load.** The ship is on rails.
 `crates/humanity-ship/src/station/orbit.rs` is closed-form Keplerian kinematics evaluated from the
-clock, with no forces, no mass and no integration. `PropulsionDef` exists as a
-type (`systems/vehicles/propulsion.rs:9`), is referenced by nothing, and cites a
-`data/propulsion.csv` that does not exist. So the burn state has to be AUTHORED
+clock, with no forces, no mass and no integration. `PropulsionDef` existed as a
+type (`systems/vehicles/propulsion.rs:9`), referenced by nothing, citing a
+`data/propulsion.csv` that does not exist (removed 2026-11-29, [kiss-pass.md](kiss-pass.md)). So the burn state has to be AUTHORED
 (a ship flight-plan with thrust over time) before any of the consequences above
 have an input. That is the first piece of work in this arc, and it is the one
 with no existing foundation at all.

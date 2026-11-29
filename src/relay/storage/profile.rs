@@ -5,7 +5,6 @@
 use super::Storage;
 use humanity_protocol::profile_copy::kept_for_friends;
 use rusqlite::params;
-use std::collections::HashMap;
 
 /// The three words `accepts_files` may hold (2026-10-11, docs/design/files-showcase.md "Files on
 /// the sender's device and in messages", part 3): who the person accepts files in messages from.
@@ -69,27 +68,6 @@ impl Storage {
                 Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
                 Err(e) => Err(e),
             }
-        })
-    }
-
-    /// Bulk fetch profiles for a list of names.
-    pub fn get_profiles_batch(&self, names: &[String]) -> Result<HashMap<String, (String, String)>, rusqlite::Error> {
-        // Read-only: prepared SELECT looped per name (no writes). Read pool.
-        self.with_read_conn(|conn| {
-            let mut result = HashMap::new();
-            // SQLite doesn't support array params, so we query one at a time.
-            // For typical user counts (<1000) this is fine.
-            let mut stmt = conn.prepare(
-                "SELECT name, bio, socials FROM profiles WHERE name = ?1 COLLATE NOCASE"
-            )?;
-            for name in names {
-                if let Ok(row) = stmt.query_row(params![name], |row| {
-                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
-                }) {
-                    result.insert(row.0.to_lowercase(), (row.1, row.2));
-                }
-            }
-            Ok(result)
         })
     }
 

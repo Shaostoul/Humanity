@@ -136,13 +136,6 @@ pub fn hovering(ctx: &egui::Context) -> Vec<PathBuf> {
     ctx.input(|i| i.raw.hovered_files.iter().filter_map(|f| f.path.clone()).collect())
 }
 
-/// What a drop here will do now: the winning taker's words, or [`NOTHING_HERE`].
-pub fn words_now(ctx: &egui::Context) -> String {
-    let f = frame(ctx);
-    let takers = f.takers.lock();
-    takers.ok().and_then(|t| winner(&t).map(|w| t[w].words.clone())).unwrap_or_else(|| NOTHING_HERE.to_string())
-}
-
 /// The index of the winning taker: the highest level, and among equals the last registered.
 fn winner(takers: &[Taker]) -> Option<usize> {
     takers.iter().enumerate().max_by_key(|(i, t)| (t.level, *i)).map(|(i, _)| i)

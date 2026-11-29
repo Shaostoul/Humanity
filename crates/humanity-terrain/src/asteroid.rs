@@ -355,16 +355,6 @@ impl Asteroid {
         Some(old)
     }
 
-    /// World-space position of a voxel's center (relative to asteroid origin).
-    pub fn voxel_world_pos(&self, x: u32, y: u32, z: u32) -> [f32; 3] {
-        let center = self.grid_size as f32 / 2.0;
-        [
-            (x as f32 - center + 0.5) * VOXEL_SIZE,
-            (y as f32 - center + 0.5) * VOXEL_SIZE,
-            (z as f32 - center + 0.5) * VOXEL_SIZE,
-        ]
-    }
-
     /// Extract visible-surface mesh using greedy face culling.
     /// Only faces adjacent to Empty voxels are emitted.
     /// Returns vertex/index data compatible with `Mesh::from_vertices()`.

@@ -66,26 +66,6 @@ impl PhysicsWorld {
         );
     }
 
-    /// Add a rigid body to the world, returns its handle.
-    pub fn add_rigid_body(&mut self, rb: RigidBodyBuilder) -> RigidBodyHandle {
-        self.rigid_body_set.insert(rb.build())
-    }
-
-    /// Attach a collider to an existing rigid body.
-    pub fn add_collider(
-        &mut self,
-        parent: RigidBodyHandle,
-        collider: ColliderBuilder,
-    ) -> ColliderHandle {
-        self.collider_set
-            .insert_with_parent(collider.build(), parent, &mut self.rigid_body_set)
-    }
-
-    /// Add a collider without a parent rigid body (static geometry).
-    pub fn add_static_collider(&mut self, collider: ColliderBuilder) -> ColliderHandle {
-        self.collider_set.insert(collider.build())
-    }
-
     /// Cast a ray and return the first hit (rigid body handle + distance along ray).
     pub fn cast_ray(
         &self,
@@ -147,18 +127,6 @@ impl PhysicsWorld {
         if let Some(rb) = self.rigid_body_set.get_mut(handle) {
             rb.apply_impulse(nalgebra::vector![impulse.x, impulse.y, impulse.z], true);
         }
-    }
-
-    /// Remove a rigid body and all its attached colliders.
-    pub fn remove_rigid_body(&mut self, handle: RigidBodyHandle) {
-        self.rigid_body_set.remove(
-            handle,
-            &mut self.island_manager,
-            &mut self.collider_set,
-            &mut self.impulse_joint_set,
-            &mut self.multibody_joint_set,
-            true, // remove attached colliders
-        );
     }
 }
 

@@ -92,7 +92,6 @@ pub const VORTEX_ENV_K: f64 = 0.55;
 pub const VORTEX_DEPRESSION_K: f64 = 2.2;
 pub const VORTEX_SHEAR_PER_STRENGTH: f64 = 0.022;
 pub const VORTEX_SHEAR_CAP: f64 = 0.62;
-pub const VORTEX_HEIGHT_GAIN: f64 = 0.09;
 /// The swirl-COORD variant (slightly different tail/envelope, per ABYSSAL):
 /// instead of simulating rotating water, the wave-texture lookup coordinate
 /// is rotated about the vortex center by a time-growing Rankine angle, so the
@@ -325,15 +324,6 @@ impl Vortex {
         Vortex::rankine(x)
             * crate::det_math::exp(-x * x * VORTEX_ENV_K)
             * (self.strength_m * VORTEX_SHEAR_PER_STRENGTH).min(VORTEX_SHEAR_CAP)
-    }
-
-    /// Small positive swirl-height ripple riding the depression rim.
-    pub fn swirl_height_m(&self, p: DVec2) -> f64 {
-        if self.strength_m <= VORTEX_ACTIVE_EPS {
-            return 0.0;
-        }
-        let x = self.normalized_radius(p);
-        Vortex::rankine(x) * crate::det_math::exp(-x * x * VORTEX_ENV_K) * self.strength_m * VORTEX_HEIGHT_GAIN
     }
 
     /// Rotation angle (radians) applied to the wave-texture lookup at p and

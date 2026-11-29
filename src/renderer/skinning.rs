@@ -949,11 +949,6 @@ impl Renderer {
         COMPUTE_WGSL
     }
 
-    /// How many joints a registered body has (the palette rows it needs are three per joint).
-    pub fn skin_joint_count(&self, body: usize) -> u32 {
-        self.skinning.as_ref().and_then(|s| s.bodies.get(body)).map_or(0, |b| b.joint_count)
-    }
-
     fn make_near_slot(&mut self, body: usize) -> NearSlot {
         let sk = self.skinning.as_ref().expect("a body was registered");
         let b = &sk.bodies[body];

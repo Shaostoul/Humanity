@@ -478,25 +478,18 @@ pub fn queue_practice(id: &'static str) {
 /// Skill system processes XP events and levels up skills.
 pub struct SkillSystem {
     pending_xp: Vec<SkillXPEvent>,
-    level_ups: Vec<(String, u32)>,
 }
 
 impl SkillSystem {
     pub fn new() -> Self {
         Self {
             pending_xp: Vec::new(),
-            level_ups: Vec::new(),
         }
     }
 
     /// Queue an XP gain event (unweighted).
     pub fn award_xp(&mut self, skill_id: String, amount: u32) {
         self.pending_xp.push(SkillXPEvent::plain(skill_id, amount));
-    }
-
-    /// Get and clear recent level-ups (for UI notifications).
-    pub fn drain_level_ups(&mut self) -> Vec<(String, u32)> {
-        self.level_ups.drain(..).collect()
     }
 }
 
@@ -641,7 +634,6 @@ impl System for SkillSystem {
                         let stage_before = def.stage_index(progress.level);
                         progress.xp -= needed;
                         progress.level += 1;
-                        self.level_ups.push((event.skill_id.clone(), progress.level));
                         if def.stage_index(progress.level) > stage_before {
                             let stage = def.stage_at(progress.level).map_or("", |s| s.stage.as_str());
                             log::info!("Skill '{}' reached the {} stage (level {})", def.id, stage, progress.level);

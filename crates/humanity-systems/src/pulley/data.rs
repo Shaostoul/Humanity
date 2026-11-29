@@ -49,10 +49,6 @@ impl Rope {
     pub fn wll_n(&self, d_mm: f64) -> f64 {
         self.wll_n_per_mm2 * d_mm * d_mm
     }
-    /// The pull at which it parts (WLL x design factor), newtons.
-    pub fn breaking_n(&self, d_mm: f64) -> f64 {
-        self.wll_n(d_mm) * self.design_factor
-    }
     /// Mass of one metre at `d_mm`, kg.
     pub fn kg_per_m(&self, d_mm: f64) -> f64 {
         self.kg_per_m_per_mm2 * d_mm * d_mm

@@ -347,11 +347,6 @@ impl Renderer {
         self.mirror.target.as_ref().map(|t| t.colour_view.clone())
     }
 
-    /// The size of the reflection last drawn.
-    pub fn mirror_target_size(&self) -> Option<(u32, u32)> {
-        self.mirror.target.as_ref().map(|t| t.size)
-    }
-
     /// Finish drawing a reflection: the window's depth buffer and motion target back, the main
     /// view's light tiles back. Without a matching begin this does nothing.
     pub fn mirror_end(&mut self) {

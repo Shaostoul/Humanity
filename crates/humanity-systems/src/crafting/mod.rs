@@ -16,7 +16,6 @@ mod home_store_tests;
 mod machine_inputs_tests;
 pub mod quality;
 pub mod tools;
-pub mod workstations;
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

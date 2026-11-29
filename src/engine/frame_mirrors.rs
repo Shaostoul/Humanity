@@ -11,7 +11,6 @@ pub(crate) fn run(state: &mut EngineState) {
     // Bridge inventory from the player entity
     let item_registry = state.data_store.get::<ItemRegistry>("item_registry");
     for (_entity, (inv, _ctrl)) in state.game_world.world.query::<(&Inventory, &Controllable)>().iter() {
-        state.gui_state.inventory_max_slots = inv.max_slots;
         state.gui_state.inventory_items = inv.slots.iter().map(|slot| {
             slot.as_ref().map(|stack| {
                 let name = item_registry

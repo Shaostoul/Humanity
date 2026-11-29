@@ -10,12 +10,9 @@
 //! and the system integrates its own movement (position += velocity * dt)
 //! so hostiles actually close distance.
 //!
-//! Behavior tree node types live in `behavior.rs` (data-driven RON format).
-//! Flow field pathfinding in `flow_field.rs` (future integration).
-//! Off-screen autonomy in `autonomy.rs`.
-
-pub mod behavior;
-pub mod flow_field;
+//! The behaviour-tree and flow-field stubs that used to sit beside this file (types with no
+//! evaluator, no caller and data files that never existed) were removed by the 2026-11-29 Keep It
+//! Stupid Simple pass (docs/design/kiss-pass.md); crowd walking lives in `humanity_ship::crowd_nav`.
 
 use glam::Vec3;
 use rand::Rng;

@@ -901,32 +901,6 @@ fn opening_casing(
     (v, idx)
 }
 
-/// Wood trim framing an opening: a header just above it and (for windows) a sill board
-/// just below, each a thin trim box spanning the opening width, centred at `center_t` along
-/// the wall (from `start`, direction `norm`). The vertical sides are the wall jambs. Goes in
-/// the trim mesh. (v0.453, positioned v0.454; superseded by opening_casing v0.457)
-#[allow(dead_code)]
-fn opening_frame(
-    start: Vec3, norm: Vec3, len: f32, y_base: f32, center_t: f32, open_w: f32, open_h: f32, sill: f32,
-    frame_thickness: f32, trim_thickness: f32,
-) -> (Vec<Vertex>, Vec<u32>) {
-    let mut v = Vec::new();
-    let mut idx = Vec::new();
-    if len < 0.01 {
-        return (v, idx);
-    }
-    let half = (open_w * 0.5).min(len * 0.45);
-    let p_l = start + norm * (center_t - half);
-    let p_r = start + norm * (center_t + half);
-    // Header just above the opening.
-    append_mesh(&mut v, &mut idx, wall_box(p_l, p_r, y_base + sill + open_h, frame_thickness, trim_thickness));
-    // Sill board (windows only).
-    if sill > 0.01 {
-        append_mesh(&mut v, &mut idx, wall_box(p_l, p_r, (y_base + sill - frame_thickness).max(y_base), frame_thickness, trim_thickness));
-    }
-    (v, idx)
-}
-
 // ---------------------------------------------------------------------------
 // Doorway detection between adjacent rooms
 // ---------------------------------------------------------------------------
@@ -1039,106 +1013,6 @@ fn find_shared_edges(
     }
 
     edges
-}
-
-/// For a given wall, compute the wall segments needed after cutting doorways.
-///
-/// Returns a list of (start, end) segments. If no doorway applies, returns
-/// the original wall as a single segment. Also returns lintel info:
-/// (start, end, doorway_height) for each doorway cut.
-///
-/// Superseded by the per-wall `WallKind` path in `build_meshes` (v0.453); kept as the
-/// reference doorway-splitter (it also keeps the `SharedEdge` geometry fields live).
-#[allow(dead_code)]
-fn split_wall_for_doorways(
-    wall_start: Vec3,
-    wall_end: Vec3,
-    wall_idx: usize,
-    shared_edges: &[SharedEdge],
-    wall_height: f32,
-) -> (Vec<(Vec3, Vec3)>, Vec<(Vec3, Vec3, f32)>) {
-    // Collect all doorway cuts that apply to this wall
-    let mut cuts: Vec<(f32, f32)> = Vec::new(); // (position_along_wall_start, position_along_wall_end)
-
-    let wall_dir = wall_end - wall_start;
-    let wall_len = wall_dir.length();
-    if wall_len < 0.01 {
-        return (vec![(wall_start, wall_end)], vec![]);
-    }
-    let wall_norm = wall_dir / wall_len;
-
-    for edge in shared_edges {
-        if edge.wall_a != wall_idx {
-            continue;
-        }
-
-        // Project the shared edge onto the wall's axis to find the overlap
-        let overlap_len = (edge.end - edge.start).length();
-        let doorway_width = (2.0_f32).min(overlap_len * 0.5);
-        if doorway_width < 0.3 {
-            continue; // Too narrow for a doorway
-        }
-
-        // Find the center of the overlap projected onto this wall
-        let edge_center = (edge.start + edge.end) * 0.5;
-        let t_center = (edge_center - wall_start).dot(wall_norm);
-        let t_start = (t_center - doorway_width * 0.5).max(0.0);
-        let t_end = (t_center + doorway_width * 0.5).min(wall_len);
-
-        if t_end - t_start > 0.2 {
-            cuts.push((t_start, t_end));
-        }
-    }
-
-    if cuts.is_empty() {
-        return (vec![(wall_start, wall_end)], vec![]);
-    }
-
-    // Sort cuts by start position
-    cuts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-
-    // Merge overlapping cuts
-    let mut merged: Vec<(f32, f32)> = Vec::new();
-    for (cs, ce) in &cuts {
-        if let Some(last) = merged.last_mut() {
-            if *cs <= last.1 + 0.01 {
-                last.1 = last.1.max(*ce);
-                continue;
-            }
-        }
-        merged.push((*cs, *ce));
-    }
-
-    // Generate wall segments around the doorway cuts
-    let mut segments = Vec::new();
-    let mut lintels = Vec::new();
-    let mut cursor = 0.0_f32;
-
-    let doorway_height = (2.5_f32).min(wall_height - 0.3);
-
-    for (cut_start, cut_end) in &merged {
-        // Wall segment before the doorway
-        if *cut_start - cursor > 0.01 {
-            let seg_start = wall_start + wall_norm * cursor;
-            let seg_end = wall_start + wall_norm * cut_start;
-            segments.push((seg_start, seg_end));
-        }
-
-        // Lintel above doorway
-        let lintel_start = wall_start + wall_norm * cut_start;
-        let lintel_end = wall_start + wall_norm * cut_end;
-        lintels.push((lintel_start, lintel_end, doorway_height));
-
-        cursor = *cut_end;
-    }
-
-    // Wall segment after the last doorway
-    if wall_len - cursor > 0.01 {
-        let seg_start = wall_start + wall_norm * cursor;
-        segments.push((seg_start, wall_end));
-    }
-
-    (segments, lintels)
 }
 
 // ---------------------------------------------------------------------------
@@ -1737,14 +1611,6 @@ pub fn save_layout(layout: &HomesteadLayout) -> std::io::Result<()> {
     std::fs::write(&path, text)?;
     log::info!("Saved homestead layout to {}", path.display());
     Ok(())
-}
-
-/// Generate all floor, wall, and ceiling meshes for the homestead.
-///
-/// Tries to load from `data/blueprints/homestead_layout.ron` first.
-/// Falls back to hardcoded Fibonacci spiral if the file is missing.
-pub fn generate_homestead() -> HomesteadMeshes {
-    generate_from_layout(&load_layout_or_fallback())
 }
 
 /// Generate from a loaded layout (computes positions from style, then builds meshes).

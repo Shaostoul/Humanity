@@ -1,4 +1,5 @@
-//! The data files' parsers: CSV, TOML, RON and JSON bytes into the types that read them.
+//! The data files' parsers: CSV, RON and JSON bytes into the types that read them. (A TOML one
+//! nothing called was removed by the 2026-11-29 KISS pass; the few TOML readers use `toml` directly.)
 //!
 //! Every loader of a `data/` file goes through these, whichever part of the game owns the file:
 //! the simulation's registries (items, plants, recipes, skills), the ship's starts, the GUI's
@@ -149,12 +150,6 @@ fn row_problem(
         _ => e.to_string(),
     };
     format!("{place}: {why}")
-}
-
-/// Parse a TOML string into a deserialized struct.
-pub fn parse_toml<T: DeserializeOwned>(data: &[u8]) -> Result<T, String> {
-    let text = std::str::from_utf8(data).map_err(|e| format!("UTF-8 error: {e}"))?;
-    toml::from_str(text).map_err(|e| format!("TOML parse error: {e}"))
 }
 
 /// Parse a RON string into a deserialized struct.

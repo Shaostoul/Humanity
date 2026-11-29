@@ -464,12 +464,6 @@ pub async fn broadcast_voice_channel_list(state: &Arc<RelayState>) {
     let _ = state.broadcast_tx.send(msg);
 }
 
-/// Broadcast voice room state to all connected clients (legacy, kept for compatibility).
-pub async fn broadcast_voice_rooms(state: &Arc<RelayState>) {
-    // Now we broadcast the persistent voice channel list instead.
-    broadcast_voice_channel_list(state).await;
-}
-
 /// Remove a user from any voice room they're in.
 pub async fn leave_voice_room(state: &Arc<RelayState>, key: &str) {
     let mut rooms = state.voice_rooms.write().await;

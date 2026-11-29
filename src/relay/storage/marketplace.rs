@@ -168,20 +168,6 @@ impl Storage {
         })
     }
 
-    /// Get listings for a specific seller.
-    pub fn get_user_listings(&self, seller_key: &str) -> Result<Vec<MarketplaceListing>, rusqlite::Error> {
-        self.with_conn(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT id, seller_key, seller_name, title, description, category, condition, price, payment_methods, location, images, status, created_at, updated_at
-                 FROM marketplace_listings WHERE seller_key=?1 ORDER BY created_at DESC"
-            )?;
-            let listings = stmt.query_map(params![seller_key], map_listing_row)?
-                .filter_map(|r| r.ok())
-                .collect();
-            Ok(listings)
-        })
-    }
-
     /// Full-text search marketplace listings using FTS5, with LIKE fallback.
     pub fn search_listings(&self, query: &str, limit: usize) -> Result<Vec<MarketplaceListing>, rusqlite::Error> {
         self.with_conn(|conn| {
@@ -292,20 +278,6 @@ impl Storage {
             }
 
             Ok(rows > 0)
-        })
-    }
-
-    /// Reorder images for a listing by updating their positions.
-    pub fn reorder_listing_images(&self, listing_id: &str, image_ids: &[i64]) -> Result<(), String> {
-        self.with_conn(|conn| {
-            for (pos, &img_id) in image_ids.iter().enumerate() {
-                conn.execute(
-                    "UPDATE listing_images SET position = ?1 WHERE id = ?2 AND listing_id = ?3",
-                    params![pos as i32, img_id, listing_id],
-                ).map_err(|e| format!("DB error: {e}"))?;
-            }
-            Self::update_listing_images_json(conn, listing_id);
-            Ok(())
         })
     }
 

@@ -2310,16 +2310,6 @@ pub async fn handle_federated_chat(
     let _ = state.broadcast_tx.send(federated_msg);
 }
 
-pub async fn handle_federation_welcome(
-    state: &Arc<RelayState>,
-    server_id: String,
-    name: String,
-    channels: Vec<String>,
-) {
-    tracing::info!("Federation: welcome from {} — federated channels: {:?}", name, channels);
-    let _ = state.db.update_federated_server_status(&server_id, "online");
-}
-
 // ── Stream handlers ──
 //
 // Livestreaming moved to its own file in 2026-09-19 under the file-size

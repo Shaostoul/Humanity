@@ -973,15 +973,6 @@ impl MapSet {
         Some((field.class(&tile, d).map(|b| field.bodies[b as usize].kind), ps.name.as_str()))
     }
 
-    /// A lake's or river's surface (metres above sea level), for its flat sheet; the sea's is 0.
-    pub fn surface_of(&self, d: DVec3) -> Option<f64> {
-        let d = d.normalize();
-        let ps = self.pack_of(d)?;
-        let field = ps.shore(self);
-        let tile = *ps.descend(d, self.levels.finest()).last()?;
-        field.class(&tile, d).map(|b| field.bodies[b as usize].surface_m)
-    }
-
     /// The surface of the lake or river body `feature` in the pack holding `d`.
     pub fn body_surface(&self, d: DVec3, feature: u64) -> Option<f64> {
         let ps = self.pack_of(d.normalize())?;
@@ -1038,14 +1029,6 @@ impl MapSet {
         let i = bt.nearest_pad(ps.plane().to(d))?;
         let (ring, floor) = bt.pad_ring(self, i);
         Some(PadNear { osm_id: bt.pads[i].osm_id, ring, floor_m: floor, apron_m: self.levels.beds.apron_m })
-    }
-
-    /// How many road pieces and pads the bed tile holding `d` weighs (None outside every pack).
-    pub fn beds_counted_at(&self, d: DVec3) -> Option<(usize, usize)> {
-        let d = d.normalize();
-        let ps = self.pack_of(d)?;
-        let tile = ps.descend(d, self.levels.finest()).last()?.0;
-        Some(ps.bed_tile(self, &tile)?.counts())
     }
 
     /// The packs a camera at `cam_dir` is within `range_m` of: what the map credit names.

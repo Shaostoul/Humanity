@@ -285,18 +285,6 @@ impl Storage {
         })
     }
 
-    /// Get the count of pinned messages in a channel.
-    pub fn get_pinned_count(&self, channel: &str) -> Result<i64, rusqlite::Error> {
-        // Read-only COUNT. Read pool.
-        self.with_read_conn(|conn| {
-            conn.query_row(
-                "SELECT COUNT(*) FROM pinned_messages WHERE channel = ?1",
-                params![channel],
-                |row| row.get(0),
-            )
-        })
-    }
-
     /// Get the last chat message in a channel (for /pin command).
     pub fn get_last_message_in_channel(&self, channel: &str) -> Result<Option<(String, String, String, u64)>, rusqlite::Error> {
         // Read-only single-row lookup (/pin command). Read pool.
