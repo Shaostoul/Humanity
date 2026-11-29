@@ -25,8 +25,17 @@
 //! WebSocket's limits in mod.rs `ws_handler`, the Files page's counts in files_counts.rs
 //! `address_of`, the copyright form's daily limit) reads one header that can be believed, the
 //! way nginx's own realip module rewrites `$remote_addr`.
+//!
+//! TOR'S CIRCUITS (2026-11-29, onion.rs). A request that came in by the onion door is counted by
+//! the address Tor's PROXY line gave its circuit, one in [`TOR_CIRCUITS`], and by nothing else: no
+//! header, no trusted proxy, never "this computer" for reach ([`decide`]). [`bucket`] counts that
+//! range by the WHOLE address, where any other IPv6 address counts as its /64 (the /64 would merge
+//! every circuit back into one). And only the onion door can produce such an address: at the
+//! relay's own port an address in the range, whether a connection's own or a trusted proxy's
+//! header, counts as no address at all (the shared "unknown"), so per-circuit counting is never
+//! given to anyone the onion listener did not let in.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv6Addr};
 
 use axum::http::HeaderMap;
 
@@ -213,18 +222,69 @@ pub fn take_test_raw_peer(headers: &mut HeaderMap) -> Option<IpAddr> {
 /// What a request with no address counts as: one shared bucket, which can only be stricter.
 pub const UNKNOWN: &str = "unknown";
 
+/// The first 96 bits of every address Tor gives a circuit (tor(1), `HiddenServiceExportCircuitID`:
+/// "We encode the "global circuit identifier" as the last 32-bits of the first IPv6 address", its
+/// example being `fc00:dead:beef:4dad::ffff:ffff`): `fc00:dead:beef:4dad::/96`.
+pub const TOR_CIRCUITS: [u16; 6] = [0xfc00, 0xdead, 0xbeef, 0x4dad, 0, 0];
+
+/// [`TOR_CIRCUITS`] as text, for the log and the admin view.
+pub const TOR_CIRCUITS_TEXT: &str = "fc00:dead:beef:4dad::/96";
+
+/// Whether `ip` is in Tor's circuit range ([`TOR_CIRCUITS`]).
+pub fn is_tor_circuit(ip: IpAddr) -> bool {
+    matches!(plain(ip), IpAddr::V6(v6) if v6.segments()[..6] == TOR_CIRCUITS)
+}
+
 /// The bucket an address counts in: an IPv4 address as itself, an IPv6 address as its /64 (one
 /// home or one phone is usually given a whole /64, and can pick any address in it), no address as
-/// [`UNKNOWN`]. The same reading as files_counts.rs `address_of`.
+/// [`UNKNOWN`]. An address in Tor's circuit range ([`TOR_CIRCUITS`]) counts by the WHOLE address:
+/// each is one circuit to the onion door (onion.rs), and its /64 would put every onion visitor in
+/// one bucket again. Only the onion door produces one ([`decide`]). files_counts.rs `address_of`
+/// reads through this.
 pub fn bucket(ip: Option<IpAddr>) -> String {
     match ip.map(plain) {
         Some(IpAddr::V4(v4)) => v4.to_string(),
+        Some(IpAddr::V6(v6)) if is_tor_circuit(IpAddr::V6(v6)) => v6.to_string(),
         Some(IpAddr::V6(v6)) => {
             let s = v6.segments();
             format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
         }
         None => UNKNOWN.to_string(),
     }
+}
+
+/// What the edge decides about one request ([`decide`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Decided {
+    /// The address it is counted by: None is the shared [`UNKNOWN`].
+    pub ip: Option<IpAddr>,
+    /// The connection's own address for REACH ([`direct_peer`]): None through any proxy.
+    pub direct: Option<IpAddr>,
+    /// The address is a trusted proxy's own, so the edge's allowance is tenfold (ip_limit.rs).
+    pub via_proxy: bool,
+}
+
+/// The edge's one decision about a request (ip_limit.rs `edge`).
+///
+/// By the onion door (`onion_door`, onion.rs): the address of the circuit Tor named in the PROXY
+/// line the door read (`circuit`), and nothing else. No header is read, so an onion visitor's own
+/// `X-Real-IP` is never believed, whatever `TRUSTED_PROXIES` says; it is never a trusted proxy's
+/// own, so the tenfold allowance never applies; and it is never direct, so it is never "this
+/// computer" or "this local network" for a name's reach (Tor stands between). A circuit outside
+/// Tor's range, or none (the door lets no such connection in), is no address: the shared unknown.
+///
+/// By the relay's own port or the owner's door: [`client_ip`] and [`direct_peer`] as always, but an
+/// address in Tor's circuit range counts as none (the shared unknown), so the whole-address counting
+/// [`bucket`] gives that range belongs to connections the onion door let in, never to a client on a
+/// network that routes the range or a proxy's header naming it.
+pub fn decide(onion_door: bool, circuit: Option<Ipv6Addr>, peer: Option<IpAddr>, headers: &HeaderMap, trusted: &TrustedProxies) -> Decided {
+    if onion_door {
+        let ip = circuit.map(IpAddr::V6).filter(|ip| is_tor_circuit(*ip));
+        return Decided { ip, direct: None, via_proxy: false };
+    }
+    let ip = client_ip(peer, headers, trusted).filter(|ip| !is_tor_circuit(*ip));
+    let direct = direct_peer(peer, headers, trusted);
+    Decided { ip, direct, via_proxy: ip.is_some_and(|ip| trusted.trusts(ip)) }
 }
 
 /// Replace the client headers with the one address decided here, so every reader after the edge
@@ -309,6 +369,65 @@ mod tests {
         assert_eq!(bucket(Some(ip("::ffff:203.0.113.7"))), "203.0.113.7");
         assert_eq!(bucket(Some(ip("2001:db8:1:2:ffff::9"))), "2001:db8:1:2::/64");
         assert_eq!(bucket(None), UNKNOWN);
+    }
+
+    /// THE /64 MERGE DOES NOT APPLY TO TOR'S CIRCUIT RANGE: two circuits to the onion door are two
+    /// buckets, where two addresses of any other /64 (a neighbouring range included) are one.
+    ///
+    /// Seen red 2026-11-29 with `bucket` as it was (every IPv6 address as its /64): "two circuits
+    /// are two buckets / left: \"fc00:dead:beef:4dad::/64\" / right: \"fc00:dead:beef:4dad::/64\"".
+    #[test]
+    fn a_tor_circuit_counts_by_its_whole_address() {
+        let one = bucket(Some(ip("fc00:dead:beef:4dad::1")));
+        let two = bucket(Some(ip("fc00:dead:beef:4dad::ffff:ffff")));
+        assert_ne!(one, two, "two circuits are two buckets");
+        assert_eq!(two, "fc00:dead:beef:4dad::ffff:ffff", "the whole address, as Rust writes it");
+        assert_eq!(bucket(Some(ip("2001:db8:1:2::1"))), bucket(Some(ip("2001:db8:1:2::2"))), "any other /64 is still one bucket");
+        // Outside the /96 Tor uses (a bit set in the 32 bits before the circuit's number): its /64.
+        assert_eq!(bucket(Some(ip("fc00:dead:beef:4dad:1::5"))), "fc00:dead:beef:4dad::/64");
+        assert_eq!(bucket(Some(ip("fc00:dead:beef:4dae::5"))), "fc00:dead:beef:4dae::/64", "the next /64 is not Tor's");
+        assert!(is_tor_circuit(ip("fc00:dead:beef:4dad::")) && !is_tor_circuit(ip("fc00:dead:beef:4dad:0:1::")));
+    }
+
+    /// ONLY THE ONION DOOR COUNTS BY CIRCUIT. At the relay's own port an address in Tor's circuit
+    /// range, a connection's own or a trusted proxy's header, is no address (the shared unknown),
+    /// never a bucket of its own.
+    ///
+    /// Seen red 2026-11-29 with the range filter taken out of the port's branch of `decide`: "a
+    /// trusted proxy's header naming a circuit is no address / left: Some(fc00:dead:beef:4dad::5) /
+    /// right: None".
+    #[test]
+    fn only_the_onion_door_counts_by_circuit() {
+        let t = TrustedProxies::loopback();
+        let names_circuit = headers(&[("x-real-ip", "fc00:dead:beef:4dad::5")]);
+        let port = decide(false, None, Some(ip("127.0.0.1")), &names_circuit, &t);
+        assert_eq!(port.ip, None, "a trusted proxy's header naming a circuit is no address");
+        let lan = decide(false, None, Some(ip("fc00:dead:beef:4dad::6")), &headers(&[]), &t);
+        assert_eq!(lan.ip, None, "a connection from the range at the port is no address");
+        assert_eq!(decide(false, None, Some(ip("2001:db8::9")), &headers(&[]), &t).ip, Some(ip("2001:db8::9")), "anyone else as always");
+    }
+
+    /// BY THE ONION DOOR NOTHING BUT THE CIRCUIT IS BELIEVED: the circuit Tor named is the address,
+    /// every header is ignored even when TRUSTED_PROXIES would trust the range, the tenfold
+    /// allowance never applies, and the connection is never direct (reach).
+    ///
+    /// Seen red 2026-11-29 with the onion branch reading the headers through `client_ip` as the
+    /// port does: "an onion visitor's own X-Real-IP is never believed / left: Some(203.0.113.7) /
+    /// right: Some(fc00:dead:beef:4dad::5)"; and with the tenfold allowance given there: "never
+    /// the trusted proxy's tenfold allowance".
+    #[test]
+    fn by_the_onion_door_nothing_but_the_circuit_is_believed() {
+        let t = TrustedProxies::loopback();
+        let circuit: Ipv6Addr = "fc00:dead:beef:4dad::5".parse().unwrap();
+        let lenient = TrustedProxies::from_setting(Some("127.0.0.0/8, fc00::/7"));
+        let spoof = headers(&[("x-real-ip", "203.0.113.7"), ("x-forwarded-for", "198.51.100.1")]);
+        let onion = decide(true, Some(circuit), Some(ip("127.0.0.1")), &spoof, &lenient);
+        assert_eq!(onion.ip, Some(IpAddr::V6(circuit)), "an onion visitor's own X-Real-IP is never believed");
+        assert_eq!(onion.direct, None, "Tor stands between: never this computer");
+        assert!(!onion.via_proxy, "never the trusted proxy's tenfold allowance");
+        let stray = decide(true, Some("2001:db8::1".parse().unwrap()), None, &spoof, &lenient);
+        assert_eq!(stray.ip, None, "a circuit outside Tor's range is no address");
+        assert_eq!(decide(true, None, Some(ip("127.0.0.1")), &spoof, &t).ip, None, "no circuit: no address");
     }
 
     #[test]

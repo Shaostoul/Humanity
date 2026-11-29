@@ -1,7 +1,8 @@
 # Flood defense: doors by role, room kept for known members, and a puzzle under attack
 
 **Status: built 2026-11-27, revised 2026-11-28 after three rounds of a critic's review (all four
-layers, both apps, Server Settings in both).** The operator, 2026-11-22, asked whether different doors by role would
+layers, both apps, Server Settings in both); the onion door, an address per Tor circuit, built
+2026-11-29 and revised after its review the same day (sections 5 and 13).** The operator, 2026-11-22, asked whether different doors by role would
 stop a flood, and approved the answer: "Sounds like a worthwhile addition. Small addition, big
 impact." This document is the whole plan; the code follows it rung for rung. The puzzle's
 algorithm was chosen by the comparison in
@@ -178,7 +179,7 @@ challenge.
 
 An address is an IPv4 address or an IPv6 /64, decided by the edge from the connection itself
 (client_addr.rs: a header is believed only from a trusted proxy), the same reading every other
-per-address limit uses. A key is checked for its shape (a full Dilithium3 key in lowercase hex, or
+per-address limit uses; by the onion door it is the Tor circuit's whole address (section 5). A key is checked for its shape (a full Dilithium3 key in lowercase hex, or
 a bot's name of at most 64 characters) before anything at all is kept for it, and the tables keep a
 16-byte BLAKE3 digest of it, never the text sent.
 
@@ -221,45 +222,72 @@ scaling, a member override, or its promise taken out of this document):
   out, for as long as it keeps at it.** What bounds it: it needs 8 sockets opening at that address
   the whole time, and the open share holds about 50 such busy addresses at once (400 places, 8
   each), so it can target about 50 shared addresses at a time, never a server's members as a whole,
-  and members at any other address are untouched. The remedies are later rungs (section 11): an
-  address per circuit for the onion service (below), and an answer per member for an ordinary
-  shared address, so that a member's proven key, not its address, keeps its place.
+  and members at any other address are untouched. For the onion service an address per circuit
+  (below, built 2026-11-29) ends it; for an ordinary shared address the remedy is a later rung
+  (section 11), an answer per member, so that a member's proven key, not its address, keeps its
+  place.
 - **A mark** (someone failed a known key's signature from there): members there are asked for the
   puzzle, never refused, and their verified signature signs them in.
 - **Bots** answer no puzzle, so a bot past its address's sign-in allowance is refused, as before
   this design (a bot's address is its operator's own server).
 
-**The onion service today: every onion visitor is one address.** Tor reaches the relay over
-loopback (`scripts/tor-onion-setup.sh`: `HiddenServicePort 80 127.0.0.1:$PORT`) and says nothing of
-the visitor, so the relay counts every onion visitor as one address in every limit above. Holding
-sockets there no longer locks anyone out, and a spent allowance or a mark there costs a member a
-puzzle, never a refusal. What is still open: the edge counts that address as a trusted proxy's own
-and gives it ten times an address's socket allowance (600 at once, 20 a second), so someone who
-keeps opening sockets through the onion at that rate can close each onion member's socket before
-its sign-in finishes (8 newer sockets come within half a second, and a sign-in over Tor takes longer
-than that), for as long as they keep it up. The next rung below is what ends that: with an address
-per circuit, a socket can only close sockets of its own circuit. Visitors by the server's ordinary
-address are not affected either way.
+**The onion service before 2026-11-29: every onion visitor was one address.** Tor reached the
+relay's own port over loopback (`HiddenServicePort 80 127.0.0.1:$PORT`) and said nothing of the
+visitor, so the relay counted every onion visitor as one address in every limit above, and the edge
+counted that address as a trusted proxy's own, with ten times an address's socket allowance (600 at
+once, 20 a second). Holding sockets there locked nobody out, but someone who kept opening sockets
+through the onion at that rate could close each onion member's socket before its sign-in finished
+(8 newer sockets come within half a second, and a sign-in over Tor takes longer than that), for as
+long as they kept it up.
 
-**The next rung, not built yet: an address per Tor circuit.** Tor's manual (tor(1), Debian trixie's
-0.4.9.15 package, read 2026-11-28 at https://manpages.debian.org/trixie/tor/tor.1.en.html; the
-site's robots.txt answers 404, which allows reading) describes `HiddenServiceExportCircuitID
-haproxy`:
+**The onion door: an address per Tor circuit (built 2026-11-29, src/relay/onion.rs).** Tor's manual
+(tor(1), Debian trixie's 0.4.9.15 package, read 2026-11-28 and again 2026-11-29 at
+https://manpages.debian.org/trixie/tor/tor.1.en.html; the site's robots.txt, which redirects to
+dyn.manpages.debian.org/robots.txt, answers 404, which allows reading) describes
+`HiddenServiceExportCircuitID haproxy`:
 
 > The onion service will use the given protocol to expose the global circuit identifier of each
 > inbound client circuit.
 
 Tor then writes one PROXY protocol version 1 line before each connection's own bytes, its example
 being `PROXY TCP6 fc00:dead:beef:4dad::ffff:ffff ::1 65535 42\r\n`, and "We encode the "global
-circuit identifier" as the last 32-bits of the first IPv6 address." Using it takes three pieces:
-(1) that torrc line beside `HiddenServicePort`; (2) something that reads the line before the relay's
-web server does: an onion listener of the relay's own, or nginx in front with its PROXY protocol
-support handing the address on in the header the relay already believes from a trusted proxy;
-(3) client_addr.rs counting the range fc00:dead:beef:4dad::/64 by the whole address (today an IPv6
-address counts as its /64, which would merge every circuit back into one). One caution for when it
-is built: a circuit is cheap to make, so one Tor client could then look like many addresses; the
-per-address limits would bound each circuit, and the room kept and the per-key allowances (which
-never look at addresses) would still hold. `docs/admin/tor-onion-service.md` carries the same plan.
+circuit identifier" as the last 32-bits of the first IPv6 address." So every circuit's address is in
+`fc00:dead:beef:4dad::/96`. The three pieces, as built:
+
+1. **The torrc**: `HiddenServicePort 80 127.0.0.1:<ONION_PORT>` and `HiddenServiceExportCircuitID
+   haproxy` (scripts/tor-onion-setup.sh writes both, checks them with `tor --verify-config`, and sets
+   `ONION_PORT` in the relay's `.env`).
+2. **The onion door**: with `ONION_PORT` set, the relay also listens on 127.0.0.1 at that port (never
+   another address, not configurable) for connections that begin with a valid PROXY line, and only
+   those. The line is read strictly (the PROXY protocol's own specification, haproxy.org's
+   proxy-protocol.txt dated 2020/03/05, the version tor(1) points to, read 2026-11-29): US-ASCII, at
+   most 107 bytes with its CRLF, read a byte at a time so nothing past it is taken, within 5 seconds
+   of the connection opening, exactly `PROXY TCP6 <source> <destination> <port> <port>`, single
+   spaces, no leading zeros, no lone CR or LF, the source in Tor's circuit range. TCP4, UNKNOWN and
+   everything else close the connection without a word, and at most 256 connections may wait for
+   their line at once. The relay's own port never reads a PROXY line (the specification: a receiver
+   "MUST not try to guess whether the protocol header is present or not"); one sent there is a broken
+   HTTP request, answered 400 before anything is counted.
+3. **Counting by circuit** (client_addr.rs `decide`, `bucket`): what comes in by the onion door is
+   counted by its circuit's whole address in every per-address limit (the edge's allowances, the
+   sign-in allowance and sockets opening here, new accounts an hour), where any other IPv6 address
+   counts as its /64. Nothing else is believed there: no
+   forwarding header is read, the edge's tenfold allowance for a trusted proxy never applies, and the
+   connection is never "this computer" or "this local network" for a name's reach (audience.rs).
+   And only the onion door produces such an address: at the relay's own port an address in Tor's
+   range, a connection's own or a trusted proxy's header, counts as no address at all (the shared
+   "unknown"), never a circuit.
+
+So a socket can now close only sockets of its own circuit: a churner on one circuit no longer closes
+another onion visitor's socket (onion_tests.rs, seen red with the circuits merged). Two counts keep
+every onion visitor as one person (files_counts.rs `counted_address_of`): views and downloads on
+the Files page, and the copyright form's three reports a day (files_takedown.rs). A new circuit is a
+click in Tor Browser, so counting each would let one visitor count again and again, or, through the
+form, spend the whole server's 100 reports a day in 34 circuits, each report pinging every admin (the
+review of 2026-11-29); as one, the onion undercounts and shares three reports a day. A circuit being
+cheap has its own cost, said in section 6. The door is optional: a server without Tor needs none
+of it, and without `ONION_PORT` nothing listens. `docs/admin/tor-onion-service.md` is the
+operator's side.
 
 ## 6. What an attacker can still do
 
@@ -291,10 +319,33 @@ Honestly, and so nobody mistakes this for more than it is:
   with both) or an outer defense.
 - **Keep the members behind one shared address out**, for as long as it is kept up (section 5): at
   an ordinary shared address one bad neighbour opening 2 sockets a second (and asking its members
-  for a puzzle by spending the address's allowance or marking it), through the onion address 20 a
-  second, since every onion visitor is one address until the next rung gives each circuit its own.
-  About 50 shared addresses can be held so at once (the open share); members anywhere else are
-  untouched.
+  for a puzzle by spending the address's allowance or marking it). About 50 shared addresses can be
+  held so at once (the open share); members anywhere else are untouched. Through the onion door this
+  no longer works (2026-11-29): each circuit is its own address, so a churner closes only its own
+  circuit's sockets. A server whose Tor still points at the relay's own port (the setup before the
+  onion door) keeps the old weakness, 20 sockets a second through the onion, until it moves to it.
+- **Be many addresses through the onion door.** A circuit is cheap to make, and each is a fresh
+  address: a fresh sign-in allowance (30 a minute), 8 sockets opening, 2 in the proving pool, the
+  edge's allowances, five new accounts an hour. So one Tor client can do through the onion what a
+  flood from many addresses does (the bullets above), bounded by how fast it makes circuits rather
+  than by how many addresses it holds, and it can make accounts in bulk: under the attack state's
+  threshold (300 claims a minute) no puzzle is asked at all, so some 18,000 new accounts an hour
+  through the onion, where before the whole onion shared five an hour (and one bad neighbour spent
+  them for every onion newcomer). Those accounts are newcomers for 30 days; made in advance and kept
+  30 days, they would count as known members (the member tier, section 3), the way accounts made
+  from many clearnet addresses would (an IPv6 /48 holds 65,536 /64s). What still holds: the room
+  kept and every allowance by key never look at an address, so circuits alone, without accounts
+  aged 30 days, never take a known member's place; every table counted by address has a
+  cap (the edge's and this design's at 50,000 entries, past which newcomers share one stricter
+  entry; new accounts an hour at 50,000 addresses since 2026-11-29, handlers/sign_ups.rs
+  `NEW_ID_TABLE_CAP`, past which the least recently active address is dropped for each newcomer,
+  never a shared count: a shared count there let one holder of 50,000 addresses refuse every
+  newcomer on the relay, clearnet ones included, and dropping costs only that holder's own limits;
+  the drops are counted in `flood.status` under `new_accounts`); the copyright form counts the whole
+  onion as one (section 5); an admin can set "An account counts as known after (days)" to 0 so only roles count as
+  known; and Tor has its own lever against a flood of circuits, `HiddenServicePoWDefensesEnabled`
+  ("proof-of-work based service DoS mitigation", tor(1)), which the setup script leaves to the
+  operator.
 - **HTTP routes stay per address** (ip_limit.rs): a known member behind a flooded shared address can
   still be asked to wait on an HTTP read. The socket, where chat and the game live, is covered by
   key. Counting signed HTTP requests by key is a later rung (section 11).
@@ -375,13 +426,21 @@ newcomers" and a minute after "full" before connecting again.
 Built: the rule (crates/humanity-protocol/src/puzzle.rs, web/shared/puzzle.js), the relay's slot
 table, allowances, attack state and puzzle (src/relay/flood.rs), the clients' solving and notice
 (web chat, the shared web pages' sign-in, the desktop and phone app), Server Settings in both apps.
+And (2026-11-29) the onion door, an address per Tor circuit (section 5: src/relay/onion.rs, the
+counting in src/relay/client_addr.rs, scripts/tor-onion-setup.sh), with the new-account table
+bounded (handlers/sign_ups.rs).
 
 Later, when needed:
 - An answer per member at a shared address (section 5): today one bad neighbour at an ordinary
   shared address can keep a member there out while it keeps at it. A way for a member's proven key
   to keep its place (for instance a short-lived pass from this relay, given at a sign-in, that keeps
   a socket presenting it out of its address's opening count) would end that. Not designed yet.
-- An address per Tor circuit for the onion service (section 5).
+- The onion door in Server Settings: `ONION_PORT` and the torrc are set from a shell today (the
+  setup script); showing whether the door is open and the onion address in the app is GUI-first
+  debt, logged in docs/design/in-app-ops.md.
+- If bulk accounts through the onion are ever seen (section 6): a ceiling on new accounts an hour
+  for the onion door as a whole, well above one circuit's five, or Tor's own proof of work
+  (`HiddenServicePoWDefensesEnabled`) turned on by the setup script.
 - Signed HTTP requests counted by key as well as address (section 6).
 - A real measurement on a low-end phone, to confirm or lower the 16-bit cap.
 - If GPU floods are ever seen: HashWX (the successor Equi-X's author names), after asking whether the
@@ -421,6 +480,23 @@ Later, when needed:
     known members in good standing are not asked; a replayed or late answer is refused; the attack
     state follows the load and stops at the cap; a spent address allowance asks for the puzzle; the
     per-key message allowance; tiers; the settings round trip and ranges.
+- `src/relay/onion_tests.rs` (the onion door, 2026-11-29), through a relay served as `run_relay`
+  serves it: a PROXY line at the relay's own port is a 400 that counts nothing, and nine "circuits"
+  there are one address; the door closes without a word a plain request, an oversized line, a TCP4
+  line, a source outside Tor's range and a silent connection (after 5 seconds), and a visitor's own
+  line after Tor's is a 400; a churner on one circuit cannot close another circuit's socket; a
+  circuit has an address's allowance at the edge, never the tenfold one, and its own; the reader
+  takes exactly one line and nothing past it, and refuses every malformed or oversized line; the
+  setting and the loopback-only listener; at most 256 connections wait for their line (the one past
+  them closed at once, the places coming back); run_relay opens the door from its setting (that one
+  reads run_relay's source: booting run_relay in a test opens a real database and a Ctrl+C handler).
+  `src/relay/client_addr.rs`: the /64 merge does not apply to Tor's circuit range; only the onion
+  door counts by circuit, and there no header is believed. `handlers/sign_ups.rs`: the new-account
+  table is bounded and, full, drops its oldest and locks nobody out; `admin/flood.rs`: `flood.status`
+  shows it. `files_takedown_tests.rs`: the whole onion sends three copyright reports a day.
+  `scripts/tests/tor-onion-setup.test.js`: the setup script, run under bash on the review's torrc,
+  keeps every line it did not write, updates an old block in place, runs twice to the same file, and
+  refuses a port the relay already uses before changing anything.
 - `crates/humanity-protocol/src/puzzle_tests.rs`: the rule, the known answer both sides share, the
   cap (nothing past 16 bits or 8 parts is made), a solve that always ends, the check's cost.
 - `scripts/tests/puzzle-web.test.js`: the website's solver finds the same known answer, its cap is
@@ -481,7 +557,7 @@ held by a test seen red first (section 12):
 7. **A poisoned lock refused every socket**, the owner's door included. Now the lock is recovered.
 
 Not done in this round, and said so in section 5: an address per Tor circuit, so the onion's
-visitors stop sharing one address.
+visitors stop sharing one address (built 2026-11-29: the last part of this section).
 
 **The final look (2026-11-28)** held the seven fixes and found one blocker and two things the
 document said wrong:
@@ -504,3 +580,58 @@ document said wrong:
 Its lesson, for every count of this kind: a counter decremented when a socket is closed to make
 room bounds the live sockets only if the close cannot block; any wait between the decision and the
 actual close needs a time limit.
+
+**The onion door (2026-11-29), before its review.** The rung the third round left open (section 5):
+each Tor circuit to the onion service is now its own address. Written down for the critic, the
+threat model as checked, each point held by a test seen red first (section 12) or said as a limit:
+
+1. **A PROXY line at the relay's own port** is never read: a broken HTTP request, a 400, nothing
+   counted. Only the onion door reads one, and it reads nothing else.
+2. **An address in Tor's range at the relay's own port** (a client on a network that routes
+   fc00::/7, or a trusted proxy's header naming one) counts as no address, the shared "unknown",
+   never as a circuit: whole-address counting belongs to connections the onion door let in.
+3. **An onion visitor's own PROXY line or forwarding header**: Tor's line comes first and the door
+   reads exactly one, so a second line is the HTTP layer's 400; no header is read by the door, even
+   where `TRUSTED_PROXIES` would trust the range.
+4. **A malformed, oversized, slow or silent line**: closed without a word at the first byte that
+   cannot match, at byte 107 without a line end, or after 5 seconds; at most 256 wait at once, and
+   each waits in a task of its own, so one never holds up the next.
+5. **TCP4 and UNKNOWN** are refused, though the specification asks a receiver to take UNKNOWN with
+   the connection's own address: here that would be 127.0.0.1, every onion visitor as one again.
+6. **A program on this computer** can connect to the door and name any circuit. It already could do
+   as much at the relay's own port, where loopback is a trusted proxy whose `X-Real-IP` is believed;
+   the door trusts this computer and no more, and is bound to 127.0.0.1 alone.
+7. **The edge's tenfold allowance** never applies to a circuit, and a circuit is never "this
+   computer" or "this local network" for a name's reach.
+8. **A circuit is cheap** (section 6): every table counted by address has a cap (the new-account
+   table had none, and has one now), the room kept and the allowances by key never look at an
+   address, and the Files page's views and downloads and the copyright form count the whole onion
+   as one person. Bulk accounts through the onion are the honest cost, said in section 6 with what
+   bounds them.
+9. **Tor misconfigured fails closed**: the export line with the old target makes every onion request
+   a 400; the onion door without the export line closes every connection.
+
+**The onion door's review (2026-11-29).** The critic found the core sound: no route from the
+relay's own port to per-circuit counting, to loopback's trust or to the tenfold allowance; the
+PROXY reader and its 256 places hold. Around it, five defects, each fixed with a test seen red first:
+
+1. **A full new-accounts table locked every newcomer out** (MEDIUM): its newcomers shared one
+   overflow count, so 50,000 Tor circuits (about an hour at 14 a second), or the /64s of one free IPv6
+   /48 at the relay's own port, then left five new accounts an hour for the whole relay, clearnet
+   included. Now a full table drops its least recently active address for each newcomer: the worst
+   case is a weaker limit for whoever holds that many addresses, never a lockout of anyone else. The
+   drops are counted and shown in `flood.status` (`new_accounts`), and said in the log once a minute.
+2. **The bounded table could still reach about 1 GB** (50,000 addresses times five Dilithium3 keys
+   kept as 3,904 hex characters each). It keeps 16-byte BLAKE3 digests now: a few MB.
+3. **The setup script deleted the operator's own Tor options and the next onion service** (every
+   `HiddenService` line after its mark), and `tor --verify-config` passed, so nothing was put back.
+   It now rewrites only the three lines it owns, in place under this service's `HiddenServiceDir`,
+   and keeps every other line where it is; running it twice gives the same file.
+4. **One onion visitor could spend the copyright form's day for the whole server** (34 circuits,
+   each report pinging every admin). The form counts the whole onion as one now (section 5).
+5. **The setup script wrote an `ONION_PORT` equal to the relay's `PORT` or `OWNER_PORT`**, which
+   keeps the relay down at its next start. It refuses such a port now, before changing anything.
+
+And the two notes: the 256 places now have a test; the test that run_relay opens the door still
+reads its source, because a socket test would boot run_relay whole (a real database, a Ctrl+C
+handler).

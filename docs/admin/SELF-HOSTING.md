@@ -562,6 +562,15 @@ PUBLIC_HOSTS=your-domain.example,chat.your-domain.example
 # OWNER_PORT=3211
 # HUMANITY_OWNER_ADMIN_KEY=<your key, lowercase hex>
 
+# The onion door (optional, 2026-11-29): a port the relay listens on at 127.0.0.1
+# only, for your Tor onion service, which must point at it with
+# `HiddenServicePort 80 127.0.0.1:3212` and send each connection's circuit with
+# `HiddenServiceExportCircuitID haproxy` (scripts/tor-onion-setup.sh writes both and
+# this line). It takes only connections that begin with Tor's PROXY line, and counts
+# each Tor circuit as its own address, so onion visitors stop sharing one. Not PORT,
+# not OWNER_PORT; without it there is no onion door. docs/admin/tor-onion-service.md.
+# ONION_PORT=3212
+
 # The node is on a Tailscale network (optional, 2026-11-21): 1 lets a client with any
 # address in 100.64.0.0/10 use the node's Tailscale address and its MagicDNS
 # one-word name. Without it an address in that range counts as its own network,

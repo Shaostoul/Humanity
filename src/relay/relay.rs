@@ -261,12 +261,12 @@ pub struct RelayState {
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
     /// strictly about "how many fresh identities is this IP creating?"
-    /// Map: IP → Vec<(pubkey, when)>. Pruned to the hour window on every
-    /// access. Cap is a constant on the gate (currently 5/hr); a small
+    /// IP → (pubkey, when), at most NEW_ID_TABLE_CAP addresses (handlers/sign_ups.rs). Pruned to the
+    /// hour on every access. Cap is a constant on the gate (currently 5/hr); a small
     /// household / hackathon room can legitimately onboard 2-3 new users
     /// in a session, so 5 leaves a buffer. Tune via that constant once
     /// real traffic data exists.
-    pub new_identity_per_ip: std::sync::Mutex<HashMap<String, Vec<(String, Instant)>>>,
+    pub new_identity_per_ip: std::sync::Mutex<crate::relay::handlers::sign_ups::NewIdentities>,
     /// Audit 2026-06-12: per-author submission-rate window for `POST
     /// /api/v2/objects`. The endpoint signature-verifies the AUTHOR (so a key
     /// you don't hold can't be spoofed), but without a cap any holder of one
@@ -493,7 +493,7 @@ impl RelayState {
             ip_limits: Default::default(),
             fed: Default::default(),
             flood,
-            new_identity_per_ip: std::sync::Mutex::new(HashMap::new()),
+            new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
             replay: Default::default(),

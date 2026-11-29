@@ -33,6 +33,11 @@
 //! the class's: a location in nginx missing `proxy_set_header X-Real-IP $remote_addr;` would
 //! otherwise put every visitor in one bucket at a person's rate. The fix is that header (see
 //! docs/admin/SELF-HOSTING.md); the tenfold allowance only keeps the site usable meanwhile.
+//!
+//! THE ONION DOOR (2026-11-29, onion.rs). Tor pointed at the relay's own port hands over every
+//! onion visitor as 127.0.0.1, a trusted proxy's own address, so the whole onion shared one bucket
+//! at ten times an address's allowance. Pointed at the onion door instead, each circuit is counted
+//! by its own address at an ordinary address's allowance, never the tenfold one.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
@@ -326,23 +331,27 @@ impl IpLimits {
 /// rewrite the headers to it, and take the request from its allowance, answering 429 with
 /// `Retry-After` when it is spent.
 pub async fn edge(State(state): State<Arc<RelayState>>, mut req: Request, next: Next) -> Response {
+    use crate::relay::audience::Door;
     let peer = req.extensions().get::<ConnectInfo<std::net::SocketAddr>>().map(|c| c.0.ip());
-    // Test builds only: a test standing in for a client at another address (client_addr.rs).
+    // Test builds only: a test standing in for a client at another address (client_addr.rs). Taken
+    // off every request; through the onion door it is ignored like every other header.
     #[cfg(test)]
     let peer = client_addr::take_test_raw_peer(req.headers_mut()).or(peer);
+    let door = req.extensions().get::<Door>().copied().unwrap_or_default();
+    // The onion door's circuit (onion.rs): set by that listener alone, from the PROXY line it read.
+    let circuit = req.extensions().get::<ConnectInfo<crate::relay::onion::OnionCircuit>>().map(|c| c.0.address());
     let trusted = state.ip_limits.trusted();
-    let ip = client_addr::client_ip(peer, req.headers(), &trusted);
-    // Reach is decided from the connection itself, before the headers are rewritten (H1,
-    // 2026-11-21): a header never makes a client local (client_addr.rs `direct_peer`).
-    let direct = client_addr::direct_peer(peer, req.headers(), &trusted);
-    client_addr::rewrite(req.headers_mut(), ip);
-    req.extensions_mut().insert(client_addr::DirectPeer(direct));
+    // The address it counts by, and reach decided from the connection itself before the headers
+    // are rewritten (H1, 2026-11-21: a header never makes a client local). Through the onion door:
+    // the circuit, no header, never a trusted proxy's tenfold allowance, never direct
+    // (client_addr.rs `decide`).
+    let decided = client_addr::decide(door == Door::Onion, circuit, peer, req.headers(), &trusted);
+    client_addr::rewrite(req.headers_mut(), decided.ip);
+    req.extensions_mut().insert(client_addr::DirectPeer(decided.direct));
     let class = Class::of(req.method(), req.uri().path());
-    let via_proxy = ip.is_some_and(|ip| trusted.trusts(ip));
     // The owner's door keeps its own allowance (audience.rs `door_key`, round 7).
-    let door = req.extensions().get::<crate::relay::audience::Door>().copied().unwrap_or_default();
-    let bucket = crate::relay::audience::door_key(client_addr::bucket(ip), door);
-    match state.ip_limits.take(class, &bucket, via_proxy, Instant::now()) {
+    let bucket = crate::relay::audience::door_key(client_addr::bucket(decided.ip), door);
+    match state.ip_limits.take(class, &bucket, decided.via_proxy, Instant::now()) {
         Verdict::Go => next.run(req).await,
         Verdict::Wait(secs) => {
             tracing::debug!("Too many {} requests from {bucket}: wait {secs}s", class.key());

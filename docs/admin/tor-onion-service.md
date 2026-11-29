@@ -18,52 +18,90 @@ Tor's rendezvous circuit means neither end knows the other's network location.
 This is the honest answer to "can a wiretap or a hostile operator see who
 connected" — over the onion service, there is nothing to see.
 
-This is opt-in and additive. The clearnet `https://` endpoint keeps working
+This is optional and additive. The clearnet `https://` endpoint keeps working
 exactly as before; the onion address is a second door for people who want
-transport anonymity, and it costs the operator nothing but a few minutes.
+transport anonymity, and it costs the operator nothing but a few minutes. A
+server without it loses nothing else: no other part of HumanityOS needs Tor.
 
 ## Setup (Debian VPS, ~10 minutes)
 
 ```bash
-sudo apt-get install -y tor
+sudo scripts/tor-onion-setup.sh          # the onion door on 127.0.0.1:3212
+sudo systemctl restart humanity-relay    # so the relay opens it
 ```
 
-Add to `/etc/tor/torrc`:
+The script first refuses, before changing anything, an onion port the relay
+already uses (its `.env`'s `PORT`, 3210 when unset, or `OWNER_PORT`): the relay
+would refuse to start with it. Then it installs Tor if it is missing, backs up
+`/etc/tor/torrc`, and sets this service's own lines in place: under its
+`HiddenServiceDir` it rewrites only the three lines it owns (the virtual port
+80, the version, the circuit line), and keeps every other line where it is,
+your own options for this service (`HiddenServicePoWDefensesEnabled`,
+`HiddenServiceMaxStreams`) and any other onion service included. Without the
+service in the file, it adds the block below at the end. Running it again
+changes nothing more. It checks the file with `tor --verify-config` the way
+Debian's tor service does before every start (putting the backup back if Tor
+refuses it), restarts Tor, prints the onion address, and sets `PUBLIC_HOSTS`
+and `ONION_PORT` in the relay's `.env` (backed up first). (The first version
+of 2026-11-29 deleted every `HiddenService` line after its block, your own and
+the next service's; the review found it the same day.) By hand, the block is:
 
 ```
 HiddenServiceDir /var/lib/tor/humanity/
-HiddenServicePort 80 127.0.0.1:3210
+HiddenServicePort 80 127.0.0.1:3212
 HiddenServiceVersion 3
+HiddenServiceExportCircuitID haproxy
 ```
 
-(Port 3210 is the relay's local listener: its `PORT`, default 3210. This
-page said 8080 until 2026-10-03, and so did the helper script's default,
-which would have pointed the onion at a port nothing listens on. If you
-terminate TLS at nginx, point the onion service at nginx's plain-HTTP upstream
-instead; onion services are already end-to-end encrypted by Tor, so a second
-TLS layer is optional.)
-
-Tor reaches the relay over loopback, so the onion service works whether the
-relay listens on every interface (the default) or on this machine only
-(`BIND_ADDRESS=127.0.0.1` in its `.env`). The second is the tighter setup
-when the onion address and nginx are the only ways in; see "Who can connect"
-in `SELF-HOSTING.md`.
+and the relay's `.env` gets `ONION_PORT=3212` (any free port that is not the
+relay's `PORT` or `OWNER_PORT`; the relay refuses to start with either, and
+with anything that is not a port). Then:
 
 ```bash
 sudo systemctl restart tor
 sudo cat /var/lib/tor/humanity/hostname   # your <56-char>.onion address
+sudo systemctl restart humanity-relay
 ```
 
-Publish that `.onion` address alongside the clearnet URL. The
-`scripts/tor-onion-setup.sh` helper does the above and prints the address.
+Publish that `.onion` address alongside the clearnet URL.
+
+**The onion door (2026-11-29).** `ONION_PORT` opens a listener of the relay's
+own, on 127.0.0.1 and nowhere else (it is not configurable, so it never
+raises a firewall prompt and nothing from the network reaches it), that takes
+only Tor's connections: each must begin with the PROXY protocol line Tor
+writes when `HiddenServiceExportCircuitID haproxy` is set, naming the
+connection's circuit. Anything else is closed without a word. The relay then
+counts each circuit as its own address (next section). The two lines go
+together:
+
+- the export line with the onion still pointed at the relay's `PORT` (the
+  setup before 2026-11-29): every onion request is answered 400, because the
+  relay's own port never reads a PROXY line (on purpose: there it would let
+  anyone name any address);
+- the onion pointed at `ONION_PORT` without the export line, or a relay
+  without `ONION_PORT`: onion visitors reach nothing.
+
+Both fail closed, and the relay's log says "Onion door: 127.0.0.1:3212" at
+start when it is open. (Port 3210 is the relay's main listener: its `PORT`.
+This page said 8080 until 2026-10-03; until 2026-11-29 it pointed the onion at
+3210 itself. Onion services are already end-to-end encrypted by Tor, so TLS in
+front of the onion door is not needed.)
+
+Tor reaches the relay over loopback, so the onion service works whether the
+relay's main port listens on every interface (the default) or on this machine
+only (`BIND_ADDRESS=127.0.0.1` in its `.env`). The second is the tighter setup
+when the onion address and nginx are the only ways in; see "Who can connect"
+in `SELF-HOSTING.md`.
 
 **The relay must be told the onion name (2026-11-21).** Every signed request and sign-in
 names the address the person's app connected to, and the relay refuses a name it was not
 given (`src/relay/audience.rs`). Add the address to `PUBLIC_HOSTS` in the relay's `.env`
 (no port: Tor's port 80 is the default) and restart the relay; the helper script does this
-when it finds `/opt/Humanity/.env` (or `$HUMANITY_REPO/.env`). Tor reaches the relay over
-loopback without the visitor's address, so every onion visitor looks like this computer:
-that is why the relay takes no loopback name unless the dev switch says so.
+when it finds `/opt/Humanity/.env` (or `$HUMANITY_REPO/.env`). A connection by the onion
+door is never "this computer" or "this local network" to the relay (Tor stands between), so
+an onion visitor can use only the relay's public names. (A forwarder pointed at the relay's
+main port instead hands every visitor over as this computer: that is why the relay takes no
+loopback name unless the dev switch says so.)
 
 ## What the user does
 
@@ -73,48 +111,72 @@ identity is a key, not an account tied to an address, and the relay cannot see
 where an onion visitor is.
 
 **Known gap: the website does not load over this setup yet (checked
-2026-10-03).** With the onion pointed at port 3210 as above, it reaches the
-relay itself, which answers `/health`, the API (`/api/...`) and the
-WebSocket (`/ws`), but not the website. The site's pages are served by nginx
+2026-10-03; the onion door of 2026-11-29 serves the same routes, so it still
+holds).** With the onion pointed at the relay as above, it reaches the relay
+itself, which answers `/health`, the API (`/api/...`) and the WebSocket
+(`/ws`), but not the website. The site's pages are served by nginx
 from `/var/www/humanity`, and the relay's own fallback serves a `client/`
 folder beside its working directory (`/opt/Humanity/client`), which does not
-exist on the VPS, so Tor Browser gets a 404 at `/`. Until the onion points at
-an nginx server block that serves the site and passes `/api` and `/ws` to
-3210, or the relay is given a `client/` copy of `web/` (what
-`CONTRIBUTING.md` describes for local use; not yet tried over Tor), the onion
-door is for programs that talk to the API, not for a person in Tor Browser.
-Tor is not installed on the VPS today, so nothing live is broken; this note
-exists so it is not switched on in the belief that the page works. (Changing
-the port from 8080 to 3210 on 2026-10-03 made the onion reach the relay at
-all; it did not close this gap.)
+exist on the VPS, so Tor Browser gets a 404 at `/`. Until the relay is given a
+`client/` copy of `web/` (what `CONTRIBUTING.md` describes for local use; not
+yet tried over Tor), or an nginx server block in front serves the site (which
+would need nginx's own PROXY protocol support to keep each circuit's address,
+not set up), the onion door is for programs that talk to the API, not for a
+person in Tor Browser. Tor is not installed on the VPS today, so nothing live
+is broken; this note exists so it is not switched on in the belief that the
+page works. (Changing the port from 8080 to 3210 on 2026-10-03 made the onion
+reach the relay at all; it did not close this gap.)
 
-## Every onion visitor is one address to the relay (checked 2026-11-28)
+## Each Tor circuit is its own address to the relay (2026-11-29)
 
-Because Tor hands the relay each visitor over loopback with nothing about who
-they are, the relay's per-address limits (the flood defense's sign-in
-allowance and sockets opening at once, and the edge's per-address allowance)
-count every onion visitor together, as one address. Since 2026-11-28 none of
-those limits refuses a member for it: a spent allowance asks for a short
-calculation, and an address with too many sockets opening closes its own
-oldest one. But someone who keeps opening sockets through the onion fast
-enough can still close each onion member's socket before its sign-in
-finishes, for as long as they keep it up; visitors by the server's ordinary
-address are not affected. The full reasoning and figures are in
-`docs/design/flood-defense.md`, section 5.
+Before the onion door, Tor handed the relay every onion visitor over loopback
+with nothing about who they were, so the relay's per-address limits (the flood
+defense's sign-in allowance and sockets opening at once, the edge's
+per-address allowance, new accounts an hour) counted every onion visitor
+together, as one address, and the edge gave that address ten times an
+ordinary one's allowance as a trusted proxy's own. None of those limits
+refused a member for it, but someone who kept opening sockets through the onion
+fast enough could close each onion member's socket before its sign-in
+finished.
 
-**The next step, not built yet: an address per Tor circuit.** Tor can tell
-the relay which circuit each connection came by: the torrc option
-`HiddenServiceExportCircuitID haproxy` (tor(1), Debian trixie's 0.4.9.15
-package, read 2026-11-28 at
-https://manpages.debian.org/trixie/tor/tor.1.en.html) makes Tor write a PROXY
+With `HiddenServiceExportCircuitID haproxy` (tor(1), Debian trixie's 0.4.9.15
+package, read 2026-11-28 and 2026-11-29 at
+https://manpages.debian.org/trixie/tor/tor.1.en.html), Tor writes one PROXY
 protocol version 1 line before each connection, carrying an address in
-`fc00:dead:beef:4dad::/64` whose last 32 bits are the circuit's number. Using
-it needs that line in the torrc beside `HiddenServicePort`, something in front
-of the relay that reads the PROXY line (an onion listener of the relay's own,
-or nginx with its PROXY protocol support passing the address on as the header
-the relay believes from a trusted proxy), and the relay counting that range by
-the whole address rather than by its /64. Until it is built, do not add the
-option: the relay would read the PROXY line as a broken request.
+`fc00:dead:beef:4dad::/96` whose last 32 bits are the circuit's number (the
+manual: "We encode the "global circuit identifier" as the last 32-bits of the
+first IPv6 address."). The onion door reads that line, and from then on:
+
+- **Every per-address limit counts each circuit on its own**, at an ordinary
+  address's allowance (never the trusted proxy's tenfold). A socket can close
+  only sockets of its own circuit, so churning sockets on one circuit no longer
+  closes another visitor's. A visitor's connections to the onion ride its
+  rendezvous circuit, so a circuit is usually one person (and one person may
+  hold several over time).
+- **Nothing an onion visitor writes changes that**: the door reads no
+  forwarding header (`X-Real-IP`, `X-Forwarded-For`), and a PROXY line of the
+  visitor's own after Tor's is a broken request. The relay's main port never
+  reads a PROXY line at all, and an address in Tor's range arriving there (a
+  header, a network that routes the range) counts as no address of its own.
+- **Views and downloads on the Files page, and the copyright form's three
+  reports a day,** still count every onion visitor as one person (a new circuit
+  is a click in Tor Browser, so counting each would let one visitor count again
+  and again, or spend the whole server's 100 reports a day in 34 circuits).
+- **What a circuit being cheap means**: one Tor client can make many circuits,
+  and each is a fresh address: a fresh sign-in allowance, eight sockets
+  opening, five new accounts an hour. A Tor client already gets something like
+  it at the server's ordinary address through Tor's exits, each exit its own
+  address, but there it runs out at the number of exits, and circuits do not
+  run out. Every table that counts by address has a cap, and the room
+  kept for known members and the allowances by key (the flood defense's
+  layers 2 and 3) never look at an address. Tor's own lever against a flood of
+  circuits is `HiddenServicePoWDefensesEnabled`, which the manual describes as
+  "proof-of-work based service DoS mitigation"; the setup script does not turn
+  it on (an operator under a circuit flood may).
+
+The full reasoning, figures and threat model are in
+`docs/design/flood-defense.md`, sections 5, 6 and 13, and at the top of
+`src/relay/onion.rs`.
 
 ## Honest limits
 

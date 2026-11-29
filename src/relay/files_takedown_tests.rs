@@ -170,6 +170,28 @@ async fn one_address_sends_three_a_day_and_x_forwarded_for_changes_nothing() {
     assert_eq!(send(&state, &[("x-real-ip", "203.0.113.7")], &form(item.id), tomorrow).await.0, 200, "the next day");
 }
 
+/// THE WHOLE ONION SENDS THREE A DAY (the review of 2026-11-29): the edge gives each Tor circuit to
+/// the onion door an address of its own (relay/onion.rs), and a circuit costs nothing, so the form
+/// counts every circuit as one: three reports from three circuits, and a fourth circuit is told the
+/// connection's three are spent. Counted by circuit, 34 circuits spent the server's 100 a day and
+/// every one pinged every admin. A clearnet address is untouched.
+///
+/// Seen red 2026-11-29 with the form counting by `address_of` (each circuit its own): "a new
+/// circuit is the same connection / left: (200, ...) / right: (429, ...)".
+#[tokio::test]
+async fn the_whole_onion_sends_three_a_day() {
+    let state = relay("takedown_onion");
+    let d = dirs("takedown_onion");
+    let item = published(&state, &d, ANN, "1_dusk.png", "Dusk", "public");
+    for n in 1..=TAKEDOWNS_PER_ADDRESS_PER_DAY {
+        let circuit = format!("fc00:dead:beef:4dad::{n}");
+        assert_eq!(send(&state, &[("x-real-ip", circuit.as_str())], &form(item.id), NOON).await.0, 200, "circuit {n}'s report");
+    }
+    let fourth = send(&state, &[("x-real-ip", "fc00:dead:beef:4dad::99")], &form(item.id), NOON).await;
+    assert_eq!(fourth, (429, address_full_words()), "a new circuit is the same connection");
+    assert_eq!(send(&state, &[("x-real-ip", "203.0.113.7")], &form(item.id), NOON).await.0, 200, "a clearnet address has its own");
+}
+
 /// THE SERVER TAKES IN ITS DAY AND NO MORE: past the day's total nobody new is taken in, with
 /// the server's own words; a new UTC day starts again. (The limits on their own, small ones.)
 ///

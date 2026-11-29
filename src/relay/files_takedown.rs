@@ -39,7 +39,10 @@
 //! [`TAKEDOWNS_PER_ADDRESS_PER_DAY`] reports a UTC day from one address and
 //! [`TAKEDOWNS_PER_DAY`] from everyone. The address is the `X-Real-IP` header nginx sets from the
 //! connection, NEVER `X-Forwarded-For`, which a client can write; an IPv6 address counts as its
-//! /64 (media_counts.rs `address_of`, the same reading the view counts use). What is held is a
+//! /64, and every circuit to the onion door counts as one, all the onion together (files_counts.rs
+//! `counted_address_of`, the reading the view counts use: a Tor circuit costs nothing, so counting
+//! each let one onion visitor spend the whole server's day in 34 circuits, every report pinging
+//! every admin; the review of 2026-11-29). What is held is a
 //! count per MARK, the first 16 bytes of BLAKE3 keyed with a secret drawn at random each UTC day
 //! and held only in memory: no address is kept, and at midnight UTC the marks, the counts and the
 //! secret are all forgotten. A restart forgets them too (a few more reports that day, never a
@@ -63,7 +66,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::relay::files::{check_signed, db_err, forbidden, is_admin, media_settings, remove_core, Folders, RemoveTarget, SignedOnly};
-use crate::relay::files_counts::{address_of, shown_to_everyone};
+use crate::relay::files_counts::{counted_address_of, shown_to_everyone};
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::takedowns::{NewTakedown, TakedownRow};
 use crate::relay::storage::Storage;
@@ -270,7 +273,7 @@ pub async fn takedown_core(state: &RelayState, headers: &HeaderMap, text: &str, 
     let item = state.db.media_item(form.item).map_err(db_err)?.ok_or_else(|| (StatusCode::NOT_FOUND, NO_SUCH_ITEM.to_string()))?;
     // Whether everyone can see the item now decides whether the public log may show its title.
     let public = shown_to_everyone(&item, &media_settings(&state.db));
-    match state.media_takedowns.take(&address_of(headers), now_ms) {
+    match state.media_takedowns.take(&counted_address_of(headers), now_ms) {
         Ok(()) => {}
         Err(Over::Address) => return Err((StatusCode::TOO_MANY_REQUESTS, address_full_words())),
         Err(Over::Server) => return Err((StatusCode::TOO_MANY_REQUESTS, SERVER_FULL.to_string())),

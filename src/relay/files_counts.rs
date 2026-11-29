@@ -180,25 +180,32 @@ pub const REAL_IP_HEADER: &str = "x-real-ip";
 /// What a request without a usable address counts as: one person, shared by every such request.
 pub const UNKNOWN_ADDRESS: &str = "unknown";
 
-/// The address a request counts by: its `X-Real-IP` header and nothing else (never
-/// `X-Forwarded-For`, which the client can write). Written the one way Rust writes an address, so
-/// `203.0.113.7` and ` 203.0.113.7 ` are one person. An IPv6 address counts as its /64 network
-/// (`2001:db8:1:2::/64`), and an IPv4 address written as IPv6 (`::ffff:203.0.113.7`) as the IPv4
-/// address. Missing, or not an address: [`UNKNOWN_ADDRESS`].
+/// The address a request counts by for a LIMIT (the sign-in allowances, the copyright form's daily
+/// count): its `X-Real-IP` header and nothing else (never `X-Forwarded-For`, which the client can
+/// write). Written the one way Rust writes an address, so `203.0.113.7` and ` 203.0.113.7 ` are
+/// one person. An IPv6 address counts as its /64 network (`2001:db8:1:2::/64`), an IPv4 address
+/// written as IPv6 (`::ffff:203.0.113.7`) as the IPv4 address, and a circuit to the onion door by
+/// its whole address (the edge's reading, client_addr.rs `bucket`, which this reads through).
+/// Missing, or not an address: [`UNKNOWN_ADDRESS`].
 pub fn address_of(headers: &HeaderMap) -> String {
     let given = headers.get(REAL_IP_HEADER).and_then(|v| v.to_str().ok()).map(str::trim);
-    let Some(ip) = given.and_then(|t| t.parse::<IpAddr>().ok()) else {
-        return UNKNOWN_ADDRESS.to_string();
-    };
-    match ip {
-        IpAddr::V4(v4) => v4.to_string(),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => v4.to_string(),
-            None => {
-                let s = v6.segments();
-                format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
-            }
-        },
+    match given.and_then(|t| t.parse::<IpAddr>().ok()) {
+        Some(ip) => crate::relay::client_addr::bucket(Some(ip)),
+        None => UNKNOWN_ADDRESS.to_string(),
+    }
+}
+
+/// The address a VIEW or a DOWNLOAD is counted by, and the copyright form's daily limit
+/// (files_takedown.rs): [`address_of`], except that every circuit to the onion door is one person
+/// (2026-11-29). A circuit costs a Tor client nothing (Tor Browser makes a new one for a site at a
+/// click), so counting each would let one visitor count again and again, or spend the form's day
+/// for the whole server; as one, the onion's visitors undercount and share the form's three a day,
+/// which is the side to err on for both.
+pub fn counted_address_of(headers: &HeaderMap) -> String {
+    let given = headers.get(REAL_IP_HEADER).and_then(|v| v.to_str().ok()).map(str::trim);
+    match given.and_then(|t| t.parse::<IpAddr>().ok()) {
+        Some(ip) if crate::relay::client_addr::is_tor_circuit(ip) => crate::relay::client_addr::TOR_CIRCUITS_TEXT.to_string(),
+        _ => address_of(headers),
     }
 }
 
@@ -283,7 +290,7 @@ pub async fn download_from(state: &RelayState, folders: Folders<'_>, id: i64, q:
 
     // Read what decides the count before the request goes to the file server.
     let counts = req.method() == Method::GET && from_the_first_byte(req.headers());
-    let address = address_of(req.headers());
+    let address = counted_address_of(req.headers());
     let disposition = content_disposition(&download_name(&item, file_no));
     let res = match serve_item_file(folders, &item, file_no, req, disposition).await {
         Ok(res) => res,
@@ -388,7 +395,7 @@ pub async fn viewed(State(state): State<Arc<RelayState>>, headers: HeaderMap, Js
 pub async fn viewed_core(state: &RelayState, headers: &HeaderMap, id: i64, now_ms: i64) -> Response {
     let member = member_of(state, headers).await;
     if let Some(item) = item_or_none(state, id) {
-        let address = address_of(headers);
+        let address = counted_address_of(headers);
         let who = match member.as_deref() {
             Some(k) => Some(Who::Key(k)),
             None if shown_to_everyone(&item, &media_settings(&state.db)) => Some(Who::Address(&address)),

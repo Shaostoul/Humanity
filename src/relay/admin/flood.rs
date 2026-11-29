@@ -12,7 +12,17 @@ use crate::relay::flood::{Allowance, AttackSwitch, FloodSettings, Tier};
 use crate::relay::relay::RelayState;
 
 fn status(state: &RelayState) -> serde_json::Value {
-    state.flood.status(state.max_connections, Instant::now())
+    let mut data = state.flood.status(state.max_connections, Instant::now());
+    // The new-accounts-an-hour table (handlers/sign_ups.rs, BUG-434): how many addresses it holds
+    // of how many, and how many it dropped to make room since the start (each a sign that someone
+    // is making accounts from many addresses).
+    let table = state.new_identity_per_ip.lock().unwrap_or_else(|e| e.into_inner());
+    data["new_accounts"] = serde_json::json!({
+        "tracked": table.tracked(),
+        "cap": crate::relay::handlers::sign_ups::NEW_ID_TABLE_CAP,
+        "evicted": table.evicted(),
+    });
+    data
 }
 
 /// A whole number input as a u32 (the registry checked its range already), or None when left out.
@@ -84,4 +94,20 @@ pub async fn allowance(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) 
     let words = |n: u32| if n == 0 { "no limit".to_string() } else { n.to_string() };
     let said = format!("Tier {}: {} sign-ins a minute, {} messages a minute.", tier.key(), words(a.sign_ins_per_minute), words(a.messages_per_minute));
     save(&state, &s, said)
+}
+
+#[cfg(test)]
+mod tests {
+    /// The admin view shows the new-accounts table (BUG-434): its size, its limit and the addresses
+    /// it dropped to make room, so a full table is seen rather than guessed at.
+    ///
+    /// Seen red 2026-11-29 with the table left out of `status`: "the new-accounts table in the admin
+    /// view / left: Null".
+    #[test]
+    fn the_status_shows_the_new_accounts_table() {
+        let state = crate::relay::relay::RelayState::new(crate::relay::storage::Storage::open_temp("flood_status_new_accounts"));
+        assert!(!crate::relay::handlers::sign_ups::new_identity_capped(&state, "203.0.113.7", "a_new_key"));
+        let shown = super::status(&state)["new_accounts"].clone();
+        assert_eq!(shown, serde_json::json!({ "tracked": 1, "cap": 50_000, "evicted": 0 }), "the new-accounts table in the admin view");
+    }
 }

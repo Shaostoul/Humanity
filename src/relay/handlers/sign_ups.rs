@@ -31,6 +31,22 @@ const NEW_ID_MAX_PER_IP: usize = 5;
 /// What a connection over the cap is told before it is closed.
 pub const NEW_IDENTITY_CAP_SENTENCE: &str = "Too many new accounts from this connection in the last hour. Try again later, or contact the relay operator if this looks wrong.";
 
+/// The most addresses the new-identity table holds (2026-11-29, BUG-434). Its entries were never
+/// dropped, so it grew by one entry for every address that ever made an account; and since the onion
+/// door (relay/onion.rs) counts every Tor circuit as an address of its own, a circuit being cheap to
+/// make, that would be a table anyone could grow. Full, it first drops the addresses with nothing in
+/// the hour (at most once a second), then the LEAST RECENTLY ACTIVE address, one for each newcomer.
+///
+/// Why drop rather than share (the review of 2026-11-29): a full table whose newcomers shared one
+/// overflow count let one attacker with 50,000 addresses (Tor circuits, or the /64s of one free
+/// IPv6 /48) fill it within the hour and then refuse every newcomer on the relay, clearnet ones
+/// included, five accounts an hour among all of them. Dropping the oldest turns running out of room
+/// into a weaker limit for whoever already holds that many addresses (each of theirs is forgotten
+/// before it comes back), never into a lockout of anyone else: a newcomer always has a count of its
+/// own. Drops are counted ([`NewIdentities::evicted`]), shown by the admin registry's
+/// `flood.status` (`new_accounts`) and said in the log at most once a minute.
+pub const NEW_ID_TABLE_CAP: usize = 50_000;
+
 /// v0.280.0 anti-spam: per-IP cap on DISTINCT NEW identities created in the last hour.
 /// "New" = no prior `registered_names` row for this pubkey. Returning identities (already
 /// registered) are exempt: this only deters scripted onboarding floods from a single IP.
@@ -44,20 +60,8 @@ pub fn new_identity_capped(state: &RelayState, client_ip: &str, public_key: &str
     // All map mutation under the lock; a plain bool comes out, so the caller's .await never
     // holds the (std, not Send) guard.
     let blocked = {
-        let mut map = state.new_identity_per_ip.lock().unwrap();
-        let entry = map.entry(client_ip.to_string()).or_default();
-        let now = Instant::now();
-        entry.retain(|(_, when)| now.duration_since(*when).as_secs() < NEW_ID_WINDOW_SECS);
-        let already_seen = entry.iter().any(|(pk, _)| pk == public_key);
-        let distinct: std::collections::HashSet<&str> = entry.iter().map(|(pk, _)| pk.as_str()).collect();
-        if already_seen {
-            false
-        } else if distinct.len() >= NEW_ID_MAX_PER_IP {
-            true
-        } else {
-            entry.push((public_key.to_string(), now));
-            false
-        }
+        let mut table = state.new_identity_per_ip.lock().unwrap_or_else(|e| e.into_inner());
+        table.over(NEW_ID_TABLE_CAP, client_ip, public_key, Instant::now())
     };
     if blocked {
         tracing::warn!(
@@ -67,6 +71,80 @@ pub fn new_identity_capped(state: &RelayState, client_ip: &str, public_key: &str
         );
     }
     blocked
+}
+
+/// The new keys each address made in the last hour (`RelayState::new_identity_per_ip`), at most
+/// [`NEW_ID_TABLE_CAP`] addresses. A key is kept as the first 16 bytes of its BLAKE3 (flood.rs
+/// `key_id`), never its text: a Dilithium3 key in hex is 3,904 characters, so 50,000 addresses with
+/// five keys each held about 1 GB (the review of 2026-11-29); as digests, a few MB.
+#[derive(Debug, Default)]
+pub struct NewIdentities {
+    by_address: std::collections::HashMap<String, Recent>,
+    /// When the table last swept itself: at most once a second, so a flood of new addresses
+    /// cannot make every sign-in scan the whole table for quiet entries.
+    last_sweep: Option<Instant>,
+    /// Addresses dropped to make room since the start (the admin view, the log).
+    evicted: u64,
+    /// When the log last said the table was full (at most once a minute).
+    last_said: Option<Instant>,
+}
+
+/// One address's new keys in the hour, and when it was last asked about.
+#[derive(Debug)]
+struct Recent {
+    keys: Vec<(crate::relay::flood::KeyId, Instant)>,
+    last: Instant,
+}
+
+impl NewIdentities {
+    /// Whether `public_key`, a new key, is one too many from `client_ip` in the hour ending `now`,
+    /// in a table of at most `cap` addresses (recording it when it is not).
+    fn over(&mut self, cap: usize, client_ip: &str, public_key: &str, now: Instant) -> bool {
+        let in_hour = |when: &Instant| now.saturating_duration_since(*when).as_secs() < NEW_ID_WINDOW_SECS;
+        if !self.by_address.contains_key(client_ip) && self.by_address.len() >= cap {
+            if self.last_sweep.is_none_or(|at| now.saturating_duration_since(at).as_secs() >= 1) {
+                self.last_sweep = Some(now);
+                self.by_address.retain(|_, recent| recent.keys.iter().any(|(_, when)| in_hour(when)));
+            }
+            // Still full: the least recently active address makes room, one for each newcomer.
+            while self.by_address.len() >= cap {
+                let Some(oldest) = self.by_address.iter().min_by_key(|(_, recent)| recent.last).map(|(a, _)| a.clone()) else {
+                    break;
+                };
+                self.by_address.remove(&oldest);
+                self.evicted += 1;
+                if self.last_said.is_none_or(|at| now.saturating_duration_since(at).as_secs() >= 60) {
+                    self.last_said = Some(now);
+                    tracing::warn!(
+                        "The new-accounts-an-hour table is full ({cap} addresses, each active in the hour): the least recently active address was dropped to make room ({} so far). Someone may be making accounts from many addresses.",
+                        self.evicted
+                    );
+                }
+            }
+        }
+        let id = crate::relay::flood::key_id(public_key);
+        let recent = self.by_address.entry(client_ip.to_string()).or_insert(Recent { keys: Vec::new(), last: now });
+        recent.last = now;
+        recent.keys.retain(|(_, when)| in_hour(when));
+        if recent.keys.iter().any(|(k, _)| *k == id) {
+            false
+        } else if recent.keys.len() >= NEW_ID_MAX_PER_IP {
+            true
+        } else {
+            recent.keys.push((id, now));
+            false
+        }
+    }
+
+    /// How many addresses the table holds now.
+    pub fn tracked(&self) -> usize {
+        self.by_address.len()
+    }
+
+    /// Addresses dropped to make room since the start.
+    pub fn evicted(&self) -> u64 {
+        self.evicted
+    }
 }
 
 // Placed before the erase paths below on purpose: its "Auto-joined member" line names the
@@ -560,5 +638,43 @@ mod tests {
         state.db.register_name("Known", "known_key").unwrap();
         assert!(!new_identity_capped(&state, "10.0.0.1", "known_key"), "a registered key is never counted");
         assert!(!new_identity_capped(&state, "10.0.0.2", "new6"), "another IP has its own count");
+    }
+
+    /// THE NEW-IDENTITY TABLE IS BOUNDED, AND FULL IT LOCKS NOBODY OUT (BUG-434; the review of
+    /// 2026-11-29). The onion door counts each Tor circuit as an address of its own, and a circuit
+    /// is cheap, so a table that kept every address for ever could be grown by anyone. Full of
+    /// addresses all active in the hour (an attacker's circuits, or the /64s of one IPv6 /48), a
+    /// newcomer, a clearnet address or another /64, still gets a count of its own: the least
+    /// recently active address is dropped for it, and counted. That newcomer's own five an hour
+    /// still hold; twenty newcomers in a row are each taken in; the table never grows past its size;
+    /// an hour on, the quiet addresses go without a drop.
+    ///
+    /// Seen red 2026-11-29 against the first version (a full table's newcomers shared one overflow
+    /// count, five an hour among all of them): "a newcomer is never refused for other addresses'
+    /// accounts: newcomer 0 (203.0.113.100)".
+    #[test]
+    fn a_full_new_identity_table_drops_its_oldest_and_locks_nobody_out() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + std::time::Duration::from_secs(s);
+        let mut table = NewIdentities::default();
+        for n in 0..3u64 {
+            assert!(!table.over(3, &format!("fc00:dead:beef:4dad::{n}"), &format!("k{n}"), at(n)));
+        }
+        // Full, every entry active in the hour: the clearnet newcomer has a count of its own (the
+        // oldest, circuit ::0, made room for it), and its own five an hour hold.
+        for n in 0..5 {
+            assert!(!table.over(3, "203.0.113.7", &format!("c{n}"), at(10)), "the newcomer's own key {n}");
+        }
+        assert!(table.over(3, "203.0.113.7", "c5", at(10)), "a newcomer's own five an hour still hold");
+        for n in 0..20u64 {
+            let ip = format!("203.0.113.{}", 100 + n);
+            assert!(!table.over(3, &ip, &format!("n{n}"), at(20 + n)), "a newcomer is never refused for other addresses' accounts: newcomer {n} ({ip})");
+        }
+        assert_eq!((table.tracked(), table.evicted()), (3, 21), "the table never grows past its size, and each drop is counted");
+        // An hour on, the quiet addresses are swept before anyone is dropped.
+        let dropped = table.evicted();
+        assert!(!table.over(3, "2001:db8:9::/64", "v6", at(NEW_ID_WINDOW_SECS + 100)));
+        assert_eq!(table.evicted(), dropped, "quiet addresses go without a drop");
+        assert_eq!(table.tracked(), 1);
     }
 }

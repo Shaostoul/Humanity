@@ -17,6 +17,9 @@ pub mod client_addr;
 pub mod ip_limit;
 // Doors by role, the reserved room and the sign-in puzzle (docs/design/flood-defense.md).
 pub mod flood;
+/// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
+/// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
+pub mod onion;
 pub mod upload_limits;
 /// The rules every upload is held to (type lists, sharing switches, the picture strip, the
 /// stored name), shared by the single request and the resumable upload (2026-10-11).
@@ -675,14 +678,19 @@ pub fn validate_environment() -> (String, std::net::SocketAddr) {
 ///
 /// `door`: the owner's door already bound, for a test that holds its port from the start (a port
 /// released and bound again can be taken meanwhile); `run_relay` passes None and it is bound here.
+/// `onion`: the onion door, bound by `run_relay` when ONION_PORT is set (onion.rs), or by a test.
 pub async fn serve_on(
     state: Arc<relay::RelayState>,
     listener: tokio::net::TcpListener,
     door: Option<tokio::net::TcpListener>,
+    onion: Option<tokio::net::TcpListener>,
     shutdown: impl std::future::Future<Output = ()> + Send + 'static,
 ) {
     let app = build_router(state.clone());
     open_owner_door(&state, &app, door).await;
+    if let Some(onion) = onion {
+        onion::serve(onion, app.clone());
+    }
     axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())
         .with_graceful_shutdown(shutdown)
         .await
@@ -731,7 +739,7 @@ pub async fn serve_relay_named(
     let state = std::sync::Arc::new(relay::RelayState::new(db));
     let _ = state.own_names.set(names);
     let serving = state.clone();
-    tokio::spawn(serve_on(serving, listener, door, std::future::pending()));
+    tokio::spawn(serve_on(serving, listener, door, None, std::future::pending()));
     state
 }
 
@@ -1354,12 +1362,20 @@ pub async fn run_relay() {
              {port}, or {BIND_ADDRESS_ENV} names an address this computer does not have."
         )
     });
+    // The onion door when ONION_PORT is set (onion.rs): 127.0.0.1 only, Tor's onion service, each
+    // circuit counted as its own address. A bad value stops the start, naming the setting.
+    let owner_port = state.own_names.get().and_then(|n| n.door_port());
+    let onion_port = onion::port_setting(std::env::var(onion::ONION_PORT_ENV).ok().as_deref(), port, owner_port).unwrap_or_else(|e| panic!("{e}"));
+    let onion = match onion_port {
+        Some(p) => Some(onion::listen(p).await),
+        None => None,
+    };
     // Serve with graceful shutdown so we get one last chance to persist the
     // game world on Ctrl-C / SIGTERM (the deploy pipeline restarts the relay
     // with SIGTERM). Without this, anything since the last 30s periodic save
-    // would be lost on a clean restart. The owner's door opens there too.
+    // would be lost on a clean restart. The owner's door and the onion door open there too.
     let shutdown_state = state.clone();
-    serve_on(state.clone(), listener, None, shutdown_signal(shutdown_state)).await;
+    serve_on(state.clone(), listener, None, onion, shutdown_signal(shutdown_state)).await;
     // The last capture, the log emptied into the database, and the marker that lets the next
     // start carry on the same backup generation instead of sending a new full copy.
     state.db.backup_stream_close();

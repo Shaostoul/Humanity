@@ -119,6 +119,11 @@ pub enum Door {
     /// The owner's door ([`OWNER_PORT_ENV`]): `127.0.0.1` only, the owner's own app. Set as a request
     /// extension by that listener's outermost layer (relay/mod.rs), which no client can write.
     Owner,
+    /// The onion door (onion.rs `ONION_PORT`, 2026-11-29): `127.0.0.1` only, Tor's onion service,
+    /// every connection carrying the PROXY line that names its circuit. Set the same way. Its
+    /// signatures are judged as the main port's (its connections are never direct, so never this
+    /// computer or this network); its counts are kept by circuit (client_addr.rs `decide`).
+    Onion,
 }
 
 /// The key a per-address count (the edge's allowances, ip_limit.rs; the sign-in attempts and new
@@ -126,10 +131,12 @@ pub enum Door {
 /// (round 7 of the signed requests, 2026-11-21). Through the owner's door the owner is 127.0.0.1,
 /// and so is every visitor a headerless forwarder on this computer hands over (what the docs
 /// advise), so one shared count let a Tor visitor sending a sign-in every two seconds lock the
-/// owner out of his own door. The door's counts are its own.
+/// owner out of his own door. The door's counts are its own. The onion door's keys are its
+/// circuits' addresses, which no other door produces (client_addr.rs `decide`), so they need no
+/// prefix.
 pub fn door_key(address: String, door: Door) -> String {
     match door {
-        Door::Main => address,
+        Door::Main | Door::Onion => address,
         Door::Owner => format!("{OWNER_DOOR_PREFIX}{address}"),
     }
 }
