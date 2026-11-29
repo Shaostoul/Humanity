@@ -107,6 +107,14 @@ Each line is written the way a player would hear it; the release notes and
 - The server now comes for 64-bit ARM (Raspberry Pi and Arm servers), with measured requirements in the self-hosting guide; the installer no longer assumes it is the project's own server.
 - Finger-sized top menu on a phone, the website Market fits a phone, honest words on sell orders, thirteen new glossary terms.
 
+### v0.1576.0 (29 November 2026)
+
+- Phone updates download only what changed (a typical release about 11 MB of page files, or the 43 MB program alone, instead of the whole 169 MB app), pick up where they stopped after a dropped connection, and the project can hold back a bad release on every device with a signed notice.
+- Your home: every control, on the walk-up card in the world or on the Your home page, goes through one set of rules; new keep targets, on and off switches and heater thermostats; only the owner can act on a home, and what you set is saved with your world.
+- About 2,900 lines of code nothing used are gone, and a check stops new unused code piling up.
+- Server owners can open an optional Tor onion door that counts each Tor circuit separately for flood limits.
+- Direct messages are now pinned byte for byte on both the app and the website, and the key schedule for forward-secret messages is built (not yet in use).
+
 ### Next release
 
 

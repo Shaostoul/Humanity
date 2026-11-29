@@ -215,6 +215,8 @@ const PROFILE_PAGE_FIELDS = [['bio', 'bio'], ['pronouns', 'pronouns'], ['locatio
 const PROFILE_PAGE_LINKS = [['portfolio', 'website', false], ['discord', 'discord', false],
   ['twitter', 'twitter', true], ['youtube', 'youtube', false], ['github', 'github', true]];
 const PROFILE_PAGE_LOCKS = ['pronouns', 'location', 'website'];
+// What a lock starts as when never chosen: the /profile page's PRIVACY_DEFAULTS (2026-11-28).
+const PROFILE_PAGE_LOCK_DEFAULTS = { pronouns: 'public', location: 'private', website: 'public' };
 
 /** A handle from a link or a handle (the /profile page's bareHandle). */
 function profileBareHandle(v) {
@@ -246,9 +248,11 @@ function followOnProfilePage(before, after) {
   }
   const locks = read(PROFILE_PAGE_PRIVACY_KEY);
   if (locks) {
-    const locked = (p, f) => !!(p && p[f] === 'private');
+    // A lock's word, or its default where none was chosen (the page's PRIVACY_DEFAULTS, the
+    // desktop's FRIENDS_ONLY_BY_DEFAULT: location friends only), since both apps write the word.
+    const word = (p, f) => (p && (p[f] === 'private' || p[f] === 'public') ? p[f] : PROFILE_PAGE_LOCK_DEFAULTS[f]);
     for (const f of PROFILE_PAGE_LOCKS) {
-      if ((locks[f] === 'private') === locked(before.privacy, f)) locks[f] = locked(after.privacy, f) ? 'private' : 'public';
+      if (word(locks, f) === word(before.privacy, f)) locks[f] = word(after.privacy, f);
     }
     try { window.localStorage.setItem(PROFILE_PAGE_PRIVACY_KEY, JSON.stringify(locks)); } catch (e) { /* keeps nothing */ }
   }

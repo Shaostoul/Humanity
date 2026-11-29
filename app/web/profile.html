@@ -789,6 +789,8 @@
           <!-- The locks' words (BUG-239, 2026-11-03), the same key the desktop's Settings > Privacy shows
                for "kept for friends": who holds a friendship pass is who sees a locked field (the relay's
                handle_profile_request checks the owner's pass, handlers/friend_passes.rs). -->
+          <!-- The locks' defaults (2026-11-28): the desktop's FRIENDS_ONLY_BY_DEFAULT, profile-app.js PRIVACY_DEFAULTS. -->
+          <p class="privacy-note" data-i18n="profile.lock_defaults">A location starts as friends only; pronouns and a website start as public. Choose each once and the choice is kept.</p>
           <p class="privacy-note">🌐 <span data-i18n="profile.lock_public_note">Public: everyone on this server can see it, and the servers this one is linked with too while you are in the public member directory.</span></p>
           <p class="privacy-note">🔒 <span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
         </div>
