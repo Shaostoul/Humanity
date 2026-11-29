@@ -276,7 +276,7 @@
     "13": "git:c754f5762fac",
     "20261121": "e14fd628fc0268ea9d28959a2ef16c7e769fc3df7b7a6612829ad2623cccad28",
     "20261128": "23b0a638dfdabe8a6dedc142de47dd6c4d38c3279bb925f39ae3855b6877fa75",
-    "20261129": "0a1d6de163de66a2e3b4ca80051db35d2c0115bcac687aa80b9f44048e79a130"
+    "20261129": "2c45c84a3dc56fba57354eebbd2808fc3d6d04d4b2db4ce101820bc40e8528f5"
   },
   "chat/chat-protected.js": {
     "1": "git:71c4e24136bd",
@@ -750,7 +750,7 @@
   "shared/profile-changes.js": {
     "1": "git:6cf66f32dda6",
     "2": "27360b6596eaac8d112d3d1b541077b8909f0d7fa0e6da2bb09897d444bc5ec8",
-    "3": "c4044fb534bbeb448e2f2e622bc8d67e30f9e36e9449dcdbaa1f3b380125fc89"
+    "3": "f74df115eda237c6b840fb42fa3102fdb415d115b1c10e20a76fb9899391be46"
   },
   "shared/profile-copy.js": {
     "1": "git:ae650958d20c",
@@ -758,7 +758,7 @@
     "20261129": "fd80113cc2b6c4ce73a423a6fb0f04d80d73eae65750335f670452393f6c5156"
   },
   "shared/profile-links.js": {
-    "1": "44bcff810a14b8fde05646ebb40f4455a985ce7ec57db160fd5208c78fc637b1"
+    "1": "3b1ac40dfb0c50e1c9ebbfd77376b081831ee67bb6b6162571db9521f1cb7a05"
   },
   "shared/protected.js": {
     "1": "git:71c4e24136bd",

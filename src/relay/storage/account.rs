@@ -327,6 +327,25 @@ impl Storage {
         let author_fp = super::author_fingerprint(&hex::decode(key).unwrap_or_default());
         let now_ms = super::now_millis() as i64;
         self.with_conn(|conn| {
+            // Every name the key is registered to, read before the registrations go (2026-11-29, the
+            // second critic's review): the erase deleted the profile of the one name it was given and
+            // every registration of the key, so a second name's profile outlived its last holder and
+            // went to whoever took that name next. Each is tidied below (storage/profile.rs
+            // `tidy_released_name`). When they cannot be read, the registrations are kept, so what
+            // the erase leaves stays tied to this key (`erase_left_rows`) and the next erase finds it.
+            let held_names: Option<Vec<String>> = match conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1") {
+                Ok(mut stmt) => {
+                    let names = stmt.query_map(params![key], |r| r.get::<_, String>(0)).and_then(|rows| rows.collect::<Result<Vec<_>, _>>());
+                    names.map_err(|e| tracing::error!("account erase FAILED reading the names held: {e}")).ok()
+                }
+                Err(e) => {
+                    tracing::error!("account erase FAILED reading the names held: {e}");
+                    None
+                }
+            };
+            if held_names.is_none() {
+                receipt.push(("names_held_FAILED".to_string(), 1));
+            }
             // True when the statement ran (whatever it deleted), false when it failed.
             let mut del = |label: &str, sql: &str, binds: &[&dyn rusqlite::types::ToSql]| -> bool {
                 match conn.execute(sql, binds) {
@@ -379,7 +398,7 @@ impl Storage {
             del("tasks", "DELETE FROM project_tasks WHERE created_by = ?1", &[&key]);
             del("roles", "DELETE FROM user_roles WHERE public_key = ?1", &[&key]);
             del("membership", "DELETE FROM server_members WHERE public_key = ?1", &[&key]);
-            if name_rows_went {
+            if name_rows_went && held_names.is_some() {
                 del("registered_name", "DELETE FROM registered_names WHERE public_key = ?1", &[&key]);
             }
             // Their plot on the ship goes back for the next player (ship homes 1b, the third
@@ -516,6 +535,17 @@ impl Storage {
                 Err(e) => {
                     tracing::error!("account erase FAILED for reports_filed_unnamed: {e}");
                     receipt.push(("reports_filed_unnamed_FAILED".to_string(), 1));
+                }
+            }
+            // Each name the key held, now its registration is gone: its profile once nobody holds
+            // it, and link codes made for it by keys that no longer hold it (read above).
+            for held in held_names.iter().flatten() {
+                match super::profile::tidy_released_name(conn, held) {
+                    Ok(n) => receipt.push(("profiles_of_names_held".to_string(), n)),
+                    Err(e) => {
+                        tracing::error!("account erase FAILED for profiles_of_names_held: {e}");
+                        receipt.push(("profiles_of_names_held_FAILED".to_string(), 1));
+                    }
                 }
             }
             // NOT erased: the friendship passes they took back (friend_cert_revocations,

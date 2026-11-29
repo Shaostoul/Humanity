@@ -27,9 +27,13 @@ pub struct MemberRecord {
 /// new member was in this public list, readable without signing in, from the moment they
 /// joined. The list, count, and single-member queries all use these SAME fragments so
 /// pagination totals stay consistent with the listing. LEFT JOIN to `profiles` (keyed by
-/// name, COLLATE NOCASE). Counting every member, listed or not: `member_total`.
-const MEMBER_DIR_JOIN: &str =
-    " FROM server_members m LEFT JOIN profiles p ON m.name = p.name COLLATE NOCASE ";
+/// name, COLLATE NOCASE), only while the member's key is registered to that name (2026-11-29, the
+/// second critic's review): a member row outlives a released name and a revoked device, so the
+/// former holder's key was listed under the new holder's profile, and the lookup by the former key
+/// showed the new holder's bio and location as theirs. Counting every member, listed or not:
+/// `member_total`.
+const MEMBER_DIR_JOIN: &str = " FROM server_members m LEFT JOIN profiles p ON m.name = p.name COLLATE NOCASE \
+     AND EXISTS (SELECT 1 FROM registered_names r WHERE r.public_key = m.public_key AND r.name = m.name COLLATE NOCASE) ";
 const MEMBER_DIR_VISIBLE: &str = "(json_extract(p.privacy, '$.directory') = 'listed')";
 
 impl Storage {
@@ -162,7 +166,7 @@ impl Storage {
             )?;
             // A name nobody holds now loses its profile (2026-11-29, the critic's review).
             for name in &names {
-                super::profile::drop_unowned_profile(conn, name)?;
+                super::profile::tidy_released_name(conn, name)?;
             }
             Ok(changed)
         })
@@ -181,7 +185,7 @@ impl Storage {
                 params![name],
             )?;
             // And its profile (2026-11-29): the next claimant gets none of the last owner's.
-            super::profile::drop_unowned_profile(conn, name)?;
+            super::profile::tidy_released_name(conn, name)?;
             Ok(changed)
         })
     }
@@ -471,11 +475,10 @@ mod directory_optout_tests {
     #[test]
     fn only_the_word_listed_lists_a_member() {
         let db = test_storage();
-        db.join_server("KEY_ALICE", "alice").unwrap(); // joined, no profile row at all
-        db.join_server("KEY_BOB", "bob").unwrap();
-        db.join_server("KEY_CAROL", "carol").unwrap();
-        db.join_server("KEY_DAVE", "dave").unwrap();
-        db.join_server("KEY_ERIN", "erin").unwrap();
+        for (key, name) in [("KEY_ALICE", "alice"), ("KEY_BOB", "bob"), ("KEY_CAROL", "carol"), ("KEY_DAVE", "dave"), ("KEY_ERIN", "erin")] {
+            db.register_name(name, key).unwrap();
+            db.join_server(key, name).unwrap(); // alice: joined, no profile row at all
+        }
         db.save_profile_extended("bob", "", "{}", "", "", "", "", "", "{\"directory\":\"unlisted\"}", None, None).unwrap();
         db.save_profile_extended("carol", "", "{}", "", "", "", "", "", "{\"location\":\"private\"}", None, None).unwrap();
         db.save_profile_extended("dave", "", "{}", "", "", "", "", "", "{\"directory\":\"listed\",\"location\":\"private\"}", None, None).unwrap();
@@ -504,6 +507,37 @@ mod directory_optout_tests {
             MEMBER_DIR_VISIBLE.contains(&format!("= '{}'", humanity_protocol::profile_copy::DIRECTORY_LISTED)),
             "the directory query lists by profile_copy::DIRECTORY_LISTED: {MEMBER_DIR_VISIBLE}"
         );
+    }
+
+    /// THE DIRECTORY SHOWS A PROFILE ONLY UNDER THE KEY THE NAME IS REGISTERED TO (2026-11-29, the
+    /// second critic's review): a member row outlives a released name and a revoked device. Dave
+    /// listed himself, then his name was released and Eve took it and listed herself: the directory
+    /// lists Eve once, under her key, and the lookup by Dave's key finds nothing (the API's 404),
+    /// rather than Eve's bio and location as his. A revoked device's row the same.
+    ///
+    /// Seen red 2026-11-29 with the join by name alone: "the former holder's key is not listed
+    /// under the new holder's profile" failed (left ["KEY_DAVE", "KEY_EVE"]).
+    #[test]
+    fn a_former_holders_member_row_shows_nobodys_profile() {
+        let db = test_storage();
+        let listed = "{\"directory\":\"listed\"}";
+        db.register_name("dave", "KEY_DAVE").unwrap();
+        db.join_server("KEY_DAVE", "dave").unwrap();
+        db.save_profile_extended("dave", "dave's", "{}", "", "", "", "", "", listed, None, None).unwrap();
+        db.release_name("dave").unwrap();
+        db.register_name("dave", "KEY_EVE").unwrap();
+        db.join_server("KEY_EVE", "dave").unwrap();
+        db.save_profile_extended("dave", "eve's", "{}", "", "", "", "Lisbon", "", listed, None, None).unwrap();
+        let keys: Vec<String> = db.get_members(100, 0, None).unwrap().into_iter().map(|m| m.public_key).collect();
+        assert_eq!(keys, vec!["KEY_EVE".to_string()], "the former holder's key is not listed under the new holder's profile");
+        assert_eq!(db.get_member_count(None).unwrap(), 1, "and the count agrees");
+        assert!(db.get_member("KEY_DAVE").unwrap().is_none(), "the lookup by the former key finds nothing");
+        assert!(db.get_member("KEY_EVE").unwrap().is_some());
+
+        db.register_name("dave", "KEY_EVE_PHONE").unwrap();
+        db.join_server("KEY_EVE_PHONE", "dave").unwrap();
+        db.revoke_device("dave", "KEY_EVE_P").unwrap();
+        assert!(db.get_member("KEY_EVE_PHONE").unwrap().is_none(), "nor by a revoked device's key");
     }
 
     /// Presence privacy (2026-08-23): new members join hidden with no

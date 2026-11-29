@@ -591,7 +591,7 @@ mod tests {
         let db = fresh_db("link_code");
         db.register_name("Owner", "0a0a").unwrap();
         db.set_role("0a0a", "verified").unwrap();
-        let code = db.create_link_code("Owner", "0a0a").unwrap();
+        let code = db.create_link_code("Owner", "0a0a").unwrap().expect("test setup: a code for a name its maker holds");
         db.remember_erased_account("e3e3").unwrap();
         assert_eq!(db.redeem_link_code_unless_erased(&code, "e3e3").unwrap(), LinkRedeemed::ErasedHere, "a key erased here was linked to a name");
         assert_eq!(db.name_for_key("e3e3").unwrap(), None, "the name was registered to a key erased here");

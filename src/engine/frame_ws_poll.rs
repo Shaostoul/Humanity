@@ -63,9 +63,6 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     let mut ws_dropped = false;
     if let Some(ref mut ws) = state.gui_state.ws_client {
         let messages = ws.poll_messages();
-        // The name this socket signed in with: a profile_data about this person carries it
-        // (gui/pages/own_profile.rs, BUG-193).
-        let socket_name = ws.user_name().to_string();
         // is_dropped, NOT !is_connected: a fresh spawn is
         // CONNECTING (neither), and tearing it down here used
         // to be impossible only because is_connected lied
@@ -91,6 +88,10 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
                 log::debug!("WS recv: type={}", msg_type);
                 // The frame itself: GuiState-level work in `on_frame`, the engine's own work after it.
                 let now_time = state.egui_ctx.input(|i| i.time);
+                // The name this socket is signed in under, as the server settled it (a peer_list
+                // earlier in this batch may have just said): a profile_data about this person
+                // carries it (gui/pages/own_profile.rs `socket_name`, BUG-193).
+                let socket_name = crate::gui::pages::own_profile::socket_name(&state.gui_state);
                 let mut out = Vec::new();
                 {
                     let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
@@ -321,6 +322,7 @@ pub(crate) fn on_frame(
             humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
             gs.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
+            crate::gui::pages::own_profile::note_settled_name(gs, &val); // and the name this socket was settled on
             gs.ws_status = "Connected".to_string();
             gs.server_connected = true;
             // First post-bind message: the identify handshake is

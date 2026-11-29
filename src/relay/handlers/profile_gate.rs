@@ -66,6 +66,50 @@ pub fn save_refusal_for_name(state: &Arc<RelayState>, name: &str, key: &str) -> 
     })
 }
 
+/// `/link` from `key`, signed in as `display`: the words of its private answer, a one-time code for
+/// linking another device into the name, or why there is none (2026-11-29, the second critic's
+/// review: a code was made for whatever name the socket showed, so a socket signed in as "Player"
+/// linked a device into it, and the device received the profile row everyone using "Player"
+/// shared). Only a name registered to this key, never a placeholder (storage `create_link_code`).
+/// Moved here from relay.rs's slash commands so the rule is tested.
+pub fn link_command(state: &RelayState, key: &str, display: &str) -> String {
+    match state.db.create_link_code(display, key) {
+        Ok(Some(code)) => format!("🔗 Link code: {code} (enter it on your other device within 5 minutes; it works once)."),
+        Ok(None) if crate::relay::handlers::live_conns::is_placeholder_name(display) => format!(
+            "No link code: \"{display}\" is a placeholder name that nobody owns, so no device can be linked into it. Choose a name of your own first (in the app: Settings > Account)."
+        ),
+        Ok(None) => format!("No link code: the name \"{display}\" is not registered to your key on this server."),
+        Err(e) => {
+            tracing::error!("Failed to create link code: {e}");
+            "No link code: the server could not make one; its log says why.".to_string()
+        }
+    }
+}
+
+/// Close every live socket of `keys` (2026-11-29, the second critic's review): a revoked device, or
+/// the holders of a released name, stay connected otherwise, and a socket still showing a name it no
+/// longer holds could link a device back into it. The way a kick closes them: each connection's tasks
+/// see the key in `kicked_keys` and end, and the peer goes from the list so nothing more reaches it.
+/// Only keys with a socket open now: a key put in `kicked_keys` with none open would have its next
+/// connection closed instead (the set is cleared when a connection ends).
+pub async fn close_sockets_of(state: &RelayState, keys: &[String]) {
+    let open: Vec<String> = {
+        let mut peers = state.peers.write().await;
+        keys.iter().filter(|k| peers.remove(k.as_str()).is_some()).cloned().collect()
+    };
+    if !open.is_empty() {
+        state.kicked_keys.write().await.extend(open);
+    }
+}
+
+/// The keys of the sockets open now under `name` (a released name's holders).
+pub async fn keys_signed_in_as(state: &RelayState, name: &str) -> Vec<String> {
+    state.peers.read().await.values()
+        .filter(|p| p.display_name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        .map(|p| p.public_key_hex.clone())
+        .collect()
+}
+
 /// A link refusal (`profile_links::refusal`'s code) in words for the notice a refused save sends.
 /// The apps check the same rule before they save and say it in their own words beside the box, so
 /// this is for an app or a page that did not.

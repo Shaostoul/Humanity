@@ -300,8 +300,12 @@ fn place_in(pairs: &[(Link, bool)], url: &str) -> Place {
 /// (2026-11-29, the critic's review: the website took its whole list over the server's, so a link
 /// the desktop had moved to friends only went public again). `base` is the pair of sets an edit
 /// started from, `local` the edit, `other` what arrived meanwhile (each `(public, friends)` as text).
-/// For each address: where the edit put it, when the edit moved, added or removed it; else where
-/// `other` has it. The live time the same way. The order is `other`'s, then the edit's new links.
+/// For each address: added or removed by the edit, as the edit has it. Kept by both, each setting on
+/// its own (friends only, a stream) from whichever side changed it, the edit first (the second
+/// critic's review of 2026-11-29: a link was one setting, so marking it a stream on one device put it
+/// back in public over another device's move to friends only). Changed by the edit and removed by
+/// `other`, the edit keeps it. Otherwise as `other` has it. The live time the same way. The order is
+/// `other`'s, then the edit's new links.
 pub fn merge_three(base: (&str, &str), local: (&str, &str), other: (&str, &str)) -> (String, String) {
     let both = |(p, f): (&str, &str)| join(&parse(p), &parse(f));
     let ((b, b_live), (l, l_live), (o, o_live)) = (both(base), both(local), both(other));
@@ -311,10 +315,16 @@ pub fn merge_three(base: (&str, &str), local: (&str, &str), other: (&str, &str))
             urls.push(&link.url);
         }
     }
+    // One setting: the edit's when it changed it, else `other`'s.
+    let pick = |b: bool, l: bool, o: bool| if l != b { l } else { o };
     let mut pairs = Vec::new();
     for url in urls {
-        let (pl, pb) = (place_in(&l, url), place_in(&b, url));
-        let chosen = if pl != pb { pl } else { place_in(&o, url) };
+        let chosen = match (place_in(&b, url), place_in(&l, url), place_in(&o, url)) {
+            (pb, pl, _) if pb.is_some() != pl.is_some() => pl,
+            (Some(pb), Some(pl), Some(po)) => Some((pick(pb.0, pl.0, po.0), pick(pb.1, pl.1, po.1))),
+            (Some(pb), Some(pl), None) if pl != pb => Some(pl),
+            (_, _, po) => po,
+        };
         if let Some((friends_only, stream)) = chosen {
             pairs.push((Link { url: url.to_string(), stream }, friends_only));
         }

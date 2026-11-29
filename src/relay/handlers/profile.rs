@@ -21,8 +21,9 @@ use humanity_protocol::profile_copy::{self, public_copy, PublicCopy, BIO_MAX_CHA
 use humanity_protocol::profile_links;
 use crate::relay::handlers::broadcast::broadcast_full_user_list;
 use crate::relay::handlers::federation::{gossip_profile, key_in_log};
-use crate::relay::handlers::friend_passes::friend_pass;
+use crate::relay::handlers::friend_passes::friend_pass_from_owner;
 use crate::relay::relay::{RelayMessage, RelayState};
+use crate::relay::storage::profile::{LinksSent, ProfileSave};
 // Who may keep and receive a profile, and a refused save's words (moved to profile_gate.rs on
 // 2026-11-29 under the file-size ratchet).
 pub use crate::relay::handlers::profile_gate::{link_refusal_words, own_copy_on_connect, save_refusal_for_name};
@@ -49,6 +50,7 @@ pub async fn handle_profile_update(
     privacy: Option<String>,
     accepts_files: Option<String>,
     socials_for_friends: Option<String>,
+    links_base: Option<crate::relay::relay::LinksBase>,
 ) {
     let peer = state.peers.read().await.get(my_key).cloned();
     let display = peer.as_ref().and_then(|p| p.display_name.clone());
@@ -116,33 +118,9 @@ pub async fn handle_profile_update(
             });
             return;
         }
-        // One address in both sets is public (the critic's review of 2026-11-29: a merge of two
-        // devices' edits once put a link there after one device moved it to friends only).
-        let kept_for_friends_now = match socials_for_friends.as_deref() {
-            Some(text) => text.to_string(),
-            None => state.db.socials_for_friends_of(name).unwrap_or_else(|_| "{}".to_string()),
-        };
-        if let Some(why) = profile_links::both_refusal(&socials, &kept_for_friends_now) {
-            let _ = state.broadcast_tx.send(RelayMessage::Private {
-                to: my_key.to_string(),
-                message: format!("Your profile was not saved: {}.", link_refusal_words(why)),
-            });
-            return;
-        }
-        // An "I'm live" time more than an hour ahead of this server's clock (the critic's review of
-        // 2026-11-29: any time above 0 was kept, so a raw client could be shown live for 36 hours).
-        let now_ms = crate::relay::storage::now_millis();
-        let ahead = [Some(socials.as_str()), socials_for_friends.as_deref()]
-            .into_iter()
-            .flatten()
-            .any(|text| profile_links::parse(text).live.is_some_and(|t| profile_links::live_ahead(t, now_ms)));
-        if ahead {
-            let _ = state.broadcast_tx.send(RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Your profile was not saved: your \"I'm live\" time is more than an hour ahead of this server's clock. Set your device's clock right, then turn I'm live on again.".to_string(),
-            });
-            return;
-        }
+        // One address in both sets, and an "I'm live" time more than an hour ahead of this server's
+        // clock, are refused in the write itself (storage/profile.rs `save_profile_as`), on the links
+        // as they would be kept: put together with another device's save, they may differ from these.
 
         let is_dangerous = |s: &str| {
             let l = s.trim().to_lowercase();
@@ -217,15 +195,21 @@ pub async fn handle_profile_update(
         // The public "I'm live" time before this save: when the save changes it, everyone's member
         // list is sent again, so the "live" badge comes and goes at once (2026-11-29).
         let live_before = state.db.get_profile(name).ok().flatten().and_then(|(_, kept)| profile_links::parse(&kept).live);
-        match state.db.save_profile_extended(
-            name, &clean_bio, &socials, &avatar, &banner, &pronoun, &loc, &w_site, &priv_map,
-            accepts_files.as_deref(), socials_for_friends.as_deref(),
-        ) {
-            Ok(accepts_files_stored) => {
+        // Only while the name is still this key's, and the links put together with another device's
+        // save when this one says what its edit started from (`links_base`): both in the one write
+        // (the second critic's review of 2026-11-29; storage/profile.rs `save_profile_as` says why).
+        let links = LinksSent {
+            socials: &socials,
+            socials_for_friends: socials_for_friends.as_deref(),
+            base: links_base.as_ref().map(|b| (b.socials.as_str(), b.socials_for_friends.as_str())),
+        };
+        let saved = state.db.save_profile_as(
+            my_key, name, &clean_bio, &avatar, &banner, &pronoun, &loc, &w_site, &priv_map,
+            accepts_files.as_deref(), links, crate::relay::storage::now_millis(),
+        );
+        match saved {
+            Ok(ProfileSave::Saved { accepts_files: accepts_files_stored, socials, socials_for_friends: friends_kept }) => {
                 *last_profile_update = Some(now);
-                // What is now kept for friends (this save's set, or the one kept when it sent none),
-                // for the person's own copies below.
-                let friends_kept = state.db.socials_for_friends_of(name).unwrap_or_else(|_| "{}".to_string());
 
                 let _ = state.broadcast_tx.send(RelayMessage::ProfileData {
                     name: name.clone(),
@@ -298,6 +282,18 @@ pub async fn handle_profile_update(
                 // The save writes no copy for other servers itself (BUG-191): the devices asked
                 // above sign it, and `handle_profile_sign` keeps it and passes it on.
             }
+            Ok(ProfileSave::NotHolder) => {
+                let why = save_refusal_for_name(state, name, my_key).unwrap_or_else(|| format!("Your profile was not saved: the name \"{name}\" is not registered to your key on this server."));
+                let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message: why });
+            }
+            Ok(ProfileSave::LinksRefused(why)) => {
+                let message = match why {
+                    "live_ahead" => "Your profile was not saved: your \"I'm live\" time is more than an hour ahead of this server's clock. Set your device's clock right, then turn I'm live on again.".to_string(),
+                    "link_in_both" => format!("Your profile was not saved: {}.", link_refusal_words(why)),
+                    _ => format!("Your profile was not saved: your links, put together with what another of your devices saved meanwhile, were refused ({}).", link_refusal_words(why)),
+                };
+                let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+            }
             Err(e) => {
                 tracing::error!("Failed to save profile: {e}");
                 let private = RelayMessage::Private {
@@ -330,7 +326,8 @@ pub async fn handle_profile_request(
     // the sockets open now, so a friend saw nothing while the owner was offline, or when the device
     // online was not the one that gave the pass). A name registered to nobody has no owner.
     let owner_keys = state.db.keys_for_name(&name).unwrap_or_default();
-    let is_friend = friend_cert.as_deref().is_some_and(|cert| owner_keys.iter().any(|owner| friend_pass(state, owner, my_key, Some(cert)).is_some()));
+    // Withdrawn by any of their keys counts as withdrawn (the second critic's review, friend_passes.rs).
+    let is_friend = friend_pass_from_owner(state, &owner_keys, my_key, friend_cert.as_deref()).is_some();
 
     // The person asking for their OWN profile (an app that has not had its own copy from this
     // server, such as one switched to without a fresh connect) gets their complete copy, privacy

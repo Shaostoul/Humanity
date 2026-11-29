@@ -543,3 +543,22 @@ test("the page's erase sends the withdrawal with it, on the socket it was confir
     assert.ok(notes.some((n) => /nothing was erased/.test(n)), "and the person is told");
   }
 });
+
+// What a save's links start from (2026-11-29, the second critic's review): two saves in flight at
+// once each put both link sets over the other's, so the second undid the first's links. A save now
+// says which copy of the server's its links were put on top of (links_base), and the relay puts
+// them together link by link with anything saved since (storage/profile.rs save_profile_as).
+// Seen red against the chat-profile.js before links_base: "a save says which copy its links
+// started from" failed (undefined).
+test("a save says which copy of the server's its links started from, and a new socket forgets it", async () => {
+  const { ctx } = await page();
+  const links = '{"links":[{"url":"https://www.twitch.tv/ann","stream":true}]}';
+  const friends = '{"links":[{"url":"https://www.facebook.com/ann"}]}';
+  ctx.adoptOwnProfile({ type: "profile_data", name: "Ann", bio: "hi", socials: links, socials_for_friends: friends, privacy: "{}" });
+  const update = ctx.buildProfileUpdate(ctx.loadProfileLocal());
+  assert.deepEqual(update.links_base && clone(update.links_base), { socials: links, socials_for_friends: friends }, "a save says which copy its links started from");
+  ctx.profileSocketOpened();
+  assert.equal(ctx.buildProfileUpdate(ctx.loadProfileLocal()).links_base, undefined, "a new socket: none until it hears the server's copy");
+  ctx.ownProfileSettled();
+  assert.deepEqual(clone(ctx.buildProfileUpdate(ctx.loadProfileLocal()).links_base), { socials: "{}", socials_for_friends: "{}" }, "a server holding no profile of mine: the links start from none");
+});

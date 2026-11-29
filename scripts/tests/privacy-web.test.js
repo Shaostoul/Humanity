@@ -440,7 +440,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   // The words, true to the relay: a field kept for friends is shown to the holder of the owner's
   // friendship pass on that server (handlers/profile.rs handle_profile_request), nobody else.
   const handler = fs.readFileSync(path.join(ROOT, "src", "relay", "handlers", "profile.rs"), "utf8");
-  assert.ok(handler.includes("owner_keys.iter().any(|owner| friend_pass(state, owner, my_key, Some(cert))"), "the relay decides by the owner's friendship pass (any key the name is registered to, 2026-11-29)");
+  assert.ok(handler.includes("friend_pass_from_owner(state, &owner_keys, my_key, friend_cert.as_deref())"), "the relay decides by the owner's friendship pass (any key the name is registered to, and withdrawn by any of them, 2026-11-29)");
   const words = en("privacy.kept_for_friends");
   assert.ok(words.includes("[[friendship pass]]"), "the words name the friendship pass, as a glossary term");
   const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "glossary.json"), "utf8"));

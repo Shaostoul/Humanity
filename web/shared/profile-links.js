@@ -273,17 +273,29 @@
     const b = both(base);
     const l = both(local);
     const o = both(other);
+    // Where one address stands: { friends, stream }, or null when absent.
     const place = (j, url) => {
       const hit = j.pairs.find(([link]) => link.url === url);
-      return hit ? (hit[1] ? 'f' : 'p') + (hit[0].stream ? 's' : '') : null;
+      return hit ? { friends: hit[1], stream: hit[0].stream === true } : null;
     };
     const urls = o.pairs.map(([link]) => link.url);
     for (const [link] of l.pairs) if (!urls.includes(link.url)) urls.push(link.url);
+    // Each setting on its own, the edit's when it changed it, else the other's (the second critic's
+    // review of 2026-11-29: a link was one setting, so marking it a stream on one device undid another
+    // device's move to friends only). Added or removed by the edit: the edit's. Changed by the edit and
+    // removed by the other: the edit keeps it. Otherwise the other's. The Rust twin is merge_three.
+    const pick = (bv, lv, ov) => (lv !== bv ? lv : ov);
     const pairs = [];
     for (const url of urls) {
+      const pb = place(b, url);
       const pl = place(l, url);
-      const chosen = pl !== place(b, url) ? pl : place(o, url);
-      if (chosen) pairs.push([{ url, stream: chosen.endsWith('s') }, chosen[0] === 'f']);
+      const po = place(o, url);
+      let chosen;
+      if (!!pb !== !!pl) chosen = pl;
+      else if (pb && pl && po) chosen = { friends: pick(pb.friends, pl.friends, po.friends), stream: pick(pb.stream, pl.stream, po.stream) };
+      else if (pb && pl && (pb.friends !== pl.friends || pb.stream !== pl.stream)) chosen = pl;
+      else chosen = po;
+      if (chosen) pairs.push([{ url, stream: chosen.stream }, chosen.friends]);
     }
     const live = l.live !== b.live ? l.live : o.live;
     const sets = split(pairs, live);

@@ -26,17 +26,120 @@ pub fn public_field(privacy_json: &str, field: &str, value: &str) -> String {
     if kept_for_friends(privacy_json, field) { String::new() } else { value.to_string() }
 }
 
-/// Remove the profile kept under `name` once no key is registered to it any more (2026-11-29, the
-/// critic's review): every path that releases a name (an admin's /name-release, /gc's inactive
-/// names, a kick, a revoked last device) calls this, so the next person to take the name never
-/// receives the last owner's profile, its location, privacy map and links kept for friends included.
-/// Account erase removes it too (storage/account.rs). A name still registered to a key keeps it.
-pub(crate) fn drop_unowned_profile(conn: &rusqlite::Connection, name: &str) -> Result<usize, rusqlite::Error> {
+/// After a name, or one key's hold on it, is let go (2026-11-29, the critics' reviews): every path
+/// that releases a name or a key's registration (an admin's /name-release, /gc's inactive names, a
+/// kick, a revoked device, an account erase, storage/account.rs) calls this for each name touched.
+/// - The name's profile goes once no key is registered to it, so the next person to take the name
+///   never receives the last owner's profile, its location, privacy map and links kept for friends
+///   included. A name still registered to a key keeps it.
+/// - Every link code made for the name by a key that no longer holds it goes, so a revoked device or
+///   a released name's last holder cannot link a device into the name with a code made before.
+pub(crate) fn tidy_released_name(conn: &rusqlite::Connection, name: &str) -> Result<usize, rusqlite::Error> {
+    conn.execute(
+        "DELETE FROM link_codes WHERE name = ?1 COLLATE NOCASE
+         AND NOT EXISTS (SELECT 1 FROM registered_names r WHERE r.name = ?1 COLLATE NOCASE AND r.public_key = link_codes.created_by)",
+        params![name],
+    )?;
     conn.execute(
         "DELETE FROM profiles WHERE name = ?1 COLLATE NOCASE
          AND NOT EXISTS (SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE)",
         params![name],
     )
+}
+
+/// The standing rule that no placeholder name ("Player", "Anonymous", "DesktopUser_1234",
+/// live_conns.rs `is_placeholder_name`) is ever registered or keeps a profile or a link code
+/// (2026-11-29, the second critic's review: `/link` registered sockets under them, and their one
+/// profile row was shared by everyone using the name). Run when the database opens: anything under
+/// such a name is removed. Returns how many rows went.
+pub(crate) fn remove_placeholder_names(conn: &rusqlite::Connection) -> Result<usize, rusqlite::Error> {
+    let mut names = std::collections::BTreeSet::new();
+    for table in ["registered_names", "profiles", "link_codes"] {
+        let mut stmt = conn.prepare(&format!("SELECT DISTINCT name FROM {table}"))?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        for name in rows {
+            let name = name?;
+            if crate::relay::handlers::live_conns::is_placeholder_name(&name) {
+                names.insert(name);
+            }
+        }
+    }
+    let mut removed = 0;
+    for name in &names {
+        for table in ["registered_names", "profiles", "link_codes"] {
+            removed += conn.execute(&format!("DELETE FROM {table} WHERE name = ?1"), params![name])?;
+        }
+    }
+    Ok(removed)
+}
+
+/// What [`Storage::save_profile_as`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProfileSave {
+    /// Saved: the "Accept files from" word kept now, and both link sets as kept (the ones sent, or
+    /// put together link by link with what another device saved meanwhile).
+    Saved { accepts_files: String, socials: String, socials_for_friends: String },
+    /// The name is not registered to the key (any more): nothing saved.
+    NotHolder,
+    /// The links as they would be kept break a rule (a `profile_links` refusal code, or
+    /// `"live_ahead"` for an "I'm live" time more than an hour ahead): nothing saved.
+    LinksRefused(&'static str),
+}
+
+/// The links a save sends (`Storage::save_profile_as`): both sets, the friends' one None when not
+/// sent (the stored one is kept), and `base`, the two sets the sending device's edit started from (its
+/// last own copy), or None to keep the sent sets whole.
+#[derive(Debug, Clone, Copy)]
+pub struct LinksSent<'a> {
+    pub socials: &'a str,
+    pub socials_for_friends: Option<&'a str>,
+    pub base: Option<(&'a str, &'a str)>,
+}
+
+/// Whether one of the fields a person writes breaks the relay's limits (the floor under the
+/// handler's own checks): the save is then refused whole.
+fn fields_refused(bio: &str, avatar_url: &str, banner_url: &str, pronouns: &str, location: &str, website: &str, privacy: &str, accepts_files: Option<&str>) -> bool {
+    // Text a person writes is limited in characters (bytes until 2026-10-11, which refused Greek,
+    // Hindi or Japanese, or emoji, well under the limit); links and maps stay in bytes.
+    accepts_files.is_some_and(|w| accepts_files_word(w).is_none())
+        || bio.chars().count() > 280
+        || avatar_url.len() > 512
+        || banner_url.len() > 512
+        || pronouns.chars().count() > 64
+        || location.chars().count() > 128
+        || website.len() > 256
+        || privacy.len() > 512
+        || serde_json::from_str::<serde_json::Value>(privacy).is_err()
+}
+
+/// The upsert of a whole profile on `conn`, the "Accept files from" word kept after it returned.
+/// ?10 or ?12 NULL (not sent): a new row takes the default, an existing row keeps its word or its
+/// friends' links (in the DO UPDATE, a bare column name is the row as it was).
+fn write_profile_on(
+    conn: &rusqlite::Connection,
+    name: &str,
+    bio: &str,
+    socials: &str,
+    avatar_url: &str,
+    banner_url: &str,
+    pronouns: &str,
+    location: &str,
+    website: &str,
+    privacy: &str,
+    accepts_files: Option<&str>,
+    socials_for_friends: Option<&str>,
+) -> Result<String, rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO profiles (name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, ?11), COALESCE(?12, '{}'))
+         ON CONFLICT(name) DO UPDATE SET
+           bio = ?2, socials = ?3, avatar_url = ?4, banner_url = ?5,
+           pronouns = ?6, location = ?7, website = ?8, privacy = ?9,
+           accepts_files = COALESCE(?10, accepts_files),
+           socials_for_friends = COALESCE(?12, socials_for_friends)",
+        params![name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, ACCEPTS_FILES_DEFAULT, socials_for_friends],
+    )?;
+    conn.query_row("SELECT accepts_files FROM profiles WHERE name = ?1 COLLATE NOCASE", params![name], |row| row.get::<_, String>(0))
 }
 
 /// `word` if it is one of [`ACCEPTS_FILES_WORDS`], exactly as written (no trimming or case
@@ -107,43 +210,78 @@ impl Storage {
         accepts_files: Option<&str>,
         socials_for_friends: Option<&str>,
     ) -> Result<String, rusqlite::Error> {
-        if accepts_files.is_some_and(|w| accepts_files_word(w).is_none()) {
-            return Err(rusqlite::Error::QueryReturnedNoRows);
-        }
-        // Text a person writes is limited in characters (bytes until 2026-10-11, which refused
-        // Greek, Hindi or Japanese, or emoji, well under the limit); links and maps stay in bytes.
-        if bio.chars().count() > 280 { return Err(rusqlite::Error::QueryReturnedNoRows); }
         // Both link sets in their one shape (humanity_protocol::profile_links, 2026-11-29: until then
         // any JSON of at most 1,024 bytes). Not sent, the friends set keeps what is stored.
-        if profile_links::refusal(socials).is_some() || socials_for_friends.is_some_and(|t| profile_links::refusal(t).is_some()) {
+        if fields_refused(bio, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files)
+            || profile_links::refusal(socials).is_some()
+            || socials_for_friends.is_some_and(|t| profile_links::refusal(t).is_some())
+        {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
-        if avatar_url.len() > 512 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if banner_url.len() > 512 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if pronouns.chars().count() > 64 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if location.chars().count() > 128 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if website.len() > 256 { return Err(rusqlite::Error::QueryReturnedNoRows); }
-        if privacy.len() > 512 || serde_json::from_str::<serde_json::Value>(privacy).is_err() {
+        self.with_conn(|conn| write_profile_on(conn, name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends))
+    }
+
+    /// A person's save (`key`, signed in as `name`), as one write (2026-11-29, the second critic's
+    /// review), the way the relay's profile save keeps it:
+    /// - Only while `name` is registered to `key`, checked inside the write: a save that raced an
+    ///   admin's release of the name, or the device's revoke, recreated the profile the release had
+    ///   just taken, for the name's next holder to find.
+    /// - The links put together with what is stored, when the save says what its edit started from
+    ///   (`links.base`): `profile_links::merge_three`, the rule both apps use for a copy that
+    ///   arrives while they edit. Two devices' saves in flight at once each overwrote both link sets
+    ///   whole, so the second undid the first's links. A version check that refused the stale save
+    ///   would need both apps to merge and send again, a retry each could lose again under the same
+    ///   race; merging here, with the same rule, in the one write every save takes its turn in, gives
+    ///   what that retry would give, in one round trip, and nothing is refused for having raced.
+    /// - The links as they would be kept checked (a link set each, no link in both, "I'm live" at
+    ///   most an hour past `now_ms`): a merge can make what neither save sent.
+    ///
+    /// Every other field is the save's, whole, as before. Err as `save_profile_extended` for a field
+    /// over its limit or a sent set the rule refuses.
+    pub fn save_profile_as(
+        &self,
+        key: &str,
+        name: &str,
+        bio: &str,
+        avatar_url: &str,
+        banner_url: &str,
+        pronouns: &str,
+        location: &str,
+        website: &str,
+        privacy: &str,
+        accepts_files: Option<&str>,
+        links: LinksSent,
+        now_ms: u64,
+    ) -> Result<ProfileSave, rusqlite::Error> {
+        let sent_refused = profile_links::refusal(links.socials).is_some() || links.socials_for_friends.is_some_and(|t| profile_links::refusal(t).is_some());
+        if fields_refused(bio, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files) || sent_refused {
             return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        if links.base.is_some_and(|(p, f)| profile_links::refusal(p).is_some() || profile_links::refusal(f).is_some()) {
+            return Ok(ProfileSave::LinksRefused("base_not_a_link_set"));
         }
         self.with_conn(|conn| {
-            // ?10 or ?12 NULL (not sent): a new row takes the default, an existing row keeps its
-            // word or its friends' links (in the DO UPDATE, a bare column name is the row as it was).
-            conn.execute(
-                "INSERT INTO profiles (name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, ?11), COALESCE(?12, '{}'))
-                 ON CONFLICT(name) DO UPDATE SET
-                   bio = ?2, socials = ?3, avatar_url = ?4, banner_url = ?5,
-                   pronouns = ?6, location = ?7, website = ?8, privacy = ?9,
-                   accepts_files = COALESCE(?10, accepts_files),
-                   socials_for_friends = COALESCE(?12, socials_for_friends)",
-                params![name, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, ACCEPTS_FILES_DEFAULT, socials_for_friends],
-            )?;
-            conn.query_row(
-                "SELECT accepts_files FROM profiles WHERE name = ?1 COLLATE NOCASE",
-                params![name],
-                |row| row.get::<_, String>(0),
-            )
+            use rusqlite::OptionalExtension;
+            if !super::messages::holds_name_on(conn, name, key)? {
+                return Ok(ProfileSave::NotHolder);
+            }
+            let stored: (String, String) = conn
+                .query_row("SELECT socials, socials_for_friends FROM profiles WHERE name = ?1 COLLATE NOCASE", params![name], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()?
+                .unwrap_or_else(|| ("{}".to_string(), "{}".to_string()));
+            let (socials, friends) = match links.base {
+                Some(base) => profile_links::merge_three(base, (links.socials, links.socials_for_friends.unwrap_or(base.1)), (&stored.0, &stored.1)),
+                None => (links.socials.to_string(), links.socials_for_friends.map_or(stored.1, str::to_string)),
+            };
+            let refused = profile_links::refusal(&socials).or_else(|| profile_links::refusal(&friends)).or_else(|| profile_links::both_refusal(&socials, &friends));
+            if let Some(why) = refused {
+                return Ok(ProfileSave::LinksRefused(why));
+            }
+            if [&socials, &friends].iter().any(|t| profile_links::parse(t).live.is_some_and(|at| profile_links::live_ahead(at, now_ms))) {
+                return Ok(ProfileSave::LinksRefused("live_ahead"));
+            }
+            let accepts_files = write_profile_on(conn, name, bio, &socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, Some(&friends))?;
+            Ok(ProfileSave::Saved { accepts_files, socials, socials_for_friends: friends })
         })
     }
 
@@ -370,7 +508,7 @@ mod tests {
     /// none of the last owner's location, privacy map or links kept for friends. A name still held
     /// by another key keeps its profile.
     ///
-    /// Seen red 2026-11-29 with the `drop_unowned_profile` call taken out of `release_name`:
+    /// Seen red 2026-11-29 with the `tidy_released_name` call taken out of `release_name`:
     /// "/name-release left the profile for the next owner" failed.
     #[test]
     fn every_path_that_releases_a_name_takes_its_profile_with_it() {
@@ -406,6 +544,98 @@ mod tests {
         db.register_name("Flo", "flo_phone").unwrap();
         db.delete_registered_name("flo_laptop").unwrap();
         assert!(db.get_profile_extended("Flo").unwrap().is_some(), "a name still held by her phone keeps its profile");
+    }
+
+    /// AN ACCOUNT ERASE TAKES THE PROFILE OF EVERY NAME THE KEY HELD (2026-11-29, the second
+    /// critic's review). Both erases, a person's own and an admin's, go through
+    /// handlers/account_erase.rs `carry_out` to `delete_account`, which deleted the profile of the one
+    /// name it was given and every registration of the key: a second name the key held kept its
+    /// profile, private location and links kept for friends included, for whoever took the name
+    /// next, and a link code made for that name stayed redeemable. A name another key still holds
+    /// keeps its profile.
+    ///
+    /// Seen red 2026-11-29 with the `tidy_released_name` loop taken out of `delete_account_in`:
+    /// "the erase left the second name's profile for the next owner".
+    #[test]
+    fn an_erase_takes_the_profile_of_every_name_the_key_held() {
+        let db = Storage::open_temp("erase_takes_every_name");
+        let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+        let fill = |name: &str, key: &str| {
+            db.register_name(name, key).unwrap();
+            db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
+        };
+        fill("Ann", "ann_key");
+        fill("AnnArt", "ann_key");
+        fill("Duo", "ann_key");
+        db.register_name("Duo", "bea_key").unwrap();
+        let code = db.create_link_code("AnnArt", "ann_key").unwrap().expect("test setup: Ann holds AnnArt");
+
+        let uploads = humanity_core::test_temp::dir("erase_names_uploads");
+        let members = humanity_core::test_temp::dir("erase_names_members");
+        let resume = humanity_core::test_temp::dir("erase_names_resume");
+        let waiting = humanity_core::test_temp::dir("erase_names_waiting");
+        let folders = crate::relay::storage::files::Folders { uploads: &uploads, members: &members, resume: &resume, waiting: &waiting };
+        let receipt = db.delete_account_in("ann_key", "Ann", folders);
+        assert!(!receipt.iter().any(|(l, _)| l.ends_with("_FAILED")), "{receipt:?}");
+
+        assert!(db.get_profile_extended("Ann").unwrap().is_none(), "the erase took the name it was given");
+        assert!(db.get_profile_extended("AnnArt").unwrap().is_none(), "the erase left the second name's profile for the next owner");
+        assert_eq!(db.socials_for_friends_of("AnnArt").unwrap(), "{}", "nothing kept for friends left under the second name");
+        assert_eq!(db.redeem_link_code(&code, "next_device").unwrap(), None, "a code made for the second name links nothing after the erase");
+        assert!(db.get_profile_extended("Duo").unwrap().is_some(), "a name Bea still holds keeps its profile");
+    }
+
+    /// A SAVE AFTER THE NAME IS RELEASED KEEPS NOTHING (2026-11-29, the second critic's review): the
+    /// relay's save checked the name was the key's, then wrote, and an admin's release or a revoke in
+    /// between left the profile the release had just taken, for the name's next holder to find.
+    /// `save_profile_as` checks inside the write. Nobody else's key saves under the name either.
+    ///
+    /// Seen red 2026-11-29 with the hold check taken out of `save_profile_as`: "a save after the
+    /// release recreated the profile" failed (left Saved, right NotHolder).
+    #[test]
+    fn a_save_after_the_name_is_released_keeps_nothing() {
+        let db = Storage::open_temp("save_after_release");
+        let links = LinksSent { socials: "{}", socials_for_friends: Some(r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#), base: None };
+        let save = |key: &str| db.save_profile_as(key, "Ann", "mine", "", "", "", "Lisbon", "", "{}", None, links, 0).unwrap();
+        db.register_name("Ann", "ann_key").unwrap();
+        assert!(matches!(save("ann_key"), ProfileSave::Saved { .. }), "test setup: hers to save");
+        db.release_name("Ann").unwrap();
+        assert_eq!(save("ann_key"), ProfileSave::NotHolder, "a save after the release recreated the profile");
+        assert!(db.get_profile_extended("Ann").unwrap().is_none(), "nothing kept under the released name");
+        db.register_name("Ann", "bea_key").unwrap();
+        assert_eq!(save("ann_key"), ProfileSave::NotHolder, "nor once someone else holds it");
+        assert!(db.get_profile_extended("Ann").unwrap().is_none(), "Bea starts with none");
+    }
+
+    /// NOTHING IS KEPT UNDER A PLACEHOLDER NAME (2026-11-29, the second critic's review): a database
+    /// holding rows under "Player" or "DesktopUser_1234" from before the fix (a registration `/link`
+    /// made, the profile row everyone signed in under it shared, a link code) loses them when it opens,
+    /// and keeps everything under a real name, "Player2" and "DesktopUser_x" included (not placeholders).
+    ///
+    /// Seen red 2026-11-29 with the `remove_placeholder_names` call taken out of `Storage::open`:
+    /// "a registration under Player survives opening the database".
+    #[test]
+    fn opening_the_database_removes_what_is_kept_under_a_placeholder_name() {
+        let path = humanity_core::test_temp::db("placeholder_rows");
+        {
+            let db = Storage::open(&path).expect("first open");
+            let friends = r#"{"links":[{"url":"https://www.facebook.com/someone"}]}"#;
+            for (name, key) in [("Player", "k1"), ("DesktopUser_1234", "k2"), ("Ann", "k3"), ("Player2", "k4"), ("DesktopUser_x", "k5")] {
+                db.register_name(name, key).unwrap();
+                db.save_profile_extended(name, "mine", "{}", "", "", "", "Lisbon", "", r#"{"location":"private"}"#, None, Some(friends)).unwrap();
+                db.with_conn(|c| c.execute("INSERT INTO link_codes (code, name, created_by, created_at, expires_at) VALUES (?1, ?2, ?3, 0, 9999999999999)", params![format!("C0DE{key}"), name, key])).unwrap();
+            }
+        }
+        let db = Storage::open(&path).expect("reopen");
+        let count = |table: &str, name: &str| db.with_conn(|c| c.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE name = ?1"), params![name], |r| r.get::<_, i64>(0))).unwrap();
+        for name in ["Player", "DesktopUser_1234"] {
+            assert_eq!(count("registered_names", name), 0, "a registration under {name} survives opening the database");
+            assert_eq!(count("profiles", name), 0, "the shared profile under {name} survives");
+            assert_eq!(count("link_codes", name), 0, "a link code under {name} survives");
+        }
+        for name in ["Ann", "Player2", "DesktopUser_x"] {
+            assert_eq!((count("registered_names", name), count("profiles", name), count("link_codes", name)), (1, 1, 1), "{name} keeps everything");
+        }
     }
 
     /// BUG-046's rule for the links kept for friends (2026-11-29): a database from before

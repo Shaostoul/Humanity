@@ -112,6 +112,13 @@ function hasProfileData(local) {
     || (local.privacy && Object.keys(local.privacy).length > 0));
 }
 
+/**
+ * The two link sets of the server's own copy of my profile last taken in on this socket (as
+ * linkSetText writes them), the base a save's links start from: {socials, socials_for_friends}, or
+ * null before this socket heard what the server holds (2026-11-29, the second critic's review).
+ */
+let ownLinksBase = null;
+
 /** Shape the locally stored profile into the relay's profile_update message. */
 function buildProfileUpdate(local) {
   return {
@@ -121,6 +128,10 @@ function buildProfileUpdate(local) {
     // shows only to someone holding my friendship pass and puts in no copy.
     socials:    linkSetText(local.socials),
     socials_for_friends: linkSetText(local.socials_for_friends),
+    // What the links above started from: the server's copy they were put on top of. The server then
+    // puts them together link by link with anything another device saved since (the relay's
+    // storage/profile.rs save_profile_as), so two saves in flight at once both keep their links.
+    links_base: ownLinksBase || undefined,
     avatar_url: local.avatar_url || undefined,
     banner_url: local.banner_url || undefined,
     pronouns:   local.pronouns   || undefined,
@@ -211,6 +222,7 @@ function adoptOwnProfile(msg) {
     website:    msg.website    || '',
     privacy:    parse(msg.privacy),
   };
+  ownLinksBase = { socials: linkSetText(server.socials), socials_for_friends: linkSetText(server.socials_for_friends) };
   const storage = profileStorage();
   const changes = P.read(storage);
   const before = loadProfileLocal();
@@ -351,6 +363,8 @@ function filesAcceptHeard(value, stored) {
 function ownProfileSettled() {
   if (ownProfileHeard) return;
   ownProfileHeard = true;
+  // It holds no links of mine: a save's links start from none.
+  if (!ownLinksBase) ownLinksBase = { socials: '{}', socials_for_friends: '{}' };
   // No copy of mine came before the channel list: this server holds no profile for me, and a
   // sender's app hears its default word for me (BUG-200's second sighting: the device said
   // "anyone", the server "friends", and nothing went).
@@ -370,6 +384,7 @@ let waitingPushedOnce = false;
 function profileSocketOpened() {
   ownProfileHeard = false;
   waitingPushedOnce = false;
+  ownLinksBase = null;
 }
 
 function pushWaitingOnce() {

@@ -24,7 +24,10 @@
 // with the live literal allowed any digits, dots and exponents, "live":0 was kept; with the ASCII
 // rule taken out, https://аpple.com/x (a Cyrillic "а") was kept; with mergeThree taking this
 // device's whole list, "the critic's case" (Facebook moved to friends only elsewhere) failed; with
-// liveAhead allowing a day, the hour-ahead rows of live_shown and live_ahead failed.
+// liveAhead allowing a day, the hour-ahead rows of live_shown and live_ahead failed. The second
+// critic's review (2026-11-29): against the mergeThree that took a link's place as one setting,
+// "the second critic's case" of merge_three failed (Twitch public again, the move to friends only
+// undone by the stream mark).
 
 const test = require('node:test');
 const assert = require('node:assert');

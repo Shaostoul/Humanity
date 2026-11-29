@@ -146,8 +146,15 @@ impl Storage {
 
     /// Create a link code for adding a new device to an existing name.
     /// Returns the generated code.
-    pub fn create_link_code(&self, name: &str, created_by: &str) -> Result<String, rusqlite::Error> {
+    /// A link code for `name`, made by `created_by`, or None when `created_by` does not hold the name
+    /// or the name is a placeholder nobody owns (2026-11-29, the second critic's review: `/link`
+    /// made a code for whatever name the socket showed, so a socket signed in as "Player" linked a
+    /// device into it, and the device received the profile row everyone using "Player" shared).
+    pub fn create_link_code(&self, name: &str, created_by: &str) -> Result<Option<String>, rusqlite::Error> {
         self.with_conn(|conn| {
+            if crate::relay::handlers::live_conns::is_placeholder_name(name) || !holds_name_on(conn, name, created_by)? {
+                return Ok(None);
+            }
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
@@ -166,7 +173,7 @@ impl Storage {
                 params![code, name, created_by, now, expires],
             )?;
 
-            Ok(code)
+            Ok(Some(code))
         })
     }
 
@@ -233,6 +240,16 @@ pub(super) fn register_name_on(conn: &rusqlite::Connection, name: &str, public_k
     Ok(())
 }
 
+/// Whether `key` is registered to `name` (compared without regard to case, as names are), on the
+/// given connection: on the writer, so a check and the write after it see the same rows.
+pub(super) fn holds_name_on(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
+    use rusqlite::OptionalExtension;
+    Ok(conn
+        .query_row("SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2", params![name, key], |_| Ok(()))
+        .optional()?
+        .is_some())
+}
+
 /// `redeem_link_code` on the given connection: used up, the key registered under the code's
 /// name, and the creator's role copied (see below). Also the second half of
 /// `redeem_link_code_unless_erased` (storage/erased_accounts.rs), which checks the erase first
@@ -252,6 +269,13 @@ pub(super) fn redeem_link_code_on(conn: &rusqlite::Connection, code: &str, publi
     );
 
     match result {
+        // A code for a placeholder name, or one whose maker no longer holds the name (a revoked
+        // device, a released name), registers nobody (2026-11-29, the second critic's review); it
+        // is used up all the same.
+        Ok((name, created_by)) if crate::relay::handlers::live_conns::is_placeholder_name(&name) || !holds_name_on(conn, &name, &created_by)? => {
+            conn.execute("DELETE FROM link_codes WHERE code = ?1 COLLATE NOCASE", params![code])?;
+            Ok(None)
+        }
         Ok((name, created_by)) => {
             // Delete the used code (one-time).
             conn.execute("DELETE FROM link_codes WHERE code = ?1 COLLATE NOCASE", params![code])?;
@@ -404,7 +428,7 @@ mod link_code_tests {
         db.set_role("pk_pc", "admin").unwrap();
 
         // Device 1 types /link -> a code bound to the name + creator key.
-        let code = db.create_link_code("shaostoul", "pk_pc").expect("create code");
+        let code = db.create_link_code("shaostoul", "pk_pc").expect("create code").expect("test setup: a code for a name its maker holds");
 
         // Device 2 (its OWN fresh key, no role) presents the code.
         let redeemed = db.redeem_link_code(&code, "pk_phone").expect("redeem").expect("valid");
@@ -422,7 +446,7 @@ mod link_code_tests {
         let db = fresh_db();
         db.register_name("plainuser", "pk_a").unwrap();
         // pk_a has no role set (default unverified).
-        let code = db.create_link_code("plainuser", "pk_a").expect("create");
+        let code = db.create_link_code("plainuser", "pk_a").expect("create").expect("test setup: a code for a name its maker holds");
         db.redeem_link_code(&code, "pk_b").expect("redeem").expect("valid");
         // No role to inherit -> the linked device stays at the default.
         assert_eq!(db.get_role("pk_b").unwrap(), "");
@@ -433,7 +457,7 @@ mod link_code_tests {
         let db = fresh_db();
         db.register_name("shaostoul", "pk_pc").unwrap();
         db.set_role("pk_pc", "verified").unwrap();
-        let code = db.create_link_code("shaostoul", "pk_pc").expect("create");
+        let code = db.create_link_code("shaostoul", "pk_pc").expect("create").expect("test setup: a code for a name its maker holds");
 
         // First redeem works.
         assert!(db.redeem_link_code(&code, "pk_phone1").unwrap().is_some());

@@ -2063,6 +2063,9 @@ pub async fn handle_device_revoke(
         } else {
             match state.db.revoke_device(&name, &key_prefix) {
                 Ok(revoked_keys) if !revoked_keys.is_empty() => {
+                    // A revoked device still connected is closed (2026-11-29, the second critic's
+                    // review): it stayed signed in under the name, and could link itself back in.
+                    crate::relay::handlers::profile_gate::close_sockets_of(state, &revoked_keys).await;
                     let first = &revoked_keys[0];
                     let short: String = first.chars().take(16).collect();
                     let notice = format!("Device revoked: {}…", short);

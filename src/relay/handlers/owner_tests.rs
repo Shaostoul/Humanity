@@ -1008,7 +1008,7 @@ fn nobody_can_remove_demote_ban_mute_kick_or_game_ban_the_owner() {
     assert_eq!(admin_erase_check(&st, &adm.key, &own.key, "Owen"), Err(Refused::TheOwner), "an admin's erase");
     assert!(Refused::TheOwner.words().contains("only the owner can hand it"));
 
-    let code = st.db.create_link_code("Owen", &own.key).unwrap();
+    let code = st.db.create_link_code("Owen", &own.key).unwrap().expect("test setup: a code for a name its maker holds");
     st.db.redeem_link_code(&code, "owen_laptop_key").unwrap();
     assert_eq!(st.db.get_role("owen_laptop_key").unwrap(), "admin", "the owner's linked device is an admin");
     assert_eq!(st.db.owner_keys().unwrap(), [own.key.clone()], "and the owner is still one key");

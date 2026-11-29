@@ -966,6 +966,15 @@ impl Storage {
             let _ = conn.execute(alter, []);
         }
 
+        // No placeholder name ("Player", "Anonymous", "DesktopUser_1234") is ever registered or keeps
+        // a profile or a link code (2026-11-29, the second critic's review): a standing rule held each
+        // time the database opens, not a migration (storage/profile.rs `remove_placeholder_names`).
+        match profile::remove_placeholder_names(&conn) {
+            Ok(0) => {}
+            Ok(n) => tracing::warn!("Removed {n} rows under placeholder names (nothing is kept under a name nobody owns)"),
+            Err(e) => tracing::error!("Could not remove the rows under placeholder names: {e}"),
+        }
+
         // v0.675.1: this index MUST be created after the ALTER block above, not in
         // the main schema batch -- on a pre-v0.675 live DB the user_uploads table
         // already exists WITHOUT the shared column when the batch runs, so indexing

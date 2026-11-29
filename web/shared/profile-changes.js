@@ -26,16 +26,20 @@
   const str = (v) => (v == null ? '' : String(v)).trim();
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   /** The profile's two link sets (2026-11-29, /shared/profile-links.js): the public `socials` and
-   *  the friends-only `socials_for_friends`, each stored as an object. Tracked LINK BY LINK, the way
-   *  each privacy word is (the critic's review of 2026-11-29): a change is "link:<address>" (the
-   *  link added, removed, moved between public and friends only, or marked a stream or not) or
-   *  "links:live" (I'm live turned on or off). Until then the two sets were two whole fields, so a
-   *  waiting change to one (I'm live, say) put this browser's whole list over the server's, and a link
-   *  another device had moved to friends only went public again. */
+   *  the friends-only `socials_for_friends`, each stored as an object. Tracked LINK BY LINK and
+   *  SETTING BY SETTING, the way each privacy word is: a change is "link:<address>" (the link added
+   *  or removed), "link-friends:<address>" (moved between public and friends only),
+   *  "link-stream:<address>" (marked a stream or not) or "links:live" (I'm live turned on or off).
+   *  Until the critic's review of 2026-11-29 the two sets were two whole fields, so a waiting change
+   *  to one (I'm live, say) put this browser's whole list over the server's; until the second
+   *  critic's review a link's place was one setting, so marking it a stream here undid another
+   *  device's move to friends only. The same rule as /shared/profile-links.js mergeThree. */
   const LINK_FIELDS = ['socials', 'socials_for_friends'];
   const LINK_PREFIX = 'link:';
+  const FRIENDS_PREFIX = 'link-friends:';
+  const STREAM_PREFIX = 'link-stream:';
   const LIVE_FIELD = 'links:live';
-  const isLinkChange = (f) => f === LIVE_FIELD || f.startsWith(LINK_PREFIX);
+  const isLinkChange = (f) => f === LIVE_FIELD || f.startsWith(LINK_PREFIX) || f.startsWith(FRIENDS_PREFIX) || f.startsWith(STREAM_PREFIX);
 
   /** The link rules (/shared/profile-links.js), looked up when needed: loaded beside this file on
    *  the pages that edit links; under Node, required. Null on a page without them, where link
@@ -46,13 +50,23 @@
     return null;
   }
 
-  /** Where each link of a stored profile stands: address -> "p" or "f" (public or friends only),
-   *  "s" added for a stream; the addresses in order, public first; the live time. */
+  /** Where each link of a stored profile stands: address -> { friends, stream }; the addresses in
+   *  order, public first; the live time. */
   function placesOf(p, L) {
     const j = L.join(L.parse(obj(obj(p).socials)), L.parse(obj(obj(p).socials_for_friends)));
     const at = new Map();
-    for (const [link, friendsOnly] of j.pairs) at.set(link.url, (friendsOnly ? 'f' : 'p') + (link.stream ? 's' : ''));
+    for (const [link, friendsOnly] of j.pairs) at.set(link.url, { friends: friendsOnly, stream: link.stream === true });
     return { at, order: j.pairs.map(([link]) => link.url), live: j.live };
+  }
+
+  /** One link change's value in a set of places, as text, to compare: "" when the link is absent. */
+  function placeValue(at, field) {
+    const url = field.slice(field.indexOf(':') + 1);
+    const p = at.get(url);
+    if (!p) return '';
+    if (field.startsWith(FRIENDS_PREFIX)) return p.friends ? 'f' : 'p';
+    if (field.startsWith(STREAM_PREFIX)) return p.stream ? 's' : '-';
+    return 'here';
   }
 
   /** Two link sets are the same when they hold the same links in the same places and the same live
@@ -63,12 +77,16 @@
     const x = placesOf({ socials: a }, L);
     const y = placesOf({ socials: b }, L);
     if (x.live !== y.live || x.at.size !== y.at.size) return false;
-    for (const [url, place] of x.at) if (y.at.get(url) !== place) return false;
+    for (const [url, place] of x.at) {
+      const other = y.at.get(url);
+      if (!other || other.friends !== place.friends || other.stream !== place.stream) return false;
+    }
     return true;
   }
 
   /** The fields that differ between two stored profiles: text fields by name, each link by address
-   *  ("link:<address>") and the live time ("links:live"), and each privacy key as "privacy:<key>". */
+   *  ("link:<address>" added or removed, "link-friends:<address>" and "link-stream:<address>" a
+   *  setting changed), the live time ("links:live"), and each privacy key as "privacy:<key>". */
   function changedFields(before, after) {
     const b = obj(before);
     const a = obj(after);
@@ -79,7 +97,13 @@
       const pb = placesOf(b, L);
       const pa = placesOf(a, L);
       for (const url of new Set(pb.order.concat(pa.order))) {
-        if (pb.at.get(url) !== pa.at.get(url)) out.push(LINK_PREFIX + url);
+        const x = pb.at.get(url);
+        const y = pa.at.get(url);
+        if (!x !== !y) out.push(LINK_PREFIX + url);
+        else if (x && y) {
+          if (x.friends !== y.friends) out.push(FRIENDS_PREFIX + url);
+          if (x.stream !== y.stream) out.push(STREAM_PREFIX + url);
+        }
       }
       if (pb.live !== pa.live) out.push(LIVE_FIELD);
     }
@@ -133,7 +157,7 @@
       const L = linkRules();
       if (!L) return '';
       const at = placesOf(p, L);
-      return field === LIVE_FIELD ? at.live : (at.at.get(field.slice(LINK_PREFIX.length)) || '');
+      return field === LIVE_FIELD ? at.live : placeValue(at.at, field);
     }
     if (field === 'bio') return str(tidyBio(obj(p).bio));
     return str(obj(p)[field]);
@@ -167,19 +191,33 @@
         out[f] = l[f] == null ? '' : l[f];
       }
     }
-    // The links: the server's, with each link changed here (and the live time, when that changed
-    // here) as this browser has it; the server's order, then the links added here.
+    // The links: the server's, with each link added or removed here as this browser has it, and
+    // each setting changed here (friends only, a stream) taken from here on its own; a link whose
+    // setting changed here and which the server no longer has stays, as this browser has it (the
+    // rule /shared/profile-links.js mergeThree follows). The live time, when that changed here, as
+    // this browser has it. The server's order, then the links added here.
     const L = linkRules();
     if (L && linkChanges.size) {
       const ps = placesOf(s, L);
       const pl = placesOf(l, L);
-      const changed = (url) => linkChanges.has(LINK_PREFIX + url);
+      const has = (prefix, url) => linkChanges.has(prefix + url);
+      const settingChanged = (url) => has(FRIENDS_PREFIX, url) || has(STREAM_PREFIX, url);
+      const ours = (url) => has(LINK_PREFIX, url) || (settingChanged(url) && !ps.at.has(url));
       const order = ps.order.slice();
-      for (const url of pl.order) if (changed(url) && order.indexOf(url) < 0) order.push(url);
+      for (const url of pl.order) if (ours(url) && order.indexOf(url) < 0) order.push(url);
       const pairs = [];
       for (const url of order) {
-        const place = changed(url) ? pl.at.get(url) : ps.at.get(url);
-        if (place) pairs.push([{ url, stream: place.endsWith('s') }, place[0] === 'f']);
+        let place;
+        if (ours(url)) place = pl.at.get(url);
+        else {
+          const there = ps.at.get(url);
+          const here = pl.at.get(url);
+          place = there && {
+            friends: here && has(FRIENDS_PREFIX, url) ? here.friends : there.friends,
+            stream: here && has(STREAM_PREFIX, url) ? here.stream : there.stream,
+          };
+        }
+        if (place) pairs.push([{ url, stream: place.stream }, place.friends]);
       }
       const live = linkChanges.has(LIVE_FIELD) ? pl.live : ps.live;
       const sets = L.split(pairs, live);

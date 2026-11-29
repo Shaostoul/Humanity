@@ -105,6 +105,10 @@ pub struct OwnProfile {
     /// The fields the last save sent without, because the server would have refused them as typed
     /// (`checked_mine`), so the note its echo brings names them.
     pub(crate) left_out: Vec<&'static str>,
+    /// The name the server settled this socket on, from its own entry of `peer_list`, with the
+    /// server (normalised) and the name the socket offered: `(server, offered, settled)`
+    /// (`socket_name`).
+    pub(crate) settled: Option<(String, String, String)>,
 }
 
 /// Whether each of `profile_copy::FIELDS_FOR_FRIENDS` (pronouns, location, website, in that order)
@@ -539,13 +543,18 @@ pub(crate) fn checked_mine<'a>(state: &'a GuiState, copy: &'a ServerProfile) -> 
 /// `server`'s privacy map with the directory choice `listed` and `mine`'s Friends only choices.
 /// `accepts_files` goes only while a choice made on this device waits (`accept`); left out, the
 /// server keeps the stored word. The links are this device's since 2026-11-29 (the Social links
-/// section saves them): both sets, public and kept for friends.
+/// section saves them): both sets, public and kept for friends, with `server`'s two sets as what the
+/// edit started from (`links_base`; the page's links were put together with that copy when it was
+/// shown), so the server puts them together link by link with anything another device saved since
+/// (the relay's storage/profile.rs `save_profile_as`, the second critic's review).
 pub(crate) fn whole_update(server: &ServerProfile, mine: &Mine, listed: bool, accept: Option<&str>) -> serde_json::Value {
+    let (base_public, base_friends) = super::profile_links::copy_texts(&server.socials, &server.socials_for_friends);
     let mut f = serde_json::json!({
         "type": "profile_update",
         "bio": mine.bio.trim(),
         "socials": mine.links.0,
         "socials_for_friends": mine.links.1,
+        "links_base": { "socials": base_public, "socials_for_friends": base_friends },
         "avatar_url": mine.avatar.trim(),
         "banner_url": server.banner_url,
         "pronouns": mine.pronouns.trim(),
@@ -570,11 +579,43 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
     whole_update(copy, &mine, state.profile_directory_listed, accept)
 }
 
-/// The name this app's socket is signed in under, when it is a placeholder nobody owns (the relay's
-/// `live_conns::is_placeholder_name`: "Player", "Anonymous", "DesktopUser_" and digits): a server
-/// refuses a profile save under one.
+/// The name this app's socket is signed in under on the server it is on: the one the server settled
+/// on (its own entry of `peer_list`, `note_settled_name`), which is the name offered unless that was
+/// empty or a placeholder and the key is known by another (the relay's `live_conns::settled_name`);
+/// the name offered until the list comes. Empty with no socket. (2026-11-29, the second critic's
+/// review: the offered name was read, so a socket offered "DesktopUser_1234" and settled on the
+/// person's own name was told it could not save, and its own copy, which names the settled name,
+/// was never taken.)
+pub(crate) fn socket_name(state: &GuiState) -> String {
+    let Some(offered) = state.ws_client.as_ref().map(|c| c.user_name()) else { return String::new() };
+    match &state.own_profile.settled {
+        Some((server, was_offered, settled)) if was_offered == offered && *server == current_server(state) => settled.clone(),
+        _ => offered.to_string(),
+    }
+}
+
+/// Keep the name the server settled this socket on, from this person's own entry of `peer_list`.
+/// Another entry, or none, changes nothing.
+pub(crate) fn note_settled_name(state: &mut GuiState, peer_list: &Value) {
+    let me = state.profile_public_key.as_str();
+    let settled = peer_list
+        .get("peers")
+        .and_then(Value::as_array)
+        .and_then(|peers| peers.iter().find(|p| p.get("public_key").and_then(Value::as_str) == Some(me)))
+        .and_then(|p| p.get("display_name"))
+        .and_then(Value::as_str)
+        .filter(|n| !n.is_empty())
+        .map(str::to_string);
+    if let (Some(settled), Some(offered)) = (settled, state.ws_client.as_ref().map(|c| c.user_name().to_string())) {
+        state.own_profile.settled = Some((current_server(state), offered, settled));
+    }
+}
+
+/// The name this app's socket is signed in under (`socket_name`), when it is a placeholder nobody
+/// owns (the relay's `live_conns::is_placeholder_name`: "Player", "Anonymous", "DesktopUser_" and
+/// digits): a server refuses a profile save under one.
 pub(crate) fn placeholder_socket_name(state: &GuiState) -> Option<String> {
-    let name = state.ws_client.as_ref().map(|c| c.user_name().to_string()).filter(|n| !n.is_empty())?;
+    let name = Some(socket_name(state)).filter(|n| !n.is_empty())?;
     crate::relay::handlers::live_conns::is_placeholder_name(&name).then_some(name)
 }
 
@@ -613,8 +654,8 @@ pub(crate) fn pump(state: &mut GuiState) {
     let Some(copy) = state.own_profile.copies.get(&server).cloned() else {
         let due = state.own_profile.asked.get(&server).is_none_or(|t| t.elapsed() >= ASK_AGAIN);
         if connected && due {
+            let name = socket_name(state);
             if let Some(client) = state.ws_client.as_ref() {
-                let name = client.user_name().to_string();
                 if !name.is_empty() {
                     client.send(&serde_json::json!({ "type": "profile_request", "name": name }).to_string());
                     state.own_profile.asked.insert(server, Instant::now());

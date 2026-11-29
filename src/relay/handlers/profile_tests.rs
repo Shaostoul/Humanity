@@ -52,7 +52,7 @@ fn online_as(st: &Arc<RelayState>, key: &str, name: &str) {
 
 /// `device` linked to `owner`'s name with a link code (its own key under the name), and online.
 fn link_device(st: &Arc<RelayState>, name: &str, owner: &str, device: &str) {
-    let code = st.db.create_link_code(name, owner).unwrap();
+    let code = st.db.create_link_code(name, owner).unwrap().expect("test setup: a code for a name its maker holds");
     assert_eq!(st.db.redeem_link_code(&code, device).unwrap().as_deref(), Some(name), "test setup: the device is linked");
     st.db.join_server(device, name).unwrap();
     online_as(st, device, name);
@@ -147,8 +147,8 @@ fn send_with(st: &Arc<RelayState>, key: &str, frame: serde_json::Value, last: &m
     let msg: RelayMessage = serde_json::from_value(frame).expect("a profile frame parses");
     block(async {
         match msg {
-            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends } => {
-                handle_profile_update(st, key, last, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends).await
+            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends, links_base } => {
+                handle_profile_update(st, key, last, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends, links_base).await
             }
             RelayMessage::ProfileRequest { name, friend_cert } => handle_profile_request(st, key, name, friend_cert).await,
             _ => panic!("not a profile frame"),
@@ -373,7 +373,7 @@ fn the_bio_limit_counts_characters() {
 fn the_persons_own_copy_reaches_each_of_their_devices() {
     let st = fresh_state();
     sign_in(&st, "ann_key", "Ann");
-    let code = st.db.create_link_code("Ann", "ann_key").unwrap();
+    let code = st.db.create_link_code("Ann", "ann_key").unwrap().expect("test setup: a code for a name its maker holds");
     assert_eq!(st.db.redeem_link_code(&code, "ann_phone").unwrap().as_deref(), Some("Ann"), "test setup: the phone is linked");
     let sent = send(&st, "ann_key", serde_json::json!({ "type": "profile_update", "bio": "hi", "socials": "{}", "privacy": "{\"directory\":\"unlisted\"}" }));
     let own: Vec<String> = sent
@@ -590,6 +590,99 @@ fn a_placeholder_name_keeps_no_profile_and_hands_over_nothing() {
     assert_eq!(hers["location"], "Porto", "with what she keeps for friends");
 }
 
+/// The one-time code in a `/link` answer, or None when it made none.
+fn code_in(said: &str) -> Option<String> {
+    said.split("Link code: ").nth(1).and_then(|rest| rest.split_whitespace().next()).map(str::to_string)
+}
+
+/// /LINK MAKES A CODE ONLY FOR A NAME THE KEY HOLDS, AND NO CODE OUTLIVES ITS MAKER'S HOLD
+/// (2026-11-29, the second critic's review). `/link` made a code for whatever name the socket showed,
+/// so a socket signed in as "Player" linked a device into it, registering the placeholder; redeeming
+/// it never asked. Now: `/link` under a placeholder or a name registered to another key makes no code
+/// and says why in words; a code row under a placeholder from before the fix links nothing; a code
+/// made before its maker's device was revoked, or before an admin released the name, links nothing.
+/// Ann's own `/link` still links her phone through the redeem the relay runs.
+///
+/// Seen red 2026-11-29 with the hold check taken out of `create_link_code`: "/link as Player makes
+/// no code" failed; with the whole guard taken out of `redeem_link_code_on`: "an old code under
+/// Player links nothing" failed (left Linked("Player")); and with only its hold check taken out and
+/// the link-code delete out of `tidy_released_name`: "a code made before the laptop was revoked
+/// links nothing" failed (left Linked("Ann")).
+#[test]
+fn a_link_code_is_only_for_a_name_the_key_holds() {
+    use crate::relay::handlers::profile_gate::link_command;
+    use crate::relay::storage::erased_accounts::LinkRedeemed;
+    let st = fresh_state();
+    let (stranger, ann, phone, tablet, bo, admin) = (key_of(40), key_of(41), key_of(42), key_of(43), key_of(44), key_of(45));
+    for name in ["Player", "DesktopUser_4321"] {
+        let said = link_command(&st, &stranger, name);
+        assert!(code_in(&said).is_none() && said.contains("placeholder name") && said.contains("Settings > Account"), "/link as {name} makes no code: {said}");
+    }
+    sign_in(&st, &ann, "Ann");
+    let said = link_command(&st, &stranger, "Ann");
+    assert!(code_in(&said).is_none() && said.contains("not registered to your key"), "/link as someone else's name makes no code: {said}");
+    assert!(st.db.keys_for_name("Player").unwrap().is_empty(), "nothing was registered under Player");
+
+    // A code row under "Player" from before the fix.
+    let later = now_millis() as i64 + 300_000;
+    st.db.with_conn(|c| c.execute("INSERT INTO link_codes (code, name, created_by, created_at, expires_at) VALUES ('0LD0C0DE', 'Player', ?1, 0, ?2)", rusqlite::params![stranger, later])).unwrap();
+    assert_eq!(st.db.redeem_link_code_unless_erased("0LD0C0DE", &tablet).unwrap(), LinkRedeemed::NoSuchCode, "an old code under Player links nothing");
+    assert!(st.db.keys_for_name("Player").unwrap().is_empty(), "nor registers the placeholder");
+
+    let code = code_in(&link_command(&st, &ann, "Ann")).expect("Ann's /link makes a code");
+    assert_eq!(st.db.redeem_link_code_unless_erased(&code, &phone).unwrap(), LinkRedeemed::Linked("Ann".into()), "her phone is linked");
+    let early = code_in(&link_command(&st, &ann, "Ann")).expect("a second code from the laptop");
+    st.db.revoke_device("Ann", humanity_core::text::prefix(&ann, 16)).unwrap();
+    assert_eq!(st.db.redeem_link_code_unless_erased(&early, &tablet).unwrap(), LinkRedeemed::NoSuchCode, "a code made before the laptop was revoked links nothing");
+
+    sign_in(&st, &bo, "Bo");
+    sign_in(&st, &admin, "Admin");
+    st.db.set_role(&admin, "admin").unwrap();
+    let early = code_in(&link_command(&st, &bo, "Bo")).expect("Bo's code");
+    block(crate::relay::handlers::role_commands::name_command(&st, &admin, "/name-release", "Bo"));
+    assert_eq!(st.db.redeem_link_code_unless_erased(&early, &tablet).unwrap(), LinkRedeemed::NoSuchCode, "a code made before the name was released links nothing");
+    assert!(st.db.keys_for_name("Bo").unwrap().is_empty());
+}
+
+/// A REVOKED DEVICE, AND WHOEVER HELD A RELEASED NAME, IS SIGNED OUT AT ONCE (2026-11-29, the second
+/// critic's review): each stayed connected under the name it no longer held, so it could link a
+/// device back in with `/link`. Revoking a device from another (`handle_device_revoke`), an admin's
+/// `/name-release` and `/gc` each close the sockets: the key leaves the peer list and is marked for
+/// its connection to end. Someone else is untouched, and a key with no socket open is not marked
+/// (its next connection would be closed instead).
+///
+/// Seen red 2026-11-29 with `close_sockets_of` doing nothing: "the revoked laptop is signed out"
+/// failed.
+#[test]
+fn a_revoked_device_and_a_released_names_holder_are_signed_out() {
+    let st = fresh_state();
+    let (ann, phone, bo, cy, admin) = (key_of(50), key_of(51), key_of(52), key_of(53), key_of(54));
+    let signed_out = |key: &str| block(async { !st.peers.read().await.contains_key(key) && st.kicked_keys.read().await.contains(key) });
+    sign_in(&st, &ann, "Ann");
+    link_device(&st, "Ann", &ann, &phone);
+    sign_in(&st, &admin, "Admin");
+    st.db.set_role(&admin, "admin").unwrap();
+    block(crate::relay::handlers::msg_handlers::handle_device_revoke(&st, &phone, humanity_core::text::prefix(&ann, 16).to_string()));
+    assert!(signed_out(&ann), "the revoked laptop is signed out");
+    assert!(!signed_out(&phone), "the phone that revoked it stays");
+
+    sign_in(&st, &bo, "Bo");
+    online_as(&st, &cy, "Cy");
+    block(crate::relay::handlers::role_commands::name_command(&st, &admin, "/name-release", "Bo"));
+    assert!(signed_out(&bo), "Bo's socket closes once his name is released");
+    assert!(!signed_out(&cy), "someone else is untouched");
+
+    // /gc takes Cy's name (no messages in 90 days); her socket closes with it.
+    st.db.register_name("Cy", &cy).unwrap();
+    let said = block(crate::relay::handlers::role_commands::gc_command(&st, &admin));
+    assert!(said.contains("Cy") && signed_out(&cy), "/gc signs out whoever holds a collected name: {said}");
+    assert!(!signed_out(&admin), "the admin is untouched");
+
+    let offline = key_of(55);
+    block(crate::relay::handlers::profile_gate::close_sockets_of(&st, &[offline.clone()]));
+    assert!(!block(async { st.kicked_keys.read().await.contains(&offline) }), "a key with no socket open is not marked");
+}
+
 /// A FRIEND'S PASS WORKS WHILE THE OWNER IS OFFLINE, AND FROM ANY OF THEIR DEVICES (2026-11-29,
 /// the critic's review): the owner is whoever the name is registered to, not whoever is connected.
 /// Ann's laptop gave Bob a pass and went offline; Bob still sees her location and links kept for
@@ -623,6 +716,78 @@ fn a_friends_pass_works_while_the_owner_is_offline() {
     assert_eq!(seen["socials_for_friends"], friends, "the laptop's pass, with only her phone online");
     let stranger = asked(&cy, Some(&pass));
     assert!(stranger.get("socials_for_friends").is_none() && stranger.get("location").is_none(), "a pass made out to Bob is nobody else's: {stranger}");
+}
+
+/// A PASS ONE OF THE OWNER'S DEVICES GAVE AND ANOTHER TOOK BACK UNLOCKS NOTHING (2026-11-29, the
+/// second critic's review): a withdrawal is kept under the key that sent it, and a person's devices
+/// share their passes, so once every key of the owner was tried, Ann's laptop's pass to Bob kept
+/// unlocking after her phone withdrew it. Withdrawn by any of her keys is withdrawn.
+///
+/// Seen red 2026-11-29 with `friend_pass_from_owner` asking only the key that gave the pass: "the
+/// pass her phone withdrew still shows Bob what Ann keeps for friends" failed.
+#[test]
+fn a_pass_withdrawn_from_another_of_the_owners_devices_unlocks_nothing() {
+    let st = fresh_state();
+    let (ann, phone, bob) = (key_of(61), key_of(62), key_of(63));
+    sign_in(&st, &ann, "Ann");
+    sign_in(&st, &bob, "Bob");
+    let friends = r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#;
+    let sent = send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": "{}", "socials_for_friends": friends, "location": "Lisbon", "privacy": r#"{"location":"private"}"# }));
+    assert!(notices(&sent, &ann).is_empty(), "{:?}", notices(&sent, &ann));
+    link_device(&st, "Ann", &ann, &phone);
+    let (pass, serial) = crate::relay::handlers::friend_passes::test_pass(&st, &[61; 32], &ann, &bob);
+    let asked = || -> Value {
+        let frame = json!({ "type": "profile_request", "name": "Ann", "friend_cert": pass });
+        send(&st, &bob, frame).iter().map(|m| serde_json::to_value(m).unwrap()).find(|w| w["type"] == "profile_data" && w["target"] == bob.as_str()).expect("an answer")
+    };
+    assert_eq!(asked()["socials_for_friends"], friends, "test setup: the laptop's pass shows Bob what Ann keeps for friends");
+    block(crate::relay::handlers::friend_passes::handle_cert_revoke(&st, &phone, &json!({ "type": "cert_revoke", "serial": serial })));
+    let seen = asked();
+    assert!(seen.get("socials_for_friends").is_none() && seen.get("location").is_none(), "the pass her phone withdrew still shows Bob what Ann keeps for friends: {seen}");
+}
+
+/// TWO DEVICES SAVING AT ONCE BOTH KEEP THEIR LINKS (2026-11-29, the second critic's review): each
+/// save sent both link sets whole, so of two saves in flight from the same copy the second undid the
+/// first's links. A save says which copy its links started from (`links_base`), and the relay puts
+/// them together link by link with what is stored (storage/profile.rs `save_profile_as`): Ann's
+/// laptop adds GitHub, her phone, from the same copy, adds Facebook for friends; both stay, and her
+/// own copy says so. A merge the rules refuse (more links than a set keeps) saves nothing and says
+/// why. A save with no base keeps its sets whole, as before.
+///
+/// Seen red 2026-11-29 with `save_profile_as` ignoring the base: "the laptop's GitHub survives the
+/// phone's save" failed.
+#[test]
+fn two_devices_saving_at_once_both_keep_their_links() {
+    let st = fresh_state();
+    let (ann, phone) = (key_of(71), key_of(72));
+    sign_in(&st, &ann, "Ann");
+    link_device(&st, "Ann", &ann, &phone);
+    let twitch = r#"{"links":[{"url":"https://www.twitch.tv/ann"}]}"#;
+    let sent = send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": twitch, "socials_for_friends": "{}" }));
+    assert!(notices(&sent, &ann).is_empty(), "{:?}", notices(&sent, &ann));
+    let base = json!({ "socials": twitch, "socials_for_friends": "{}" });
+    let laptop = json!({ "type": "profile_update", "bio": "hi", "links_base": base,
+        "socials": r#"{"links":[{"url":"https://www.twitch.tv/ann"},{"url":"https://github.com/ann"}]}"#, "socials_for_friends": "{}" });
+    assert!(notices(&send(&st, &ann, laptop), &ann).is_empty());
+    let from_phone = json!({ "type": "profile_update", "bio": "hi", "links_base": base,
+        "socials": twitch, "socials_for_friends": r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"# });
+    let sent = send(&st, &phone, from_phone);
+    assert!(notices(&sent, &phone).is_empty(), "{:?}", notices(&sent, &phone));
+    let kept = st.db.get_profile("Ann").unwrap().unwrap().1;
+    assert_eq!(kept, r#"{"links":[{"url":"https://www.twitch.tv/ann"},{"url":"https://github.com/ann"}]}"#, "the laptop's GitHub survives the phone's save");
+    assert_eq!(st.db.socials_for_friends_of("Ann").unwrap(), r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#, "and the phone's Facebook is kept for friends");
+    let echo = own_copy_for(&sent, &phone);
+    assert_eq!((echo["socials"].as_str(), echo["socials_for_friends"].as_str()), (Some(kept.as_str()), Some(r#"{"links":[{"url":"https://www.facebook.com/ann"}]}"#)), "her own copy carries both");
+
+    // Thirty links each, from the same copy: together more than a set keeps.
+    let many = |from: usize| json!({ "links": (from..from + 30).map(|i| json!({ "url": format!("https://e{i}.example") })).collect::<Vec<_>>() }).to_string();
+    let empty = json!({ "socials": "{}", "socials_for_friends": "{}" });
+    assert!(notices(&send(&st, &ann, json!({ "type": "profile_update", "bio": "hi", "socials": many(0), "socials_for_friends": "{}" })), &ann).is_empty());
+    let said = notices(&send(&st, &phone, json!({ "type": "profile_update", "bio": "hi", "links_base": empty, "socials": many(100), "socials_for_friends": "{}" })), &phone);
+    assert!(said.len() == 1 && said[0].contains("another of your devices") && said[0].contains("more links than a server keeps"), "{said:?}");
+    assert_eq!(st.db.get_profile("Ann").unwrap().unwrap().1, many(0), "nothing saved");
+    assert!(notices(&send(&st, &phone, json!({ "type": "profile_update", "bio": "hi", "socials": many(100), "socials_for_friends": "{}" })), &phone).is_empty());
+    assert_eq!(st.db.get_profile("Ann").unwrap().unwrap().1, many(100), "no base: the sets as sent");
 }
 
 /// A SIGNED COPY IS KEPT AND PASSED ON, WITHOUT WHAT FRIENDS SEE: Ann keeps her location for

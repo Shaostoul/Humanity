@@ -755,3 +755,46 @@ fn a_link_set_the_server_would_refuse_goes_as_the_server_holds_it() {
     assert_eq!(gs.own_profile.left_out, vec!["links"]);
     assert!(gs.profile_network_saved_note.contains(humanity_core::i18n::t("profile_links.title")), "{}", gs.profile_network_saved_note);
 }
+
+/// THE NAME THE SERVER SETTLED ON COUNTS, NOT THE ONE OFFERED (2026-11-29, the second critic's
+/// review): a socket that offered "DesktopUser_1234" and was settled by the server on the person's
+/// own name ("Ann", the name her key is known by) was told it could not save, and asked for no copy
+/// of her own. The settled name comes in her own entry of `peer_list`; until it comes the offered
+/// name stands, and a new socket offering another name starts from its own again.
+///
+/// Seen red 2026-11-29 with `socket_name` answering the offered name: "settled on her own name: not
+/// a placeholder" failed.
+#[test]
+fn the_name_the_server_settled_on_counts_not_the_one_offered() {
+    let mut gs = GuiState::default();
+    gs.server_url = ONE.to_string();
+    gs.profile_public_key = "ann_key".to_string();
+    let (client, sent) = crate::net::ws_client::WsClient::recording_as("DesktopUser_1234");
+    gs.ws_client = Some(client);
+    gs.ws_identified = true;
+    assert_eq!(placeholder_socket_name(&gs).as_deref(), Some("DesktopUser_1234"), "until the list comes, the name offered");
+    let list = serde_json::json!({ "type": "peer_list", "peers": [
+        { "public_key": "bob_key", "display_name": "Bob" },
+        { "public_key": "ann_key", "display_name": "Ann" },
+    ] });
+    note_settled_name(&mut gs, &list);
+    assert!(placeholder_socket_name(&gs).is_none(), "settled on her own name: not a placeholder");
+    assert_eq!(socket_name(&gs), "Ann");
+    pump(&mut gs);
+    let asked = frames(&sent);
+    assert!(asked.iter().any(|f| f["type"] == "profile_request" && f["name"] == "Ann"), "her own copy is asked for under the settled name: {asked:?}");
+    let copy = own_copy(&anns_own_copy(), &socket_name(&gs)).expect("her own copy, named as settled");
+    keep_copy(&mut gs, ONE, copy);
+    want_save(&mut gs);
+    pump(&mut gs);
+    let saved = updates(&sent);
+    assert_eq!(saved.len(), 1, "and her save goes");
+    // With the copy its links started from, for the server to put them together with anything
+    // another device saved since (the relay's storage/profile.rs `save_profile_as`).
+    let base = &saved[0]["links_base"];
+    assert_eq!((base["socials"].as_str(), base["socials_for_friends"].as_str()), (Some(ANN_PUBLIC_LINKS), Some(ANN_FRIENDS_LINKS)), "{base}");
+
+    let (client, _) = crate::net::ws_client::WsClient::recording_as("Annie");
+    gs.ws_client = Some(client);
+    assert_eq!(socket_name(&gs), "Annie", "a new socket offering another name: its own until its list comes");
+}

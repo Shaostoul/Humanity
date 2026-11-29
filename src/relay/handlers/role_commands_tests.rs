@@ -16,7 +16,7 @@ fn server(tag: &str) -> (RelayState, String, String, String) {
     st.db.register_name("Mia", &mia).unwrap();
     st.db.claim_owner(&own, 0).unwrap();
     st.db.set_role(&adm, "admin").unwrap();
-    let code = st.db.create_link_code("Owen", &own).unwrap();
+    let code = st.db.create_link_code("Owen", &own).unwrap().expect("test setup: a code for a name its maker holds");
     st.db.redeem_link_code(&code, "owen_laptop").unwrap();
     (st, own, adm, mia)
 }
@@ -84,7 +84,7 @@ fn a_link_code_redeemed_by_the_owner_keeps_the_owner() {
     use crate::relay::storage::erased_accounts::LinkRedeemed;
     let (st, own, _adm, mia) = server("redeem");
     st.db.set_role(&mia, "verified").unwrap();
-    let code = st.db.create_link_code("Mia", &mia).unwrap();
+    let code = st.db.create_link_code("Mia", &mia).unwrap().expect("test setup: a code for a name its maker holds");
     assert_eq!(st.db.redeem_link_code_unless_erased(&code, &own).unwrap(), LinkRedeemed::OwnerKey, "refused with words");
     assert!(crate::relay::handlers::owner::OWNER_LINK_REFUSED.contains("owner role"));
     assert!(st.db.redeem_link_code(&code, &own).unwrap().is_none(), "by every path");
@@ -93,7 +93,7 @@ fn a_link_code_redeemed_by_the_owner_keeps_the_owner() {
     assert!(st.db.name_for_key(&own).unwrap().as_deref() != Some("Mia"), "never bound under Mia's name");
     assert!(st.db.redeem_link_code_unless_erased(&code, &person(77).key).unwrap() == LinkRedeemed::Linked("Mia".into()), "the code still works for another device");
     // And the owner's own code redeemed by the owner's own key: refused too, still the owner.
-    let code = st.db.create_link_code("Owen", &own).unwrap();
+    let code = st.db.create_link_code("Owen", &own).unwrap().expect("test setup: a code for a name its maker holds");
     assert!(st.db.redeem_link_code(&code, &own).unwrap().is_none());
     assert_eq!(st.db.get_role(&own).unwrap(), "owner");
     // The account erase's floor.

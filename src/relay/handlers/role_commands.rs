@@ -79,11 +79,46 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
 
 /// [`name_command_in`], said to `me`, with the lists sent again when something changed.
 pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: &str) {
+    // A released name's holders, by key and by the name their sockets show, are closed once it is
+    // released (2026-11-29, the second critic's review): a socket still showing the name could link
+    // a device into it after the next person took it.
+    let releasing = cmd == "/name-release";
+    let mut holders = if releasing { state.db.keys_for_name(target).unwrap_or_default() } else { Vec::new() };
+    if releasing {
+        holders.extend(crate::relay::handlers::profile_gate::keys_signed_in_as(state, target).await);
+    }
     let (words, changed) = name_command_in(state, me, cmd, target);
+    if releasing && changed {
+        crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
+    }
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
     if changed {
         broadcast_peer_list(state).await;
         broadcast_full_user_list(state).await;
+    }
+}
+
+/// `/gc` from `me`: names unused for 90 days released (storage `garbage_collect_names`, which tidies
+/// each one's profile and link codes), anyone still signed in under one closed (2026-11-29, the
+/// second critic's review: a socket still showing a released name could link a device back into
+/// it), and the words for `me`. Moved here from relay.rs's slash commands so it is tested.
+pub async fn gc_command(state: &Arc<RelayState>, me: &str) -> String {
+    if !is_admin_role(&state.db.get_role(me).unwrap_or_default()) {
+        return "Only admins can run garbage collection.".into();
+    }
+    match state.db.garbage_collect_names(90) {
+        Ok(deleted) if deleted.is_empty() => "🧹 No inactive names to clean up.".into(),
+        Ok(deleted) => {
+            for name in &deleted {
+                let holders = crate::relay::handlers::profile_gate::keys_signed_in_as(state, name).await;
+                crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
+            }
+            format!("🧹 Garbage collected {} inactive name(s): {}", deleted.len(), deleted.join(", "))
+        }
+        Err(e) => {
+            tracing::error!("GC failed: {e}");
+            format!("GC failed: {e}")
+        }
     }
 }
 

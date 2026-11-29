@@ -164,21 +164,30 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
 - A link kept for friends is shown only to someone holding the person's friendship pass, on the
   server where the pass was given, and is in no copy for other servers. The pass is checked against
   every key the person's name is registered to, so it works while they are offline and whichever
-  of their devices gave it.
+  of their devices gave it; withdrawn from any of those devices, it unlocks nothing.
 - A profile is kept only under a name registered to the key saving it. A placeholder name
   ("Player", "Anonymous", "DesktopUser_1234") is registered to nobody: a save under one is refused
   in plain words (choose a name first), the app neither asks for nor sends a profile under it, and
   no copy of a profile is handed to a socket whose key the name is not registered to (the critic's
   review of 2026-11-29 found the one row under such a name, location, privacy map and links kept
-  for friends included, readable and wipeable by whoever signed in under it).
-- A name given up (an admin's /name-release, /gc, a kick, the last device revoked, an erase) takes
-  its profile with it, so the next person to register the name gets none of it.
+  for friends included, readable and wipeable by whoever signed in under it). No device is linked
+  into a placeholder name or a name the asking key does not hold, and opening the server's
+  database removes anything kept under a placeholder name (the second review).
+- A name given up (an admin's /name-release, /gc, a kick, the last device revoked, an erase, every
+  name an erased key held) takes its profile and its link codes with it, so the next person to
+  register the name gets none of it and no earlier code links a device into it; whoever still sits
+  signed in under it is signed out; a save racing the release keeps nothing (the name is checked in
+  the write itself); and the member directory shows a profile only under the key the name is
+  registered to now.
 - A copy of someone's public profile held elsewhere is narrowed to what they show now: served
   without a link since moved to friends only, not passed on while it shows more than they allow,
   and their next connect is asked to sign the narrower copy.
-- Two devices' edits of the links are put together link by link, never one device's whole list
-  over the other's, and a link in both sets at once is refused, so a link moved to friends only on
-  one device cannot turn public again through another.
+- Two devices' edits of the links are put together link by link and setting by setting (friends
+  only, a stream), never one device's whole list or whole link over the other's, and a link in both
+  sets at once is refused, so a link moved to friends only on one device cannot turn public again
+  through another. The apps do this with a copy that arrives while they edit, and the server does
+  it in the save itself with the copy each save says it started from, so two saves in flight at
+  once both keep their links (`profile_links::merge_three`, storage/profile.rs `save_profile_as`).
 - A link is plain ASCII: a host in another script is kept as `xn--...` (the add box makes that
   form), and invisible or right-to-left marks are refused, so one address can never look like
   another on a card.

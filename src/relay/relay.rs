@@ -649,6 +649,14 @@ pub struct DeviceInfo {
     pub is_online: bool,
 }
 
+/// The two link sets a profile save's edit started from (`RelayMessage::ProfileUpdate::links_base`),
+/// each a link set's JSON text (humanity_protocol::profile_links).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LinksBase {
+    pub socials: String,
+    pub socials_for_friends: String,
+}
+
 /// Messages sent over the relay WebSocket (JSON framing for MVP).
 ///
 /// In production, these would be CBOR-encoded signed objects.
@@ -1180,6 +1188,11 @@ pub enum RelayMessage {
         /// Absent keeps the stored set; a set the rules refuse refuses the whole update.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         socials_for_friends: Option<String>,
+        /// The two link sets the sending device's edit started from (its last own copy): the sent
+        /// sets are then put together link by link with what another device saved meanwhile
+        /// (storage/profile.rs `save_profile_as`, 2026-11-29). Absent, the sent sets are kept whole.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        links_base: Option<LinksBase>,
     },
 
     /// Server sends profile data for a specific user.
@@ -4020,22 +4033,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     let cmd = trimmed.split_whitespace().next().unwrap_or("").to_lowercase();
                                     match cmd.as_str() {
                                         "/link" => {
-                                            // Generate a one-time device link code (private, only sender sees it).
-                                            match state_clone.db.create_link_code(&display, &my_key_for_recv) {
-                                                Ok(code) => {
-                                                    let private = RelayMessage::Private {
-                                                        to: my_key_for_recv.clone(),
-                                                        message: format!(
-                                                            "🔗 Link code: {}  — Enter this on your other device within 5 minutes. One-time use.",
-                                                            code
-                                                        ),
-                                                    };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                                Err(e) => {
-                                                    tracing::error!("Failed to create link code: {e}");
-                                                }
-                                            }
+                                            // A one-time device link code (private, only the sender sees it), only for a
+                                            // name registered to this key and never a placeholder (handlers/profile_gate.rs).
+                                            let message = crate::relay::handlers::profile_gate::link_command(&state_clone, &my_key_for_recv, &display);
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         "/help" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
@@ -4322,6 +4323,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             } else {
                                                 match state_clone.db.revoke_device(&display, prefix) {
                                                     Ok(keys) if !keys.is_empty() => {
+                                                        // A revoked device still connected is closed (2026-11-29), or it could
+                                                        // link itself back in.
+                                                        crate::relay::handlers::profile_gate::close_sockets_of(&state_clone, &keys).await;
                                                         let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Revoked {} device(s) from your name.", keys.len()) };
                                                         let _ = state_clone.broadcast_tx.send(private);
                                                     }
@@ -4458,31 +4462,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             }
                                         }
                                         "/gc" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can run garbage collection.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                match state_clone.db.garbage_collect_names(90) {
-                                                    Ok(deleted) if deleted.is_empty() => {
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "🧹 No inactive names to clean up.".to_string() };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                    Ok(deleted) => {
-                                                        let names_list = deleted.join(", ");
-                                                        let private = RelayMessage::Private {
-                                                            to: my_key_for_recv.clone(),
-                                                            message: format!("🧹 Garbage collected {} inactive name(s): {}", deleted.len(), names_list),
-                                                        };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                    Err(e) => {
-                                                        tracing::error!("GC failed: {e}");
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("GC failed: {e}") };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                }
-                                            }
+                                            // Inactive names released, anyone still signed in under one closed (handlers/role_commands.rs).
+                                            let message = crate::relay::handlers::role_commands::gc_command(&state_clone, &my_key_for_recv).await;
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
                                         }
                                         // ── Moderation commands ──
                                         "/kick" | "/ban" | "/unban" | "/mod" | "/unmod" | "/mute" | "/unmute" => {
@@ -5771,8 +5753,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                             }
                             // Profile update — validate, save, and broadcast.
-                            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends } => {
-                                handle_profile_update(&state_clone, &my_key_for_recv, &mut last_profile_update, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends).await;
+                            RelayMessage::ProfileUpdate { bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends, links_base } => {
+                                handle_profile_update(&state_clone, &my_key_for_recv, &mut last_profile_update, bio, socials, avatar_url, banner_url, pronouns, location, website, privacy, accepts_files, socials_for_friends, links_base).await;
                             }
                             // Profile request — look up the profile, apply privacy filter, and unicast to requester.
                             RelayMessage::ProfileRequest { name, friend_cert } => {
