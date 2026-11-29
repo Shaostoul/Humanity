@@ -85,7 +85,18 @@
     // canonical `humanity_profile` privacy map on sync.
     var PRIVACY_KEY = 'humanity_profile_privacy';
     var PRIVACY_FIELDS = ['pronouns', 'location', 'website'];
+    // What each lock starts as when the person never chose (no word kept here or on the server):
+    // location friends only, safe by default; pronouns and website public. The desktop's own
+    // (src/gui/pages/own_profile.rs FRIENDS_ONLY_BY_DEFAULT, 2026-11-28); Save & Sync writes the
+    // word for each, "private" or "public", so the choice is kept and never read as never chosen.
+    var PRIVACY_DEFAULTS = { pronouns: 'public', location: 'private', website: 'public' };
     var profilePrivacy = {};
+
+    /** A lock's word: the one chosen here, else its default. */
+    function privacyWord(field) {
+      var w = profilePrivacy[field];
+      return w === 'private' || w === 'public' ? w : PRIVACY_DEFAULTS[field];
+    }
 
     function loadPrivacy() {
       try { profilePrivacy = JSON.parse(localStorage.getItem(PRIVACY_KEY) || '{}') || {}; }
@@ -96,7 +107,7 @@
     function renderPrivacyLock(field) {
       var btn = document.getElementById('privacy-' + field);
       if (!btn) return;
-      var isPrivate = profilePrivacy[field] === 'private';
+      var isPrivate = privacyWord(field) === 'private';
       btn.classList.toggle('is-private', isPrivate);
       btn.setAttribute('aria-pressed', isPrivate ? 'true' : 'false');
       var name = field.charAt(0).toUpperCase() + field.slice(1);
@@ -112,7 +123,7 @@
     }
 
     function togglePrivacy(field) {
-      profilePrivacy[field] = profilePrivacy[field] === 'private' ? 'public' : 'private';
+      profilePrivacy[field] = privacyWord(field) === 'private' ? 'public' : 'private';
       localStorage.setItem(PRIVACY_KEY, JSON.stringify(profilePrivacy));
       renderPrivacyLock(field);
     }
@@ -165,12 +176,14 @@
       if (val('youtube')) socials.youtube = val('youtube');        // card accepts full URL or @handle
       if (val('github'))  socials.github  = bareHandle(val('github'));
 
-      // Privacy map: only record fields the user explicitly set to private, plus
+      // Privacy map: each lock's word, always ("private" or "public", the default for one never
+      // chosen: location friends only), as the desktop writes it (2026-11-28; until then only
+      // "private" was written, so public and never chosen read the same), plus
       // the member-directory choice as a word, always: "listed" (in /api/members) or
       // "unlisted". Only "listed" lists, so no word at all is never choosing, and a server
       // leaves that person out (BUG-241, 2026-11-03).
       var privacy = {};
-      PRIVACY_FIELDS.forEach(function(f) { if (profilePrivacy[f] === 'private') privacy[f] = 'private'; });
+      PRIVACY_FIELDS.forEach(function(f) { privacy[f] = privacyWord(f); });
       var dir = document.getElementById('f-directory-listed');
       if (dir) privacy.directory = dir.checked ? 'listed' : 'unlisted';
 
@@ -287,9 +300,11 @@
       // Seed the privacy locks if the page has no privacy state of its own yet.
       if (!localStorage.getItem(PRIVACY_KEY) && canon.privacy) {
         PRIVACY_FIELDS.forEach(function(f) {
-          if (canon.privacy[f] === 'private') profilePrivacy[f] = 'private';
+          var w = canon.privacy[f];
+          if (w === 'private' || w === 'public') profilePrivacy[f] = w;
         });
       }
+      PRIVACY_FIELDS.forEach(function(f) { renderPrivacyLock(f); });
     }
 
     // Chat updates this page's stores when my own profile changes on another device (BUG-195,

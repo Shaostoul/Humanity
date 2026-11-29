@@ -103,3 +103,91 @@ fn the_hub_card_says_how_the_home_is() {
     assert!(lines[1].contains(&tn("your_home.crops_ripe", 2, &[])), "the crops line names the ripe: {lines:?}");
     assert_eq!(lines[2], tn("your_home.hub_needs", 1, &[]), "one hand job: {lines:?}");
 }
+
+/// THE ANIMALS SECTION SAYS HOW MANY ONCE (BUG-428): its header says "7 animals", and the cards
+/// under it no longer start with a badge saying it again; what the header does not say (something
+/// ready) still shows. Seen red 2026-11-28 with the Homes page's whole summary drawn under the
+/// header: "\"7 animals\" is drawn 2 times".
+#[test]
+fn the_animals_section_says_how_many_once() {
+    use humanity_systems::animal_care::HerdRow;
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    let mut state = GuiState::default();
+    let herd: Vec<HerdRow> = (0..7)
+        .map(|i| HerdRow { title: format!("Chicken {}", i + 1), kind: "Chicken".into(), condition: "Fed and watered".into(), ready: i == 0, ..Default::default() })
+        .collect();
+    state.home_view = Some(HomeView { herd, ..Default::default() });
+    let (ctx, theme) = phone_ctx();
+    open_all(&ctx, Some(true));
+    let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 3);
+    open_all(&ctx, None);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    let words: Vec<String> = texts(&out).into_iter().map(|(w, _, _)| w).collect();
+    let seven = tn("home.animals_count", 7, &[]);
+    let n = words.iter().filter(|w| **w == seven).count();
+    assert_eq!(n, 1, "{seven:?} is drawn {n} times: {words:?}");
+    let ready = tn("home.animals_ready", 1, &[]);
+    assert!(words.iter().any(|w| *w == ready), "the count the header does not say still shows: {words:?}");
+}
+
+/// THE WATER SECTION'S LINES ARE TRUE (BUG-428): the air handlers are water given back from the
+/// air, and one condensing nothing says so in words instead of "0.0 L a minute"; the cistern's
+/// inlet is on its tank's line; a maker is a maker. Seen red 2026-11-28 with the coils drawn as
+/// makers: "the coils say no water is condensing: [..., \"Air handler (7): 7 of 7 running, 0.0 L a
+/// minute\"]".
+#[test]
+fn the_water_lines_say_what_each_machine_does() {
+    use humanity_systems::home_view::{MakerFold, TankFold, Water};
+    let state = GuiState::default();
+    let w = Water {
+        stored_l: 4000.0,
+        capacity_l: 8000.0,
+        tanks: vec![TankFold { machine: "water_tank".into(), count: 1, litres: 4000.0, capacity_l: 8000.0, inflow_lpm: 0.1 }],
+        makers: vec![MakerFold { machine: "water_pump".into(), count: 1, running: 1, lpm: 2.0 }],
+        treats: vec![MakerFold { machine: "water_heater".into(), count: 1, running: 1, lpm: 0.08 }],
+        from_air: vec![MakerFold { machine: "air_handler".into(), count: 7, running: 7, lpm: 0.0 }],
+        ..Default::default()
+    };
+    let lines = water_lines(&state, &w);
+    let none = tf("your_home.from_air_none", &[("running", &7), ("n", &7), ("lpm", &"0.00")]);
+    assert!(lines.iter().any(|l| l.starts_with("Air handler") && l.ends_with(&none)), "the coils say no water is condensing: {lines:?}");
+    let zero = tf("ship_status.lpm", &[("n", &"0.0")]);
+    assert!(lines.iter().all(|l| !l.contains(&zero)), "no line reads as making 0.0 L a minute: {lines:?}");
+    let inflow = tf("your_home.tank_inflow", &[("what", &t("your_home.inflow_unnamed")), ("n", &"0.1")]);
+    assert!(lines[0].ends_with(&inflow), "the cistern's inlet is on its tank's line: {lines:?}");
+    assert!(lines.iter().any(|l| l.starts_with("Water pump") && l.ends_with(&tf("ship_status.lpm", &[("n", &"2.0")]))), "the pump is a maker: {lines:?}");
+    let heats = tf("your_home.treats", &[("running", &1), ("n", &1), ("lpm", &"0.1")]);
+    assert!(lines.iter().any(|l| l.starts_with("Water heater") && l.ends_with(&heats)), "the heater passes water through, making none: {lines:?}");
+    let some = Water { from_air: vec![MakerFold { machine: "air_handler".into(), count: 7, running: 7, lpm: 0.48 }], ..Default::default() };
+    let lines = water_lines(&state, &some);
+    assert!(lines[0].ends_with(&tf("your_home.from_air", &[("running", &7), ("n", &7), ("lpm", &"0.5")])), "a coil condensing says how much: {lines:?}");
+}
+
+/// NO WATER LINE PRINTS A ZERO RATE FOR SOMETHING FLOWING (the review of BUG-428, 2026-11-28): a
+/// small flow shows its hundredths ("0.01 L a minute", the least the view keeps for any flow), a
+/// machine running with nothing flowing says so in words, and one not running shows no rate. Seen
+/// red 2026-11-28 with the makers printed at a tenth: "a trickle reads as a flow: [\"Water pump:
+/// 1 of 1 running, 0.0 L a minute\", ...]".
+#[test]
+fn no_water_line_prints_a_zero_rate_for_something_flowing() {
+    use humanity_systems::home_view::{MakerFold, TankFold, Water};
+    let state = GuiState::default();
+    let w = Water {
+        tanks: vec![TankFold { machine: "water_tank".into(), count: 1, litres: 10.0, capacity_l: 20.0, inflow_lpm: 0.01 }],
+        makers: vec![
+            MakerFold { machine: "water_pump".into(), count: 1, running: 1, lpm: 0.01 },
+            MakerFold { machine: "well_pump".into(), count: 1, running: 1, lpm: 0.0 },
+            MakerFold { machine: "spare_pump".into(), count: 1, running: 0, lpm: 0.0 },
+        ],
+        treats: vec![MakerFold { machine: "water_heater".into(), count: 1, running: 1, lpm: 0.0 }],
+        ..Default::default()
+    };
+    let lines = water_lines(&state, &w);
+    let zero = tf("ship_status.lpm", &[("n", &"0.0")]);
+    assert!(lines.iter().all(|l| !l.contains(&zero)), "a trickle reads as a flow: {lines:?}");
+    assert!(lines[0].ends_with(&tf("your_home.tank_inflow", &[("what", &t("your_home.inflow_unnamed")), ("n", &"0.01")])), "the inlet's hundredths: {lines:?}");
+    assert!(lines[1].ends_with(&tf("ship_status.lpm", &[("n", &"0.01")])), "the pump's hundredths: {lines:?}");
+    assert!(lines[2].ends_with(t("your_home.none_flowing")), "running, nothing flowing, in words: {lines:?}");
+    assert_eq!(lines[3], format!("Spare pump: {}", tf("your_home.running_of", &[("running", &0), ("n", &1)])), "not running: no rate");
+    assert!(lines[4].starts_with("Water heater") && lines[4].ends_with(t("your_home.none_flowing")), "the heater, nothing through it: {lines:?}");
+}

@@ -141,8 +141,9 @@ fn the_views_numbers_are_each_systems_own() {
 /// THE VIEW IS SMALL (section 4.2's cap, section 5's budget: one panel is sent the whole view on
 /// opening): the family homestead's view, as JSON, at most 16 KB, as it starts (its first tower
 /// planted) and with EVERY grow machine it has planted, the most grow areas the home can show.
-/// The sizes are printed (run with --nocapture) for companion-play.md: 5,480 bytes as it starts
-/// and 14,487 with all 91 grow machines planted (2026-11-28; 18,298 before the plant names went
+/// The sizes are printed (run with --nocapture) for companion-play.md: 5,464 bytes as it starts
+/// and 14,471 with all 91 grow machines planted (2026-11-28, after BUG-428 sorted the water's
+/// producers; 5,480 and 14,487 before it, and 18,298 fully planted before the plant names went
 /// into one list, the percents became whole numbers and "irrigated" stopped being written on every
 /// area, so the fully planted home was over the cap until then).
 ///

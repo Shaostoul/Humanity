@@ -721,7 +721,10 @@ pub enum RelayMessage {
         from_name: Option<String>,
         content: String,
         timestamp: u64,
-        /// Ed25519 signature hex (signs "{content}\n{timestamp}").
+        /// On the server's own announcements, its Dilithium3 signature over "{content}\n{timestamp}",
+        /// hex (handlers/announce.rs, `federation::sign_with_server_key`). None on a person's line:
+        /// the relay checks that line's Dilithium3 `pq_signature` on arrival and does not pass it
+        /// on. (This said "Ed25519 signature hex" until 2026-11-28, months after the full-PQ cutover.)
         #[serde(skip_serializing_if = "Option::is_none")]
         signature: Option<String>,
         /// Channel this message belongs to.

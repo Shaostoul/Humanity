@@ -3,9 +3,21 @@
 //! This module owns the SECTIONS, not a page. The one profile editor is the
 //! Profile page (`GuiPage::Profile`, `pages::profile_page`), whose section_nav renders these
 //! through [`draw_section_content`]. Sections are grouped by privacy level:
-//! - PRIVATE (red): Body & Measurements, Identity, Private Notes
-//! - PERSONAL (orange): Network Profile, Interests, Skills
+//! - PRIVATE (red): Body & Measurements, Private Notes: kept on this device, encrypted with the
+//!   identity's key, never sent (gui/private_profile.rs, BUG-427, 2026-11-28)
+//! - PERSONAL (orange): Identity (your name and key, which everyone on a server you use sees),
+//!   Network Profile (the bio, pronouns, location, website and picture, saved with the profile on
+//!   the server: own_profile.rs; pronouns, location and website each with a Friends only box,
+//!   location ticked by default), Interests, Skills
 //! - PUBLIC (green): Social Links, Streaming
+//!
+//! WHERE EACH BOX GOES (BUG-427, 2026-11-28). Until then the Identity section drew a Display Name
+//! box, a second Bio box and Pronouns, Location and Website boxes, the Network Profile a second
+//! Display Name box, and Body & Measurements, Private Notes and Interests their boxes, and nothing
+//! saved any of them: every word was gone at the next start. Each now says on the page where its
+//! words go; Interests is kept with the private sections (on this device only, encrypted, as the
+//! website keeps its interests). (Social Links and Streaming are kept in memory only still: their
+//! sections' own work, each needing its home decided: the server's links JSON, a stream's URL.)
 //!
 //! A SECOND full editor over the same GuiState fields (the old `GuiPage::Profile`) drifted
 //! against the page (it kept Streaming after the page dropped it), became an alias that forwarded
@@ -99,21 +111,57 @@ fn field_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String) 
 
 fn draw_body_measurements(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Body & Measurements").size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
+    ui.add_space(theme.spacing_sm);
+    // Kept on this device, encrypted with the identity's key (BUG-427: until 2026-11-28 nothing
+    // kept them, and every measurement was gone at the next start).
+    private_section(ui, theme, state, |ui, theme, state| {
+        // Responsive two-column: General + Hair on the left, the longer Clothing card
+        // on the right when wide, so the section uses the width instead of stacking
+        // into one tall left-hugging column. Stacked on a narrow window.
+        if ui.available_width() >= 760.0 {
+            ui.columns(2, |cols| {
+                body_general_hair(&mut cols[0], theme, state);
+                body_clothing(&mut cols[1], theme, state);
+            });
+        } else {
+            body_general_hair(ui, theme, state);
+            ui.add_space(theme.spacing_md);
+            body_clothing(ui, theme, state);
+        }
+    });
+}
 
-    // Responsive two-column: General + Hair on the left, the longer Clothing card
-    // on the right when wide, so the section uses the width instead of stacking
-    // into one tall left-hugging column. Stacked on a narrow window.
-    if ui.available_width() >= 760.0 {
-        ui.columns(2, |cols| {
-            body_general_hair(&mut cols[0], theme, state);
-            body_clothing(&mut cols[1], theme, state);
-        });
-    } else {
-        body_general_hair(ui, theme, state);
-        ui.add_space(theme.spacing_md);
-        body_clothing(ui, theme, state);
+/// A section kept on this device only (Body & Measurements, Private Notes, Interests): read from
+/// this identity's encrypted file before it draws and written after when its words changed
+/// (gui/private_profile.rs), under a line saying where its words go. Locked, or with no identity yet, nothing can be read or kept,
+/// so the boxes draw read-only under a line saying why; a file that did not open says so too.
+fn private_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body: impl FnOnce(&mut egui::Ui, &Theme, &mut GuiState)) {
+    use crate::gui::private_profile::{self, Problem};
+    private_profile::sync(state);
+    let ready = private_profile::ready(state);
+    let small = |ui: &mut egui::Ui, words: &str, c: egui::Color32| {
+        ui.add(egui::Label::new(RichText::new(words).color(c).size(theme.font_size_small)).wrap());
+    };
+    // Where the words go, or, while the last write failed, that they are not saved and why (a
+    // failed write said nothing on the page until 2026-11-28, under "Kept only on this device").
+    match state.private_profile.write_error() {
+        Some(why) => small(ui, &humanity_core::i18n::tf("profile.private_not_saved", &[("why", &why)]), theme.danger()),
+        None => small(ui, humanity_core::i18n::t("profile.private_where"), theme.text_muted()),
     }
+    if !ready {
+        let why = if state.profile_public_key.trim().is_empty() { "profile.private_no_identity" } else { "profile.private_locked" };
+        small(ui, humanity_core::i18n::t(why), theme.warning());
+    }
+    match state.private_profile.problem().cloned() {
+        Some(Problem::KeptAside(path)) => {
+            small(ui, &humanity_core::i18n::tf("profile.private_kept_aside", &[("path", &path.display())]), theme.warning());
+        }
+        Some(Problem::Unreadable(why)) => small(ui, &humanity_core::i18n::tf("profile.private_unreadable", &[("why", &why)]), theme.danger()),
+        None => {}
+    }
+    ui.add_space(theme.spacing_md);
+    ui.add_enabled_ui(ready, |ui| body(ui, theme, state));
+    private_profile::save_if_changed(state);
 }
 
 fn body_general_hair(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -153,20 +201,21 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Identity").size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_md);
 
+    // Who you are to others: your name and your key, both shown to everyone on a server you use.
+    // Until 2026-11-28 this card also drew a Display Name box, a Bio box and Pronouns, Location
+    // and Website boxes that nothing saved (BUG-427): the name is set in Settings > Account, the
+    // bio and the other three are the Network Profile's, saved with the profile on the server.
     widgets::card(ui, theme, |ui| {
-        field_row(ui, theme, "Display Name:", &mut state.profile_name);
-
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Bio:").color(theme.text_secondary()));
-        crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_bio)
-            .desired_width(ui.available_width().min(400.0))
-            .desired_rows(4)
-            .hint_text("Tell us about yourself..."));
-
-        ui.add_space(theme.spacing_sm);
-        field_row(ui, theme, "Pronouns:", &mut state.profile_pronouns);
-        field_row(ui, theme, "Location:", &mut state.profile_location);
-        field_row(ui, theme, "Website:", &mut state.profile_website);
+        let name = if state.user_name.trim().is_empty() { state.profile_name.clone() } else { state.user_name.clone() };
+        widgets::form_row(ui, theme, humanity_core::i18n::t("profile.name_label"), |ui| {
+            ui.label(RichText::new(&name).color(theme.text_primary()));
+            ui.add_space(theme.spacing_sm);
+            if widgets::Button::secondary(humanity_core::i18n::t("profile.change_name")).hint("profile.change_name_hint").show(ui, theme) {
+                let account = crate::gui::SettingsCategory::Account;
+                state.go_to(crate::gui::history::Place::settings(account), crate::gui::How::From);
+            }
+        });
+        ui.add(egui::Label::new(RichText::new(humanity_core::i18n::t("profile.name_where")).color(theme.text_muted()).size(theme.font_size_small)).wrap());
 
         ui.add_space(theme.spacing_sm);
         // Public key display
@@ -192,13 +241,14 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Private Notes").size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new("These notes are stored locally and never shared.").color(theme.text_muted()).size(theme.font_size_small));
-    ui.add_space(theme.spacing_md);
-
-    crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_private_notes)
-        .desired_width(ui.available_width().min(600.0))
-        .desired_rows(16)
-        .hint_text("Write private notes here..."));
+    // Kept on this device, encrypted with the identity's key (BUG-427: until 2026-11-28 the line here
+    // said "stored locally" while nothing stored them, and every note was gone at the next start).
+    private_section(ui, theme, state, |ui, _theme, state| {
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_private_notes)
+            .desired_width(ui.available_width().min(600.0))
+            .desired_rows(16)
+            .hint_text("Write private notes here..."));
+    });
 }
 
 /// Why the network bio cannot be saved yet, or None: past the server's limit (counted in
@@ -207,6 +257,14 @@ pub(crate) fn bio_refusal(bio: &str) -> Option<String> {
     let n = bio.trim().chars().count();
     let max = humanity_protocol::profile_copy::BIO_MAX_CHARS;
     (n > max).then(|| humanity_core::i18n::tf("profile.bio_over_limit", &[("n", &n), ("limit", &max)]))
+}
+
+/// Under a Network Profile box: why the server would refuse what it holds (`own_profile::field_problem`),
+/// in the danger colour, so the person sees it before and after a save sends the profile without it.
+fn problem_line(ui: &mut egui::Ui, theme: &Theme, field: &str, value: &str) {
+    if let Some(why) = crate::gui::pages::own_profile::field_problem(field, value) {
+        ui.add(egui::Label::new(RichText::new(why).color(theme.danger()).size(theme.font_size_small)).wrap());
+    }
 }
 
 fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -218,10 +276,10 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     ui.add_space(theme.spacing_md);
 
     widgets::card(ui, theme, |ui| {
-        field_row(ui, theme, "Display Name:", &mut state.profile_network_name);
-
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new("Bio:").color(theme.text_secondary()));
+        // The one bio (BUG-427, 2026-11-28: the Identity section had a second Bio box that saved
+        // nowhere). Public: Save sends it with the profile, and the server asks this app to sign
+        // the copy other servers keep (own_profile.rs).
+        ui.label(RichText::new(humanity_core::i18n::t("profile.bio_label")).color(theme.text_secondary()));
         // A soft limit (2026-10-24): what is past the server's limit shows in red on dark red with
         // its count, and Save says to shorten it, where char_limit cut a longer paste without a
         // word (widgets/over_limit.rs; the website's Profile page does the same).
@@ -235,9 +293,38 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         let bio_len = state.profile_network_bio.trim().chars().count();
         let (count, count_color) = widgets::over_limit::count(bio_len, bio_max, 40, theme);
         ui.label(RichText::new(count).color(count_color).size(theme.font_size_small));
+        ui.add(egui::Label::new(RichText::new(humanity_core::i18n::t("profile.bio_where")).color(theme.text_muted()).size(theme.font_size_small)).wrap());
+
+        problem_line(ui, theme, "bio", &state.profile_network_bio);
+
+        // Pronouns, location and website (moved here from the Identity section on 2026-11-28,
+        // BUG-427, where nothing saved them): sent with every save, each with its Friends only
+        // box, the website's lock on the same privacy map keys (own_profile.rs `FriendsOnly`).
+        ui.add_space(theme.spacing_sm);
+        for words in [humanity_core::i18n::t("profile.fields_where"), humanity_core::i18n::t("profile.lock_defaults")] {
+            ui.add(egui::Label::new(RichText::new(words).color(theme.text_muted()).size(theme.font_size_small)).wrap());
+        }
+        // Who a friends-only field is kept for, in the website's words (one key, BUG-239).
+        widgets::glossary_words(ui, theme, humanity_core::i18n::t_marked("privacy.kept_for_friends"), theme.font_size_small, theme.text_muted());
+        let fields = [
+            ("pronouns", "profile.pronouns_label", &mut state.profile_pronouns),
+            ("location", "profile.location_label", &mut state.profile_location),
+            ("website", "profile.website_label", &mut state.profile_website),
+        ];
+        for (i, (field, label, value)) in fields.into_iter().enumerate() {
+            widgets::form_row(ui, theme, humanity_core::i18n::t(label), |ui| {
+                use crate::gui::widgets::Hint;
+                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut *value).desired_width(220.0))
+                    .hint("profile.public_field_hint");
+                ui.checkbox(&mut state.own_profile.friends_only.0[i], humanity_core::i18n::t("profile.friends_only"))
+                    .hint("profile.friends_only_hint");
+            });
+            problem_line(ui, theme, field, value);
+        }
 
         ui.add_space(theme.spacing_sm);
-        field_row(ui, theme, "Avatar URL:", &mut state.profile_network_avatar);
+        field_row(ui, theme, humanity_core::i18n::t("profile.avatar_label"), &mut state.profile_network_avatar);
+        problem_line(ui, theme, "avatar", &state.profile_network_avatar);
 
         // Member-directory choice (audit 2026-06-12; opt-in since BUG-241, 2026-11-03: unticked
         // until the person ticks it). On sends profile privacy directory:"listed", the only word
@@ -279,10 +366,11 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
         // Save to server. Sends a `profile_update` over the chat WS (same shape the web
         // client sends + the relay's RelayMessage::ProfileUpdate). Gated on being
-        // connected. This page edits the bio, picture and directory choice; the server
-        // saves a profile update whole, so the rest (links, banner, pronouns, location,
-        // website, the website's per-field privacy) goes as the server holds it
-        // (own_profile.rs, BUG-194: it used to be sent empty).
+        // connected. This page edits the bio, pronouns, location, website, picture, who sees
+        // the three, and the directory choice; the server saves a profile update whole, so the
+        // rest (links, banner) goes as the server holds it (own_profile.rs, BUG-194: it used to
+        // be sent empty). A field the server would refuse goes as the server holds it too, and
+        // the note says so (`checked_mine`), so it never takes the rest of the save down with it.
         ui.add_space(theme.spacing_md);
         ui.horizontal(|ui| {
             let can_save = state.server_connected && state.ws_client.is_some();
@@ -314,20 +402,34 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 };
             }
         });
-        if !state.profile_network_saved_note.is_empty() {
-            ui.label(
-                RichText::new(&state.profile_network_saved_note)
-                    .color(theme.success())
-                    .size(theme.font_size_small),
-            );
-        }
+        draw_save_note(ui, theme, state);
     });
+}
+
+/// The last profile save's note ("Saving...", "Saved", what it went without, or that the server
+/// turned it down), on the Profile page and on the Privacy page beside the directory switch: a
+/// save asked for on either page says how it went where it was asked for (2026-11-28, the review
+/// of BUG-427: a refused save showed on the Profile page only). Warning-coloured when the save
+/// went without a field or was turned down.
+pub(crate) fn draw_save_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let note = &state.profile_network_saved_note;
+    if note.is_empty() {
+        return;
+    }
+    let trouble = !state.own_profile.left_out.is_empty() || note.starts_with("Not saved");
+    let colour = if trouble { theme.warning() } else { theme.success() };
+    ui.add(egui::Label::new(RichText::new(note).color(colour).size(theme.font_size_small)).wrap());
 }
 
 fn draw_interests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new("Interests").size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
+    ui.add_space(theme.spacing_sm);
+    // Kept on this device only, encrypted, as the website keeps its interests on the device
+    // (BUG-427, 2026-11-28: until then the tags lived in memory only).
+    private_section(ui, theme, state, interests_card);
+}
 
+fn interests_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "New interest", |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_interest_input)
@@ -574,3 +676,7 @@ mod tests {
         assert_eq!(super::bio_refusal(&format!("  {at_limit}  ")), None, "the spaces round it are not counted");
     }
 }
+
+#[cfg(test)]
+#[path = "profile_tests.rs"]
+mod section_tests;

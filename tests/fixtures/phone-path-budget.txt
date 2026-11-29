@@ -1,11 +1,11 @@
 # The phone ratchet (src/gui/phone_path_tests.rs): how many faults each page the phone's menu
 # offers still has at 412 x 915 upright and sideways (FIT, TAP, KEYBOARD). Only goes DOWN; a
 # page not listed has a budget of zero, and the tester's own path is held at zero in the test.
-# Faults: 372
+# Faults: 370
 12 page_apps
 6 page_browser
 9 page_calculator
-65 page_calendar
+63 page_calendar
 6 page_crafting
 2 page_files
 2 page_how_to

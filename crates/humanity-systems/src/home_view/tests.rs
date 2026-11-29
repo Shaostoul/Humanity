@@ -78,3 +78,50 @@ fn a_dry_generator_needs_a_hand_and_the_view_reads_back_from_json() {
     let back: HomeView = serde_json::from_str(&view.to_json()).expect("the view's JSON parses");
     assert_eq!(back, view, "the view read back from its JSON");
 }
+
+/// ONLY WHAT BRINGS WATER IN IS A WATER MAKER (BUG-428): of the producers PlumbingSystem counts, the
+/// well pump is a maker; the air handler's coil is water given back from the air (`from_air`, and
+/// running while it condenses nothing); the cistern's own rain inlet is water arriving into that
+/// tank (its fold's `inflow_lpm`); the water heater heats the water it draws and makes none
+/// (`treats`). Seen
+/// red 2026-11-28 with the old fold, every producer a maker: "makers: [\"air_handler\",
+/// \"water_heater\", \"water_pump\", \"water_tank\"]".
+#[test]
+fn only_what_brings_water_in_is_a_water_maker() {
+    use humanity_core::ecs::components::{AirHandler, PowerConsumer, WaterConsumer, WaterProducer};
+    let mut world = hecs::World::new();
+    world.spawn((WaterProducer { lpm: 2.0, needs_power: true }, PowerConsumer { draw_watts: 400.0, priority: 2, enabled: true }, MachineType("water_pump".into())));
+    world.spawn((
+        AirHandler { airflow_m3_h: 1842.0, watts: 325.0 },
+        WaterProducer { lpm: 0.0, needs_power: true },
+        PowerConsumer { draw_watts: 325.0, priority: 2, enabled: true },
+        MachineType("air_handler".into()),
+    ));
+    world.spawn((WaterTank { liters: 4000.0, capacity_l: 8000.0 }, WaterProducer { lpm: 0.1, needs_power: false }, MachineType("water_tank".into())));
+    world.spawn((WaterProducer { lpm: 0.0766, needs_power: true }, WaterConsumer { lpm: 0.0766, needs_power: true }, PowerConsumer::default(), MachineType("water_heater".into())));
+    let view = build(&world, &DataStore::new(), 0.0);
+    let makers: Vec<&str> = view.water.makers.iter().map(|f| f.machine.as_str()).collect();
+    assert_eq!(makers, vec!["water_pump"], "makers: {makers:?}");
+    assert_eq!((view.water.makers[0].running, view.water.makers[0].lpm), (1, 2.0));
+    let air: Vec<(&str, u32, u32, f32)> = view.water.from_air.iter().map(|f| (f.machine.as_str(), f.count, f.running, f.lpm)).collect();
+    assert_eq!(air, vec![("air_handler", 1, 1, 0.0)], "the coil is water from the air, condensing none");
+    let treats: Vec<&str> = view.water.treats.iter().map(|f| f.machine.as_str()).collect();
+    assert_eq!(treats, vec!["water_heater"], "the heater changes water and makes none");
+    assert_eq!(view.water.tanks.len(), 1);
+    assert_eq!((view.water.tanks[0].machine.as_str(), view.water.tanks[0].inflow_lpm), ("water_tank", 0.1), "the cistern's inlet is on its tank");
+}
+
+/// A coil condensing a trickle under a hundredth of a litre a minute still reads as condensing:
+/// only a coil condensing nothing is none.
+#[test]
+fn a_coil_condensing_a_trickle_is_not_none() {
+    use humanity_core::ecs::components::{AirHandler, PowerConsumer, WaterProducer};
+    let mut world = hecs::World::new();
+    world.spawn((AirHandler { airflow_m3_h: 1842.0, watts: 325.0 }, WaterProducer { lpm: 0.003, needs_power: true }, PowerConsumer::default(), MachineType("air_handler".into())));
+    world.spawn((WaterProducer { lpm: 0.002, needs_power: false }, MachineType("water_pump".into())));
+    world.spawn((WaterTank { liters: 1.0, capacity_l: 2.0 }, WaterProducer { lpm: 0.004, needs_power: false }, MachineType("water_tank".into())));
+    let view = build(&world, &DataStore::new(), 0.0);
+    assert_eq!(view.water.from_air[0].lpm, 0.01, "a trickle is the least the page shows, not none");
+    assert_eq!(view.water.makers[0].lpm, 0.01, "a maker's trickle too");
+    assert_eq!(view.water.tanks[0].inflow_lpm, 0.01, "and a tank's inlet (seen red 2026-11-28 with no floor on it: 0.0)");
+}

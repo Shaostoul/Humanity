@@ -352,10 +352,10 @@ fn demo_state() -> GuiState {
 
     // ── Profile ──
     s.profile_name = "Shaostoul".into();
-    s.profile_bio = "Building HumanityOS to end poverty and unite humanity.".into();
+    s.profile_network_bio = "Building HumanityOS to end poverty and unite humanity.".into();
     s.profile_pronouns = "he/him".into();
     s.profile_location = "Silverdale, WA".into();
-    s.profile_website = "united-humanity.us".into();
+    s.profile_website = "https://united-humanity.us".into(); // a link the server takes (own_profile.rs `field_problem`)
     s.profile_public_key = "ed25519:abc...def".into();
     // Show the Body & Measurements section so the two-column layout is visible.
     s.profile_section = crate::gui::ProfileSection::BodyMeasurements;
@@ -6070,7 +6070,18 @@ fn snapshot_market_publish() {
         crate::gui::pages::market::draw(ctx, theme, state);
     });
 }
-page_snapshot!(snapshot_profile, "profile", profile_page, 1280, 900);
+/// The Profile page on Body & Measurements, the identity unlocked: the private sections are kept
+/// encrypted with the identity's key, so locked they draw read-only (BUG-427, 2026-11-28).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_profile() {
+    render_page_png("profile", 1280, 900, |ctx, theme, state| {
+        if state.private_key_bytes.is_none() {
+            state.private_key_bytes = Some(vec![7u8; 32]);
+        }
+        crate::gui::pages::profile_page::draw(ctx, theme, state);
+    });
+}
 /// The Profile page's Skills section (skills rung 1, 2026-11-14): the base set by family, each
 /// practised skill's stage in words, its "I can" list and the bar to the next stage.
 #[test]

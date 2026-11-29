@@ -1423,7 +1423,7 @@ mod receiving_tests {
 #[cfg(test)]
 mod server_identity_tests {
     use super::*;
-    use crate::relay::handlers::broadcast::{verify_dilithium_signature, verify_ed25519_signature};
+    use crate::relay::handlers::broadcast::verify_dilithium_signature;
     use crate::relay::storage::Storage;
 
     fn test_db() -> Storage {
@@ -1460,13 +1460,10 @@ mod server_identity_tests {
             !verify_dilithium_signature(&pk_hex, "fed_hello\nsomeone-else", ts, &sig),
             "a signature must not verify for a different server id"
         );
-        // And the OLD verifier must not accept it, which is the whole point of
-        // the break: a peer still running the Ed25519 check cannot be fooled
-        // into accepting a PQ signature, it simply refuses and must re-pin.
-        assert!(
-            !verify_ed25519_signature(&pk_hex, preimage, ts, &sig),
-            "the Ed25519 path must reject, not silently accept"
-        );
+        // (This test also ran the relay's old Ed25519 verifier over the signature until 2026-11-28,
+        // a check that could not fail: a 3,904-hex key failed its 32-byte length test before any
+        // signature was read. That verifier had no other caller and was removed; a peer still on
+        // an Ed25519 key is refused by `is_server_key`, tested below.)
     }
 
     /// The identity is stable across calls, because it is stored and re-derived

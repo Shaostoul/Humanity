@@ -76,7 +76,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
                 ui.add_space(theme.spacing_sm);
                 if widgets::Button::primary(t("calendar.today")).hint("calendar.today_hint").show(ui, theme) {
-                    let now = current_date();
+                    let now = today();
                     state.cal_year = now.0;
                     state.cal_month = now.1;
                     state.cal_selected_day = now.2;
@@ -111,7 +111,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Calendar day cells
                     let first_weekday = day_of_week(state.cal_year, state.cal_month, 1);
                     let days_in = days_in_month(state.cal_year, state.cal_month);
-                    let today = current_date();
+                    let today = self::today();
 
                     egui::Grid::new("cal_grid")
                         .spacing(Vec2::new(2.0, 2.0))
@@ -137,6 +137,15 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let response = ui
                                     .allocate_response(Vec2::new(44.0, 40.0), egui::Sense::click())
                                     .hint("calendar.day_hint");
+                                // Named for assistive technology, the day it is (2026-11-28: each
+                                // cell was a Tab stop with no name, one per day of the month).
+                                response.widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::WidgetType::Button,
+                                        true,
+                                        tf("calendar.day_name", &[("month", &month_name(state.cal_month)), ("day", &day), ("year", &state.cal_year)]),
+                                    )
+                                });
                                 let rect = response.rect;
 
                                 if response.clicked() {
@@ -356,22 +365,46 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 // Date helpers
 
+#[cfg(test)]
+thread_local! {
+    /// Today's date as a test pins it on this thread (`set_today_for_tests`), else the clock's.
+    static TEST_TODAY: std::cell::Cell<Option<(i32, u32, u32)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Pin today's date for this thread's draws (`None` gives back the clock): the phone sweep
+/// (gui/phone_path_tests.rs) draws the page on a fixed day, since the month the page opens on is
+/// today's and a month's day count is its count of day cells (each one a control the sweep
+/// measures), so on the clock its count changed with the month.
+#[cfg(test)]
+pub(crate) fn set_today_for_tests(date: Option<(i32, u32, u32)>) {
+    TEST_TODAY.with(|c| c.set(date));
+}
+
+/// Today's date (UTC) as (year, month 1 to 12, day 1 to 31): the page opens on it
+/// (`GuiState::default`; until 2026-11-28 it opened on 1 March 2026 whatever the date, BUG-429),
+/// Today goes to it, and its cell is ringed.
+pub(crate) fn today() -> (i32, u32, u32) {
+    #[cfg(test)]
+    if let Some(d) = TEST_TODAY.with(|c| c.get()) {
+        return d;
+    }
+    current_date()
+}
+
+/// Today on this computer's clock and in its time zone (`chat::local_offset_secs`, daylight saving
+/// included): the date a person reads off their own clock. Until 2026-11-28 this was the UTC date,
+/// so in California the page opened on tomorrow from 4 pm (5 pm in summer).
 fn current_date() -> (i32, u32, u32) {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs() as i64;
-    let days = secs / 86400;
-    let z = days + 719468;
-    let era = (if z >= 0 { z } else { z - 146096 }) / 146097;
-    let doe = (z - era * 146097) as u32;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
+    local_date(secs, crate::gui::pages::chat::local_offset_secs(secs))
+}
+
+/// The date at Unix time `unix_secs` in a zone `offset_secs` east of UTC.
+fn local_date(unix_secs: i64, offset_secs: i64) -> (i32, u32, u32) {
+    let (y, m, d) = humanity_systems::persistence::civil_from_days((unix_secs + offset_secs).div_euclid(86_400));
     (y as i32, m, d)
 }
 
@@ -399,5 +432,43 @@ fn month_name(m: u32) -> &'static str {
     match m {
         1..=12 => t_dyn(&format!("calendar.month_{m}")),
         _ => t("calendar.month_unknown"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// THE CALENDAR OPENS ON TODAY (BUG-429): a fresh app's Calendar shows this month with today
+    /// picked. Seen red 2026-11-28 with GuiState's old defaults: "opens on (2026, 3, 1), today is
+    /// (2027, 2, 14)", the page opening on 1 March 2026 whatever the date.
+    #[test]
+    fn the_calendar_opens_on_today() {
+        set_today_for_tests(Some((2027, 2, 14)));
+        let s = GuiState::default();
+        set_today_for_tests(None);
+        let opens = (s.cal_year, s.cal_month, s.cal_selected_day);
+        assert_eq!(opens, (2027, 2, 14), "opens on {opens:?}, today is (2027, 2, 14)");
+    }
+
+    /// The clock's date is a real one: the day count of its own month holds it.
+    #[test]
+    fn the_clocks_date_is_a_date() {
+        let (y, m, d) = current_date();
+        assert!(y >= 2026 && (1..=12).contains(&m) && d >= 1 && d <= days_in_month(y, m), "({y}, {m}, {d})");
+    }
+
+    /// TODAY IS THE LOCAL DATE: 00:30 UTC on 29 November 2026 is still the 28th in California (8 h
+    /// behind) and already the 29th in Tokyo (9 h ahead). Seen red 2026-11-28 with the offset left
+    /// out (the UTC date, as the page used): "in California, left: (2026, 11, 29), right: (2026,
+    /// 11, 28)".
+    #[test]
+    fn today_is_the_local_date() {
+        let at = 1_795_912_200; // 2026-11-29 00:30 UTC
+        assert_eq!(local_date(at, -8 * 3600), (2026, 11, 28), "in California");
+        assert_eq!(local_date(at, 9 * 3600), (2026, 11, 29), "in Tokyo");
+        assert_eq!(local_date(at, 0), (2026, 11, 29), "at UTC");
+        // And a step back over a year's end.
+        assert_eq!(local_date(1_798_761_600 + 1800, -5 * 3600), (2026, 12, 31), "New Year's Eve in New York at 00:30 UTC");
     }
 }

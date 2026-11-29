@@ -101,6 +101,7 @@ impl Drop for PhoneHere {
     fn drop(&mut self) {
         humanity_core::platform::device::set_phone_preview_here(None);
         crate::gui::pages::maps::set_clock_for_snapshot(None);
+        crate::gui::pages::calendar::set_today_for_tests(None);
     }
 }
 
@@ -110,6 +111,12 @@ impl Drop for PhoneHere {
 /// a budget of 38 written the day before).
 const MAPS_CLOCK: f64 = 843_782_400.0;
 
+/// The same moment's date for the Calendar (2026-09-27, the day MAPS_CLOCK falls on): since BUG-429
+/// the page opens on today's month, whose days are its day cells, each a control the sweep measures
+/// (44 x 40 points, under a finger's 44), so on the clock its count would follow the month's length.
+/// Before BUG-429 it never moved only because the page opened on 1 March 2026 whatever the date.
+const CALENDAR_TODAY: (i32, u32, u32) = (2026, 9, 27);
+
 fn headless() -> (egui::Context, Theme) {
     // The phone's layout and its touch sizes, as on a phone, through this thread's own phone
     // preview, so the tests beside the sweep keep their view: the theme turns the touch sizes on
@@ -118,6 +125,7 @@ fn headless() -> (egui::Context, Theme) {
     // and the sweep measured a menu no phone shows.)
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     crate::gui::pages::maps::set_clock_for_snapshot(Some(MAPS_CLOCK));
+    crate::gui::pages::calendar::set_today_for_tests(Some(CALENDAR_TODAY));
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();

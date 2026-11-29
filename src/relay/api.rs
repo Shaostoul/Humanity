@@ -1786,11 +1786,15 @@ pub async fn get_user_skills(
 
 #[derive(Debug, Deserialize)]
 pub struct VaultSyncUpload {
-    /// Ed25519 public key (hex) of the vault owner.
+    /// The vault owner's Dilithium3 (ML-DSA-65) public key, hex.
     pub key: String,
-    /// Unix milliseconds when this request was made (anti-replay).
+    /// Unix milliseconds when this request was made: fresh, and good once (signed_request.rs).
     pub timestamp: u64,
-    /// sign("vault_sync\n" + timestamp, private_key) — proves ownership.
+    /// The owner's Dilithium3 signature over the signed-request preimage
+    /// (`hum/request/v2\n{audience}\n{purpose}\n{timestamp}`, `request_preimage`), whose purpose is
+    /// `vault_sync\n{method}` with the BLAKE3 hash of the blob on a PUT (`method_purpose`), checked
+    /// by `signed_request::check`. (This said Ed25519 over "vault_sync\n" + timestamp until
+    /// 2026-11-28; the check had been Dilithium3 since v0.266.)
     pub sig: String,
     /// The encrypted vault blob (same format as localStorage hos_vault_v1).
     pub blob: String,
@@ -1858,15 +1862,20 @@ pub async fn vault_sync_delete(
 // ── System Profile API ───────────────────────────────────────────────────────
 // Lets users store their system specs (OS, CPU, GPU, RAM, display) on the relay
 // for cross-device access and AI context injection. Data is plain JSON — not
-// sensitive, so no client-side encryption needed. Auth via Ed25519 signature.
+// sensitive, so no client-side encryption needed. Auth: a Dilithium3 signed request
+// (`signed_request::check`), the same as the vault above.
 
 #[derive(Debug, Deserialize)]
 pub struct SystemProfileUpload {
-    /// Ed25519 public key (hex) of the profile owner.
+    /// The profile owner's Dilithium3 (ML-DSA-65) public key, hex.
     pub key: String,
-    /// Unix milliseconds when this request was made (anti-replay).
+    /// Unix milliseconds when this request was made: fresh, and good once (signed_request.rs).
     pub timestamp: u64,
-    /// sign("system_profile\n" + timestamp, private_key) — proves ownership.
+    /// The owner's Dilithium3 signature over the signed-request preimage
+    /// (`hum/request/v2\n{audience}\n{purpose}\n{timestamp}`, `request_preimage`), whose purpose is
+    /// `system_profile\n{method}` with the BLAKE3 hash of the profile on a PUT (`method_purpose`).
+    /// (This said Ed25519 over "system_profile\n" + timestamp until 2026-11-28; the check had been
+    /// Dilithium3 since v0.266.)
     pub sig: String,
     /// System profile as a JSON string.
     pub profile: String,
@@ -2548,7 +2557,8 @@ pub async fn get_accord_doc(Path(slug): Path<String>) -> impl IntoResponse {
 
 // ── Admin Analytics API ──
 
-/// Query params for GET /api/admin/stats (Ed25519-signed).
+/// Query params for GET /api/admin/stats: a Dilithium3 signed request, purpose `admin_stats`
+/// (`signed_request::check`).
 #[derive(Debug, Deserialize)]
 pub struct AdminStatsQuery {
     pub key: String,

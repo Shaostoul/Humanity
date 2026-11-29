@@ -6,7 +6,8 @@ use super::*;
 
 const ONE: &str = "https://one.example";
 const TWO: &str = "https://two.example";
-const ANN_PRIVACY: &str = r#"{"directory":"unlisted","location":"friends"}"#;
+// Her location opened up on the website (the word "public"), against its default, friends only.
+const ANN_PRIVACY: &str = r#"{"directory":"unlisted","location":"public"}"#;
 
 /// Ann's own copy as a server sends it on connect, as the echo of her save, and as the answer to
 /// her own profile request: every field she has, and her privacy map.
@@ -59,7 +60,8 @@ fn only_her_own_complete_copy_is_taken_as_the_servers() {
 }
 
 /// Every save sends the whole profile: the fields this app does not edit come from the server's
-/// copy, and the website's per-field privacy stays, only the directory choice changing.
+/// copy, and each per-field choice stays as the server holds it (here her location opened up on
+/// the website), written as its word with the defaults for the two she never chose (2026-11-28).
 ///
 /// Seen red, 2026-10-11: with `whole_update` sending what the Profile page's Save used to (bio,
 /// "{}" links, a directory-only privacy map), "pronouns kept" failed with `Null`.
@@ -85,8 +87,8 @@ fn a_save_sends_the_whole_profile_and_keeps_the_websites_privacy_choices() {
     let privacy: serde_json::Value = serde_json::from_str(f["privacy"].as_str().unwrap()).unwrap();
     assert_eq!(
         privacy,
-        serde_json::json!({ "directory": "listed", "location": "friends" }),
-        "listed now (the word, BUG-241), the website's choice for location kept"
+        serde_json::json!({ "directory": "listed", "location": "public", "pronouns": "public", "website": "public" }),
+        "listed now (the word, BUG-241), the website's choice for location kept, each field's word written"
     );
     assert!(f.get("accepts_files").is_none(), "the stored word is left to the server");
     assert_eq!(gs.profile_network_saved_note, "Saving to the server...");
@@ -281,6 +283,126 @@ use humanity_protocol::profile_copy::{self, PublicCopy};
 const COPY_FIXTURE: &str = "scripts/tests/fixtures/profile-copy-v1.json";
 /// A clock for the tests that date copies, in Unix milliseconds.
 const NOW_MS: u64 = 1_760_000_000_000;
+
+/// WHAT THE PAGE EDITS REACHES THE SIGNED PROFILE, AND COMES BACK AFTER A RESTART (BUG-427): the
+/// bio, pronouns, location and website typed on the Profile page go out in the save; the server's
+/// echo asks for the copy other servers keep, and her signature covers them; a fresh app (a
+/// restart) shows them again from the server's copy. Seen red 2026-11-28 with the save taking
+/// pronouns, location and website from the server's copy, as it did while the Identity section's
+/// boxes for them saved nowhere: "her pronouns go out, left: \"she/her\", right: \"they/them\"".
+#[test]
+fn what_the_page_edits_reaches_the_signed_profile_and_comes_back() {
+    let (mut gs, sent, key) = ann_unlocked_on(ONE);
+    keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap());
+    pump(&mut gs);
+    gs.profile_network_bio = "Keeps bees above Lisbon".into();
+    gs.profile_pronouns = "they/them".into();
+    gs.profile_location = "Porto".into();
+    gs.profile_website = "https://bees.example".into();
+    assert!(unsent_bio(&gs), "an edit not saved yet is unsent (the phone's install waits for it)");
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("a save");
+    assert_eq!(f["bio"], "Keeps bees above Lisbon", "her bio goes out");
+    assert_eq!(f["pronouns"], "they/them", "her pronouns go out");
+    assert_eq!(f["location"], "Porto", "her location goes out");
+    assert_eq!(f["website"], "https://bees.example", "her website goes out");
+
+    // The server stores the save whole and echoes it, asking for the copy other servers keep.
+    let mut echo = anns_copy_asking(&key, 0);
+    for k in ["bio", "pronouns", "location", "website"] {
+        echo[k] = f[k].clone();
+    }
+    let signed = take_own_copy(&mut gs, ONE, &echo, "Ann").expect("asked, so signed");
+    let sf: serde_json::Value = serde_json::from_str(&signed).unwrap();
+    let public = public_copy_of(&echo);
+    assert_eq!((public.bio.as_str(), public.pronouns.as_str()), ("Keeps bees above Lisbon", "they/them"), "the public copy carries them");
+    assert!(profile_copy::verify_copy(&key, &public, sf["at"].as_u64().unwrap(), sf["signature"].as_str().unwrap()), "her signature covers her bio");
+    pump(&mut gs);
+    assert!(!unsent_bio(&gs), "saved: nothing unsent once the server's copy says it");
+
+    // A restart: a fresh app on the same server shows them again from the server's copy.
+    let (mut again, _sent) = ann_on(ONE);
+    keep_copy(&mut again, ONE, own_copy(&echo, "Ann").unwrap());
+    pump(&mut again);
+    let back = (again.profile_network_bio.as_str(), again.profile_pronouns.as_str(), again.profile_location.as_str(), again.profile_website.as_str());
+    assert_eq!(back, ("Keeps bees above Lisbon", "they/them", "Porto", "https://bees.example"), "they come back after a restart");
+}
+
+/// A NEW LOCATION GOES AS FRIENDS ONLY (2026-11-28, the review of BUG-427: safe by default, and the
+/// desktop's own Friends only choice, the website's lock on the same keys). A desktop-only person
+/// on a server that holds no choice of theirs types a location: it goes as "private", pronouns and
+/// website as "public" (the website's defaults). Unticked, it goes public, and the choice is kept
+/// when the server's copy comes back saying so. Seen red 2026-11-28 with the save writing only the
+/// directory word, as before the desktop had the choice: "a new location goes as friends only,
+/// left: Null, right: \"private\"".
+#[test]
+fn a_new_location_goes_as_friends_only_unless_opened_up() {
+    let (mut gs, sent) = ann_on(ONE);
+    let fresh = serde_json::json!({ "type": "profile_data", "name": "Ann", "bio": "", "socials": "{}", "privacy": "{}" });
+    keep_copy(&mut gs, ONE, own_copy(&fresh, "Ann").unwrap());
+    pump(&mut gs);
+    gs.profile_location = "Porto".into();
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("a save");
+    let privacy: serde_json::Value = serde_json::from_str(f["privacy"].as_str().unwrap()).unwrap();
+    assert_eq!(privacy["location"], "private", "a new location goes as friends only");
+    assert_eq!((privacy["pronouns"].as_str(), privacy["website"].as_str()), (Some("public"), Some("public")), "pronouns and website start public");
+    assert!(profile_copy::kept_for_friends(f["privacy"].as_str().unwrap(), "location"), "the relay and the copy read it as kept for friends");
+
+    // Opened up: the box unticked, the next save sends "public", and the copy saying so keeps it.
+    gs.own_profile.friends_only.0[1] = false;
+    gs.own_profile.last_sent.clear();
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("a second save");
+    assert!(f["privacy"].as_str().unwrap().contains(r#""location":"public""#), "a choice made goes as made: {}", f["privacy"]);
+    let mut echo = fresh.clone();
+    echo["location"] = "Porto".into();
+    echo["privacy"] = f["privacy"].clone();
+    keep_copy(&mut gs, ONE, own_copy(&echo, "Ann").unwrap());
+    pump(&mut gs);
+    assert!(!gs.own_profile.friends_only.0[1], "the box stays open once the server's copy says public");
+}
+
+/// A FIELD THE SERVER WOULD REFUSE NEVER TAKES THE SAVE DOWN (2026-11-28, the review of BUG-427):
+/// the relay refuses a WHOLE update for a website without https://, pronouns over 64 characters
+/// and the like, privacy choices and "Accept files from" with it. A website typed as
+/// `united-humanity.us` and the directory switched off on the Privacy page: the save goes with the
+/// server's website kept and the directory choice in it; the note says what it went without, and
+/// the box says why. Seen red 2026-11-28 with the save sending the boxes as typed: "the bad website
+/// stays out of the save, left: \"united-humanity.us\", right: \"https://ann.example\"".
+#[test]
+fn a_field_the_server_would_refuse_never_takes_the_save_down() {
+    let (mut gs, sent) = ann_on(ONE);
+    let mut listed = anns_own_copy();
+    listed["privacy"] = r#"{"directory":"listed","location":"public"}"#.into();
+    keep_copy(&mut gs, ONE, own_copy(&listed, "Ann").unwrap());
+    pump(&mut gs);
+    assert!(gs.profile_directory_listed);
+    gs.profile_website = "united-humanity.us".into();
+    gs.profile_pronouns = "x".repeat(profile_copy::PRONOUNS_MAX_CHARS + 1);
+    assert_eq!(field_problem("website", &gs.profile_website).as_deref(), Some(humanity_core::i18n::t("profile.check_https")), "the box says why");
+    assert!(field_problem("pronouns", &gs.profile_pronouns).is_some(), "too long, said");
+    assert!(field_problem("website", "https://ann.example").is_none() && field_problem("website", "").is_none(), "a good link and an empty box are fine");
+    // The Privacy page's switch: off, and a save asked for.
+    gs.profile_directory_listed = false;
+    want_save(&mut gs);
+    pump(&mut gs);
+    let f = updates(&sent).pop().expect("the save goes");
+    assert_eq!(f["website"], "https://ann.example", "the bad website stays out of the save");
+    assert_eq!(f["pronouns"], "she/her", "and the over-long pronouns");
+    let privacy: serde_json::Value = serde_json::from_str(f["privacy"].as_str().unwrap()).unwrap();
+    assert_eq!(privacy["directory"], "unlisted", "the directory choice goes all the same");
+    let fields = format!("{}, {}", humanity_core::i18n::t("profile.pronouns_label"), humanity_core::i18n::t("profile.website_label"));
+    assert_eq!(gs.profile_network_saved_note, humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]), "the note names what it went without");
+    let mut echo = listed.clone();
+    echo["privacy"] = f["privacy"].clone();
+    keep_copy(&mut gs, ONE, own_copy(&echo, "Ann").unwrap());
+    assert_eq!(gs.profile_network_saved_note, humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]), "and again once saved");
+    assert_eq!(gs.profile_website, "united-humanity.us", "the words typed stay in their box");
+}
 
 /// The 32-byte seed `[7; 32]` every Rust fixture signs with, and its Dilithium3 key in hex.
 fn seed_and_key() -> (Vec<u8>, String) {

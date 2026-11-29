@@ -19,17 +19,19 @@
 //! SAVING THE WHOLE PROFILE. The server saves a profile update whole: a field left out is saved
 //! empty. So every save (the Profile page, the privacy choices, publishing "Accept files from")
 //! asks for one (`want_save`) and `pump`, every frame, sends it once that server's copy is here
-//! and the server's limit of one update per 30 seconds allows: this device's bio and picture, the
-//! server's copy for every field this app does not edit (banner, pronouns, location, website,
-//! links), and the server's privacy map with only the directory choice changed. Asks that come
+//! and the server's limit of one update per 30 seconds allows: this device's bio, picture,
+//! pronouns, location and website, the server's copy for every field this app does not edit
+//! (banner, links), and the server's privacy map with only the directory choice changed (so the
+//! website's choice to keep pronouns, location or website for friends stays). Asks that come
 //! close together go as one update. A waiting "Accept files from" goes with it and counts as
 //! saved only when that server's copy comes back carrying it; a server that never got the choice
 //! is sent it the same way (files_settings.rs, BUG-200).
 //!
 //! THE PROFILE PAGE'S FIELDS. When the copy for the server the app is on is new to the page, it
-//! fills the bio, picture and directory choice where the person has not changed them since the
-//! last copy the page took (from whichever server), so an unsaved edit stays, and switching
-//! servers shows that server's profile.
+//! fills the bio, picture, pronouns, location, website and directory choice where the person has
+//! not changed them since the last copy the page took (from whichever server), so an unsaved edit
+//! stays, and switching servers shows that server's profile. (Pronouns, location and website joined
+//! on 2026-11-28, BUG-427: the Identity section drew boxes for them that nothing filled or saved.)
 //!
 //! THE COPY OTHER SERVERS KEEP (BUG-191, 2026-10-12, docs/design/bug-191-profile-copies-plan.md
 //! 3.10). A server never signs the person's profile for them. When it wants the servers it is
@@ -96,6 +98,47 @@ pub struct OwnProfile {
     /// said (`signed_at`, by normalised address): an erase's withdrawal is dated after it
     /// (`erase_frame`), since an erase brings no own copy of its own.
     pub(crate) held_at: HashMap<String, u64>,
+    /// Who sees pronouns, location and website (`FriendsOnly`), as the Profile page's Friends only
+    /// boxes stand: filled from the server's copy (`show`), written with every save.
+    pub(crate) friends_only: FriendsOnly,
+    /// The fields the last save sent without, because the server would have refused them as typed
+    /// (`checked_mine`), so the note its echo brings names them.
+    pub(crate) left_out: Vec<&'static str>,
+}
+
+/// Whether each of `profile_copy::FIELDS_FOR_FRIENDS` (pronouns, location, website, in that order)
+/// is kept for friends: written into the privacy map as the word `"private"` (friends only) or
+/// `"public"`, the keys and words the website's lock writes (web/pages/profile-app.js). Until
+/// 2026-11-28 the desktop had no such choice and sent the three as the server held them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FriendsOnly(pub [bool; 3]);
+
+/// What each field starts as when its owner never chose (no word in the privacy map): location
+/// friends only, safe by default (2026-10-09: "people open up what they want"; where someone lives
+/// is the one of the three a stranger could act on), pronouns and website public, as the website
+/// starts them (its locks start on Public). The website starts location as friends only too.
+pub(crate) const FRIENDS_ONLY_BY_DEFAULT: [bool; 3] = [false, true, false];
+
+impl Default for FriendsOnly {
+    fn default() -> Self {
+        Self(FRIENDS_ONLY_BY_DEFAULT)
+    }
+}
+
+impl FriendsOnly {
+    /// The choices a privacy map records: each field's word, or its default where it has none.
+    pub(crate) fn of_map(privacy: &str) -> Self {
+        let map = serde_json::from_str::<Value>(privacy).ok();
+        let mut out = FRIENDS_ONLY_BY_DEFAULT;
+        for (i, field) in profile_copy::FIELDS_FOR_FRIENDS.iter().enumerate() {
+            match map.as_ref().and_then(|m| m.get(*field)).and_then(Value::as_str) {
+                Some("private") => out[i] = true,
+                Some("public") => out[i] = false,
+                _ => {}
+            }
+        }
+        Self(out)
+    }
 }
 
 /// The normalised address of the server the app is on.
@@ -142,7 +185,10 @@ pub(crate) fn keep_copy(state: &mut GuiState, server: &str, copy: ServerProfile)
     if state.own_profile.awaiting_echo.as_ref().is_some_and(|(s, at)| *s == server && at.elapsed() < ECHO_WAIT) {
         state.own_profile.awaiting_echo = None;
         if server == current_server(state) {
-            state.profile_network_saved_note = "Saved to server.".to_string();
+            state.profile_network_saved_note = match left_out_words(&state.own_profile.left_out) {
+                Some(fields) => humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]),
+                None => "Saved to server.".to_string(),
+            };
         }
     }
     state.own_profile.copies.insert(server, copy);
@@ -263,14 +309,21 @@ fn listed_in(privacy: &str) -> bool {
     profile_copy::listed(privacy)
 }
 
-/// Whether the bio for this server was edited and not saved: it no longer says what the last copy
-/// shown said (or holds words when none was shown), the same rule `show` keeps an edit by
-/// (src/gui/drafts.rs, which keeps the phone's install by itself from starting over it, 2026-11-28).
+/// Whether a field of the profile for this server was edited and not saved: the bio, pronouns,
+/// location or website no longer says what the last copy shown said (or holds words when none was
+/// shown), the same rule `show` keeps an edit by (src/gui/drafts.rs, which keeps the phone's install
+/// by itself from starting over it, 2026-11-28). Named for the bio, its first field; the other three
+/// joined it when the page began saving them (BUG-427).
 pub(crate) fn unsent_bio(state: &GuiState) -> bool {
-    match state.own_profile.shown.as_ref() {
-        Some((_, shown)) => state.profile_network_bio.trim() != shown.bio.trim(),
-        None => !state.profile_network_bio.trim().is_empty(),
-    }
+    let shown = state.own_profile.shown.as_ref().map(|(_, p)| p);
+    let edited = |field: &str, was: Option<&str>| match was {
+        Some(w) => field.trim() != w.trim(),
+        None => !field.trim().is_empty(),
+    };
+    edited(&state.profile_network_bio, shown.map(|p| p.bio.as_str()))
+        || edited(&state.profile_pronouns, shown.map(|p| p.pronouns.as_str()))
+        || edited(&state.profile_location, shown.map(|p| p.location.as_str()))
+        || edited(&state.profile_website, shown.map(|p| p.website.as_str()))
 }
 
 /// Show `copy` on the Profile page: its bio, picture and directory choice go into the fields that
@@ -287,13 +340,44 @@ fn show(state: &mut GuiState, server: &str, copy: &ServerProfile) {
     if untouched(&state.profile_network_avatar, before.as_ref().map(|p| p.avatar_url.as_str())) {
         state.profile_network_avatar = copy.avatar_url.clone();
     }
+    if untouched(&state.profile_pronouns, before.as_ref().map(|p| p.pronouns.as_str())) {
+        state.profile_pronouns = copy.pronouns.clone();
+    }
+    if untouched(&state.profile_location, before.as_ref().map(|p| p.location.as_str())) {
+        state.profile_location = copy.location.clone();
+    }
+    if untouched(&state.profile_website, before.as_ref().map(|p| p.website.as_str())) {
+        state.profile_website = copy.website.clone();
+    }
     // Untouched when it still says what the last copy said, or the box's default (unticked, as a
     // server keeps someone who never chose) when none was shown.
     let listed_before = before.as_ref().map(|p| listed_in(&p.privacy)).unwrap_or(false);
     if state.profile_directory_listed == listed_before {
         state.profile_directory_listed = listed_in(&copy.privacy);
     }
+    // Each Friends only box the same way: untouched while it says what the last copy said (or its
+    // default when none was shown), then it takes this copy's word (or the default for no word).
+    let was = before.as_ref().map_or_else(FriendsOnly::default, |p| FriendsOnly::of_map(&p.privacy));
+    let now = FriendsOnly::of_map(&copy.privacy);
+    for i in 0..3 {
+        if state.own_profile.friends_only.0[i] == was.0[i] {
+            state.own_profile.friends_only.0[i] = now.0[i];
+        }
+    }
     state.own_profile.shown = Some((server.to_string(), copy.clone()));
+}
+
+/// `privacy_with_directory`, then each of pronouns, location and website as this device's Friends
+/// only boxes say: the word `"private"` or `"public"`, always written, so the choice is kept and a
+/// server and the website can tell it from never choosing (whose default is `FRIENDS_ONLY_BY_DEFAULT`).
+pub(crate) fn privacy_for_save(server_privacy: &str, listed: bool, friends_only: FriendsOnly) -> String {
+    let mut map: Value = serde_json::from_str(&privacy_with_directory(server_privacy, listed)).expect("an object");
+    let obj = map.as_object_mut().expect("an object");
+    for (i, field) in profile_copy::FIELDS_FOR_FRIENDS.iter().enumerate() {
+        let word = if friends_only.0[i] { "private" } else { "public" };
+        obj.insert((*field).into(), Value::String(word.into()));
+    }
+    map.to_string()
 }
 
 /// The server's privacy map with only the directory choice set from this device, as a word:
@@ -312,20 +396,121 @@ pub(crate) fn privacy_with_directory(server_privacy: &str, listed: bool) -> Stri
     map.to_string()
 }
 
-/// The whole profile update: `bio` and `avatar` from this device, every other field from `server`,
-/// and `server`'s privacy map with the directory choice `listed`. `accepts_files` goes only while a
-/// choice made on this device waits (`accept`); left out, the server keeps the stored word.
-pub(crate) fn whole_update(server: &ServerProfile, bio: &str, avatar: &str, listed: bool, accept: Option<&str>) -> serde_json::Value {
+/// The fields of the profile this device edits (the Profile page's Network Profile section), and
+/// who sees pronouns, location and website.
+pub(crate) struct Mine<'a> {
+    pub bio: &'a str,
+    pub avatar: &'a str,
+    pub pronouns: &'a str,
+    pub location: &'a str,
+    pub website: &'a str,
+    pub friends_only: FriendsOnly,
+}
+
+impl<'a> Mine<'a> {
+    /// What the Profile page's fields hold now.
+    pub(crate) fn of(state: &'a GuiState) -> Self {
+        Self {
+            bio: &state.profile_network_bio,
+            avatar: &state.profile_network_avatar,
+            pronouns: &state.profile_pronouns,
+            location: &state.profile_location,
+            website: &state.profile_website,
+            friends_only: state.own_profile.friends_only,
+        }
+    }
+}
+
+/// Why the server would refuse a whole save holding `value` as the field `field` ("bio",
+/// "avatar", "pronouns", "location", "website"), in words for beside its box, or None. The relay's
+/// own rules (handlers/profile.rs `handle_profile_update`, storage/profile.rs
+/// `save_profile_extended`), with the limits both apps and both servers share
+/// (`profile_copy`), checked on the trimmed value as the relay trims it: one bad field refuses the
+/// WHOLE update there, the privacy choices and "Accept files from" with it (2026-11-28, the review
+/// of BUG-427: a website typed without https:// silently undid a directory choice).
+pub(crate) fn field_problem(field: &str, value: &str) -> Option<String> {
+    use humanity_core::i18n::{t, tf};
+    let v = value.trim();
+    if v.is_empty() {
+        return None;
+    }
+    if field != "bio" && v.contains('\n') {
+        return Some(t("profile.check_line_break").to_string());
+    }
+    let chars = |max: usize| (v.chars().count() > max).then(|| tf("profile.check_too_long", &[("n", &v.chars().count()), ("max", &max)]));
+    let link = |max: usize| {
+        if v.len() > max {
+            Some(tf("profile.check_link_too_long", &[("n", &v.len()), ("max", &max)]))
+        } else if !v.starts_with("https://") {
+            Some(t("profile.check_https").to_string())
+        } else {
+            None
+        }
+    };
+    match field {
+        "bio" => chars(profile_copy::BIO_MAX_CHARS),
+        "pronouns" => chars(profile_copy::PRONOUNS_MAX_CHARS),
+        "location" => chars(profile_copy::LOCATION_MAX_CHARS),
+        "website" => link(profile_copy::WEBSITE_MAX_BYTES),
+        "avatar" => link(profile_copy::PICTURE_LINK_MAX_BYTES),
+        _ => None,
+    }
+}
+
+/// The page's name for a field `field_problem` knows.
+fn field_name(field: &str) -> &'static str {
+    use humanity_core::i18n::t;
+    match field {
+        "bio" => t("profile.bio_label"),
+        "avatar" => t("profile.avatar_label"),
+        "pronouns" => t("profile.pronouns_label"),
+        "location" => t("profile.location_label"),
+        _ => t("profile.website_label"),
+    }
+}
+
+/// The names of the fields a save went without, joined for a sentence, or None.
+fn left_out_words(fields: &[&'static str]) -> Option<String> {
+    (!fields.is_empty()).then(|| fields.iter().map(|f| field_name(f)).collect::<Vec<_>>().join(", "))
+}
+
+/// What this device's save may send: `Mine::of(state)` with each field the server would refuse as
+/// typed (`field_problem`) swapped for what `copy` holds, so the rest of the save (the directory
+/// choice, the Friends only choices, a waiting "Accept files from") is never refused for it; and
+/// the fields left out, for the note that says so. The words typed stay in their boxes, saying why.
+pub(crate) fn checked_mine<'a>(state: &'a GuiState, copy: &'a ServerProfile) -> (Mine<'a>, Vec<&'static str>) {
+    let mut mine = Mine::of(state);
+    let mut left_out = Vec::new();
+    for (field, typed, held) in [
+        ("bio", &mut mine.bio, copy.bio.as_str()),
+        ("avatar", &mut mine.avatar, copy.avatar_url.as_str()),
+        ("pronouns", &mut mine.pronouns, copy.pronouns.as_str()),
+        ("location", &mut mine.location, copy.location.as_str()),
+        ("website", &mut mine.website, copy.website.as_str()),
+    ] {
+        if field_problem(field, typed).is_some() {
+            *typed = held;
+            left_out.push(field);
+        }
+    }
+    (mine, left_out)
+}
+
+/// The whole profile update: `mine` from this device, every other field from `server`, and
+/// `server`'s privacy map with the directory choice `listed` and `mine`'s Friends only choices.
+/// `accepts_files` goes only while a choice made on this device waits (`accept`); left out, the
+/// server keeps the stored word.
+pub(crate) fn whole_update(server: &ServerProfile, mine: &Mine, listed: bool, accept: Option<&str>) -> serde_json::Value {
     let mut f = serde_json::json!({
         "type": "profile_update",
-        "bio": bio.trim(),
+        "bio": mine.bio.trim(),
         "socials": if server.socials.trim().is_empty() { "{}" } else { server.socials.as_str() },
-        "avatar_url": avatar.trim(),
+        "avatar_url": mine.avatar.trim(),
         "banner_url": server.banner_url,
-        "pronouns": server.pronouns,
-        "location": server.location,
-        "website": server.website,
-        "privacy": privacy_with_directory(&server.privacy, listed),
+        "pronouns": mine.pronouns.trim(),
+        "location": mine.location.trim(),
+        "website": mine.website.trim(),
+        "privacy": privacy_for_save(&server.privacy, listed, mine.friends_only),
     });
     if let Some(word) = accept {
         f["accepts_files"] = word.into();
@@ -333,12 +518,15 @@ pub(crate) fn whole_update(server: &ServerProfile, bio: &str, avatar: &str, list
     f
 }
 
-/// The update `pump` sends for the server the app is on, from its copy: this device's bio and
-/// picture as they stand, the directory choice, and a waiting "Accept files from".
+/// The update `pump` sends for the server the app is on, from its copy: this device's bio,
+/// picture, pronouns, location and website as they stand (each the server would refuse left as
+/// the copy holds it, `checked_mine`), the directory and Friends only choices, and a waiting
+/// "Accept files from".
 pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::Value {
     let prefs = &state.settings.files_in_messages;
     let accept = prefs.accept_unsent.then(|| prefs.accept_from.word());
-    whole_update(copy, &state.profile_network_bio, &state.profile_network_avatar, state.profile_directory_listed, accept)
+    let (mine, _) = checked_mine(state, copy);
+    whole_update(copy, &mine, state.profile_directory_listed, accept)
 }
 
 /// Ask for the person's profile to be saved on the server the app is on (the Profile page, a
@@ -388,20 +576,33 @@ pub(crate) fn pump(state: &mut GuiState) {
         return;
     }
     // Step F's recovery-phrase guard on the fields this sends: holding the phrase, nothing goes.
-    let fields = [state.profile_network_bio.clone(), state.profile_network_avatar.clone()];
-    if crate::engine::warnings::guard_stops(state, &[&fields[0], &fields[1]]) {
+    let fields = [
+        state.profile_network_bio.clone(),
+        state.profile_network_avatar.clone(),
+        state.profile_pronouns.clone(),
+        state.profile_location.clone(),
+        state.profile_website.clone(),
+    ];
+    let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
+    if crate::engine::warnings::guard_stops(state, &field_refs) {
         state.own_profile.wanted = None;
         state.profile_network_saved_note = "Not saved: a profile field holds your recovery phrase.".to_string();
         return;
     }
     let frame = save_frame(state, &copy).to_string();
+    let left_out = checked_mine(state, &copy).1;
     if let Some(client) = state.ws_client.as_ref() {
         client.send(&frame);
     }
     state.own_profile.wanted = None;
     state.own_profile.last_sent.insert(server.clone(), Instant::now());
     state.own_profile.awaiting_echo = Some((server, Instant::now()));
-    state.profile_network_saved_note = "Saving to the server...".to_string();
+    // Said on the Profile page and on the Privacy page, wherever the save was asked for.
+    state.profile_network_saved_note = match left_out_words(&left_out) {
+        Some(fields) => humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]),
+        None => "Saving to the server...".to_string(),
+    };
+    state.own_profile.left_out = left_out;
 }
 
 #[cfg(test)]

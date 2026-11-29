@@ -52,8 +52,8 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use humanity_core::ecs::components::{
-    AutoRefine, Battery, BurnsFuels, CropInstance, Drone, DronePhase, MachineInstanceId, MachineType, PowerConsumer,
-    PowerGenerator, SoilMemory, SolarPanel, WaterProducer, WaterTank, STAGE_DEAD,
+    AirHandler, AutoRefine, Battery, BurnsFuels, CropInstance, Drone, DronePhase, MachineInstanceId, MachineType,
+    PowerConsumer, PowerGenerator, SoilMemory, SolarPanel, WaterConsumer, WaterProducer, WaterTank, STAGE_DEAD,
 };
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -191,9 +191,25 @@ pub struct Water {
     pub days_left: f32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tanks: Vec<TankFold>,
-    /// The machines that make water (a purifier, a pump), by type.
+    /// The machines that bring water into the home (a well pump), by type: a producer the plumbing
+    /// counts that is no tank, no air handler and draws no water itself.
+    ///
+    /// Until 2026-11-28 (BUG-428) this listed every machine PlumbingSystem counts as a producer:
+    /// the air handlers' condensate lines (their coils, "0.0 L a minute" while nothing condenses),
+    /// the cistern's own rain inlet and the water heater, which heats the water it draws and makes
+    /// none. Those go where they are true: the coils in `from_air`, a tank's inlet on its tank's
+    /// fold, and the heater in `treats` (its draw and its output both count in plumbing's totals,
+    /// so they cancel in `making_lpm` against `using_lpm`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub makers: Vec<MakerFold>,
+    /// The machines that draw water and send it on changed (a water heater heats it), by type,
+    /// with the litres a minute through the running ones. They make none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub treats: Vec<MakerFold>,
+    /// The air handlers by type: the water their cold coils condense out of the air and send back
+    /// to the tanks (systems::life_support sets each one's litres a minute). Not made: given back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub from_air: Vec<MakerFold>,
 }
 
 /// Tanks of one machine type: how many, and their litres together.
@@ -203,6 +219,14 @@ pub struct TankFold {
     pub count: u32,
     pub litres: f32,
     pub capacity_l: f32,
+    /// What flows into these tanks from outside the home's plumbing, litres a minute: a cistern's
+    /// rain inlet (its data's water out port), which PlumbingSystem counts as made.
+    #[serde(default, skip_serializing_if = "no_flow")]
+    pub inflow_lpm: f32,
+}
+
+fn no_flow(x: &f32) -> bool {
+    *x == 0.0
 }
 
 /// Water makers of one machine type: how many, how many are running (powered, or needing no
@@ -536,31 +560,63 @@ fn water(world: &hecs::World, data: &DataStore) -> Water {
         f.litres += tank.liters;
         f.capacity_l += tank.capacity_l;
     }
+    // Every producer PlumbingSystem counts, sorted by what it truly is (BUG-428): an air handler's
+    // condensate is water given back from the air, a tank's own inlet is water arriving into that
+    // tank, a machine that also draws water (a heater) changes water and makes none, and what is
+    // left brings water into the home.
+    let mut makers: BTreeMap<String, MakerFold> = BTreeMap::new();
+    let mut from_air: BTreeMap<String, MakerFold> = BTreeMap::new();
+    let mut treats: BTreeMap<String, MakerFold> = BTreeMap::new();
+    for (_e, (wp, pc, mt, coil, tank, draws)) in world
+        .query::<(&WaterProducer, Option<&PowerConsumer>, Option<&MachineType>, Option<&AirHandler>, Option<&WaterTank>, Option<&WaterConsumer>)>()
+        .iter()
+    {
+        let t = type_of(mt);
+        let running = !wp.needs_power || pc.is_some_and(|p| p.enabled);
+        if tank.is_some() {
+            if running {
+                if let Some(f) = tanks.get_mut(&t) {
+                    f.inflow_lpm += wp.lpm;
+                }
+            }
+            continue;
+        }
+        let into = if coil.is_some() {
+            &mut from_air
+        } else if draws.is_some() {
+            &mut treats
+        } else {
+            &mut makers
+        };
+        let f = into.entry(t.clone()).or_insert_with(|| MakerFold { machine: t, ..Default::default() });
+        f.count += 1;
+        if running {
+            f.running += 1;
+            f.lpm += wp.lpm;
+        }
+    }
     w.tanks = tanks
         .into_values()
         .map(|mut f| {
             f.litres = r1(f.litres);
             f.capacity_l = r1(f.capacity_l);
+            f.inflow_lpm = if f.inflow_lpm > 0.0 { r2(f.inflow_lpm).max(0.01) } else { 0.0 };
             f
         })
         .collect();
-    let mut makers: BTreeMap<String, MakerFold> = BTreeMap::new();
-    for (_e, (wp, pc, mt)) in world.query::<(&WaterProducer, Option<&PowerConsumer>, Option<&MachineType>)>().iter() {
-        let t = type_of(mt);
-        let f = makers.entry(t.clone()).or_insert_with(|| MakerFold { machine: t, ..Default::default() });
-        f.count += 1;
-        if !wp.needs_power || pc.is_some_and(|p| p.enabled) {
-            f.running += 1;
-            f.lpm += wp.lpm;
-        }
-    }
-    w.makers = makers
-        .into_values()
-        .map(|mut f| {
-            f.lpm = r2(f.lpm);
-            f
-        })
-        .collect();
+    let fold = |m: BTreeMap<String, MakerFold>| {
+        m.into_values()
+            .map(|mut f| {
+                // A trickle under a hundredth of a litre a minute is still water coming: kept as
+                // the least the page shows, so only a coil condensing nothing reads as none.
+                f.lpm = if f.lpm > 0.0 { r2(f.lpm).max(0.01) } else { 0.0 };
+                f
+            })
+            .collect()
+    };
+    w.makers = fold(makers);
+    w.from_air = fold(from_air);
+    w.treats = fold(treats);
     w
 }
 

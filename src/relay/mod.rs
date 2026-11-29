@@ -928,7 +928,8 @@ pub async fn run_relay() {
         Err(e) => tracing::error!("Uploads at start: the check failed: {e}"),
     }
 
-    // Generate or load server Ed25519 keypair for federation.
+    // Generate or load the server's Dilithium3 key (its identity in federation; Ed25519 until
+    // 2026-09-06).
     match db.get_or_create_server_keypair() {
         Ok((pk, _)) => tracing::info!("Server public key: {pk}"),
         Err(e) => tracing::error!("Failed to initialize server keypair: {e}"),

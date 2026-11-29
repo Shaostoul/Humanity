@@ -1,6 +1,6 @@
 //! Server-side announcements (v0.119.0).
 //!
-//! Posts a chat message signed by the server's own Ed25519 keypair into a
+//! Posts a chat message signed by the server's own Dilithium3 key into a
 //! configured channel (default: "announcements"). Connected clients see it
 //! live via the existing broadcast channel; the message is also persisted
 //! so anyone joining later sees the history.
@@ -36,9 +36,9 @@ pub async fn announce_to(state: &Arc<RelayState>, channel: &str, content: &str) 
     let server_name = std::env::var("SERVER_NAME")
         .unwrap_or_else(|_| "HumanityOS Relay".to_string());
 
-    // Server identity = its own Ed25519 keypair (legacy, used for federation
-    // and now system messages). The server's public key uniquely identifies
-    // this relay across the network.
+    // Server identity = its own Dilithium3 key (Ed25519 until 2026-09-06), used for federation
+    // and for system messages. The server's public key uniquely identifies this relay across
+    // the network.
     let (server_pubkey_hex, _) = match state.db.get_or_create_server_keypair() {
         Ok(kp) => kp,
         Err(e) => {

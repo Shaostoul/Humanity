@@ -127,6 +127,7 @@ pub(crate) mod personal_store;
 /// other devices by sealed notes to myself (engine/mine_tasks.rs), never readable by a server.
 pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
+pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub use state_types::*;
 /// The P2P trade types (`gui/trade_types.rs`, 2026-09-29).
@@ -840,10 +841,9 @@ pub struct GuiState {
 
     // ── Profile state ──
     pub profile_name: String,
-    pub profile_bio: String,
     pub profile_public_key: String,
     pub profile_section: ProfileSection,
-    // Body & Measurements
+    // Body & Measurements: kept on this device, encrypted (`private_profile`, with the notes below).
     pub profile_height: String,
     pub profile_weight: String,
     pub profile_eye_color: String,
@@ -862,14 +862,13 @@ pub struct GuiState {
     pub profile_shoe_size: String,
     pub profile_shirt_size: String,
     pub profile_pants_size: String,
-    // Identity
+    // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     pub profile_pronouns: String,
     pub profile_location: String,
     pub profile_website: String,
-    // Private Notes
-    pub profile_private_notes: String,
-    // Network Profile
-    pub profile_network_name: String,
+    pub profile_private_notes: String, // kept on this device, encrypted (`private_profile`)
+    /// The private sections' file: which identity's it holds, what was last written (`private_profile`).
+    pub private_profile: crate::gui::private_profile::Keep,
     pub profile_network_bio: String,
     pub profile_network_avatar: String,
     /// Whether to appear in the server's public member directory. On sends profile privacy
@@ -3221,6 +3220,7 @@ impl GuiState {
 #[cfg(feature = "native")]
 impl Default for GuiState {
     fn default() -> Self {
+        let (cal_year, cal_month, cal_selected_day) = crate::gui::pages::calendar::today();
         Self {
             active_page: GuiPage::MainMenu,
             history: Default::default(),
@@ -3339,7 +3339,6 @@ impl Default for GuiState {
 
             // Profile defaults
             profile_name: String::new(),
-            profile_bio: String::new(),
             profile_public_key: String::new(),
             profile_section: ProfileSection::Identity,
             profile_height: String::new(),
@@ -3364,7 +3363,7 @@ impl Default for GuiState {
             profile_location: String::new(),
             profile_website: String::new(),
             profile_private_notes: String::new(),
-            profile_network_name: String::new(),
+            private_profile: Default::default(),
             profile_network_bio: String::new(),
             profile_network_avatar: String::new(),
             profile_directory_listed: false, // BUG-241: nobody is listed until they choose it
@@ -3498,10 +3497,10 @@ impl Default for GuiState {
             calc_mode: Default::default(),
             pulley: Default::default(),
 
-            // Calendar defaults
-            cal_year: 2026,
-            cal_month: 3,
-            cal_selected_day: 1,
+            // Calendar defaults: today, read above.
+            cal_year,
+            cal_month,
+            cal_selected_day,
             cal_events: Vec::new(),
             personal_loaded: false,
             cal_new_title: String::new(),

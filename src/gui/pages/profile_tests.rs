@@ -1,0 +1,127 @@
+// Child of profile.rs (#[path]): the Profile page's sections, drawn headless and typed into.
+
+use super::*;
+
+/// Draw `section` once on a desktop-sized screen, with `events` delivered to the frame.
+fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) {
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0))),
+        events,
+        ..Default::default()
+    };
+    let _ = ctx.run(input, |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| draw_section_content(ui, theme, state));
+    });
+}
+
+/// Every text box the last frame laid out (egui keeps a text box's state under its id).
+fn text_boxes(ctx: &egui::Context) -> Vec<egui::Id> {
+    let mut ids = Vec::new();
+    ctx.viewport(|v| {
+        for (_layer, rects) in v.prev_pass.widgets.layers() {
+            for w in rects {
+                if w.enabled && w.sense.senses_click() && w.sense.is_focusable() && !ids.contains(&w.id) {
+                    ids.push(w.id);
+                }
+            }
+        }
+    });
+    // Asked outside `viewport`, whose lock a second read of the context inside would wait on forever.
+    ids.retain(|id| egui::text_edit::TextEditState::load(ctx, *id).is_some());
+    ids
+}
+
+/// EVERY BOX ON THE IDENTITY, NETWORK PROFILE, BODY AND NOTES SECTIONS KEEPS WHAT IS TYPED
+/// (BUG-427): a word typed into each one reaches either the profile save the server gets (the
+/// bio, pronouns, location, website, picture: own_profile.rs `save_frame`) or the private record
+/// kept encrypted on this device (the measurements and the notes: gui/private_profile.rs), never
+/// nowhere. Until 2026-11-28 (BUG-427) Identity's Display Name, Bio, Pronouns, Location and Website
+/// boxes, Network Profile's Display Name box, every measurement and the notes were all typed into
+/// for nothing. Seen red 2026-11-28 with the save taking pronouns, location and website from the
+/// server's copy and the private record leaving the notes out: "typed into for nothing ...
+/// [\"Network Profile box 1\", \"Network Profile box 2\", \"Network Profile box 3\", \"Private Notes
+/// box 0\"]".
+#[test]
+fn every_box_keeps_what_is_typed() {
+    use crate::gui::pages::files::in_messages::ServerProfile;
+    let ctx = egui::Context::default();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    // Unlocked, so the private sections can keep what is typed.
+    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.profile_public_key = "ab".repeat(32);
+    let mut typed: Vec<(String, String)> = Vec::new();
+    for (section, name) in [
+        (ProfileSection::Identity, "Identity"),
+        (ProfileSection::NetworkProfile, "Network Profile"),
+        (ProfileSection::BodyMeasurements, "Body & Measurements"),
+        (ProfileSection::PrivateNotes, "Private Notes"),
+    ] {
+        state.profile_section = section;
+        for _ in 0..3 {
+            frame(&ctx, &theme, &mut state, Vec::new());
+        }
+        for (i, id) in text_boxes(&ctx).into_iter().enumerate() {
+            // A link the server takes (the website and picture boxes need https://, own_profile.rs
+            // `field_problem`); any other box takes it as words.
+            let word = format!("https://qz{}w{i}", typed.len());
+            ctx.memory_mut(|m| m.request_focus(id));
+            frame(&ctx, &theme, &mut state, Vec::new());
+            frame(&ctx, &theme, &mut state, vec![egui::Event::Text(word.clone())]);
+            ctx.memory_mut(|m| m.surrender_focus(id));
+            frame(&ctx, &theme, &mut state, Vec::new());
+            typed.push((format!("{name} box {i}"), word));
+        }
+    }
+    assert!(typed.len() >= 20, "the sections' boxes were found and typed into: {typed:?}");
+    let copy = ServerProfile { privacy: "{}".into(), socials: "{}".into(), ..Default::default() };
+    let saved = crate::gui::pages::own_profile::save_frame(&state, &copy).to_string();
+    let kept = crate::gui::private_profile::record_text(&state);
+    let lost: Vec<&String> = typed.iter().filter(|(_, w)| !saved.contains(w.as_str()) && !kept.contains(w.as_str())).map(|(box_name, _)| box_name).collect();
+    assert!(lost.is_empty(), "typed into for nothing (neither saved to the server nor kept on this device): {lost:?}");
+}
+
+/// A FAILED WRITE IS SAID ON THE PAGE (2026-11-28, the review of BUG-427): while the private
+/// record could not be written, the section says its words are not saved and why, instead of
+/// "Kept only on this device". Seen red 2026-11-28 with the failure only logged: "the page says
+/// the words are not saved".
+#[test]
+fn a_failed_write_is_said_on_the_page() {
+    let ctx = egui::Context::default();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    state.private_key_bytes = Some(vec![7u8; 32]);
+    state.profile_public_key = "ab".repeat(32);
+    state.profile_section = ProfileSection::PrivateNotes;
+    let words = |ctx: &egui::Context, theme: &Theme, state: &mut GuiState| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0))), ..Default::default() };
+        let out = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| draw_section_content(ui, theme, state));
+        });
+        out.shapes
+    };
+    let _ = words(&ctx, &theme, &mut state);
+    state.private_profile.fail_for_tests("the disk is full");
+    let shapes = words(&ctx, &theme, &mut state);
+    let said = humanity_core::i18n::tf("profile.private_not_saved", &[("why", &"the disk is full")]);
+    assert!(crate::gui::screen_surface::find_text_in_shapes(&shapes, &said).is_some(), "the page says the words are not saved");
+    assert!(crate::gui::screen_surface::find_text_in_shapes(&shapes, humanity_core::i18n::t("profile.private_where")).is_none(), "and no longer that they are kept");
+}
+
+/// Locked, the private sections draw their boxes read-only (nothing can be kept without the key)
+/// and say why, rather than taking words they would lose.
+#[test]
+fn locked_the_private_boxes_take_no_words() {
+    let ctx = egui::Context::default();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let mut state = GuiState::default();
+    state.profile_public_key = "ab".repeat(32);
+    state.profile_section = ProfileSection::PrivateNotes;
+    for _ in 0..3 {
+        frame(&ctx, &theme, &mut state, Vec::new());
+    }
+    assert!(text_boxes(&ctx).is_empty(), "no box takes words while the identity is locked");
+}

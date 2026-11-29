@@ -273,7 +273,8 @@
     "11": "git:ae650958d20c",
     "12": "git:e19114dafb3b",
     "13": "git:c754f5762fac",
-    "20261121": "e14fd628fc0268ea9d28959a2ef16c7e769fc3df7b7a6612829ad2623cccad28"
+    "20261121": "e14fd628fc0268ea9d28959a2ef16c7e769fc3df7b7a6612829ad2623cccad28",
+    "20261128": "23b0a638dfdabe8a6dedc142de47dd6c4d38c3279bb925f39ae3855b6877fa75"
   },
   "chat/chat-protected.js": {
     "1": "git:71c4e24136bd",

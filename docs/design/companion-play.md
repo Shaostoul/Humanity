@@ -649,10 +649,10 @@ Built as above, with these differences, each because the plan met the code:
   the Play row's item went in at once, first in the row.
 
 **Measured** (2026-11-28, the shipped family homestead entered with no GPU, its first tower
-planted, five game seconds stepped): the view is **5,480 bytes** of JSON (cap 16 KB): one grow
+planted, five game seconds stepped): the view is **5,464 bytes** of JSON (cap 16 KB; 5,480 before BUG-428 sorted the water's producers into makers, coils and the heater): one grow
 area, 7 animals, 6 automated-machine rows and 4 hand jobs; the herd's English rows are the largest
 part (2,166 bytes), then the machines (1,210). With **every one of its 91 grow machines planted**
-it is **14,487 bytes**. That case was 18,298 bytes, over the cap, until each grow area stopped
+it is **14,471 bytes** (14,487 before BUG-428). That case was 18,298 bytes, over the cap, until each grow area stopped
 carrying its plant's display name (one `plant_names` list now), its health and water became whole
 percents, and "irrigated" (true on almost every area) became `by_hand`, written only when it is
 true. The gate holds both. At the phone's 412 points wide, every section open, no word runs past

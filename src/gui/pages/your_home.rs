@@ -15,7 +15,8 @@
 //! a line, never a button); then a tint section per domain (crops, animals, water, power, air,
 //! storage, machines and the drone, the loops), its header its state in words, opened for detail.
 //! One column under [`ONE_COLUMN_UNDER`] points (a phone; the operator's is 412 wide), two above.
-//! Animals are the Homes page's own rows (`herd::draw_rows`) and the loops its own cards
+//! Animals are the Homes page's own cards (`herd::draw_rows_under_counts`: the header says how
+//! many, so the cards come without that count again) and the loops its own cards
 //! (`home_loops::draw_home_loops`), drawn by the code that draws them there, never a second way.
 //!
 //! NO CONTROLS YET. Setting a machine (what it makes, its keep target, on or off) is rung 2, through
@@ -45,7 +46,7 @@ use humanity_systems::home_view::{AutoMachine, DronePhaseView, GrowArea, HomeVie
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
-use crate::gui::widgets::{self, cards, view_toggle, Hint};
+use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::GuiState;
 
 /// Below this width, points, the page is one column (a phone); at and above it, two.
@@ -177,7 +178,10 @@ pub fn present(d: Domain, view: &HomeView, state: &GuiState) -> bool {
     match d {
         Domain::Crops | Domain::Air | Domain::Storage => true,
         Domain::Animals => !view.herd.is_empty(),
-        Domain::Water => view.water.capacity_l > 0.0 || !view.water.tanks.is_empty() || !view.water.makers.is_empty() || view.water.using_lpm > 0.0,
+        Domain::Water => {
+            let w = &view.water;
+            w.capacity_l > 0.0 || !w.tanks.is_empty() || !w.makers.is_empty() || !w.treats.is_empty() || !w.from_air.is_empty() || w.using_lpm > 0.0
+        }
         Domain::Power => {
             let p = &view.power;
             !p.generators.is_empty() || !p.batteries.is_empty() || p.ship.is_some() || p.using_w > 0.0 || p.making_w > 0.0
@@ -447,7 +451,9 @@ fn battery_pct(view: &HomeView) -> Option<f32> {
 fn detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Domain) {
     match d {
         Domain::Crops => crops_detail(ui, theme, state, view),
-        Domain::Animals => super::herd::draw_rows(ui, theme, &view.herd, view_toggle::ListView::Cards),
+        // The section's header already says how many animals and how many need care (`standing`),
+        // so the rows come without those two counts (BUG-428: "7 animals" twice).
+        Domain::Animals => super::herd::draw_rows_under_counts(ui, theme, &view.herd),
         Domain::Water => water_detail(ui, theme, state, view),
         Domain::Power => power_detail(ui, theme, state, view),
         Domain::Air => air_detail(ui, theme, view),
@@ -544,15 +550,73 @@ fn water_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     );
     let (s, _) = standing(Domain::Water, view, state);
     cards::gauge(ui, theme, w.stored_l, w.capacity_l, colour(theme, s));
-    for f in &w.tanks {
-        let words = tf("ship_status.litres_of", &[("n", &format!("{:.0}", f.litres)), ("cap", &format!("{:.0}", f.capacity_l))]);
-        line(ui, theme, &format!("{}: {words}", counted(state, &f.machine, f.count)), theme.text_secondary());
+    for words in water_lines(state, w) {
+        line(ui, theme, &words, theme.text_secondary());
     }
+}
+
+/// The Water section's lines under its gauge (BUG-428): each tank fold and what flows into it from
+/// outside, the machines that bring water in, those that draw water and send it on changed (a
+/// heater), and the air handlers' coils as water given back from the air, saying so when a coil
+/// condenses nothing.
+pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Water) -> Vec<String> {
+    let mut out = Vec::new();
+    for f in &w.tanks {
+        let mut words = tf("ship_status.litres_of", &[("n", &format!("{:.0}", f.litres)), ("cap", &format!("{:.0}", f.capacity_l))]);
+        if f.inflow_lpm > 0.0 {
+            let what = water_inlet_name(state, &f.machine).unwrap_or_else(|| t("your_home.inflow_unnamed").to_string());
+            words = format!("{words}, {}", tf("your_home.tank_inflow", &[("what", &what), ("n", &lpm_text(f.inflow_lpm))]));
+        }
+        out.push(format!("{}: {words}", counted(state, &f.machine, f.count)));
+    }
+    // A rate is shown only for what runs, and never as a zero for something flowing: none
+    // running says so with no rate, running with nothing flowing says that in words.
     for f in &w.makers {
         let words = tf("your_home.running_of", &[("running", &f.running), ("n", &f.count)]);
-        let rate = tf("ship_status.lpm", &[("n", &format!("{:.1}", f.lpm))]);
-        line(ui, theme, &format!("{}: {words}, {rate}", machine_name(state, &f.machine)), theme.text_secondary());
+        let rate = match (f.running, f.lpm > 0.0) {
+            (0, _) => String::new(),
+            (_, false) => format!(", {}", t("your_home.none_flowing")),
+            (_, true) => format!(", {}", tf("ship_status.lpm", &[("n", &lpm_text(f.lpm))])),
+        };
+        out.push(format!("{}: {words}{rate}", machine_name(state, &f.machine)));
     }
+    for f in &w.treats {
+        let words = if f.running > 0 && f.lpm > 0.0 {
+            let lpm = lpm_text(f.lpm);
+            let args: [(&str, &dyn std::fmt::Display); 3] = [("running", &f.running), ("n", &f.count), ("lpm", &lpm)];
+            tf("your_home.treats", &args)
+        } else {
+            let running = tf("your_home.running_of", &[("running", &f.running), ("n", &f.count)]);
+            if f.running > 0 { format!("{running}, {}", t("your_home.none_flowing")) } else { running }
+        };
+        out.push(format!("{}: {words}", machine_name(state, &f.machine)));
+    }
+    for f in &w.from_air {
+        let lpm = lpm_text(f.lpm);
+        let args: [(&str, &dyn std::fmt::Display); 3] = [("running", &f.running), ("n", &f.count), ("lpm", &lpm)];
+        let words = if f.lpm > 0.0 { tf("your_home.from_air", &args) } else { tf("your_home.from_air_none", &args) };
+        out.push(format!("{}: {words}", counted(state, &f.machine, f.count)));
+    }
+    out
+}
+
+/// Litres a minute as the Water lines print them: a tenth from 0.05 up, a hundredth under it, so a
+/// flow is never printed as "0.0" (the view keeps any flow at 0.01 at least, `home_view::water`).
+fn lpm_text(lpm: f32) -> String {
+    if lpm >= 0.05 { format!("{lpm:.1}") } else { format!("{lpm:.2}") }
+}
+
+/// The name a machine's data gives the water it lets in from outside (a cistern's "rain
+/// catchment"): its first water out port that flows. None without the catalog (a view sent to a
+/// phone) or a name.
+fn water_inlet_name(state: &GuiState, key: &str) -> Option<String> {
+    use humanity_core::utilities::{PortDir, Utility};
+    let def = state.home_machines.as_ref()?.catalog.get(key)?;
+    def.derive_ports()
+        .into_iter()
+        .find(|p| matches!(p.utility, Utility::Water | Utility::HotWater) && p.dir == PortDir::Out && p.flow_lpm > 0.0)
+        .map(|p| p.label)
+        .filter(|l| !l.trim().is_empty())
 }
 
 fn power_detail(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {

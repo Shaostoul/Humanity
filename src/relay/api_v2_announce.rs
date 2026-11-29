@@ -7,8 +7,8 @@
 //! Bearer <API_SECRET>` (same pattern as `POST /api/send`).
 //!
 //! `channel` defaults to "announcements". The relay signs the message with
-//! its own Ed25519 keypair (system identity), persists it, and broadcasts
-//! to every connected client.
+//! its own Dilithium3 key (the server identity, `federation::sign_with_server_key`;
+//! Ed25519 until 2026-09-06), persists it, and broadcasts to every connected client.
 
 use axum::{
     Json,

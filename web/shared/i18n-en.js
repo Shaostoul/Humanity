@@ -1752,6 +1752,7 @@ window.HOS_I18N_EN = {
     "month_year": "{{month}} {{year}}",
     "week_range_same": "{{month}} {{start}} - {{end}}, {{year}}",
     "week_range_cross": "{{month}} {{start}} - {{end_month}} {{end}}, {{year}}",
+    "day_name": "{{month}} {{day}}, {{year}}",
     "day_title": "{{weekday}}, {{month}} {{day}}, {{year}}",
     "day_header": "{{weekday}}, {{month}} {{day}}",
     "hour_am": "{{h}} AM",
@@ -2902,9 +2903,36 @@ window.HOS_I18N_EN = {
     "web_no_release": "this server lists no release"
   },
   "profile": {
+    "avatar_label": "Avatar URL",
+    "bio_label": "Bio",
     "bio_over_limit": "Your bio is {{n}} characters and the limit is {{limit}}. Shorten the part shown in red, then save again.",
+    "name_label": "Name",
+    "name_where": "Everyone on a server you use sees your name and your key. You change your name in Settings, under Account.",
     "network_seen_by": "Everyone on a server you use can see this profile. While you are in the public member directory, the servers it is linked with keep a copy too, without what you keep for friends.",
+    "private_kept_aside": "Your private profile file did not open (it is damaged, or another identity's), so it was kept aside as {{path}} and these start empty.",
+    "private_locked": "Your identity is locked. Unlock it to see and write these: they are encrypted with your key, so nothing can open them while it is locked.",
+    "private_no_identity": "Make or restore your identity first: these are kept encrypted with its key.",
+    "private_not_saved": "Not saved: the private record could not be written on this device ({{why}}). What you type here lasts only until the app closes; it is tried again when you change something.",
+    "private_unreadable": "Your private profile file could not be read ({{why}}), so nothing here is saved this session.",
+    "private_where": "Kept only on this device, encrypted with your key. Never sent to any server.",
+    "pronouns_label": "Pronouns",
+    "public_field_hint": "What you write here goes with your profile when you press Save to server. Tick Friends only beside it to show it to your friends alone.",
+    "saved_without": "Saved, except {{fields}}: the server would refuse them as typed. Each says why beside its box on the Profile page.",
+    "saving_without": "Saving, except {{fields}}: the server would refuse them as typed. Each says why beside its box on the Profile page.",
+    "website_label": "Website",
+    "location_label": "Location",
+    "lock_defaults": "A location starts as friends only; pronouns and a website start as public. Choose each once and the choice is kept.",
     "lock_public_note": "Public: everyone on this server can see it, and the servers this one is linked with too while you are in the public member directory.",
+    "bio_where": "Public: Save sends your bio with your profile to the server you are on, where everyone can see it.",
+    "change_name": "Change name",
+    "change_name_hint": "Opens Settings at Account, where you change the name people see.",
+    "check_https": "The server takes only a link that starts with https://, for example https://yoursite.com. Until then a save goes without it.",
+    "check_line_break": "This cannot hold a line break. Until it holds none, a save goes without it.",
+    "check_link_too_long": "Too long: {{n}} bytes, and the most a link may be is {{max}}. Until it is shorter, a save goes without it.",
+    "check_too_long": "Too long: {{n}} characters, and the most is {{max}}. Until it is shorter, a save goes without it.",
+    "fields_where": "Pronouns, location and website go with your profile too, each with its own Friends only choice.",
+    "friends_only": "Friends only",
+    "friends_only_hint": "When ticked, only your friends see this; everyone else on the server sees it left out. Save to server sends the choice.",
     "interests_kept_here": "Kept on this device only: nothing on this tab is sent to any server."
   },
   "credits": {
@@ -3467,6 +3495,8 @@ window.HOS_I18N_EN = {
       "other": "{{n}} trips before its next service"
     },
     "empty": "Your home shows here once the world has loaded on this computer. It takes a moment after the app starts.",
+    "from_air": "{{running}} of {{n}} running, {{lpm}} L a minute condensed out of the air back to the tanks",
+    "from_air_none": "{{running}} of {{n}} running, no water condensing out of the air right now",
     "fuel_units": {
       "one": "{{n}} unit of fuel",
       "other": "{{n}} units of fuel"
@@ -3494,6 +3524,7 @@ window.HOS_I18N_EN = {
       "other": "in {{n}} minutes"
     },
     "in_moment": "in under a minute",
+    "inflow_unnamed": "water from outside",
     "lead": "Everything about your home in the game on one page: the crops, the animals, the water, the power, the air, what is stored, and what the machines and the [[drone]] are doing. For now this page only shows; you change things in the world.",
     "loops": "How your home closes its loops",
     "machine_keep": "keeps {{n}} on hand",
@@ -3540,6 +3571,7 @@ window.HOS_I18N_EN = {
     "needs": "Needs you in the world",
     "needs_intro": "Only your character can do these, in the 3D world. Nothing here can do them for you.",
     "needs_none": "Nothing needs your hands right now.",
+    "none_flowing": "no water flowing right now",
     "phone": "Your home is not on phones yet. For now it reads your home from the 3D world running on this device, and the 3D world does not run on phones yet. What works instead: open Your home in the desktop app on Windows, macOS or Linux. Later, Your home on a phone will show your home on a server, or on your own computer at home.",
     "room_co2": "carbon dioxide {{n}} ppm",
     "room_humidity": "humidity {{n}}%",
@@ -3559,7 +3591,9 @@ window.HOS_I18N_EN = {
       "one": "and {{n}} more kind",
       "other": "and {{n}} more kinds"
     },
+    "tank_inflow": "{{what}} adds {{n}} L a minute",
     "title": "Your home",
+    "treats": "{{running}} of {{n}} running, {{lpm}} L a minute passing through it (it changes water, making none)",
     "when_held": "once the clock runs again"
   },
   "notifications": {

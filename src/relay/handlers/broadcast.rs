@@ -3,8 +3,6 @@
 
 use std::sync::Arc;
 
-use ed25519_dalek::{Signature, VerifyingKey};
-
 use crate::relay::relay::{
     CategoryInfo, ChannelInfo, PeerInfo, RelayMessage, RelayState,
     TaskData, UserInfo, VoiceChannelData, VoiceRoomParticipant,
@@ -82,29 +80,13 @@ pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInf
     }).collect()
 }
 
-/// H-1: Verify an Ed25519 signature. Returns true if valid.
-/// Format: sign(content + '\n' + timestamp_string)
-pub fn verify_ed25519_signature(public_key_hex: &str, content: &str, timestamp: u64, sig_hex: &str) -> bool {
-    let Ok(pk_bytes) = hex::decode(public_key_hex) else { return false };
-    if pk_bytes.len() != 32 { return false; }
-    let pk_array: [u8; 32] = match pk_bytes.try_into() {
-        Ok(a) => a,
-        Err(_) => return false,
-    };
-    let Ok(verifying_key) = VerifyingKey::from_bytes(&pk_array) else { return false };
-
-    let Ok(sig_bytes) = hex::decode(sig_hex) else { return false };
-    if sig_bytes.len() != 64 { return false; }
-    let sig_array: [u8; 64] = match sig_bytes.try_into() {
-        Ok(a) => a,
-        Err(_) => return false,
-    };
-    let signature = Signature::from_bytes(&sig_array);
-
-    let message = format!("{}\n{}", content, timestamp);
-    use ed25519_dalek::Verifier;
-    verifying_key.verify(message.as_bytes(), &signature).is_ok()
-}
+// The relay checks no person's or server's Ed25519 signature (2026-11-28): every person's request
+// is a Dilithium3 signed request (`crate::relay::signed_request::check`), every chat line and every
+// server's words are the Dilithium3 check below. (Its one Ed25519 check left is half of the
+// release signature's hybrid, `POST /api/release-signature`, front_door.rs, where both halves must
+// verify.) The Ed25519 verifier that stood here ("H-1") had had no caller outside one test since
+// the full-PQ cutover (v0.266 moved api.rs's routes to Dilithium3, 2026-09-06 the server
+// identity), and was removed with that test's line.
 
 /// Verify a Dilithium3 (ML-DSA-65) signature over `content\ntimestamp`: a CHAT
 /// MESSAGE's shape, and the words servers sign to each other (federation). Never

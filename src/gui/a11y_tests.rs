@@ -108,7 +108,9 @@ const CONVERTED: &[GuiPage] = &[
 /// prints the number to lower it to. A page not listed has none.
 const UNNAMED_TODAY: &[(GuiPage, usize)] = &[
     (GuiPage::BugReport, 2),
-    (GuiPage::Calendar, 32),
+    // The day cells are named since 2026-11-28 (BUG-429: 32, one per day of the month and more, and
+    // a count that would have followed the month once the page opened on today's).
+    (GuiPage::Calendar, 1),
     (GuiPage::Crafting, 1),
     (GuiPage::Humanity, 2),
     (GuiPage::Laws, 191),

@@ -54,10 +54,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let public = theme.success();
             let items = [
                 // Profile sections (flattened in; the old standalone sidebar is gone).
+                // PRIVATE: kept on this device, encrypted, never sent (gui/private_profile.rs).
+                // Identity (your name and key, which everyone on a server you use sees) stood here
+                // until 2026-11-28 (BUG-427); it is PERSONAL, like the Network Profile.
                 SectionNavItem::new("body", "Body & Measurements", private).group("PRIVATE"),
-                SectionNavItem::new("identity", "Identity", private),
                 SectionNavItem::new("notes", "Private Notes", private),
-                SectionNavItem::new("network", "Network Profile", personal).group("PERSONAL"),
+                SectionNavItem::new("identity", "Identity", personal).group("PERSONAL"),
+                SectionNavItem::new("network", "Network Profile", personal),
                 SectionNavItem::new("interests", "Interests", personal),
                 SectionNavItem::new("skills", "Skills", personal),
                 SectionNavItem::new("social", "Social Links", public).group("PUBLIC"),

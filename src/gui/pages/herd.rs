@@ -55,14 +55,28 @@ pub fn draw_card(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
 /// card shows under its intro, and what Your home's Animals section shows of the home's view
 /// (pages/your_home.rs, companion play rung 1), so the two never draw an animal two ways.
 pub fn draw_rows(ui: &mut Ui, theme: &Theme, rows: &[HerdRow], view: view_toggle::ListView) {
-    summary(ui, theme, rows);
-    ui.add_space(theme.spacing_sm);
+    if summary(ui, theme, rows, true) {
+        ui.add_space(theme.spacing_sm);
+    }
     match view {
-        view_toggle::ListView::Cards => {
-            cards::Grid::new("homes_herd_cards").min_width(250.0).show(ui, theme, rows.len(), |ui, i| animal_card(ui, theme, &rows[i]));
-        }
+        view_toggle::ListView::Cards => cards_grid(ui, theme, rows),
         view_toggle::ListView::Table => table(ui, theme, rows),
     }
+}
+
+/// Your home's Animals section: the same cards, under a header that already says how many animals
+/// there are and how many need care (your_home.rs `standing`), so only the counts it does not say
+/// (something ready, animals lost) come first. Drawing the whole summary there said "7 animals"
+/// twice, in the header and again in the first badge (BUG-428, 2026-11-28).
+pub fn draw_rows_under_counts(ui: &mut Ui, theme: &Theme, rows: &[HerdRow]) {
+    if summary(ui, theme, rows, false) {
+        ui.add_space(theme.spacing_sm);
+    }
+    cards_grid(ui, theme, rows);
+}
+
+fn cards_grid(ui: &mut Ui, theme: &Theme, rows: &[HerdRow]) {
+    cards::Grid::new("homes_herd_cards").min_width(250.0).show(ui, theme, rows.len(), |ui, i| animal_card(ui, theme, &rows[i]));
 }
 
 /// How it is, as a word and a colour: doing well, needs care, or dead.
@@ -76,16 +90,22 @@ fn state_of(theme: &Theme, row: &HerdRow) -> (&'static str, egui::Color32) {
     }
 }
 
-/// The counts at a glance: how many animals, how many need care, how many have something ready.
-fn summary(ui: &mut Ui, theme: &Theme, rows: &[HerdRow]) {
+/// The counts at a glance: how many animals and how many need care (`with_counts`; Your home's
+/// header says those), how many have something ready, how many were lost. Whether it drew a badge.
+fn summary(ui: &mut Ui, theme: &Theme, rows: &[HerdRow], with_counts: bool) -> bool {
     let alive = rows.iter().filter(|r| !r.dead).count();
     let care = rows.iter().filter(|r| r.alert && !r.dead).count();
     let ready = rows.iter().filter(|r| r.ready).count();
     let lost = rows.len() - alive;
+    if !with_counts && ready == 0 && lost == 0 {
+        return false;
+    }
     ui.horizontal_wrapped(|ui| {
-        cards::plain_badge(ui, theme, &tn("home.animals_count", alive as i64, &[]));
-        if care > 0 {
-            cards::status_badge(ui, theme, &tn("home.animals_need_care", care as i64, &[]), theme.warning());
+        if with_counts {
+            cards::plain_badge(ui, theme, &tn("home.animals_count", alive as i64, &[]));
+            if care > 0 {
+                cards::status_badge(ui, theme, &tn("home.animals_need_care", care as i64, &[]), theme.warning());
+            }
         }
         if ready > 0 {
             cards::status_badge(ui, theme, &tn("home.animals_ready", ready as i64, &[]), theme.success());
@@ -94,6 +114,7 @@ fn summary(ui: &mut Ui, theme: &Theme, rows: &[HerdRow]) {
             cards::status_badge(ui, theme, &tn("home.animals_lost", lost as i64, &[]), theme.danger());
         }
     });
+    true
 }
 
 /// A tile in the kind's own colour with its first letter: chickens look alike, goats alike.

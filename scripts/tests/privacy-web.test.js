@@ -477,6 +477,13 @@ function fnSource(src, name) {
   throw new Error("no end to " + name);
 }
 
+/** The /profile page's PRIVACY_DEFAULTS, read from its script. */
+function pageLockDefaults() {
+  const m = read("pages/profile-app.js").match(/var PRIVACY_DEFAULTS = (\{[^}]*\});/);
+  assert.ok(m, "the Profile page names its locks' defaults");
+  return JSON.parse(m[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
+}
+
 /**
  * The website's Profile page as far as the directory box goes: the box as the browser draws it
  * from profile.html's markup, then the page's own loadProfile, backfillFromCanonical and Save &
@@ -489,7 +496,7 @@ function profilePage(stored) {
   assert.ok(tag, "the Profile page has the directory box");
   const storage = fakeStorage(stored);
   const els = {};
-  const el = (id) => els[id] || (els[id] = { id, value: "", checked: false, textContent: "", style: {}, focus() {} });
+  const el = (id) => els[id] || (els[id] = { id, value: "", checked: false, textContent: "", style: {}, focus() {}, classList: { toggle() {} }, setAttribute() {} });
   el("f-directory-listed").checked = /\schecked(?=[\s>=\/])/.test(tag[0]);
   // The page keeps the box in its own store and in its list of checkboxes (FIELDS, CHECKBOX_FIELDS).
   assert.match(html, /var FIELDS = \[[\s\S]*?'directory-listed'[\s\S]*?\];/, "the page keeps the box in its store");
@@ -503,6 +510,7 @@ function profilePage(stored) {
     STORE_KEY: "humanity_profile_full_v1",
     PRIVACY_KEY: "humanity_profile_privacy",
     PRIVACY_FIELDS: ["pronouns", "location", "website"],
+    PRIVACY_DEFAULTS: pageLockDefaults(),
     profilePrivacy: {},
     BIO_MAX: 280,
     FIELDS: ["directory-listed"],
@@ -512,11 +520,13 @@ function profilePage(stored) {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read("shared/profile-changes.js"), ctx, { filename: "shared/profile-changes.js" });
-  for (const name of ["loadProfile", "bareHandle", "backfillFromCanonical", "syncNetworkProfile"]) {
+  for (const name of ["loadProfile", "bareHandle", "privacyWord", "renderPrivacyLock", "backfillFromCanonical", "syncNetworkProfile"]) {
     vm.runInContext(fnSource(html, name), ctx, { filename: "pages/profile.html#" + name });
   }
   return {
     storage,
+    ctx,
+    el,
     box: () => el("f-directory-listed"),
     /** What the page does as it opens: its own store, then the canonical profile. */
     open: () => { ctx.loadProfile(); ctx.backfillFromCanonical(); return el("f-directory-listed").checked; },
@@ -569,4 +579,40 @@ test("9. Off until chosen: the Profile page and the levels write \"listed\" or \
     assert.equal(JSON.parse(chat.storage.getItem("humanity_profile")).privacy.directory, w, tier + " writes \"" + w + "\"");
     assert.equal(P.directoryListed(chat.storage), w === "listed", tier + ": the box reads it back");
   }
+});
+
+// Who sees pronouns, location and website (2026-11-28, the review of BUG-427): a lock never chosen
+// starts at its default, location friends only, and Save & Sync writes each lock's word, so a
+// location typed here goes as friends only and a choice is never read as never chosen. The same
+// defaults in the desktop (own_profile.rs FRIENDS_ONLY_BY_DEFAULT), the page and the chat's follow.
+// Seen red 2026-11-28 against the page before the defaults: "a new location goes as friends only"
+// (undefined against "private").
+test("10. A location typed on the Profile page goes as friends only unless opened up; both apps start the three locks alike", () => {
+  const p = profilePage({});
+  p.open();
+  p.el("f-location").value = "Porto";
+  p.save();
+  const privacy = p.stored().privacy;
+  assert.equal(privacy.location, "private", "a new location goes as friends only");
+  assert.equal(privacy.pronouns, "public", "pronouns start public");
+  assert.equal(privacy.website, "public", "a website starts public");
+  // Opened up: the word goes, and stays the person's choice.
+  p.ctx.profilePrivacy.location = "public";
+  p.save();
+  assert.equal(p.stored().privacy.location, "public", "a choice made goes as made");
+  // A server copy holding the words seeds the locks as they are.
+  const seeded = profilePage({ humanity_profile: JSON.stringify({ privacy: { location: "public", pronouns: "private" } }) });
+  seeded.open();
+  seeded.save();
+  assert.deepEqual([seeded.stored().privacy.location, seeded.stored().privacy.pronouns], ["public", "private"], "seeded from the server's words");
+
+  // One set of defaults: the desktop's, the page's and the chat's follow.
+  const rust = fs.readFileSync(path.join(ROOT, "src", "gui", "pages", "own_profile.rs"), "utf8");
+  const m = rust.match(/pub\(crate\) const FRIENDS_ONLY_BY_DEFAULT: \[bool; 3\] = \[(\w+), (\w+), (\w+)\];/);
+  assert.ok(m, "the desktop names its defaults");
+  const desktop = { pronouns: m[1] === "true" ? "private" : "public", location: m[2] === "true" ? "private" : "public", website: m[3] === "true" ? "private" : "public" };
+  assert.deepEqual(pageLockDefaults(), desktop, "the Profile page starts its locks as the desktop does");
+  const chat = read("chat/chat-profile.js").match(/const PROFILE_PAGE_LOCK_DEFAULTS = (\{[^}]*\});/);
+  assert.ok(chat, "the chat names the locks' defaults");
+  assert.deepEqual(JSON.parse(chat[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"')), desktop, "and the chat's follow the same");
 });

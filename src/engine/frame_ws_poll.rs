@@ -820,9 +820,9 @@ pub(crate) fn on_frame(
                 if let Some(name) = val.get("name").and_then(|v| v.as_str()) {
                     gs.profile_name = name.to_string();
                 }
-                if let Some(bio) = val.get("bio").and_then(|v| v.as_str()) {
-                    gs.profile_bio = bio.to_string();
-                }
+                // The bio goes to the Profile page through the own copy below (own_profile.rs
+                // `show`, into the one bio box); a second, Identity-section copy filled here and
+                // saved nowhere went on 2026-11-28 (BUG-427).
                 // Filed as this server's copy; when the server asks, the copy other
                 // servers keep goes back signed on this socket (BUG-191).
                 let server = gs.server_url.clone();

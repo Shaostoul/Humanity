@@ -355,6 +355,9 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // BUG-194: this sent the bio alone, and so wiped the picture and everything else).
         crate::gui::pages::own_profile::want_save(state);
     }
+    // How that save went, here where it was asked for (2026-11-28): "Saved", what it went without
+    // (a Profile box the server would refuse never takes this choice down with it), or refused.
+    crate::gui::pages::profile::draw_save_note(ui, theme, state);
     // What it does, always shown (not a hover hint the hint mode can hide): this is the line a
     // person reads to know what they are hidden from, and what they are not.
     widgets::glossary_words(ui, theme, t_marked("privacy.directory_does"), theme.font_size_small, theme.text_muted());
@@ -536,6 +539,32 @@ mod tests {
         assert_eq!((id.as_str(), tiers.len()), ("private", 1));
         assert!(tiers[0].hide_presence && tiers[0].directory_unlisted);
         assert!(humanity_core::i18n::has(&tiers[0].name) && humanity_core::i18n::has(&tiers[0].description));
+    }
+
+    /// HOW A SAVE ASKED FOR HERE WENT IS SAID HERE (2026-11-28, the review of BUG-427): the
+    /// directory switch asks for a profile save, so its note (saved, what it went without, turned
+    /// down) shows beside the switch, not on the Profile page alone. Seen red 2026-11-28 with the
+    /// note drawn on the Profile page only: "the save's note is drawn on the Privacy page".
+    #[test]
+    fn the_save_note_shows_beside_the_directory_switch() {
+        let mut gs = GuiState::default();
+        gs.profile_network_saved_note = crate::gui::pages::own_profile::NOT_TAKEN.to_string();
+        let ctx = egui::Context::default();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 2400.0))), ..Default::default() };
+        let mut out = None;
+        for _ in 0..2 {
+            out = Some(ctx.run(input(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| draw_privacy_content(ui, &theme, &mut gs));
+            }));
+        }
+        let shapes = out.expect("a frame").shapes;
+        assert!(
+            crate::gui::screen_surface::find_text_in_shapes(&shapes, crate::gui::pages::own_profile::NOT_TAKEN).is_some(),
+            "the save's note is drawn on the Privacy page"
+        );
     }
 }
 
