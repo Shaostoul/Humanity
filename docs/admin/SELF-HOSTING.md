@@ -407,6 +407,44 @@ anyone's pay or personal income.
 
 Plan, limits and the automatic version that may come later: `docs/design/live-funding.md`.
 
+## Say who runs your server (the privacy page's first section)
+
+In many countries the law asks whoever runs a server to tell people, before collecting anything,
+who is responsible for it, how to reach them, and where they may complain (the Philippines' Data
+Privacy Act, Section 16(b); Singapore's PDPA; the dated findings in `docs/reference/findings/`,
+2026-11-30). Every HumanityOS server's privacy page (`/privacy`) opens with a section about that
+server; until you fill it in, it says "This server's operator has not said who they are yet."
+
+- Open **Server Settings** in the desktop app: **Who runs this server** is at the top of the
+  Overview tab. As the owner (the one who claimed the server, above) you get its form: who is
+  responsible (your name or your group's), one address for privacy questions and legal notices (an
+  email or postal address that works without an account here), the country the server's computer
+  is in, and the regulators people may complain to (tap a country: the Philippines' National
+  Privacy Commission, Singapore's PDPC; the list is `data/server/regulators.json`). **Save**. Only
+  the owner can; an admin cannot put another name there. On the website, the same action is
+  `operator.set` under the admin page's Every admin action.
+- The privacy page then shows it with what the server keeps, why, how long (your own settings: the
+  private-message mailbox days, room message retention, the erased-account record), who sees it,
+  people's rights and where to complain. The rules page gives your address for legal notices.
+- Stored in your relay's database (`server_settings.operator`), served to anyone at
+  `GET /api/server-operator`.
+
+Two short plans to read before you open a server to other people:
+
+- **[breach-plan.md](breach-plan.md)**: what to do if someone gets at what your server keeps: what
+  to check, how to stop it, the clocks the law sets ("promptly" in the Philippines, the exact hours
+  still to be read from its Implementing Rules; three calendar days in Singapore once you decide it
+  must be reported), and who to tell.
+- **[court-orders-and-removals.md](court-orders-and-removals.md)**: how your server answers a court
+  order, a preservation order or a removal notice: what it holds, that it cannot open sealed
+  messages, the 24-hour removal of child sexual abuse material under the Philippines' RA 11930, and
+  who decides.
+
+**Not settled:** whether a free, volunteer-run server must keep connection logs for six months
+under Philippine law is a question for a Philippine lawyer. Until it is answered, a server keeps
+what it keeps today (web logs about 3 days; see Privacy, below), and its privacy page says the
+question is open.
+
 ## Your own homepage (per-node website differentiation)
 
 Every node serves the same web app, but the FRONT DOOR is yours. nginx
@@ -1259,9 +1297,10 @@ its backups, the uploaded files and the logs are separate and go when you delete
 The full list of what a server keeps, for how long and who can see it, with the code behind each
 part, is [`docs/design/privacy-notice.md`](../design/privacy-notice.md); the privacy page
 united-humanity.us publishes from it is [`docs/outreach/privacy_policy.md`](../outreach/privacy_policy.md)
-(the website's `/privacy`). A server of your own is yours to describe: copy the page, change
-what differs (your contact route, your log settings, your linked servers), and link it from your
-front door.
+(the website's `/privacy`). A server of your own is yours to describe: its privacy page opens with
+a section that names you and uses your own settings once you fill in Who runs this server (above,
+"Say who runs your server"); for anything else that differs (your log settings, your linked
+servers), copy the page, change it, and link it from your front door.
 
 ---
 

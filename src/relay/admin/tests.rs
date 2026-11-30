@@ -83,7 +83,7 @@ fn the_registry_holds_together() {
         }
         assert_eq!(a.runs_on_device(), a.category == "orgs", "{}: exactly the organisation actions run on the device", a.id);
         if a.runs_here() {
-            assert!(matches!(a.role.as_str(), "admin" | "mod"), "{} runs here, so it is for admins or moderators", a.id);
+            assert!(matches!(a.role.as_str(), "owner" | "admin" | "mod"), "{} runs here, so it is for the owner, admins or moderators", a.id);
         }
         assert!(!a.label.is_empty() && !a.description.is_empty(), "{} says what it does", a.id);
         let mut names = HashSet::new();

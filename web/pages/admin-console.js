@@ -466,7 +466,7 @@
 
   // ── Every admin action ──
 
-  const ROLE_WORDS = { admin: 'for admins', mod: 'for moderators', member: 'for anyone' };
+  const ROLE_WORDS = { owner: 'for the owner', admin: 'for admins', mod: 'for moderators', member: 'for anyone' };
   const DANGER_WORDS = { destructive: 'cannot be undone', caution: 'asks first', read: 'changes nothing' };
 
   function actionForm(a) {

@@ -46,6 +46,7 @@ pub mod channels;
 pub mod federation;
 pub mod flood;
 pub mod members;
+pub mod operator;
 #[cfg(test)]
 mod tests;
 
@@ -223,10 +224,13 @@ pub fn run_purpose(action: &str, inputs_text: &str) -> String {
     format!("{RUN_PURPOSE_PREFIX}\n{action}\n{}", blake3::hash(inputs_text.as_bytes()).to_hex())
 }
 
-/// How much a role may do: 3 owner or admin, 2 moderator, 1 anyone else.
+/// How much a role may do: 4 the owner, 3 an admin, 2 a moderator, 1 anyone else. The owner counts
+/// as an admin everywhere (3 and up); only an entry whose role is `owner` asks for 4 (2026-11-30:
+/// `operator.set`, what is said in the server's name).
 pub fn role_rank(role: &str) -> u8 {
     match role {
-        "owner" | "admin" => 3,
+        "owner" => 4,
+        "admin" => 3,
         "mod" | "moderator" => 2,
         _ => 1,
     }
@@ -235,6 +239,7 @@ pub fn role_rank(role: &str) -> u8 {
 /// What an entry's `role` asks of the caller's [`role_rank`].
 pub fn needed_rank(role: &str) -> u8 {
     match role {
+        "owner" => 4,
         "admin" => 3,
         "mod" => 2,
         _ => 1,
@@ -376,6 +381,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("members.unban", |s, c, i| boxed(members::moderate(s, c, i, "/unban"))),
     ("members.mod", |s, c, i| boxed(members::moderate(s, c, i, "/mod"))),
     ("members.unmod", |s, c, i| boxed(members::moderate(s, c, i, "/unmod"))),
+    ("operator.set", |s, c, i| boxed(operator::set(s, c, i))),
 ];
 
 /// The runner for `id`.
@@ -536,6 +542,7 @@ pub async fn check_signed(state: &RelayState, key: &str, timestamp: u64, sig: &s
 /// What a role is called in a refusal.
 fn role_words(role: &str) -> &'static str {
     match role {
+        "owner" => "this server's owner",
         "admin" => "this server's admins",
         "mod" => "this server's moderators and admins",
         _ => "people signed in here",

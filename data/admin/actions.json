@@ -12,6 +12,7 @@
   },
 
   "roles": {
+    "owner": "This server's owner alone (whoever claimed it with the claim code, or was handed it): what is said in the server's name, such as who runs it.",
     "admin": "An admin (or the owner) of this server.",
     "mod": "A moderator, an admin or the owner.",
     "member": "Anyone signed in: the claim (which works only while a server has no admin yet), and the organisation actions, which the person's own app signs and every member's app checks against that organisation's roles."
@@ -42,6 +43,7 @@
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
     { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
+    { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
   ],
 
@@ -420,6 +422,21 @@
       "inputs": [ { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 } ],
       "run": "here",
       "chat": "/unmod {name}"
+    },
+    {
+      "id": "operator.set",
+      "label": "Say who runs this server",
+      "description": "Publish who is responsible for this server (a person's or a group's name), one address for privacy questions and legal notices, the country its computer is in, and the regulators people may complain to (ids from data/server/regulators.json: ph-npc for the Philippines, sg-pdpc for Singapore). It replaces what was said before; leave every box empty to clear it.",
+      "category": "operator",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "responsible", "label": "Who is responsible", "kind": "text", "required": false, "max_len": 120, "hint": "A person's or a group's name" },
+        { "name": "contact", "label": "Contact for privacy questions and legal notices", "kind": "text", "required": false, "max_len": 200, "hint": "privacy@example.org or a postal address" },
+        { "name": "country", "label": "Country the server's computer is in", "kind": "text", "required": false, "max_len": 60, "hint": "Philippines" },
+        { "name": "regulators", "label": "Regulators people may complain to", "kind": "text", "required": false, "max_len": 200, "hint": "ph-npc, sg-pdpc" }
+      ],
+      "run": "here"
     },
     {
       "id": "members.verify",

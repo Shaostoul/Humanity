@@ -342,6 +342,31 @@ fn scenes() -> Vec<Scene> {
             (page_draw(GuiPage::Chat))(ctx, theme, state);
         }),
     });
+    // Server Settings > Who runs this server (2026-11-30, pages/server_settings/operator.rs) in a
+    // phone's width as its owner sees it, held at no fault: a server that says nothing (the words
+    // saying so, the owner's form near the top, its boxes above the keyboard once tapped), and a
+    // filled one with the whole notice open. Drawn on its own as the release-hold form is: the
+    // Overview tab's other sections are laid out wider than a phone (BUG-432). Seen red 2026-11-30
+    // with `.touch(ui)` taken off the form's text boxes: 5 faults, "upright: TAP: \"A person's or a
+    // group's name\" is 362 x 21 points (a finger needs 44 x 44)" among them.
+    for (name, filled) in [("server_operator_unfilled_owner", false), ("server_operator_filled_owner", true)] {
+        out.push(Scene {
+            name: name.into(),
+            held: true,
+            setup: Box::new(move |s| {
+                s.active_page = GuiPage::MainMenu;
+                s.admin_console.operator.view = Some(Ok(crate::gui::pages::server_settings::operator::sample(filled)));
+                s.admin_console.operator.keeps_open = filled;
+            }),
+            draw: Box::new(|ctx, theme, state| {
+                egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        crate::gui::pages::server_settings::operator::draw(ui, theme, state, "owner");
+                    });
+                });
+            }),
+        });
+    }
     // Every other page the phone's top menu offers (the menu is the desktop's: escape_menu.rs).
     let menu = crate::gui::navigation::menu();
     let mut seen: Vec<GuiPage> = vec![GuiPage::Settings, GuiPage::Chat, GuiPage::None, GuiPage::MainMenu];

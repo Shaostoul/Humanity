@@ -509,6 +509,14 @@ gzip_comp_level 5;
 gzip_min_length 1024;
 gzip_types text/css text/plain text/xml text/javascript application/javascript application/xml image/svg+xml application/wasm application/manifest+json;
 GZIP
+# The web server's logs hold every visitor's internet address. Keep today's file and 2 older ones,
+# about 3 days (fail2ban reads them), as united-humanity.us has since 2026-10-12, because every
+# server's privacy page says "about 3 days on a server set up the standard way" (2026-11-30,
+# src/relay/server_operator.rs; docs/design/privacy-notice.md). Debian's nginx package keeps 14.
+# Only the counts in the package's own file change.
+if [ -f /etc/logrotate.d/nginx ]; then
+  sed -i -E 's/^([[:space:]]*)(weekly|monthly)[[:space:]]*$/\1daily/; s/^([[:space:]]*)rotate[[:space:]]+[0-9]+/\1rotate 2/' /etc/logrotate.d/nginx
+fi
 # (resumable_limit added 2026-11-07: humanity.conf's /api/upload/resumable has used it since
 # 2026-10-11 and the live server declares it, but a fresh server provisioned from this script did
 # not, so its `nginx -t` below would have failed with "zero size shared memory zone".)
@@ -549,6 +557,7 @@ nft_rules="$(/usr/sbin/nft list ruleset 2>/dev/null || true)"
 grep -q "policy drop" <<<"$nft_rules" || { echo "!! firewall is not default-deny"; fail=1; }
 swapon --show | grep -q swap || { echo "!! no swap"; fail=1; }
 [ -d /var/log/journal ] || { echo "!! journal is not persistent"; fail=1; }
+grep -Eq '^[[:space:]]*rotate[[:space:]]+2[[:space:]]*$' /etc/logrotate.d/nginx 2>/dev/null || { echo "!! nginx logs are not kept about 3 days (/etc/logrotate.d/nginx), which the privacy page says"; fail=1; }
 ok=0; for i in $(seq 1 15); do curl -fsS -m 3 http://127.0.0.1:3210/health >/dev/null 2>&1 && { ok=1; break; }; sleep 2; done
 [ $ok = 1 ] || { echo "!! relay /health not answering after 30s"; fail=1; }
 # The call forwarder's port: the relay listens on it, and NOTHING else does (the

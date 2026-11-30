@@ -481,7 +481,8 @@
   "pages/admin-console.js": {
     "1": "git:18d88c8e8832",
     "2": "12525f4f0364f572bca19e5a25c04b0c614245b09879168f5827405345b991d1",
-    "4": "52ae200e9ad281437b99bc210981556327894b6aae7c6b7636fb83a5e10d93a5"
+    "4": "52ae200e9ad281437b99bc210981556327894b6aae7c6b7636fb83a5e10d93a5",
+    "5": "c647faa901b33df2e5a5b41e25017b42540b5c7b3d9f141cec892f7aff3d85b3"
   },
   "pages/apps-app.js": {
     "1": "git:6609a78d8bd3",
@@ -842,6 +843,9 @@
   },
   "shared/self-mail.js": {
     "1": "a4300087cf66941b846480a0063ad296f521b0b3dd5338323390e371358d0749"
+  },
+  "shared/server-operator.js": {
+    "1": "951d41177a19c6e2f14d1c5848b2d9c83cd2145a14814923b13770a149e13203"
   },
   "shared/server-strip.js": {
     "1": "56b19201b22ec77771dbd1e4973b56f4de35416c8287af02b187dfc24be9f8c2"

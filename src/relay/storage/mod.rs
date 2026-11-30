@@ -1446,6 +1446,7 @@ impl Storage {
                 gameplay_preset           TEXT    NOT NULL DEFAULT 'forgiving',
                 gameplay_levels           TEXT    NOT NULL DEFAULT '{}',
                 funding_figures           TEXT    NOT NULL DEFAULT '',
+                operator                  TEXT    NOT NULL DEFAULT '',
                 updated_at               INTEGER NOT NULL DEFAULT 0,
                 updated_by                TEXT
             );
@@ -1606,6 +1607,9 @@ impl Storage {
             // A server's published funding figures (2026-11-22, storage/funding_figures.rs): none
             // until its owner enters them in Server Settings > ADMIN > Funding figures.
             ("funding_figures", "ALTER TABLE server_settings ADD COLUMN funding_figures TEXT NOT NULL DEFAULT '';"),
+            // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
+            // owner fills it in under Server Settings > Who runs this server.
+            ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
         ] {
             if conn.prepare(&format!("SELECT {column} FROM server_settings LIMIT 0")).is_err() {
                 conn.execute_batch(add)?;
@@ -3346,6 +3350,9 @@ pub use gameplay_rules::GameplayRules;
 /// A server's published funding figures (2026-11-22, docs/design/live-funding.md).
 pub mod funding_figures;
 pub use funding_figures::FundingFigures;
+/// Who runs this server, said by its owner for the privacy page (2026-11-30).
+pub mod server_operator;
+pub use server_operator::ServerOperator;
 mod server_settings;
 pub use server_settings::{
     clamp_world_time_scale, default_world_time_scale, fleet_supply_mode_of, media_visibility_of, ServerSettings,

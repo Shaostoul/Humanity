@@ -1783,6 +1783,32 @@ The law behind it: `docs/reference/findings/2026-11-07-privacy-notice.md`.
   every page's footer (`web/shared/shell.js`) and the front door; in the sitemap
 - Evidence: `docs/design/privacy-notice.md`
 
+### Who runs this server, and the privacy page's own section (2026-11-30)
+Each server says who runs it: its OWNER (only the owner, not an admin) fills in who is responsible
+(a person's or a group's name), one address for privacy questions and legal notices, the country its
+computer is in, and the regulators people may complain to (picked by country from
+`data/server/regulators.json`: the Philippines' National Privacy Commission, Singapore's PDPC). The
+privacy page opens with that server's section: the eight items of the Philippines' Data Privacy Act,
+Section 16(b), as they apply to this software, with the server's own numbers (private-message
+mailbox days, room retention, the erased-account record, reports), what a court order can and cannot
+reach, and each regulator's notes (the Philippines: SIM registration, and the unsettled six-month
+log question). Unfilled, it says "This server's operator has not said who they are yet", never a
+blank. The rules page gets rule 8 (the RA 11930 terms line: no sharing, streaming or live-streaming
+of child sexual abuse material) and where legal notices go. The law: the four
+`docs/reference/findings/2026-11-30-*.md` findings.
+- Relay: `src/relay/storage/server_operator.rs` (the record, the regulators file, stored as
+  `server_settings.operator`), `src/relay/admin/operator.rs` (the registry action `operator.set`,
+  role `owner`), `src/relay/server_operator.rs` (`GET /api/server-operator`, public); tests
+  `src/relay/server_operator_tests.rs`
+- Native: Server Settings > Overview > Who runs this server
+  (`src/gui/pages/server_settings/operator.rs`): the notice for everyone, the form for the owner;
+  phone scenes in `src/gui/phone_path_tests.rs`
+- Web: `web/shared/server-operator.js` on `/privacy` and `/rules`; the form is `operator.set` in the
+  admin page's Every admin action; test `scripts/tests/server-operator-web.test.js`
+- Owner docs: `docs/admin/SELF-HOSTING.md` ("Say who runs your server"),
+  `docs/admin/breach-plan.md`, `docs/admin/court-orders-and-removals.md`; provisioning keeps nginx
+  logs about 3 days (`scripts/provision-vps.sh`)
+
 ### File Browser/Editor
 Tree navigator for data/ directory. Built-in viewers for text, JSON, CSV, markdown, images, audio, video.
 - Web: `web/pages/files.html`, `web/pages/files-app.js`

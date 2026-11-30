@@ -1,0 +1,38 @@
+{
+  "_what": "A filled server's GET /api/server-operator, as src/relay/server_operator.rs answers it (2026-11-30): scripts/phone-web.js serves it for the pages in scripts/lib/phone-path.json that name it, so the privacy page and the rules page are measured at their longest.",
+  "operator": {
+    "responsible": "Barangay San Isidro Community Technology Volunteers",
+    "contact": "privacy-and-legal-notices@example.org",
+    "country": "Philippines",
+    "regulators": [
+      "ph-npc",
+      "sg-pdpc"
+    ],
+    "updated": "2026-11-30"
+  },
+  "regulators": [
+    {
+      "id": "ph-npc",
+      "country": "Philippines",
+      "name": "National Privacy Commission",
+      "web": "https://privacy.gov.ph",
+      "notes": [
+        "server_operator.note_ph_sim",
+        "server_operator.note_ph_logs"
+      ]
+    },
+    {
+      "id": "sg-pdpc",
+      "country": "Singapore",
+      "name": "Personal Data Protection Commission",
+      "web": "https://www.pdpc.gov.sg",
+      "notes": []
+    }
+  ],
+  "keeps": {
+    "private_message_days": 30,
+    "room_message_days": 0,
+    "erased_account_days": 30,
+    "report_days_after_decision": 90
+  }
+}

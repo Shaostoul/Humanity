@@ -37,6 +37,8 @@ pub(crate) mod held;
 /// The server's owner (2026-11-20): Claim ownership for everyone while there is none; the owner's
 /// handover and successor; the successor and the owner log on Held copies.
 pub(crate) mod owner;
+/// Who runs this server (2026-11-30): what its owner said, for everyone, and the owner's form.
+pub(crate) mod operator;
 
 /// An admin erases another person's data (10i, 2026-10-10): the Members tab's "Erase their data",
 /// its confirm and the server's receipt.
@@ -121,6 +123,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         0 => {
                             owner::draw_claim(ui, theme, state); // only while the server has no owner
                             owner::draw_check(ui, theme, state); // a change waiting for this device to check the copies
+                            operator::draw(ui, theme, state, &role); // who runs this server, for everyone; the owner's form
                             draw_user_section(ui, theme, state, &role);
                             ui.add_space(theme.spacing_lg);
                             if is_mod {

@@ -180,8 +180,9 @@ function KEYBOARD(selector) {
   return '';
 }
 
-/** A static server for web/ laid out as nginx serves it (scripts/nginx/humanity.conf, scripts/sync-web-root.sh). */
-function serve() {
+/** A static server for web/ laid out as nginx serves it (scripts/nginx/humanity.conf, scripts/sync-web-root.sh).
+ *  `answers.current` (set before each page) maps a route to the repo file it answers with. */
+function serve(answers = { current: null }) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain', '.md': 'text/markdown', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
   const candidates = (p) => {
     if (p === '/chat' || p === '/chat/') return [path.join(ROOT, 'web', 'chat', 'index.html')];
@@ -196,6 +197,15 @@ function serve() {
   };
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+    // A page's own stand-in answers (phone-path.json `api`: a route and a JSON file in the repo),
+    // so a page is measured as a real server's answer lays it out (2026-11-30: the privacy page's
+    // own section, filled). Every other /api route still answers 404.
+    const canned = answers.current && answers.current[p];
+    if (canned && !p.includes('..')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(fs.readFileSync(path.join(ROOT, canned)));
+      return;
+    }
     if (p.startsWith('/api/') || p.startsWith('/ws') || p.includes('..')) {
       res.writeHead(404, { 'content-type': 'application/json' });
       res.end('{"error":"no server in the phone check"}');
@@ -380,7 +390,8 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const list = JSON.parse(fs.readFileSync(PATH_FILE, 'utf8')).pages.filter((p) => !opts.pages || opts.pages.includes(p.name));
   if (opts.shots) fs.mkdirSync(opts.shots, { recursive: true });
-  const server = await serve();
+  const answers = { current: null };
+  const server = await serve(answers);
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await openBrowser();
   if (!browser) {
@@ -397,6 +408,7 @@ async function main() {
     await browser.cdp('Page.enable', {}, sessionId);
     await browser.cdp('Runtime.enable', {}, sessionId);
     for (const page of list) {
+      answers.current = page.api || null;
       for (const view of VIEWS) {
         let faults;
         try {

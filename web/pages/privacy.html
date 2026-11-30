@@ -42,6 +42,18 @@
     .pp th { background: var(--bg-secondary); }
     .pp hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-2xl) 0; }
     .pp .pp-note { color: var(--text-secondary); }
+    /* This server's own section (2026-11-30, /shared/server-operator.js): who runs it and what it
+       keeps, from GET /api/server-operator, above the project's full page. */
+    .pp-op { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin: 0 0 var(--space-2xl); background: var(--bg-secondary); overflow-wrap: anywhere; }
+    .pp-op h2 { margin-top: 0; }
+    .pp-op .pp-op-unsaid { color: var(--warning); font-weight: 600; }
+    .pp-op .pp-op-fields { margin: var(--space-sm) 0; }
+    .pp-op .pp-op-fields dt { color: var(--text-secondary); font-size: var(--text-sm); margin-top: var(--space-sm); }
+    .pp-op .pp-op-fields dd { margin: 0; color: var(--text-strong); }
+    .pp-op .pp-op-label { margin-bottom: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+    .pp-op .pp-op-regs { margin-top: var(--space-xs); }
+    .pp-op .pp-op-note { border-left: 3px solid var(--accent); padding-left: var(--space-md); }
+    .pp-op a { display: inline-flex; align-items: center; min-height: 44px; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -55,6 +67,9 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/markdown.js"></script>
 <main class="pp" id="page-app">
+  <section class="pp-op" id="server-operator" aria-live="polite">
+    <p class="pp-note" data-i18n="server_operator.loading">Asking the server who runs it...</p>
+  </section>
   <div id="privacy-text">
     <p class="pp-note" data-i18n="privacy_page.loading">Loading the privacy page...</p>
   </div>
@@ -62,6 +77,7 @@
     <p class="pp-note"><span data-i18n="privacy_page.no_script">This page needs JavaScript to show its formatting. The same words are here as plain text:</span> <a href="/data/library/privacy_policy.md" data-i18n="privacy_page.plain_text" data-i18n-tip="privacy_page.plain_text_hint" data-tip-desc="Opens the privacy page as a plain text file, which any browser can show.">the privacy page as plain text</a></p>
   </noscript>
 </main>
+<script src="/shared/server-operator.js?v=1"></script>
 <script src="/pages/privacy-app.js"></script>
 </body>
 </html>

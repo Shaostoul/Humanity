@@ -65,6 +65,8 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="rules"></script>
 <script src="/shared/defaults.js"></script>
@@ -100,6 +102,12 @@
        `hosting`, which both apps show beside Add to Files; keep the two identical. -->
   <div class="rule" id="uploads"><b>7. Your uploads stay yours.</b>
     <span>When you put a file on this server, you keep every right you have in it. You give the people who run this server, and anyone who runs it after them, a free, non-exclusive permission to store your file, keep backup copies, make previews and smaller copies of it, and show it and offer it for download to the people you chose (everyone, or this server's members), on this server only, for as long as you leave it here. When you remove the file or your account, the permission ends, apart from backup copies, which age out on the server's own schedule. This permission lets no one else use your file: what others may do with it is set by the licence you chose. Only upload what you have the right to share.</span></div>
+  <!-- Rule 8 (2026-11-30) is the terms line the Philippines' RA 11930, Section 9(a)(1), asks of every
+       internet intermediary: "the prohibition of any form or any conduct of streaming or
+       live-streaming" of child sexual abuse or exploitation material
+       (docs/reference/findings/2026-11-30-philippines-cybercrime-act-preservation.md, section 5). -->
+  <div class="rule" id="no-child-abuse"><b data-i18n="rules.rule_csam_title">8. Never anything that sexually exploits a child.</b>
+    <span data-i18n="rules.rule_csam">Sharing, streaming or live-streaming child sexual abuse or exploitation material, or any sexual exploitation of a child, is forbidden on this server: in every room, file, call and stream. It is removed and reported to the authorities.</span></div>
 
   <div class="callout hard">
     <h3>The limits that are not negotiable</h3>
@@ -203,6 +211,15 @@
     <p class="takedown-log-empty">Loading the takedown log...</p>
   </div>
 
+  <!-- Where legal notices go (2026-11-30): what this server's owner said under Server Settings >
+       Who runs this server, read from GET /api/server-operator by /shared/server-operator.js and
+       drawn with textContent only; a server whose owner said nothing says so. The 24-hour line is
+       RA 11930, Section 9(a)(3); the owner's procedure is docs/admin/court-orders-and-removals.md. -->
+  <h2 id="legal-notices" data-i18n="rules.notices_title">Legal notices to this server</h2>
+  <p data-i18n="rules.notices_intro">Removal notices, court orders and other legal notices for this server go to the person or group responsible for it:</p>
+  <p id="server-operator-notices" aria-live="polite"><span data-i18n="rules.notices_loading">Asking the server who runs it...</span></p>
+  <p data-i18n="rules.notices_removal">A notice that identifies child sexual abuse material on this server is acted on within 24 hours of its arrival.</p>
+
   <h2>Appealing a decision</h2>
   <p>
     Every moderation decision on this server can be questioned, and the person who made it has
@@ -272,5 +289,6 @@
 <!-- The public takedown log above (#takedown-log): read from GET /api/files/takedowns and drawn
      with textContent only. -->
 <script src="/pages/files-takedown.js?v=1"></script>
+<script src="/shared/server-operator.js?v=1"></script>
 </body>
 </html>

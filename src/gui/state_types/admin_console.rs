@@ -73,6 +73,9 @@ pub struct AdminConsoleState {
     /// Funding figures (2026-11-22, pages/funding_admin.rs): the owner's unsaved edits, None while
     /// the panel follows the server's.
     pub funding_draft: Option<crate::relay::storage::FundingFigures>,
+    /// Who runs this server (2026-11-30, pages/server_settings/operator.rs): the public route's
+    /// answer, and the owner's form.
+    pub operator: crate::gui::pages::server_settings::operator::OperatorPanel,
 }
 
 impl Default for AdminConsoleState {
@@ -108,6 +111,7 @@ impl Default for AdminConsoleState {
             filter: String::new(),
             rules_draft: None,
             funding_draft: None,
+            operator: Default::default(),
         }
     }
 }

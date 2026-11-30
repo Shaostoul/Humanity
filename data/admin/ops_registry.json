@@ -86,6 +86,16 @@
       ]
     },
     {
+      "name": "Say who runs this server",
+      "what": "Who is responsible for this server (a person's or a group's name), one address for privacy questions and legal notices, the country its computer is in, and the regulators people may complain to. Shown at the top of the server's privacy page with what it keeps, in its own numbers, and on the rules page as where legal notices go. Until it is filled in, both pages say 'This server's operator has not said who they are yet.' Only the owner can change it.",
+      "where": "native-app",
+      "audience": "owner",
+      "how": "Server Settings > Overview > Who runs this server: fill in the four parts (tap a country to pick its regulator), Save (src/gui/pages/server_settings/operator.rs; the registry action operator.set, src/relay/admin/operator.rs; saved as server_settings.operator; served at GET /api/server-operator, src/relay/server_operator.rs). Why and what to do next: docs/admin/SELF-HOSTING.md, 'Say who runs your server', docs/admin/breach-plan.md, docs/admin/court-orders-and-removals.md.",
+      "also_available": [
+        "web-page: the admin page's Every admin action, operator.set"
+      ]
+    },
+    {
       "name": "Set the gameplay rules of the shared world",
       "what": "The realism levels everyone in this server's shared world plays by, the same for all of them: body heat, illness and injury, farm animals, carrying weight, death, the mining drone, the walking pace, hostile wildlife, the vitals drain, the garden's and the ship's levels, skill learning, cooking and preserving. Forgiving on a new server (every setting at the level a new player gets), Realistic (every setting at its full, real-world level), or Custom (a level for each). Each person's own Settings > Gameplay still plays when they play alone, and shows the server's rules greyed while they are in its world. Takes effect at once for every game in the world, without a restart.",
       "where": "native-app",

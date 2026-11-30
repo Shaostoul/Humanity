@@ -13,8 +13,10 @@ operator to follow this policy.
 
 ## The short version
 
-- **Child sexual abuse material is never allowed, anywhere on HumanityOS.** Neither is any sexual
-  contact with a child, or any attempt at it.
+- **Child sexual abuse material is never allowed, anywhere on HumanityOS**: not sharing it, not
+  streaming it, not live-streaming it. Neither is any sexual contact with a child, or any attempt at
+  it. (Streaming is named because the Philippines' RA 11930 names it; the dated finding is
+  [2026-11-30-philippines-cybercrime-act-preservation.md](../reference/findings/2026-11-30-philippines-cybercrime-act-preservation.md).)
 - **Neither is anything else the Humanity Accord forbids absolutely**, nor anything illegal where
   the server runs.
 - **If a child or anyone else is in danger right now, call your local emergency number first** (911

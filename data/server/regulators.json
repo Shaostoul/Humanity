@@ -1,0 +1,21 @@
+{
+  "_purpose": "Where people may complain about how a HumanityOS server handles their personal information: one entry per regulator, so a country is added by adding an entry, never code (infinite-of-x). A server's owner picks the ones that apply under Server Settings > Who runs this server (the desktop app) or the action operator.set (the website's admin page); the privacy page names each one picked with its web address (src/relay/storage/server_operator.rs builds this file into the relay and checks every pick against it). `web` is the regulator's own home page. `notes` are word keys in data/i18n/en.json that the privacy page and the app show while the regulator is picked: what people in that country should know about this server. Not legal advice: why each regulator is here is in the dated findings named in `source`.",
+  "regulators": [
+    {
+      "id": "ph-npc",
+      "country": "Philippines",
+      "name": "National Privacy Commission",
+      "web": "https://privacy.gov.ph",
+      "notes": ["server_operator.note_ph_sim", "server_operator.note_ph_logs"],
+      "source": "docs/reference/findings/2026-11-30-philippines-data-privacy-act.md (Section 16(b)(8): the right \"to lodge a complaint before the Commission\"); the host is the one the finding tried to read on 30 November 2026"
+    },
+    {
+      "id": "sg-pdpc",
+      "country": "Singapore",
+      "name": "Personal Data Protection Commission",
+      "web": "https://www.pdpc.gov.sg",
+      "notes": [],
+      "source": "docs/reference/findings/2026-11-30-singapore-pdpa-hosting.md (the PDPC's own guidance, read from www.pdpc.gov.sg on 30 November 2026)"
+    }
+  ]
+}

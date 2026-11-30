@@ -11,6 +11,11 @@ pub mod bug_taxonomy;
 /// The admin action registry (data/admin/actions.json) and its two endpoints, list and run
 /// (2026-10-22, docs/design/in-app-ops.md); the alert-channel and federation actions live under it.
 pub mod admin;
+/// `GET /api/server-operator`: who runs this server, said by its owner, for the privacy page
+/// (2026-11-30, storage/server_operator.rs).
+pub mod server_operator;
+#[cfg(test)]
+mod server_operator_tests;
 /// Who a request comes from: client headers are believed only from a trusted proxy (2026-10-22).
 pub mod client_addr;
 /// Per-address limits on every HTTP route, applied by one edge layer (2026-10-22).
@@ -1495,6 +1500,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
+        // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
+        .route("/api/server-operator", get(server_operator::get_server_operator))
         .route("/api/civilization", get(api::get_civilization_stats))
         .route("/api/profile/{key}", get(api::get_signed_profile))
         // A person's key card, exactly as they signed it (2026-10-22, handlers/key_cards.rs).

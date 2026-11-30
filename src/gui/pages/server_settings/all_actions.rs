@@ -43,6 +43,7 @@ pub(crate) fn inputs_from_form(def: &ActionDef, form: &HashMap<String, String>) 
 /// The role an action needs, in words.
 fn role_words(role: &str) -> &'static str {
     match role {
+        "owner" => "the owner",
         "admin" => "admins",
         "mod" => "moderators",
         _ => "anyone",

@@ -67,6 +67,7 @@ change (`src/relay/expiry.rs:25-28`).
 | Game | Plots, built pieces, quests, progress | Other players | Until erased | Yes |
 | Erase records | A keyed fingerprint (never the key) and a day | The server | 30 days (`erased_accounts.rs:76-77`) | Written by erase |
 | Federation outbox | Copies of frames sent to linked servers | The server, linked servers | 10,000 rows or 7 days | The person's frames are scrubbed |
+| Who runs this server (`server_settings.operator`, 2026-11-30) | What the OWNER chose to publish: a name (theirs or a group's), one contact address, the country, the regulators, the day saved | Anyone (`GET /api/server-operator`, the privacy and rules pages) | Until the owner changes or clears it (`src/relay/storage/server_operator.rs`) | Not by an account erase (nobody can erase the owner); the owner clears it by saving it empty |
 
 In memory only, never written: rate-limit buckets per address (`src/relay/ip_limit.rs`), connection
 counts per address for 60 s (`relay.rs:2872-2897`), the keys made from one address for 1 hour

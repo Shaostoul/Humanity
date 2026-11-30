@@ -21,7 +21,9 @@
     { "name": "front_door", "url": "/index.html", "held": false },
     { "name": "humanity", "url": "/humanity", "held": false },
     { "name": "library", "url": "/library", "held": false },
-    { "name": "privacy", "url": "/privacy", "held": false },
+    { "name": "privacy", "url": "/privacy", "held": true, "note": "the server's own section at the top, as a server that does not answer leaves it (this check's /api answers 404): says nobody has said who runs it (2026-11-30)" },
+    { "name": "privacy_filled", "url": "/privacy", "held": true, "api": { "/api/server-operator": "scripts/lib/phone-api/server-operator-filled.json" }, "note": "the server's own section filled in by its owner, two regulators, the notice and the Philippine notes: the page at its longest (2026-11-30, web/shared/server-operator.js). Seen red with the section's link sizes taken out of privacy.html: 8 TAP faults, 'National Privacy Commission, Philippines' 309 x 22" },
+    { "name": "rules_filled", "url": "/rules", "held": false, "api": { "/api/server-operator": "scripts/lib/phone-api/server-operator-filled.json" }, "note": "rule 8 and where legal notices go, with a filled server's contact (2026-11-30); the rest of the page is listed, not held" },
     { "name": "onboarding_quests", "url": "/onboarding", "held": false }
   ]
 }
