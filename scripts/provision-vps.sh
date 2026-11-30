@@ -499,6 +499,16 @@ limit_req_zone $binary_remote_addr zone=api_read_limit:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=upload_limit:10m rate=2r/m;
 limit_req_zone $binary_remote_addr zone=resumable_limit:10m rate=120r/m;
 LIMITS
+# Compress text files for browsers (2026-11-30: Debian's gzip types are HTML only, so scripts and
+# styles went out at full size, 197 KB for chat/app.js where 63 KB does). JSON is left out on
+# purpose: API answers carry per-person data, and compressing a secret beside visitor-controlled
+# text can leak it (BREACH). docs/admin/SELF-HOSTING.md says the same.
+cat > /etc/nginx/conf.d/humanity-gzip.conf <<'GZIP'
+gzip_vary on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types text/css text/plain text/xml text/javascript application/javascript application/xml image/svg+xml application/wasm application/manifest+json;
+GZIP
 # (resumable_limit added 2026-11-07: humanity.conf's /api/upload/resumable has used it since
 # 2026-10-11 and the live server declares it, but a fresh server provisioned from this script did
 # not, so its `nginx -t` below would have failed with "zero size shared memory zone".)

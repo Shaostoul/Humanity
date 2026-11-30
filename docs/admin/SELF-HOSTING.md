@@ -765,6 +765,22 @@ limit_req_zone $binary_remote_addr zone=upload:10m rate=2r/m;
 limit_req_zone $binary_remote_addr zone=resumable:10m rate=120r/m;
 ```
 
+**Compress the text files.** Debian's nginx has `gzip on`, but its default type list is HTML only,
+so scripts and styles go out at full size (the chat's `app.js` was 197 KB where 63 KB does; a phone
+on prepaid data pays the difference on every first visit). `provision-vps.sh` writes this snippet;
+on a server set up by hand, add it, `nginx -t`, then `systemctl reload nginx`:
+
+```nginx
+# /etc/nginx/conf.d/humanity-gzip.conf  <-- http scope
+gzip_vary on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types text/css text/plain text/xml text/javascript application/javascript application/xml image/svg+xml application/wasm application/manifest+json;
+```
+
+JSON is left out on purpose: API answers carry per-person data, and compressing a secret beside text
+a visitor controls can leak it a byte at a time (the attack class called BREACH).
+
 **nginx serves the website from disk; the relay is not a web server.** The relay
 only falls back to a `client/` directory that no build step populates, so a vhost
 that proxies `/` to it returns 404 for the homepage and every page. `root` and
