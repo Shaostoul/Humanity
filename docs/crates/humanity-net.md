@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 34,885 lines in 68 files, 5,079 of them in 18 test files.
+- **Size:** 34,963 lines in 68 files, 5,080 of them in 18 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 52.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 66, protocol 63.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 403, engine 102.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 411, engine 102.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 297 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -32,7 +32,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | Item | References | From |
 |---|---:|---|
 | `net::file_risk::file_type` | 18 | gui 18 |
-| `net::dm_pq::DmInner` | 13 | gui 9, engine 4 |
+| `net::dm_pq::DmInner` | 14 | gui 10, engine 4 |
 | `net::dm_store::DmStore` | 13 | gui 9, engine 4 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 | `net::warnings::GUARD_LINE` | 12 | gui 11, engine 1 |
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::roles::is_staff_role` | 7 | gui 7 |
 | `net::roles::is_admin_role` | 6 | gui 6 |
 
-And 207 more items, 355 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 209 more items, 362 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

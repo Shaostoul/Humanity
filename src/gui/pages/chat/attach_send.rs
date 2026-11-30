@@ -297,7 +297,9 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
         return None;
     };
     let limit = limit_for(Limits::of(state), to);
-    if body.len() > limit {
+    // A picture over the limit is let through to its attach step, which makes it at phone size
+    // and checks that against the limit instead (chat/attach_shrink.rs, 2026-11-30).
+    if body.len() > limit && !super::attach_shrink::may_shrink(filename, body.len()) {
         log::warn!("Attach rejected: {filename} is {} bytes (max {limit})", body.len());
         state.ws_status = too_large_line(filename, body.len(), limit, to);
         return None;

@@ -671,6 +671,28 @@ function showAttachStep(o) {
     fileRow.appendChild(mk('span', 'attach-step-title', o.file.name));
     fileRow.appendChild(mk('span', 'attach-step-size', sizeMB >= 0.1 ? sizeMB.toFixed(1) + ' MB' : Math.max(1, Math.round((Number(o.file.size) || 0) / 1024)) + ' KB'));
     fileSection.appendChild(fileRow);
+    // A picture made at phone size (chat-data-saving.js, 2026-11-30): what it will send, why, and
+    // "Send the original" (off where the original is over the limit, saying so).
+    let originalBox = null;
+    const phoneLines = [];
+    if (o.pic) {
+      for (const line of HosDataSaving.phoneSizeLines(o.pic)) phoneLines.push(fileSection.appendChild(mk('p', 'attach-step-phone-size', line)));
+      if (o.pic.originalTooBig) {
+        fileSection.appendChild(mk('p', 'attach-step-phone-size', o.pic.originalTooBig));
+      } else {
+        const label = mk('label', 'attach-step-switch');
+        originalBox = document.createElement('input');
+        originalBox.type = 'checkbox';
+        originalBox.checked = false;
+        originalBox.dataset.attachStep = 'original';
+        originalBox.setAttribute('data-i18n-tip', 'attach_shrink.send_original_hint');
+        label.setAttribute('data-tip-desc', keepT('attach_shrink.send_original_hint'));
+        label.appendChild(originalBox);
+        label.appendChild(mk('span', null, keepT('attach_shrink.send_original')));
+        fileSection.appendChild(label);
+      }
+    }
+    const atPhoneSize = () => !!o.pic && !(originalBox && originalBox.checked);
     if (typeof fileBadgeFill === 'function') {
       fileBadgeFill(badge, o.file.name, null);
       try {
@@ -682,6 +704,8 @@ function showAttachStep(o) {
       } catch (e) { /* not readable: its name's badge stays */ }
     }
     const details = section('green', ATTACH_STEP_DETAILS);
+    // At phone size a new picture is made: none of its hidden details go with it.
+    const goneLine = o.pic ? details.appendChild(mk('p', 'attach-step-gone', keepT('attach_shrink.details_gone'))) : null;
     if (o.clean.summary) {
       details.appendChild(mk('p', 'attach-step-summary', o.clean.summary));
       const list = mk('ul', 'attach-step-details');
@@ -727,8 +751,14 @@ function showAttachStep(o) {
 
     const remove = () => (box ? !!box.checked : true);
     const draw = () => {
-      const d = C.decide(o.clean, Object.assign({}, o.ctx, { remove: remove() }));
-      offLine.textContent = !o.ctx.protectedOn && !remove() ? W.switchOffLine : '';
+      // At phone size the picture is clean by how it was made: the switch and its lines are for
+      // the original only.
+      const small = atPhoneSize();
+      for (const p of phoneLines) p.style.display = small ? '' : 'none';
+      if (goneLine) goneLine.style.display = small ? '' : 'none';
+      if (box && box.parentNode && box.parentNode.style) box.parentNode.style.display = small ? 'none' : '';
+      const d = small ? { action: 'send', words: null } : C.decide(o.clean, Object.assign({}, o.ctx, { remove: remove() }));
+      offLine.textContent = !small && !o.ctx.protectedOn && !remove() ? W.switchOffLine : '';
       said.textContent = d.words || '';
       send.textContent = d.action === 'ask' ? W.sendAnyway : W.send;
       // A file that could not be cleaned (BUG-260, the operator 2026-11-06): "Don't send" comes
@@ -746,9 +776,10 @@ function showAttachStep(o) {
     };
     const done = (yes) => {
       if (typeof overlay.remove === 'function') overlay.remove();
-      resolve({ send: !!yes, remove: remove() });
+      resolve({ send: !!yes, remove: remove(), original: !atPhoneSize() });
     };
     if (box) box.onchange = draw;
+    if (originalBox) originalBox.onchange = draw;
     send.onclick = () => { if (!send.disabled) done(true); };
     cancel.onclick = () => done(false);
     overlay.onclick = (e) => { if (e && e.target === overlay) done(false); };
@@ -779,15 +810,32 @@ async function prepareAttachment(file, where, opts) {
   const direct = opts && opts.direct ? opts.direct : null;
   // (Device to device, the direct lines say what the recipient's choice means for it.)
   const extraLine = !direct && where && where.startsWith('dm:') ? acceptsFilesLine(where.slice(3)) : null;
-  if (!direct && !C.stepNeeded(clean, ctx, extraLine)) {
+  if (!direct && !(opts && opts.pic) && !C.stepNeeded(clean, ctx, extraLine)) {
     const d = C.decide(clean, ctx);
     return d.action === 'send' ? d : null;
   }
-  const choice = await showAttachStep({ file, clean, ctx, extraLine, direct });
+  const pic = !direct && opts && opts.pic ? opts.pic : null;
+  const choice = await showAttachStep({ file, clean, ctx, extraLine, direct, pic });
   if (!choice || !choice.send) return null;
+  // At phone size: the new picture goes, clean by how it was made (chat-data-saving.js).
+  if (pic && !choice.original) return { action: 'send', file: pic.file, keepMetadata: false, unchecked: false, words: null };
   if (!ctx.protectedOn) C.rememberRemoveDetails(storage, choice.remove);
   const d = C.decide(clean, Object.assign({}, ctx, { remove: choice.remove }));
   return d.action === 'refuse' ? null : d;
+}
+
+/**
+ * `file` at phone size when it is a picture worth making smaller (chat-data-saving.js
+ * shrinkPicture), with `originalTooBig` set when the original is over `limit`; null otherwise.
+ */
+async function phoneSizeFor(file, limit) {
+  const D = window.HosDataSaving;
+  if (!D || !file || !D.mayShrink(file.name, file.size)) return null;
+  const pic = await D.shrinkPicture(file);
+  if (pic && file.size > limit) {
+    pic.originalTooBig = keepT('attach_shrink.original_too_big').replace('{{size}}', D.sizeWords(file.size)).replace('{{limit}}', D.sizeWords(limit));
+  }
+  return pic;
 }
 
 /**
@@ -838,16 +886,19 @@ function keepKindOf(name) {
 }
 
 async function uploadImage(file) {
+  // A picture goes at phone size (chat-data-saving.js): its copy is what the limit is held to.
+  const pic = await phoneSizeFor(file, attachmentLimit());
   // Client-side size guard: abort before uploading anything over my limit here (attachmentLimit).
-  if (attachmentTooLarge(file)) return null;
+  if (attachmentTooLarge(pic ? pic.file : file)) return null;
   // The file's name goes to the server with it: never my recovery phrase
   // (step F, chat-warnings.js).
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, 'The file was not sent.')) return null;
   // Cleaned on this device first (part 1); a file that could not be checked goes to a room only
   // on the person's "Send anyway", as it is, with their signed choice (BUG-260).
-  const ready = await prepareAttachment(file, '');
+  const ready = await prepareAttachment(file, '', { pic });
   if (!ready) return null;
-  return uploadPrepared(file, ready);
+  // Under the name it goes as (a picture at phone size is a .jpg).
+  return uploadPrepared(ready.file && ready.file.name ? ready.file : file, ready);
 }
 
 /** Upload `ready` (prepareAttachment's answer for `file`) to the room; its URL, or null. */
@@ -1010,15 +1061,18 @@ async function sendEncryptedAttachment(file) {
   // holds the key, so it would make the file public).
   const target = privateConversationNow();
   if (!target) return;
+  // A picture goes at phone size (chat-data-saving.js, 2026-11-30), and through the server like
+  // any small file: its copy is what the limit is held to.
+  const pic = await phoneSizeFor(file, attachmentLimit());
   // A file over my role's private limit in a DM never goes to the server's disk: it goes straight
   // to their device once they say yes (device-to-device big files, 2026-10-11,
   // chat-file-transfer.js offerFileDirect). In a group or the scratch pad it is refused with the
   // limit's words (attachmentLimit), which the server holds an encrypted upload to.
-  if (target.startsWith('dm:') && file && file.size > attachmentLimit() && typeof offerFileDirect === 'function') {
+  if (!pic && target.startsWith('dm:') && file && file.size > attachmentLimit() && typeof offerFileDirect === 'function') {
     await offerFileDirect(file, target.slice(3));
     return;
   }
-  if (attachmentTooLarge(file)) return;
+  if (attachmentTooLarge(pic ? pic.file : file)) return;
   // The file's name rides in the sealed message: never my recovery phrase
   // (step F, chat-warnings.js).
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, 'The file was not sent.')) return;
@@ -1036,7 +1090,7 @@ async function sendEncryptedAttachment(file) {
   // Cleaned on this device first (part 1): the server only ever receives a sealed blob here, so
   // this is the only place the location can come out. A file that could not be checked goes only
   // on the person's yes, and its marker says so (part 2).
-  const ready = await prepareAttachment(file, target);
+  const ready = await prepareAttachment(file, target, { pic });
   if (!ready) return;
   if (privateConversationNow() !== target) {
     addSystemMessage('The file was not sent because another conversation was opened while it was being prepared.');
@@ -1069,8 +1123,9 @@ async function sendEncryptedAttachment(file) {
       url: data.url,
       k: enc.keyB64,
       n: enc.nonceB64,
-      name: file.name,
-      mime: file.type || 'application/octet-stream',
+      // The name and type it goes as (a picture at phone size is a .jpg).
+      name: sending.name || file.name,
+      mime: sending.type || file.type || 'application/octet-stream',
       size: sending.size,
     };
     if (ready.unchecked) meta.unchecked = true;

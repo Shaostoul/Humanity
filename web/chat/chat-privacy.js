@@ -1090,6 +1090,9 @@ function drawFilesInMessages(box) {
   // Device-to-device big files (2026-10-11): whether a file with a friend may go straight between
   // our devices rather than through the server's call relay (chat-file-transfer.js; off by default).
   if (typeof drawFileDirectRow === 'function') drawFileDirectRow(box, row);
+
+  // Pictures on mobile data (2026-11-30, chat-data-saving.js): Load them, or Tap to load.
+  if (window.HosDataSaving) HosDataSaving.drawSettingRow(box, row, select, filesSettingsStorage());
 }
 
 // ── Calls and voice rooms (10p, 2026-10-22) ──────────────────────────────

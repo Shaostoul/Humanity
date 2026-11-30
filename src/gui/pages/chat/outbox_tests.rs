@@ -1,0 +1,219 @@
+// Child of chat/outbox.rs (#[path]): the chat's outbox and sent mark, through the chat's real send
+// path (chat.rs `send_composed_content`) and the relay's answers, with a socket that records what
+// is sent and none at all for "offline". What one app sends to Ben is opened with Ben's seed.
+
+use super::*;
+use crate::engine::block::tests::{app, identity, tidy};
+use crate::gui::ChatMessage;
+use serde_json::Value;
+use std::sync::mpsc::Receiver;
+
+fn kyber(seed: &[u8]) -> String {
+    crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap().public_base64()
+}
+
+/// Ann, signed in on a server, with Ben's checked key card, in her DM with Ben, OFFLINE (no socket).
+/// Returns her app, Ben's key and Ben's seed.
+fn ann(n: u8, tag: &str) -> (GuiState, String, Vec<u8>) {
+    let ((sa, ka), (sb, kb)) = (identity(n), identity(n + 1));
+    let mut gs = app(&ka, &sa, tag);
+    gs.server_url = format!("https://{tag}.example");
+    gs.peer_kyber_keys.insert(kb.clone(), kyber(&sb));
+    gs.chat_active_channel = format!("dm:{kb}");
+    gs.ws_client = None;
+    (gs, kb, sb)
+}
+
+/// Give `gs` a fresh connection, signed in, its mailbox read: what it sends is recorded.
+fn reconnect(gs: &mut GuiState) -> Receiver<String> {
+    let (client, sent) = crate::net::ws_client::WsClient::recording();
+    gs.ws_client = Some(client);
+    gs.ws_identified = true;
+    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.pass_pacer = Default::default();
+    sent
+}
+
+fn frames(sent: &Receiver<String>) -> Vec<Value> {
+    sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect()
+}
+
+/// The words of every `dm_put` to `to` among `frames`, opened with `seed`, in the order sent.
+fn opened(frames: &[Value], to: &str, seed: &[u8]) -> Vec<String> {
+    let kp = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed).unwrap();
+    frames
+        .iter()
+        .filter(|v| v["type"] == "dm_put" && v["to"] == to)
+        .map(|v| crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&kp, v["content"].as_str().unwrap()).unwrap()).unwrap().text)
+        .collect()
+}
+
+fn row<'a>(gs: &'a GuiState, words: &str) -> &'a ChatMessage {
+    gs.chat_messages.iter().find(|m| m.content == words).expect("its row")
+}
+
+fn status(gs: &GuiState, words: &str) -> Option<String> {
+    super::super::line_limit::status_words(row(gs, words), super::super::line_limit::now_ms())
+}
+
+/// A DIRECT MESSAGE WRITTEN OFFLINE WAITS, AND GOES ONCE WHEN THE CONNECTION RETURNS, IN ORDER.
+/// Offline, two messages are kept (not refused, nothing sent, "Waiting to send" on each), and the
+/// outbox holds only their sealed form (the words are nowhere in it). On the next connection each
+/// goes exactly once, in the order written (Ben opens "one", then "two"), my own copy of each too;
+/// more frames, and a second reconnect before any answer, send none again on the same connection.
+/// The server takes them (`dm_put_ok` for each ref): the sent mark shows, and the outbox is empty,
+/// so a later reconnect sends nothing.
+///
+/// Seen red 2026-11-30 with `pump` not skipping what `went` already holds: "once on this
+/// connection" failed (each pump sent both again).
+#[test]
+fn a_dm_written_offline_waits_and_goes_once_when_the_connection_returns() {
+    let (mut gs, ben, ben_seed) = ann(81, "outbox-dm");
+    let me = gs.profile_public_key.clone();
+    assert!(super::super::send_composed_content(&mut gs, "one: meet at the well at noon"), "kept, not refused");
+    assert!(super::super::send_composed_content(&mut gs, "two"));
+    assert_eq!(row(&gs, "two").send_state, LineSend::Waiting);
+    assert_eq!(status(&gs, "two").as_deref(), Some(humanity_core::i18n::t("chat.line_waiting")));
+    let store = gs.dm_store.as_ref().unwrap();
+    assert_eq!(store.outbox().len(), 2, "both wait in the outbox");
+    for e in store.outbox() {
+        assert!(!e.to_them.contains("well at noon") && !e.to_me.contains("well at noon"), "only the sealed form waits");
+    }
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    let f = frames(&sent);
+    assert_eq!(opened(&f, &ben, &ben_seed), vec!["one: meet at the well at noon".to_string(), "two".to_string()], "each once, in order");
+    assert_eq!(f.iter().filter(|v| v["type"] == "dm_put" && v["to"] == me.as_str()).count(), 2, "my own copy of each");
+    assert_eq!(row(&gs, "two").send_state, LineSend::Sending);
+    for _ in 0..5 {
+        pump(&mut gs, Instant::now(), false);
+    }
+    assert!(frames(&sent).is_empty(), "once on this connection");
+    // Both taken by the server.
+    for v in f.iter().filter(|v| v["to"] == ben.as_str()) {
+        let answer = Answer::read(&serde_json::json!({ "type": "dm_put_ok", "ref": v["ref"] })).expect("each carries a ref");
+        assert!(on_answer(&mut gs, &answer));
+    }
+    assert_eq!(row(&gs, "two").send_state, LineSend::Posted);
+    assert!(shows_mark(row(&gs, "two"), &me), "the server has it: the mark");
+    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty());
+    gs.ws_client = None;
+    pump(&mut gs, Instant::now(), false);
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    assert!(frames(&sent).is_empty(), "a reconnect sends nothing the server already has");
+    tidy(&gs);
+}
+
+/// One that went on a connection that closed before its answer goes again on the next connection
+/// (once there), and reads "Waiting to send" while there is none.
+///
+/// Seen red 2026-11-30 with `pump` keeping `went` when the connection closed: "the connection
+/// closed first" failed (the row still read Sending...).
+#[test]
+fn a_dm_whose_answer_never_came_goes_again_on_the_next_connection() {
+    let (mut gs, ben, ben_seed) = ann(83, "outbox-again");
+    let sent = reconnect(&mut gs);
+    assert!(super::super::send_composed_content(&mut gs, "are you there"));
+    assert_eq!(opened(&frames(&sent), &ben, &ben_seed).len(), 1, "connected: it goes at once");
+    assert_eq!(row(&gs, "are you there").send_state, LineSend::Sending);
+    gs.ws_client = None;
+    pump(&mut gs, Instant::now(), false);
+    assert_eq!(row(&gs, "are you there").send_state, LineSend::Waiting, "the connection closed first");
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    pump(&mut gs, Instant::now(), false);
+    assert_eq!(opened(&frames(&sent), &ben, &ben_seed), vec!["are you there".to_string()], "again, once");
+    tidy(&gs);
+}
+
+/// A MESSAGE THE SERVER REFUSES SAYS "NOT SENT" AND WHY, and still does after the conversation is
+/// opened again (the reason is kept in the DM store). Nothing of it waits to go again.
+///
+/// Seen red 2026-11-30 with `on_answer` taking a refusal as taken: the row read Posted.
+#[test]
+fn a_message_the_server_refuses_says_not_sent_and_why() {
+    let (mut gs, ben, _) = ann(85, "outbox-refused");
+    let sent = reconnect(&mut gs);
+    assert!(super::super::send_composed_content(&mut gs, "hello stranger"));
+    let put = frames(&sent).into_iter().find(|v| v["to"] == ben.as_str()).expect("sent");
+    let answer = Answer::read(&serde_json::json!({ "type": "dm_put_refused", "ref": put["ref"], "reason": "reach" })).unwrap();
+    assert!(on_answer(&mut gs, &answer));
+    assert_eq!(row(&gs, "hello stranger").send_state, LineSend::NotSent { reason: "dm_reach".into(), limit: None });
+    assert_eq!(status(&gs, "hello stranger").as_deref(), Some(humanity_core::i18n::t("chat.line_not_sent_dm_reach")));
+    assert!(!shows_mark(row(&gs, "hello stranger"), &gs.profile_public_key), "no mark on a refused message");
+    crate::engine::dm::reload_dm_channel(&mut gs, &ben);
+    assert_eq!(row(&gs, "hello stranger").send_state, LineSend::NotSent { reason: "dm_reach".into(), limit: None }, "kept across a reload");
+    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing waits to go again");
+    tidy(&gs);
+}
+
+/// A ROOM LINE WRITTEN OFFLINE WAITS WHILE THE APP RUNS, AND GOES ONCE. Offline, the line is kept
+/// in memory ("Waiting to send"; before the outbox it was shown as posted and never went), nothing
+/// of it in the DM store; on the next signed-in connection it goes exactly once, with the time it
+/// was written, and the server's copy coming back gives it the mark.
+///
+/// Seen red 2026-11-30 with the line not kept and shown as posted, as before the outbox: "waits, not
+/// shown as posted" failed.
+#[test]
+fn a_room_line_written_offline_waits_in_memory_and_goes_once() {
+    let (mut gs, _, _) = ann(87, "outbox-room");
+    gs.chat_active_channel = "general".to_string();
+    assert!(super::super::send_composed_content(&mut gs, "hello room"));
+    let ts = row(&gs, "hello room").timestamp_ms;
+    assert_eq!(row(&gs, "hello room").send_state, LineSend::Waiting, "waits, not shown as posted");
+    assert_eq!(gs.chat_outbox.lines.len(), 1);
+    assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "a room line is never written to disk");
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    pump(&mut gs, Instant::now(), false);
+    let f: Vec<Value> = frames(&sent).into_iter().filter(|v| v["type"] == "chat").collect();
+    assert_eq!(f.len(), 1, "once");
+    assert_eq!((f[0]["content"].as_str(), f[0]["timestamp"].as_u64(), f[0]["channel"].as_str()), (Some("hello room"), Some(ts), Some("general")));
+    assert!(gs.chat_outbox.lines.is_empty());
+    assert_eq!(row(&gs, "hello room").send_state, LineSend::Sending);
+    let me = gs.profile_public_key.clone();
+    super::super::line_limit::confirm(&mut gs.chat_messages, &me, ts);
+    assert!(shows_mark(row(&gs, "hello room"), &me));
+    tidy(&gs);
+}
+
+/// THE SENT MARK IS DRAWN on a message of mine the server has, and only there: not on one waiting
+/// (which reads "Waiting to send"), not on someone else's, not on the scratch pad.
+///
+/// Seen red 2026-11-30 with rows.rs not calling `draw_mark`: "the mark is drawn" failed.
+#[test]
+fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
+    let (mut gs, ben, _) = ann(89, "outbox-mark");
+    let me = gs.profile_public_key.clone();
+    let channel = format!("dm:{ben}");
+    let line = |who: &str, words: &str, ts: u64, st: LineSend| ChatMessage { sender_key: who.into(), sender_name: who.into(), content: words.into(), timestamp: "12:00".into(), timestamp_ms: ts, channel: channel.clone(), send_state: st, ..Default::default() };
+    gs.chat_messages = vec![line(&me, "taken", 1_000, LineSend::Posted)];
+    let drawn = |gs: &mut GuiState| {
+        let theme = crate::gui::theme::load_theme();
+        let ctx = egui::Context::default();
+        let ch = gs.chat_active_channel.clone();
+        let out = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None));
+        });
+        let mut t = Vec::new();
+        fn walk(s: &egui::Shape, t: &mut Vec<String>) {
+            match s {
+                egui::Shape::Text(x) => t.push(x.galley.job.text.clone()),
+                egui::Shape::Vec(v) => v.iter().for_each(|y| walk(y, t)),
+                _ => {}
+            }
+        }
+        out.shapes.iter().for_each(|c| walk(&c.shape, &mut t));
+        t
+    };
+    assert!(drawn(&mut gs).iter().any(|t| t == MARK), "the mark is drawn");
+    gs.chat_messages = vec![line(&me, "waiting", 2_000, LineSend::Waiting)];
+    let t = drawn(&mut gs);
+    assert!(!t.iter().any(|t| t == MARK) && t.iter().any(|t| t == humanity_core::i18n::t("chat.line_waiting")), "a waiting one says so, no mark: {t:?}");
+    gs.chat_messages = vec![line(&ben, "theirs", 3_000, LineSend::Posted)];
+    assert!(!drawn(&mut gs).iter().any(|t| t == MARK), "not on someone else's");
+    let pad = ChatMessage { channel: "scratchpad".into(), ..line(&me, "a note", 4_000, LineSend::Posted) };
+    assert!(!shows_mark(&pad, &me), "nothing leaves the scratch pad");
+    tidy(&gs);
+}

@@ -80,11 +80,24 @@ pub(crate) fn safe_name(display: &str) -> String {
     format!("{}{ext}", stem.chars().take(keep).collect::<String>())
 }
 
-/// Whether a document of `size` bytes (`None`: its provider does not know) is copied for a
-/// conversation whose cap is `limit`: when it is at most the cap, or unknown (the copy then stops at
-/// the cap, and a document that turns out larger is refused as one known to be larger is).
-pub(crate) fn fits(size: Option<u64>, limit: u64) -> bool {
-    size.is_none_or(|n| n <= limit)
+/// Whether a document named `name` of `size` bytes (`None`: its provider does not know) is copied
+/// for a conversation whose cap is `limit`: when it is at most the cap, or unknown (the copy then
+/// stops at [`copy_cap`], and a document that turns out larger is refused as one known to be larger
+/// is). A picture over the cap is copied too (up to the most a picture is read to be made smaller,
+/// chat/attach_shrink.rs, 2026-11-30): its attach step makes it at phone size, which is what the
+/// cap is held to then. A phone camera's photo is often over a server's 5 MB.
+pub(crate) fn fits(name: &str, size: Option<u64>, limit: u64) -> bool {
+    size.is_none_or(|n| n <= limit || super::attach_shrink::may_shrink(name, n))
+}
+
+/// Where the copy of a document named `name` stops: the conversation's cap, or for a picture the
+/// most a picture is read to be made smaller, when that is more.
+pub(crate) fn copy_cap(name: &str, limit: u64) -> u64 {
+    if super::attach_shrink::may_shrink(name, 0) {
+        limit.max(super::attach_shrink::READ_MAX)
+    } else {
+        limit
+    }
 }
 
 /// One chosen document, once the worker has read it.
@@ -240,18 +253,19 @@ fn read_all(uris: &[String], limit: u64) -> Vec<Read> {
                 Ok((name, size)) => (safe_name(&name), size),
                 Err(why) => return Read::Failed { name: safe_name(""), why },
             };
-            if !fits(size, limit) {
+            if !fits(&name, size, limit) {
                 return Read::TooLarge { name, len: size.unwrap_or(limit + 1) };
             }
+            let cap = copy_cap(&name, limit);
             let dest = copy_path(&root, i, &name);
             if let Some(dir) = dest.parent() {
                 if let Err(e) = std::fs::create_dir_all(dir) {
                     return Read::Failed { name, why: e.to_string() };
                 }
             }
-            match jni::pick_files_copy(uri, &dest.to_string_lossy(), limit) {
+            match jni::pick_files_copy(uri, &dest.to_string_lossy(), cap) {
                 Ok(Some(_)) => Read::Ready(dest),
-                Ok(None) => Read::TooLarge { name, len: size.unwrap_or(limit + 1) },
+                Ok(None) => Read::TooLarge { name, len: size.unwrap_or(cap + 1) },
                 Err(why) => {
                     let _ = std::fs::remove_file(&dest);
                     Read::Failed { name, why }

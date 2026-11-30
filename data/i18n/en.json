@@ -201,6 +201,9 @@
     "access_post_members": "Choose a name on this server to post here.",
     "access_one_link": "One link a message. Pictures and files need a [[verified|verified_member]] account: an admin of this server verifies people.",
     "line_not_sent_post_level": "Not sent: you cannot post in this channel.",
+    "line_not_sent_dm_rate": "Not sent: too many messages at once, or today's limit for people who have not added you yet. Try again later.",
+    "line_not_sent_dm_reach": "Not sent: this person takes messages only from people they chose.",
+    "line_not_sent_dm_size": "Not sent: the message is too big.",
     "line_not_sent_links": "Not sent: one link a message until an admin of this server verifies you.",
     "line_not_sent_attachment": "Not sent: pictures and files need a verified account.",
     "level_read_label": "Who can read",
@@ -262,6 +265,8 @@
     "channel_desc_global": "Talk with everyone, on this server and on every server linked to it.",
     "channel_desc_feedback": "Tell the people building HumanityOS what works, what does not, and what you would like next. Anyone can read it, on every linked server.",
     "send_tip": "Send the message (or press Enter)",
+    "sent_mark": "Sent: the server has this message.",
+    "sent_mark_hint": "The server has your message and will pass it on. It does not say whether they have read it.",
     "server_quote": "the server's words, \"{{text}}\"",
     "server_row_hint": "Shows or hides this server's channels.",
     "people": {
@@ -326,6 +331,11 @@
       "tools": "Message tools",
       "tools_hint": "Opens the message tools: search the messages, see the pinned ones, and the list of commands you can type."
     },
+    "picture_load": "Load",
+    "picture_load_hint": "Loads this one picture now. It uses your mobile data.",
+    "picture_mobile_data": "{{name}}, {{size}}: not loaded on mobile data.",
+    "picture_mobile_data_asking": "{{name}}: not loaded on mobile data.",
+    "picture_mobile_data_no_size": "{{name}}: not loaded on mobile data (its size is not known).",
     "pin": "Pin",
     "pin_message": "Pin message",
     "pins_tip": "Pinned messages in this channel",
@@ -355,6 +365,7 @@
     "copy_link_done": "Copied {{link}}",
     "copy_link_done_private": "Copied {{link}}. This server has no public address, so the link opens only on this computer or on its home network.",
     "copy_link_prompt": "Copy this channel's address:",
+    "line_waiting": "Waiting to send. It goes when you are connected again.",
     "link_no_channel": "There is no channel #{{name}} on this server.",
     "copy_invite_link": "Copy invite link",
     "copy_invite_link_hint": "Copies the address of this server's chat so you can send it to someone. Opening it takes them to this server's chat. On an invite-only server they also need a one-time invite code from an admin.",
@@ -2781,6 +2792,14 @@
     "whats_new_title": "What's new in {{version}}",
     "whats_new_unsigned": "These notes come from the release's page on GitHub. They are not signed the way the program is, so take them as the release page's words."
   },
+  "attach_shrink": {
+    "details_gone": "At phone size a new picture is made, so none of its hidden details go with it.",
+    "original_too_big": "The original is {{size}}, over your limit of {{limit}} here, so it can only go at phone size.",
+    "phone_size": "Goes at phone size: {{size}}, {{width}} by {{height}} pixels. The original is {{original}}.",
+    "send_original": "Send the original",
+    "send_original_hint": "Sends the picture exactly as it is, at full size. It uses more data, for you and for everyone who opens it.",
+    "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
+  },
   "bugs": {
     "report_a_bug": "Report a Bug",
     "refresh_hint": "Loads the list of reports again from the server.",
@@ -4686,6 +4705,14 @@
     "og_title": "HumanityOS Devlog",
     "og_description": "Every release as it ships. Built in the open, several releases a day.",
     "feed_title": "HumanityOS releases"
+  },
+  "chat_data": {
+    "mobile_data_about": "Only while your phone is on mobile data (or a network it says costs data). On Wi-Fi pictures load as the settings above say. This counts for rooms too.",
+    "mobile_data_label": "Pictures on mobile data",
+    "mobile_data_load": "Load them",
+    "mobile_data_load_hint": "Pictures in the chat load by themselves on mobile data too. Each one uses data.",
+    "mobile_data_tap": "Tap to load",
+    "mobile_data_tap_hint": "On mobile data each picture waits and shows its size. Tap Load on the ones you want to see."
   },
   "chat_footer": {
     "empty": "No messages here yet.",

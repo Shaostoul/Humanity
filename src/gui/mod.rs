@@ -2215,6 +2215,8 @@ pub struct GuiState {
     pub clipboard_upload: Option<(String, std::sync::mpsc::Receiver<Result<String, String>>)>,
     /// A file's attach step, people's `accepts_files`, kept files (pages/chat/attach_step.rs).
     pub files_flow: crate::gui::pages::chat::FilesFlow,
+    /// Messages written while not connected, and the DMs on their way (pages/chat/outbox.rs).
+    pub chat_outbox: crate::gui::pages::chat::ChatOutbox,
     /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).
     pub own_profile: crate::gui::pages::own_profile::OwnProfile,
     /// PIN entry buffer (active digit-only field on the PinSetup /
@@ -3922,6 +3924,7 @@ impl Default for GuiState {
             #[cfg(feature = "native")]
             clipboard_upload: None,
             files_flow: Default::default(),
+            chat_outbox: Default::default(),
             own_profile: Default::default(),
             pin_input: String::new(),
             pin_confirm: String::new(),

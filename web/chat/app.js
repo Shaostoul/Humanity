@@ -538,6 +538,14 @@ function resolveMentionKey(name) {
   return null;
 }
 
+// On mobile data with Tap to load, a room picture's placeholder says its name and size
+// (chat-data-saving.js, 2026-11-30); it already waits for a tap.
+if (window.HosDataSaving) {
+  let dsStorage = null;
+  try { dsStorage = window.localStorage; } catch (e) { dsStorage = null; }
+  HosDataSaving.watchRoomPictures(document.getElementById('messages'), dsStorage, navigator);
+}
+
 document.getElementById('messages').addEventListener('click', function(e) {
   const placeholder = e.target.closest('[data-img-url]');
   if (placeholder) {
@@ -1290,8 +1298,14 @@ function openSocket(opts) {
 
   ws.onclose = () => {
     setStatus('disconnected', 'Disconnected');
-    document.getElementById('msg-input').disabled = true;
-    document.getElementById('send-btn').disabled = true;
+    // Once signed in, the box stays open while the connection is gone: what is written waits in
+    // the outbox and goes when it returns (chat-outbox.js, 2026-11-30). What went without an
+    // answer goes again on the next connection.
+    if (window.hosOutbox) hosOutbox.socketGone();
+    if (!identityConfirmed) {
+      document.getElementById('msg-input').disabled = true;
+      document.getElementById('send-btn').disabled = true;
+    }
     scheduleReconnect();
   };
 
@@ -1450,6 +1464,8 @@ async function handleDmBatch(msg) {
     dmMailboxUnread = false;
     if (typeof sweepFriendPasses === 'function') sweepFriendPasses();
   }
+  // What was written while the connection was gone goes now, in order, once (chat-outbox.js).
+  if (window.hosOutbox) hosOutbox.flush();
 }
 
 async function handleMessage(msg) {
@@ -1666,6 +1682,8 @@ async function handleMessage(msg) {
       break;
     case 'dm_put_ok':
     case 'dm_put_refused':
+      // A direct message I wrote: its sent mark, or "Not sent" and why (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.answer(msg)) break;
       // The relay's answer to a put that gave a friendship pass (10l): only
       // dm_put_ok records it as given (chat-social.js settlePassPut).
       if (typeof friendPassPutAnswered === 'function') friendPassPutAnswered(msg);
@@ -2140,7 +2158,9 @@ async function sendMessage() {
     return;
   }
 
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  // Not connected: the line waits while the page is open and goes when it returns (below).
+  const offline = !ws || ws.readyState !== WebSocket.OPEN;
+  if (offline && !window.hosOutbox) return;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
     addNotice('Identity still initializing. Please retry in a moment.', 'yellow', 6);
     return;
@@ -2189,10 +2209,19 @@ async function sendMessage() {
     msg.reply_to = replyRef;
   }
 
-  ws.send(JSON.stringify(msg));
-
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
+  if (offline) {
+    // Written while the connection is gone: it waits, "Waiting to send" (chat-outbox.js).
+    addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+    pendingLines.set(String(timestamp), content);
+    hosOutbox.keepLine(activeChannel, timestamp, msg);
+    input.value = '';
+    input.style.height = 'auto';
+    input.focus();
+    return;
+  }
+  ws.send(JSON.stringify(msg));
   addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
   markLineSending(timestamp, content);
   input.value = '';
@@ -2728,6 +2757,9 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   // A Media item's card under the words (chat-files-card.js).
   if (media && media.ids.length) filesCardsPut(el, media.ids, fromKey, timestamp);
   if (window.hosEmoji) hosEmoji.parse(el);
+  // A line of mine the server sent back as history: the server has it, its sent mark (never a
+  // P2P group's line, which the server does not hold this way; chat-outbox.js).
+  if (isHistory && fromKey === myKey && !window.activeP2pGroup && window.hosOutbox) hosOutbox.mark(el);
   // The row, so a P2P group can put its warnings under it (chat-groups-p2p.js, step F).
   return el;
 }
@@ -2993,8 +3025,11 @@ function markLineSent(timestamp) {
   pendingLines.delete(String(timestamp));
   if (!el) return;
   el.classList.remove('line-sending');
+  el.classList.remove('line-waiting');
   const s = el.querySelector(':scope > .line-status');
   if (s) s.remove();
+  // The server has it: its quiet mark (chat-outbox.js, 2026-11-30).
+  if (typeof hosOutbox !== 'undefined') hosOutbox.mark(el);
 }
 function markLineNotSent(timestamp, reason, limit) {
   const el = ownLineEl(timestamp);

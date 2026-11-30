@@ -71,6 +71,19 @@ pub enum ShowPictures {
     Nobody,
 }
 
+/// Pictures in the chat on mobile data (2026-11-30, gui/pages/chat/attach_mobile_data.rs): Load them,
+/// or Tap to load. Applies only while the connection is metered (Android's own answer); on Wi-Fi
+/// pictures load as the other settings say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MobileDataPictures {
+    /// Pictures load by themselves on mobile data too.
+    Load,
+    /// Every picture waits, showing its size and a Load button (prepaid data is precious).
+    #[default]
+    Tap,
+}
+
 /// The default size cap of kept private files on this device: 1 GB.
 pub const KEPT_CAP_DEFAULT_MB: u64 = 1024;
 /// The range the Settings > Data slider offers, in MB.
@@ -106,6 +119,8 @@ pub struct FilesInMessages {
     /// recovery phrase no word counts as seen for the new one, and the old one's stay for a switch
     /// back.
     pub accept_seen: BTreeMap<String, String>,
+    /// "Pictures on mobile data": Load them, or Tap to load (the default).
+    pub pictures_on_mobile_data: MobileDataPictures,
 }
 
 impl Default for FilesInMessages {
@@ -119,6 +134,7 @@ impl Default for FilesInMessages {
             accept_unsent: false,
             accept_chosen: false,
             accept_seen: BTreeMap::new(),
+            pictures_on_mobile_data: MobileDataPictures::default(),
         }
     }
 }

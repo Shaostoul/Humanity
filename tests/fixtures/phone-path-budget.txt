@@ -23,7 +23,7 @@
 3 settings_animations
 4 settings_appearance
 5 settings_audio
-2 settings_controls
+1 settings_controls
 2 settings_gameplay
 1 settings_graphics
 2 settings_music

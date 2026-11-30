@@ -35,6 +35,7 @@
 
 use super::*;
 use super::attach_send::{AttachJob, Destination};
+use super::attach_shrink::{self, Shrunk};
 use crate::net::file_clean::{self, Look};
 use crate::net::files_policy as policy;
 use crate::gui::widgets::tint_section::{self, Tint};
@@ -42,9 +43,12 @@ use std::sync::mpsc::Receiver;
 
 /// What a file says, worked out on a worker thread so a big file never stops the frame.
 pub(crate) struct Looking {
-    rx: Option<Receiver<Result<Look, String>>>,
+    rx: Option<Receiver<(Result<Look, String>, Option<Shrunk>)>>,
     /// The answer, once it came.
     pub(crate) look: Option<Result<Look, String>>,
+    /// The picture at phone size, for a picture that is made smaller before it is sent (the chat's
+    /// attach step, chat/attach_shrink.rs; 2026-11-30). None for anything else.
+    pub(crate) shrunk: Option<Shrunk>,
 }
 
 impl Looking {
@@ -52,23 +56,37 @@ impl Looking {
     pub(crate) fn of_file(path: std::path::PathBuf, name: String) -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let _ = tx.send(file_clean::look_file(&path, &name).map_err(|e| e.to_string()));
+            let _ = tx.send((file_clean::look_file(&path, &name).map_err(|e| e.to_string()), None));
         });
-        Looking { rx: Some(rx), look: None }
+        Looking { rx: Some(rx), look: None, shrunk: None }
+    }
+
+    /// [`Self::of_file`] for a file picked in the chat: a picture is also made at phone size on the
+    /// worker (chat/attach_shrink.rs), so the step can say what it will send.
+    pub(crate) fn of_picked(path: std::path::PathBuf, name: String) -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let look = file_clean::look_file(&path, &name).map_err(|e| e.to_string());
+            let len = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(u64::MAX);
+            let shrunk = if attach_shrink::may_shrink(&name, len) { std::fs::read(&path).ok().and_then(|b| attach_shrink::shrink(&b, &name)) } else { None };
+            let _ = tx.send((look, shrunk));
+        });
+        Looking { rx: Some(rx), look: None, shrunk: None }
     }
 
     /// An answer already known (the tests).
     #[cfg(test)]
     pub(crate) fn known(look: Result<Look, String>) -> Self {
-        Looking { rx: None, look: Some(look) }
+        Looking { rx: None, look: Some(look), shrunk: None }
     }
 
     /// Take the worker's answer when it is in. True while still waiting.
     pub(crate) fn poll(&mut self) -> bool {
         if let Some(rx) = &self.rx {
             match rx.try_recv() {
-                Ok(look) => {
+                Ok((look, shrunk)) => {
                     self.look = Some(look);
+                    self.shrunk = shrunk;
                     self.rx = None;
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => return true,
@@ -189,6 +207,9 @@ pub(crate) struct Step {
     /// Over the person's private file limit in a DM: it goes straight to the other person's device
     /// instead (device-to-device big files, files-showcase.md answer 10), never to the server.
     pub direct: Option<Direct>,
+    /// "Send the original": a picture goes as it was picked instead of at phone size (off by
+    /// default; chat/attach_shrink.rs).
+    pub original: bool,
 }
 
 /// A file that goes device to device: where it is, and the limit it is over.
@@ -215,10 +236,13 @@ pub(crate) fn route_pick(state: &mut GuiState, path: &std::path::Path) -> Picked
     let Some(peer) = state.chat_active_channel.strip_prefix("dm:").map(str::to_string) else { return Picked::Upload };
     let Ok(len) = std::fs::metadata(path).map(|m| m.len()) else { return Picked::Upload };
     let limit = attach_send::limit_for(attach_send::Limits::of(state), Destination::DirectMessage);
-    if len <= limit {
+    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+    // A picture is made at phone size and goes through the server like any small file
+    // (chat/attach_shrink.rs, 2026-11-30): both apps open, as a device-to-device file needs, is a
+    // poor way to send a photo.
+    if len <= limit || attach_shrink::may_shrink(&filename, len) {
         return Picked::Upload;
     }
-    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
     if crate::engine::warnings::guard_stops(state, &[filename.as_str()]) {
         return Picked::Stopped;
     }
@@ -249,7 +273,7 @@ pub(super) fn open_direct(state: &mut GuiState, job: AttachJob, direct: Direct) 
     let looking = Looking::of_file(direct.path.clone(), job.filename.clone());
     let remove = remove_at_start(state);
     let channel = state.chat_active_channel.clone();
-    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: Some(direct) });
+    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: Some(direct), original: false });
 }
 
 /// How long a look may take before the step shows "Checking..." (a quick one shows nothing).
@@ -287,6 +311,9 @@ pub struct FilesFlow {
     /// being read (chat/attach_android.rs). Only an Android build reads it.
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub(crate) phone_pick: super::attach_android::PhonePick,
+    /// Whether the connection is metered, and room pictures' sizes, for "Pictures on mobile data"
+    /// (chat/attach_mobile_data.rs, 2026-11-30).
+    pub(crate) mobile: super::attach_mobile_data::MobileData,
 }
 
 /// Is this a private conversation (a DM or a group) whose attach button the person turned off
@@ -298,10 +325,10 @@ pub(crate) fn attach_off_here(state: &GuiState) -> bool {
 
 /// Open the attach step for `job`, the file at `path`: its look starts on a worker.
 pub(super) fn open(state: &mut GuiState, job: AttachJob, path: &std::path::Path) {
-    let looking = Looking::of_file(path.to_path_buf(), job.filename.clone());
+    let looking = Looking::of_picked(path.to_path_buf(), job.filename.clone());
     let remove = remove_at_start(state);
     let channel = state.chat_active_channel.clone();
-    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: None });
+    state.files_flow.step = Some(Step { job, looking, remove, channel, opened: std::time::Instant::now(), direct: None, original: false });
 }
 
 /// The other person's published `accepts_files` and name, from their server's profile answer (a
@@ -380,10 +407,28 @@ fn send_step(state: &mut GuiState, step: Step, anyway: bool) {
         crate::engine::file_transfer::offer(state, &d.peer, &d.path, &name, &mime, step.remove, anyway);
         return;
     }
+    attach_send::start(state, job_to_send(step, anyway));
+}
+
+/// What the step sends (the upload's job): at phone size, a new picture, clean by how it was made
+/// (nothing hidden rode across), under its new name and type; otherwise the file as picked, with
+/// the switch and the person's Send anyway.
+pub(crate) fn job_to_send(step: Step, anyway: bool) -> AttachJob {
     let mut job = step.job;
-    job.clean = step.remove;
-    job.allow_unchecked = anyway;
-    attach_send::start(state, job);
+    match step.looking.shrunk {
+        Some(s) if !step.original => {
+            job.body = super::attach_body::Body::Bytes(s.bytes);
+            job.filename = s.name;
+            job.mime = s.mime.to_string();
+            job.clean = true;
+            job.allow_unchecked = false;
+        }
+        _ => {
+            job.clean = step.remove;
+            job.allow_unchecked = anyway;
+        }
+    }
+    job
 }
 
 /// The question for a file whose hidden details could not be removed (2026-11-06, BUG-260): a
@@ -500,8 +545,10 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     if let Some(look) = &step.looking.look {
         // A file that goes device to device always asks: its line says why it does not go
-        // through the server.
-        if step.direct.is_none() && !needs_asking(look, line.as_ref()) {
+        // through the server. A picture made at phone size always shows what it will send, and a
+        // picture let through over the limit to be made smaller that could not be is refused here.
+        let fits = step.job.body.len() <= step.job.limit;
+        if step.direct.is_none() && step.looking.shrunk.is_none() && fits && !needs_asking(look, line.as_ref()) {
             send_step(state, step, false); // nothing hidden in it: it goes as it is
             return;
         }
@@ -523,6 +570,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // Two parts in the chat sidebar's colours, darker (widgets/tint_section.rs, 2026-10-17): the
         // file, with its type first (widgets/file_badge.rs), then what is hidden in it.
         let mut blocked = false;
+        let mut too_big = false;
         tint_section::show(ui, theme, Tint::Blue, THE_FILE, |ui| {
             ui.horizontal_wrapped(|ui| {
                 // From its first bytes too, so a file named like a picture that is a program is red
@@ -538,6 +586,11 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_xs);
                 ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
             }
+            // At phone size (chat/attach_shrink.rs): what it will send, why, and "Send the original".
+            // (Not for a file going device to device: it is over the limit by design.)
+            if step.direct.is_none() && !step.looking.poll() {
+                too_big = draw_phone_size(ui, theme, &step.looking.shrunk, &step.job, &mut step.original);
+            }
             if let Some((why, how, blocker)) = &direct_lines {
                 ui.add_space(theme.spacing_xs);
                 ui.label(RichText::new(why).size(theme.font_size_small).color(theme.text_primary()));
@@ -550,9 +603,13 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         });
         ui.add_space(theme.spacing_sm);
         tint_section::show(ui, theme, Tint::Green, HIDDEN_DETAILS, |ui| {
-            verdict_now = draw_look(ui, theme, &mut step.looking, &mut step.remove, protected, private);
+            if step.looking.shrunk.is_some() && !step.original {
+                verdict_now = draw_phone_size_details(ui, theme, &step.looking);
+            } else {
+                verdict_now = draw_look(ui, theme, &mut step.looking, &mut step.remove, protected, private);
+            }
         });
-        if blocked {
+        if blocked || too_big {
             verdict_now.can_send = false;
         }
         ui.add_space(theme.spacing_sm);
@@ -576,6 +633,49 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if open && !cancel {
         state.files_flow.step = Some(step);
     }
+}
+
+/// What a picture made at phone size goes as, under its name (chat/attach_shrink.rs): its new size
+/// and why, and "Send the original" (with its hint), off where the original is over the limit (and
+/// saying so). For a picture let through over the limit that could not be made smaller, the
+/// too-large line. True when what would go now is over the limit.
+fn draw_phone_size(ui: &mut egui::Ui, theme: &Theme, shrunk: &Option<Shrunk>, job: &AttachJob, original: &mut bool) -> bool {
+    use humanity_core::i18n::tf;
+    let over = job.body.len() > job.limit;
+    let Some(s) = shrunk else {
+        if over {
+            ui.label(RichText::new(attach_send::too_large_line(&job.filename, job.body.len(), job.limit, job.to)).size(theme.font_size_small).color(theme.danger()));
+        }
+        return over;
+    };
+    ui.add_space(theme.spacing_xs);
+    if !*original {
+        let size = super::attach_view::size_words(s.bytes.len() as u64);
+        let was = super::attach_view::size_words(s.was_len);
+        ui.label(RichText::new(tf("attach_shrink.phone_size", &[("size", &size), ("width", &s.width), ("height", &s.height), ("original", &was)])).size(theme.font_size_small).color(theme.text_primary()));
+        ui.label(RichText::new(tf("attach_shrink.why", &[("long", &attach_shrink::LONG_SIDE)])).size(theme.font_size_small).color(theme.text_secondary()));
+    }
+    if over {
+        *original = false;
+        let (size, limit) = (super::attach_view::size_words(s.was_len), super::attach_view::size_words(job.limit));
+        ui.label(RichText::new(tf("attach_shrink.original_too_big", &[("size", &size), ("limit", &limit)])).size(theme.font_size_small).color(theme.text_muted()));
+    } else {
+        crate::gui::widgets::hint::with_hint(ui, "attach_shrink.send_original_hint", |ui| widgets::toggle(ui, theme, humanity_core::i18n::t("attach_shrink.send_original"), original));
+    }
+    false
+}
+
+/// The hidden details part for a picture going at phone size: what the original holds (the same
+/// words as for any file), then that none of it goes, since a new picture is made. It may always
+/// be sent (it is clean by how it was made).
+fn draw_phone_size_details(ui: &mut egui::Ui, theme: &Theme, looking: &Looking) -> Verdict {
+    if let Some(Ok(look)) = &looking.look {
+        if let Some(summary) = &look.description.summary {
+            ui.label(RichText::new(summary).size(theme.font_size_body).color(theme.text_primary()));
+        }
+    }
+    ui.label(RichText::new(humanity_core::i18n::t("attach_shrink.details_gone")).size(theme.font_size_small).color(theme.text_secondary()));
+    Verdict { can_send: true, anyway: false }
 }
 
 /// The two parts of "Send a file" (widgets/tint_section.rs), the website's too.

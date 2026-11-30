@@ -155,6 +155,8 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
             timestamp_ms: m.ts,
             channel: dm_channel.clone(),
             server: server.clone(),
+            // Mine: waiting, on its way, refused or with the server (gui/pages/chat/outbox.rs).
+            send_state: if m.from == gui_state.profile_public_key { crate::gui::pages::chat::outbox::dm_state(gui_state, peer, m.ts) } else { Default::default() },
             ..Default::default()
         })
         .collect();

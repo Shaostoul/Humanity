@@ -145,7 +145,10 @@ fn a_public_channel_uploads_the_plain_file_and_sends_its_url() {
 }
 
 /// The size cap holds on every path: a picked file and a pasted image over it are refused before
-/// any job exists, and `run` itself refuses one without calling the uploader.
+/// any job exists, and `run` itself refuses one without calling the uploader. Since 2026-11-30 a
+/// picked PICTURE over the cap gets its job, since its attach step makes it at phone size
+/// (chat/attach_shrink.rs), and what that step sends is held to the cap again; at its full size
+/// it is still never uploaded (`run` refuses it).
 /// Seen red 2026-10-10 with the cap removed from `paste_job` (as the paste path had none
 /// before): "a pasted image over the cap" failed.
 #[test]
@@ -153,7 +156,9 @@ fn nothing_over_the_size_cap_is_uploaded_on_any_path() {
     let big = vec![7u8; ATTACH_MAX_BYTES as usize + 1];
     for channel in ["dm:abc", "p2pgroup:g1", "global"] {
         let mut gs = viewing(channel);
-        assert!(attach_job(&mut gs, "big.png", big.clone()).is_none(), "{channel}: a picked file over the cap");
+        assert!(attach_job(&mut gs, "big.zip", big.clone()).is_none(), "{channel}: a picked file over the cap");
+        let picture = attach_job(&mut gs, "big.png", big.clone()).expect("a picture over the cap reaches its step, to be made smaller");
+        assert!(run(picture, |_, _, _| panic!("{channel}: a picture went at its full size over the cap")).is_err(), "{channel}");
         assert!(paste_job(&gs, big.clone()).is_none(), "{channel}: a pasted image over the cap");
         let job = AttachJob {
             server: gs.server_url.clone(),

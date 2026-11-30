@@ -99,6 +99,9 @@ pub(crate) enum Show {
     AskPicture,
     /// Its ciphertext sits on another website, named here: waits for a click.
     AskOtherWebsite(String),
+    /// A picture on mobile data with "Pictures on mobile data: Tap to load" (2026-11-30,
+    /// chat/attach_mobile_data.rs): its name, size and a Load button; nothing fetched until Load.
+    AskMobileData,
     /// Fetched, decrypted and drawn now.
     Load,
 }
@@ -159,6 +162,8 @@ pub(crate) fn plan(state: &GuiState, msg: &ChatMessage, att: &DmAttachment) -> P
         } else {
             Show::AskNotFriend
         }
+    } else if shows_in_place(att) && super::attach_mobile_data::pictures_wait(state) {
+        Show::AskMobileData // every picture, my own too: each one costs data to load
     } else {
         Show::Load
     };
@@ -398,6 +403,13 @@ fn draw_file(
             }
             Show::AskOtherWebsite(host) => {
                 if draw_click_to_load(ui, theme, row_bg, INDENT, host) {
+                    cache.allow(&plan.key);
+                }
+                return;
+            }
+            Show::AskMobileData => {
+                let words = super::attach_mobile_data::waiting_words(&att.name, Some(Some(att.size)));
+                if super::attach_mobile_data::draw_waiting(ui, theme, row_bg, INDENT, &words) {
                     cache.allow(&plan.key);
                 }
                 return;

@@ -111,6 +111,8 @@ pub(crate) fn preview(state: &GuiState, msg: &ChatMessage) -> String {
 /// rows (a reaction, a reply, an edit).
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, active_channel: &str, last: Option<usize>) {
     ui.add_space(8.0);
+    // Is the connection metered, for "Pictures on mobile data" (asked every few seconds).
+    attach_mobile_data::refresh(state, std::time::Instant::now());
 
     let linked = commons_room_of(active_channel).map(|room| commons_carriers(state, room));
     let filtered = in_conversation(&state.chat_messages, &state.connections, linked.as_ref(), active_channel);
@@ -875,6 +877,19 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         continue;
                     }
                 }
+                // On mobile data with Tap to load, its name, size and a Load button instead
+                // (chat/attach_mobile_data.rs, 2026-11-30).
+                if attach_mobile_data::pictures_wait(state) && !state.image_cache.is_allowed(&url) {
+                    let size = attach_mobile_data::room_picture_size(&mut state.files_flow.mobile, &url);
+                    let name = crate::gui::widgets::image_cache::filename_from_url(&url);
+                    if attach_mobile_data::draw_waiting(ui, theme, row_bg, THUMB_INDENT, &attach_mobile_data::waiting_words(&name, size)) {
+                        state.image_cache.allow(&url);
+                    }
+                    if size.is_none() {
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+                    }
+                    continue;
+                }
                 state.image_cache.request(&url);
                 let status = state.image_cache.status(&url);
 
@@ -969,6 +984,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // Step F: the warnings and the stranger link line under a received DM or group message.
         if let Some(act) = warnings::draw_under_message(ui, theme, state, msg, &link_targets) {
             warnings::apply(&mut state.warnings, act); // "Got it" or Open, for the session
+        }
+        // The server has this message of mine: its quiet mark, beside its time (chat/outbox.rs).
+        if outbox::shows_mark(msg, &state.profile_public_key) && pill_rect_for_msg != egui::Rect::NOTHING {
+            outbox::draw_mark(ui, theme, pill_rect_for_msg, egui::Id::new(("sent_mark", &msg.channel, msg.timestamp_ms)));
         }
         // A line of mine not (yet) posted: "Sending...", or "Not sent" with why (line_limit.rs).
         if msg.send_state != line_limit::LineSend::Posted {

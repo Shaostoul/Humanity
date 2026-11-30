@@ -54,14 +54,22 @@ fn a_documents_name_becomes_a_safe_file_name() {
 }
 
 /// The size cap the desktop's picker is given decides what is copied: at most the cap, or unknown
-/// (the copy then stops at the cap).
+/// (the copy then stops at the cap). A picture over the cap is copied (2026-11-30), up to the most a
+/// picture is read to be made smaller: its attach step makes it at phone size.
 ///
 /// Seen red 2026-11-23 with an unknown size refused: "an unknown size is copied (up to the cap)".
+/// Seen red 2026-11-30 with `fits` as before (the cap alone): "a phone photo over the cap is
+/// copied, to be made smaller" failed.
 #[test]
 fn documents_over_the_cap_are_not_copied() {
-    assert!(fits(Some(10), 10));
-    assert!(!fits(Some(11), 10));
-    assert!(fits(None, 10), "an unknown size is copied (up to the cap)");
+    assert!(fits("notes.pdf", Some(10), 10));
+    assert!(!fits("notes.pdf", Some(11), 10));
+    assert!(fits("notes.pdf", None, 10), "an unknown size is copied (up to the cap)");
+    let mb = 1024 * 1024;
+    assert!(fits("IMG_0001.jpg", Some(7 * mb), 5 * mb), "a phone photo over the cap is copied, to be made smaller");
+    assert!(!fits("IMG_0001.jpg", Some(super::super::attach_shrink::READ_MAX + 1), 5 * mb), "but not one too big to read");
+    assert_eq!(copy_cap("IMG_0001.jpg", 5 * mb), super::super::attach_shrink::READ_MAX);
+    assert_eq!(copy_cap("notes.pdf", 5 * mb), 5 * mb);
 }
 
 fn temp_files(tag: &str, names: &[&str]) -> Vec<PathBuf> {

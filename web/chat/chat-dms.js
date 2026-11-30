@@ -187,6 +187,8 @@ function renderDmConversationFromStore(partnerKey) {
       ? myName
       : ((window.peerData && peerData[m.from]?.display_name) || activeDmPartnerName || shortKey(m.from));
     addDmMessage(name, m.text, m.ts, m.from, m.to, true);
+    // Mine: waiting, on its way, refused, or with the server (its mark; chat-outbox.js).
+    if (isMe && window.hosOutbox) hosOutbox.showDm(partnerKey, m.ts);
   }
   const last = msgs[msgs.length - 1];
   if (last) hosDmStore.markRead(partnerKey, last.ts);
@@ -497,9 +499,18 @@ function privateFileAccepted(meta, fromKey) {
   return HosFilesInMessages.acceptsFrom(settings, who);
 }
 
+/** Do pictures wait for a tap now: "Pictures on mobile data: Tap to load", on mobile data? */
+function privateFileOnMobileData() {
+  let storage = null;
+  try { storage = window.localStorage; } catch (e) { storage = null; }
+  return !!window.HosDataSaving && HosDataSaving.picturesWait(storage, typeof navigator !== 'undefined' ? navigator : null);
+}
+
 /** Is this picture shown at once ("Show pictures without asking from", or a click here)? */
 function privateFilePictureNow(meta, fromKey) {
   if (meta && privateFilesLoaded.has(meta.url)) return true;
+  // On mobile data with Tap to load every picture waits, mine too (chat-data-saving.js).
+  if (privateFileOnMobileData()) return false;
   const who = privateFileSender(fromKey);
   const settings = privateFilesSettings();
   if (!settings) return who.isMe;
@@ -591,7 +602,11 @@ function privateFileBodyHtml(meta, fromKey) {
       ? note + '<button type="button" class="enc-attach-dl">Save</button>'
       : now
         ? '<div class="enc-attach-loading">Opening image…</div>'
-        : '<button type="button" class="enc-attach-load">' + hosIcon('image', 14) + ' Image (click to load)</button>';
+        : privateFileOnMobileData()
+          // On mobile data: its name, its size and Load (chat-data-saving.js; escaped words).
+          ? '<span class="enc-attach-data">' + esc(HosDataSaving.waitingWords(meta.name || 'picture', Number(meta.size) || null)) + '</span> '
+            + '<button type="button" class="enc-attach-load" data-tip-desc="' + esc(i18n.t('chat.picture_load_hint')) + '">' + esc(i18n.t('chat.picture_load')) + '</button>'
+          : '<button type="button" class="enc-attach-load">' + hosIcon('image', 14) + ' Image (click to load)</button>';
 }
 
 /**

@@ -42,6 +42,10 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     if crate::engine::household::on_answer(gs, &answer) {
         return true;
     }
+    // A direct message the person wrote (the chat's outbox, 2026-11-30): its sent mark, or why not.
+    if crate::gui::pages::chat::outbox::on_answer(gs, &answer) {
+        return true;
+    }
     // An organisation note (rung 2): settled there.
     if crate::engine::org_mail::on_answer(gs, &answer) {
         return true;

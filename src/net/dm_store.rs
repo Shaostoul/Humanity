@@ -189,6 +189,32 @@ struct StoreBody {
     /// serial taking one back names.
     #[serde(default, rename = "permits_given_v3")]
     permits_given: Vec<super::household::GivenPermit>,
+    /// Direct messages written that the server has not taken yet (the outbox, 2026-11-30,
+    /// gui/pages/chat/outbox.rs), oldest first: only their two SEALED puts, never their words
+    /// (which are in `conversations` like every message's). They go on the next connection.
+    #[serde(default)]
+    outbox: Vec<OutboxDm>,
+    /// Direct messages of mine the server refused, by `outbox_key`: the relay's reason word
+    /// (`rate`, `reach`, `size`, `other`), so the row still says "Not sent" and why after a restart.
+    #[serde(default)]
+    not_sent: HashMap<String, String>,
+}
+
+/// A direct message waiting for the server (the outbox): the recipient's sealed `dm_put` carrying
+/// `reference` (the relay answers `dm_put_ok` / `dm_put_refused` naming it), and my own sealed
+/// copy for my other devices. `peer` and `ts` find its row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OutboxDm {
+    pub reference: String,
+    pub peer: String,
+    pub ts: u64,
+    pub to_them: String,
+    pub to_me: String,
+}
+
+/// The key a message of mine to `peer` at `ts` has in `not_sent`.
+fn outbox_key(peer: &str, ts: u64) -> String {
+    format!("{peer}\n{ts}")
 }
 
 /// Scratch pad notes kept, newest first to stay (10m R10, the web's number).
@@ -1048,6 +1074,41 @@ impl DmStore {
             }
         }
         self.body.last_read.remove(peer);
+        // What waited to go to them goes nowhere now.
+        self.body.outbox.retain(|e| e.peer != peer);
+        let gone = format!("{peer}\n");
+        self.body.not_sent.retain(|k, _| !k.starts_with(&gone));
+    }
+
+    /// The direct messages waiting for the server, oldest first (the outbox).
+    pub fn outbox(&self) -> &[OutboxDm] {
+        &self.body.outbox
+    }
+
+    /// Keep a direct message for the server, after those already waiting (the caller saves).
+    pub fn keep_outgoing(&mut self, e: OutboxDm) {
+        self.body.outbox.push(e);
+    }
+
+    /// The waiting message `reference` names, taken off the outbox (the server answered for it).
+    pub fn take_outgoing(&mut self, reference: &str) -> Option<OutboxDm> {
+        let at = self.body.outbox.iter().position(|e| e.reference == reference)?;
+        Some(self.body.outbox.remove(at))
+    }
+
+    /// Is my message to `peer` at `ts` still waiting for the server?
+    pub fn waiting_to_send(&self, peer: &str, ts: u64) -> bool {
+        self.body.outbox.iter().any(|e| e.peer == peer && e.ts == ts)
+    }
+
+    /// The server refused my message to `peer` at `ts`, for `reason` (the caller saves).
+    pub fn mark_not_sent(&mut self, peer: &str, ts: u64, reason: &str) {
+        self.body.not_sent.insert(outbox_key(peer, ts), reason.to_string());
+    }
+
+    /// Why the server refused my message to `peer` at `ts`, if it did.
+    pub fn not_sent_reason(&self, peer: &str, ts: u64) -> Option<&str> {
+        self.body.not_sent.get(&outbox_key(peer, ts)).map(String::as_str)
     }
 }
 

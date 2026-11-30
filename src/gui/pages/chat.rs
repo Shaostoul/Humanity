@@ -91,6 +91,12 @@ pub(crate) use attach_send::{room_limit_here, upload_token_here, UploadLimits, N
 /// The attach step: what is hidden in a file, the switch, Send anyway (2026-10-11). See `chat/attach_step.rs`.
 pub(crate) mod attach_step;
 pub use attach_step::FilesFlow;
+/// Pictures at phone size before they are sent; pictures on mobile data; the outbox and the sent
+/// mark (2026-11-30, docs/design/chat-data-saving.md).
+pub(crate) mod attach_shrink;
+mod attach_mobile_data;
+pub(crate) mod outbox;
+pub use outbox::ChatOutbox;
 /// Attach on a phone: Android's own document picker (2026-11-23). See `chat/attach_android.rs`.
 /// Only an Android build opens it; on a desktop only its tests call it.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -1360,10 +1366,12 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         .as_millis() as u64;
 
     let mut send_aborted = false;
-    // A room line put on the active socket: its copy reads "Sending..." until the server's comes
-    // back, or "Not sent" if the server refuses it (chat/line_limit.rs). A DM, a group's line and
-    // the scratch pad are not followed (the server neither echoes nor refuses them that way).
+    // A room line put on the active socket, or a DM's put: its copy reads "Sending..." until the
+    // server's comes back (a DM's: its `dm_put_ok`), or "Not sent" if the server refuses it
+    // (chat/line_limit.rs, chat/outbox.rs). A group's line and the scratch pad are not followed.
     let mut room_line_sent = false;
+    // Written while not connected: it waits in the outbox and reads "Waiting to send".
+    let mut waiting = false;
 
     // P2P groups send over HTTP (signed objects), not the WS relay.
     let is_p2p_group = channel.starts_with("p2pgroup:");
@@ -1400,27 +1408,23 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         }
     }
 
-    // Sealed-sender DM prep (v2, 2026-08-23): build the two puts and
-    // persist our copy to the LOCAL store BEFORE the ws_client borrow
-    // below (the store insert mutates state). FAIL CLOSED: a DM that
-    // can't be sealed is never sent in any form — the v2 protocol has no
-    // plaintext field to downgrade to.
-    let mut dm_prepared: Option<(String, String)> = None;
-    if !is_p2p_group && !is_scratchpad && carrier_idx.is_none() && channel.starts_with("dm:") {
-        if !state.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
-            state.ws_status = "Not connected; DM not sent.".to_string();
-            return false; // keep the draft
-        }
+    // Sealed-sender DM (v2, 2026-08-23), FAIL CLOSED: a DM that can't be sealed is never sent in
+    // any form (the v2 protocol has no plaintext field to downgrade to). Sealed now, connected or
+    // not: the two sealed puts wait in the outbox, kept in the DM store, and go now if they can,
+    // after any written before (chat/outbox.rs, 2026-11-30; before it, an offline DM was refused).
+    let is_dm = !is_p2p_group && !is_scratchpad && carrier_idx.is_none() && channel.starts_with("dm:");
+    if is_dm {
         let partner_key = channel["dm:".len()..].to_string();
+        crate::engine::key_cards::ensure_pins(state); // their checked key card, offline too
         match build_dm_puts(state, &partner_key, content, ts) {
             Ok((recipient_put, self_put, inner)) => {
-                crate::engine::dm::ensure_dm_store(state);
-                if let Some(store) = state.dm_store.as_mut() {
-                    store.insert(&inner);
-                    store.mark_read(&partner_key, inner.ts);
-                    store.save();
+                if !outbox::keep_dm(state, &partner_key, &recipient_put, &self_put, &inner) {
+                    return false; // no store to keep it in: nothing sent, the draft stays
                 }
-                dm_prepared = Some((recipient_put, self_put));
+                outbox::pump(state, std::time::Instant::now(), true);
+                waiting = outbox::dm_state(state, &partner_key, inner.ts) == line_limit::LineSend::Waiting;
+                room_line_sent = !waiting; // on its way: "Sending..." until dm_put_ok
+                state.chat_sent_timestamps.push(ts);
             }
             Err(reason) => {
                 let human = key_change::why_not_sent(state, reason, &partner_key); // in plain words
@@ -1435,77 +1439,69 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         }
     }
 
-    if !is_p2p_group && !is_scratchpad && carrier_idx.is_none() {
-        if let Some(ref client) = state.ws_client {
-            if client.is_connected() {
-                let display_name = if !state.user_name.is_empty() {
-                    state.user_name.clone()
-                } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile_public_key) {
-                    if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "Anonymous".to_string() }
-                } else {
-                    "Anonymous".to_string()
-                };
+    if !is_p2p_group && !is_scratchpad && carrier_idx.is_none() && !is_dm {
+        let connected = state.ws_client.as_ref().is_some_and(|c| c.is_connected());
+        if connected || line_limit::measured(&channel) {
+            let display_name = if !state.user_name.is_empty() {
+                state.user_name.clone()
+            } else if let Some(me) = state.chat_users.iter().find(|u| u.public_key == state.profile_public_key) {
+                if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "Anonymous".to_string() }
+            } else {
+                "Anonymous".to_string()
+            };
 
-                // DM: sealed-sender v2, FAIL CLOSED. The envelopes were
-                // built and locally persisted in the prep block above;
-                // here we just put them on the wire. Self-copy inline,
-                // recipient copy through the standard send below.
-                let json_str_opt: Option<String> = if channel.starts_with("dm:") {
-                    match dm_prepared.take() {
-                        Some((recipient_put, self_put)) => {
-                            humanity_core::debug::push_debug(format!("WS >>> {}", self_put));
-                            client.send(&self_put);
-                            Some(recipient_put)
-                        }
-                        None => None,
-                    }
-                } else if channel.starts_with("group:") {
-                    let group_id = &channel["group:".len()..];
-                    Some(serde_json::json!({
-                        "type": "group_msg",
-                        "group_id": group_id,
-                        "content": content,
-                    }).to_string())
-                } else {
-                    // Normal channel chat, Dilithium-signed; carries reply_to
-                    // when a reply context is active. A Commons view sends
-                    // into the bare room name (wire_channel).
-                    let mut chat_obj = serde_json::json!({
-                        "type": "chat",
-                        "from": state.profile_public_key,
-                        "from_name": display_name,
-                        "content": content,
-                        "timestamp": ts,
-                        "channel": wire_channel,
+            let json_str_opt: Option<String> = if channel.starts_with("group:") {
+                let group_id = &channel["group:".len()..];
+                Some(serde_json::json!({
+                    "type": "group_msg",
+                    "group_id": group_id,
+                    "content": content,
+                }).to_string())
+            } else {
+                // Normal channel chat, Dilithium-signed; carries reply_to
+                // when a reply context is active. A Commons view sends
+                // into the bare room name (wire_channel).
+                let mut chat_obj = serde_json::json!({
+                    "type": "chat",
+                    "from": state.profile_public_key,
+                    "from_name": display_name,
+                    "content": content,
+                    "timestamp": ts,
+                    "channel": wire_channel,
+                });
+                // Only a reply started in this same conversation, and never one to a private
+                // message: its words would land in a public room (chat/reply.rs).
+                if let Some(r) = reply::wire_reply(state, &channel) {
+                    chat_obj["reply_to"] = serde_json::json!({
+                        "from": r.sender_key,
+                        "from_name": r.sender_name,
+                        "content": r.preview,
+                        "timestamp": r.timestamp_ms,
                     });
-                    // Only a reply started in this same conversation, and never one to a private
-                    // message: its words would land in a public room (chat/reply.rs).
-                    if let Some(r) = reply::wire_reply(state, &channel) {
-                        chat_obj["reply_to"] = serde_json::json!({
-                            "from": r.sender_key,
-                            "from_name": r.sender_name,
-                            "content": r.preview,
-                            "timestamp": r.timestamp_ms,
-                        });
-                    }
-                    if let Some(seed) = state.private_key_bytes.as_ref() {
-                        chat_obj["pq_signature"] = serde_json::Value::String(
-                            crate::net::identity::pq_sign_chat(seed, content, ts)
-                        );
-                    }
-                    Some(chat_obj.to_string())
-                };
-                if let Some(json_str) = json_str_opt {
+                }
+                if let Some(seed) = state.private_key_bytes.as_ref() {
+                    chat_obj["pq_signature"] = serde_json::Value::String(
+                        crate::net::identity::pq_sign_chat(seed, content, ts)
+                    );
+                }
+                Some(chat_obj.to_string())
+            };
+            match (json_str_opt, state.ws_client.as_ref().filter(|c| c.is_connected())) {
+                (Some(json_str), Some(client)) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
                     client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
                     state.chat_sent_timestamps.push(ts);
-                    if state.chat_sent_timestamps.len() > 20 {
-                        state.chat_sent_timestamps.remove(0);
-                    }
-                } else {
-                    send_aborted = true;
                 }
+                // Not connected: a room line waits while the app runs (chat/outbox.rs).
+                (Some(json_str), None) => {
+                    outbox::keep_line(state, &wire_channel, ts, json_str);
+                    waiting = true;
+                }
+                (None, _) => send_aborted = true,
+            }
+            if state.chat_sent_timestamps.len() > 20 {
+                state.chat_sent_timestamps.remove(0);
             }
         }
     }
@@ -1612,7 +1608,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         channel: wire_channel,
         reply_to: local_reply_to,
         server: norm_server_url(&state.server_url),
-        send_state: if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
+        send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
     state.chat_reply_to = None;

@@ -26,7 +26,11 @@ pub enum LineSend {
     /// Posted, or not a line of mine the app follows.
     #[default]
     Posted,
-    /// Sent; the server's copy of it has not come back yet.
+    /// Written while not connected: it waits in the outbox and goes when the connection returns
+    /// (chat/outbox.rs, 2026-11-30).
+    Waiting,
+    /// Sent; the server's copy of it (a room line) or its `dm_put_ok` (a direct message) has not
+    /// come back yet.
     Sending,
     /// The server refused it: why (`too_long`, `too_fast`, `new_account_wait`) and, when too
     /// long, the limit it named.
@@ -127,6 +131,7 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
         LineSend::Posted => None,
         LineSend::Sending if now_ms.saturating_sub(msg.timestamp_ms) >= UNCONFIRMED_AFTER_MS => Some(t("chat.line_unconfirmed").to_string()),
         LineSend::Sending => Some(t("chat.line_sending").to_string()),
+        LineSend::Waiting => Some(t("chat.line_waiting").to_string()),
         LineSend::NotSent { reason, limit } => Some(match reason.as_str() {
             "too_long" => {
                 let n: &dyn std::fmt::Display = match limit {
@@ -142,6 +147,10 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
             "mass_mention" => t("chat.line_not_sent_mass_mention").to_string(),
             "too_many_links" => t("chat.line_not_sent_links").to_string(),
             "attachment" => t("chat.line_not_sent_attachment").to_string(),
+            // A direct message the relay refused (`dm_put_refused`, chat/outbox.rs).
+            "dm_rate" => t("chat.line_not_sent_dm_rate").to_string(),
+            "dm_reach" => t("chat.line_not_sent_dm_reach").to_string(),
+            "dm_size" => t("chat.line_not_sent_dm_size").to_string(),
             _ => t("chat.line_not_sent").to_string(),
         }),
     }
@@ -153,7 +162,7 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
 pub(crate) fn draw_status(ui: &mut egui::Ui, theme: &Theme, msg: &ChatMessage) -> Option<String> {
     let words = status_words(msg, now_ms())?;
     let not_sent = matches!(msg.send_state, LineSend::NotSent { .. });
-    if matches!(msg.send_state, LineSend::Sending) {
+    if matches!(msg.send_state, LineSend::Sending | LineSend::Waiting) {
         // So "Sending..." turns into "Not confirmed" on time with nothing else redrawing.
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }

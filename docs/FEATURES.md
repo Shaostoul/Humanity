@@ -177,6 +177,14 @@ Real-time text chat with channels, threads, and message history.
   again; "Not confirmed by the server yet" after 20 s. The relay names each refusal to its sender
   (`chat_refused`, `src/relay/handlers/chat_gate.rs`, the checks a line meets). Web
   `web/chat/app.js` `markLineSending`; desktop `src/gui/pages/chat/line_limit.rs`.
+- **Chat that respects prepaid data (2026-11-30, `docs/design/chat-data-saving.md`):** pictures go
+  at phone size (longest side 1600, JPEG quality 80, hidden details gone, "Send the original" to
+  send it as picked); "Pictures on mobile data: Load them / Tap to load" (default Tap: on a metered
+  connection each picture shows its name, size and Load); a quiet sent mark on each message of
+  mine the server has (a DM's `dm_put_ok`, a room line's echo); an outbox: a message written
+  offline reads "Waiting to send" and goes when the connection returns, in order, once (a DM kept
+  only sealed, across restarts; a room line in memory). Desktop `src/gui/pages/chat/attach_shrink.rs`,
+  `attach_mobile_data.rs`, `outbox.rs`; web `web/chat/chat-data-saving.js`, `chat-outbox.js`.
 - **Times in this computer's time or UTC (2026-10-24):** Settings > Timestamp format (five, from
   17:42 to milliseconds) and Time zone (this computer's time, the default, or UTC) in both apps,
   under the same config strings and words. The offset comes from the system for each time shown,

@@ -59,6 +59,7 @@ fn the_setting_reads_and_writes() {
         accept_unsent: true,
         accept_chosen: true,
         accept_seen: [("https://one.example".to_string(), "nobody".to_string())].into(),
+        pictures_on_mobile_data: MobileDataPictures::Load,
     };
     let json = serde_json::to_string(&chosen).unwrap();
     assert!(json.contains("\"accept_from\":\"nobody\""), "{json}");

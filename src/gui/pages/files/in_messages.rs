@@ -37,7 +37,7 @@ use egui::RichText;
 
 use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
-use crate::net::files_policy::{self as policy, AcceptFrom, AcceptStep, ShowPictures};
+use crate::net::files_policy::{self as policy, AcceptFrom, AcceptStep, MobileDataPictures, ShowPictures};
 
 /// This person's own profile as their server holds it, the fields a profile update saves, from the
 /// own copy the server sends over the chat socket (own_profile.rs `own_copy`).
@@ -177,6 +177,23 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
     if show != state.settings.files_in_messages.show_pictures_from {
         state.settings.files_in_messages.show_pictures_from = show;
         state.settings_dirty = true;
+    }
+
+    // Pictures on mobile data (2026-11-30, chat/attach_mobile_data.rs): every picture in the chat,
+    // rooms' too, waits for a tap while the connection is metered, unless Load them is chosen.
+    {
+        use crate::gui::widgets::hint::Hint;
+        use humanity_core::i18n::t;
+        let mut on_data = state.settings.files_in_messages.pictures_on_mobile_data;
+        widgets::form_row(ui, theme, t("chat_data.mobile_data_label"), |ui| {
+            ui.radio_value(&mut on_data, MobileDataPictures::Load, t("chat_data.mobile_data_load")).hint("chat_data.mobile_data_load_hint");
+            ui.radio_value(&mut on_data, MobileDataPictures::Tap, t("chat_data.mobile_data_tap")).hint("chat_data.mobile_data_tap_hint");
+        });
+        if on_data != state.settings.files_in_messages.pictures_on_mobile_data {
+            state.settings.files_in_messages.pictures_on_mobile_data = on_data;
+            state.settings_dirty = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t("chat_data.mobile_data_about"));
     }
 
     if widgets::toggle(ui, theme, "Show the attach button in private conversations", &mut state.settings.files_in_messages.attach_button) {

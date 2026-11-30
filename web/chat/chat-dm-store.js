@@ -135,6 +135,11 @@ const hosDmStore = {
   // against my own copy of the group. Kept here, encrypted, until I dismiss
   // them; never sent to any server.
   groupReports: {},    // id -> {id, from, ts, group_id, group_name, target, reason, note, items, removed}
+  // ── The outbox (2026-11-30, chat-outbox.js): direct messages written that the server has not
+  // taken yet, oldest first, as their two SEALED puts only ({ref, peer, ts, toThem, toMe}); and
+  // why the server refused one of mine ("peer\nts" -> its reason word), so it still says so.
+  outbox: [],
+  notSent: {},
   // ── Key cards (2026-10-22, docs/design/key-cards.md): the Kyber768 key of
   // each person I sealed anything to, from a key card I checked myself
   // (signed by their own identity key), and keys that changed and wait for me
@@ -254,6 +259,8 @@ const hosDmStore = {
       this.blockNotesPending = [];
       this.warningsOn = true;
       this.groupReports = {};
+      this.outbox = [];
+      this.notSent = {};
       this.scratch = [];
       // Meta first (high-water + read marks + social sets).
       const meta = await this._idb(this._tx('meta', 'readonly').get(this.scope)).catch(() => null);
@@ -279,6 +286,8 @@ const hosDmStore = {
           if (m && Array.isArray(m.blockNotesPending)) this.blockNotesPending = m.blockNotesPending;
           if (m && typeof m.warningsOn === 'boolean') this.warningsOn = m.warningsOn;
           if (m && m.groupReports && typeof m.groupReports === 'object') this.groupReports = m.groupReports;
+          if (m && Array.isArray(m.outbox)) this.outbox = m.outbox;
+          if (m && m.notSent && typeof m.notSent === 'object') this.notSent = m.notSent;
         }
       }
       // The key cards I pinned, this identity's on every server (read-only pages read them too:
@@ -340,6 +349,8 @@ const hosDmStore = {
       blockNotesPending: this.blockNotesPending,
       warningsOn: this.warningsOn,
       groupReports: this.groupReports,
+      outbox: this.outbox,
+      notSent: this.notSent,
     });
     await this._idb(this._tx('meta', 'readwrite').put({ scope: this.scope, hw: this.highWater, box })).catch(() => {});
   },
@@ -906,6 +917,16 @@ const hosDmStore = {
 
   // ── Reports about my groups (10j) ──
   /** Keep a report (a checked record with its own id). Returns true when it is new. */
+  // ── The outbox (chat-outbox.js). Each change is persisted by its caller (_persistMeta). ──
+  keepOutgoing(e) { this.outbox.push(e); },
+  takeOutgoing(ref) {
+    const at = this.outbox.findIndex((e) => e.ref === ref);
+    return at < 0 ? null : this.outbox.splice(at, 1)[0];
+  },
+  waitingToSend(peer, ts) { return this.outbox.some((e) => e.peer === peer && e.ts === ts); },
+  markNotSent(peer, ts, reason) { this.notSent[peer + '\n' + ts] = String(reason || 'other'); },
+  notSentReason(peer, ts) { return this.notSent[peer + '\n' + ts] || null; },
+
   addGroupReport(rec) {
     if (!rec || !rec.id || this.groupReports[rec.id]) return false;
     this.groupReports[rec.id] = rec;
