@@ -150,6 +150,32 @@ pub(crate) fn draw_waiting(ui: &mut egui::Ui, theme: &Theme, row_bg: egui::Color
     load
 }
 
+/// A room picture while pictures wait on mobile data: unless already allowed, its name, size and a
+/// Load button in place of the picture (moved here from rows.rs, which sits at its size budget, on
+/// 2026-11-30). True when the picture waits, so the caller draws nothing more for it.
+pub(crate) fn room_picture_waits(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    mobile: &mut MobileData,
+    cache: &mut crate::gui::widgets::image_cache::ImageCache,
+    row_bg: egui::Color32,
+    indent: f32,
+    url: &str,
+) -> bool {
+    if cache.is_allowed(url) {
+        return false;
+    }
+    let size = room_picture_size(mobile, url);
+    let name = crate::gui::widgets::image_cache::filename_from_url(url);
+    if draw_waiting(ui, theme, row_bg, indent, &waiting_words(&name, size)) {
+        cache.allow(url);
+    }
+    if size.is_none() {
+        ui.ctx().request_repaint_after(Duration::from_millis(250));
+    }
+    true
+}
+
 #[cfg(test)]
 #[path = "attach_mobile_data_tests.rs"]
 mod tests;

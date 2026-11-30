@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1842 Rust files (906,801 lines) under `src/` and `crates/*/src/`; 194 JavaScript files (108,989 lines) under `web/`.
+1842 Rust files (906,817 lines) under `src/` and `crates/*/src/`; 194 JavaScript files (108,989 lines) under `web/`.
 
 ## Folders
 
@@ -1124,7 +1124,7 @@
 - `access.rs` (225): Chat access levels in the desktop app's chat (2026-11-02, docs/design/chat-access.md). Main items: rank_of, shows_links, audience_words, paint_level_badge, badge_hint, badge_tooltip, draw_audience_line, draw_audience_compact (+6 more).
 - `attach_android.rs` (281): Attach on a phone: Android's own document picker (2026-11-23; android/java/.../PickFiles.java, android/README.md "The Java in the APK"). Main items: Outcome, Read, PhonePick, parse, safe_name, fits, copy_cap, copies_root (+4 more).
 - `attach_body.rs` (109): What a file sent into the chat is made of on its way out, kept to ONE copy in memory (round 3 of docs/design/files-showcase.md, the 2026-10-11 review's finding 8). Main items: Body, Multipart, read.
-- `attach_mobile_data.rs` (156): Pictures on mobile data (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: MobileData, refresh, pictures_wait, room_picture_size, waiting_words, draw_waiting, RECHECK.
+- `attach_mobile_data.rs` (182): Pictures on mobile data (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: MobileData, refresh, pictures_wait, room_picture_size, waiting_words, draw_waiting, room_picture_waits, RECHECK.
 - `attach_send.rs` (769): Sending a file into the chat: the Attach picker and a pasted image (10k of docs/design/blocking-and-safe-mode.md, 2026-10-10). Main items: Destination, AttachJob, KeepSigner, Limits, UploadLimits, Upload, UploadFlags, cannot_sign_words (+24 more).
 - `attach_shrink.rs` (133): Pictures at phone size (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: Shrunk, may_shrink, shrink, LONG_SIDE, QUALITY, READ_MAX, PIXELS_MAX.
 - `attach_step.rs` (688): The attach step: before a picked file leaves the device, what is hidden in it is shown, with one switch (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts... Main items: Looking, Verdict, Step, Direct, Picked, FilesFlow, verdict, remove_at_start (+17 more).
@@ -1157,7 +1157,7 @@
 - `reply.rs` (96): Quote / reply in the chat (the 2026-10-10 batch review of docs/design/blocking-and-safe-mode.md): what a reply carries, and where it may go. Main items: cut, preview_of, context_for, made_in, wire_reply, drop_if_elsewhere, PREVIEW_CHARS, QUOTE_CHARS.
 - `report_dialog.rs` (375): The Report dialog (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09) and the buttons that open it: Report in a message's menu (chat.rs, beside Block), in the DM conversation... Main items: draw_report_dialog, MEDIA_EVIDENCE_LINE, REPORT_TIP.
 - `right_panel.rs` (353): The chat page's PEOPLE surface: the right rail, which lists who you can talk to (Friends, then the current server's Members), every person through the single `draw_user_row` that owns what a person...
-- `rows.rs` (1161): The chat's message rows, one copy for every view of a conversation: the Chat page's message list and the chat footer's unfolded strip on the other pages (gui/bottom_strip/chat_footer.rs, docs/desig... Main items: in_conversation, newest, preview, draw, draw_full_timestamp.
+- `rows.rs` (1151): The chat's message rows, one copy for every view of a conversation: the Chat page's message list and the chat footer's unfolded strip on the other pages (gui/bottom_strip/chat_footer.rs, docs/desig... Main items: in_conversation, newest, preview, draw, draw_full_timestamp.
 - `timestamps.rs` (332): The app's timestamps: the display format and time zone (Settings), the formatter every page's times go through, and the always-full one the message pill's hover shows. Main items: TimestampFormat, TimestampZone, format_full_timestamp, chrono_now_str, set_timestamp_format, timestamp_format, set_timestamp_zone, timestamp_zone (+3 more).
 - `transfer_rows.rs` (255): Device-to-device big files in the conversation (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 6): one row per transfer with the other person, at the top of th...
 - `video_dock.rs` (409): The chat videos' dock (rung 3 of docs/design/media-player.md's "Videos inside chat messages", 2026-11-06). Main items: Spot, origin_here, conversation_name, dock_width, free_spot, draw_video_dock, SHARE, MIN_WIDTH (+4 more).
