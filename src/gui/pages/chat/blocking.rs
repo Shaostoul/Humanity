@@ -50,6 +50,12 @@ pub(super) fn draw_profile_block(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     } else if widgets::Button::danger("Block").full_width().tooltip(BLOCK_TIP).show(ui, theme) {
         crate::engine::block::block(state, key);
     }
+    // Unfollow (above) and Block take back what THIS device gave; the account's other devices gave
+    // passes of their own, which stay until the person does the same there (BUG-437).
+    if let Some(words) = crate::gui::pages::own_profile::other_devices_words(state) {
+        use crate::gui::widgets::Hint;
+        ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted())).hint("person.other_devices_hint");
+    }
 }
 
 /// The Block (or Unblock) entry of a member row's right-click menu.

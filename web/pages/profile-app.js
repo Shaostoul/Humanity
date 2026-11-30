@@ -1001,7 +1001,9 @@
       var raw = localStorage.getItem('humanity_key_backup');
       if (!raw) return;
       var pub, name;
-      try { var b = JSON.parse(raw); pub = b.publicKeyHex; name = localStorage.getItem('humanity_name') || 'user'; }
+      // No name of its own when Chat saved none (2026-11-29): "user" is not a placeholder, so the
+      // relay registered it to the key; with none, it signs in under the name already registered.
+      try { var b = JSON.parse(raw); pub = b.publicKeyHex; name = localStorage.getItem('humanity_name') || null; }
       catch(e) { return; }
       if (!pub) return;
 

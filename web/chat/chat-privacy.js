@@ -1347,7 +1347,15 @@ async function blockKey(rawKey) {
   store.queueBlockNote('block', key, at);
   await flushBlockNotes();
   reachSay(BLOCKED_LINE);
+  sayOtherDevicesKeepPasses();
   return true;
+}
+
+/** After an Unfollow or a Block: when this account has other devices, say that what they gave
+ *  stays until the person does the same there (/shared/other-devices.js, BUG-437). */
+function sayOtherDevicesKeepPasses() {
+  const note = (window.HosOtherDevices && window.i18n) ? HosOtherDevices.note(window.hosOwnDevices, i18n.t) : '';
+  if (note) reachSay(note);
 }
 
 /** Unblock someone. Returns true when they are not blocked now. */

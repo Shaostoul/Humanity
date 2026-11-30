@@ -796,6 +796,13 @@ pub enum RelayMessage {
     #[serde(rename = "name_held")]
     NameHeld { message: String },
 
+    /// The sign-in failed for a reason that passes (a database error while checking or registering
+    /// the name, 2026-11-29): the socket closes after it, and an app waits and tries again with its
+    /// name as it is, backing off, rather than treating it as a refusal (the sixth review: a
+    /// `system` line read as one on the website's own pages).
+    #[serde(rename = "retry_later")]
+    RetryLater { message: String },
+
     #[serde(rename = "name_taken")]
     NameTaken {
         message: String,

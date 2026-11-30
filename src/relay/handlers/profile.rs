@@ -326,7 +326,8 @@ pub async fn handle_profile_request(
     // the sockets open now, so a friend saw nothing while the owner was offline, or when the device
     // online was not the one that gave the pass). A name registered to nobody has no owner.
     let owner_keys = state.db.keys_for_name(&name).unwrap_or_default();
-    // Withdrawn by any of their keys counts as withdrawn (the second critic's review, friend_passes.rs).
+    // A pass counts when the key that gave it, one of theirs, has not taken it back (friend_passes.rs:
+    // a withdrawal is its key's; a device with a key of its own cannot yet take back another's, BUG-437).
     let is_friend = friend_pass_from_owner(state, &owner_keys, my_key, friend_cert.as_deref()).is_some();
 
     // The person asking for their OWN profile (an app that has not had its own copy from this

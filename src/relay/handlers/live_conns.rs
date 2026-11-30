@@ -297,15 +297,16 @@ pub const NAME_LOST_WHILE_SIGNING_IN: &str = "This device's name was released, o
 pub const NAME_CHECK_FAILED: &str = "The server could not check your name just now; your app will try again in a moment.";
 
 /// A database error while checking or registering a signing-in socket's name: said as a passing
-/// fault (`system`), and the socket closed, so the app redials later with its name as it is
+/// fault (`retry_later`), and the socket closed, so the app redials later with its name as it is
 /// (2026-11-29, the fifth critic's review: sent as `name_taken`, it renamed the desktop to a
-/// placeholder for good and made the website forget its name, over a fault that passes).
+/// placeholder for good and made the website forget its name; the sixth: as `system`, the
+/// website's own pages took it for a refusal and never tried again).
 pub async fn name_check_failed<S>(ws_tx: &mut S)
 where
     S: futures::Sink<axum::extract::ws::Message> + Unpin,
 {
     use futures::SinkExt;
-    let said = crate::relay::relay::RelayMessage::System { message: NAME_CHECK_FAILED.to_string() };
+    let said = crate::relay::relay::RelayMessage::RetryLater { message: NAME_CHECK_FAILED.to_string() };
     if let Ok(json) = serde_json::to_string(&said) {
         let _ = ws_tx.send(axum::extract::ws::Message::Text(json.into())).await;
     }

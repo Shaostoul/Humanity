@@ -1046,6 +1046,10 @@ not hold up the parts of rung 2 that take the KEM as a parameter.)
    its keep rule, serving, gossip, export and erase; Settings > Security > Devices with Revoke, the
    idle-device marks and "Replace this device's keys now"; the new-device alert and the check of the
    card held under the device's own id (7.3). No change to messages yet. The cryptography table gains its row.
+   Cross-device withdrawal is part of this rung (BUG-437): a person's devices, each a key of its own,
+   tell each other about blocks, unfollows and the passes they take back, each note checked against
+   the sender's device card, so Unfollow or Block on one device takes back what every one of them
+   gave. Until then both apps say, where those buttons are, that the other devices' passes stay.
 2. **The session core.** `crates/humanity-dm/` (or the twin, after question 3): sessions, the ratchet,
    the v3 envelope and inner (timer and keep fields included, so the format changes once), the
    vectors, the simulator, the benchmark. Not wired to anything; the protocol text and vectors go to

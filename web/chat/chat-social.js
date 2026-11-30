@@ -1000,6 +1000,8 @@ async function setFollowLocal(peer, on) {
     // An unfollow means we no longer consent to the friend lane: the passes we
     // gave them are withdrawn, and the relay honours that at once.
     withdrawPassesTo(peer, at);
+    // Only the passes THIS device gave (BUG-437): said when the account has other devices.
+    if (typeof sayOtherDevicesKeepPasses === 'function') sayOtherDevicesKeepPasses();
   }
   updateFriendIndicators();
   if (typeof renderPresenceSidebarForActiveContext === 'function') renderPresenceSidebarForActiveContext();

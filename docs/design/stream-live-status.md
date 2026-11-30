@@ -167,7 +167,10 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
   of their devices gave it. Withdrawn by the key that gave it (any device holding that key), it
   unlocks nothing, here and at every gate that asks for a pass (messages, trades, calls), whatever
   names that key later gains or loses; a device linked under the name with a key of its own never
-  takes back another key's pass.
+  takes back another key's pass. So Unfollow and Block on one device leave the passes the person's
+  other devices gave standing, and both apps say so where those buttons are (BUG-437); the
+  person's devices telling each other is part of the device cards, rung 1 of
+  docs/design/dm-forward-secrecy.md.
 - A profile is kept only under a name registered to the key saving it. A placeholder name
   ("Player", "Anonymous", "DesktopUser_1234") is registered to nobody: a save under one is refused
   in plain words (choose a name first), the app neither asks for nor sends a profile under it, and

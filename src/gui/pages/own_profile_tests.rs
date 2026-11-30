@@ -756,6 +756,36 @@ fn a_link_set_the_server_would_refuse_goes_as_the_server_holds_it() {
     assert!(gs.profile_network_saved_note.contains(humanity_core::i18n::t("profile_links.title")), "{}", gs.profile_network_saved_note);
 }
 
+/// THE WORDS UNDER UNFOLLOW AND BLOCK NAME THIS ACCOUNT'S OTHER DEVICES (2026-11-29, BUG-437): each
+/// device linked to the name has a key of its own and gives passes of its own, and one cannot yet
+/// take back another's, so when the server's device list shows other devices, the profile card says
+/// that Unfollow and Block take back only what this device gave, naming them (by label, or the start
+/// of the key). This device is never one of them; no other device, or another server's list, says
+/// nothing.
+///
+/// Seen red 2026-11-29 with `note_devices` keeping this device too: "this device is not one of the
+/// others" failed.
+#[test]
+fn the_other_devices_are_named_under_unfollow_and_block() {
+    let mut gs = GuiState::default();
+    gs.server_url = ONE.to_string();
+    assert!(other_devices_words(&gs).is_none(), "no list yet: no words");
+    let list = serde_json::json!({ "type": "device_list", "devices": [
+        { "public_key": "aaaaaaaaaaaaaaaa", "label": "Laptop", "is_current": true, "registered_at": 1, "is_online": true },
+        { "public_key": "bbbbbbbbbbbbbbbb", "label": " Phone ", "is_current": false, "registered_at": 2, "is_online": false },
+        { "public_key": "cccccccccccccccc", "label": null, "is_current": false, "registered_at": 3, "is_online": false },
+    ] });
+    note_devices(&mut gs, &list);
+    assert_eq!(gs.own_profile.other_devices.as_ref().map(|(_, n)| n.clone()), Some(vec!["Phone".to_string(), "cccccccc".to_string()]), "this device is not one of the others");
+    let words = other_devices_words(&gs).expect("words with other devices");
+    assert!(words.contains("Phone, cccccccc"), "{words}");
+    gs.server_url = TWO.to_string();
+    assert!(other_devices_words(&gs).is_none(), "another server's list says nothing here");
+    gs.server_url = ONE.to_string();
+    note_devices(&mut gs, &serde_json::json!({ "type": "device_list", "devices": [{ "public_key": "aaaaaaaaaaaaaaaa", "is_current": true }] }));
+    assert!(other_devices_words(&gs).is_none(), "only this device: no words");
+}
+
 /// THE NAME THE SERVER SETTLED ON COUNTS, NOT THE ONE OFFERED (2026-11-29, the second critic's
 /// review): a socket that offered "DesktopUser_1234" and was settled by the server on the person's
 /// own name ("Ann", the name her key is known by) was told it could not save, and asked for no copy

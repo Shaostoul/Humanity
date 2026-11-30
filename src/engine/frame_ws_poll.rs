@@ -338,6 +338,8 @@ pub(crate) fn on_frame(
             // message: nothing notifies until they arrive (engine/notify.rs).
             if first_on_socket {
                 crate::engine::notify::ask_prefs(gs);
+                // This account's devices, for the words under Unfollow and Block (BUG-437).
+                if let Some(ref c) = gs.ws_client { c.send(r#"{"type":"device_list_request"}"#); }
             }
             // Fetch this server's real donation info (GET /api/server-info's
             // `funding` field) so the Donate page shows the connected server's
@@ -1393,6 +1395,14 @@ pub(crate) fn on_frame(
             gs.ws_manually_disconnected = true;
             gs.ws_status = msg.to_string();
         }
+        Some("device_list") => crate::gui::pages::own_profile::note_devices(gs, &val), // this account's devices (BUG-437)
+        // A fault that passes on the server (a database error while checking the name): its words
+        // in the chat and the status line; the socket closes and the backoff redials, name kept.
+        Some("retry_later") => {
+            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
+            crate::engine::friend_code::server_line(gs, msg);
+            gs.ws_status = msg.to_string();
+        }
         Some("name_taken") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
             log::warn!("Name taken: {}. Disconnecting and reconnecting with unique name.", msg);
@@ -1656,6 +1666,33 @@ mod name_held_tests {
         assert_eq!((gs.user_name.as_str(), gs.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
         assert!(gs.ws_client.is_none() && gs.ws_manually_disconnected, "no redial by itself");
         assert!(gs.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.ws_status);
+    }
+
+    /// A PASSING FAULT IS NO REFUSAL, AND THE BACKOFF STARTS AGAIN ONLY ONCE SIGNED IN (2026-11-29, the
+    /// sixth critic's review): `retry_later` (a database error while the server checked the name)
+    /// says the server's words and leaves the socket to close and redial with the name kept; and
+    /// the backoff was reset on any socket that opened, so a server failing every sign-in was
+    /// redialled every 5 s.
+    ///
+    /// Seen red 2026-11-29 with the `retry_later` arm taken out: "the server's words" failed; and
+    /// with `ws_identified` taken out of frame_net.rs's reset: "the backoff resets only once signed
+    /// in" failed.
+    #[test]
+    fn a_passing_fault_is_no_refusal_and_the_backoff_waits_for_sign_in() {
+        let mut gs = GuiState::default();
+        gs.user_name = "Mia".to_string();
+        let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
+        gs.ws_client = Some(client);
+        let mut world = hecs::World::new();
+        let mut out = Vec::new();
+        let frame = serde_json::json!({ "type": "retry_later", "message": "The server could not check your name just now." });
+        super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
+        assert!(gs.ws_status.contains("could not check your name"), "the server's words: {}", gs.ws_status);
+        assert!(gs.user_name == "Mia" && gs.ws_client.is_some() && !gs.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
+        let net = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_net.rs")).unwrap();
+        let reset = net.find("ws_reconnect_delay = crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS").expect("the reset");
+        let guard = &net[net[..reset].rfind("if !state.gui_state.ws_rate_limited").expect("its guard")..reset];
+        assert!(guard.contains("state.gui_state.ws_identified"), "the backoff resets only once signed in");
     }
 }
 

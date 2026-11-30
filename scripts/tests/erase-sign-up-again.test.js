@@ -363,3 +363,34 @@ test("the Tasks page takes account_erased as a refusal and stops retrying", asyn
   assert.strictEqual(timers.length, before, "the page scheduled another sign-in after the refusal");
   assert.match(vm.runInContext("taskSignInHelp()", ctx), /erased/, "the person is not told why");
 });
+
+// ── A name held, a passing fault, and the backoff (2026-11-29, the fifth and sixth reviews) ──
+// name_held keeps the saved name (name_taken forgets it) and redials nothing by itself; retry_later
+// is not a refusal; and the backoff starts again only once the server signs the socket in, never on
+// a socket that merely opened (a server failing every sign-in was redialled about every second).
+// Seen red 2026-11-29 with `reconnectDelay = 1000` back in ws.onopen: "a socket that only opened
+// does not reset the backoff" failed (left 1000).
+test("name_held keeps the saved name, retry_later is no refusal, and the backoff resets only once signed in", async () => {
+  const storage = fakeStorage();
+  storage.setItem("humanity_name", "Mia");
+  const ctx = loadChat(storage);
+  await connectAndIdentify(ctx, undefined, "Mia");
+  vm.runInContext("reconnectDelay = 8000", ctx);
+  const sock = vm.runInContext("ws", ctx);
+  sock.onopen();
+  assert.strictEqual(vm.runInContext("reconnectDelay", ctx), 8000, "a socket that only opened does not reset the backoff");
+  await vm.runInContext("handleMessage", ctx)({ type: "retry_later", message: "The server could not check your name just now." });
+  assert.strictEqual(storage.getItem("humanity_name"), "Mia", "a passing fault keeps the name");
+  assert.ok(vm.runInContext("ws", ctx), "and is no refusal: the socket is left for the server to close");
+  // What other scripts give the page before a peer list is taken (the sign-in's own steps).
+  for (const name of ["requestPersistentStorage", "loadReactionsForChannel", "requestNotifications"]) if (typeof ctx[name] !== "function") ctx[name] = () => {};
+  await vm.runInContext("handleMessage", ctx)({ type: "peer_list", peers: [] });
+  assert.strictEqual(vm.runInContext("reconnectDelay", ctx), 1000, "signed in: the backoff starts again");
+  const timers = ctx.__timers.length;
+  await vm.runInContext("handleMessage", ctx)({ type: "name_held", message: "An admin of this server released the name 'Mia' from this identity." });
+  assert.strictEqual(storage.getItem("humanity_name"), "Mia", "name_held keeps the saved name");
+  assert.strictEqual(vm.runInContext("ws", ctx), null, "the socket is closed");
+  assert.strictEqual(ctx.__timers.length, timers, "and nothing redials by itself");
+  assert.match(ctx.document.getElementById("login-error").textContent, /released the name 'Mia'/, "the server's words on the sign-in screen");
+});
+

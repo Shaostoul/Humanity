@@ -484,7 +484,7 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
 
       <ul>
         <li><b>Checked statelessly.</b> The relay rebuilds the words from its own facts (its DID, the person being reached as issuer, the sender's signed-in key as grantee), checks the signature, then checks that the serial has not been withdrawn. It trusts nothing the pass says about who is who.</li>
-        <li><b>Taken back by serial.</b> Unfollow and Block send <code>cert_revoke {serial}</code>. The relay keeps the serial under a BLAKE3 fingerprint of the issuer's key, keyed with a secret that lives only on that machine, so a copy of the database names nobody. At most 4,096 withdrawals per person.</li>
+        <li><b>Taken back by serial.</b> Unfollow and Block send <code>cert_revoke {serial}</code>. The relay keeps the serial under a BLAKE3 fingerprint of the issuer's key, keyed with a secret that lives only on that machine, so a copy of the database names nobody. At most 4,096 withdrawals per key.</li>
         <li><b>No end date.</b> New friends get every kind except <code>call</code>. A pass counts as given only once the server answers <code>dm_put_ok</code>, and what each friend may do is synced between your own devices as a signed note to yourself, so a pass taken back on one device is never given back by another.</li>
       </ul>
 

@@ -109,6 +109,43 @@ pub struct OwnProfile {
     /// server (normalised) and the name the socket offered: `(server, offered, settled)`
     /// (`socket_name`).
     pub(crate) settled: Option<(String, String, String)>,
+    /// This account's OTHER devices on a server (normalised), each named by its label or the start
+    /// of its key, from the server's `device_list` (`note_devices`): for the words under Unfollow
+    /// and Block (`other_devices_words`, BUG-437).
+    pub(crate) other_devices: Option<(String, Vec<String>)>,
+}
+
+/// Keep this account's other devices from the server's `device_list` (BUG-437): every entry but
+/// this device's own, by its label or the first eight characters of its key.
+pub(crate) fn note_devices(state: &mut GuiState, list: &Value) {
+    let names = list
+        .get("devices")
+        .and_then(Value::as_array)
+        .map(|devices| {
+            devices
+                .iter()
+                .filter(|d| !d.get("is_current").and_then(Value::as_bool).unwrap_or(false))
+                .filter_map(|d| {
+                    let key = d.get("public_key").and_then(Value::as_str).filter(|k| !k.is_empty())?;
+                    let label = d.get("label").and_then(Value::as_str).map(str::trim).filter(|l| !l.is_empty());
+                    Some(label.map_or_else(|| humanity_core::text::prefix(key, 8).to_string(), str::to_string))
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    state.own_profile.other_devices = Some((current_server(state), names));
+}
+
+/// The words under Unfollow and Block when this account has other devices on the server the app is
+/// on (BUG-437): each linked device has a key of its own and gives passes of its own, and one cannot
+/// yet take back another's (the device cards of docs/design/dm-forward-secrecy.md, rung 1, are the
+/// fix), so what Unfollow and Block take back here is what THIS device gave. None with no others.
+pub(crate) fn other_devices_words(state: &GuiState) -> Option<String> {
+    let (server, names) = state.own_profile.other_devices.as_ref()?;
+    if names.is_empty() || *server != current_server(state) {
+        return None;
+    }
+    Some(humanity_core::i18n::tf("person.other_devices_note", &[("devices", &names.join(", "))]))
 }
 
 /// Whether each of `profile_copy::FIELDS_FOR_FRIENDS` (pronouns, location, website, in that order)

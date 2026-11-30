@@ -5219,6 +5219,8 @@
     "notices_mentions_hint": "A notice only when they call you, mention you or reply to you. Their other messages arrive quietly.",
     "notices_nothing": "Nothing",
     "notices_nothing_hint": "No notice from them at all, calls included. Their messages still arrive.",
+    "other_devices_hint": "Each device linked to your name has a key of its own and gives friendship passes of its own. One device cannot yet take back a pass another gave; your devices telling each other is planned.",
+    "other_devices_note": "Unfollow and Block take back the passes this device gave. Your other devices ({{devices}}) gave passes of their own, which stay until you unfollow or block on each of them too.",
     "quiet_allow": "Calls and messages come through quiet hours",
     "quiet_allow_hint": "Puts them on your always-allow list: their calls ring and their messages notify during your quiet hours.",
     "quiet_allow_nothing": "Notifications from them are set to Nothing, so nothing comes through.",

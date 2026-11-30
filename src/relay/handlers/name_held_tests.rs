@@ -75,4 +75,10 @@ async fn a_held_name_is_said_as_name_held_and_a_database_fault_as_passing() {
         assert!(humanity_core::text::prefix(&relay[at..], 120).contains("return;"), "and end that sign-in");
     }
     assert!(relay.contains("NameHeld { message: crate::relay::handlers::live_conns::NAME_LOST_WHILE_SIGNING_IN"), "a name lost while signing in is `name_held`");
+    // The frame a database error sends, as an app reads it: `retry_later`, never a refusal.
+    let (mut tx, mut rx) = futures::channel::mpsc::unbounded::<axum::extract::ws::Message>();
+    crate::relay::handlers::live_conns::name_check_failed(&mut tx).await;
+    let Some(axum::extract::ws::Message::Text(sent)) = rx.next().await else { panic!("no frame sent") };
+    let sent: Value = serde_json::from_str(&sent).unwrap();
+    assert_eq!(sent["type"], "retry_later", "a database error is said as passing: {sent}");
 }

@@ -113,11 +113,13 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
         }
     }
 
-    // ── Reset backoff on successful connection ──
-    // Skipped while rate-limited (v0.544): the socket OPENS before the identify that
-    // gets throttled, so resetting on mere connection would clobber the 65s back-off
-    // and loop straight back into the limit.
+    // ── Reset backoff on successful sign-in ──
+    // Only once the server has signed the socket in (`ws_identified`), never on a socket that
+    // merely opened (2026-11-29, the sixth review: a server failing every sign-in, a database
+    // fault, was redialled every 5 s). Skipped while rate-limited too (v0.544): the socket OPENS
+    // before the identify that gets throttled.
     if !state.gui_state.ws_rate_limited
+        && state.gui_state.ws_identified
         && state.gui_state.ws_client.as_ref().map_or(false, |c| c.is_connected())
     {
         if state.gui_state.ws_reconnect_attempts > 0 {

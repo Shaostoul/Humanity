@@ -804,6 +804,8 @@ function requestSyncLoad() {
 function onIdentityConfirmed() {
   if (identityConfirmed) return;
   identityConfirmed = true;
+  // This account's devices, for the words under Unfollow and Block (BUG-437).
+  if (typeof requestDeviceList === 'function') requestDeviceList();
 
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
@@ -1233,7 +1235,9 @@ function openSocket(opts) {
   if (typeof hosSelfMail !== 'undefined') hosSelfMail.attach(ws, () => myKey);
 
   ws.onopen = () => {
-    reconnectDelay = 1000;
+    // The backoff starts again only once the server has signed this socket in (peer_list below),
+    // never on a socket that merely opened: a server failing every sign-in (a database fault) was
+    // redialled about every second (2026-11-29, the sixth review).
     clearTimeout(reconnectTimer);
 
     // Full-PQ: `public_key` IS the Dilithium3 hex (promoted to chat identity
@@ -1603,6 +1607,7 @@ async function handleMessage(msg) {
       break;
     }
     case 'peer_list':
+      reconnectDelay = 1000; // signed in: the next drop starts the backoff again (see ws.onopen)
       // Auto-reload on server update: if server_version changed, unregister SW and refresh.
       if (msg.server_version) {
         if (!window._serverVersion) {
@@ -1815,6 +1820,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'device_list':
+      // Kept for the words under Unfollow and Block (/shared/other-devices.js, BUG-437).
+      window.hosOwnDevices = Array.isArray(msg.devices) ? msg.devices : [];
       renderDeviceList(msg.devices);
       break;
     case 'system':
@@ -1942,6 +1949,12 @@ async function handleMessage(msg) {
       }
       break;
     }
+    case 'retry_later':
+      // A fault that passes on the server (a database error while checking the name, 2026-11-29):
+      // the server's words as a notice; the socket closes and redials with the usual backoff, the
+      // name kept.
+      addNotice(String(msg.message || ''), 'yellow', 15);
+      break;
     case 'name_held': {
       // The name cannot be used just now (an admin released it from this identity for a day, or this
       // device lost it while signing in): the server's words on the sign-in screen, the saved name
