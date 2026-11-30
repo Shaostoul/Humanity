@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1849 Rust files (908,790 lines) under `src/` and `crates/*/src/`; 195 JavaScript files (109,445 lines) under `web/`.
+1849 Rust files (910,177 lines) under `src/` and `crates/*/src/`; 195 JavaScript files (109,445 lines) under `web/`.
 
 ## Folders
 
@@ -642,7 +642,7 @@
 - `main.rs` (277): HumanityOS, One binary to rule them all.
 - `release_update.rs` (581): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+5 more).
 - `save_load.rs` (3596): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+32 more).
-- `updater.rs` (4044): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, LeftOutStep, Updater (+6 more).
+- `updater.rs` (4059): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, LeftOutStep, Updater (+6 more).
 - `wasm_entry.rs` (432): WASM entry point, initializes the engine in the browser. Main items: main.
 - tests: `save_load_body_tests.rs`, `save_load_farm_tests.rs`, `save_load_slot_tests.rs`
 
@@ -1863,11 +1863,11 @@
 ## src/updater/
 
 - `choices.rs` (231): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, LargeDownload, parse_check_every, parse_mirrors, public_host, check_every (+5 more).
-- `data_sync.rs` (1277): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, MoveLock, StageError (+60 more).
-- `desktop.rs` (683): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Planned, LeftOut, Job, Synced, dev_build, never_by_itself, plan, left_out_of (+11 more).
+- `data_sync.rs` (1676): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, MoveLock, StageLock (+71 more).
+- `desktop.rs` (701): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Planned, LeftOut, Job, Synced, dev_build, never_by_itself, plan, left_out_of (+11 more).
 - `fetch.rs` (287): Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2, "Downloads that continue where they stopped"). Main items: Fetched, to_part, agent, to_part_with, to_part_from, part_version, STOPPED, CONNECT_TIMEOUT (+1 more).
 - `hold.rs` (228): The updater's side of holding back a bad release (2026-11-28; the statement and its check are humanity_protocol::release_hold; docs/design/platforms.md rung A2, "Holding back a bad release"; docs/a... Main items: Read, Gate, Form, listed, gate, read_release, fetch, judge (+3 more).
-- `phone.rs` (823): The phone app updates itself (2026-11-27; docs/design/platforms.md, rung A2 "The app updates itself"; android/README.md, "Updating"). Main items: Waiting, Refusal, Signed, Vetted, Handoff, Answer, Android, apk_assets (+39 more).
+- `phone.rs` (830): The phone app updates itself (2026-11-27; docs/design/platforms.md, rung A2 "The app updates itself"; android/README.md, "Updating"). Main items: Waiting, Refusal, Signed, Vetted, Handoff, Answer, Android, apk_assets (+40 more).
 - `power.rs` (180): Whether this device is on its charger (2026-11-29, Settings > Updates, "Only while charging"; docs/design/platforms.md, "The rest of the approved list"). Main items: Power, desktop, desktop_allows, from_windows, from_linux.
 - `test_server.rs` (113): A small web server on 127.0.0.1 for the updater's tests (no firewall prompt: loopback only), answering byte ranges the way GitHub's release-asset host does (measured 2026-11-28: `bytes=N-` answers... Main items: Mode, Server, serve, sha256_hex, sample.
 - `whats_new.rs` (101): What's new (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): after an update installs, the first start of the new version says "Updated to v..." with What's new, on a desktop... Main items: WhatsNew, keep, take, forget, signed_notes, notes_sha256, WHATS_NEW_NAME, NOTES_NAME (+1 more).

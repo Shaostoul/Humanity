@@ -1178,3 +1178,49 @@ fn the_line_asks_once_for_the_files_left_out() {
     assert_eq!(u.world_files, "yes", "Download did not keep a yes");
     assert!(u.left_out_step != LeftOutStep::Idle, "Download did nothing");
 }
+
+/// THE FILES LEFT OUT GO TO THE RELEASE THAT LEFT THEM OUT (the critic's eighth look, finding 1: during an
+/// update's download, Download on the files it left out took the RUNNING version, whose staging then
+/// discarded the update's own files, and the update ran on the older files): the target is the release
+/// that left them out, or the version that runs next when that is newer, never an older one.
+///
+/// Seen red 2026-11-30 with 87266c05c's choice (the waiting version, else the running one): "while v0.1600.9
+/// downloads, its files left out went to v0.1600.8".
+#[test]
+fn the_files_left_out_go_to_the_release_that_left_them_out() {
+    let mut u = Updater::new("0.1600.8");
+    u.target = UpdateTarget::Desktop;
+    let lo = |v: &str| LeftOut { version: v.into(), files: 3, bytes: 300 };
+    u.state = UpdateState::Downloading { version: "v0.1600.9".into(), progress: 0.4 };
+    assert_eq!(u.left_out_target(&lo("0.1600.9")), "0.1600.9", "while v0.1600.9 downloads, its files left out went to v0.1600.8");
+    assert_eq!(u.left_out_target(&lo("0.1600.7")), "0.1600.9", "an older release's files left out went to an older version than the one downloading");
+    u.state = UpdateState::Ready { version: "v0.1600.9".into() };
+    assert_eq!(u.left_out_target(&lo("0.1600.9")), "0.1600.9");
+    u.state = UpdateState::Idle;
+    assert_eq!(u.left_out_target(&lo("0.1601.0")), "0.1601.0", "a newer release's files left out (staged, its program not in yet) went to the running version");
+    assert_eq!(u.left_out_target(&lo("0.1600.7")), "0.1600.8", "files left out went to a version older than the running one");
+}
+
+/// A SYNC FOR AN OLDER RELEASE NEVER TOUCHES A NEWER ONE'S FILES (finding 1, end to end): with v0.1601.0's
+/// files staged and waiting, a sync of v0.1600.9 stages nothing, leaves v0.1601.0's folder whole, and keeps
+/// the note of files left out (removed only once they are staged).
+///
+/// Seen red 2026-11-30 with 87266c05c's make_room: "a sync of an older release staged beside a newer one's
+/// files: Staged { files: 1, kept: 0 }".
+#[test]
+fn a_sync_for_an_older_release_never_touches_a_newer_ones_files() {
+    let s = setup("desktop_sync_newer_waits", &[("data/a.json", b"old words")], &[("data/a.json", b"old words")], &[("data/a.json", b"new words")], vec![(leak("/v0.1600.9/data/a.json".into()), b"new words".to_vec())], true);
+    let newer = data_sync::staging_dir(&s.job.updates, "0.1601.0");
+    std::fs::create_dir_all(newer.join(data_sync::FILES_DIR).join("data")).unwrap();
+    std::fs::write(newer.join(data_sync::FILES_DIR).join("data/a.json"), b"newer words").unwrap();
+    let ready = data_sync::Ready { version: "0.1601.0".into(), program: "0.1601.0".into(), files: vec![listed("data/a.json", b"newer words")], keep_edits: Vec::new(), planned_against: None };
+    std::fs::write(newer.join(data_sync::READY_NAME), serde_json::to_vec(&ready).unwrap()).unwrap();
+    let note = br#"{"version":"0.1601.0","files":2,"bytes":900}"#;
+    std::fs::write(s.job.updates.join(LEFT_OUT_NAME), note).unwrap();
+    let mut job = s.job.clone();
+    job.fetch_never_had = true;
+    let got = sync(&job, &s.signed, &mut |_| true);
+    assert!(matches!(got, Synced::Skipped { .. }), "a sync of an older release staged beside a newer one's files: {got:?}");
+    assert_eq!(data_sync::ready_of(&newer), Some(ready), "a sync of an older release discarded a newer one's waiting files");
+    assert_eq!(std::fs::read(s.job.updates.join(LEFT_OUT_NAME)).ok().as_deref(), Some(&note[..]), "the note of files left out went though nothing was staged");
+}

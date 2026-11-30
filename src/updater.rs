@@ -1413,7 +1413,7 @@ impl Updater {
             Err(e) => log::warn!("Updater: {version} was held back after it was put in place, and it could not be undone ({e}); the next start rolls it back"),
         }
         if let Some(dir) = desktop_updates_folder() {
-            let _ = std::fs::remove_dir_all(data_sync::staging_dir(&dir, version));
+            data_sync::discard_staging(&dir, version);
             whats_new::forget(&dir);
         }
     }
@@ -1504,7 +1504,8 @@ impl Updater {
         self.world_files = "yes".into();
         self.unsaved = true;
         self.left_out_closed = false;
-        let Some(job) = self.files_job(&lo.version, true) else {
+        let target = self.left_out_target(&lo);
+        let Some(job) = self.files_job(&target, true) else {
             self.left_out_step = LeftOutStep::Failed("this computer's data folder is not one an update may change".into());
             return;
         };
@@ -1520,6 +1521,20 @@ impl Updater {
             let done = left_out_download(&job, &manifest_url, &sig_url, &keys, &reply);
             reply.send(UpdateMsg::LeftOutDone(done));
         });
+    }
+
+    /// Whose files the download of the files left out `lo` goes into: the release that left them out, or
+    /// the version that runs next when it is newer (the one downloading or waiting to start, else this
+    /// one), never an older one (2026-11-30, the critic's eighth look: during an update's download it took
+    /// the running version, whose staging then discarded the update's own files;
+    /// desktop_tests.rs `the_files_left_out_go_to_the_release_that_left_them_out`).
+    fn left_out_target(&self, lo: &desktop::LeftOut) -> String {
+        let next = match &self.state {
+            UpdateState::Ready { version } | UpdateState::Downloading { version, .. } if self.target == UpdateTarget::Desktop => version.clone(),
+            _ => self.current_version.clone(),
+        };
+        let (lo_v, next_v) = (lo.version.trim_start_matches('v'), next.trim_start_matches('v'));
+        if is_newer(lo_v, next_v) { lo_v.to_string() } else { next_v.to_string() }
     }
 
     /// The version now running is held back (a desktop): the version before it, kept since the swap

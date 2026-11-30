@@ -182,7 +182,7 @@ fn the_smaller_download_stages_the_files_then_the_program_alone() {
     let files_only_tag = "v0.1582.0";
     let staging = data_sync::staging_dir(&updates, files_only_tag);
     std::fs::create_dir_all(&staging).unwrap();
-    std::fs::write(staging.join(data_sync::READY_NAME), serde_json::to_vec(&Ready { version: "0.1582.0".into(), program: "0.1580.0".into(), files: vec![], keep_edits: Vec::new() }).unwrap()).unwrap();
+    std::fs::write(staging.join(data_sync::READY_NAME), serde_json::to_vec(&Ready { version: "0.1582.0".into(), program: "0.1580.0".into(), files: vec![], keep_edits: Vec::new(), planned_against: None }).unwrap()).unwrap();
     assert_eq!(phone::waiting_in(&updates, files_only_tag, "0.1580.0"), Some(phone::Waiting::FilesOnly));
     assert_eq!(phone::waiting_in(&updates, files_only_tag, "0.1581.0"), None, "files for another program are not waiting for this one");
 }

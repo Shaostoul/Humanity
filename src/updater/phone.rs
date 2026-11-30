@@ -327,7 +327,13 @@ impl Refusal {
 /// Delete what was downloaded for `version`: it is not the release that was signed, or it was held
 /// back (super::hold).
 pub fn discard(version: &str) {
-    let Some(dir) = folder() else { return };
+    if let Some(dir) = folder() {
+        discard_in(&dir, version);
+    }
+}
+
+/// [`discard`] in the updates folder `dir`.
+pub fn discard_in(dir: &std::path::Path, version: &str) {
     for name in [file_name(version), update_file_name(version)] {
         let path = dir.join(name);
         if path.is_file() {
@@ -337,8 +343,9 @@ pub fn discard(version: &str) {
             }
         }
     }
-    // The smaller update's files fetched for it (super::data_sync), never to be moved in.
-    let _ = std::fs::remove_dir_all(super::data_sync::staging_dir(&dir, version));
+    // The smaller update's files fetched for it (super::data_sync), never to be moved in: removed whole,
+    // and never while their move has begun (the next start undoes that one).
+    super::data_sync::discard_staging(dir, version);
 }
 
 /// Download the APK at `apk_url` (`size` bytes, 0 when unknown) into `folder` as the update of

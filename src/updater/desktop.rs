@@ -316,12 +316,19 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     if data_sync::put_back_pending(&job.updates) {
         return skipped("the files of a held version are still going back, so nothing is planned against a folder half put back");
     }
+    // One sync at a time plans and stages, from the record to the ready mark (data_sync.rs `StageLock`): a
+    // second waits, then plans against what the first left.
+    let _lock = match data_sync::StageLock::take(&job.updates) {
+        Ok(lock) => lock,
+        Err(why) => return skipped(why),
+    };
     let held = held_files(job);
     let Planned { mut wanted, keep, never_had } = plan(&manifest, &held, &job.root);
     // The files the install never had: asked about first when they come to more than the limit (the
     // operator, 2026-11-29), never holding anything else back; the program and the other files come
     // as always.
-    if !never_had.files.is_empty() && !job.fetch_never_had && never_had.bytes > job.ask_above {
+    let left_out = !never_had.files.is_empty() && !job.fetch_never_had && never_had.bytes > job.ask_above;
+    if left_out {
         let left = LeftOut { version: version.to_string(), files: never_had.files.len(), bytes: never_had.bytes };
         log::info!("Updater: {} would bring {} files ({} bytes) this install never had; they wait for the person's yes", job.tag, left.files, left.bytes);
         if let Err(e) = std::fs::create_dir_all(&job.updates).and_then(|()| std::fs::write(job.updates.join(LEFT_OUT_NAME), serde_json::to_vec(&left).unwrap_or_default())) {
@@ -330,17 +337,33 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
     } else {
         wanted.bytes += never_had.bytes;
         wanted.files.extend(never_had.files);
-        let _ = std::fs::remove_file(job.updates.join(LEFT_OUT_NAME));
     }
     log::info!("Updater: {} brings {} files ({} bytes) to this desktop, {} of them over the person's own edit", job.tag, wanted.files.len(), wanted.bytes, keep.len());
+    // What the updates had written into the folder when this plan was made (data_sync.rs `Ready::
+    // planned_against`): a roll back's put back before the move makes the start drop these files.
+    let stamp = data_sync::held_stamp(&held);
+    let staged = stage_planned(job, &wanted.files, &keep, &stamp, progress);
+    // The note of files left out goes only once they are staged (the critic's eighth look: it went before,
+    // so a sync that then failed left nothing to offer them again).
+    if matches!(staged, Synced::Staged { .. }) && !left_out {
+        let _ = std::fs::remove_file(job.updates.join(LEFT_OUT_NAME));
+    }
+    staged
+}
+
+/// Stage the planned `files` of `job`'s release (one by one, else from its data archive), from making
+/// room to the ready mark; the caller holds the staging lock ([`sync`]).
+fn stage_planned(job: &Job, files: &[DataFile], keep: &[String], stamp: &str, progress: &mut dyn FnMut(f32) -> bool) -> Synced {
     let staging = data_sync::staging_dir(&job.updates, &job.tag);
-    data_sync::drop_older_staging(&job.updates, &job.tag);
-    let total = wanted.bytes.max(1) as f64;
-    let staged = Synced::Staged { files: wanted.files.len(), kept: keep.len() };
+    if let Err(why) = data_sync::make_room(&job.updates, &job.tag) {
+        return skipped(why);
+    }
+    let total = files.iter().map(|f| f.size).sum::<u64>().max(1) as f64;
+    let staged = Synced::Staged { files: files.len(), kept: keep.len() };
     // Thousands of single files: the archive is the better download (data_sync.rs MAX_FILES).
-    if wanted.files.len() <= data_sync::MAX_FILES {
+    if files.len() <= data_sync::MAX_FILES {
         let sources: Vec<&str> = job.sources.iter().map(String::as_str).collect();
-        match data_sync::stage_keeping(&job.tag, &job.tag, &wanted.files, &keep, &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
+        match data_sync::stage_keeping(&job.tag, &job.tag, files, keep, Some(stamp), &staging, &sources, &mut |done| progress((done as f64 / total) as f32)) {
             Ok(()) => return staged,
             Err(data_sync::StageError::Stopped) => return skipped(fetch::STOPPED),
             // The raw file host failed, or served bytes that are not the signed ones (the bad file
@@ -348,9 +371,9 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
             Err(e) => log::warn!("Updater: the files of {} could not be fetched one by one ({e:?}); the release's data archive instead", job.tag),
         }
     } else {
-        log::info!("Updater: {} changes {} files, more than {}: the release's data archive instead", job.tag, wanted.files.len(), data_sync::MAX_FILES);
+        log::info!("Updater: {} changes {} files, more than {}: the release's data archive instead", job.tag, files.len(), data_sync::MAX_FILES);
     }
-    match stage_from_archive(job, &wanted.files, &keep, &staging, progress) {
+    match stage_from_archive(job, files, keep, stamp, &staging, progress) {
         Ok(()) => staged,
         Err(ArchiveError::Stopped) => skipped(fetch::STOPPED),
         Err(ArchiveError::Failed(why)) => skipped(format!("its files could not be fetched, one by one or from its data archive ({why})")),
@@ -373,12 +396,12 @@ enum ArchiveError {
 /// while its SHA-256 is worked out, kept only when it is the one the signed data manifest names; the
 /// other files in the archive are read past. Then the ready mark (data_sync.rs `stage_keeping`, which
 /// finds every file already staged).
-fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], staging: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), ArchiveError> {
+fn stage_from_archive(job: &Job, files: &[DataFile], keep: &[String], stamp: &str, staging: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), ArchiveError> {
     let mut last = String::from("the release carries no data archive");
     for url in &job.archive_urls {
         match read_archive(url, job.archive_size, files, staging, progress) {
             Ok(()) => {
-                return data_sync::stage_keeping(&job.tag, &job.tag, files, keep, staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
+                return data_sync::stage_keeping(&job.tag, &job.tag, files, keep, Some(stamp), staging, &[], &mut |_| true).map_err(|e| ArchiveError::Failed(format!("{e:?}")));
             }
             Err(ArchiveError::Stopped) => return Err(ArchiveError::Stopped),
             Err(ArchiveError::Failed(e)) => {
@@ -661,16 +684,11 @@ pub fn commit_at_start(data: &Path) {
             return;
         }
     };
-    data_sync::put_back_marked(&updates, root, env!("CARGO_PKG_VERSION"));
-    if data_sync::held_of(&updates).is_none() {
-        let fresh = Held { base: Some(env!("CARGO_PKG_VERSION").to_string()), ..Default::default() };
-        if let Err(e) = data_sync::write_held(&updates, &fresh) {
-            log::warn!("Updater: what this folder holds could not be noted ({e})");
-        }
-    }
     let holds = crate::config::AppConfig::load().update_holds;
     let held = |v: &str| super::hold::held(&holds, v).is_some();
-    match data_sync::commit(&updates, root, env!("CARGO_PKG_VERSION"), &data_sync::AtStart { held: &held, now: data_sync::now_secs(), desktop: true }) {
+    // The one start sequence (data_sync.rs `start`): the trash, a held version's files put back, the
+    // record of what the folder holds, then the commit.
+    match data_sync::start(&updates, root, env!("CARGO_PKG_VERSION"), &data_sync::AtStart { held: &held, now: data_sync::now_secs(), desktop: true }) {
         data_sync::Commit::Nothing => {}
         data_sync::Commit::Moved { version, files } => log::info!("Updater: moved {files} files of v{version} into place"),
         data_sync::Commit::Unfinished(why) => log::warn!("Updater: the files of the update were not all moved in ({why}); the next start goes on"),

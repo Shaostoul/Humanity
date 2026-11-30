@@ -968,10 +968,101 @@ world follows with its own lighter settings.
        keeps any file the person edited after the move in `kept-edits/v<version>-put-back/`, and is
        finished at any start but the held version's own (no update plans while it is pending). Every
        disk operation of both goes through one place, so data_sync_tests.rs `every_interruption_converges`
-       stops them after each operation in turn (a crash; one operation failing alone, as a file held open
+       (and since the seventh look `an_undo_meeting_the_persons_edit_converges` and
+       `every_roll_back_converges`) stops them after each operation in turn (a crash; one operation failing alone, as a file held open
        does; and that with a crash inside the undo it causes) and checks the next start: no file lost,
        the record matching the folder, every edit of the person's in place or kept. A start holds the
        system's file lock on the updates folder for its whole move, so a second copy of the app waits.
+     - **One staging folder at a time, folders removed whole, and the sweep runs the real start** (the
+       seventh look). Before a release is staged, every other staging folder that only waits is
+       discarded, and a folder whose move has begun makes staging wait for the next start, which
+       finishes it (data_sync.rs `make_room`): two folders once interacted, an older finished move
+       undoing a newer one. Whether a move has begun is said by marks, never guessed from the files: a
+       moving mark is written before the first file leaves its place and goes only when an undo has put
+       every file back (a move stopped between a file going aside and the staged copy taking its place
+       left every staged file there, and read as a folder that only waits), a moved mark once every
+       file is in, and a dropping mark (`data_sync::begun`). A folder is removed by one
+       rename to a `trash-` name, then deleted; what a stop leaves of the trash is deleted at the next
+       start and never read (`discard_folder`, `remove_trash`), because removing a folder file by file
+       stopped at a file held open and left a ready mark without its moved mark. Once an undo meets a
+       moved file the person changed, it writes the dropping mark before anything else, keeps the copy
+       that file replaced in `kept-edits/v<version>-undone/`, and drops the folder, so the move is never
+       done again over the edit. What a move replaced is written
+       down per release and gone on from by any later move of it (a second move of a release, its world
+       files left out of the first download, is rolled back with the first); a put back removes that
+       record before its folder, so copies left by a removal that failed are never taken for a new
+       move's, and it first finishes a move of the held version that had begun, so no copy is ever
+       beside its place when files go back. Desktop and phone run one start sequence (data_sync.rs
+       `start`: the trash, a held version's put back, the record, the commit), and every start in the
+       sweep is that one. The sweep also removes folders part-way (a failed removal deletes every file
+       but the ready mark), edits a file after a crash so the undo meets it, rolls back from every state
+       a failed start leaves, runs the phone's path through its files-only gate, and tries to make a
+       second staging folder. The lesson: a fault sweep proves only the states its fixture can reach.
+       The sixth look's sweep stopped operations before they ran, used one staging folder, and ran a
+       different start sequence from the real one, and every failure the seventh look found sat exactly
+       where those assumptions broke. Each check of the sweep was seen to fail with its fix taken out.
+       (That look also removed the stop "nothing moves while a put back is pending", reasoning that
+       nothing else is staged then; the eighth look refuted that, below, and the stop is back.)
+     - **The states the seventh look's sweep never built** (the eighth look, 2026-11-30). Its
+       fixture had one caller staging at a time, every staged file present, nothing staged before a
+       roll back's mark, records whose bytes always survived, and no discard on a phone; the eighth
+       look found a failure in each. Fixed, each with a test that builds the state and drives the real
+       start through it, stopped after each operation in turn (data_sync_tests.rs, after "the states the
+       seventh look's sweep never built"):
+       - The files left out of an update go to the release that left them out, or to the version that
+         runs next when that is newer (`Updater::left_out_target`; during the update's download they
+         went to the running version, whose staging discarded the update's own files). Making room never
+         discards a newer release's waiting folder (`make_room` refuses), and the note of files left out
+         goes only once they are staged (`room_is_never_made_over_a_newer_release`,
+         `a_sync_for_an_older_release_never_touches_a_newer_ones_files`,
+         `the_files_left_out_go_to_the_release_that_left_them_out`).
+       - A desktop's ready mark names what the updates had written into the folder when its plan was
+         made (`Ready::planned_against`, a hash of the record's `files`); a roll back's put back since
+         then changes that, and the start drops those files and says so on the line, the next update
+         bringing them. Nothing moves while a put back is pending, and no copies are removed while its
+         mark is there (`a_newer_release_staged_before_a_roll_back_never_moves_in`,
+         `no_copies_go_while_a_put_back_is_marked`). Before, a fixed release downloading while the held
+         one was rolled back moved in over the files put back, and with the put back stopped part-way its
+         move removed the copies the put back still needed.
+       - Staging takes turns: a staging lock (`data-stage.lock`) is held from making room to the ready
+         mark, and the ready mark is written under the move lock, only on a folder whose move has not
+         begun and that still holds every file it lists. A ready folder whose move has not begun and that
+         is missing a staged file (or holds one that differs) is broken, and is dropped with nothing to
+         undo (`two_stagings_at_once_leave_one_whole_folder`,
+         `the_ready_mark_never_lands_on_a_folder_a_start_took`,
+         `a_ready_folder_missing_a_staged_file_is_never_moved_in`). Before, a missing staged file counted
+         as moved by an earlier start and was written down as the release's while its place kept older
+         bytes.
+       - Every record is written beside its place, its bytes synced, renamed, and (on the phone) its
+         folder synced; the put-back mark is JSON, so one cut short never reads as another version; a kept
+         copy is synced before its rename (`every_record_write_is_synced_before_its_rename`). A record
+         that is there and cannot be read (now only damage from outside can do that) is never taken for
+         none: the updater stops there, removes nothing, and the line says so; a record of what the folder
+         holds that cannot be read is replaced by a fresh one, so later updates keep the person's files as
+         copies (`a_record_cut_short_stops_and_loses_nothing`). ACCEPTED: such a stop lasts until the
+         install is replaced from the Download page (files stop moving; the program still updates), since
+         a record damaged from outside cannot be trusted to say what to undo. Measured 2026-11-30 on the
+         development PC's system drive (Windows 10), a whole-record write of 2 KB took 0.8 to 0.9 ms plain
+         and 2.9 to 4.0 ms synced; a phone's update writes about five records (the ready mark and the gate
+         mark at staging; the moving and moved marks, and the release of files only, at the start), so
+         15 to 20 ms per update here, never per file. Not measured on a phone, whose flash syncs more
+         slowly; at a few tens of milliseconds a sync it stays well under a second per update, so every
+         record is synced on both.
+       - A copy waiting beside a place before a move begins is older than the move, and is kept in
+         `kept-edits/v<version>-before/` before the move begins, never taken for what the move replaced
+         (`a_copy_beside_a_place_from_before_the_move_is_kept`). Before, the move overwrote the file in the
+         place.
+       - The phone's discard of a held release removes its staging folder by the same rename to the trash
+         as every removal, and leaves a folder whose move began for the next start to undo
+         (`data_sync::discard_staging`; `a_held_phone_release_discarded_mid_move_converges`). The desktop's
+         undo of a swap uses it too.
+       - The minor one (an undo that left an edited added file in place removed the moving mark) now
+         leads to a ready folder missing a staged file, which is dropped; its convergence is checked
+         (`an_undo_meeting_an_edited_added_file_converges`; not red before, since the move then finished
+         around the edit, an outcome the test also accepts).
+       The lesson, the same as the seventh look's and still the one that recurs: list the states the
+       fixture cannot build (another caller, a file gone, an earlier stage of another release, lost bytes,
+       another entry point) before trusting a sweep, and build each.
      - **Files never hold the program back.** The changed files come one by one from GitHub's raw file
        host; when that host cannot serve them, or serves bytes that are not the signed ones, or a release
        changes more than 2,000 of them, they come from the release's data archive
