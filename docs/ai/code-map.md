@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1826 Rust files (902,569 lines) under `src/` and `crates/*/src/`; 193 JavaScript files (108,600 lines) under `web/`.
+1831 Rust files (904,039 lines) under `src/` and `crates/*/src/`; 193 JavaScript files (108,628 lines) under `web/`.
 
 ## Folders
 
@@ -51,7 +51,7 @@
 - `src/` (11 files)
 - `src/ai/` (16 files): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
 - `src/assets/` (4 files): Asset manager, loads and caches game data with hot-reload support.
-- `src/engine/` (230 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (231 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (26 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (9 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -64,7 +64,7 @@
 - `src/gui/pages/` (113 files): GUI pages composing widgets into full screens.
 - `src/gui/pages/apps/` (12 files): Apps (2026-10-19): the Games library and the Tools page made one page (the operator: "What do you think about changing the name of ...
 - `src/gui/pages/calculator/` (1 files): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input.
-- `src/gui/pages/chat/` (68 files): 3-panel chat page matching the website layout.
+- `src/gui/pages/chat/` (71 files): 3-panel chat page matching the website layout.
 - `src/gui/pages/chat/people/` (6 files): PEOPLE ON A PHONE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"; gap C6 of docs/design/mobile-pilot.md).
 - `src/gui/pages/construction/` (3 files): Construction editor (v0.455+).
 - `src/gui/pages/dev_agents/` (4 files): Dev > Claude: what Claude is doing (operator, 2026-10-22, the integrations between HumanityOS and Claude Code).
@@ -92,7 +92,7 @@
 - `src/relay/handlers/` (72 files): Handler submodules for the relay server.
 - `src/relay/storage/` (89 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (84 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (85 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (7 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/updater/` (20 files): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary.
@@ -231,9 +231,9 @@
 
 ## crates/humanity-core/src/platform/
 
-- `android_java.rs` (350): The Java the phone app carries, and every call the Rust side makes into it (Android rungs A1 and A4, 2026-11-20; android/README.md "The Java in the APK"). Main items: JavaCall, PACKAGE, KEY_CREATE, KEY_SEAL, KEY_UNSEAL, KEY_FORGET, SERVICE_START, SERVICE_STOP (+19 more).
-- `android_jni.rs` (449): The phone app's calls into its own Java (Android rungs A1 and A4, 2026-11-20): Android's key store, the stay-connected service and the notices; since 2026-11-22 the window's insets too (what Androi... Main items: NoticeWords, key_create, key_seal, key_unseal, key_forget, service_start, service_stop, notice_show (+18 more).
-- `device.rs` (154): What THIS device can do, for the screens that have to say so (Android rung A1, 2026-11-14). Main items: Capability, phone, set_phone_preview, set_phone_preview_here, has, notice_key, ANDROID, ALL.
+- `android_java.rs` (374): The Java the phone app carries, and every call the Rust side makes into it (Android rungs A1 and A4, 2026-11-20; android/README.md "The Java in the APK"). Main items: JavaCall, PACKAGE, KEY_CREATE, KEY_SEAL, KEY_UNSEAL, KEY_FORGET, SERVICE_START, SERVICE_STOP (+24 more).
+- `android_jni.rs` (517): The phone app's calls into its own Java (Android rungs A1 and A4, 2026-11-20): Android's key store, the stay-connected service and the notices; since 2026-11-22 the window's insets too (what Androi... Main items: NoticeWords, key_create, key_seal, key_unseal, key_forget, service_start, service_stop, notice_show (+23 more).
+- `device.rs` (227): What THIS device can do, for the screens that have to say so (Android rung A1, 2026-11-14). Main items: Capability, phone, set_phone_preview, set_phone_preview_here, has, note_missing, set_missing_here, notice_key (+2 more).
 - `key_wrap.rs` (698): The phone's remembered key, as bytes on disk (Android rung A1, 2026-11-20; docs/design/platforms.md, docs/reference/cryptography.md "Remembering the key on a phone"). Main items: Protection, KeyInfo, Wrapped, Sealer, KeyFileStore, FakeSealer, encode, decode (+16 more).
 - `registry.rs` (205): Reading the Windows registry, and only reading: every key is opened with KEY_READ, and nothing here can create, change or delete a key or a value. Main items: Root, View, Key, open, open_view.
 
@@ -636,7 +636,7 @@
 
 - `android.rs` (214): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
 - `config.rs` (3550): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, play_mode_allows (+16 more).
-- `lib.rs` (1267): HumanityOS Game Engine Main items: drone_dock_visible, run, run_android.
+- `lib.rs` (1274): HumanityOS Game Engine Main items: drone_dock_visible, run, run_android.
 - `main.rs` (277): HumanityOS, One binary to rule them all.
 - `release_update.rs` (581): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+5 more).
 - `save_load.rs` (3596): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+32 more).
@@ -743,7 +743,7 @@
 - `frame_step.rs` (29): The simulation's step on the engine (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md, section 2): every stage of the frame that moves the world, in the frame's... Main items: run.
 - `frame_tail.rs` (531): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
 - `frame_ui_paint.rs` (135): Painting the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the platform output handled, the shapes tessellated, the textures updated and the GU... Main items: run.
-- `frame_ui_run.rs` (557): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Inventory page, the... Main items: run.
+- `frame_ui_run.rs` (558): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Inventory page, the... Main items: run.
 - `frame_vars.rs` (88): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
 - `frame_walk_aboard.rs` (156): Walking aboard (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the elevators' tick, then the player's first-person movement aboard the ship and the h... Main items: run.
 - `frame_water.rs` (751): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
@@ -790,7 +790,7 @@
 - `mess_hall.rs` (213): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at, fill_bottles_at (+3 more).
 - `mine_tasks.rs` (153): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `mirrors.rs` (407): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Mirrors, Probe, start_probe, glass_box, eye_home, glass_vertices (+11 more).
-- `mod.rs` (443): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (446): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (725): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (863): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+12 more).
 - `music_tests_back.rs` (166): BACK TO COMPOSED MUSIC (BUG-343, the operator on v0.1568.0: "I can't seem to play the procedural music any more.
@@ -800,6 +800,7 @@
 - `neighbour_gardens.rs` (381): NEIGHBOURS' GARDENS DRAWN (2026-11-14, the Row Street follow-up, docs/design/home-room-program.md section 10). Main items: Bed, key, design_beds, garden_job, neighbour_kinds, jobs, bed_key, bed_boxes (+8 more).
 - `neighbour_rooms.rs` (316): NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up, docs/design/home-room-program.md section 10). Main items: NeighbourLight, neighbour_light, before_scene, LIT_RANGE_M, LIT_SLACK_M, MAX_NEIGHBOUR_ROOMS.
 - `net_route.rs` (1765): Multiplayer glue between the relay socket and the world: routing `__game__:` messages, the figures and nameplates of other players and crew, and our own position updates. Main items: FigurePart, FigurePiece, PlanetDefBake, route_game_message, view_change_messages, snapshot_entry_messages, host_clock_from, position_update_from (+20 more).
+- `no_gpu.rs` (75): No graphics adapter could draw even the pages (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: stop, stopped, show_again.
 - `notify.rs` (727): The engine's side of notifications (docs/design/notifications.md): a live message that might deserve a notice is handed to THE rule (`crate::notifications::decide`) here, with what only the engine... Main items: RingStep, ask_prefs, room_line, federated_line, person_level, dm, call, task (+13 more).
 - `org_mail.rs` (222): Organisations, rung 2 (docs/design/organisations.md, 2026-11-15): the desktop's half of delivery, which touches the sockets. Main items: ensure, puts_for, pump, on_answer, screens_dm.
 - `own_home.rs` (639): The character's OWN home (2026-10-04): what the build editor changes outside the Dev mode is kept in the character's save, never in the shared data files. Main items: Kept, GaveBack, authors_data_files, in_effect, design_in_effect, capture, overlay_machines, keep_editor_edits (+11 more).
@@ -818,7 +819,7 @@
 - `reach.rs` (699): "Who can reach me" (step B of docs/design/blocking-and-safe-mode.md, section 10c), the native client's half that touches the socket and the app state: the relay's `reach_settings` (the only source... Main items: Arrival, on_frame, ask, current, shares_group, file_if_refused, file_if_refused_in, contact_request_in (+13 more).
 - `redraw.rs` (301): Drawing a frame only when something changed, for the app's pages on a phone (Android rung A1, 2026-11-20; docs/design/platforms.md, "The phone's GPU against the game renderer"). Main items: Redraw, reactive, install, dev_request_seen, note_event, after_ui, shown, net_fingerprint.
 - `registries.rs` (488): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads. Main items: load_data_registries.
-- `renderer_slot.rs` (402): The renderer the engine holds: the pages' GPU always, the 3D world's renderer once something needs it (Android rung A1, 2026-11-20; docs/design/platforms.md). Main items: RendererSlot, PipelineCounts, pipeline_counts.
+- `renderer_slot.rs` (410): The renderer the engine holds: the pages' GPU always, the 3D world's renderer once something needs it (Android rung A1, 2026-11-20; docs/design/platforms.md). Main items: RendererSlot, PipelineCounts, pipeline_counts.
 - `report.rs` (457): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of, prepare_send (+5 more).
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
@@ -851,7 +852,7 @@
 - `warnings.rs` (332): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's half that touches the app state. Main items: ensure_loaded, sender_of, checked_sender, shown_under, dismiss_key, message_key, links_held, holds_own_phrase (+1 more).
 - `world_hold.rs` (48): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_load.rs` (1010): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot, refresh_home_content (+5 more).
-- `world_prep.rs` (533): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, after_first_frame, drawn, at_boot, ready_to_enter, frame (+4 more).
+- `world_prep.rs` (540): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, after_first_frame, drawn, at_boot, ready_to_enter, frame (+4 more).
 - `world_sim.rs` (615): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, spawn_herd, spawn_wilds.
 - tests: `animation_feet_tests.rs`, `animation_interact_tests.rs`, `animation_look_tests.rs`, `animation_tests.rs`, `app_voice_sweep_tests.rs`, `choice_tests.rs`, `death_pack_tests.rs`, `dm_pace_tests.rs`, `editor_storeys_tests.rs`, `file_transfer_tests.rs`, `fleet_tests.rs`, `frame_sim_tests.rs`, `frame_water_tests.rs`, `friend_code_tests.rs`, `fruiting_tent_tests.rs`, `garden_mirror_tests.rs`, `group_report_tests.rs`, `home_meshes_tests.rs`, `home_probe_page_tests.rs`, `home_view_tests.rs`, `household_tests.rs`, `key_cards_tests.rs`, `map_feed_tests.rs`, `map_rig_tests.rs`, `map_tiles_tests.rs`, `map_view_tests.rs`, `mess_hall_tests.rs`, `mine_tasks_tests.rs`, `mirrors_tests.rs`, `music_tests.rs`, `org_mail_tests.rs`, `owner_tests.rs`, `planet_floor_tests.rs`, `protected_tests.rs`, `put_answer_devices_tests.rs`, `put_answer_tests.rs`, `save_slot_home_tests.rs`, `save_slot_tests.rs`, `screens_sound_tests.rs`, `sfx_tests.rs`, `shared_build_tests.rs`, `skills_mirror_tests.rs`, `wake_tests.rs`, `world_hold_tests.rs`, `world_load_tests.rs`, `world_sim_tests.rs`
 
@@ -926,7 +927,7 @@
 - `bottom_strip.rs` (528): The bottom of every app page: the unfinished-software warning, and the chat footer above it ([`chat_footer`], 2026-11-15) (docs/design/app-bottom-strip.md, 2026-10-30). Main items: height, room_above, shown_on, wip_shown, draw, draw_for_version, draw_at, open_details_for_snapshot (+1 more).
 - `characters.rs` (62): What the GUI knows about the characters (bodies and their animation), published by `engine::animation` and read by the character page and the Dev page. Main items: CharactersGui.
 - `click_sound.rs` (37): The UI click sound's decision (v0.1112), moved verbatim out of `gui/mod.rs` on 2026-11-09 to keep that file under its line budget (tests/file_size_ratchet.rs); `gui/mod.rs` re-exports it, so `crate... Main items: ui_click_should_sound.
-- `connections.rs` (1547): The ACTIVE relay connection's life on the GUI side: parking it while another server is active, bringing a parked one back, closing it on purpose, and what an erased account does to it. Main items: EraseOutcome, Switched, connect_target, erased_entry, changed_under_edits, page_draft, draft_after_settings_arrive, should_ask_server_settings (+5 more).
+- `connections.rs` (1558): The ACTIVE relay connection's life on the GUI side: parking it while another server is active, bringing a parked one back, closing it on purpose, and what an erased account does to it. Main items: EraseOutcome, Switched, connect_target, website_chat, erased_entry, changed_under_edits, page_draft, draft_after_settings_arrive (+6 more).
 - `dispatch.rs` (263): THE ONE page dispatch table (in-world screens, rung 1). Main items: draw_tool_page, page_id, page_from_id, ALL_PAGES, ENGINE_BOUND_PAGES.
 - `drafts.rs` (239): Words the person has written and not yet sent or saved, every kind in one place (2026-11-28, the batch critic's second review of the phone's install by itself). Main items: Draft, unsent_words, DRAFTS.
 - `drop_files.rs` (272): Files dragged from the computer's file manager onto the window (operator, 2026-10-17: "Can we add drag and drop functionality like dragging a file on windows 10 file explorer into the humanityOS wi... Main items: Level, begin_frame, register, refuse, take_for_picker, hovering, finish, say (+4 more).
@@ -945,7 +946,7 @@
 - `loaders.rs` (1535): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+53 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (640): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, OpenProblem, MineTasks, is_id, new_id, wins, is_note, note_texts (+6 more).
-- `mod.rs` (4775): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, SettingsCategory (+5 more).
+- `mod.rs` (4778): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, SettingsCategory (+5 more).
 - `navigation.rs` (541): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, WebGroup, TodayRow, File, Kind (+11 more).
 - `notice_panel.rs` (267): The header's notices (rung 2, 2026-10-31, docs/design/notifications.md section 3): the bell with the count of notices not opened yet, and the panel of the last 100 it opens, each entry opening its... Main items: draw, open_entry, keep_to_header, BELL_SIZE, BELL_GAP.
 - `ops_registry.rs` (156): Server-owner action registry loader: `data/admin/ops_registry.json`, the data-driven map of EVERY admin/owner/moderator action and where it lives (this app, a /chat-command, a config file, or the V... Main items: OpsAction, OpsPlanned, OpsVpsOnly, OpsRegistry, surface_label, ops_registry, SURFACE_ORDER.
@@ -1017,7 +1018,7 @@
 - `calculator.rs` (412): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input. Main items: CalcMode, draw.
 - `calendar.rs` (475): Calendar page, month view with 7-column grid, event dots, day selection, event list in right panel, and add-event form with time/color/description. Main items: unsent_event, draw, set_today_for_tests, today.
 - `chat_text.rs` (464): A chat message's text, parsed (moved out of chat.rs on 2026-09-27 to keep that file inside its line budget, tests/file_size_ratchet.rs): the one fence scanner, the code blocks the Chat page draws a... Main items: CodeBlock, extract_code_blocks, one_line_formatted, draw_code_blocks, bulletize_list_lines.
-- `chat.rs` (2795): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat, send_composed_content, mime_for_filename (+14 more).
+- `chat.rs` (2799): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat, send_composed_content, mime_for_filename (+14 more).
 - `civilization.rs` (245): Civilization dashboard - the community's REAL numbers from the connected relay (GET /api/civilization, v0.757 closure ladder rung 10). Main items: poll_stats, draw_live_body, draw_stat_card.
 - `cloud_dev.rs` (1026): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
 - `construction.rs` (4130): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
@@ -1128,6 +1129,7 @@
 - `attach_step.rs` (688): The attach step: before a picked file leaves the device, what is hidden in it is shown, with one switch (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts... Main items: Looking, Verdict, Step, Direct, Picked, FilesFlow, verdict, remove_at_start (+17 more).
 - `attach_view.rs` (536): Showing a file sent into a private conversation (10k of docs/design/blocking-and-safe-mode.md, 2026-10-10): a `[[hum:file:v1]]` marker in a direct message or a P2P group message, shown the same way... Main items: Show, Plan, max_ciphertext, file_in, is_inline, shows_in_place, cache_key, plan (+8 more).
 - `blocking.rs` (76): The chat page's Block buttons (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): in the DM conversation header, on a person's profile (the member list's menu opens it), and... Main items: BLOCK_TIP, UNBLOCK_TIP.
+- `call_gate.rs` (281): Before a call starts: whether this device can carry the person's voice, the microphone asked for at that moment on a phone, and the words on the screen when it cannot (2026-11-30, the village pilot... Main items: CallIntent, Step, CallGate, clear, ring, reply_to_ring, unavailable_words, voice_failed_line (+1 more).
 - `call_relay_bar.rs` (66): Calls through the server (step E of docs/design/blocking-and-safe-mode.md, section 10f, 2026-10-09): what the call UI says when a call or voice room cannot go through the server.
 - `channel_link.rs` (352): Links to chat channels on the desktop app (2026-11-03). Main items: ChatLink, word_of, find_id, hash_of, link, is_public_host, parse, server_origin (+9 more).
 - `channel_row.rs` (204): THE ROOM ROW of the chat sidebar (BUG-242, 2026-11-03): one drawer for a room under ANY server, the one the app is on and every other, so a room looks the same whichever server is active.
@@ -1139,7 +1141,8 @@
 - `key_change.rs` (47): The chat page's half of key cards (2026-10-22, docs/design/key-cards.md): when the person a conversation is with signed a new encryption key, the notice saying so, with Accept, at the top of the co...
 - `left_panel.rs` (1882): The chat page's LEFT RAIL: the column of collapsible sections that decides what the centre panel is showing. Main items: draw_left_panel, server_folded, toggle_server_fold.
 - `line_limit.rs` (254): A chat line's length against the server's limit, and whether a line I sent was posted (2026-10-24): the desktop half of the website's `showOverLimit` (web/chat/chat-ui.js) and `markLineSending` / `... Main items: LineSend, measured, limit_here, now_ms, counter, on_my_limits, on_refused, confirm (+3 more).
-- `modals.rs` (1529): The chat page's OVERLAYS: everything drawn ON TOP of the three panels. Main items: open_profile, card_name, draw_user_modal, create_p2p_group, draw_incoming_call_modal, draw_call_bar, hang_up_call, cancel_outgoing_call.
+- `mic_access.rs` (107): The microphone's permission, as the call gate asks it (2026-11-30, the village pilot's gap C3; chat/call_gate.rs). Main items: MicAccess, Platform, with_access, set_stand_in.
+- `modals.rs` (1504): The chat page's OVERLAYS: everything drawn ON TOP of the three panels. Main items: open_profile, card_name, draw_user_modal, create_p2p_group, draw_incoming_call_modal, draw_call_bar, hang_up_call, cancel_outgoing_call.
 - `mute_menu.rs` (162): Mute server and Mute room (2026-10-30, docs/design/notifications.md, section 5): the items in the active server's cog menu, a saved server's right-click menu and a room's right-click menu, and the... Main items: server_mute, server_items, room_mute, room_items, person_items, person_mute, level_items, paint_muted_mark.
 - `outbox.rs` (209): The chat's outbox and its sent mark (2026-11-30, docs/design/chat-data-saving.md; gap C8 of docs/design/mobile-pilot.md). Main items: WaitingLine, ChatOutbox, keep_dm, keep_line, dm_state, pump, on_answer, shows_mark (+2 more).
 - `p2p_groups.rs` (767): P2P GROUPS: everything the chat page does to a group that is not drawing it. Main items: refresh_p2p_groups, spawn_group_load, spawn_groups_list_refresh, drain_p2p_loaders, invite_to_group, join_group_with_ticket, leave_p2p_group, ensure_group_mesh (+2 more).
@@ -1158,9 +1161,9 @@
 - `transfer_rows.rs` (255): Device-to-device big files in the conversation (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 6): one row per transfer with the other person, at the top of th...
 - `video_dock.rs` (409): The chat videos' dock (rung 3 of docs/design/media-player.md's "Videos inside chat messages", 2026-11-06). Main items: Spot, origin_here, conversation_name, dock_width, free_spot, draw_video_dock, SHARE, MIN_WIDTH (+4 more).
 - `video_poster.rs` (132): A posted video's poster picture, the desktop half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: is_video_name, make_poster, fit, encode_poster, poster_url, fetch_poster, decode_poster, POSTER_AIM_BYTES (+3 more).
-- `voice_room.rs` (115): Joining and leaving a channel's voice room, the one place both happen: the voice icon on a channel row (chat/left_panel.rs), and the protected setup (step G of docs/design/blocking-and-safe-mode.md... Main items: LeftVoice, set_voice_room, voice_wanted, leave_all_voice.
+- `voice_room.rs` (125): Joining and leaving a channel's voice room, the one place both happen: the voice icon on a channel row (chat/left_panel.rs), and the protected setup (step G of docs/design/blocking-and-safe-mode.md... Main items: LeftVoice, set_voice_room, apply_voice_room, voice_wanted, leave_all_voice.
 - `warnings.rs` (197): What step F draws under a received message (docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): each matching warning with its title, its explanation, what to do and a "Got it...
-- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `inline_video_tests.rs`, `outbox_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `reply_tests.rs`, `self_mail_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`
+- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `inline_video_tests.rs`, `outbox_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `reply_tests.rs`, `self_mail_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`
 
 ## src/gui/pages/chat/people/
 
@@ -1763,6 +1766,7 @@
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `godrays.rs` (363): Crepuscular god rays (v0.895): one additive full-screen pass that marches the DEPTH buffer toward the sun's screen position, so terrain silhouettes (still in depth right after the celestial pass) c... Main items: GodrayPass, segment_sphere_visibility.
+- `gpu_choice.rs` (397): Which graphics adapter draws the app's pages, and the words when none can (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: AdapterFacts, Tier, Pick, Tried, NoGpu, NoGpuWords, facts_of, ranked (+4 more).
 - `gpu_costs.rs` (914): The GPU's side of the frame costs (resource budgets, increment 1; see `docs/design/resource-budgets.md`): the wgpu timestamp ring that times each render and compute pass a frame late, the per-view... Main items: SceneView, GpuTimers, note_view_frame, take_view_frame, publish_cpu_frame, texture_bytes.
 - `ground_textures.rs` (1990): Ground PBR texture array: the close-range surface materials the planet terrain blends between underfoot. Main items: GroundTextures, GroundMaterialDef, GroundMaterialTable, BakedGround, material_table, bake_all, load, upload (+1 more).
 - `hashed_alpha.rs` (275): HASHED ALPHA under temporal anti-aliasing: rung 1b of the renderer roadmap (2026-11-13; the plan of record is docs/design/renderer-roadmap.md sections 3.3 and 12). Main items: ign, threshold, foliage_kept, hair_kept, fade_kept, card_far_coverage, is_hair_fringe, IGN (+4 more).
@@ -1778,9 +1782,9 @@
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1190): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (405): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+11 more).
-- `mod.rs` (2677): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2697): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `overlay_draw.rs` (391): POST-PASSES: thin lines and particle billboards drawn ON TOP of a frame that has already been rendered.
-- `pages_gpu.rs` (339): What the app's PAGES need from the GPU, and nothing more (Android rung A1, 2026-11-20, docs/design/platforms.md): the adapter, the device and its queue, and the window's surface configured to draw on. Main items: CloudChains, Bakes, PagesGpu, acquire_cleared, start_bakes.
+- `pages_gpu.rs` (404): What the app's PAGES need from the GPU, and nothing more (Android rung A1, 2026-11-20, docs/design/platforms.md): the adapter, the device and its queue, and the window's surface configured to draw on. Main items: CloudChains, Bakes, PagesGpu, acquire_cleared, start_bakes.
 - `particles_gpu.rs` (378): GPU particle simulation (v0.1068). Main items: SimParams, GpuParticles.
 - `particles.rs` (751): GPU particle system with data-driven emitter definitions. Main items: EmitterDef, Emitter, ParticleVertexData, ParticleSystem, build_particle_pipelines.
 - `patch_arena.rs` (526): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
@@ -2001,7 +2005,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (10515): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (10543): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (312): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, storedLanguage, segmentsWith (+5 more).
 - `icons.js` (160): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

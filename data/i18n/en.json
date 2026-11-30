@@ -4186,6 +4186,23 @@
     "needs_identity": "A server keeps your home there under your identity: make one first (Settings > Identity).",
     "connect_first": "Connect to this server in Chat first."
   },
+  "calls": {
+    "gate_close": "Close",
+    "gate_close_hint": "Closes this card. The call does not start.",
+    "gate_title": "Calls and the microphone",
+    "mic_allow": "Allow the microphone",
+    "mic_allow_hint": "Android asks you now whether HumanityOS may use the microphone. The call starts once you allow it.",
+    "mic_ask_again": "Ask again",
+    "mic_ask_again_hint": "Shows Android's question about the microphone again.",
+    "mic_asking": "Answer Android's question about the microphone. The call starts by itself once you allow it.",
+    "mic_not_allowed": "The microphone was not allowed, so the call did not start: the other person would not hear you. Ask again to see Android's question once more.",
+    "mic_not_now": "Not now",
+    "mic_not_now_hint": "Closes this card. The call does not start, and nothing is asked.",
+    "mic_settings": "Open Android's settings",
+    "mic_settings_hint": "Opens HumanityOS's page in Android's settings. Choose Permissions, then Microphone, then allow it while using the app.",
+    "mic_why": "So the other person can hear you, HumanityOS needs this phone's microphone. Android will ask you about it next. HumanityOS uses it only while you are in a call or a voice room, and keeps no recording.",
+    "voice_failed": "Your microphone could not be opened, so the other person cannot hear you ({{reason}})."
+  },
   "characters": {
     "enter_as": "Enter as {{who}} -> {{world}} ({{how}})",
     "shared": "shared",
@@ -4678,8 +4695,19 @@
     "detail_reset_all_hint": "Puts every face and body detail back to the body as made. Height, build and ancestry stay as they are."
   },
   "device": {
+    "gpu_cannot_present": "{{name}} ({{backend}}): it cannot draw on the app's window",
+    "gpu_none": "nothing: no graphics driver answered",
+    "gpu_refused": "{{name}} ({{backend}}): its driver would not start it",
+    "gpu_too_little": "{{name}} ({{backend}}): its driver offers less than the app needs",
     "launch_programs": "Starting other programs is for the desktop app. Android lets an app start only its own code, so Launch and Install do nothing on a phone. What works instead: open the program on your phone yourself, or use the desktop app on Windows, macOS or Linux.",
-    "world_3d": "The 3D world is not on phones yet. It needs its own lighter graphics settings and a test on a phone's graphics chip first, and this build has the app's pages only. What works instead: Chat, Settings and the other pages work here, and the 3D world runs in the desktop app on Windows, macOS or Linux."
+    "no_gpu_body_desktop": "HumanityOS draws its pages with the computer's graphics card, and nothing this computer offered could do that.\n\nThis computer offered: {{offered}}.\n\nWhat works instead: the website chat in a browser, at {{website}}. Installing the graphics card maker's own driver may let the app start.",
+    "no_gpu_body_phone": "HumanityOS draws its pages with the phone's graphics chip, through Vulkan or OpenGL ES 3.0, and nothing this phone offered could do that.\n\nThis phone offered: {{offered}}.\n\nWhat works instead: the website chat in this phone's browser, at {{website}}. It has the same chat and the same people.",
+    "no_gpu_close": "Close",
+    "no_gpu_open": "Open the website chat",
+    "no_gpu_title": "HumanityOS cannot draw its pages here",
+    "voice_calls": "Calls need this phone's microphone, and Android will not ask again because HumanityOS was not allowed to use it. To allow it: open Android's settings, then Apps, HumanityOS, Permissions, Microphone, and allow it while using the app. Until then, the website chat in this phone's browser can call, at {{website}}.",
+    "world_3d": "The 3D world is not on phones yet. It needs its own lighter graphics settings and a test on a phone's graphics chip first, and this build has the app's pages only. What works instead: Chat, Settings and the other pages work here, and the 3D world runs in the desktop app on Windows, macOS or Linux.",
+    "world_3d_graphics": "The 3D world needs a graphics card and its own driver, and this computer's graphics could draw only the app's pages (through a lighter or a software renderer). What works instead: Chat, Settings and the other pages work here, and installing the graphics card maker's own driver may bring the 3D world."
   },
   "devlog": {
     "page_title": "Devlog, HumanityOS",

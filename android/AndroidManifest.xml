@@ -48,6 +48,12 @@
          Wi-Fi, unless the person allowed mobile data in Settings, Updates; on mobile data the line
          offers it with its size instead. tests/android_manifest_lint.rs holds it. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The microphone, for calls and voice rooms (2026-11-30, the village pilot's gap C3;
+         android/java/.../Microphone.java, src/gui/pages/chat/call_gate.rs). A dangerous
+         permission: declaring it asks nothing at install; the app asks only when the person starts
+         or answers a call or joins a voice room, after a card of its own has said why.
+         tests/android_manifest_lint.rs holds it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Backups (2026-11-20): nothing of the app's folder leaves the phone. allowBackup="false"
          stops the cloud backup, and before Android 12 everything; at targetSdk 31 and later some

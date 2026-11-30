@@ -114,10 +114,17 @@ pub(crate) struct WorldPrep {
     background_due: Option<Instant>,
 }
 
+/// Whether this device can draw the 3D world at all: not on a phone, nor on graphics that opened
+/// the pages only (the light limits or a software renderer, renderer/gpu_choice.rs, 2026-11-30).
+fn world_possible() -> bool {
+    humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
+}
+
 /// After the first page frame (engine/redraw.rs): a background start begins preparing the world.
 pub(crate) fn after_first_frame(state: &mut EngineState) {
     crate::gui::world_prep_choice::note_pages(state.boot_timer.boot_start.elapsed().as_millis() as u64);
-    if choice() == Choice::Background && state.gpu.is_some() {
+    // Graphics that draw only the pages (renderer/gpu_choice.rs, 2026-11-30) never prepare the world.
+    if choice() == Choice::Background && state.gpu.is_some() && world_possible() {
         state.world_prep.background_due = Some(Instant::now() + BACKGROUND_DELAY);
     }
 }
@@ -142,7 +149,7 @@ pub(crate) fn drawn(state: &EngineState) -> bool {
 /// At the start, a run that builds before the pages: the world's renderer is built already
 /// (renderer_slot.rs); the star sky and the planet surfaces start beside the rest of the boot.
 pub(crate) fn at_boot(state: &mut EngineState) {
-    if choice() == Choice::AtStart && state.gpu.is_some() {
+    if choice() == Choice::AtStart && state.gpu.is_some() && world_possible() {
         start_prebuilds(state);
         state.world_prep.started = Some(state.boot_timer.boot_start);
     }

@@ -58,6 +58,17 @@ pub fn connect_target(field: &str) -> &str {
     }
 }
 
+/// The website chat's address on the server at `server_url` (its own `/chat`, as the server's
+/// invite link is), or the official server's when none is set or it does not parse: what a
+/// person can use in a browser when this device cannot do something (no graphics adapter could
+/// draw, engine/no_gpu.rs; calls the phone cannot carry, chat/call_gate.rs; 2026-11-30). Tested in
+/// engine/no_gpu.rs.
+pub fn website_chat(server_url: &str) -> String {
+    pages::chat::channel_link::invite_address(server_url)
+        .map(|(address, _)| address)
+        .unwrap_or_else(|| format!("{OFFICIAL_SERVER}/chat"))
+}
+
 /// What the Chat page's connect box says under a server whose account this identity erased.
 /// One sentence, naming the control it sits above (BUG-135). The web login screen says the same
 /// with its own button's name (web/chat/app.js `ERASED_ENTER_NOTE`).

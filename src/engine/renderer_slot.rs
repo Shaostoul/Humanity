@@ -68,9 +68,17 @@ pub(crate) struct RendererSlot {
 impl RendererSlot {
     /// The window's device and surface, and with "at start, before the pages" the whole world
     /// renderer at once (the order and the timing of every start before 2026-11-20).
-    pub(crate) async fn new_native(window: std::sync::Arc<winit::window::Window>, prep: Choice) -> Self {
-        let pages_only = prep != Choice::AtStart;
-        let core = Renderer::native_pages_gpu(window, !pages_only).await;
+    ///
+    /// `Err` when no graphics adapter could draw even the pages (engine/no_gpu.rs says so on the
+    /// screen). Graphics that open the pages only (the light limits, a software renderer,
+    /// renderer/gpu_choice.rs) start pages-only whatever the choice, and the 3D world is noted as
+    /// missing so Play says why (`device::note_missing`).
+    pub(crate) async fn new_native(window: std::sync::Arc<winit::window::Window>, prep: Choice) -> Result<Self, crate::renderer::gpu_choice::NoGpu> {
+        let core = Renderer::native_pages_gpu(window, prep == Choice::AtStart).await?;
+        if !core.world_drawable {
+            humanity_core::platform::device::note_missing(humanity_core::platform::device::Capability::World3d, true);
+        }
+        let pages_only = prep != Choice::AtStart || !core.world_drawable;
         let slot = Self {
             device: core.device.clone(),
             queue: core.queue.clone(),
@@ -86,7 +94,7 @@ impl RendererSlot {
         } else {
             slot.build("the start of a desktop run");
         }
-        slot
+        Ok(slot)
     }
 
     /// Begin building the world's renderer on a worker thread while the pages keep the surface

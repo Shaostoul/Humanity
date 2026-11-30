@@ -82,6 +82,10 @@ mod protected;
 /// Joining and leaving a channel's voice room. See `chat/voice_room.rs`.
 mod voice_room;
 pub(crate) use voice_room::{leave_all_voice, set_voice_room, voice_wanted, LeftVoice};
+/// Before a call starts: whether this device can carry the person's voice. See `chat/call_gate.rs`.
+pub(crate) mod call_gate;
+pub use call_gate::CallGate;
+pub(crate) mod mic_access; // the microphone's permission, as the call gate asks it (Android)
 /// Sending a file (10k): encrypted for a DM or a group, plain for a public channel. See `chat/attach_send.rs`.
 pub(crate) mod attach_send;
 /// A sent file's bytes kept to one copy: read on the worker, encrypted in place, streamed (round 3).

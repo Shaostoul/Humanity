@@ -2182,6 +2182,24 @@ steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pr
   `has`, `notice_key`; words `device.*`): no 3D world (Play's notice, every way in lands on Play), no
   launching programs (Apps page). tray-icon, arboard and keyring left out of the phone build; the chat
   socket on rustls there.
+- Weak phones' graphics (2026-11-30, the village pilot's C9): every adapter offered is ranked and the
+  first whose device starts draws the pages, on wgpu's light (WebGL2) limits when it falls short of
+  the standard ones, and through OpenGL ES in a second pass when Vulkan offered nothing that worked
+  (`src/renderer/gpu_choice.rs`, pure and host-tested; `PagesGpu::new`, `Renderer::native_pages_gpu`).
+  When nothing can draw: the words (what the app needs, what this phone offered and why each fell
+  short, the website chat with this server's address, `device.no_gpu_*`) in Android's own dialog
+  (`src/engine/no_gpu.rs`, `android/java/.../NoGpu.java`) with Open the website chat and Close. A
+  desktop on graphics that draw only the pages notes the 3D world missing (`device::note_missing`,
+  words `device.world_3d_graphics`) and never builds it. `gui::website_chat` gives the address.
+- Calls in the phone app (2026-11-30, the village pilot's C3): every way into a call (the person
+  card's Call, the incoming call's Accept, a voice room's join) goes through the call gate
+  (`src/gui/pages/chat/call_gate.rs`): on a phone the microphone is asked for only then, after a card
+  says why (`calls.mic_*`), through `src/gui/pages/chat/mic_access.rs` and
+  `android/java/.../Microphone.java` (manifest `RECORD_AUDIO`); not allowed, Ask again; refused for
+  good, the device notice (`device.voice_calls`, `Capability::VoiceCalls`) with Open Android's
+  settings and the website chat's address, and a call held on the card goes ahead once allowed. The
+  capture is the desktop's own (`src/net/voice.rs`, cpal's AAudio backend on Android); a microphone
+  that will not open says so under the call bar (`calls.voice_failed`). Not yet tried on a phone.
 - Remembering the key on a phone (2026-11-20): Settings, Unlock on App Launch's two remembering modes
   through Android's key store, the same secret sealed (AES-256-GCM) by a non-exportable key it makes
   (StrongBox, else secure hardware, else software, said in Settings with `unlock.*` words; usable

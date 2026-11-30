@@ -21,7 +21,7 @@
 //! The key store left this list on 2026-11-20: a phone remembers the key through Android's key
 //! store now (`auto_unlock::KeyStoreKind`, `platform::key_wrap`).
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::OnceLock;
 
 /// An Android build: the app pages on a phone (rung A1 of docs/design/platforms.md).
@@ -72,26 +72,75 @@ pub enum Capability {
     /// Starting other programs (the Tools page, the Games library, launchers): Android lets an
     /// app start only its own code.
     LaunchPrograms,
+    /// Calls and voice rooms: they need the microphone (2026-11-30, the village pilot's gap C3). A
+    /// phone asks Android for it when a call starts (gui/pages/chat/call_gate.rs); it is missing
+    /// only once Android was told not to let the app use it and will not ask again, noted by the
+    /// gate and taken back when the person allows it in Android's settings.
+    VoiceCalls,
 }
 
-/// Whether this build has `c`. Answers for what the pages SHOW, so the phone preview counts.
+/// Whether this build has `c`, and this device did not turn out to lack it while running
+/// ([`note_missing`]). Answers for what the pages SHOW, so the phone preview counts.
 pub fn has(c: Capability) -> bool {
-    match c {
+    let built = match c {
         Capability::World3d | Capability::LaunchPrograms => !phone(),
+        Capability::VoiceCalls => true,
+    };
+    built && !learned_missing(c)
+}
+
+/// What this device turned out to lack while running, one bit per capability (2026-11-30): a
+/// desktop whose graphics opened the pages only on the light limits or a software renderer cannot
+/// draw the 3D world (renderer/gpu_choice.rs); a phone whose Android will not let the app use the
+/// microphone cannot carry a call (gui/pages/chat/call_gate.rs). Set by the code that found out;
+/// process-wide.
+static MISSING: AtomicU8 = AtomicU8::new(0);
+
+thread_local! {
+    /// ONE THREAD's answer instead of [`MISSING`], for a test that lays a page out as a device that
+    /// lacks something, beside tests that must not see it (as `HERE` does for the phone preview).
+    static MISSING_HERE: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) };
+}
+
+fn bit(c: Capability) -> u8 {
+    1 << (c as u8)
+}
+
+fn learned_missing(c: Capability) -> bool {
+    let bits = MISSING_HERE.with(|h| h.get()).unwrap_or_else(|| MISSING.load(Ordering::Relaxed));
+    bits & bit(c) != 0
+}
+
+/// This device turned out to lack `c` while running (`missing`), or has it again: [`has`] answers
+/// with it from now on, and [`notice_key`] gives the words for why.
+pub fn note_missing(c: Capability, missing: bool) {
+    if missing {
+        MISSING.fetch_or(bit(c), Ordering::Relaxed);
+    } else {
+        MISSING.fetch_and(!bit(c), Ordering::Relaxed);
     }
+}
+
+/// [`note_missing`] for THIS THREAD only, or back to the process's answer with `None` (a test).
+pub fn set_missing_here(missing: Option<&[Capability]>) {
+    MISSING_HERE.with(|h| h.set(missing.map(|cs| cs.iter().fold(0, |b, c| b | bit(*c)))));
 }
 
 /// The i18n key of the words that say why `c` is missing here: what it needs, what this device
 /// has, what works instead (data/i18n/en.json, `device.*`).
 pub fn notice_key(c: Capability) -> &'static str {
     match c {
+        // A desktop whose graphics draw only the pages (the light limits, a software renderer).
+        Capability::World3d if !phone() && learned_missing(c) => "device.world_3d_graphics",
         Capability::World3d => "device.world_3d",
         Capability::LaunchPrograms => "device.launch_programs",
+        // Words with the website chat's address: {{website}} (chat/call_gate.rs fills it).
+        Capability::VoiceCalls => "device.voice_calls",
     }
 }
 
 /// Every capability, for the test that each has its words.
-pub const ALL: [Capability; 2] = [Capability::World3d, Capability::LaunchPrograms];
+pub const ALL: [Capability; 3] = [Capability::World3d, Capability::LaunchPrograms, Capability::VoiceCalls];
 
 #[cfg(test)]
 mod tests {
@@ -113,9 +162,11 @@ mod tests {
             assert!(has(c), "{c:?} on a desktop");
         }
         set_phone_preview(true);
-        for c in ALL {
+        for c in [Capability::World3d, Capability::LaunchPrograms] {
             assert!(!has(c), "{c:?} in the phone preview");
         }
+        // Calls stay: a phone asks for the microphone when a call starts (chat/call_gate.rs).
+        assert!(has(Capability::VoiceCalls), "calls in the phone preview");
         set_phone_preview(false);
     }
 
@@ -149,5 +200,27 @@ mod tests {
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), keys.len(), "two capabilities share a notice");
+    }
+
+    /// A desktop whose graphics opened the pages only (the light limits or a software renderer)
+    /// lacks the 3D world, with its own words, and only on the thread that asked; a phone keeps the
+    /// phone's words. Seen red 2026-11-30 with `has` ignoring the learned bit: "a desktop that
+    /// learned it lacks the 3D world".
+    #[test]
+    fn a_device_that_learns_it_lacks_something_says_so_with_its_own_words() {
+        if ANDROID {
+            return;
+        }
+        set_phone_preview_here(Some(false));
+        set_missing_here(Some(&[Capability::World3d]));
+        assert!(!has(Capability::World3d), "a desktop that learned it lacks the 3D world");
+        assert_eq!(notice_key(Capability::World3d), "device.world_3d_graphics");
+        assert!(has(Capability::LaunchPrograms), "only what it learned it lacks");
+        let other = std::thread::spawn(|| has(Capability::World3d) || phone()).join().expect("the other thread ran");
+        assert!(other, "another thread's answer moved with this thread's");
+        set_phone_preview_here(Some(true));
+        assert_eq!(notice_key(Capability::World3d), "device.world_3d", "a phone keeps the phone's words");
+        set_missing_here(None);
+        set_phone_preview_here(None);
     }
 }

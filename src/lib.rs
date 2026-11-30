@@ -905,6 +905,9 @@ mod native_app {
                 crate::engine::app_lifecycle::resumed(state);
                 return;
             }
+            if crate::engine::no_gpu::stopped() {
+                return crate::engine::no_gpu::show_again(); // no adapter could draw: the words again
+            }
 
             // Boot-phase timing (dev tooling): window-open is the wall-clock
             // origin; each phase below records a named span, and load_world()
@@ -993,7 +996,11 @@ mod native_app {
             let t_boot = std::time::Instant::now();
             let config = crate::config::AppConfig::load_if_exists();
             let prep = crate::engine::world_prep::init(config.as_ref().map_or("", |c| c.world_prep.as_str()));
-            let renderer = pollster::block_on(crate::engine::renderer_slot::RendererSlot::new_native(window.clone(), prep));
+            let renderer = match pollster::block_on(crate::engine::renderer_slot::RendererSlot::new_native(window.clone(), prep)) {
+                Ok(r) => r,
+                // No adapter could draw even the pages: say so without a GPU (engine/no_gpu.rs).
+                Err(none) => return crate::engine::no_gpu::stop(event_loop, &none, config.as_ref().map_or("", |c| c.server_url.as_str())),
+            };
             boot_timer.since("renderer_init", t_boot);
 
             // Both modes were created hidden. A human launch shows normally

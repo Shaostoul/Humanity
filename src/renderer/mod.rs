@@ -141,6 +141,8 @@ pub mod stars;
 pub mod sun_cascades;
 /// What the pages draw with: the device and the window's surface, without the 3D world (2026-11-20, Android rung A1).
 pub mod pages_gpu;
+/// Which adapter draws the pages, and the words when none can (2026-11-30, the village pilot's C9).
+pub mod gpu_choice;
 pub mod world_build;
 /// Swapchain + render-target lifecycle: configure, resize, acquire, and the
 /// two target constructors everything else shares. Extracted from mod.rs in
@@ -1021,8 +1023,10 @@ impl Renderer {
     /// native renderer: `Renderer::build_world` on the result is the whole of it, which a desktop
     /// runs at once and a pages-only start leaves for later (engine/renderer_slot.rs). `bakes_now`:
     /// start the world's background bakes with the device (a desktop).
+    /// `Err` when no adapter of any backend pass could draw the pages: what each offered and why
+    /// (gpu_choice.rs), for engine/no_gpu.rs to say on the screen.
     #[cfg(feature = "native")]
-    pub async fn native_pages_gpu(window: std::sync::Arc<winit::window::Window>, bakes_now: bool) -> pages_gpu::PagesGpu {
+    pub async fn native_pages_gpu(window: std::sync::Arc<winit::window::Window>, bakes_now: bool) -> Result<pages_gpu::PagesGpu, gpu_choice::NoGpu> {
         let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
@@ -1049,11 +1053,9 @@ impl Renderer {
         // cause a segfault (STATUS_ACCESS_VIOLATION) before our code runs.
         //
         // Vulkan support is available for Linux/non-overlay systems via the
-        // #[cfg(not(target_os = "windows"))] path below.
-        #[cfg(target_os = "windows")]
-        let backends = wgpu::Backends::DX12;
-        #[cfg(not(target_os = "windows"))]
-        let backends = wgpu::Backends::VULKAN | wgpu::Backends::METAL;
+        // non-Windows passes (gpu_choice::backend_passes: Vulkan or Metal first,
+        // then OpenGL on its own for a phone whose Vulkan offered nothing that
+        // worked, 2026-11-30).
 
         // DXC instead of FXC for DX12 shader compilation (v0.865): FXC spent
         // ~17-21 s of every boot compiling the PBR megashader (profiled from
@@ -1090,15 +1092,31 @@ impl Renderer {
         #[cfg(not(target_os = "windows"))]
         let backend_options = wgpu::BackendOptions::default();
 
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends,
-            backend_options,
-            ..Default::default()
-        });
-
-        let surface = instance.create_surface(window).expect("Failed to create surface");
-
-        pages_gpu::PagesGpu::new(surface::remember_instance(instance), surface, width, height, true, bakes_now).await
+        // One instance and one surface per pass; the first pass that opens the pages is kept (its
+        // instance remembered for a phone's surface coming back, surface.rs).
+        let mut none = gpu_choice::NoGpu::default();
+        for backends in gpu_choice::backend_passes(cfg!(target_os = "windows")) {
+            let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                backends,
+                backend_options: backend_options.clone(),
+                ..Default::default()
+            });
+            let surface = match instance.create_surface(window.clone()) {
+                Ok(s) => s,
+                Err(e) => {
+                    log::warn!("[Gpu] no window surface through {backends:?}: {e}");
+                    continue;
+                }
+            };
+            match pages_gpu::PagesGpu::new(instance.clone(), surface, width, height, true, bakes_now).await {
+                Ok(core) => {
+                    surface::remember_instance(instance);
+                    return Ok(core);
+                }
+                Err(tried) => none.tried.extend(tried),
+            }
+        }
+        Err(none)
     }
 
     /// Create a new renderer attached to a WASM canvas element.
@@ -1133,7 +1151,9 @@ impl Renderer {
         height: u32,
         background_bakes: bool,
     ) -> Self {
-        let core = pages_gpu::PagesGpu::new(instance, surface, width, height, background_bakes, true).await;
+        let core = pages_gpu::PagesGpu::new(instance, surface, width, height, background_bakes, true)
+            .await
+            .unwrap_or_else(|tried| panic!("no adapter could draw: {}", gpu_choice::log_line(&gpu_choice::NoGpu { tried })));
         Self::build_world(core)
     }
 

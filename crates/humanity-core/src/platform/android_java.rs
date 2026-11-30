@@ -124,8 +124,27 @@ pub const CHARGING: JavaCall = JavaCall { class: "UpdateInstall", method: "charg
 /// why and Android's message; null while none waits (2026-11-28).
 pub const UPDATE_TAKE: JavaCall = JavaCall { class: "UpdateInstall", method: "take", sig: "()[Ljava/lang/String;" };
 
+/// No graphics adapter could draw the pages (2026-11-30, NoGpu.java, src/engine/no_gpu.rs): Android's
+/// own dialog with the words (activity, title, body, the open button, the website chat's address,
+/// the close button).
+pub const NO_GPU_SHOW: JavaCall = JavaCall {
+    class: "NoGpu",
+    method: "show",
+    sig: "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+};
+
+/// Whether the person lets the app use the microphone (2026-11-30, Microphone.java; asked only when a
+/// call starts, src/gui/pages/chat/call_gate.rs).
+pub const MIC_ALLOWED: JavaCall = JavaCall { class: "Microphone", method: "allowed", sig: "(Landroid/content/Context;)Z" };
+/// Ask for the microphone with Android's own question.
+pub const MIC_ASK: JavaCall = JavaCall { class: "Microphone", method: "ask", sig: "(Landroid/app/Activity;)V" };
+/// Whether asking again shows Android's question (false once Android stopped asking).
+pub const MIC_CAN_ASK_AGAIN: JavaCall = JavaCall { class: "Microphone", method: "canAskAgain", sig: "(Landroid/app/Activity;)Z" };
+/// Open Android's settings page for this app, where the microphone can be allowed.
+pub const MIC_OPEN_SETTINGS: JavaCall = JavaCall { class: "Microphone", method: "openSettings", sig: "(Landroid/app/Activity;)V" };
+
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 24] = [
+pub const ALL: [JavaCall; 29] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -150,6 +169,11 @@ pub const ALL: [JavaCall; 24] = [
     NETWORK_METERED,
     SCREEN_ON,
     CHARGING,
+    NO_GPU_SHOW,
+    MIC_ALLOWED,
+    MIC_ASK,
+    MIC_CAN_ASK_AGAIN,
+    MIC_OPEN_SETTINGS,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).

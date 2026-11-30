@@ -439,23 +439,10 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 .tooltip(if can_call { "Start a voice call" } else { "Unavailable during another call" })
                 .show(&mut cols[0], theme)
             {
-                if let Some(ref client) = state.ws_client {
-                    let mut ring = serde_json::json!({
-                        "type": "voice_call",
-                        "from": state.profile_public_key,
-                        "to": key,
-                        "action": "ring",
-                    });
-                    // The callee's friendship pass, when we hold one (passes v2, engine/dm.rs).
-                    if let Some(pass) = crate::engine::dm::pass_for(state, &key) {
-                        ring["friend_cert"] = serde_json::Value::String(pass);
-                    }
-                    let _ = client.send(&ring.to_string());
+                // Through the call gate (chat/call_gate.rs): a device that cannot carry the call says so.
+                if super::call_gate::clear(state, super::call_gate::CallIntent::Ring { key: key.clone(), name: name.clone() }) {
+                    super::call_gate::ring(state, &key, &name);
                 }
-                state.call_outgoing = Some((key.clone(), name.clone()));
-                state.call_outgoing_deadline =
-                    Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
-                state.call_muted = false;
                 close_after = true;
             }
 
@@ -1375,25 +1362,11 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
             });
             ui.add_space(theme.spacing_xs);
         });
+    // Accept goes through the call gate first (chat/call_gate.rs): a device that cannot carry the
+    // call says so, and the call keeps ringing while its card is open.
+    let accept = accept && super::call_gate::clear(state, super::call_gate::CallIntent::Answer { key: peer_key.clone(), name: peer_name.clone() });
     if accept || decline {
-        let action = if accept { "accept" } else { "reject" };
-        if let Some(ref client) = state.ws_client {
-            let _ = client.send(&serde_json::json!({
-                "type": "voice_call",
-                "from": state.profile_public_key,
-                "to": peer_key,
-                "action": action,
-            }).to_string());
-        }
-        state.call_incoming = None;
-        if accept {
-            // The web caller now creates the WebRTC offer; it arrives as a
-            // bare `webrtc_signal offer` which lib.rs routes into the voice
-            // path (gated on this exact peer). The shared voice session +
-            // Opus pump start from `call_active` on the next frame.
-            state.call_active = Some((peer_key, peer_name));
-            state.call_muted = false;
-        }
+        super::call_gate::reply_to_ring(state, peer_key, peer_name, accept);
     }
 }
 
@@ -1401,6 +1374,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
 /// Mute, Hang up. Also shows a "Calling ... / Cancel" bar while an outgoing
 /// call rings (v0.705). Anchored top-center so it stays visible over the chat.
 pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    super::call_gate::draw(ctx, theme, state); // a call held by the call gate: its card
     // Outgoing ring (waiting for the callee to accept).
     if let Some((_, peer_name)) = state.call_outgoing.clone() {
         let mut cancel = false;
@@ -1481,6 +1455,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             if let Some(line) = relay_line {
                 super::call_relay_bar::relay_line(ui, theme, line);
             }
+            super::call_gate::voice_failed_line(ui, theme); // the microphone would not open: said, not silent
         });
     if toggle_mute {
         state.call_muted = !state.call_muted;

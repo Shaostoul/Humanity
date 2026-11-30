@@ -237,6 +237,9 @@ pub mod app_lifecycle;
 /// The renderer the engine holds: the pages' GPU always, the 3D world's renderer built when something
 /// needs it, so a phone starts pages-only (Android rung A1, 2026-11-20, docs/design/platforms.md).
 pub mod renderer_slot;
+/// No graphics adapter could draw even the pages: the words on the screen without a GPU (Android's
+/// own dialog on a phone), 2026-11-30, the village pilot's C9 (renderer/gpu_choice.rs).
+pub mod no_gpu;
 /// When the 3D world is prepared: the desktop starts pages-first and builds the world beside the
 /// pages, gradually (2026-11-20; Settings > Graphics > Prepare the 3D world).
 pub mod world_prep;

@@ -129,6 +129,8 @@ Android 11.
   wgpu documents as "a reasonable set of limits if they are targeting only desktop and modern mobile
   devices". Buffer size follows the adapter, and the star catalogue already trims itself to the
   device's limit. So the device should be creatable on a recent phone; only running it proves it.
+  The pages need far less: since 2026-11-30 they open on wgpu's light limits, or through OpenGL ES,
+  on a chip short of these (rung A1's "Weak phones' graphics" below).
 - **Optional features are already optional.** Indirect drawing, timestamp queries and BC block
   compression are requested only when the adapter offers them, so a phone without them does not
   fail to start.
@@ -330,6 +332,59 @@ world follows with its own lighter settings.
      every page, and it had asked for every frame even with animations off; the [Redraw] line names
      what asked egui for each window's frames, which is how it was found.
      `HUMANITY_REDRAW_ALWAYS=1` keeps a preview drawing every frame, for the comparison.
+   - **Weak phones' graphics** (2026-11-30, the village pilot's gap C9,
+     [mobile-pilot.md](mobile-pilot.md)). Until then the pages asked for one adapter and wgpu's
+     standard limits and stopped at an `expect`, a black screen, when either failed. Now every
+     adapter offered is ranked ([src/renderer/gpu_choice.rs](../../src/renderer/gpu_choice.rs), pure
+     and host-tested) and the first whose device starts draws the pages: the standard limits where the
+     chip has them, else wgpu's light limits (WebGL2's, all egui needs, so a chip that runs a WebGL2
+     page in a browser holds them), and on Android and Linux a second pass through OpenGL (ES 3.0 or
+     later, what wgpu's GL backend needs) only after Vulkan offered nothing that worked, so a phone
+     that works on Vulkan today never has a GL surface made on its window. **What that brings in:**
+     phones whose Vulkan driver is missing, broken or reports less than the standard limits (older
+     and cheaper chips), as long as their OpenGL ES 3.0 driver or their Vulkan can draw the pages. A
+     phone never draws the 3D world, so the light limits cost it nothing; a desktop that lands on them
+     or on a software renderer starts pages-only and Play says why (`device.world_3d_graphics`). When
+     nothing can draw at all, Android's own dialog ([src/engine/no_gpu.rs](../../src/engine/no_gpu.rs),
+     `android/java/.../NoGpu.java`) says what the app needs, what this phone offered and why each fell
+     short, and what works instead: the website chat in the phone's browser at this server's
+     address, with a button that opens it. Not yet tried on a weak phone (none here).
+   - **Calls in the phone app** (2026-11-30, the village pilot's gap C3). Every way into a call (the
+     person card's Call, the incoming call's Accept, a voice room's join) goes through one gate
+     ([src/gui/pages/chat/call_gate.rs](../../src/gui/pages/chat/call_gate.rs)). The manifest
+     declares `RECORD_AUDIO`, which asks nothing at install; on a phone the gate's card first says why
+     the microphone is needed, then Allow shows Android's own question
+     (`android/java/.../Microphone.java`, through
+     [mic_access.rs](../../src/gui/pages/chat/mic_access.rs)), and the call starts by itself once
+     allowed. A NativeActivity is not told the answer, so the gate looks: the window's focus goes while
+     Android's question is up and comes back when it closes. Not allowed: Ask again. Refused for good
+     (Android stops asking): the card says how to allow it in Android's settings, with a button that
+     opens them, and what works meanwhile (the website chat), and calls are noted missing
+     (`Capability::VoiceCalls`) until it is allowed, when a call held on the card goes ahead. The
+     capture is the desktop's own path (`src/net/voice.rs`): cpal 0.18's AAudio backend (Android 8.0
+     and later) opens the default microphone and speaker, and a microphone that will not open says so
+     under the call bar (`calls.voice_failed`). **Known limits, for the phone test:** cpal opens AAudio
+     with its default input preset and usage, so the phone's own echo cancelling for calls (the
+     voice-communication preset) is not asked for and the other person's voice comes from the
+     loudspeaker at media volume; earphones avoid the echo. Setting the preset needs either cpal to
+     expose it or a capture written on the NDK's AAudio directly: the next rung once a phone shows
+     whether it matters. Not built on this PC (no Android toolchain here); not yet tried on a phone.
+   - **Calls on phone networks** (2026-11-30, read from the code that day). A phone carrier often
+     puts many phones behind one shared address (carrier-grade NAT), which stops two phones reaching
+     each other directly. That does not stop our calls: by default (Private) a call or voice room
+     connects only through the server's own forwarder ([call-forwarder.md](../admin/call-forwarder.md),
+     `src/relay/call_forwarder.rs`), each phone sending to the server's UDP port 3478 and hearing back
+     on the same path, which a shared address allows; Direct adds direct paths but keeps the
+     forwarder, so it falls back to the server by itself. During a call the media and str0m's
+     connection checks keep the carrier's mapping open. **What does stop a call:** a network that
+     blocks UDP, or lets only web traffic out (some carriers' cheapest plans, captive portals, some
+     office and school Wi-Fi). The forwarder speaks UDP only, so such a call fails, and the line then
+     says "this server is not set up for that yet", which blames the server for the network. **What
+     would be needed:** TURN over TCP, and over TLS on port 443, between each device and the
+     forwarder (RFC 5766 allows both): a TCP listener with the stream's framing in the forwarder,
+     `turn:...?transport=tcp` and `turns:` addresses offered to the website (browsers speak both
+     already), a TCP transport in the app's own TURN client (`mod turn` in `src/net/webrtc.rs`), and
+     a line that names the network as a possible cause. Medium, not built in this wave.
 
    **Still to do in A1:** the
    on-screen keyboard is NativeActivity's (basic key events: GameActivity's full text input needs

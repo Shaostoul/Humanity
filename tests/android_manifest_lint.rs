@@ -254,3 +254,17 @@ fn the_update_session_is_allowed_and_answers_only_the_app() {
     let java = fs::read_to_string(repo().join("android/java/us/united_humanity/humanityos/UpdateInstall.java")).expect("UpdateInstall.java");
     assert!(java.contains("extends BroadcastReceiver"), "UpdateInstall.java must be the receiver the manifest names");
 }
+
+/// Calls in the phone app (2026-11-30, the village pilot's gap C3): the manifest declares
+/// RECORD_AUDIO, without which Android refuses the microphone however the app asks, and the one
+/// class that asks for it does so through requestPermissions, a question at run time (never a
+/// grant at install; src/gui/pages/chat/call_gate_tests.rs holds that only the call gate reaches it).
+/// Seen red 2026-11-30 against the manifest before the line: "the manifest lacks RECORD_AUDIO".
+#[test]
+fn the_microphone_is_declared_and_asked_for_at_run_time() {
+    let xml = manifest();
+    let permissions: Vec<&str> = elements(&xml, "uses-permission").iter().filter_map(|e| attr(e, "android:name")).collect();
+    assert!(permissions.contains(&"android.permission.RECORD_AUDIO"), "the manifest lacks RECORD_AUDIO");
+    let java = fs::read_to_string(repo().join("android/java/us/united_humanity/humanityos/Microphone.java")).expect("Microphone.java");
+    assert!(java.contains("\"android.permission.RECORD_AUDIO\"") && java.contains("requestPermissions("), "Microphone.java must ask for RECORD_AUDIO at run time");
+}

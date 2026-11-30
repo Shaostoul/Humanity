@@ -23,7 +23,7 @@
 
 use std::sync::mpsc::Receiver;
 
-use super::{bounced_light_detail, cloud_noise, ground_textures, shadow_gpu, texture_pool};
+use super::{bounced_light_detail, cloud_noise, gpu_choice, ground_textures, shadow_gpu, texture_pool};
 
 /// The two cloud-noise volumes with their mip chains, as the bake thread sends them.
 pub type CloudChains = (Vec<Vec<u8>>, Vec<Vec<u8>>);
@@ -48,12 +48,20 @@ pub struct PagesGpu {
     pub background_bakes: bool,
     /// The bakes started with the device, for `build_world` to collect (`None`: not started).
     pub bakes: Option<Bakes>,
+    /// The 3D world can be drawn on this device: real graphics with wgpu's standard limits
+    /// (gpu_choice.rs `world_drawable`). False on the light limits or a software renderer, where
+    /// only the pages are drawn and Play says why (`device::note_missing`).
+    pub world_drawable: bool,
 }
 
 impl PagesGpu {
     /// The adapter, the device and the surface. `bakes_now`: start the world's background bakes
     /// right after the adapter answers (a desktop, which builds the world at once); false for a
     /// pages-only start (the module docs).
+    ///
+    /// Every adapter the instance offers is ranked (gpu_choice.rs, 2026-11-30) and the first whose
+    /// device starts draws the pages; `Err` lists what each offered adapter was and why none could,
+    /// so the caller tries its next backend or says so on the screen, never a panic.
     pub async fn new(
         instance: wgpu::Instance,
         surface: wgpu::Surface<'static>,
@@ -61,23 +69,38 @@ impl PagesGpu {
         height: u32,
         background_bakes: bool,
         bakes_now: bool,
-    ) -> Self {
+    ) -> Result<Self, Vec<gpu_choice::Tried>> {
         // [BootPhase] sub-spans: renderer_init is the single largest boot
         // phase (6.7 s measured 2026-08-14); these marks attribute it so
         // optimization targets are data, not guesses. Grep run.log for
         // "[BootPhase]" after any boot.
         let t_phase = std::time::Instant::now();
-        let adapter = instance
+        #[cfg(not(target_arch = "wasm32"))]
+        let adapters = instance.enumerate_adapters(wgpu::Backends::all());
+        #[cfg(target_arch = "wasm32")]
+        let adapters: Vec<wgpu::Adapter> = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
                 compatible_surface: Some(&surface),
             })
             .await
-            .expect("No suitable GPU adapter found");
+            .into_iter()
+            .collect();
+        let facts: Vec<gpu_choice::AdapterFacts> = adapters.iter().map(|a| gpu_choice::facts_of(a, &surface)).collect();
         log::info!("[BootPhase] adapter_request: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
-        // The card and its own memory, for Settings > Bounced light detail's warning.
-        bounced_light_detail::note_adapter(&adapter.get_info());
+        for f in &facts {
+            log::info!(
+                "[Gpu] offered: {} ({:?}, {:?}), presents {}, limits: {}",
+                f.name,
+                f.backend,
+                f.device_type,
+                f.presents,
+                if f.standard { "standard".to_string() } else if f.light { format!("light only ({})", f.short_of.as_deref().unwrap_or("?")) } else { format!("below light ({})", f.short_of.as_deref().unwrap_or("?")) }
+            );
+        }
+        let mut tried: Vec<gpu_choice::Tried> = facts.iter().map(|f| gpu_choice::Tried { facts: f.clone(), refused: None }).collect();
+        let picks = gpu_choice::ranked(&facts);
 
         // ── The background bakes start HERE, and not one line earlier ──
         // They used to spawn in `native_pages_gpu`, before the instance existed,
@@ -94,119 +117,49 @@ impl PagesGpu {
         // about 4, and the upload still reports "waited 0 ms"). If you move
         // these again, re-read `[BootPhase] adapter_request`: that is the
         // number that says whether you were right.
+        if picks.is_empty() {
+            return Err(tried);
+        }
         let bakes = bakes_now.then(|| start_bakes(background_bakes));
 
-        let t_phase = std::time::Instant::now();
-
-        // v0.784.2 BOOT FIX: the uncapped-lights storage buffer (v0.782) needs
-        // fragment-stage storage buffers, but the old `downlevel_webgl2_defaults`
-        // profile requests ZERO of them -- so creating the camera bind group
-        // layout failed device validation and the app died before the first
-        // frame (operator: "I get a flicker but the game never comes up").
-        // Request wgpu's standard native limits instead (every Vulkan/DX12-era
-        // GPU supports them; the WebGL2 profile only mattered for a wasm target
-        // this renderer doesn't build for). Resolution limits still follow the
-        // adapter so huge-texture support matches the hardware.
-        // 2026-07-11 (ultra star catalog): the 25M-star tier packs into a
-        // ~300 MB vertex buffer, which EXCEEDS wgpu's default 256 MiB
-        // max_buffer_size limit -- with the default, creating that buffer
-        // would fail device validation at world load, the same boot-killing
-        // failure class as v0.782. Follow the adapter's real buffer capacity
-        // instead (desktop GPUs allow gigabytes); requesting exactly what
-        // the adapter reports is always grantable. Every other limit stays
-        // at the safe standard defaults. StarRenderer::new additionally
-        // trims the star list to whatever THIS device's limit turns out to
-        // be, so a small-limit adapter degrades to a partial sky, never a
-        // dead app.
-        let adapter_limits = adapter.limits();
-        let mut required_limits =
-            wgpu::Limits::default().using_resolution(adapter_limits.clone());
-        required_limits.max_buffer_size = adapter_limits.max_buffer_size;
-        // Draw-batching increment 2: request the indirect-draw features IF
-        // the adapter has them (intersection = grantable by construction,
-        // never a boot risk). When granted, the 12k-patch terrain batch
-        // submits as ONE multi_draw_indexed_indirect; when not, the
-        // per-draw loop runs on the exact same buffers and shaders.
-        let indirect_features = wgpu::Features::MULTI_DRAW_INDIRECT
-            | wgpu::Features::INDIRECT_FIRST_INSTANCE;
-        // Same intersection trick for TIMESTAMP_QUERY (resource budgets
-        // increment 1): asking for exactly what the adapter reports can never
-        // fail device creation, which is the v0.782 boot-killer class. Without
-        // it the Performance page falls back to CPU-side pass timing.
-        // ... and block compression for the garment textures (BC7, the same intersection: texture_pool).
-        let granted_indirect = (adapter.features() & (indirect_features | wgpu::Features::TIMESTAMP_QUERY | shadow_gpu::required_features())) | texture_pool::block_compression_feature(adapter.features());
-        // Can this backend hand us a compiled-pipeline blob to keep between
-        // boots? That is the standard answer to a slow PSO build, and it is
-        // the first thing anyone looking at the `[Pipelines]` line will
-        // reach for, so the run log says outright whether it is even on
-        // offer. In wgpu 24 only the VULKAN backend advertises
-        // `PIPELINE_CACHE`; the DX12 backend's `create_pipeline_cache` is a
-        // stub that stores nothing and returns no data, and Windows runs
-        // DX12 here. Logged rather than silently skipped so this stops being
-        // re-investigated, and so the day it flips to true somebody sees it.
-        log::info!(
-            "[Pipelines] adapter offers a persistent pipeline cache: {}",
-            adapter.features().contains(wgpu::Features::PIPELINE_CACHE)
-        );
-        let (device, queue) = adapter
-            .request_device(
-                &wgpu::DeviceDescriptor {
-                    label: Some("HumanityOS Renderer"),
-                    required_features: granted_indirect,
-                    required_limits,
-                    ..Default::default()
-                },
-                None,
-            )
-            .await
-            .expect("Failed to create device");
-        log::info!("[BootPhase] device_request: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
-        let patch_indirect = granted_indirect.contains(indirect_features);
-        log::info!(
-            "[PatchBatch] indirect multi-draw: {}",
-            if patch_indirect { "SUPPORTED (one submit per batch)" } else { "unsupported (per-draw loop)" }
-        );
-
-        // Surface configuration
-        let surface_caps = surface.get_capabilities(&adapter);
-        let surface_format = surface_caps
-            .formats
-            .iter()
-            .find(|f| f.is_srgb())
-            .copied()
-            .unwrap_or(surface_caps.formats[0]);
-
-        // Live screenshot command (v0.639): request COPY_SRC on the swapchain surface so the
-        // rendered frame can be read back to a PNG. Most backends support this alongside
-        // RENDER_ATTACHMENT; check first rather than assuming, so a backend that doesn't just
-        // gets a clean `capture_current_frame` error instead of a wgpu validation panic.
-        let supports_frame_capture = surface_caps.usages.contains(wgpu::TextureUsages::COPY_SRC);
-        let mut surface_usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
-        if supports_frame_capture {
-            surface_usage |= wgpu::TextureUsages::COPY_SRC;
+        // The ranked adapters, best first (gpu_choice.rs): the first whose device starts draws the
+        // pages. A refusal is logged and the next is tried; none at all goes back to the caller.
+        for pick in picks {
+            let adapter = &adapters[pick.index];
+            match open(adapter, &surface, pick.tier, width, height).await {
+                Ok(o) => {
+                    // The card and its own memory, for Settings > Bounced light detail's warning.
+                    bounced_light_detail::note_adapter(&adapter.get_info());
+                    let f = &facts[pick.index];
+                    let world_drawable = gpu_choice::world_drawable(f, pick.tier);
+                    log::info!(
+                        "[Gpu] the pages draw on {} ({:?}, {:?}) with the {:?} limits; the 3D world {}",
+                        f.name,
+                        f.backend,
+                        f.device_type,
+                        pick.tier,
+                        if world_drawable { "can be drawn" } else { "cannot be drawn here" }
+                    );
+                    return Ok(Self {
+                        device: o.device,
+                        queue: o.queue,
+                        surface: Some(surface),
+                        config: o.config,
+                        pending_present_mode: None,
+                        supports_frame_capture: o.supports_frame_capture,
+                        patch_indirect: o.patch_indirect,
+                        background_bakes,
+                        bakes,
+                        world_drawable,
+                    });
+                }
+                Err(e) => {
+                    log::warn!("[Gpu] {} ({:?}) would not start: {e}", facts[pick.index].name, facts[pick.index].backend);
+                    tried[pick.index].refused = Some(e);
+                }
+            }
         }
-        let config = wgpu::SurfaceConfiguration {
-            usage: surface_usage,
-            format: surface_format,
-            width,
-            height,
-            present_mode: wgpu::PresentMode::AutoVsync,
-            desired_maximum_frame_latency: 2,
-            alpha_mode: surface_caps.alpha_modes[0],
-            view_formats: vec![],
-        };
-        surface.configure(&device, &config);
-        Self {
-            device,
-            queue,
-            surface: Some(surface),
-            config,
-            pending_present_mode: None,
-            supports_frame_capture,
-            patch_indirect,
-            background_bakes,
-            bakes,
-        }
+        Err(tried)
     }
 
     // ── The surface while only the pages draw (the module docs) ──
@@ -267,6 +220,118 @@ impl PagesGpu {
             Err(e) => log::error!("[Surface] could not make a new surface: {e}"),
         }
     }
+}
+
+/// A device opened on one adapter, with the window's surface configured on it.
+struct Opened {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    config: wgpu::SurfaceConfiguration,
+    supports_frame_capture: bool,
+    patch_indirect: bool,
+}
+
+/// Open the device on `adapter` with `tier`'s limits and configure `surface` on it; `Err` with
+/// the driver's words when it refuses (the caller tries the next adapter).
+async fn open(adapter: &wgpu::Adapter, surface: &wgpu::Surface<'static>, tier: gpu_choice::Tier, width: u32, height: u32) -> Result<Opened, String> {
+    let t_phase = std::time::Instant::now();
+
+    // v0.784.2 BOOT FIX: the uncapped-lights storage buffer (v0.782) needs
+    // fragment-stage storage buffers, but the old `downlevel_webgl2_defaults`
+    // profile requests ZERO of them -- so creating the camera bind group
+    // layout failed device validation and the app died before the first
+    // frame (operator: "I get a flicker but the game never comes up").
+    // Request wgpu's standard native limits instead (every Vulkan/DX12-era
+    // GPU supports them; the WebGL2 profile only mattered for a wasm target
+    // this renderer doesn't build for). Resolution limits still follow the
+    // adapter so huge-texture support matches the hardware.
+    // 2026-07-11 (ultra star catalog): the 25M-star tier packs into a
+    // ~300 MB vertex buffer, which EXCEEDS wgpu's default 256 MiB
+    // max_buffer_size limit -- with the default, creating that buffer
+    // would fail device validation at world load, the same boot-killing
+    // failure class as v0.782. Follow the adapter's real buffer capacity
+    // instead (desktop GPUs allow gigabytes); requesting exactly what
+    // the adapter reports is always grantable. Every other limit stays
+    // at the safe standard defaults. StarRenderer::new additionally
+    // trims the star list to whatever THIS device's limit turns out to
+    // be, so a small-limit adapter degrades to a partial sky, never a
+    // dead app.
+    // Since 2026-11-30 the set comes from the tier (gpu_choice.rs `Tier::limits`): this same
+    // standard set, or the light one (WebGL2's) on an adapter short of it, for the pages alone.
+    let required_limits = tier.limits(&adapter.limits());
+    // Draw-batching increment 2: request the indirect-draw features IF
+    // the adapter has them (intersection = grantable by construction,
+    // never a boot risk). When granted, the 12k-patch terrain batch
+    // submits as ONE multi_draw_indexed_indirect; when not, the
+    // per-draw loop runs on the exact same buffers and shaders.
+    let indirect_features = wgpu::Features::MULTI_DRAW_INDIRECT
+        | wgpu::Features::INDIRECT_FIRST_INSTANCE;
+    // Same intersection trick for TIMESTAMP_QUERY (resource budgets
+    // increment 1): asking for exactly what the adapter reports can never
+    // fail device creation, which is the v0.782 boot-killer class. Without
+    // it the Performance page falls back to CPU-side pass timing.
+    // ... and block compression for the garment textures (BC7, the same intersection: texture_pool).
+    let granted_indirect = (adapter.features() & (indirect_features | wgpu::Features::TIMESTAMP_QUERY | shadow_gpu::required_features())) | texture_pool::block_compression_feature(adapter.features());
+    // Can this backend hand us a compiled-pipeline blob to keep between
+    // boots? That is the standard answer to a slow PSO build, and it is
+    // the first thing anyone looking at the `[Pipelines]` line will
+    // reach for, so the run log says outright whether it is even on
+    // offer. In wgpu 24 only the VULKAN backend advertises
+    // `PIPELINE_CACHE`; the DX12 backend's `create_pipeline_cache` is a
+    // stub that stores nothing and returns no data, and Windows runs
+    // DX12 here. Logged rather than silently skipped so this stops being
+    // re-investigated, and so the day it flips to true somebody sees it.
+    log::info!(
+        "[Pipelines] adapter offers a persistent pipeline cache: {}",
+        adapter.features().contains(wgpu::Features::PIPELINE_CACHE)
+    );
+    let (device, queue) = adapter
+        .request_device(
+            &wgpu::DeviceDescriptor {
+                label: Some("HumanityOS Renderer"),
+                required_features: granted_indirect,
+                required_limits,
+                ..Default::default()
+            },
+            None,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    log::info!("[BootPhase] device_request: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
+    let patch_indirect = granted_indirect.contains(indirect_features);
+    log::info!(
+        "[PatchBatch] indirect multi-draw: {}",
+        if patch_indirect { "SUPPORTED (one submit per batch)" } else { "unsupported (per-draw loop)" }
+    );
+
+    // Surface configuration
+    let surface_caps = surface.get_capabilities(adapter);
+    let Some(&first_format) = surface_caps.formats.first() else {
+        return Err("the window's surface offers no format on this adapter".into());
+    };
+    let surface_format = surface_caps.formats.iter().find(|f| f.is_srgb()).copied().unwrap_or(first_format);
+
+    // Live screenshot command (v0.639): request COPY_SRC on the swapchain surface so the
+    // rendered frame can be read back to a PNG. Most backends support this alongside
+    // RENDER_ATTACHMENT; check first rather than assuming, so a backend that doesn't just
+    // gets a clean `capture_current_frame` error instead of a wgpu validation panic.
+    let supports_frame_capture = surface_caps.usages.contains(wgpu::TextureUsages::COPY_SRC);
+    let mut surface_usage = wgpu::TextureUsages::RENDER_ATTACHMENT;
+    if supports_frame_capture {
+        surface_usage |= wgpu::TextureUsages::COPY_SRC;
+    }
+    let config = wgpu::SurfaceConfiguration {
+        usage: surface_usage,
+        format: surface_format,
+        width,
+        height,
+        present_mode: wgpu::PresentMode::AutoVsync,
+        desired_maximum_frame_latency: 2,
+        alpha_mode: surface_caps.alpha_modes.first().copied().unwrap_or(wgpu::CompositeAlphaMode::Auto),
+        view_formats: vec![],
+    };
+    surface.configure(&device, &config);
+    Ok(Opened { device, queue, config, supports_frame_capture, patch_indirect })
 }
 
 /// Acquire `surface`'s next texture and clear it with one render pass: a frame a page covers

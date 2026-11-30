@@ -219,7 +219,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         if state.gui_state.active_page != GuiPage::Chat
             && (state.gui_state.call_incoming.is_some()
                 || state.gui_state.call_active.is_some()
-                || state.gui_state.call_outgoing.is_some())
+                || state.gui_state.call_outgoing.is_some()
+                || state.gui_state.call_gate.showing())
         {
             crate::gui::pages::chat::draw_incoming_call_modal(ctx, &state.theme, &mut state.gui_state);
             crate::gui::pages::chat::draw_call_bar(ctx, &state.theme, &mut state.gui_state);

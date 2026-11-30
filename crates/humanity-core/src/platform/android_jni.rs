@@ -446,3 +446,71 @@ pub fn update_take() -> Result<Option<Vec<String>>, String> {
         strings_of(env, out)
     })
 }
+
+// ── No graphics adapter could draw the pages (2026-11-30) ────────────────────
+
+/// Show src/engine/no_gpu.rs's words in Android's own dialog over the app (`NoGpu.java`), on the
+/// activity [`set_activity`] handed over: with no GPU the app cannot draw them itself.
+pub fn no_gpu_show(title: &str, body: &str, open: &str, url: &str, close: &str) -> Result<(), String> {
+    let activity = ACTIVITY.load(std::sync::atomic::Ordering::SeqCst);
+    if activity.is_null() {
+        return Err("no activity on screen to show the words on".into());
+    }
+    let raw: jni::sys::jobject = activity.cast();
+    with_app("no_gpu_show", |env, app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        let title = env.new_string(title)?;
+        let body = env.new_string(body)?;
+        let open = env.new_string(open)?;
+        let url = env.new_string(url)?;
+        let close = env.new_string(close)?;
+        let args = [
+            JValue::Object(&activity),
+            JValue::Object(&title),
+            JValue::Object(&body),
+            JValue::Object(&open),
+            JValue::Object(&url),
+            JValue::Object(&close),
+        ];
+        call_static(env, app, &java::NO_GPU_SHOW, &args)?.v()
+    })
+}
+
+// ── The microphone, asked for when a call starts (2026-11-30) ───────────────
+
+/// Run `f` with the activity [`set_activity`] handed over (`what` names the call in the log): the
+/// microphone's calls that need an activity rather than the Application.
+fn with_activity<T>(what: &str, f: impl FnOnce(&mut Env, &JObject, &JObject) -> jni::errors::Result<T>) -> Result<T, String> {
+    let activity = ACTIVITY.load(std::sync::atomic::Ordering::SeqCst);
+    if activity.is_null() {
+        return Err("no activity on screen".into());
+    }
+    let raw: jni::sys::jobject = activity.cast();
+    with_app(what, |env, app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        f(env, app, &activity)
+    })
+}
+
+/// Whether the person lets the app use the microphone (`Microphone.allowed`).
+pub fn mic_allowed() -> Result<bool, String> {
+    with_app("mic_allowed", |env, app| call_static(env, app, &java::MIC_ALLOWED, &[JValue::Object(app)])?.z())
+}
+
+/// Ask for the microphone with Android's own question (`Microphone.ask`). Only the call gate asks
+/// (src/gui/pages/chat/mic_access.rs), at the moment a person starts or answers a call.
+pub fn mic_ask() -> Result<(), String> {
+    with_activity("mic_ask", |env, app, activity| call_static(env, app, &java::MIC_ASK, &[JValue::Object(activity)])?.v())
+}
+
+/// Whether asking again shows Android's question (`Microphone.canAskAgain`).
+pub fn mic_can_ask_again() -> Result<bool, String> {
+    with_activity("mic_can_ask_again", |env, app, activity| call_static(env, app, &java::MIC_CAN_ASK_AGAIN, &[JValue::Object(activity)])?.z())
+}
+
+/// Open Android's settings page for this app (`Microphone.openSettings`).
+pub fn mic_open_settings() -> Result<(), String> {
+    with_activity("mic_open_settings", |env, app, activity| call_static(env, app, &java::MIC_OPEN_SETTINGS, &[JValue::Object(activity)])?.v())
+}

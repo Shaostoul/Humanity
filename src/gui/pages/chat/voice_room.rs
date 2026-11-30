@@ -19,6 +19,16 @@ pub(crate) fn set_voice_room(state: &mut GuiState, room_id: &str, joining: bool)
     if joining && !crate::engine::protected::allows(state, crate::net::protected::ProtectedAction::JoinVoice(room_id.to_string())) {
         return;
     }
+    // Then the call gate (chat/call_gate.rs, 2026-11-30): a device that cannot carry the voice says
+    // so instead of joining; a join it held later goes straight to `apply_voice_room`.
+    if joining && !super::call_gate::clear(state, super::call_gate::CallIntent::JoinRoom { room: room_id.to_string() }) {
+        return;
+    }
+    apply_voice_room(state, room_id, joining);
+}
+
+/// Join or leave room `room_id`, past every gate (`set_voice_room` asks them).
+pub(crate) fn apply_voice_room(state: &mut GuiState, room_id: &str, joining: bool) {
     let (ch_name, ch_id) = match state.chat_channels.iter_mut().find(|c| c.id == room_id) {
         Some(ch) => {
             ch.voice_joined = joining;

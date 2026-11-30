@@ -112,7 +112,7 @@ pub(crate) mod first_steps;
 /// See `gui/world_entry.rs`.
 #[cfg(feature = "native")]
 pub(crate) mod world_entry;
-pub use connections::{connect_target, erased_entry, EraseOutcome, ERASED_BY_ADMIN_NOTE, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE, OFFICIAL_SERVER};
+pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, ERASED_BY_ADMIN_NOTE, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE, OFFICIAL_SERVER};
 
 // Headless UI snapshot tests (v0.495): render egui pages to PNGs for review +
 // regression. Test-only; pulls in egui_kittest (a dev-dependency).
@@ -2278,6 +2278,8 @@ pub struct GuiState {
     /// Mic muted during a 1:1 call: the voice pump skips sending our Opus
     /// while true (the peer still reaches us; we just stop transmitting).
     pub call_muted: bool,
+    /// A call waiting on what this device can do before it starts (chat/call_gate.rs, 2026-11-30).
+    pub call_gate: crate::gui::pages::chat::CallGate,
     /// Open file-attach picker modal (v0.708, in-app file browser).
     /// Some = the chat attach picker is open.
     pub chat_attach_picker: Option<crate::gui::widgets::file_browser::FilePickerState>,
@@ -3943,6 +3945,7 @@ impl Default for GuiState {
             call_outgoing: None,
             call_outgoing_deadline: None,
             call_muted: false,
+            call_gate: Default::default(),
             chat_attach_picker: None,
             ffmpeg_picker: None,
             donate_solana_address: String::new(),
