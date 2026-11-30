@@ -810,6 +810,19 @@ what we will say about it.
   and later for an update of itself, with `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, a recent target and
   "Install unknown apps" allowed by the person; never the first install, never on Android 11 and
   older, and Android may still ask. Android does not reopen an app it replaced.
+- [`2026-11-29-brand-logos-for-profile-links.md`](2026-11-29-brand-logos-for-profile-links.md),
+  whether the Profile page may show each of the 24 recognised sites' real logo (from Simple Icons,
+  unaltered, in its colour) on a person's link to their own page there. Simple Icons is CC0 1.0 but
+  waives no trademark and asks users to follow each brand's rules; 23 of the 24 are in release
+  16.39.0, LinkedIn removed after Microsoft's legal notice and now a "Forbidden Brand". Each brand's
+  own words quoted: not allowed for TikTok (prior written permission) and GitLab (logo requests for
+  app screens refused); LinkedIn only from its own files under its terms; Kick and Bandcamp unread
+  (their robots.txt refuses our agents); the rest allowed, most with conditions (Facebook never with
+  the word "Facebook" beside it, YouTube only on channel links and its approval form, Bluesky's
+  #0560FF and Rumble's #84C742 over Simple Icons' values, Instagram at 29 px, Meta's request for its
+  own files). An implementation spec (slug, colour on a white tile, on-screen words for a withheld
+  logo) and the operator's four decisions. Not legal advice.
+
 - [`2026-11-29-stream-live-status.md`](2026-11-29-stream-live-status.md),
   how an app or a server can know someone is streaming live on Twitch, YouTube or Rumble, and may it
   show and embed it: a person saying "I'm live" themselves needs no permission; Twitch can be checked
