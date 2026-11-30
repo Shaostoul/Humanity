@@ -37,7 +37,6 @@ image = { workspace = true }
 ml-dsa = { workspace = true }
 ml-kem = { workspace = true }
 pbkdf2 = { workspace = true, optional = true }
-rand_core_06 = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

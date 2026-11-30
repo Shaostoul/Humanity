@@ -9,7 +9,8 @@
 //! - BLAKE3 hashing (object_id, block_id)
 //! - Post-quantum signing (ML-DSA-65 / Dilithium3) and KEM (ML-KEM-768 / Kyber768)
 //! - Argon2id-based password KDF
-//! - Legacy Ed25519 (kept only for the one-time migration bridge and Solana opt-in)
+//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold);
+//!   the wallet's Ed25519 key, Ed25519's only other role, is the app's (src/net/identity.rs)
 //! - The immutable signed Object model
 //!
 //! This crate has no storage code. It may use only the core (scripts/crate-layers.json), and its code
@@ -27,7 +28,6 @@ pub mod did;
 pub mod encoding;
 pub mod error;
 pub mod hash;
-pub mod identity;
 pub mod kdf;
 /// Key cards (2026-10-22): a person's Kyber768 key signed by their own Dilithium3 identity, so
 /// any app can check the key it seals to really is theirs whatever server delivered it. Shared by
@@ -73,7 +73,6 @@ pub mod release_hold;
 /// chat message signature can ever stand in for one. The relay, the desktop app and the website
 /// (web/chat/pq.js) all build it from here or its twin.
 pub mod signed_request;
-pub mod signing;
 pub mod solana_rpc;
 /// HEIF still picture (HEIC, AVIF) metadata removal in place: the Exif and
 /// XMP items are overwritten with zeros where they stand, so the file keeps

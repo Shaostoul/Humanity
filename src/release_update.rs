@@ -541,6 +541,34 @@ mod tests {
         assert!(sign_release_hold_checked("latest", true, "", "a long enough passphrase", &vault, &pubs).is_err());
     }
 
+    /// THE SIGNER'S ED25519 HALF IS A KNOWN ANSWER (2026-11-29, RUSTSEC-2026-0620: ed25519-dalek
+    /// 2.2.0 to 3.0.0, curve25519-dalek 4.1.3 to 5.1.0). Ed25519 is deterministic (RFC 8032), so the
+    /// signer `--sign-release` runs gives exactly these bytes for the seed [7;32] over the verbatim
+    /// v0.1547.0 manifest, whatever the library version: computed independently with Node's crypto
+    /// (OpenSSL), pinned on 2.2.0 and held through the upgrade. The protocol crate's
+    /// `ed25519_bytes_are_rfc8032_known_answers_and_survive_the_library_upgrade` pins the same
+    /// value and passes it through the release check; here the check takes the signer's whole pair.
+    ///
+    /// Seen green on 2.2.0 and on 3.0.0. Seen red on 3.0.0 with the pinned value's last byte changed
+    /// (05 to 06): "the release signer's Ed25519 bytes changed", and again alone.
+    #[test]
+    fn the_release_signers_ed25519_half_is_a_known_answer() {
+        use base64::Engine;
+        let manifest = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/release/v0.1547.0/release-manifest.json"))
+            .expect("the manifest fixture");
+        let sig = sign_with_seeds(&manifest, ([7u8; 32], [9u8; 32])).expect("signs");
+        assert_eq!(
+            hex::encode(b64().decode(sig.ed25519.as_bytes()).unwrap()),
+            "1673a3215c958fd6957d80a84ec7016f7ec3509057fe78d24e7db19d0b3f3665d74c92ef2439a09e7986c8e0569aefb625a95a98a53bd7e54d185740a4385b05",
+            "the release signer's Ed25519 bytes changed: Ed25519 is deterministic, so the library's output drifted"
+        );
+        let pubs = SigningPubkeys {
+            ed25519: "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c".to_string(),
+            dilithium: hex::encode(humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&[9u8; 32]).public_key()),
+        };
+        assert!(verify_manifest_bytes_with(&manifest, &sig, &pubs).is_ok(), "the signer's pair does not pass the release check");
+    }
+
     #[test]
     fn sidecar_path_appends_suffix() {
         let p = std::path::Path::new("/tmp/v0.418.0_HumanityOS.exe");

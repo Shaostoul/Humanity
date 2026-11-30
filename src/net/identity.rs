@@ -376,6 +376,16 @@ mod tests {
             Some("a697fa9ba1a4794c49a86dd87a3798b61775c9e436848e3331df855b84f56e5e")
         );
         assert_eq!(wallet_address(&seed).as_deref(), Some("CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd"));
+        // The wallet key signs deterministically (RFC 8032), so the same phrase makes the same
+        // signatures: pinned on ed25519-dalek 2.2.0, held through 3.0.0 (RUSTSEC-2026-0620,
+        // 2026-11-29), and computed independently with Node's crypto (OpenSSL). Seen red on 3.0.0
+        // with its next-to-last byte changed (9e to 9f): "the wallet's Ed25519 signature drifted".
+        let signed = ed25519_dalek::Signer::sign(&wallet_signing_key(&seed).unwrap(), b"hum/ed25519-wallet/v1 known answer");
+        assert_eq!(
+            hex::encode(signed.to_bytes()),
+            "a58b47bbc970d6d4981336b035a18a71c32390023653f77da60bf31d373a35ddc63ee03a69f8eab15bbf5aff3038911a23702361a27de75e3b019e4296409e08",
+            "the wallet's Ed25519 signature drifted"
+        );
         // The address is the public key in base58, nothing else.
         let pk = hex::decode(wallet_pubkey_hex(&seed).unwrap()).unwrap();
         assert_eq!(wallet_address(&seed), Some(bs58::encode(pk).into_string()));
