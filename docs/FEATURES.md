@@ -2454,6 +2454,33 @@ app is not on the screen; no push service, nothing through Google. Not yet run o
   `android/res/xml/data_extraction_rules.xml` (named by the manifest beside `allowBackup="false"`).
 - Why a foreground service and not UnifiedPush or Google's push: `docs/design/platforms.md`, rung A4.
 
+### Reaching a closed phone: the first-run offer, a tap that opens the conversation, join links (2026-11-30)
+The village pilot's gaps C1 and C10 (`docs/design/notifications.md` section 13). Not yet run on a phone.
+- The first run offers staying connected once, on a phone after a server was chosen, off unless the
+  person presses Turn on: `src/gui/pages/main_menu_stay.rs` (step 4, between identity and ready).
+- A tap on a message notice opens its conversation: the notice's place (`notifications::clicks::Place`)
+  on its PendingIntent (`Notices.java` `openConversation`) to `android/java/.../Arrive.java`, a
+  window-less activity that keeps it and brings the app forward; `src/links/mod.rs` `pump` opens it
+  through `gui/notice_panel.rs` `open_entry` (saved servers only), after the passphrase when needed.
+- Battery savers: under the switch, the words, whether Android's optimisation leaves the app alone
+  (`ChatService.batteryExempt`) and Open the battery list (`ChatService.openBatterySettings`, the list
+  that needs no permission): `src/gui/pages/settings/notifications.rs` `battery_rows`,
+  `src/notifications/stay_connected.rs`.
+- iPhone: the chat page's Add to Home Screen card (`web/chat/chat-notify.js` `showIosHomeCard`).
+- Join links: `https://<server>/join` (`web/pages/join.html`, `join-app.js`) opens the app through
+  `humanityos://join` (the manifest's `OpenLink` alias of `Arrive`); the data-driven link router
+  (`data/links/kinds.json`, `src/links/mod.rs` `route`, `handle`) and the join question that never
+  connects without the person's yes (`src/links/join.rs`).
+- A person's add link (`https://<server>/add#<code>`, chatpeople's My code) is the router's second
+  kind (its `web` form in `data/links/kinds.json`): opened on the current or a saved server, after the
+  join question for any other (`src/links/add.rs`), through `add_link::open_code`; the /add page offers
+  Open in the HumanityOS app on Android.
+- The website's notices never show a group invitation's ticket: "Invitation to <group>"
+  (`web/chat/chat-notify.js` `shownText`).
+- Checks: `src/links/tests.rs`, `src/gui/pages/main_menu_stay_tests.rs`,
+  `crates/humanity-core/src/platform/android_java.rs`, `tests/android_manifest_lint.rs`,
+  `scripts/tests/chat-reach-web.test.js`, the phone path sweep's three new scenes.
+
 ### egui GUI System
 Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 - Native: `src/gui/` (theme.rs, widgets/, pages/)

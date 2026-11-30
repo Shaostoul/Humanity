@@ -236,11 +236,28 @@
     }
   }
 
+  // A group invitation's ticket is never shown (2026-11-30): with "who and the message", a notice and
+  // the list say "Invitation to <group>", as the app's notice does (people/group_invite.rs
+  // preview). chat-people.js reads the invitation (parseInvite); a message that only starts with
+  // the marker, its ticket unreadable, still shows none of it.
+  var INVITE_MARKER = '[[hum:group-invite:v1]]';
+
+  /** The words a notice may show for a message's `text`: an invitation's, never its ticket. */
+  function shownText(text) {
+    var s = String(text == null ? '' : text);
+    if (s.indexOf(INVITE_MARKER) !== 0) return text;
+    var P = window.hosPeople;
+    var inv = P && typeof P.parseInvite === 'function' ? P.parseInvite(s) : null;
+    var group = inv && String(inv.groupName || '').trim() ? String(inv.groupName).trim() : T('chat.invite.unnamed');
+    return T('chat.invite.preview', { group: group });
+  }
+
   /** c: {kind, from_me, server, room, conversation, sender, room_name, text, from_friend}; at:
    *  {focused, on_screen, desktop, sound}. Answers {why, toast, sound, list, title, body, tag}. */
   function decide(c, at) {
     var R = rules();
     if (!R) return { why: 'unknown_kind', toast: false, sound: false, list: false };
+    if (c && c.text) c = Object.assign({}, c, { text: shownText(c.text) });
     var now = nowSecs();
     var d = new Date();
     // Rung 3: each kind's sound (Settings), and the always-allow list for a person's notice.
@@ -896,10 +913,76 @@
     el.addEventListener('contextmenu', onRowMenu, true);
   }
 
+  // ── iPhone: Add to Home Screen (2026-11-30, docs/design/notifications.md section 13) ──
+  // On an iPhone or iPad a website's notifications (Web Push) arrive only once it is added to the
+  // Home Screen and opened from there: Apple's rule, not ours (notifications.md section 10). So on
+  // this page, the chat, in a browser on iOS that is not that Home Screen app, a small card says so
+  // with the two steps; "Got it" hides it for good in this browser (hos_ios_home_card). Nowhere
+  // else: this script runs only on the chat page.
+  var IOS_CARD_KEY = 'hos_ios_home_card';
+
+  /** Whether the card is wanted: iOS (an iPad says it is a Mac, with a touch screen), not opened
+   *  from the Home Screen, not dismissed. `nav`, `win`, `store`: navigator, window, localStorage. */
+  function iosHomeCardWanted(nav, win, store) {
+    var ua = (nav && nav.userAgent) || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (nav && nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+    if (!ios) return false;
+    var standalone = (nav && nav.standalone === true) ||
+      !!(win && win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
+    if (standalone) return false;
+    try {
+      return !(store && store.getItem(IOS_CARD_KEY) === '1');
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function showIosHomeCard() {
+    var store = null;
+    try { store = window.localStorage; } catch (e) { store = null; }
+    if (!iosHomeCardWanted(window.navigator, window, store)) return;
+    var messages = document.getElementById('messages');
+    if (!messages || !messages.parentNode || document.getElementById('ios-home-card')) return;
+    var card = document.createElement('div');
+    card.id = 'ios-home-card';
+    card.className = 'ios-home-card';
+    card.setAttribute('role', 'note');
+    var title = document.createElement('p');
+    title.className = 'ios-home-title';
+    title.textContent = T('notifications.ios_home_title');
+    var steps = document.createElement('ol');
+    steps.className = 'ios-home-steps';
+    ['notifications.ios_home_step1', 'notifications.ios_home_step2'].forEach(function (key) {
+      var li = document.createElement('li');
+      li.textContent = T(key);
+      steps.appendChild(li);
+    });
+    var why = document.createElement('p');
+    why.className = 'ios-home-why';
+    why.textContent = T('notifications.ios_home_why');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ios-home-close';
+    close.textContent = T('notifications.ios_home_dismiss');
+    close.setAttribute('data-i18n', 'notifications.ios_home_dismiss');
+    close.setAttribute('data-i18n-tip', 'notifications.ios_home_dismiss_hint');
+    close.setAttribute('data-tip-desc', T('notifications.ios_home_dismiss_hint'));
+    close.addEventListener('click', function () {
+      try { if (store) store.setItem(IOS_CARD_KEY, '1'); } catch (e) { /* private window: hidden for this visit */ }
+      card.remove();
+    });
+    card.appendChild(title);
+    card.appendChild(steps);
+    card.appendChild(why);
+    card.appendChild(close);
+    messages.parentNode.insertBefore(card, messages);
+  }
+
   function wire() {
     wireList('server-list');
     wireList('dm-list');
     wireHeaderBell();
+    showIosHomeCard();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
@@ -940,6 +1023,10 @@
     flushAllowNotes: flushAllowNotes,
     ring: ring,
     ringEnded: ringEnded,
-    onTaskNotice: onTaskNotice
+    onTaskNotice: onTaskNotice,
+    // iPhone: the Add to Home Screen card's rule, for tests.
+    iosHomeCardWanted: iosHomeCardWanted,
+    // What a notice may show of a message (an invitation's words, never its ticket), for tests.
+    shownText: shownText
   };
 })();

@@ -56,6 +56,9 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
     if stay::notices_allowed() == Some(false) {
         widgets::alert(ui, theme, widgets::AlertKind::Info, t(stay::BLOCKED));
     }
+    if state.settings.notifications.stay_connected {
+        battery_rows(ui, theme);
+    }
     // What a locked phone shows of a notice (2026-11-20): with a screen lock (a PIN, pattern or
     // password; a swipe-only lock shows it whole, as the hint says) nothing unless the person turns this on,
     // and the hint says the line hides the message only where the phone's own "hide sensitive
@@ -64,6 +67,27 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
     let line = with_hint(ui, stay::LOCK_SCREEN_HINT, |ui| widgets::toggle(ui, theme, t(stay::LOCK_SCREEN_LABEL), &mut s.lock_screen_line));
     widgets::setting_hint(ui, theme, hint, t(stay::LOCK_SCREEN_HINT));
     changed | line
+}
+
+/// Under the stay-connected switch, while it is on (2026-11-30, `notifications::stay_connected`'s
+/// battery words): what to do when a phone's battery saver stops the app, whether Android's own
+/// optimisation already leaves it alone, and a button to Android's battery optimisation list.
+fn battery_rows(ui: &mut egui::Ui, theme: &Theme) {
+    use crate::notifications::stay_connected as stay;
+    let no_screen = egui::Id::new("battery_list_missing");
+    ui.label(RichText::new(t(stay::BATTERY_LINE)).size(theme.font_size_small).color(theme.text_secondary()));
+    match stay::battery_exempt() {
+        Some(true) => widgets::alert(ui, theme, widgets::AlertKind::Success, t(stay::BATTERY_EXEMPT)),
+        Some(false) => widgets::alert(ui, theme, widgets::AlertKind::Info, t(stay::BATTERY_NOT_EXEMPT)),
+        None => {}
+    }
+    if with_hint(ui, stay::BATTERY_OPEN_HINT, |ui| widgets::secondary_button(ui, theme, t(stay::BATTERY_OPEN))) {
+        let opened = stay::open_battery_settings();
+        ui.ctx().data_mut(|d| d.insert_temp(no_screen, !opened));
+    }
+    if ui.ctx().data(|d| d.get_temp::<bool>(no_screen)).unwrap_or(false) {
+        widgets::alert(ui, theme, widgets::AlertKind::Info, t(stay::BATTERY_NO_SCREEN));
+    }
 }
 
 /// The person's synced switches as the relay takes them: all five, quiet hours off as null (which

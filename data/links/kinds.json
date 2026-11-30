@@ -1,0 +1,25 @@
+{
+  "_comment": "Every kind of link the phone app opens (src/links/mod.rs, docs/design/notifications.md section 13; 2026-11-30). A link is `<scheme>://<path>?<param>=<value>&...`; the app's manifest claims the whole scheme once (android/AndroidManifest.xml, the OpenLink alias), so a new kind is a row here plus its handler in src/links/mod.rs `handle`, and no manifest change. A link only ever ASKS: the handler shows what it would do and waits for the person's yes. Each param has a `shape` the router checks before any handler sees it: `server` (an http or https address with no user name, password, spaces or fragment), `text` (a short line, control characters removed, at most `max` characters) `key` (hex, as a public key is written) or `token` (URL-safe letters A-Z a-z 0-9 - _ . ~, as a person's add code is written). A kind with `web` also has a website form, an http or https link on any server at one of `paths`, whose origin fills the `server` param and whose fragment (after #, which no browser sends to a server) fills the `fragment` param: chatpeople's add link, https://<server>/add#<code> (src/gui/pages/chat/people/add_link.rs). A `required` param missing refuses the link. `label` names the kind in the words a refused or unknown link shows. The website's join page (web/pages/join.html) builds the `join` link and its test reads this file.",
+  "scheme": "humanityos",
+  "kinds": [
+    {
+      "id": "join",
+      "path": "join",
+      "label": "links.kind_join",
+      "params": [
+        { "name": "server", "shape": "server", "required": true, "max": 256 },
+        { "name": "name", "shape": "text", "required": false, "max": 64 }
+      ]
+    },
+    {
+      "id": "add",
+      "path": "add",
+      "label": "links.kind_add",
+      "web": { "paths": ["/add", "/add/", "/add.html"], "server": "server", "fragment": "code" },
+      "params": [
+        { "name": "server", "shape": "server", "required": true, "max": 256 },
+        { "name": "code", "shape": "token", "required": true, "max": 64 }
+      ]
+    }
+  ]
+}

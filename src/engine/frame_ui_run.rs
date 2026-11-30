@@ -322,6 +322,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
         // The protected setup's PIN prompt, while a locked action waits for it (step G).
         crate::gui::pages::safety_protected::draw_pin_prompt(ctx, &state.theme, &mut state.gui_state);
+        // What arrived from outside the app (2026-11-30, src/links): a notice's tap opens its
+        // conversation, and a join link's question waits for the person's yes.
+        crate::links::pump(ctx, &mut state.gui_state, state.window_focused);
+        crate::links::join::draw(ctx, &state.theme, &mut state.gui_state);
 
         // The planet card when targeting a hologram pin: painted on the tooltip layer, so it
         // takes no click (gui/pages/hud_planet_card.rs). Data-driven (infinite-of-X): the body

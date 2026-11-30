@@ -6,7 +6,9 @@
 // the server holds for that key (GET /api/members/<key>), and offers "Add in the website chat":
 // /chat#add=<code>, where the person's card opens and Add sends the request only when tapped
 // (web/chat/chat-people.js). Nothing is sent from this page. With the HumanityOS app installed, the
-// link opens in the app instead (its link router; the Android intent filter for /add).
+// link opens in the app through this page's Open in the HumanityOS app on Android (appLink: the
+// app's router takes humanityos://add, since an app cannot claim https links of servers it does not
+// know in advance; docs/design/notifications.md section 13).
 //
 // Words by key (add_page.*). Held by scripts/tests/chat-people-web.test.js.
 (function (root) {
@@ -41,8 +43,18 @@
     return { key, name };
   }
 
+  /** The app's link for this code on this server, in Chrome's intent:// form (chatreach's router,
+   *  2026-11-30: data/links/kinds.json's `add` kind, humanityos://add?server=..&code=..), falling
+   *  back to `fallback` when the app is not on the phone. Android's app takes no https link of a
+   *  server it cannot know in advance, so on Android this page offers the app's own (a custom scheme
+   *  opened from a website page: docs/design/notifications.md section 13). */
+  function appLink(origin, code, fallback) {
+    return 'intent://add?server=' + encodeURIComponent(origin) + '&code=' + encodeURIComponent(code) +
+      '#Intent;scheme=humanityos;package=us.united_humanity.humanityos;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+  }
+
   if (typeof module === 'object' && module && module.exports) {
-    module.exports = { view, lookUp, PENDING: 'humanity_pending_add' };
+    module.exports = { view, lookUp, appLink, PENDING: 'humanity_pending_add' };
     return;
   }
 
@@ -81,6 +93,12 @@
     const server = root.location.host;
     const code = links ? links.codeOfHash(root.location.hash) : '';
     if (!code) { show(view(T, '', null, 'no_code', server, false)); return; }
+    // On Android, the app opens this code on this server (it asks before anything is sent).
+    if (/Android/i.test(root.navigator.userAgent || '')) {
+      const open = doc.getElementById('add-open-app');
+      open.href = appLink(root.location.origin, code, new URL('/download', root.location.origin).toString());
+      open.hidden = false;
+    }
     try {
       show(view(T, code, await lookUp(code, links, root.HosBlake3.hash, root.fetch.bind(root)), '', server, hasKey()));
     } catch (e) {

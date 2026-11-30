@@ -2472,6 +2472,8 @@ pub struct GuiState {
     /// The notification system's run-only state: each conversation's last notice (the burst
     /// guard) and what Settings asked for this frame (`crate::notifications::Runtime`).
     pub notify: crate::notifications::Runtime,
+    /// What arrived from outside the app: a join link's question, notices' taps waiting (src/links).
+    pub links: crate::links::Links,
 
     /// Privacy-tier UI transients (2026-08-23): loaded tier defs, the
     /// radio selection, and whether the first-connect chooser is open.
@@ -3981,6 +3983,7 @@ impl Default for GuiState {
             notif_quiet_mentions: false,
             notif_prefs_loaded: false,
             notify: crate::notifications::Runtime::default(),
+            links: Default::default(),
             account_export_status: String::new(),
             account_export_rx: None,
             account_delete_confirm_input: String::new(),

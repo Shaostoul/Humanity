@@ -38,6 +38,52 @@ pub struct Targets {
     kept: VecDeque<(u64, Entry)>,
 }
 
+/// What a phone's notice carries for a tap to open (2026-11-30, docs/design/notifications.md
+/// section 13): the server, the conversation as the Chat page names it ("dm:<key>", a room's id,
+/// "task:<n>") and the room. Unlike a desktop's [`Targets::token`] it names the conversation,
+/// because a phone's tap must still open it after Android ended the run that posted it (the token
+/// would be from a dead run). Android keeps it in its own memory, inside the notice's
+/// PendingIntent, where no other app can read it, and writes none of it to disk (Notices.java). A
+/// tap opens it only on a server already saved here (`gui/notice_panel.rs` `open_entry`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Place {
+    pub server: String,
+    pub conversation: String,
+    /// `None` for a conversation with a person.
+    pub room: Option<String>,
+}
+
+impl Place {
+    /// The place a notice for `e` opens.
+    pub fn of(e: &Entry) -> Place {
+        Place { server: e.server.clone(), conversation: e.conversation.clone(), room: e.room.clone() }
+    }
+
+    /// The list entry `gui/notice_panel.rs` `open_entry` opens for it: only its place is known
+    /// (who wrote, and what, stay with the notice).
+    pub fn entry(&self) -> Entry {
+        let kind = match self.conversation.split_once(':') {
+            Some((prefix, _)) => prefix,
+            None => "room",
+        };
+        Entry {
+            kind: kind.to_string(),
+            server: self.server.clone(),
+            room: self.room.clone(),
+            conversation: self.conversation.clone(),
+            sender: String::new(),
+            room_name: String::new(),
+            text: None,
+            at: 0,
+            seen: true,
+            commons: false,
+            event: String::new(),
+            count: 1,
+            variant: String::new(),
+        }
+    }
+}
+
 /// What a click on a notice asks for.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Click {

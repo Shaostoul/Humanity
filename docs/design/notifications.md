@@ -942,3 +942,115 @@ notices grouped per conversation in the notification centre.
   findings (a background launch's window stayed on screen; `taskkill` did not reach a hidden
   window) were fixed and re-run. A script's launch (the runtime gate) logs "tray: none for this
   instance". The banner is `just snapshot notice_banner`.
+
+## 13. Reaching a closed phone, a tap that opens the conversation, a link that joins a server (2026-11-30)
+
+The village pilot's gaps C1 and C10 (docs/design/mobile-pilot.md): in a village using the phone app
+for chat, a message must reach a person whose app is closed, a tap on its notice must open that
+conversation, and joining the village server must not mean typing its address.
+
+**What was built.**
+
+1. **The first run offers staying connected, once** (`src/gui/pages/main_menu_stay.rs`). On a phone,
+   right after the person chose a server on the server step (with no server, nothing could
+   arrive), a step between the identity step and the ready step asks "Get messages while
+   HumanityOS is closed?" with what it does and costs in plain words (a small connection stays
+   open, a little battery, a notice in the bar while on; messages come from their own server, not
+   through Google or anyone else) and Turn on or Not now. It stays OFF unless they press Turn on,
+   which asks Android to allow notifications and starts the service at once, while the app is on
+   the screen (Android 12 and later refuse it from the background). Settings, Notifications keeps
+   the switch. The step is numbered 4 so everything that names the ready step 3 is unchanged.
+2. **A tap on a message notice opens its conversation.** The notice carries its place (server,
+   conversation, room; `notifications::clicks::Place`) on its PendingIntent to a small activity of
+   the app's own, `Arrive` (android/java/), which keeps it for the app, brings the app forward and
+   finishes in onCreate. It has to be an activity of its own: the app is Android's NativeActivity,
+   launched singleTask, so an intent sent to it while it runs goes to `onNewIntent`, which
+   NativeActivity ignores and the app cannot override. `src/links/mod.rs` takes what arrived (on
+   focus regained, else once a second: a JNI call) and opens it through the bell's own path
+   (`gui/notice_panel.rs` `open_entry`), which opens only a server already saved here; a tap that
+   started the app waits until the passphrase is typed. Unlike the desktop's token (section 3,
+   item 1), the phone's notice names the conversation, because it must still open after Android
+   ended the run that posted it. Android keeps a PendingIntent's extras in its own memory, shows
+   them to no other app (a notification listener sees the notice, never the intent inside it) and
+   writes none of it to disk. **The website already did this** for its own notices (chat-notify.js
+   `openEntry` on a click); a Web Push notice opens the chat page only, on purpose: the relay's
+   push for a direct message names no conversation, since its words pass through the push
+   services (section 6).
+3. **Battery savers.** Under the switch, while it is on: a plain line saying many phones stop
+   background apps to save battery, what to choose in the battery list ("Not optimized",
+   "Unrestricted"), and that Xiaomi, OPPO, vivo, realme and Huawei phones also have a per-app
+   Autostart or background setting; whether Android's own optimisation already leaves the app
+   alone (`PowerManager.isIgnoringBatteryOptimizations`, no permission needed); and "Open the
+   battery list", which opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`, the list, which needs
+   no permission (named in the manifest's `<queries>` so Android 11 and later let the app see it).
+   Never `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: its permission is one app stores restrict.
+   A maker's own saver cannot be read by any app, so the words name where it usually is.
+4. **iPhone on the website.** On the chat page only, in a browser on iOS that is not the Home
+   Screen app, a small card: "Add HumanityOS to your Home Screen to get message notifications",
+   the two steps, and that this is Apple's rule; "Got it" hides it for good in that browser
+   (chat-notify.js `showIosHomeCard`).
+5. **A link that joins a server** (gap C10). A village admin shares `https://<their server>/join`
+   (web/pages/join.html, served by any server that serves the website; the page itself tells the
+   admin to share its address). The page names the server and its address and offers one button
+   per way in: **Open in the HumanityOS app** (Android), **Get the HumanityOS app** (the Download
+   page), **Use the website chat** (the server's /chat), with a line for iPhones. The app's button
+   hands the app `humanityos://join?server=<address>&name=<name>` through Chrome's intent form,
+   whose fallback is the Download page when the app is not on the phone. In the app the link goes
+   through a ROUTER driven by data (data/links/kinds.json: each kind's path and parameters, each
+   parameter's shape checked before any handler sees it; src/links/mod.rs `handle` maps a kind to
+   its code), and the join kind only ASKS: "Join <name>?" with the server's address (the name
+   comes from the link, and anyone can write any name), and that joining shows the server the
+   person's public key and their name. Nothing connects without their yes; Not now forgets it.
+   During the first run, Join fills the server step instead. The manifest claims the whole
+   `humanityos` scheme once, through an exported alias of `Arrive` (`OpenLink`), so the next kind
+   ("add this person") is a row in the data file and an arm in `handle`, with no manifest change.
+   `Arrive` reads a notice's extras only when it came through its own private door, never through
+   the link alias, so a link cannot pretend to be a notice.
+6. **A person's add link** (chatpeople's My code, `https://<server>/add#<code>`) is the router's
+   second kind: the data row's `web` form reads the website link at /add, /add/ or /add.html (the
+   origin is the server, the code after `#`), and `humanityos://add?server=..&code=..` the same.
+   Opening it (src/links/add.rs): on the server the app is on, or a saved one (switched to first, as
+   a channel link does), the Chat page opens and `add_link::open_code` opens the person's card, where
+   Add sends a request only when tapped; on a server not saved here the join question comes first
+   and the add waits for it (Not now forgets both). No https intent filter: as for the join link,
+   the website's /add page is where a phone without a verified App Link starts.
+7. **A group invitation never shows its ticket on the website's notices** (chat-notify.js
+   `shownText`): with "who and the message", a notice and the list say "Invitation to <group>", as
+   the app's notice does (chatpeople's `group_invite::preview`).
+
+**The route for links, and why: a custom scheme opened from a website page, not an https App
+Link.** An App Link (`https://<host>/join` opening the app directly) saves one tap, but Android
+verifies it per host named in the APK's manifest at build time, against a file on that host
+(`/.well-known/assetlinks.json`) holding the release signing certificate's fingerprint, and on
+most phones through Google's verifier. A village server has its own address, which the APK cannot
+name in advance, so every join link would have to go through united-humanity.us; a test-signed
+build never verifies; a phone without Google's services may not verify at all, and an unverified
+link quietly opens the browser. The custom scheme needs no verification file and no fingerprint,
+works from every server's own address, and the page it starts from is needed anyway for everyone
+without the app (iPhones, the website chat). Its costs: one more tap (the page, then its button),
+and another app could claim the same scheme; that app would get only a public server address, and
+the join still needs the person's yes in our app. Messenger's and Facebook's in-app browsers may
+not open either kind of link, so the page always shows the address, the website chat and the
+download as well. App Links remain the upgrade once a release's certificate fingerprint is
+published and the link is on our own host: the router reads a link by its kind and parameters, so
+only the manifest and that file would change.
+
+**What only a phone can prove** (nothing on this PC can build the APK: no Android SDK or Java here,
+and no Android Rust target; the Java compiles on GitHub's runner, `android/build-apk.sh`):
+
+- that `Arrive` comes up and finishes without a flash, and brings the app forward warm, in the
+  background and from cold (the process started for it), and that the tapped conversation opens;
+- that an alias's component name reaches `getIntent()` as the alias (the private-door check);
+- that Chrome's intent link opens the app, and falls back to the Download page without it;
+- that the battery list opens on each maker's phone, and how long the service lives with the
+  screen off on a cheap phone (gap C1 (e));
+- that the iPhone card shows in Safari and not in the Home Screen app.
+
+The tests that hold the rest: `src/links/tests.rs` (the router, the join link never connecting
+without the yes, a notice's extras reaching its conversation),
+`src/gui/pages/main_menu_stay_tests.rs` (the offer shown once, off unless chosen),
+`crates/humanity-core/src/platform/android_java.rs` (the notice's PendingIntent and `Arrive`'s
+doors, the battery list), `tests/android_manifest_lint.rs` (the private activity, the one link
+filter, `<queries>`), `scripts/tests/chat-reach-web.test.js` (the iPhone card, the join page's link
+against the data file), and the phone path sweep (`first_run_stay_connected`, `join_link_ask`,
+`join_link_ask_first_run`, held at no fault).

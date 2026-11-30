@@ -57,11 +57,12 @@ pub const SERVICE_START: JavaCall = JavaCall {
 /// Stop it.
 pub const SERVICE_STOP: JavaCall = JavaCall { class: "ChatService", method: "stop", sig: "(Landroid/content/Context;)V" };
 /// Post a notice (context, channel name, tag, title, body, whether the person chose a line on the
-/// locked screen, that line's title, that line's body).
+/// locked screen, that line's title, that line's body, and since 2026-11-30 what a tap opens: the
+/// server, the conversation and the room, through `Arrive`).
 pub const NOTICE_SHOW: JavaCall = JavaCall {
     class: "Notices",
     method: "show",
-    sig: "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V",
+    sig: "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
 };
 /// Take a notice back by its tag.
 pub const NOTICE_WITHDRAW: JavaCall = JavaCall { class: "Notices", method: "withdraw", sig: "(Landroid/content/Context;Ljava/lang/String;)V" };
@@ -143,8 +144,19 @@ pub const MIC_CAN_ASK_AGAIN: JavaCall = JavaCall { class: "Microphone", method: 
 /// Open Android's settings page for this app, where the microphone can be allowed.
 pub const MIC_OPEN_SETTINGS: JavaCall = JavaCall { class: "Microphone", method: "openSettings", sig: "(Landroid/app/Activity;)V" };
 
+/// What arrived from outside the app, taken (2026-11-30, Arrive.java, src/links/mod.rs): {"notice",
+/// server, conversation, room} for a tap on a message notice, {"link", the link} for a humanityos://
+/// link; null while nothing waits.
+pub const ARRIVE_TAKE: JavaCall = JavaCall { class: "Arrive", method: "take", sig: "()[Ljava/lang/String;" };
+/// Whether Android already leaves the app out of its battery optimisation (2026-11-30,
+/// src/notifications/stay_connected.rs); needs no permission.
+pub const BATTERY_EXEMPT: JavaCall = JavaCall { class: "ChatService", method: "batteryExempt", sig: "(Landroid/content/Context;)Z" };
+/// Open Android's battery optimisation list (the list, which needs no permission; never the direct
+/// request): false when this phone has no such screen.
+pub const BATTERY_SETTINGS_OPEN: JavaCall = JavaCall { class: "ChatService", method: "openBatterySettings", sig: "(Landroid/app/Activity;)Z" };
+
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 29] = [
+pub const ALL: [JavaCall; 32] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -174,6 +186,9 @@ pub const ALL: [JavaCall; 29] = [
     MIC_ASK,
     MIC_CAN_ASK_AGAIN,
     MIC_OPEN_SETTINGS,
+    ARRIVE_TAKE,
+    BATTERY_EXEMPT,
+    BATTERY_SETTINGS_OPEN,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).
@@ -369,5 +384,66 @@ mod tests {
         let sigs = java_signatures("    public static byte[] seal(String alias, byte[] plain, byte[] aad) throws Exception {\n    public static void ask(final Activity a) {");
         assert_eq!(sigs["seal"], "(Ljava/lang/String;[B[B)[B");
         assert_eq!(sigs["ask"], "(Landroid/app/Activity;)V");
+    }
+
+    /// A tap on a message notice carries its conversation to `Arrive` (2026-11-30): the notice's
+    /// PendingIntent targets Arrive by class with the three extras Arrive reads, under a request
+    /// code of the notice's own tag (one shared code would make every notice open the latest
+    /// conversation, since Android takes PendingIntents that differ only in extras for one); Arrive
+    /// reads those extras only through its private door, never through the exported link alias the
+    /// manifest declares; and what it keeps is the array src/links/mod.rs `Arrival::from_java`
+    /// reads, in that order. Seen red 2026-11-30 against Notices.java before the change: "no method
+    /// \"static PendingIntent openConversation(\"" (and every_call_rust_makes_matches_the_java on
+    /// Notices.show's three new strings).
+    #[test]
+    fn a_notice_tap_carries_its_conversation_through_the_private_door() {
+        let notices = java("Notices");
+        let open = method(&notices, "static PendingIntent openConversation(");
+        for needed in ["new Intent(ctx, Arrive.class)", "Arrive.EXTRA_SERVER", "Arrive.EXTRA_CONVERSATION", "Arrive.EXTRA_ROOM"] {
+            assert!(open.contains(needed), "the notice's tap must target Arrive with the extras Arrive reads (no {needed:?}):\n{open}");
+        }
+        assert!(open.contains("getActivity(ctx, tag.hashCode()"), "each notice's PendingIntent needs its own request code (its tag):\n{open}");
+        assert!(open.contains("FLAG_IMMUTABLE"), "the PendingIntent must be immutable:\n{open}");
+        let show = method(&notices, "public static void show(");
+        assert!(show.contains("openConversation(ctx, tag, server, conversation, room)"), "show must hand its conversation to the tap:\n{show}");
+
+        let arrive = java("Arrive");
+        let of = method(&arrive, "static String[] arrivalOf(");
+        let link_at = of.find("if (throughLink)").expect("Arrive.arrivalOf decides by the door first");
+        let extras_at = of.find("getStringExtra(EXTRA_SERVER)").expect("Arrive reads the server extra");
+        assert!(link_at < extras_at, "the link door must return before any extra is read:\n{of}");
+        let link_branch = &of[link_at..extras_at];
+        assert!(!link_branch.contains("getStringExtra"), "nothing from the link door may read a notice's extras:\n{link_branch}");
+        assert!(of.contains("new String[] {\"notice\", server, conversation, room == null ? \"\" : room}"), "the notice's array order is what links::Arrival::from_java reads:\n{of}");
+        assert!(of.contains("new String[] {\"link\", link}"), "a link's array is what links::Arrival::from_java reads:\n{of}");
+        let manifest = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("android/AndroidManifest.xml")).unwrap();
+        let door = arrive
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("static final String LINK_DOOR = \"").and_then(|r| r.strip_suffix("\";")))
+            .expect("Arrive.LINK_DOOR");
+        let alias = manifest.split("<activity-alias").nth(1).and_then(|a| a.split('>').next()).unwrap_or("");
+        assert!(alias.contains(&format!("android:name=\"{door}\"")), "Arrive.LINK_DOOR ({door}) must be the manifest's link alias: <activity-alias{alias}>");
+    }
+
+    /// The battery optimisation screen Settings opens is the LIST, which needs no permission, never
+    /// the direct request, whose permission app stores restrict (2026-11-30). Seen red 2026-11-30
+    /// with the intent written ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: "Settings must open the
+    /// battery optimisation list".
+    #[test]
+    fn the_battery_screen_is_the_list_that_needs_no_permission() {
+        let service = java("ChatService");
+        let open = method(&service, "public static boolean openBatterySettings(");
+        assert!(open.contains("Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS"), "Settings must open the battery optimisation list:\n{open}");
+        let code: String = service.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        assert!(!code.contains("ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), "never the direct request: its permission is restricted by app stores");
+        let manifest = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("android/AndroidManifest.xml")).unwrap();
+        let mut elements = String::new();
+        let mut rest = manifest.as_str();
+        while let Some(i) = rest.find("<!--") {
+            elements.push_str(&rest[..i]);
+            rest = rest[i..].find("-->").map(|e| &rest[i + e + 3..]).unwrap_or("");
+        }
+        elements.push_str(rest);
+        assert!(!elements.contains("REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), "the manifest must not ask for REQUEST_IGNORE_BATTERY_OPTIMIZATIONS");
     }
 }

@@ -278,6 +278,29 @@ header h1 {
 }
 .notice-note,
 .notice-empty { font-size: var(--text-xs); color: var(--text-muted); }
+/* iPhone: Add to Home Screen to get notifications (chat-notify.js showIosHomeCard, 2026-11-30). */
+.ios-home-card {
+  margin: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.ios-home-title { margin: 0 0 var(--space-xs); font-weight: 600; }
+.ios-home-steps { margin: 0 0 var(--space-xs); padding-left: 1.4em; }
+.ios-home-why { margin: 0 0 var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); }
+.ios-home-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-md);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
 .notice-entry {
   display: flex;
   flex-direction: column;

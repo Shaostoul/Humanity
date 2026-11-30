@@ -39,6 +39,60 @@ pub const BLOCKED: &str = "notifications.android_blocked";
 pub const LOCK_SCREEN_LABEL: &str = "notifications.lock_screen_line";
 pub const LOCK_SCREEN_HINT: &str = "notifications.lock_screen_line_hint";
 
+/// Battery savers (2026-11-30, docs/design/mobile-pilot.md gap C1 (c)): many phone makers stop
+/// background apps on their own, even a foreground service Android itself would keep. Under the
+/// switch, Settings says what to do in plain words ([`BATTERY_LINE`]), whether Android's own
+/// battery optimisation already leaves the app alone ([`battery_exempt`]: [`BATTERY_EXEMPT`] or
+/// [`BATTERY_NOT_EXEMPT`]), and offers [`BATTERY_OPEN`], which opens Android's list of apps and
+/// their battery optimisation ([`open_battery_settings`]; [`BATTERY_NO_SCREEN`] when the phone has
+/// none). The list needs no permission; the direct request needs one app stores restrict, so it is
+/// never used. A phone maker's own saver (Autostart, background limits) cannot be read by any app,
+/// so the line names where it usually is.
+pub const BATTERY_LINE: &str = "notifications.battery_line";
+pub const BATTERY_EXEMPT: &str = "notifications.battery_exempt";
+pub const BATTERY_NOT_EXEMPT: &str = "notifications.battery_not_exempt";
+pub const BATTERY_OPEN: &str = "notifications.battery_open";
+pub const BATTERY_OPEN_HINT: &str = "notifications.battery_open_hint";
+pub const BATTERY_NO_SCREEN: &str = "notifications.battery_no_screen";
+
+/// Whether Android's battery optimisation already leaves the app alone: `None` on a desktop, or
+/// when Android could not be asked.
+pub fn battery_exempt() -> Option<bool> {
+    #[cfg(target_os = "android")]
+    {
+        match humanity_core::platform::android_jni::battery_exempt() {
+            Ok(exempt) => Some(exempt),
+            Err(e) => {
+                log::warn!("notifications: could not ask Android about its battery optimisation: {e}");
+                None
+            }
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        None
+    }
+}
+
+/// Open Android's battery optimisation list over the app: false when this phone has none (or on a
+/// desktop, which has none).
+pub fn open_battery_settings() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        match humanity_core::platform::android_jni::battery_settings_open() {
+            Ok(opened) => opened,
+            Err(e) => {
+                log::warn!("notifications: the battery optimisation list did not open: {e}");
+                false
+            }
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
+}
+
 /// Start or stop the stay-connected service to match `on`. False when Android refused to start
 /// it (Android 12 and later refuse while the app is in the background; Settings says so). On a
 /// desktop nothing, and true.

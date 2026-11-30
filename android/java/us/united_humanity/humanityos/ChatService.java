@@ -16,6 +16,7 @@
 // stopWithTask="true" ends it when the person swipes HumanityOS away in the recent-apps list.
 package us.united_humanity.humanityos;
 
+import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -25,6 +26,8 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
 
 public final class ChatService extends Service {
@@ -132,5 +135,39 @@ public final class ChatService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    // Battery savers (2026-11-30, src/notifications/stay_connected.rs): whether Android already
+    // leaves the app out of its battery optimisation. PowerManager.isIgnoringBatteryOptimizations
+    // needs no permission (API 23; the app's lowest is 26). It says nothing of a phone maker's own
+    // savers (Xiaomi, OPPO, vivo, realme, Huawei and others add theirs), which Settings' words name.
+    public static boolean batteryExempt(Context ctx) {
+        PowerManager pm = ctx.getSystemService(PowerManager.class);
+        return pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+    }
+
+    // Open Android's list of apps and their battery optimisation, where the person finds
+    // HumanityOS and chooses "Not optimized" (the words differ by maker). This is
+    // ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, the list, which needs no permission; never
+    // ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, which asks directly but needs
+    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, a permission app stores restrict. False when this phone
+    // has no such screen (some makers remove it). resolveActivity sees Settings because the
+    // manifest's <queries> names this action (Android 11 and later hide other apps otherwise).
+    public static boolean openBatterySettings(final Activity from) {
+        final Intent list = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        if (list.resolveActivity(from.getPackageManager()) == null) {
+            return false;
+        }
+        from.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    from.startActivity(list);
+                } catch (RuntimeException e) {
+                    Log.w("HumanityOS", "the battery optimisation list did not open: " + e);
+                }
+            }
+        });
+        return true;
     }
 }

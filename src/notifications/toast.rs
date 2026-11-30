@@ -52,6 +52,9 @@ pub struct Toast {
     /// lock shows it whole, Android's rule). The desktops ignore it: their lock screens
     /// follow the operating system's own settings.
     pub lock_screen_line: bool,
+    /// On a phone: the conversation a tap opens (2026-11-30, `clicks::Place`); `None` opens the app
+    /// only (the test notice, the tray's own). The desktops use `launch` instead.
+    pub place: Option<super::clicks::Place>,
 }
 
 /// How long a notice stays on Linux unless it says otherwise.
@@ -570,7 +573,8 @@ impl Backend {
 /// line there ([`Toast::lock_screen_line`], off by default); with that choice Android shows the
 /// line "Something new arrived" only when the phone's own "hide sensitive content" setting is on,
 /// and the whole notice when it is off (Android's default), which the choice's hint says. A tap
-/// opens the app (not yet the conversation).
+/// opens the notice's conversation (2026-11-30, [`Toast::place`] through `Arrive.java` to
+/// `links::pump`), or the app when it names none.
 /// Android 13 and later show none until the person allows them (Settings, Notifications asks,
 /// and says so when they are blocked).
 #[cfg(target_os = "android")]
@@ -584,15 +588,20 @@ impl Backend {
 
     fn show(&mut self, t: &Toast) -> Result<(), String> {
         use humanity_core::i18n::t as words;
-        humanity_core::platform::android_jni::notice_show(&humanity_core::platform::android_jni::NoticeWords {
-            channel: words("notifications.android_channel_messages"),
-            tag: &t.tag,
-            title: &t.title,
-            body: &t.body,
-            lock_screen_line: t.lock_screen_line,
-            public_title: APP_NAME,
-            public_body: words("notifications.android_locked_body"),
-        })
+        use humanity_core::platform::android_jni as jni;
+        let place = t.place.clone().unwrap_or_default();
+        jni::notice_show_opening(
+            &jni::NoticeWords {
+                channel: words("notifications.android_channel_messages"),
+                tag: &t.tag,
+                title: &t.title,
+                body: &t.body,
+                lock_screen_line: t.lock_screen_line,
+                public_title: APP_NAME,
+                public_body: words("notifications.android_locked_body"),
+            },
+            &jni::NoticeOpens { server: &place.server, conversation: &place.conversation, room: place.room.as_deref().unwrap_or("") },
+        )
     }
 
     fn withdraw(&mut self, tag: &str, _group: &str) {

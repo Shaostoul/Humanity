@@ -223,6 +223,42 @@ fn scenes() -> Vec<Scene> {
             s.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }),
         first_run("first_run_ready", |s| s.onboarding_step = 3),
+        // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
+        first_run("first_run_stay_connected", |s| {
+            s.server_connected = true;
+            s.onboarding_step = crate::gui::pages::main_menu::stay::STEP;
+        }),
+        // A server's join link asking "Join <name>?" (2026-11-30, gap C10), over a page and over the
+        // first run, a long village name and address included.
+        Scene {
+            name: "join_link_ask".into(),
+            held: true,
+            setup: Box::new(|s| {
+                s.onboarding_complete = true;
+                s.links.join_ask = Some(crate::links::join::Ask {
+                    server: "https://barangay-san-isidro-village-chat.example.ph".into(),
+                    name: "Barangay San Isidro Community Server".into(),
+                    named_by_link: true,
+                });
+            }),
+            draw: Box::new(|ctx, theme, state| {
+                (page_draw(GuiPage::Humanity))(ctx, theme, state);
+                crate::links::join::draw(ctx, theme, state);
+            }),
+        },
+        Scene {
+            name: "join_link_ask_first_run".into(),
+            held: true,
+            setup: Box::new(|s| {
+                s.onboarding_complete = false;
+                s.onboarding_step = 0;
+                s.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
+            }),
+            draw: Box::new(|ctx, theme, state| {
+                (first_run_draw())(ctx, theme, state);
+                crate::links::join::draw(ctx, theme, state);
+            }),
+        },
         Scene {
             name: "first_minutes".into(),
             held: true,

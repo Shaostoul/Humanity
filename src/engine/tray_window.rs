@@ -310,6 +310,7 @@ fn tell_still_running(state: &mut EngineState, voice_left: bool) {
         launch,
         expire_ms: n::toast::EXPIRE_MS,
         lock_screen_line: false,
+        place: None,
     });
 }
 

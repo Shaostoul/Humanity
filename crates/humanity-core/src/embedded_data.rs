@@ -113,6 +113,9 @@ pub const MEDIA_INGEST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The kinds of notice, mute lengths and sounds (docs/design/notifications.md). Ungated though only
 /// the desktop app reads it, because EMBEDDED_KEYS (which every build checks) lists it.
 pub const NOTIFICATIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/notifications/notifications.json"));
+/// The kinds of link the phone app opens (a server's join link; src/links/mod.rs, 2026-11-30).
+/// Ungated though only the app reads it, as NOTIFICATIONS_JSON is.
+pub const LINK_KINDS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/links/kinds.json"));
 /// How long the unfinished-software warning can be muted for (docs/design/app-bottom-strip.md,
 /// section 3.5). Ungated though only the desktop app reads it, as NOTIFICATIONS_JSON is.
 pub const WIP_MUTE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/wip_mute.json"));
@@ -445,6 +448,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "planets/tooltips.json" => Some(PLANET_TOOLTIPS_JSON),
         "media/ingest.json" => Some(MEDIA_INGEST_JSON),
         "notifications/notifications.json" => Some(NOTIFICATIONS_JSON),
+        "links/kinds.json" => Some(LINK_KINDS_JSON),
         "gui/wip_mute.json" => Some(WIP_MUTE_JSON),
         "gui/navigation.json" => Some(NAVIGATION_JSON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
@@ -899,6 +903,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "governance/proposal_types.ron",
     "ship/household.ron",
     "notifications/notifications.json",
+    "links/kinds.json",
     "gui/wip_mute.json",
     "gui/navigation.json",
     "social/sites.json",

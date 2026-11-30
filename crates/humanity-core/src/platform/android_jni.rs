@@ -187,8 +187,22 @@ pub struct NoticeWords<'a> {
     pub public_body: &'a str,
 }
 
-/// Post a notice; one with the same tag replaces it.
+/// What a tap on a notice opens (2026-11-30, `Arrive.java`): the server, the conversation as the
+/// Chat page names it, and the room (empty for a person). The default, all empty: the app only.
+#[derive(Default)]
+pub struct NoticeOpens<'a> {
+    pub server: &'a str,
+    pub conversation: &'a str,
+    pub room: &'a str,
+}
+
+/// Post a notice whose tap opens the app; one with the same tag replaces it.
 pub fn notice_show(w: &NoticeWords) -> Result<(), String> {
+    notice_show_opening(w, &NoticeOpens::default())
+}
+
+/// Post a notice whose tap opens `o`'s conversation; one with the same tag replaces it.
+pub fn notice_show_opening(w: &NoticeWords, o: &NoticeOpens) -> Result<(), String> {
     with_app("notice_show", |env, app| {
         let channel = env.new_string(w.channel)?;
         let tag = env.new_string(w.tag)?;
@@ -196,6 +210,9 @@ pub fn notice_show(w: &NoticeWords) -> Result<(), String> {
         let body = env.new_string(w.body)?;
         let public_title = env.new_string(w.public_title)?;
         let public_body = env.new_string(w.public_body)?;
+        let server = env.new_string(o.server)?;
+        let conversation = env.new_string(o.conversation)?;
+        let room = env.new_string(o.room)?;
         let args = [
             JValue::Object(app),
             JValue::Object(&channel),
@@ -205,6 +222,9 @@ pub fn notice_show(w: &NoticeWords) -> Result<(), String> {
             JValue::Bool(w.lock_screen_line.into()),
             JValue::Object(&public_title),
             JValue::Object(&public_body),
+            JValue::Object(&server),
+            JValue::Object(&conversation),
+            JValue::Object(&room),
         ];
         call_static(env, app, &java::NOTICE_SHOW, &args)?.v()
     })
@@ -513,4 +533,37 @@ pub fn mic_can_ask_again() -> Result<bool, String> {
 /// Open Android's settings page for this app (`Microphone.openSettings`).
 pub fn mic_open_settings() -> Result<(), String> {
     with_activity("mic_open_settings", |env, app, activity| call_static(env, app, &java::MIC_OPEN_SETTINGS, &[JValue::Object(activity)])?.v())
+}
+
+// ── What arrives from outside the app, and battery savers (2026-11-30) ──────
+
+/// The oldest arrival `Arrive.java` keeps, taken: {"notice", server, conversation, room} for a tap
+/// on a message notice, {"link", the link} for a humanityos:// link; `None` while nothing waits.
+/// src/links/mod.rs `Arrival::from_java` reads it.
+pub fn arrive_take() -> Result<Option<Vec<String>>, String> {
+    with_app("arrive_take", |env, app| {
+        let out = call_static(env, app, &java::ARRIVE_TAKE, &[])?.l()?;
+        strings_of(env, out)
+    })
+}
+
+/// Whether Android already leaves the app out of its battery optimisation
+/// (`PowerManager.isIgnoringBatteryOptimizations`, no permission needed).
+pub fn battery_exempt() -> Result<bool, String> {
+    with_app("battery_exempt", |env, app| call_static(env, app, &java::BATTERY_EXEMPT, &[JValue::Object(app)])?.z())
+}
+
+/// Open Android's battery optimisation list over the app, on the activity [`set_activity`] handed
+/// over: false when this phone has no such screen.
+pub fn battery_settings_open() -> Result<bool, String> {
+    let activity = ACTIVITY.load(std::sync::atomic::Ordering::SeqCst);
+    if activity.is_null() {
+        return Err("no activity on screen to open the battery list from".into());
+    }
+    let raw: jni::sys::jobject = activity.cast();
+    with_app("battery_settings_open", |env, app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        call_static(env, app, &java::BATTERY_SETTINGS_OPEN, &[JValue::Object(&activity)])?.z()
+    })
 }

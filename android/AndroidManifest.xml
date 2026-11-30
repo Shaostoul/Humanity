@@ -55,6 +55,17 @@
          tests/android_manifest_lint.rs holds it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Battery savers (2026-11-30, ChatService.openBatterySettings): Android's list of apps and
+         their battery optimisation, opened from Settings, Notifications. Android 11 and later hide
+         other apps' screens from resolveActivity unless the manifest names the action here; the
+         list needs no permission (never REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, which app stores
+         restrict). tests/android_manifest_lint.rs holds both. -->
+    <queries>
+        <intent>
+            <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
+        </intent>
+    </queries>
+
     <!-- Backups (2026-11-20): nothing of the app's folder leaves the phone. allowBackup="false"
          stops the cloud backup, and before Android 12 everything; at targetSdk 31 and later some
          makers' phones still move the folder to a new phone unless data extraction rules exclude
@@ -90,6 +101,36 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Arrivals (2026-11-30, android/java/.../Arrive.java, src/links/mod.rs): a tap on a message
+             notice comes here with its conversation, and a humanityos:// link through the alias
+             below; Arrive keeps what came for the app, brings the app forward and finishes in
+             onCreate (NoDisplay: no window; noHistory and excludeFromRecents: it never stays in the
+             back stack or the recent-apps list). NOT exported: only the app's own notices, through
+             their PendingIntent, reach it by this name, so only they can carry a conversation.
+             tests/android_manifest_lint.rs holds it. -->
+        <activity
+            android:name="us.united_humanity.humanityos.Arrive"
+            android:exported="false"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <!-- Links (2026-11-30, docs/design/notifications.md section 13): the same activity through a
+             second, EXPORTED door that takes only humanityos:// links (VIEW, BROWSABLE: a web page's
+             link may open it). Arrive reads only the link through this door, never a notice's
+             extras. Every link kind (data/links/kinds.json: a server's join link today) shares this
+             one filter, so a new kind needs no manifest change. A custom scheme opened from a
+             website page, not an https App Link: why is in the design doc. -->
+        <activity-alias
+            android:name="us.united_humanity.humanityos.OpenLink"
+            android:targetActivity="us.united_humanity.humanityos.Arrive"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="humanityos" />
+            </intent-filter>
+        </activity-alias>
         <!-- The update's answer (2026-11-28, android/java/.../UpdateInstall.java): Android sends what
              became of an install session (the person's confirmation needed, declined, failed)
              through the app's own PendingIntent to this receiver. Not exported: nothing else on the

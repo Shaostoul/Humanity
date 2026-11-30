@@ -324,6 +324,8 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
         rt.banner = Some(n::clicks::Banner { title: title.clone(), body: line, at: std::time::Instant::now() });
     }
     let launch = if out.toast { rt.targets.token(n::list::Entry::of(&c, None, now)) } else { String::new() };
+    // A phone's tap opens the conversation by name, even after Android ended this run (clicks::Place).
+    let place = Some(n::clicks::Place { server: c.server.clone(), conversation: c.conversation.clone(), room: c.room.clone() });
     let sound = if out.sound { sound_id } else { None };
     if let Some(id) = sound.as_deref() {
         play(state, id);
@@ -345,7 +347,7 @@ pub(crate) fn act_on(state: &mut EngineState, c: Candidate, out: n::Outcome, now
     if out.toast {
         let expire_ms = if is_call { RING_FOR.as_millis() as u32 } else { n::toast::EXPIRE_MS };
         let lock_screen_line = state.gui_state.settings.notifications.lock_screen_line;
-        n::toast::show(n::toast::Toast { title, body, tag, group: c.kind.clone(), launch, expire_ms, lock_screen_line });
+        n::toast::show(n::toast::Toast { title, body, tag, group: c.kind.clone(), launch, expire_ms, lock_screen_line, place });
     }
     // The taskbar button's flash, until the window is in front: a person's launch only (a rig's
     // window never flashes in the operator's taskbar), never while hidden (cues).
@@ -409,6 +411,7 @@ pub(crate) fn pump(state: &mut EngineState) {
             expire_ms: n::toast::EXPIRE_MS,
             // The test notice follows the choice, so a person sees what a locked phone will show.
             lock_screen_line: state.gui_state.settings.notifications.lock_screen_line,
+            place: None,
         });
         let s = &state.gui_state.settings.notifications;
         if s.sound {

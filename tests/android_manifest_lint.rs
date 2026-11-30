@@ -268,3 +268,56 @@ fn the_microphone_is_declared_and_asked_for_at_run_time() {
     let java = fs::read_to_string(repo().join("android/java/us/united_humanity/humanityos/Microphone.java")).expect("Microphone.java");
     assert!(java.contains("\"android.permission.RECORD_AUDIO\"") && java.contains("requestPermissions("), "Microphone.java must ask for RECORD_AUDIO at run time");
 }
+
+/// What arrives from outside the app (2026-11-30, `Arrive.java`, src/links/mod.rs,
+/// docs/design/notifications.md section 13):
+/// - `Arrive`, the activity a notice's tap opens, is NOT exported (only the app's own notices reach
+///   it, so only they can carry a conversation), shows no window (NoDisplay: it finishes in
+///   onCreate) and stays out of the back stack and the recent-apps list;
+/// - the links come through ONE exported alias of it, `OpenLink`, whose filter takes VIEW from a
+///   browser (DEFAULT, BROWSABLE) for the whole `humanityos` scheme, so every link kind shares it,
+///   and nothing else: no https App Link (the route chosen is a custom scheme opened from the
+///   website's join page, which needs no verification file);
+/// - the battery optimisation LIST is named in `<queries>` (Android 11 and later hide other apps'
+///   screens otherwise), and the restricted direct-request permission is never asked for.
+///
+/// Seen red 2026-11-30 against the manifest before the change: "no <activity> named
+/// us.united_humanity.humanityos.Arrive".
+#[test]
+fn arrivals_come_through_a_private_door_and_links_through_one_filter() {
+    let xml = manifest();
+    let name = format!("{PACKAGE}.Arrive");
+    let arrive = elements(&xml, "activity").into_iter().find(|e| attr(e, "android:name") == Some(name.as_str()));
+    let arrive = arrive.unwrap_or_else(|| panic!("no <activity> named {name}"));
+    assert_eq!(attr(arrive, "android:exported"), Some("false"), "Arrive must not be exported: a notice's conversation comes only from the app's own notices");
+    assert_eq!(attr(arrive, "android:theme"), Some("@android:style/Theme.NoDisplay"), "Arrive shows no window");
+    assert_eq!(attr(arrive, "android:noHistory"), Some("true"), "Arrive never stays in the back stack");
+    assert_eq!(attr(arrive, "android:excludeFromRecents"), Some("true"), "Arrive never shows in the recent-apps list");
+
+    let start = xml.find("<activity-alias").expect("no <activity-alias>: the links' door is missing");
+    let end = xml[start..].find("</activity-alias>").map(|e| start + e).expect("the <activity-alias> closes");
+    let alias_block = &xml[start..end];
+    let alias = elements(alias_block, "activity-alias").into_iter().next().expect("the alias's own element");
+    let open_link = format!("{PACKAGE}.OpenLink");
+    assert_eq!(attr(alias, "android:name"), Some(open_link.as_str()));
+    assert_eq!(attr(alias, "android:targetActivity"), Some(name.as_str()), "the links' door opens Arrive");
+    assert_eq!(attr(alias, "android:exported"), Some("true"), "a web page's link must be able to open the links' door");
+    let actions: Vec<&str> = elements(alias_block, "action").iter().filter_map(|e| attr(e, "android:name")).collect();
+    let categories: Vec<&str> = elements(alias_block, "category").iter().filter_map(|e| attr(e, "android:name")).collect();
+    let data: Vec<&str> = elements(alias_block, "data").iter().filter_map(|e| attr(e, "android:scheme")).collect();
+    assert_eq!(actions, ["android.intent.action.VIEW"]);
+    assert!(
+        categories.contains(&"android.intent.category.DEFAULT") && categories.contains(&"android.intent.category.BROWSABLE"),
+        "a browser's link needs DEFAULT and BROWSABLE: {categories:?}"
+    );
+    assert_eq!(data, ["humanityos"], "the links' door takes the humanityos scheme and nothing else");
+    assert!(!xml.contains("android:autoVerify"), "no https App Link: the join route is the website page's custom-scheme link");
+    // Nothing else takes intents from outside: the launcher's filter and this door's are the only ones.
+    assert_eq!(xml.matches("<intent-filter").count(), 2, "only the launcher's and the links' filters");
+
+    let q = xml.find("<queries>").expect("no <queries>");
+    let queries = &xml[q..xml[q..].find("</queries>").map(|e| q + e).unwrap_or(xml.len())];
+    assert!(queries.contains("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"), "the battery list must be named in <queries>");
+    let permissions: Vec<&str> = elements(&xml, "uses-permission").iter().filter_map(|e| attr(e, "android:name")).collect();
+    assert!(!permissions.contains(&"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), "never the restricted direct-request permission");
+}

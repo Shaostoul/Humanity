@@ -155,7 +155,7 @@ which runs [build-apk.sh](build-apk.sh). Nothing is installed on anyone's PC.
 
 ### The Java in the APK
 
-Six small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
+Seven small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
 `build-apk.sh` with the runner's `javac` against the platform's `android.jar` and turned into
 `classes.dex` by the SDK's `d8`; no Gradle, no libraries:
 
@@ -182,6 +182,14 @@ Six small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
   activity of its own because only an activity receives a picker's answer (onActivityResult), and
   NativeActivity offers none to native code; a headless Fragment would too, but android.app.Fragment
   has been deprecated since Android 9.
+- `Arrive` (2026-11-30): what brings the app forward from outside it. A tap on a message notice
+  (its conversation rides on the notice's PendingIntent) and a `humanityos://` link (a server's
+  join link, through the exported `OpenLink` alias) both come to this window-less activity, which
+  keeps what came for the app's thread, starts the app and finishes in onCreate. An activity of
+  its own because the app is launched singleTask and NativeActivity ignores a second intent
+  (`onNewIntent`). A notice's extras are read only through its private door, never through the
+  link alias (docs/design/notifications.md section 13). `ChatService` also answers whether
+  Android's battery optimisation leaves the app alone and opens Android's battery list.
 
 Why Java and not a chain of JNI calls from Rust: `javac` checks every Android class, method and
 argument when the APK is built, where a JNI call names its method in a string that fails only on a

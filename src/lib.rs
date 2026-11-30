@@ -107,6 +107,11 @@ pub mod config;
 #[cfg(feature = "native")]
 pub mod notifications;
 
+// What arrives from outside the app (2026-11-30, docs/design/notifications.md section 13): a
+// notice's tap and the links that open it (data/links/kinds.json). Native-only, as notifications.
+#[cfg(feature = "native")]
+pub mod links;
+
 // The Apps page's game readers (2026-10-18): the stores' install records, read only, and the one
 // launcher. Native-only: the relay never reads a computer's games. See
 // docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md.

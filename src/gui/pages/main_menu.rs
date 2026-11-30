@@ -161,6 +161,7 @@ fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 0 => draw_step_welcome(ui, theme, state),
                 1 => draw_step_server(ui, theme, state),
                 2 => draw_step_identity(ui, theme, state),
+                stay::STEP => stay::draw(ui, theme, state),
                 _ => draw_step_ready(ui, theme, state),
             };
             if fitted {
@@ -840,7 +841,8 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 if crate::engine::warnings::guard_stops(state, &[&typed]) {
                     state.user_name = crate::config::AppConfig::load().user_name;
                 } else {
-                    state.onboarding_step = 3;
+                    // On a phone with a server chosen, the offer of staying connected comes first.
+                    state.onboarding_step = stay::after_identity(state);
                 }
             }
         } else {
@@ -1012,3 +1014,8 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 #[cfg(test)]
 #[path = "main_menu_restore_tests.rs"]
 mod restore_tests;
+
+// The phone's offer of staying connected while closed, between the identity and ready steps
+// (2026-11-30, gap C1 of docs/design/mobile-pilot.md).
+#[path = "main_menu_stay.rs"]
+pub(crate) mod stay;
