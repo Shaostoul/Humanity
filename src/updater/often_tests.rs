@@ -116,3 +116,15 @@ fn how_often_has_a_floor_of_an_hour() {
     assert!(choices::parse_check_every(&file(choices::MIN_CHECK_SECONDS - 1)).is_err(), "a choice just under an hour was taken");
     assert!(choices::parse_check_every(&file(0)).is_ok() && choices::parse_check_every(&file(choices::MIN_CHECK_SECONDS)).is_ok());
 }
+
+/// THE LIMIT FOR ASKING BEFORE A LARGE DOWNLOAD IS DATA (the operator, 2026-11-29): data/updater/
+/// large_download.json parses, with a limit above zero; a file without one is refused (the built-in copy
+/// then).
+///
+/// Seen red 2026-11-29 with the file's limit missing: "large_download.json does not parse".
+#[test]
+fn the_limit_for_asking_before_a_large_download_is_data() {
+    let file = choices::parse_large_download(&repo_file("data/updater/large_download.json")).expect("large_download.json does not parse");
+    assert!(file.ask_above_bytes > 0, "a limit of nothing asks about every file");
+    assert!(choices::parse_large_download(r#"{"_about":"no limit"}"#).is_err(), "a file with no limit was taken");
+}

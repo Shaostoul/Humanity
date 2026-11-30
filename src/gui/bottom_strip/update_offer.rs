@@ -61,7 +61,8 @@ const PANEL: &str = "hos_update_offer";
 pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, aside: bool) -> f32 {
     state.updater.set_waker(ctx);
     draw_whats_new(ctx, theme, state);
-    if aside || !state.updater.offer_shown() {
+    let (main, left_out) = (state.updater.offer_shown(), state.updater.left_out_on_line());
+    if aside || !(main || left_out) {
         return 0.0;
     }
     let panel = egui::TopBottomPanel::bottom(PANEL)
@@ -72,17 +73,22 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, asi
         .show(ctx, |ui| {
             let edge = ui.max_rect().expand2(egui::vec2(8.0, 4.0));
             ui.painter().hline(edge.x_range(), edge.top() + 0.5, Stroke::new(1.0_f32, theme.accent()));
-            // The words, then the buttons; on a narrow phone the buttons wrap under the words.
-            ui.horizontal_wrapped(|ui| {
-                let color = if matches!(state.updater.state, UpdateState::Failed { .. }) { theme.warning() } else { theme.text_primary() };
-                widgets::glossary_words(ui, theme, &line_sentence(&state.updater), theme.font_size_body, color);
-                actions(ui, theme, state, true);
-            });
-            if let Some(d) = detail(&state.updater) {
-                ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
+            if main {
+                // The words, then the buttons; on a narrow phone the buttons wrap under the words.
+                ui.horizontal_wrapped(|ui| {
+                    let color = if matches!(state.updater.state, UpdateState::Failed { .. }) { theme.warning() } else { theme.text_primary() };
+                    widgets::glossary_words(ui, theme, &line_sentence(&state.updater), theme.font_size_body, color);
+                    actions(ui, theme, state, true);
+                });
+                if let Some(d) = detail(&state.updater) {
+                    ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
+                }
+                if let UpdateState::Downloading { progress, .. } = state.updater.state {
+                    widgets::progress_bar(ui, theme, progress, None);
+                }
             }
-            if let UpdateState::Downloading { progress, .. } = state.updater.state {
-                widgets::progress_bar(ui, theme, progress, None);
+            if left_out {
+                left_out_row(ui, theme, state);
             }
         });
     panel.response.rect.height()
@@ -298,6 +304,50 @@ pub(crate) fn actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, on
     }
     if on_line && widgets::Button::ghost(t("app_update.not_now")).hint("app_update.not_now_hint").show(ui, theme) {
         state.updater.hide_offer();
+    }
+}
+
+/// The files an update left out because the install never had them (the operator, 2026-11-29: a bare
+/// program's first update would otherwise fetch about 557 MB by itself), on their own row of the line,
+/// under whatever else it says: the question with their size, Download and Not now; then the download's
+/// progress; then that it is done, or why it stopped, with Close. Never in the way of the program's own
+/// update, which goes on whatever is answered here.
+fn left_out_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use crate::updater::LeftOutStep;
+    let size = state.updater.left_out.as_ref().map(|lo| widgets::file_browser::human_size(lo.bytes)).unwrap_or_default();
+    ui.horizontal_wrapped(|ui| match state.updater.left_out_step.clone() {
+        LeftOutStep::Idle => {
+            widgets::glossary_words(ui, theme, &fill(t_marked("app_update.left_out_offer"), &[("size", &size)]), theme.font_size_body, theme.text_primary());
+            if widgets::Button::primary(t("app_update.download")).hint("app_update.left_out_download_hint").show(ui, theme) {
+                state.updater.download_left_out();
+            }
+            if widgets::Button::ghost(t("app_update.not_now")).hint("app_update.left_out_not_now_hint").show(ui, theme) {
+                state.updater.not_now_left_out();
+            }
+        }
+        LeftOutStep::Downloading(p) => {
+            let percent = (p.clamp(0.0, 1.0) * 100.0).round() as i32;
+            widgets::glossary_words(ui, theme, &fill(t_marked("app_update.left_out_downloading"), &[("size", &size), ("percent", &percent)]), theme.font_size_body, theme.text_primary());
+        }
+        LeftOutStep::Done => {
+            widgets::glossary_words(ui, theme, t_marked("app_update.left_out_done"), theme.font_size_body, theme.text_primary());
+            if widgets::Button::ghost(t("common.close")).hint("app_update.left_out_close_hint").show(ui, theme) {
+                state.updater.close_left_out();
+            }
+        }
+        LeftOutStep::Failed(why) => {
+            widgets::glossary_words(ui, theme, t_marked("app_update.left_out_failed"), theme.font_size_body, theme.warning());
+            if widgets::Button::primary(t("app_update.try_again")).hint("app_update.left_out_download_hint").show(ui, theme) {
+                state.updater.download_left_out();
+            }
+            if widgets::Button::ghost(t("common.close")).hint("app_update.left_out_close_hint").show(ui, theme) {
+                state.updater.close_left_out();
+            }
+            ui.label(RichText::new(why).size(theme.font_size_small).color(theme.text_muted()));
+        }
+    });
+    if let crate::updater::LeftOutStep::Downloading(p) = state.updater.left_out_step {
+        widgets::progress_bar(ui, theme, p, None);
     }
 }
 

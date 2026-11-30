@@ -265,6 +265,22 @@ enum UpdateMsg {
     /// A desktop's download could not fetch the release's changed files; its program updates anyway
     /// (desktop.rs `Synced::Skipped`).
     FilesSkipped(String, String),
+    /// A desktop's update left out the files its install never had, more than the limit together
+    /// (desktop.rs `LeftOut`): offered on the line and in Settings.
+    LeftOut(desktop::LeftOut),
+    /// The download of the files left out: how far, and how it ended ([`Updater::download_left_out`]).
+    LeftOutProgress(f32),
+    LeftOutDone(Result<(), String>),
+}
+
+/// Where the download of the files an update left out stands ([`Updater::download_left_out`]).
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, PartialEq)]
+pub enum LeftOutStep {
+    Idle,
+    Downloading(f32),
+    Done,
+    Failed(String),
 }
 
 /// Wakes the frame when a background thread has news (2026-11-27): a phone draws only on change
@@ -529,6 +545,18 @@ pub struct Updater {
     /// to another drive), though not a developer's build (2026-11-29, the critic's fourth look: Settings
     /// called it one): its program updates, its files are left as they are, and Settings says so.
     pub files_left_alone: bool,
+    /// The person's answer about the files an update leaves out because the install never had them and
+    /// they come to more than data/updater/large_download.json's limit (config.json `update_world_files`,
+    /// the operator, 2026-11-29): "ask" (not yet), "yes" (every update fetches them, like any other
+    /// file), or "not_now:<version>" (said for that release's set: Settings still offers it, and the line
+    /// asks again only for a newer release).
+    pub world_files: String,
+    /// What the last update left out (desktop.rs `LeftOut`), offered on the line and in Settings.
+    pub left_out: Option<desktop::LeftOut>,
+    /// The download of the files left out, when the person chose it.
+    pub left_out_step: LeftOutStep,
+    /// Close on the line after that download ended (or its offer, until a newer one).
+    left_out_closed: bool,
     /// This start rolled back a held version (desktop.rs `roll_back`): the boot restarts into the
     /// version before it at once ([`Self::leave_held_at_start`]), so a held version never runs on.
     restart_at_start: bool,
@@ -621,6 +649,10 @@ impl Updater {
             files_skipped: None,
             swapped_this_run: false,
             files_left_alone: false,
+            world_files: "ask".into(),
+            left_out: None,
+            left_out_step: LeftOutStep::Idle,
+            left_out_closed: false,
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
@@ -1389,27 +1421,105 @@ impl Updater {
     /// What syncing a release's files on this desktop needs (desktop.rs `sync`), or None: a phone, or a
     /// data folder that is not the game's own (a source tree's: [`desktop_updates_folder`]).
     fn desktop_job(&self, version: &str) -> Option<desktop::Job> {
+        self.available_releases.iter().any(|r| r.tag_name == version).then(|| self.files_job(version, self.world_files == "yes")).flatten()
+    }
+
+    /// [`Self::desktop_job`] for `version`, also when the release list does not show it (its files at
+    /// their addresses on the release host): for the download of the files an update left out.
+    fn files_job(&self, version: &str, fetch_never_had: bool) -> Option<desktop::Job> {
         if self.target != UpdateTarget::Desktop {
             return None;
         }
         let updates = desktop_updates_folder()?;
         let root = updates.parent()?.to_path_buf();
-        let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
+        let tag = format!("v{}", version.trim_start_matches('v'));
+        let release = self.available_releases.iter().find(|r| r.tag_name == tag);
         let running = self.current_version.trim_start_matches('v').to_string();
+        let releases = "https://github.com/Shaostoul/Humanity/releases/download".to_string();
+        let on_host = |name: &str| format!("{releases}/{tag}/{name}");
+        let asset = |name: &str| release.and_then(|r| r.assets.iter().find(|a| a.name == name));
         // The release's data archive, for when its files cannot come one by one (desktop.rs).
-        let archive_name = format!("HumanityOS-data-{version}.tar.gz");
-        let archive = release.assets.iter().find(|a| a.name == archive_name);
+        let archive_name = format!("HumanityOS-data-{tag}.tar.gz");
+        let data_name = format!("data-manifest-{tag}.json");
+        let archive_url = asset(&archive_name).map_or_else(|| on_host(&archive_name), |a| a.browser_download_url.clone());
         Some(desktop::Job {
-            tag: version.to_string(),
-            archive_urls: archive.map(|a| download_urls(version, &archive_name, &a.browser_download_url)).unwrap_or_default(),
-            archive_size: archive.map_or(0, |a| a.size),
-            data_manifest_url: find_asset_url(&release.assets, &format!("data-manifest-v{}.json", version.trim_start_matches('v'))),
-            releases: "https://github.com/Shaostoul/Humanity/releases/download".to_string(),
+            archive_urls: download_urls(&tag, &archive_name, &archive_url),
+            archive_size: asset(&archive_name).map_or(0, |a| a.size),
+            data_manifest_url: Some(asset(&data_name).map_or_else(|| on_host(&data_name), |a| a.browser_download_url.clone())),
+            tag,
+            releases,
             root,
             updates,
             sources: vec![data_sync::SOURCE.to_string()],
             running,
+            fetch_never_had,
+            ask_above: choices::large_download().ask_above_bytes,
         })
+    }
+
+    /// The files an update left out, when the line offers them: an offer the person has not answered, or
+    /// answered Not now for an older release's set (asked again only when a newer release comes), or the
+    /// download of them under way or just ended, until Close. Never while they said yes.
+    pub fn left_out_on_line(&self) -> bool {
+        if self.target != UpdateTarget::Desktop || self.left_out_closed {
+            return false;
+        }
+        match (&self.left_out_step, &self.left_out) {
+            (LeftOutStep::Downloading(_) | LeftOutStep::Done | LeftOutStep::Failed(_), _) => true,
+            (LeftOutStep::Idle, Some(lo)) => match self.world_files.as_str() {
+                "yes" => false,
+                answer => answer.strip_prefix("not_now:").map_or(true, |said_for| is_newer(&lo.version, said_for)),
+            },
+            _ => false,
+        }
+    }
+
+    /// Not now on the files an update left out: the program keeps updating by itself, those files stay
+    /// out, Settings offers them again, and the line asks again only for a newer release's set. Kept with
+    /// the settings.
+    pub fn not_now_left_out(&mut self) {
+        if let Some(lo) = &self.left_out {
+            self.world_files = format!("not_now:{}", lo.version);
+            self.unsaved = true;
+        }
+    }
+
+    /// Close on the line after the download of the files left out ended.
+    pub fn close_left_out(&mut self) {
+        self.left_out_closed = true;
+        if self.left_out_step == LeftOutStep::Done {
+            self.left_out_step = LeftOutStep::Idle;
+        }
+    }
+
+    /// Download on the files an update left out (the line or Settings): the person's yes, kept with the
+    /// settings (every update fetches them from now on, like any other file), and the files of the
+    /// release that left them out fetched now on a thread, each checked against that release's signed
+    /// record, staged for its program so the next start moves them in ([`left_out_download`]).
+    pub fn download_left_out(&mut self) {
+        let Some(lo) = self.left_out.clone() else { return };
+        if matches!(self.left_out_step, LeftOutStep::Downloading(_)) {
+            return;
+        }
+        self.world_files = "yes".into();
+        self.unsaved = true;
+        self.left_out_closed = false;
+        let Some(job) = self.files_job(&lo.version, true) else {
+            self.left_out_step = LeftOutStep::Failed("this computer's data folder is not one an update may change".into());
+            return;
+        };
+        let tag = job.tag.clone();
+        let release = self.available_releases.iter().find(|r| r.tag_name == tag);
+        let on_host = |name: &str| format!("{}/{tag}/{name}", job.releases);
+        let manifest_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME)).unwrap_or_else(|| on_host(MANIFEST_NAME));
+        let sig_url = release.and_then(|r| find_asset_url(&r.assets, MANIFEST_SIG_NAME)).unwrap_or_else(|| on_host(MANIFEST_SIG_NAME));
+        let keys = humanity_protocol::release_signature::embedded_pubkeys();
+        self.left_out_step = LeftOutStep::Downloading(0.0);
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            let done = left_out_download(&job, &manifest_url, &sig_url, &keys, &reply);
+            reply.send(UpdateMsg::LeftOutDone(done));
+        });
     }
 
     /// The version now running is held back (a desktop): the version before it, kept since the swap
@@ -1497,6 +1607,10 @@ impl Updater {
         // start knows an update made it (its exe swapped and started), so it says "Updated to" there too.
         self.whats_new = self.updates_folder().and_then(|dir| whats_new::take(&dir, &self.current_version));
         self.files_kept = self.updates_folder().and_then(|dir| data_sync::take_kept(&dir));
+        // What the last update left out (desktop.rs `LeftOut`): still offered after a restart.
+        if self.target == UpdateTarget::Desktop {
+            self.left_out = self.updates_folder().and_then(|dir| desktop::left_out_of(&dir));
+        }
         // A version held back by a hold this app read before (config.json `update_holds`) never runs on:
         // the version before it goes back in its place (desktop.rs `roll_back`), and its files were not
         // moved in (desktop.rs `commit_at_start`).
@@ -1837,6 +1951,28 @@ impl Updater {
                     }
                 }
                 UpdateMsg::FilesSkipped(ver, why) => self.files_skipped = Some((ver, why)),
+                UpdateMsg::LeftOut(lo) => {
+                    // A newer offer is shown again, whatever was closed before.
+                    if self.left_out.as_ref().map_or(true, |old| old.version != lo.version) {
+                        self.left_out_closed = false;
+                    }
+                    self.left_out = Some(lo);
+                }
+                UpdateMsg::LeftOutProgress(p) => {
+                    if matches!(self.left_out_step, LeftOutStep::Downloading(_)) {
+                        self.left_out_step = LeftOutStep::Downloading(p);
+                    }
+                }
+                UpdateMsg::LeftOutDone(done) => match done {
+                    Ok(()) => {
+                        self.left_out_step = LeftOutStep::Done;
+                        self.left_out = None;
+                    }
+                    Err(e) => {
+                        log::warn!("Updater: the files left out could not be downloaded ({e})");
+                        self.left_out_step = LeftOutStep::Failed(e);
+                    }
+                },
                 UpdateMsg::Applied(ver) => {
                     // A desktop whose files could not come: the line says they stayed as they were.
                     // A desktop whose data folder is not its own to change: its files are left as they are.
@@ -2492,7 +2628,14 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     // anyway and the line says so (FilesSkipped), and the next update catches them up.
     if let (Some(job), Some(listed)) = (&d.files, &signed) {
         match desktop::sync(job, listed, &mut |p| progress(p)) {
-            desktop::Synced::Staged { files, kept } => log::info!("Updater: {files} changed files of {version} are staged ({kept} of them over the person's own edit, kept)"),
+            desktop::Synced::Staged { files, kept } => {
+                log::info!("Updater: {files} changed files of {version} are staged ({kept} of them over the person's own edit, kept)");
+                // The files the install never had, left out for the person's yes (desktop.rs `LeftOut`):
+                // offered, never holding the program back.
+                if let Some(lo) = desktop::left_out_of(&job.updates).filter(|lo| lo.version == version.trim_start_matches('v')) {
+                    reply.send(UpdateMsg::LeftOut(lo));
+                }
+            }
             desktop::Synced::Skipped { .. } if unplugged.get() => return Err(stopped()),
             desktop::Synced::Skipped { why, again: true } if d.files_must_come => {
                 desktop::note_files_try(&job.updates, version);
@@ -2646,6 +2789,38 @@ fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::P
             let _ = std::fs::rename(update, part);
             Err(format!("whether the project held this version back could not be read ({why}); the download is kept, and the next try goes on from it"))
         }
+    }
+}
+
+/// The download of the files an update left out ([`Updater::download_left_out`]), on its own thread:
+/// the release's signed record read and checked (both signatures, its version that release), then its
+/// files synced with the ones the install never had (desktop.rs `sync`), staged for its program.
+#[cfg(feature = "native")]
+fn left_out_download(job: &desktop::Job, manifest_url: &str, sig_url: &str, keys: &humanity_protocol::release_signature::SigningPubkeys, reply: &Reply) -> Result<(), String> {
+    use humanity_protocol::release_signature as rs;
+    if !keys.is_provisioned() {
+        return Err("this build carries no release keys, so the files could not be checked".into());
+    }
+    let manifest = http_get_bytes(manifest_url).map_err(|e| format!("its signed record could not be fetched ({e})"))?;
+    let sig_bytes = http_get_bytes(sig_url).map_err(|e| format!("its signature could not be fetched ({e})"))?;
+    let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| format!("malformed release signature: {e}"))?;
+    rs::verify_manifest_bytes_with(&manifest, &sig, keys).map_err(|e| format!("its signed record does not check out: {e}"))?;
+    let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| format!("malformed release manifest: {e}"))?;
+    if listed.version.trim_start_matches('v') != job.tag.trim_start_matches('v') {
+        return Err(format!("its signed record is of {}, not {}", listed.version, job.tag));
+    }
+    let mut shown = -1i32;
+    let mut progress = |p: f32| {
+        let pct = (p.clamp(0.0, 1.0) * 100.0) as i32;
+        if pct != shown {
+            shown = pct;
+            reply.send(UpdateMsg::LeftOutProgress(p));
+        }
+        true
+    };
+    match desktop::sync(job, &listed, &mut progress) {
+        desktop::Synced::Staged { .. } => Ok(()),
+        desktop::Synced::Skipped { why, .. } => Err(why),
     }
 }
 

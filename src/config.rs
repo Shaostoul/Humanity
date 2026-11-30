@@ -916,6 +916,11 @@ pub struct AppConfig {
     /// before the setting, and on a fresh install.
     #[serde(default)]
     pub update_signed_seen: bool,
+    /// The person's answer about the files an update leaves out because the install never had them
+    /// (2026-11-29, src/updater.rs `world_files`): "ask", "yes" or "not_now:<version>". "ask" in a
+    /// config from before, and on a fresh install.
+    #[serde(default = "default_update_world_files")]
+    pub update_world_files: String,
     /// The signed statements holding releases back that this app has read (2026-11-28, src/updater/hold.rs):
     /// kept so a later release list without the file un-holds nothing (only a newer signed statement
     /// lifts one). Empty in a config from before, and on a fresh install.
@@ -1262,6 +1267,7 @@ fn default_time_speed() -> f32 { humanity_systems::time::DEFAULT_TIME_SPEED }
 fn default_hours_per_day() -> u32 { humanity_systems::time::DEFAULT_HOURS_PER_DAY }
 fn default_days_per_year() -> u32 { humanity_systems::time::DEFAULT_DAYS_PER_YEAR }
 fn default_update_check_every() -> String { crate::updater::choices::check_every().default.clone() }
+fn default_update_world_files() -> String { "ask".to_string() }
 fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_INTERVAL_S as f32 }
 // ── Vegetation LOD ceilings (v0.1109) ──────────────────────────────────────
 // The OUTER limit of each vegetation-LOD control, in ONE place, because the
@@ -1781,6 +1787,7 @@ impl AppConfig {
             update_charging_only: state.updater.charging_only,
             update_check_every: state.updater.check_every.clone(),
             update_signed_seen: state.updater.signed_seen,
+            update_world_files: state.updater.world_files.clone(),
             update_holds: state.updater.holds.clone(),
             planet_surface_detail: state.settings.planet_surface_detail,
             water_fft: state.settings.water_fft,
@@ -2138,6 +2145,7 @@ impl AppConfig {
         state.updater.charging_only = self.update_charging_only;
         state.updater.set_check_every(&self.update_check_every);
         state.updater.signed_seen = self.update_signed_seen;
+        state.updater.world_files = self.update_world_files.clone();
         state.updater.holds = self.update_holds.clone();
         state.settings.planet_surface_detail = self.planet_surface_detail;
         state.settings.water_fft = self.water_fft;

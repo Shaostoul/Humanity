@@ -79,9 +79,12 @@ fn holds(path: &Path, f: &DataFile) -> bool {
 /// is respected from then on). Present: replaced when its bytes are what `held` names (untouched);
 /// left alone when they are not but the release does not change what `held` names (the person's edit);
 /// otherwise replaced with the person's copy kept (an edit the release changes, or a file the record
-/// cannot account for: an install whose own release's data manifest could not be had).
-pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> (Wanted, Vec<String>) {
+/// cannot account for: an install whose own release's data manifest could not be had). An absent file
+/// the install's own release listed is one the install never had (a bare program holds only what it
+/// unpacks itself): it goes in `never_had`, apart, for [`sync`] to fetch or ask about first.
+pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> Planned {
     let mut wanted = Wanted::default();
+    let mut never_had = Wanted::default();
     let mut keep = Vec::new();
     for f in &manifest.files {
         if f.compiled_in || !data_sync::safe_path(&f.path) {
@@ -95,10 +98,12 @@ pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> (Wanted, Vec<S
             // 2026-11-29, the critic's fifth look: every file the install's release listed counted as
             // held, so a folder that never had some (a bare program, holding only what it unpacks
             // itself) never got them. Only a file an update wrote counts as removed when it is gone.
-            if !held.files.contains_key(&f.path) {
-                wanted.bytes += f.size;
-                wanted.files.push(f.clone());
+            if held.files.contains_key(&f.path) {
+                continue;
             }
+            let set = if held.base_files.contains_key(&f.path) { &mut never_had } else { &mut wanted };
+            set.bytes += f.size;
+            set.files.push(f.clone());
             continue;
         }
         let expected = held.expected(&f.path);
@@ -114,7 +119,35 @@ pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> (Wanted, Vec<S
         wanted.bytes += f.size;
         wanted.files.push(f.clone());
     }
-    (wanted, keep)
+    Planned { wanted, keep, never_had }
+}
+
+/// What [`plan`] found: the files to fetch, which of them replace the person's own edit, and apart the
+/// files the install never had.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Planned {
+    pub wanted: Wanted,
+    pub keep: Vec<String>,
+    pub never_had: Wanted,
+}
+
+/// In a desktop's updates folder: the files an update left out because the install never had them and
+/// together they come to more than data/updater/large_download.json's limit, and the person has not said
+/// yes ([`LeftOut`]; the operator, 2026-11-29: a bare program's first update would otherwise fetch about
+/// 557 MB by itself). Settings and the update line offer them from it.
+pub const LEFT_OUT_NAME: &str = "data-left-out.json";
+
+/// The files an update left out (the release they are of, how many, their bytes).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LeftOut {
+    pub version: String,
+    pub files: usize,
+    pub bytes: u64,
+}
+
+/// What the last update left out, when it left anything.
+pub fn left_out_of(updates: &Path) -> Option<LeftOut> {
+    serde_json::from_slice(&std::fs::read(updates.join(LEFT_OUT_NAME)).ok()?).ok()
 }
 
 /// What syncing a release's files needs on the download's thread ([`sync`]).
@@ -138,6 +171,11 @@ pub struct Job {
     pub updates: PathBuf,
     /// Where the files are fetched one by one (data_sync.rs `SOURCE`; a test's server).
     pub sources: Vec<String>,
+    /// The files the install never had: fetched with the others when the person said yes
+    /// (`fetch_never_had`) or when they come to no more than `ask_above` bytes
+    /// (data/updater/large_download.json); otherwise left out, and offered ([`LEFT_OUT_NAME`]).
+    pub fetch_never_had: bool,
+    pub ask_above: u64,
 }
 
 /// What a sync came to.
@@ -279,7 +317,21 @@ pub fn sync(job: &Job, signed: &humanity_protocol::release_signature::ReleaseMan
         return skipped("the files of a held version are still going back, so nothing is planned against a folder half put back");
     }
     let held = held_files(job);
-    let (wanted, keep) = plan(&manifest, &held, &job.root);
+    let Planned { mut wanted, keep, never_had } = plan(&manifest, &held, &job.root);
+    // The files the install never had: asked about first when they come to more than the limit (the
+    // operator, 2026-11-29), never holding anything else back; the program and the other files come
+    // as always.
+    if !never_had.files.is_empty() && !job.fetch_never_had && never_had.bytes > job.ask_above {
+        let left = LeftOut { version: version.to_string(), files: never_had.files.len(), bytes: never_had.bytes };
+        log::info!("Updater: {} would bring {} files ({} bytes) this install never had; they wait for the person's yes", job.tag, left.files, left.bytes);
+        if let Err(e) = std::fs::create_dir_all(&job.updates).and_then(|()| std::fs::write(job.updates.join(LEFT_OUT_NAME), serde_json::to_vec(&left).unwrap_or_default())) {
+            log::warn!("Updater: what {} leaves out could not be noted ({e})", job.tag);
+        }
+    } else {
+        wanted.bytes += never_had.bytes;
+        wanted.files.extend(never_had.files);
+        let _ = std::fs::remove_file(job.updates.join(LEFT_OUT_NAME));
+    }
     log::info!("Updater: {} brings {} files ({} bytes) to this desktop, {} of them over the person's own edit", job.tag, wanted.files.len(), wanted.bytes, keep.len());
     let staging = data_sync::staging_dir(&job.updates, &job.tag);
     data_sync::drop_older_staging(&job.updates, &job.tag);

@@ -124,6 +124,25 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             if state.updater.files_left_alone {
                 ui.label(RichText::new(t("app_update.files_left_alone")).size(theme.font_size_small).color(theme.warning()));
             }
+            // The files an update left out because this install never had them (the operator,
+            // 2026-11-29): always offered here, with their size, whatever was answered on the line.
+            if let Some(lo) = state.updater.left_out.clone() {
+                let size = widgets::file_browser::human_size(lo.bytes);
+                ui.add_space(theme.spacing_xs);
+                ui.label(RichText::new(tf("app_update.left_out_settings", &[("size", &size), ("count", &lo.files.to_string())])).size(theme.font_size_small).color(theme.text_primary()));
+                match state.updater.left_out_step.clone() {
+                    crate::updater::LeftOutStep::Downloading(p) => widgets::progress_bar(ui, theme, p, None),
+                    _ => {
+                        let label = tf("app_update.left_out_download_size", &[("size", &size)]);
+                        if widgets::Button::secondary(&label).hint("app_update.left_out_download_hint").show(ui, theme) {
+                            state.updater.download_left_out();
+                        }
+                    }
+                }
+            }
+            if state.updater.left_out_step == crate::updater::LeftOutStep::Done {
+                ui.label(RichText::new(t("app_update.left_out_done")).size(theme.font_size_small).color(theme.text_muted()));
+            }
             if state.updater.is_dev_build() {
                 ui.label(RichText::new(t("app_update.dev_build")).size(theme.font_size_small).color(theme.warning()));
             }
@@ -266,5 +285,28 @@ mod tests {
         let said = |w: &str| w.contains("reached through a link");
         assert!(said(&words(true)), "Settings does not say the files are left alone: {}", words(true));
         assert!(!said(&words(false)), "Settings says it with no link");
+    }
+
+    /// SETTINGS OFFERS THE FILES LEFT OUT WITH THEIR SIZE (the operator, 2026-11-29), also after Not now.
+    ///
+    /// Seen red 2026-11-29 with the offer left out of Settings: "Settings does not offer the files left out".
+    #[test]
+    fn settings_offer_the_files_left_out_with_their_size() {
+        let theme = crate::gui::theme::load_theme();
+        let ctx = egui::Context::default();
+        crate::gui::install_fonts(&ctx);
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        state.updater.target = UpdateTarget::Desktop;
+        state.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
+        state.updater.not_now_left_out();
+        let mut out = None;
+        for _ in 0..2 {
+            out = Some(ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| draw_updates_content(ui, &theme, &mut state));
+            }));
+        }
+        let words = crate::gui::pages::apps::tests::texts(out.as_ref().unwrap()).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ");
+        assert!(words.contains("557") && words.contains("4120"), "Settings does not offer the files left out: {words}");
     }
 }

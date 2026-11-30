@@ -70,6 +70,10 @@ pub const UPDATER_CHECK_EVERY_JSON: &str = include_str!(concat!(env!("HUMANITY_R
 /// The servers a release's big files may also come from (2026-11-29, src/updater/choices.rs).
 #[cfg(feature = "native")]
 pub const UPDATER_MIRRORS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/mirrors.json"));
+/// When a desktop update asks before fetching the files its install never had (2026-11-29,
+/// src/updater/choices.rs).
+#[cfg(feature = "native")]
+pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/large_download.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -427,6 +431,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "updater/check_every.json" => Some(UPDATER_CHECK_EVERY_JSON),
         #[cfg(feature = "native")]
         "updater/mirrors.json" => Some(UPDATER_MIRRORS_JSON),
+        #[cfg(feature = "native")]
+        "updater/large_download.json" => Some(UPDATER_LARGE_DOWNLOAD_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]

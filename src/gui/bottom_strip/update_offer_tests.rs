@@ -276,3 +276,20 @@ fn a_rolled_back_version_and_kept_edits_are_said() {
     });
     assert!(!closed.contains("kept-edits"), "Close did not hide it: {closed}");
 }
+
+/// THE LINE ASKS ABOUT THE FILES LEFT OUT WITH THEIR SIZE, BESIDE WHATEVER ELSE IT SAYS (the operator,
+/// 2026-11-29): told what an update left out, the line says its size with Download and Not now; after Not
+/// now it says nothing of it.
+///
+/// Seen red 2026-11-29 with the row not drawn: "the line does not ask about the files left out".
+#[test]
+fn the_line_asks_about_the_files_left_out_with_their_size() {
+    let left = |s: &mut GuiState| s.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
+    let words = drawn(left);
+    assert!(words.contains("557") && words.contains(humanity_core::i18n::t("app_update.download")), "the line does not ask about the files left out: {words}");
+    let words = drawn(|s| {
+        left(s);
+        s.updater.not_now_left_out();
+    });
+    assert!(!words.contains("557"), "the line still asks after Not now: {words}");
+}

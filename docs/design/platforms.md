@@ -959,6 +959,18 @@ world follows with its own lighter settings.
        developer's build (the fourth look: Settings called it one): its program updates by itself, its
        files are left as they are, asked up front so nothing is staged for a move a link would refuse
        (the fifth look), and Settings and the update line say so (`app_update.files_left_alone`).
+     - **A large first download asks first** (the operator, 2026-11-29: "Sure, Let's go with 2."). A
+       bare program holds only what it unpacks itself, so its first update would otherwise fetch the
+       whole world by itself (about 557 MB in v0.1576.0). Files the install's own release listed that
+       the folder never had are counted apart from a release's changes (desktop.rs `plan`
+       `never_had`); when together they come to more than `data/updater/large_download.json`'s
+       `ask_above_bytes` (100 MiB), an update leaves them out (`updates/data-left-out.json`) and the
+       update line asks once, on its own row with their size: "Download the world's files, 557 MB?",
+       Download and Not now. The program and every other file update by themselves whatever is
+       answered. Download keeps a yes (config.json `update_world_files`), fetches them now, each checked
+       against that release's signed record, staged for the next start, and every later update brings
+       such files like any other; Not now is kept too, the line asks again only when a newer release
+       comes, and Settings, Updates always offers them with their size and count.
      - **Only while charging stops the desktop's download too** when the charger comes out (its part
        kept), asked at least every second and every megabyte, files read past in the data archive
        included, and a stop stops every host (the fourth look: the archive route went on unasked); on
