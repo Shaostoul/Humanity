@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1810 Rust files (897,374 lines) under `src/` and `crates/*/src/`; 187 JavaScript files (107,029 lines) under `web/`.
+1810 Rust files (898,851 lines) under `src/` and `crates/*/src/`; 187 JavaScript files (107,039 lines) under `web/`.
 
 ## Folders
 
@@ -161,7 +161,7 @@
 - `debug.rs` (129): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (292): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1019): Compile-time embedded data files for offline operation. Main items: shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy, builtin_copies_this_run (+164 more).
+- `embedded_data.rs` (1025): Compile-time embedded data files for offline operation. Main items: shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy, builtin_copies_this_run (+165 more).
 - `frame_costs.rs` (1403): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
 - `i18n.rs` (472): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, t, t_dyn, t_marked, t_marked_dyn, has (+7 more).
 - `lib.rs` (130): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
@@ -634,12 +634,12 @@
 ## src/
 
 - `android.rs` (214): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
-- `config.rs` (3542): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, play_mode_allows (+16 more).
+- `config.rs` (3550): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, play_mode_allows (+16 more).
 - `lib.rs` (1267): HumanityOS Game Engine Main items: drone_dock_visible, run, run_android.
 - `main.rs` (277): HumanityOS, One binary to rule them all.
 - `release_update.rs` (581): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+5 more).
 - `save_load.rs` (3596): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+32 more).
-- `updater.rs` (3851): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, Updater, desktop_updates_folder (+5 more).
+- `updater.rs` (4044): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, LeftOutStep, Updater (+6 more).
 - `wasm_entry.rs` (432): WASM entry point, initializes the engine in the browser. Main items: main.
 - tests: `save_load_body_tests.rs`, `save_load_farm_tests.rs`, `save_load_slot_tests.rs`
 
@@ -972,7 +972,7 @@
 
 - `chat_footer.rs` (342): The chat footer (rungs 2 and 3 of docs/design/app-bottom-strip.md, section 4; built 2026-11-15): the desktop app's chat as a footer above the unfinished-software warning on every page that carries... Main items: Mode, ChatFooter, read_kept, signed_in, on_page, shows, unread_count, draw (+7 more).
 - `mute.rs` (306): Muting the unfinished-software warning for a while (2026-11-02, docs/design/app-bottom-strip.md, section 3.5). Main items: WipMute, Choice, File, from_record, read_kept, choices, now_secs, muted (+10 more).
-- `update_offer.rs` (335): The update line (2026-11-27): a new version of HumanityOS offered at the bottom of every app page, on a desktop and on the phone alike, never in a window that interrupts. Main items: held_words, sentence, detail, actions, draw_whats_new.
+- `update_offer.rs` (385): The update line (2026-11-27): a new version of HumanityOS offered at the bottom of every app page, on a desktop and on the phone alike, never in a window that interrupts. Main items: held_words, sentence, detail, actions, draw_whats_new.
 - tests: `chat_footer_tests.rs`, `mute_tests.rs`, `update_offer_tests.rs`
 
 ## src/gui/crossing_tests/
@@ -1302,7 +1302,7 @@
 - `release_hold.rs` (112): Settings > Updates, "Hold back a release" (2026-11-28; src/updater/hold.rs; docs/ai/release.md, "When a bad release ships"): the project's safety net for a bad release, since Android cannot roll an... Main items: draw, form, PASSPHRASE_BOX.
 - `sound_levels.rs` (264): Settings > Audio > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: SoundRow, SoundLevelsUi, shipped_rows, sound_name, draw_kept, draw, play_preview, play.
 - `third_party.rs` (422): Settings > Credits, "Software HumanityOS is built from" (2026-11-20): the copyright and licence notices of every package the program links, read from THIRD-PARTY-NOTICES.txt beside it. Main items: Entry, Text, Notices, parse, notices_path, draw_third_party, FILE_NAME.
-- `updates.rs` (237): Settings > Updates (moved out of settings.rs and put into words by key on 2026-11-27, when the phone app began updating itself; src/updater.rs, src/updater/phone.rs). Main items: draw_updates_content.
+- `updates.rs` (313): Settings > Updates (moved out of settings.rs and put into words by key on 2026-11-27, when the phone app began updating itself; src/updater.rs, src/updater/phone.rs). Main items: draw_updates_content.
 - tests: `graphics_tests.rs`, `identity_tests.rs`, `instruments_tests.rs`, `recovery_tests.rs`, `sound_levels_tests.rs`
 
 ## src/gui/state_types/
@@ -1820,9 +1820,9 @@
 
 ## src/updater/
 
-- `choices.rs` (167): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, parse_check_every, parse_mirrors, public_host, check_every, every (+2 more).
-- `data_sync.rs` (993): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, StageError, DataVersion (+52 more).
-- `desktop.rs` (568): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Job, Synced, dev_build, never_by_itself, plan, held_files, sync, old_exe (+4 more).
+- `choices.rs` (231): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, LargeDownload, parse_check_every, parse_mirrors, public_host, check_every (+5 more).
+- `data_sync.rs` (1277): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, MoveLock, StageError (+60 more).
+- `desktop.rs` (683): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Planned, LeftOut, Job, Synced, dev_build, never_by_itself, plan, left_out_of (+11 more).
 - `fetch.rs` (287): Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2, "Downloads that continue where they stopped"). Main items: Fetched, to_part, agent, to_part_with, to_part_from, part_version, STOPPED, CONNECT_TIMEOUT (+1 more).
 - `hold.rs` (228): The updater's side of holding back a bad release (2026-11-28; the statement and its check are humanity_protocol::release_hold; docs/design/platforms.md rung A2, "Holding back a bad release"; docs/a... Main items: Read, Gate, Form, listed, gate, read_release, fetch, judge (+3 more).
 - `phone.rs` (823): The phone app updates itself (2026-11-27; docs/design/platforms.md, rung A2 "The app updates itself"; android/README.md, "Updating"). Main items: Waiting, Refusal, Signed, Vetted, Handoff, Answer, Android, apk_assets (+39 more).
@@ -1981,7 +1981,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (10379): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (10389): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (312): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, storedLanguage, segmentsWith (+5 more).
 - `icons.js` (166): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
