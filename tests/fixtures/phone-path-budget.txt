@@ -15,7 +15,7 @@
 8 page_music
 2 page_notes
 1 page_quests
-9 page_server_settings
+7 page_server_settings
 12 page_studio
 9 page_testing
 4 page_wallet
@@ -24,7 +24,7 @@
 3 settings_animations
 5 settings_appearance
 6 settings_audio
-2 settings_controls
+1 settings_controls
 1 settings_data
 2 settings_gameplay
 1 settings_graphics
