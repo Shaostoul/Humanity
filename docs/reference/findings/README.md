@@ -844,3 +844,36 @@ what we will say about it.
   (support.google.com/youtube/contact/yt_api_form), which needs a Google Cloud project and accepting the
   API terms; Rumble publishes no permissions contact, so support@rumble.com, then Rumble Legal (the
   address at the foot of rumble.com/s/privacy, or by post). The letters: docs/outreach/drafts/.
+- [`2026-11-30-philippines-data-privacy-act.md`](2026-11-30-philippines-data-privacy-act.md),
+  a chat server for a Philippine village under the Data Privacy Act of 2012 (RA 10173, read on
+  lawphil): whoever decides what the server collects is the "personal information controller", a
+  rented machine's host a processor; the Act covers any server in the Philippines and any local
+  volunteer, and Section 6 may reach a Singapore server run from abroad (open); the notice's eight
+  items (Section 16(b), including the right to complain to the National Privacy Commission), a named
+  accountable person, security, "prompt" breach notice, and the rights. The Implementing Rules and
+  the registration circular could not be read (the Commission's site and the Official Gazette show
+  robot checks), so the breach deadline and the registration thresholds are open. Not legal advice.
+- [`2026-11-30-singapore-pdpa-hosting.md`](2026-11-30-singapore-pdpa-hosting.md),
+  a server rented in Singapore under the Personal Data Protection Act 2012, from the PDPC's Key
+  Concepts guidelines (revised 29 April 2026; Singapore Statutes Online refused): the Act reaches
+  data collected abroad while it is in Singapore; the host is a data intermediary with three duties;
+  the renter (any individual, anywhere; a volunteer counts as an employee, leaving the project
+  responsible) carries all ten, including a data protection officer and a three-day breach clock;
+  moving data out needs comparable protection or a listed route (consent, publicly available, data
+  in transit), which touches federation and backups. Not legal advice.
+- [`2026-11-30-philippines-cybercrime-act-preservation.md`](2026-11-30-philippines-cybercrime-act-preservation.md),
+  what a "service provider" must keep under RA 10175: six months of traffic data and subscriber
+  information from each transaction (a standing duty as the Supreme Court's body text reads it),
+  content only on order; Disini (2014) struck down Sections 4(c)(3), 12 and 19 and kept 13, 14, 15,
+  17 and 20; RA 11930 (2022) adds duties for "internet intermediaries" (terms, six months'
+  preservation, 24-hour removal, a three-day report, detection measures "compatible with" the
+  service). Whether either reaches a free volunteer server, and the conflict with 3-day logs, is the
+  key lawyer's question. Not legal advice.
+- [`2026-11-30-philippines-registration-and-encryption.md`](2026-11-30-philippines-registration-and-encryption.md),
+  whether users or apps must register in the Philippines and whether encryption is restricted: the
+  SIM Registration Act (RA 11934) covers SIM cards only, and no Act of 2022 to 2026 on lawphil's
+  lists registers app or social media accounts (an earlier 2022 bill could not be read); the
+  Konektadong Pinoy Act (RA 12234) registers network operators and counts VoIP, very probably not an
+  app (open); no law found restricts encryption, while courts can order interception and production
+  (Anti-Terrorism Act Section 16, upheld in 2021) and assistance (RA 10175 Section 15). Not legal
+  advice.
