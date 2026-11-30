@@ -2059,6 +2059,10 @@
     {
       "date": "2026-11-30",
       "decision": "v0.1577.0 released and delivered (80414065f): the phone menu, chat reaching a closed phone, People and My code, phone-size pictures and the offline outbox at the relay's pace, the join link, weak phones and calls, brand logos, each server saying who runs it, the updater's seventh and eighth looks. Checks: verify on the tree, verify-relay and verify-phone-web on the merged batch, the release build, relay check, lints, verify-runtime 3/3 panics 0. The first release of 2026-11-30 (v0.1576.0 was 2026-11-29). Next: picfold (the picture strip allow-list and the shared limited decoder, folded with chatphotos2's helper) for a second release today; after the reset (2026-12-04): orgvote2 (its design and the operator's answers in its handoff note), the bug-pictures fixes, the sign-in audit of both apps, the updater's Start over button, standard colour profiles kept by exact match, the phone pages' layout faults (budget 266), TURN over TCP 443 for UDP-blocked networks, the navigation's web mirror and rung 4."
+    },
+    {
+      "date": "2026-11-30",
+      "decision": "v0.1578.0 released and delivered (810ce76c4), the second release of 2026-11-30: the picture strip as an allow-list in both apps and one limited decoder for every picture from others (BUG-442, picsafe folded with chatphotos2's helper by picfold; the squashed tree was identical to the agent's verified tree). No agent is running. Waiting on the operator's phone test of v0.1577.0/v0.1578.0 (menu, keyboard, notices, calls, People, pictures) and his 'Who runs this server' record. Everything else is queued for after the 2026-12-04 reset (list in j428)."
     }
   ],
   "active_scopes_to_avoid": [

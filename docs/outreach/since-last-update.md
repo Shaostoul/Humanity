@@ -125,6 +125,11 @@ Each line is written the way a player would hear it; the release notes and
 - Links to your other pages show each site's real logo; each server can say who runs it and which privacy regulator to complain to.
 - The website costs about a third of the data to load.
 
+### v0.1578.0 (30 November 2026)
+
+- Pictures you share keep only what they need to show: hidden extras some phones and cameras add (a second picture or short video after the picture, camera location, content credentials, device-identifying colour profiles) now go, in the app and on the website alike.
+- A small crafted picture from someone else can no longer make the app grab hundreds of megabytes and close on a cheap phone: every picture opens under a strict memory limit.
+
 ### Next release
 
 
