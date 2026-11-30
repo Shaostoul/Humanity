@@ -30,6 +30,10 @@
     {
      "key": "software",
      "words": "Which program or app made or edited it"
+    },
+    {
+     "key": "other",
+     "words": "Other hidden details"
     }
    ],
    "summary": "This photo says where it was taken and which camera took it.",
@@ -389,6 +393,25 @@
    "hasCamera": false,
    "details": [],
    "summary": null,
+   "complete": true,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "jpeg-colour-profile.jpg": {
+  "nameOrType": "x.jpg",
+  "answer": {
+   "kind": "jpeg",
+   "claimed": "jpeg",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [
+    {
+     "key": "other",
+     "words": "Other hidden details"
+    }
+   ],
+   "summary": "This photo carries other hidden details.",
    "complete": true,
    "coordinates": null,
    "place": null

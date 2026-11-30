@@ -1171,7 +1171,8 @@ struct PictureWalk {
     removed: Vec<Removed>,
 }
 
-/// strip_metadata.rs's JPEG marker walk, reporting what it drops.
+/// strip_metadata.rs's JPEG marker walk (an allow-list read to the real EOI since 2026-11-30,
+/// BUG-442), reporting what it drops. A dropped segment of a kind not read here is labelled "other".
 fn walk_jpeg(d: &[u8]) -> PictureWalk {
     let n = d.len();
     let mut w = PictureWalk { ok: false, removed: Vec::new() };
@@ -1179,49 +1180,59 @@ fn walk_jpeg(d: &[u8]) -> PictureWalk {
         return w;
     }
     let mut i = 2usize;
-    while i + 4 <= n {
-        if d[i] != 0xFF {
-            return w; // lost sync
+    loop {
+        if i + 2 > n || d[i] != 0xFF {
+            return w; // ended before EOI, or lost sync
         }
         let marker = d[i + 1];
+        if marker == 0xFF {
+            i += 1; // fill
+            continue;
+        }
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
             i += 2;
             continue;
         }
-        if marker == 0xDA {
+        if marker == 0xD9 {
+            if i + 2 < n {
+                w.removed.push(Removed { label: "bytes after the end marker", offset: i + 2, size: n - i - 2 });
+            }
             w.ok = true;
             return w;
         }
-        if marker == 0xD9 {
-            w.removed.push(Removed { label: "bytes after the end marker", offset: i + 2, size: n - i - 2 });
-            w.ok = true;
+        if marker == 0xD8 || i + 4 > n {
             return w;
         }
         let len = be16(d, i + 2) as usize;
         if len < 2 || i + 2 + len > n {
             return w;
         }
-        if marker == 0xE1 || marker == 0xED || marker == 0xFE {
-            let label = if marker == 0xE1 {
-                if starts_at(d, i + 4, b"Exif\0\0") {
-                    "APP1 Exif"
-                } else if starts_at(d, i + 4, b"http://ns.adobe.com/xap/1.0/\0") {
-                    "APP1 XMP"
-                } else if starts_at(d, i + 4, b"http://ns.adobe.com/xmp/extension/\0") {
-                    "APP1 XMP extension"
-                } else {
-                    "APP1"
-                }
-            } else if marker == 0xED {
-                "APP13"
-            } else {
-                "COM"
+        if !crate::strip_metadata::jpeg_keeps(marker, &d[i..i + 2 + len]) {
+            let label = match marker {
+                0xE1 if starts_at(d, i + 4, b"Exif\0\0") => "APP1 Exif",
+                0xE1 if starts_at(d, i + 4, b"http://ns.adobe.com/xap/1.0/\0") => "APP1 XMP",
+                0xE1 if starts_at(d, i + 4, b"http://ns.adobe.com/xmp/extension/\0") => "APP1 XMP extension",
+                0xED => "APP13",
+                0xFE => "COM",
+                _ => "other",
             };
             w.removed.push(Removed { label, offset: i, size: 2 + len });
         }
         i += 2 + len;
+        if marker == 0xDA {
+            // The scan data, to the next marker that is not a stuffed FF, a restart or fill.
+            loop {
+                let Some(ff) = d[i..].iter().position(|&b| b == 0xFF) else { return w };
+                i += ff;
+                match d.get(i + 1) {
+                    None => return w,
+                    Some(0x00 | 0xD0..=0xD7) => i += 2,
+                    Some(0xFF) => i += 1,
+                    Some(_) => break,
+                }
+            }
+        }
     }
-    w
 }
 
 /// strip_metadata.rs's PNG chunk walk, reporting what it drops.
@@ -1238,13 +1249,15 @@ fn walk_png(d: &[u8]) -> PictureWalk {
             return w;
         }
         let name = &d[i as usize + 4..i as usize + 8];
+        // Everything outside the strip's allow-list is dropped (BUG-442); kinds not read here: "other".
         let label = match name {
+            _ if crate::strip_metadata::PNG_KEPT_CHUNKS.iter().any(|k| &k[..] == name) => None,
             b"tEXt" => Some("tEXt"),
             b"zTXt" => Some("zTXt"),
             b"iTXt" => Some("iTXt"),
             b"eXIf" => Some("eXIf"),
             b"tIME" => Some("tIME"),
-            _ => None,
+            _ => Some("other"),
         };
         if let Some(label) = label {
             w.removed.push(Removed { label, offset: i as usize, size: total as usize });
@@ -1276,8 +1289,13 @@ fn walk_webp(d: &[u8]) -> PictureWalk {
             return w;
         }
         let end = (i + 8 + padded).min(n);
-        if starts_at(d, i as usize, b"EXIF") || starts_at(d, i as usize, b"XMP ") {
-            let label = if starts_at(d, i as usize, b"EXIF") { "EXIF" } else { "XMP" };
+        let name = &d[i as usize..i as usize + 4];
+        if !crate::strip_metadata::WEBP_KEPT_CHUNKS.iter().any(|k| &k[..] == name) {
+            let label = match name {
+                b"EXIF" => "EXIF",
+                b"XMP " => "XMP",
+                _ => "other",
+            };
             w.removed.push(Removed { label, offset: i as usize, size: (end - i) as usize });
         }
         i += 8 + padded;

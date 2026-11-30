@@ -1,0 +1,77 @@
+{
+  "about": "Hostile pictures both strips must clean to exactly the same bytes (crates/humanity-protocol/src/strip_metadata.rs and web/shared/strip-metadata.js; docs/BUGS.md BUG-442). Each file is its clean twin from the image crate's encoders with hidden data spliced in; clean null means the strip must refuse it (it does not read to its end). Written by strip_metadata.rs's write_the_shared_hostile_fixtures.",
+  "files": [
+    {
+      "clean": "clean.jpg",
+      "file": "jpeg-app-segments.jpg",
+      "hidden": [
+        "SECRET-EXIF",
+        "SECRET-ICC",
+        "SECRET-MPF",
+        "SECRET-GOPRO",
+        "SECRET-C2PA",
+        "SECRET-DUCKY",
+        "SECRET-IPTC",
+        "SECRET-COMMENT",
+        "SECRET-THUMBNAIL",
+        "SECRET-APP15"
+      ],
+      "type": "image/jpeg"
+    },
+    {
+      "clean": "clean.jpg",
+      "file": "jpeg-app1-after-scan.jpg",
+      "hidden": [
+        "SECRET-AFTER-SCAN"
+      ],
+      "type": "image/jpeg"
+    },
+    {
+      "clean": "clean.jpg",
+      "file": "jpeg-trailer.jpg",
+      "hidden": [
+        "SECRET-SECOND-PICTURE",
+        "SECRET-VIDEO"
+      ],
+      "type": "image/jpeg"
+    },
+    {
+      "clean": null,
+      "file": "jpeg-cut-in-scan.jpg",
+      "hidden": [],
+      "type": "image/jpeg"
+    },
+    {
+      "clean": "clean.png",
+      "file": "png-chunks.png",
+      "hidden": [
+        "SECRET-ICC",
+        "SECRET-PRIVATE",
+        "SECRET-C2PA",
+        "SECRET-ZXIF",
+        "SECRET-TEXT",
+        "SECRET-PNG-EXIF",
+        "SECRET-ZTXT",
+        "SECRET-AFTER-IEND"
+      ],
+      "type": "image/png"
+    },
+    {
+      "clean": null,
+      "file": "png-no-iend.png",
+      "hidden": [],
+      "type": "image/png"
+    },
+    {
+      "clean": "clean.webp",
+      "file": "webp-chunks.webp",
+      "hidden": [
+        "SECRET-ICCP",
+        "SECRET-WEBP-EXIF",
+        "SECRET-WEBP-XMP",
+        "SECRET-UNKNOWN"
+      ],
+      "type": "image/webp"
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-1849 Rust files (910,177 lines) under `src/` and `crates/*/src/`; 195 JavaScript files (109,445 lines) under `web/`.
+1850 Rust files (910,675 lines) under `src/` and `crates/*/src/`; 195 JavaScript files (109,480 lines) under `web/`.
 
 ## Folders
 
@@ -25,7 +25,7 @@
 - `crates/humanity-core/src/storage/` (2 files): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files.
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
-- `crates/humanity-protocol/src/` (39 files)
+- `crates/humanity-protocol/src/` (41 files)
 - `crates/humanity-ship/src/` (49 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (4 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
@@ -78,7 +78,7 @@
 - `src/gui/pages/settings/` (22 files): Settings panel with sidebar navigation and category content panels.
 - `src/gui/state_types/` (4 files): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them.
 - `src/gui/talk/` (5 files): THE TALK CARD (rung 3 of docs/design/embeddable-ai.md, 2026-11-12; the card the operator approved on 2026-11-11).
-- `src/gui/widgets/` (59 files): Reusable egui widgets styled by the HumanityOS theme.
+- `src/gui/widgets/` (58 files): Reusable egui widgets styled by the HumanityOS theme.
 - `src/gui/widgets/emoji/` (11 files): Emoji in a piece of text, for the desktop app (2026-11-20, docs/design/emoji.md rungs 1 and 3).
 - `src/how_to/` (9 files): How-to: step-by-step procedures for real life, the game and this platform, as data (docs/design/how-to.md; increment 1, 2026-10-23).
 - `src/instrument_packs/` (15 files): The free instrument library (2026-11-06; docs/design/music.md rung 6, the operator's "let's build up our free library" and "in the settin...
@@ -309,7 +309,7 @@
 ## crates/humanity-protocol/src/
 
 - `chat_access.rs` (414): Chat access levels (docs/design/chat-access.md, 2026-11-02): who can read and who can post in each channel of a server. Main items: Rank, ReadLevel, PostLevel, PostRefusal, normalized_post, may_post, rank_for_member, links_in (+7 more).
-- `describe_metadata.rs` (1769): What a picture's or a video's hidden information says, in plain words (2026-10-11, docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 1). Main items: Detail, Description, claimed_kind, sniff_kind, describe, describe_file, PICTURE_READ_MAX.
+- `describe_metadata.rs` (1787): What a picture's or a video's hidden information says, in plain words (2026-10-11, docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 1). Main items: Detail, Description, claimed_kind, sniff_kind, describe, describe_file, PICTURE_READ_MAX.
 - `did.rs` (207): Decentralized Identifier (DID) layer for HumanityOS. Main items: Fingerprint, fingerprint_of, fingerprint_to_did, did_for_pubkey, fingerprint_to_hex, parse_did_hum, did_to_author_fp_hex, split_did (+2 more).
 - `encoding.rs` (181): Canonical CBOR encoding and decoding. Main items: to_canonical_bytes, from_canonical_bytes, cbor_map, cbor_int, cbor_bytes, cbor_text.
 - `error.rs` (41): Error types for the protocol core (`relay/core`, the crate split's planned humanity-protocol). Main items: Error, Result.
@@ -317,12 +317,13 @@
 - `held_seal.rs` (1262): The seal on a held copy (2026-11-20, docs/design/hide-and-keep.md, guarantee 2; the "Held copies" row of docs/reference/cryptography.md, which names every value below). Main items: Manifest, HeldFile, Header, Sealer, Opener, Chosen, header_len, key_commitment (+41 more).
 - `kdf.rs` (204): Argon2id-based key derivation function. Main items: KdfParams, derive_key, derive_key_with_params, pbkdf2_sha256, SALT_LEN, DERIVED_KEY_LEN.
 - `key_card.rs` (670): Key cards (2026-10-22, docs/design/key-cards.md): a small object, signed by a person's own Dilithium3 (ML-DSA-65) identity key, that says which Kyber768 (ML-KEM-768) key to seal things to for them. Main items: KeyCard, Keep, Seen, Refusal, Asked, Typed, card_text, sign_card (+37 more).
-- `lib.rs` (86): What the app and the server both speak.
+- `lib.rs` (88): What the app and the server both speak.
 - `market_payloads.rs` (947): Payload validators for the Market's signed-object kinds (v0.1140): `provider_v1` (schemas/provider.toml) and `offering_v1` (schemas/offering.toml). Main items: shared_categories, validate_provider_v1, validate_offering_v1, PROVIDER_KINDS, CONTACT_CHANNELS, LOCATION_MODES, PRICE_MODES, PRICE_UNITS (+7 more).
 - `merkle_disclosure.rs` (244): Merkle-tree selective disclosure (Phase 6b PR 2). Main items: PathStep, leaf_hash, build_root, build_path, verify_path, HASH_LEN.
 - `moderation.rs` (576): Signed moderation objects: `mod_action_v1` and `space_policy_v1`. Main items: ModError, ModAction, SpacePolicy, held_target_kind, mod_action_payload, build_mod_action_v1, space_policy_payload, build_space_policy_v1 (+6 more).
 - `object.rs` (453): The Humanity Network object model (post-quantum). Main items: Object, ObjectBuilder, PROTOCOL_VERSION, PAYLOAD_ENCODING_PLAINTEXT, PAYLOAD_ENCODING_ENCRYPTED.
 - `org.rs` (1406): Organisations (rung 1, 2026-11-14, docs/design/organisations.md): a group with members, roles and permissions, invitations the invitee accepts, a directory with privacy levels and an audit log ever... Main items: Role, Directory, Listing, Founding, Act, RoleBook, Refusal, Member (+41 more).
+- `picture_decode.rs` (151): ONE LIMITED PICTURE DECODE for every picture that comes from other people or from the network (2026-11-30, docs/BUGS.md BUG-442). Main items: PictureError, limits, limits_within, cleaned, picture_dimensions, open_decoder_within, decode_picture_within, decode_picture (+3 more).
 - `pq_crypto.rs` (1798): Post-quantum cryptography primitives. Main items: DilithiumKeypair, KyberKeypair, FriendCertError, FriendMay, FriendPass, PlotPermitError, FilePassError, FilePass (+55 more).
 - `profile_copy_fixtures.rs` (123): Child of profile_copy.rs (#[path], so `use super::*` reaches everything it has): the shared fixture both apps read (BUG-191), moved out of profile_copy_tests.rs for the relay's tests that read it (... Main items: FxCase, fx_cases, fx_key, copy_of_frame, FIXTURE, FX_SIGNER, FX_NOW_MS, FX_TIMES.
 - `profile_copy.rs` (397): The copy of a person's profile that other servers keep (BUG-191, 2026-10-12, docs/design/bug-191-profile-copies-plan.md sections 3.1 to 3.4): what it may hold, the words its owner's app signs, the... Main items: PublicCopy, listed, unlisted, kept_for_friends, withdrawal, is_withdrawal, public_copy, copy_text (+26 more).
@@ -334,9 +335,9 @@
 - `signed_request.rs` (323): The bytes a person's key signs FOR A SERVER (2026-11-20, round 2 on 2026-11-21; docs/BUGS.md under "signed requests"): a REQUEST (an account export, a bug vote, a vault sync, an admin action, a cha... Main items: request_preimage, identify_preimage, is_identify_nonce, audience_of, canonical_audience, is_canonical_key, body_hash, starts_with_signing_domain (+5 more).
 - `solana_rpc.rs` (181): Solana JSON-RPC client (Phase 6a, read-only balance lookup). Main items: SolanaRpcClient, MAINNET_BETA_URL, DEVNET_URL, LAMPORTS_PER_SOL.
 - `strip_heif_metadata.rs` (1848): HEIF and AVIF still picture metadata removal, in place (privacy hardening, 2026-10-11). Main items: HeifKind, HeifStrip, is_heif_still, strip_heif_metadata_in_place, strip_heif_metadata_in_buffer, HEIF_BRANDS.
-- `strip_metadata.rs` (594): Lossless image-metadata stripping (privacy hardening, 2026-08-23). Main items: GifRemoved, GifWalk, strip_image_metadata, try_strip_image_metadata, walk_gif, GIF_KEPT_APPLICATIONS.
+- `strip_metadata.rs` (869): Lossless image-metadata stripping (privacy hardening, 2026-08-23). Main items: GifRemoved, GifWalk, strip_image_metadata, try_strip_image_metadata, walk_gif, jpeg_keeps, GIF_KEPT_APPLICATIONS, PNG_KEPT_CHUNKS (+1 more).
 - `strip_video_metadata.rs` (1326): Video metadata removal, in place (privacy hardening, 2026-10-11). Main items: VideoKind, NeutralisedBox, VideoStrip, is_mp4_family, strip_video_metadata_in_place, strip_video_metadata_in_buffer, XMP_UUID.
-- tests: `describe_metadata_tests.rs`, `key_card_tests.rs`, `org_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`
+- tests: `describe_metadata_tests.rs`, `key_card_tests.rs`, `org_tests.rs`, `picture_decode_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`
 
 ## crates/humanity-ship/src/
 
@@ -1107,7 +1108,7 @@
 
 ## src/gui/pages/apps/
 
-- `covers.rs` (169): Epic covers on the Apps page, OFF unless the person turns them on (2026-10-19; the operator: "can we not find an image for fortnite so it's not just simple text?"). Main items: EpicCovers, wanted, decodes, SWITCH, SWITCH_TIP.
+- `covers.rs` (170): Epic covers on the Apps page, OFF unless the person turns them on (2026-10-19; the operator: "can we not find an image for fortnite so it's not just simple text?"). Main items: EpicCovers, wanted, decodes, SWITCH, SWITCH_TIP.
 - `detail.rs` (66): The Apps page's details, at the right of the parts while something is chosen, in the shelf's details panel (widgets/shelf.rs, its contents clear of its scroll bar): a game's or a thing added's (app...
 - `entry_detail.rs` (322): A catalog entry's details on the Apps page (the Tools page's, 2026-10-19): one of the other programs, or a help service, at the right of the parts while it is chosen, in the shelf's details panel (...
 - `game_detail.rs` (402): A game's details on the Apps page (and those of a thing added by hand), at the right of the parts while it is chosen, and its screenshot shown large (the Games library's, 2026-10-19).
@@ -1128,7 +1129,7 @@
 - `attach_body.rs` (109): What a file sent into the chat is made of on its way out, kept to ONE copy in memory (round 3 of docs/design/files-showcase.md, the 2026-10-11 review's finding 8). Main items: Body, Multipart, read.
 - `attach_mobile_data.rs` (182): Pictures on mobile data (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: MobileData, refresh, pictures_wait, room_picture_size, waiting_words, draw_waiting, room_picture_waits, RECHECK.
 - `attach_send.rs` (769): Sending a file into the chat: the Attach picker and a pasted image (10k of docs/design/blocking-and-safe-mode.md, 2026-10-10). Main items: Destination, AttachJob, KeepSigner, Limits, UploadLimits, Upload, UploadFlags, cannot_sign_words (+24 more).
-- `attach_shrink.rs` (145): Pictures at phone size (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: Shrunk, may_shrink, shrink, LONG_SIDE, QUALITY, READ_MAX, PIXELS_MAX.
+- `attach_shrink.rs` (147): Pictures at phone size (2026-11-30, docs/design/chat-data-saving.md; gap C7 of docs/design/mobile-pilot.md). Main items: Shrunk, may_shrink, shrink, LONG_SIDE, QUALITY, READ_MAX, PIXELS_MAX.
 - `attach_step.rs` (688): The attach step: before a picked file leaves the device, what is hidden in it is shown, with one switch (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts... Main items: Looking, Verdict, Step, Direct, Picked, FilesFlow, verdict, remove_at_start (+17 more).
 - `attach_view.rs` (536): Showing a file sent into a private conversation (10k of docs/design/blocking-and-safe-mode.md, 2026-10-10): a `[[hum:file:v1]]` marker in a direct message or a P2P group message, shown the same way... Main items: Show, Plan, max_ciphertext, file_in, is_inline, shows_in_place, cache_key, plan (+8 more).
 - `blocking.rs` (76): The chat page's Block buttons (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): in the DM conversation header, on a person's profile (the member list's menu opens it), and... Main items: BLOCK_TIP, UNBLOCK_TIP.
@@ -1163,7 +1164,7 @@
 - `timestamps.rs` (332): The app's timestamps: the display format and time zone (Settings), the formatter every page's times go through, and the always-full one the message pill's hover shows. Main items: TimestampFormat, TimestampZone, format_full_timestamp, chrono_now_str, set_timestamp_format, timestamp_format, set_timestamp_zone, timestamp_zone (+3 more).
 - `transfer_rows.rs` (255): Device-to-device big files in the conversation (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 6): one row per transfer with the other person, at the top of th...
 - `video_dock.rs` (409): The chat videos' dock (rung 3 of docs/design/media-player.md's "Videos inside chat messages", 2026-11-06). Main items: Spot, origin_here, conversation_name, dock_width, free_spot, draw_video_dock, SHARE, MIN_WIDTH (+4 more).
-- `video_poster.rs` (134): A posted video's poster picture, the desktop half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: is_video_name, make_poster, fit, encode_poster, poster_url, fetch_poster, decode_poster, POSTER_AIM_BYTES (+3 more).
+- `video_poster.rs` (133): A posted video's poster picture, the desktop half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: is_video_name, make_poster, fit, encode_poster, poster_url, fetch_poster, decode_poster, POSTER_AIM_BYTES (+3 more).
 - `voice_room.rs` (125): Joining and leaving a channel's voice room, the one place both happen: the voice icon on a channel row (chat/left_panel.rs), and the protected setup (step G of docs/design/blocking-and-safe-mode.md... Main items: LeftVoice, set_voice_room, apply_voice_room, voice_wanted, leave_all_voice.
 - `warnings.rs` (197): What step F draws under a received message (docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): each matching warning with its title, its explanation, what to do and a "Got it...
 - tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `inline_video_tests.rs`, `outbox_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `reply_tests.rs`, `self_mail_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`
@@ -1370,7 +1371,7 @@
 - `how_it_works.rs` (90): "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, so a page shows its things first and its reasons one click away. Main items: toggle, panel, part_heading, line, LABEL, TIP.
 - `icons.rs` (1186): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame, paint_leaf (+52 more).
 - `image_cache_view.rs` (242): Full-screen image viewer for chat attachments. Main items: draw.
-- `image_cache.rs` (1020): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
+- `image_cache.rs` (1016): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
 - `label_placer.rs` (237): Map label placement: the greedy collision pass cartography uses for point and line features, so the Maps views never print one name on top of another (2026-09-27 snapshot review: star names stacked... Main items: LabelPlacer, point_candidates, along_polyline, polyline_length, LABEL_GAP.
 - `level_picker.rs` (152): THE LEVEL PICKER (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): a column of buttons, one per level of a place with more than one, listed TOP TO BOTTOM as a building's directory and a... Main items: PickerLevel, PickerRow, PickerClick, picker_rows, rect_for, show, PICKER_WIDTH.
 - `logo_tile.rs` (171): A link's mark on one tile (2026-11-29): a site's REAL LOGO, or a neutral icon, always the same size (docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md, the per-brand rules and the... Main items: brands_dir, filled, draw_logo, glyph_rect, show, BRANDS_DIR.
@@ -1386,7 +1387,6 @@
 - `passphrase_modal.rs` (838): Passphrase entry modal overlay. Main items: draw, apply_unlock_outcome, set_unlock_mode, set_unlock_mode_in, forget_other_modes, forget_other_modes_in, skip_unlock, remember_after_unlock.
 - `phrase_cover.rs` (159): The recovery phrase, and the device-link code that carries the same key, covered until the person shows them (operator, 2026-10-16: "livestreamers may accidentally reveal their seed phrase while sh... Main items: words, code, WARNING, SHOW, HOLDING, HOLD_SECONDS, HOLD_TIP, HIDE (+6 more).
 - `phrase_typed.rs` (62): The recovery phrase as it is being typed, word by word and numbered, under the box it is typed into (2026-11-22). Main items: words, numbered.
-- `picture_decode.rs` (99): Limits on decoding a picture that came from outside the app (2026-11-30 review of the chat's phone-size pictures, finding 3; docs/design/chat-data-saving.md, "Memory"). Main items: limits, without_packed_chunks, open, decode, DECODE_BUDGET, SIDE_MAX.
 - `pie.rs` (579): Pie chart - a universal widget (resource budgets increment 1). Main items: PieSlice, PieSpec, fractions, pie, pie_grid, slice_at, fmt_bytes, fmt_ms.
 - `qr.rs` (51): A QR code as an egui texture (moved here 2026-11-30 from pages/settings.rs, whose device link drew the app's only one, so My code (chat/people/my_code.rs) draws its code the same way). Main items: texture, image, modules.
 - `row.rs` (573): Universal message/item row widget. Main items: MessageRowResponse, DeferredAvatar, message_row, append_formatted, paint_avatar, rgb_from_time, INTERPUNCT.
@@ -1498,8 +1498,8 @@
 - `identity.rs` (579): The recovery phrase, and the keys made from the 32 bytes it writes down. Main items: PqIdentity, seed_from_phrase, wallet_secret_from_seed, wallet_signing_key, wallet_pubkey_hex, wallet_address, derive_pq_identity, pq_sign_chat (+13 more).
 - `kept_files.rs` (261): Keeping a copy of the private files a person opened (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 4; the operator's answer 9 of 2026-10-11). Main items: KeptFiles, kept_dir, used, clear, evict.
 - `key_pins.rs` (277): The key cards this app has checked and pinned (2026-10-22, docs/design/key-cards.md). Main items: Pin, KeyPins.
-- `live_viewer.rs` (266): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, EndReason, ViewerShared, LiveViewer.
-- `live_weather.rs` (558): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
+- `live_viewer.rs` (267): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, EndReason, ViewerShared, LiveViewer.
+- `live_weather.rs` (559): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
 - `live.rs` (474): Live video publisher (v0.853.0), the thing that makes Studio's "Go Live" real. Main items: LiveConfig, LiveStats, LivePublisher, TAG_KEYFRAME.
 - `mailbox_fetch.rs` (186): One connection's own mailbox fetch (section 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10), without a socket. Main items: MailboxFetch, Page.
 - `mod.rs` (240): Multiplayer networking: WebSocket client and ECS state synchronization.
@@ -1584,7 +1584,7 @@
 - `origins.rs` (84): Which websites' pages a browser may call this relay from, when its owner never said (BUG-329, 2026-11-20). Main items: configured, own_site, same_origin, accepts, not_configured_line, unconfigured.
 - `outbound.rs` (454): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, refusal_in, MAX_URL_LEN.
 - `owner_only.rs` (285): The relay's private files, readable by the relay's own account alone (BUG-285, 2026-11-07). Main items: plan, apply, apply, tighten, write, FILE_MODE, DIR_MODE, PRIVATE_FOLDERS.
-- `poster.rs` (108): A video's poster picture, the relay half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: too_large, allowed_with, read_part, check_poster, POSTER_FIELD, POSTER_MAX_BYTES, POSTER_MAX_SIDE, PRIVATE_REFUSED (+4 more).
+- `poster.rs` (110): A video's poster picture, the relay half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: too_large, allowed_with, read_part, check_poster, POSTER_FIELD, POSTER_MAX_BYTES, POSTER_MAX_SIDE, PRIVATE_REFUSED (+4 more).
 - `push_routes.rs` (155): The Web Push subscription routes, POST /api/push/subscribe and /api/push/unsubscribe, signed over everything they act on (2026-11-06, BUG-255; moved out of api.rs). Main items: PushSubscribeRequest, PushUnsubscribeRequest, subscribe_purpose, unsubscribe_purpose, push_subscribe, push_unsubscribe.
 - `push_send.rs` (99): Web Push to a person's devices with no socket open: `RelayState::send_push_notification`, moved out of relay.rs unchanged (2026-11-01, notifications rung 3, to keep relay.rs within its file-size bu...
 - `relay.rs` (6276): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, CategoryInfo, LinkPreview, ReplyRef, DeviceInfo (+31 more).
@@ -2076,7 +2076,7 @@
 - `ship-plan.js` (172): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, levelAt, resolve, wallsAt, roomsOn, roomIsNamed, zoneFloor (+3 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
 - `sound-levels.js` (263): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).
-- `strip-metadata.js` (1220): ── strip-metadata.js ───────────────────────────────────────────────────── Main items: asBytes, be16, be32, le32, is4, name4, startsWithAscii, sameBytes (+53 more).
+- `strip-metadata.js` (1255): ── strip-metadata.js ───────────────────────────────────────────────────── Main items: asBytes, be16, be32, le32, is4, name4, startsWithAscii, sameBytes (+54 more).
 - `sw.js` (172): Bump version whenever cached assets change.
 - `transport-icons.js` (56): A MEDIA PLAYER'S CONTROLS AS DRAWN ICONS, the website's twin of src/gui/widgets/transport_icons.rs Main items: svg.
 - `upload-clean.js` (553): ── upload-clean.js ─────────────────────────────────────────────────────── Main items: removeDetailsChosen, rememberRemoveDetails, protectedSetupOn, readRange, be32, name4, asciiBytes, standIn (+11 more).

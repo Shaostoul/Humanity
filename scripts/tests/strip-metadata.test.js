@@ -226,9 +226,8 @@ const SOF0 = () => seg(0xc0, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]);
 const DHT = () => seg(0xc4, cat([0], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0]));
 const ICC = () => seg(0xe2, cat("ICC_PROFILE\0", [1, 1], filler(40, 21)));
 const ADOBE = () => seg(0xee, cat("Adobe", [0, 100, 0, 0, 0, 0, 1]));
-/** Start of scan, then entropy data holding a decoy APP1 that must never be looked at. */
-const SCAN = () => cat(seg(0xda, [1, 1, 0, 0, 63, 0]), filler(60, 22),
-  [0xff, 0xe1, 0x00, 0x14], "Exif\0\0DECOY-AFTER-SOS", filler(30, 23), [0xff, 0xd9]);
+/** Start of scan, then entropy data with a stuffed FF and a restart marker in it, then EOI. */
+const SCAN = () => cat(seg(0xda, [1, 1, 0, 0, 63, 0]), filler(60, 22), [0xff, 0x00], filler(8, 22), [0xff, 0xd3], filler(8, 22), [0xff, 0xd9]);
 
 /** A JPEG: SOI, JFIF, `head`, DQT, SOF0, DHT, `tail`, then the scan and EOI. */
 function jpeg(head = [], tail = []) { return cat([0xff, 0xd8], JFIF(), ...head, DQT(), SOF0(), DHT(), ...tail, SCAN()); }
@@ -596,9 +595,17 @@ test("JPEG: Exif, XMP, IPTC and comments are removed, every other segment kept i
   const before = jpeg([exifApp1(phoneExif()), ICC(), xmpApp1('<x:xmpmeta exif:GPSLatitude="1,2N"/>'), ADOBE()],
     [iptcApp13(), seg(0xfe, "Shot at 12 Elm Street")]);
   r = S.stripFile(before, "photo.jpg");
-  assert.deepStrictEqual(paths(r), ["APP1 Exif", "APP1 XMP", "APP13", "COM"]);
-  assert.ok(same(r.bytes, jpeg([ICC(), ADOBE()])), "only the four segments are gone, the colour ones stay");
-  assert.ok(contains(r.bytes, "DECOY-AFTER-SOS"), "nothing after the start of scan is ever walked");
+  assert.deepStrictEqual(paths(r), ["APP1 Exif", "APP2 ICC", "APP1 XMP", "APP13", "COM"]);
+  assert.ok(same(r.bytes, jpeg([ADOBE()])), "only what decoding needs stays (the profile goes since 2026-11-30, BUG-442)");
+  // An Exif segment after the start of scan is judged like any other, and the scan's stuffed FF and
+  // restart marker are kept (seen red 2026-11-30 against the deny-list strip, which copied
+  // everything from the start of scan on: "an APP1 after the scan goes").
+  const scan = SCAN();
+  const late = cat(jpeg().subarray(0, jpeg().length - 2), exifApp1(phoneExif()), [0xff, 0xd9], "trailing");
+  r = S.stripFile(late, "photo.jpg");
+  assert.ok(same(r.bytes, jpeg()) && !contains(r.bytes, "SN-0042"), "an APP1 after the scan goes");
+  assert.deepStrictEqual(paths(r), ["APP1 Exif", "bytes after the end marker"]);
+  assert.ok(contains(r.bytes, scan.subarray(scan.length - 30)), "the scan data stays byte for byte");
   assert.ok(r.changed && !r.unfinished && r.untouchedReason === null);
   for (const gone of ["iPhone", "SN-0042", "Springfield", "Elm Street", "GPSLatitude"]) assert.ok(!contains(r.bytes, gone), gone);
 });
@@ -625,12 +632,12 @@ test("WebP: EXIF and XMP chunks are removed, their flags cleared, the RIFF size 
     webpChunk("EXIF", "GPS 12.34,56.78 here"),
     webpChunk("XMP ", "<x:xmpmeta odd/>"));
   const r = S.stripFile(before, "image/webp");
-  assert.deepStrictEqual(paths(r), ["EXIF", "XMP"]);
+  assert.deepStrictEqual(paths(r), ["ICCP", "EXIF", "XMP"]);
   assert.ok(!contains(r.bytes, "GPS 12.34") && !contains(r.bytes, "xmpmeta"), "EXIF and XMP chunks must be gone");
-  assert.ok(contains(r.bytes, "VP8L") && contains(r.bytes, "ICCP"), "image and colour chunks survive");
+  assert.ok(contains(r.bytes, "VP8L") && !contains(r.bytes, "ICCP"), "the image survives, the profile goes (BUG-442)");
   const vp8x = find(r.bytes, "VP8X");
   assert.strictEqual(r.bytes[vp8x + 8] & 0b1100, 0, "EXIF flag must be cleared");
-  assert.strictEqual(r.bytes[vp8x + 8], 0b0011_0000, "the ICC and alpha flags are kept");
+  assert.strictEqual(r.bytes[vp8x + 8], 0b0001_0000, "only the alpha flag is kept");
   const riff = r.bytes[4] | (r.bytes[5] << 8) | (r.bytes[6] << 16) | (r.bytes[7] << 24);
   assert.strictEqual(riff + 8, r.bytes.length, "the RIFF size matches the rewritten file");
 });
@@ -638,7 +645,7 @@ test("WebP: EXIF and XMP chunks are removed, their flags cleared, the RIFF size 
 // Seen red: with stripFile always returning its rebuilt copy, "the very array given back" failed
 // for the clean JPEG (an equal copy, not the same array).
 test("clean pictures come back as the very array given, unchanged", () => {
-  for (const [file, type] of [[jpeg([ICC()]), "image/jpeg"], [png(), "image/png"],
+  for (const [file, type] of [[jpeg([ADOBE()]), "image/jpeg"], [png(), "image/png"],
     [webp(webpChunk("VP8X", [0x10, 0, 0, 0, 3, 0, 0, 3, 0, 0]), webpChunk("VP8L", [0x2f, 0, 0, 0])), "image/webp"]]) {
     const r = S.stripFile(file, type);
     assert.strictEqual(r.bytes, file, `${type}: the very array given back`);
@@ -673,6 +680,33 @@ test("a broken picture is given back unchanged, and the report says so (fail ope
   // A file named as a JPEG whose bytes are not one.
   r = S.stripFile(bytes("plain text"), "holiday.jpg");
   assert.ok(r.unfinished && r.claimed === "jpeg" && r.kind === "other" && r.untouchedReason.includes("JPEG"));
+});
+
+// THE SHARED HOSTILE PICTURES (2026-11-30, docs/BUGS.md BUG-442): tests/fixtures/strip/ holds real
+// pictures with hidden data spliced in (a JPEG trailer after EOI, an APP1 after the start of scan,
+// APP2/APP6/APP11/APP12, PNG prVt/caBX/zxIf/iCCP, WebP ICCP/EXIF/XMP and an unknown chunk), each
+// beside the clean picture it must strip back to. The Rust strip is held to the very same files
+// (strip_metadata.rs, the_shared_hostile_fixtures_strip_to_their_clean_twins), so the two languages
+// drop exactly the same bytes. A file that does not read to its end is never passed through cleaned.
+// Seen red 2026-11-30 against the deny-list strip: "jpeg-app-segments.jpg: exactly the clean twin".
+test("the shared hostile pictures strip to exactly their clean twins, in this language as in the Rust", () => {
+  const dir = path.join(REPO, "tests", "fixtures", "strip");
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+  assert.ok(manifest.files.length >= 7, "the fixture lists its cases");
+  for (const f of manifest.files) {
+    const input = new Uint8Array(fs.readFileSync(path.join(dir, f.file)));
+    const r = S.stripFile(input, f.type);
+    if (f.clean === null) {
+      assert.ok(r.unfinished && !r.changed && r.bytes === input, `${f.file}: refused, never passed through cleaned`);
+      continue;
+    }
+    for (const word of f.hidden) assert.ok(contains(input, word), `${f.file}: test setup, ${word} is in it`);
+    const clean = new Uint8Array(fs.readFileSync(path.join(dir, f.clean)));
+    assert.ok(!r.unfinished && same(r.bytes, clean), `${f.file}: exactly the clean twin`);
+    for (const word of f.hidden) assert.ok(!contains(r.bytes, word), `${f.file}: ${word} is gone`);
+    assert.ok(same(S.stripFile(r.bytes, f.type).bytes, r.bytes), `${f.file}: a second strip changes nothing`);
+    assert.deepStrictEqual(S.describe(r.bytes, f.type).details, [], `${f.file}: describe finds nothing once cleaned`);
+  }
 });
 
 // ── GIF (2026-11-07, docs/BUGS.md BUG-263): the Rust's builders in strip_metadata.rs ──
@@ -731,11 +765,14 @@ test("a looping animated GIF loses its comment and XMP; the loop and every frame
   const d = S.describe(withTail, "anim.gif");
   assert.ok(d.complete && d.hasLocation && d.details.some((x) => x.key === "comment"), JSON.stringify(d.details));
   assert.deepStrictEqual(S.describe(r.bytes, "anim.gif").details, [], "nothing is left to say once cleaned");
-  // The rule's two keeps: the colour profile and a plain-text block (text drawn on the picture).
-  const kept = gifFile(gifApplication("ICCRGBG1012", "an ICC colour profile"), cat([0x21, 0x01, 12, 0, 0, 0, 0, 6, 0, 4, 0, 3, 4, 1, 0], [2], "Hi", [0]),
-    gifLoop(), gifFrame(12, 0));
+  // A plain-text block (text drawn on the picture) stays; the colour profile goes since 2026-11-30
+  // (BUG-442, profiles go in every format). Seen red with ICCRGBG1012 still kept.
+  const text = cat([0x21, 0x01, 12, 0, 0, 0, 0, 6, 0, 4, 0, 3, 4, 1, 0], [2], "Hi", [0]);
+  const kept = gifFile(text, gifLoop(), gifFrame(12, 0));
   const k = S.stripFile(kept, "g.gif");
-  assert.ok(!k.changed && k.bytes === kept, "the colour profile and a plain-text block stay");
+  assert.ok(!k.changed && k.bytes === kept, "a plain-text block stays");
+  const icc = S.stripFile(gifFile(gifApplication("ICCRGBG1012", "an ICC colour profile"), text, gifLoop(), gifFrame(12, 0)), "g.gif");
+  assert.ok(same(icc.bytes, kept) && paths(icc).join() === "application", "the colour profile goes");
 });
 
 // Seen red 2026-11-07 against the strip-metadata.js from before: "cut off inside a frame" was not

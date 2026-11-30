@@ -147,7 +147,8 @@ fn job(urls: Vec<String>, tx: std::sync::mpsc::Sender<(String, Result<Picture, S
 
 /// A fetched picture decoded into memory, at most [`KEEP_SIDE`] on its longer side.
 fn decode(bytes: &[u8]) -> Result<Picture, String> {
-    let img = image::load_from_memory(bytes).map_err(|e| format!("it is not a picture this app reads ({e})"))?;
+    // Under the one picture limit (BUG-442): a cover fetched from a store.
+    let img = humanity_protocol::picture_decode::decode_picture(bytes).map_err(|e| format!("it is not a picture this app reads ({e})"))?;
     let img = if img.width() > KEEP_SIDE || img.height() > KEEP_SIDE { img.thumbnail(KEEP_SIDE, KEEP_SIDE) } else { img };
     let rgba = img.to_rgba8();
     Ok(Picture { width: rgba.width() as usize, height: rgba.height() as usize, rgba: rgba.into_raw() })

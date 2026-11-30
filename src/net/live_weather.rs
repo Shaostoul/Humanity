@@ -176,7 +176,8 @@ pub fn cache_path() -> PathBuf {
 /// official colormap; anything else (gray fill, transparent, antialiased
 /// off-palette pixels) becomes validity 0.
 fn decode(png_bytes: &[u8]) -> Option<Vec<u8>> {
-    let img = image::load_from_memory(png_bytes).ok()?.to_rgba8();
+    // Under the one picture limit (BUG-442): bytes from the network.
+    let img = humanity_protocol::picture_decode::decode_picture(png_bytes).ok()?.to_rgba8();
     if img.width() != WEATHER_W || img.height() != WEATHER_H {
         log::warn!("[Weather] unexpected image size {}x{}", img.width(), img.height());
         return None;

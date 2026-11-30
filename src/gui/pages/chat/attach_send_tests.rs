@@ -32,11 +32,13 @@ fn run_recorded(job: AttachJob) -> (Result<String, String>, Option<Upload>) {
 
 /// A file's bytes that cannot appear by chance in ciphertext or framing: a real (if tiny) JPEG with
 /// nothing hidden in it, since every file is now cleaned before it leaves (2026-10-11) and a ".jpg"
-/// that is not a JPEG could not be checked. Its words sit in the scan, which no strip reads.
+/// that is not a JPEG could not be checked. Its words sit in the scan data, which the strip keeps
+/// byte for byte (since 2026-11-30, BUG-442, the start of scan carries its real header: the strip
+/// walks the scan to its EOI).
 fn file_bytes() -> Vec<u8> {
     let mut b = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
     b.extend_from_slice(b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0");
-    b.extend_from_slice(&[0xFF, 0xDA]);
+    b.extend_from_slice(&[0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00]);
     b.extend_from_slice(&b"PRIVATE-PICTURE-BYTES ".repeat(40));
     b.extend_from_slice(&[0xFF, 0xD9]);
     b

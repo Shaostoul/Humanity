@@ -15,6 +15,7 @@
 //! holds nothing of the person's to keep.
 
 use axum::http::StatusCode;
+use humanity_protocol::picture_decode;
 
 type Refused = (StatusCode, String);
 
@@ -83,8 +84,9 @@ pub fn check_poster(bytes: Vec<u8>) -> Result<Vec<u8>, Refused> {
     if !bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
         return Err((StatusCode::UNSUPPORTED_MEDIA_TYPE, NOT_A_JPEG.to_string()));
     }
-    let reader = image::ImageReader::with_format(std::io::Cursor::new(&bytes), image::ImageFormat::Jpeg);
-    let (w, h) = reader.into_dimensions().map_err(|_| (StatusCode::UNSUPPORTED_MEDIA_TYPE, UNREADABLE.to_string()))?;
+    // The header read and the decode both run under the one picture limit (BUG-442:
+    // humanity_protocol::picture_decode), never the image crate's 512 MiB default.
+    let (w, h) = picture_decode::picture_dimensions(&bytes).map_err(|_| (StatusCode::UNSUPPORTED_MEDIA_TYPE, UNREADABLE.to_string()))?;
     if w == 0 || h == 0 {
         return Err((StatusCode::UNSUPPORTED_MEDIA_TYPE, UNREADABLE.to_string()));
     }
@@ -94,7 +96,7 @@ pub fn check_poster(bytes: Vec<u8>) -> Result<Vec<u8>, Refused> {
             format!("The video's poster picture is {w} by {h} pixels; one can be at most {POSTER_MAX_SIDE} pixels on either side."),
         ));
     }
-    image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg).map_err(|_| (StatusCode::UNSUPPORTED_MEDIA_TYPE, UNREADABLE.to_string()))?;
+    picture_decode::decode_picture(&bytes).map_err(|_| (StatusCode::UNSUPPORTED_MEDIA_TYPE, UNREADABLE.to_string()))?;
     // A poster picture the strip cannot walk is refused as unreadable, never with the upload's
     // "could not be cleaned" code (422, BUG-260), which asks the person about the FILE: the poster
     // is the app's own picture, always cleaned, and sending again with a keep choice would not help.

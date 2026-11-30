@@ -202,7 +202,8 @@ fn viewer_thread(ws_url: String, stop: Arc<AtomicBool>, shared: Arc<ViewerShared
                     continue;
                 }
                 let jpeg = &bytes[9..];
-                if let Ok(img) = image::load_from_memory(jpeg) {
+                // Under the one picture limit (BUG-442): each frame is another person's bytes.
+                if let Ok(img) = humanity_protocol::picture_decode::decode_picture(jpeg) {
                     let rgba = img.to_rgba8();
                     let (w, h) = (rgba.width(), rgba.height());
                     shared.connected.store(true, Ordering::Relaxed);

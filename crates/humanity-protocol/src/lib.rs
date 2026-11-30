@@ -79,6 +79,8 @@ pub mod solana_rpc;
 /// its exact size and the picture's own items never move.
 pub mod strip_heif_metadata;
 pub mod strip_metadata;
+/// One limited picture decode for every picture from other people or the network (BUG-442).
+pub mod picture_decode;
 /// Video (MP4, MOV, 3GP) metadata removal in place: renames the boxes that
 /// carry where a video was filmed to `free` and zeroes them, so the file
 /// keeps its exact size and nothing it plays from moves.

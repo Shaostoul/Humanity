@@ -1067,13 +1067,22 @@ phone photo never publishes GPS coordinates or a camera serial.
   (`decide`, `keepChoice`, `keepAnswers`, `askSendAnyway`), `web/chat/chat-messages.js`
   (`uploadPrepared`); desktop: `src/gui/pages/chat/attach_step.rs` (`verdict`, `keep_answers`,
   `draw_server_ask`), `attach_send.rs` (`KeepSigner`).
+- **Every picture strip is an allow-list (2026-11-30, BUG-442).** Only what a decoder needs to draw
+  the pixels stays, read to the file's real end: JPEG keeps SOI, DQT, SOFn, DHT, DAC, DRI, DNL, SOS
+  and the scan data to the real EOI, a plain JFIF header and Adobe's header (trailers after EOI, every
+  other APPn and comments go); PNG keeps IHDR, PLTE, IDAT, IEND, tRNS, gAMA, cHRM, sRGB, sBIT, pHYs
+  and the animation chunks; WebP keeps VP8, VP8L, VP8X (flags cleared), ALPH, ANIM, ANMF. Colour
+  profiles go in every format (privacy over slightly truer colour). Both languages are held to one
+  fixture of hostile pictures, `tests/fixtures/strip/`. Pictures from other people or the network
+  decode through one limited reader, `crates/humanity-protocol/src/picture_decode.rs` (JPEG, PNG,
+  WebP, GIF; 64 MiB and 16384 pixels a side; a PNG's iCCP and text chunks stripped before decoding).
 - **GIF cleaned too (2026-11-07, BUG-263).** Comment blocks, every application block but looping
-  (NETSCAPE2.0, ANIMEXTS1.0) and the colour profile (ICCRGBG1 012), extension blocks the standard
-  does not define (XMP lives in an application block) and bytes after the trailer go; the frames,
-  their timing and the plain-text blocks stay byte for byte. A GIF that does not walk is refused
-  like any picture (the person may sign Send anyway). The rule every format follows is written at
-  the top of `strip_metadata.rs`: what the picture is made of stays, words and data about it that
-  no viewer is shown go. The same walk in the relay's strip (`walk_gif`), the desktop's own clean
+  (NETSCAPE2.0, ANIMEXTS1.0; the colour profile ICCRGBG1 012 goes too since 2026-11-30), extension
+  blocks the standard does not define (XMP lives in an application block) and bytes after the
+  trailer go; the frames, their timing and the plain-text blocks stay byte for byte. A GIF that does
+  not walk is refused like any picture (the person may sign Send anyway). The rule every format
+  follows is written at the top of `strip_metadata.rs`: only what a decoder needs stays (an
+  allow-list since 2026-11-30). The same walk in the relay's strip (`walk_gif`), the desktop's own clean
   (`src/net/file_clean.rs`), the website's (`web/shared/strip-metadata.js` `walkGif`, held to the
   Rust byte for byte by `scripts/tests/strip-metadata.test.js`) and both describes (the attach
   step names a GIF's comment and the place in its XMP).

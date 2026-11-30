@@ -15,23 +15,27 @@
 // tests, and where rustc is installed it strips thousands of inputs with the
 // Rust itself and compares every byte and every report.
 //
-// What each kind of file gets, in plain words:
-//   JPEG  whole segments removed: APP1 (Exif, where the GPS position lives,
-//         and XMP), APP13 (Photoshop and IPTC captions and place names) and
-//         COM (comments). Colour segments (JFIF, ICC, Adobe) are kept.
-//   PNG   whole chunks removed: tEXt, zTXt, iTXt (text notes), eXIf (Exif)
-//         and tIME (when it was last changed). Bytes after IEND go too.
-//   WebP  the EXIF and XMP chunks removed, their flags cleared in the VP8X
-//         header and the RIFF size rewritten.
+// What each kind of file gets, in plain words. Every picture format is an
+// ALLOW-LIST since 2026-11-30 (docs/BUGS.md BUG-442): only what a decoder
+// needs to draw the pixels stays, everything else goes, known or not, and the
+// file is read to its real end.
+//   JPEG  kept: SOI, DQT, SOFn, DHT, DAC, DRI, DNL, SOS and the scan data
+//         walked to the real EOI, a plain APP0 JFIF header, APP14 Adobe.
+//         Every other APPn (Exif, XMP, the ICC profile, GoPro, C2PA, IPTC),
+//         comments, and every byte after EOI go.
+//   PNG   kept: IHDR, PLTE, IDAT, IEND, tRNS, gAMA, cHRM, sRGB, sBIT, pHYs,
+//         acTL, fcTL, fdAT. iCCP, text notes, eXIf, tIME, every private or
+//         unknown chunk, and bytes after IEND go.
+//   WebP  kept: VP8, VP8L, VP8X (its ICC, EXIF and XMP flags cleared), ALPH,
+//         ANIM, ANMF. The RIFF size is rewritten.
 //   GIF   whole blocks removed (since 2026-11-07, docs/BUGS.md BUG-263):
 //         comments, every application block but looping (NETSCAPE2.0,
-//         ANIMEXTS1.0) and the colour profile (ICCRGBG1 012), extension
-//         blocks of kinds the standard does not define (XMP lives in an
-//         application block), and bytes after the trailer. Every frame,
+//         ANIMEXTS1.0; the colour profile goes too since 2026-11-30),
+//         extension blocks of kinds the standard does not define (XMP lives
+//         in an application block), and bytes after the trailer. Every frame,
 //         its timing and the plain-text blocks are kept, byte for byte.
-//   The rule for all four (the Rust's module comment says it in full):
-//         what the picture is made of stays; words and data about the
-//         picture that no viewer is shown go.
+//   Colour profiles go in every format: a wide-colour photo may show slightly
+//         less saturated, and privacy wins (the Rust's jpeg_keeps says why).
 //   MP4, MOV, 3GP  nothing is removed, because the movie's index records the
 //         byte position of every chunk of frames: each metadata box is
 //         NEUTRALISED where it stands instead (its contents overwritten with
@@ -260,55 +264,81 @@
       if (startsWithAscii(d, i + 4, 'http://ns.adobe.com/xmp/extension/\0')) return 'APP1 XMP extension';
       return 'APP1';
     }
-    return marker === 0xED ? 'APP13' : 'COM';
+    if (marker === 0xE2 && startsWithAscii(d, i + 4, 'ICC_PROFILE\0')) return 'APP2 ICC';
+    if (marker === 0xE2 && startsWithAscii(d, i + 4, 'MPF\0')) return 'APP2 MPF';
+    if (marker >= 0xE0 && marker <= 0xEF) return 'APP' + (marker - 0xE0);
+    if (marker === 0xFE) return 'COM';
+    return 'marker 0x' + marker.toString(16).toUpperCase();
   }
 
-  /** strip_jpeg: the marker walk. */
+  /**
+   * strip_metadata.rs jpeg_keeps: only what a decoder needs (an allow-list since 2026-11-30,
+   * docs/BUGS.md BUG-442). SOFn, DHT, DAC, DQT, DRI, DNL, SOS; APP0 only as a plain 16-byte JFIF
+   * header (no thumbnail); APP14 only as Adobe's 14-byte header. Every other APPn goes, the ICC
+   * profile in APP2 included: a wide-colour photo may show slightly less saturated in a
+   * colour-managed viewer, and privacy wins (a profile is data the strip cannot vet, often naming
+   * the device or program, and travels with every copy).
+   */
+  function jpegKeeps(d, i, marker, len) {
+    if (marker >= 0xC0 && marker <= 0xCF) return marker !== 0xC8;
+    if (marker === 0xDA || marker === 0xDB || marker === 0xDC || marker === 0xDD) return true;
+    if (marker === 0xE0) return len === 16 && startsWithAscii(d, i + 4, 'JFIF\0');
+    if (marker === 0xEE) return len === 14 && startsWithAscii(d, i + 4, 'Adobe');
+    return false;
+  }
+
+  /**
+   * strip_jpeg: the marker walk, read to the real EOI. The scan data is walked too (to the next
+   * marker that is not a stuffed FF, a restart or fill), so a segment after the start of scan is
+   * judged like any other, and every byte after EOI goes.
+   */
   function walkJpeg(d) {
     const n = d.length;
     const w = { ok: false, keep: [], removed: [] };
     if (n < 4 || d[0] !== 0xFF || d[1] !== 0xD8) return w;
     w.keep.push([0, 2]); // SOI
     let i = 2;
-    while (i + 4 <= n) {
-      if (d[i] !== 0xFF) return w; // lost sync
+    for (;;) {
+      if (i + 2 > n || d[i] !== 0xFF) return w; // ended before EOI, or lost sync
       const marker = d[i + 1];
-      // Standalone markers without a length (RSTn, TEM): tolerated.
+      if (marker === 0xFF) { w.keep.push([i, i + 1]); i += 1; continue; } // a fill byte
+      // Standalone markers without a length (RSTn, TEM): tolerated, kept.
       if ((marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) {
         w.keep.push([i, i + 2]);
         i += 2;
         continue;
       }
-      // Start of scan: the rest is copied verbatim, never walked.
-      if (marker === 0xDA) {
-        w.keep.push([i, n]);
-        w.ok = true;
-        return w;
-      }
-      // End of image before any scan: anything after it is dropped (the loop
-      // condition means at least two bytes follow it here).
       if (marker === 0xD9) {
         w.keep.push([i, i + 2]);
-        w.removed.push({ path: 'bytes after the end marker', offset: i + 2, size: n - i - 2 });
+        if (i + 2 < n) w.removed.push({ path: 'bytes after the end marker', offset: i + 2, size: n - i - 2 });
         w.ok = true;
         return w;
       }
+      if (marker === 0xD8 || i + 4 > n) return w; // a second SOI, or a length cut off
       const len = be16(d, i + 2);
       if (len < 2 || i + 2 + len > n) return w;
-      // APP1 (Exif + XMP: the GPS lives here), APP13 (Photoshop IRB / IPTC),
-      // COM (comments).
-      if (marker === 0xE1 || marker === 0xED || marker === 0xFE) {
-        w.removed.push({ path: jpegLabel(d, i, marker), offset: i, size: 2 + len });
-      } else {
-        w.keep.push([i, i + 2 + len]);
-      }
+      if (jpegKeeps(d, i, marker, len)) w.keep.push([i, i + 2 + len]);
+      else w.removed.push({ path: jpegLabel(d, i, marker), offset: i, size: 2 + len });
       i += 2 + len;
+      if (marker === 0xDA) {
+        const start = i;
+        for (;;) {
+          const ff = d.indexOf(0xFF, i);
+          if (ff < 0 || ff + 1 >= n) return w; // the scan runs off the end
+          const m = d[ff + 1];
+          if (m === 0x00 || (m >= 0xD0 && m <= 0xD7)) i = ff + 2;
+          else if (m === 0xFF) i = ff + 1;
+          else { i = ff; break; }
+        }
+        if (i > start) w.keep.push([start, i]);
+      }
     }
-    return w;
   }
 
   const PNG_SIG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-  const PNG_DROP = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME']);
+  // strip_metadata.rs PNG_KEPT_CHUNKS: the picture, transparency, the small colour and size hints,
+  // animation. iCCP, text, eXIf, tIME and every private or unknown chunk go.
+  const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'sBIT', 'pHYs', 'acTL', 'fcTL', 'fdAT']);
 
   /** strip_png: the chunk walk. */
   function walkPng(d) {
@@ -322,8 +352,8 @@
       const total = 12 + be32(d, i); // length + name + data + CRC
       if (i + total > n) return w;
       const name = name4(d, i + 4);
-      if (PNG_DROP.has(name)) w.removed.push({ path: name, offset: i, size: total });
-      else w.keep.push([i, i + total]);
+      if (PNG_KEEP.has(name)) w.keep.push([i, i + total]);
+      else w.removed.push({ path: name, offset: i, size: total });
       if (name === 'IEND') {
         if (i + total < n) w.removed.push({ path: 'bytes after IEND', offset: i + total, size: n - i - total });
         w.ok = true;
@@ -334,9 +364,14 @@
     return w;
   }
 
+  // strip_metadata.rs WEBP_KEPT_CHUNKS: the picture, its extended header, animation. ICCP, EXIF,
+  // XMP and every unknown chunk go.
+  const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF']);
+  const WEBP_LABEL = { 'XMP ': 'XMP' };
+
   /**
-   * strip_webp: the RIFF walk. Drops EXIF and XMP chunks, clears their flag
-   * bits in VP8X (`flagAt`: positions in the rebuilt body), and the caller
+   * strip_webp: the RIFF walk. Keeps WEBP_KEEP, clears the removed chunks'
+   * flag bits in VP8X (`flagAt`: positions in the rebuilt body), and the caller
    * writes a fresh RIFF size. The RIFF size in the input is never read.
    */
   function walkWebp(d) {
@@ -352,9 +387,9 @@
         if (i + 8 + len !== n) return w;
       }
       const end = Math.min(i + 8 + padded, n);
-      const exif = is4(d, i, 'EXIF');
-      if (exif || is4(d, i, 'XMP ')) {
-        w.removed.push({ path: exif ? 'EXIF' : 'XMP', offset: i, size: end - i });
+      const name = name4(d, i);
+      if (!WEBP_KEEP.has(name)) {
+        w.removed.push({ path: WEBP_LABEL[name] || name, offset: i, size: end - i });
       } else {
         const start = w.bodyLen;
         w.keep.push([i, end]);
@@ -378,15 +413,15 @@
     const head = new Uint8Array([0x52, 0x49, 0x46, 0x46, size & 0xFF, (size >>> 8) & 0xFF,
       (size >>> 16) & 0xFF, (size >>> 24) & 0xFF, 0x57, 0x45, 0x42, 0x50]);
     const out = assemble(d, head, w.keep);
-    // Clear the EXIF (bit 3) and XMP (bit 2) flags so readers do not look for
-    // chunks that are no longer there.
-    for (const at of w.flagAt) out[12 + at] &= ~0x0C;
+    // Clear the ICC (bit 5), EXIF (bit 3) and XMP (bit 2) flags so readers do
+    // not look for chunks that are no longer there.
+    for (const at of w.flagAt) out[12 + at] &= ~0x2C;
     return out;
   }
 
-  // The GIF application blocks kept, by their 11-byte name: looping, and the colour profile
-  // (strip_metadata.rs GIF_KEPT_APPLICATIONS).
-  const GIF_KEPT_APPLICATIONS = ['NETSCAPE2.0', 'ANIMEXTS1.0', 'ICCRGBG1012'];
+  // The GIF application blocks kept, by their 11-byte name: looping only (strip_metadata.rs
+  // GIF_KEPT_APPLICATIONS; the colour profile ICCRGBG1012 goes since 2026-11-30, as in every format).
+  const GIF_KEPT_APPLICATIONS = ['NETSCAPE2.0', 'ANIMEXTS1.0'];
 
   /** The end of a run of GIF data sub-blocks starting at `i`, or -1 when the data ends first. */
   function gifSubBlocksEnd(d, i) {

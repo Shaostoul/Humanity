@@ -35,7 +35,8 @@ pub(crate) const QUALITY: u8 = 80;
 pub(crate) const READ_MAX: u64 = 40 * 1024 * 1024;
 /// A picture of more pixels than this is not decoded (about 50 megapixels, 150 MB of memory once
 /// decoded at 3 bytes a pixel; one with see-through parts or 16-bit colour takes more and is held
-/// to the bytes budget of widgets/picture_decode.rs, which says the whole budget for a 2 GB phone).
+/// to the bytes budget `OWN_PHOTO_DECODE_BYTES` of humanity_protocol::picture_decode, which says the
+/// whole budget for a 2 GB phone).
 pub(crate) const PIXELS_MAX: u64 = 50_000_000;
 
 /// A picture made at phone size: what goes instead of the original.
@@ -63,19 +64,20 @@ pub(crate) fn may_shrink(name: &str, len: u64) -> bool {
 /// The picture `bytes` (named `name`) at phone size, or None when it is left as it is (see the
 /// module's words). Its bytes are what they say they are, never what the name says.
 pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
-    use crate::gui::widgets::image_cache::picture_decode;
+    use humanity_protocol::picture_decode::{self, OWN_PHOTO_DECODE_BYTES};
     use image::metadata::Orientation;
     let kind = describe_metadata::sniff_kind(bytes);
     if !matches!(kind, "jpeg" | "png" | "webp") || bytes.len() as u64 > READ_MAX {
         return None;
     }
-    // Every decode inside the limits of picture_decode.rs (a 2 GB phone): a PNG's packed side
-    // chunks gone first, the sides read from the header before anything is unpacked.
-    let cleaned = picture_decode::without_packed_chunks(bytes)?;
+    // Every decode inside the one picture limit (humanity_protocol::picture_decode), with the larger
+    // budget of the person's own photo: a PNG stripped to the allow-list first (its packed colour
+    // profile and text gone), the sides read from the header before anything is unpacked.
+    let cleaned = picture_decode::cleaned(bytes).ok()?;
     if moves(kind, &cleaned) {
         return None; // an animated PNG or WebP: a still copy would lose its movement
     }
-    let mut decoder = picture_decode::open(&cleaned).ok()?;
+    let mut decoder = picture_decode::open_decoder_within(&cleaned, OWN_PHOTO_DECODE_BYTES).ok()?;
     let (w, h) = decoder.dimensions();
     if u64::from(w) * u64::from(h) > PIXELS_MAX {
         return None;
@@ -122,7 +124,7 @@ pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
 /// `PngDecoder::new` has none at all (2026-11-30 review, finding 3).
 fn moves(kind: &str, bytes: &[u8]) -> bool {
     let cursor = std::io::Cursor::new(bytes);
-    let limits = crate::gui::widgets::image_cache::picture_decode::limits();
+    let limits = humanity_protocol::picture_decode::limits_within(humanity_protocol::picture_decode::OWN_PHOTO_DECODE_BYTES);
     match kind {
         "png" => image::codecs::png::PngDecoder::with_limits(cursor, limits).ok().is_none_or(|d| d.is_apng().unwrap_or(true)),
         "webp" => image::codecs::webp::WebPDecoder::new(cursor).ok().is_none_or(|d| d.has_animation()),

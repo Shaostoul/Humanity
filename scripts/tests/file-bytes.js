@@ -129,9 +129,9 @@ const JFIF = () => seg(0xe0, cat("JFIF\0", [1, 1, 0, 0, 1, 0, 1, 0, 0]));
 const DQT = () => seg(0xdb, cat([0], filler(64, 20)));
 const SOF0 = () => seg(0xc0, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]);
 const DHT = () => seg(0xc4, cat([0], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0]));
-/** Start of scan, then entropy data holding a decoy APP1 that must never be looked at. */
-const SCAN = () => cat(seg(0xda, [1, 1, 0, 0, 63, 0]), filler(60, 22),
-  [0xff, 0xe1, 0x00, 0x14], "Exif\0\0DECOY-AFTER-SOS", filler(30, 23), [0xff, 0xd9]);
+/** Start of scan, then entropy data with a stuffed FF and a restart marker in it, then EOI (the strip walks
+ *  the scan to its real end since 2026-11-30, BUG-442, so a decoy segment inside it would be judged and dropped). */
+const SCAN = () => cat(seg(0xda, [1, 1, 0, 0, 63, 0]), filler(60, 22), [0xff, 0x00], filler(8, 22), [0xff, 0xd3], filler(8, 22), [0xff, 0xd9]);
 
 /** A JPEG: SOI, JFIF, `head`, DQT, SOF0, DHT, `tail`, then the scan and EOI. */
 function jpeg(head = [], tail = []) { return cat([0xff, 0xd8], JFIF(), ...head, DQT(), SOF0(), DHT(), ...tail, SCAN()); }

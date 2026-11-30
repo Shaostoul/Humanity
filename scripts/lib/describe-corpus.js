@@ -111,9 +111,10 @@ const xmpApp1 = (x) => seg(0xe1, cat('http://ns.adobe.com/xap/1.0/\0', utf8(x)))
 const xmpExtApp1 = (x) => seg(0xe1, cat('http://ns.adobe.com/xmp/extension/\0', filler(40, 3), utf8(x)));
 function iptc(records) { return cat(...records.map(([ds, s]) => cat([0x1c, 0x02, ds], u16be(utf8(s).length), utf8(s)))); }
 const iptcApp13 = (records) => seg(0xed, cat('Photoshop 3.0\0', '8BIM', [0x04, 0x04, 0, 0], u32be(iptc(records).length), iptc(records)));
-/** A JPEG made of these segments, then a scan the walk never reads. */
+/** A JPEG made of these segments, then a scan and EOI. */
 function jpeg(segments, tail) {
-  return cat([0xff, 0xd8], JFIF(), ...(segments || []), seg(0xdb, filler(65, 21)), [0xff, 0xda], filler(60, 22), [0xff, 0xd9], tail || []);
+  // The start of scan carries its real header: the strip walks the scan to its EOI (2026-11-30, BUG-442).
+  return cat([0xff, 0xd8], JFIF(), ...(segments || []), seg(0xdb, filler(65, 21)), seg(0xda, [1, 1, 0, 0, 63, 0]), filler(60, 22), [0xff, 0xd9], tail || []);
 }
 
 // ── XMP ─────────────────────────────────────────────────────────────────────────────────────────
@@ -244,7 +245,9 @@ function fixed() {
   add('jpeg-blank-comment.jpg', 'x.jpg', jpeg([seg(0xfe, '   ')]));
   add('jpeg-unknown-app1.jpg', 'x.jpg', jpeg([seg(0xe1, 'SOMETHING ELSE')]));
   add('jpeg-after-end.jpg', 'x.jpg', cat([0xff, 0xd8], JFIF(), [0xff, 0xd9], 'TRAILING'));
-  add('jpeg-clean.jpg', 'x.jpg', jpeg([ICC()]));
+  // Clean: nothing the strip removes (since 2026-11-30, BUG-442, that includes a colour profile).
+  add('jpeg-clean.jpg', 'x.jpg', jpeg());
+  add('jpeg-colour-profile.jpg', 'x.jpg', jpeg([ICC()]));
   add('jpeg-lost-sync.jpg', 'x.jpg', cat([0xff, 0xd8], exifApp1(phoneExif()), [0x00, 0x11], filler(20, 4)));
   add('jpeg-cut.jpg', 'x.jpg', jpeg([exifApp1(phoneExif())]).subarray(0, 60));
   add('jpeg-unicode-camera.jpg', 'x.jpg', jpeg([exifApp1(phoneExif({ make: '﻿École\u0001\u0002 caméra', model: 'Modèle 📷 X' }))]));

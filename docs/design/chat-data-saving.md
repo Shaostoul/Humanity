@@ -29,13 +29,15 @@ original" switch (off by default).
 - **Memory: a budget that fits a 2 GB phone** (2026-11-30 review, finding 3). A picture file says
   how big it is and a decoder believes it: a 600 KB PNG whose colour profile was a packed stream of
   zeros unpacked to 1.1 GB inside image 0.25's `PngDecoder::new` (no limits at all) before any size
-  check. Now every picture from outside the app is decoded through
-  `src/gui/widgets/picture_decode.rs` (the phone-size copy, a received picture in
-  `image_cache.rs`, a video's poster): a PNG loses its packed side chunks (`iCCP`, `zTXt`,
-  `iTXt`) before any decoder sees it; every decoder has limits (no side over 16,384, no allocation
-  over the budget); the sides are read from the header before anything is unpacked; and a picture
-  whose pixels would take more than **160 MB** is not decoded (a 50-megapixel photo at 3 bytes a
-  pixel is 150 MB; a typical 12-megapixel photo 36 MB). The copy is made small first and turned
+  check. Now every picture is decoded through the one helper the relay shares,
+  `humanity_protocol::picture_decode` (the phone-size copy, a received picture in
+  `image_cache.rs`, a video's poster; BUG-442 folded the chat's own helper into it): a PNG is
+  stripped to the metadata allow-list (its packed colour profile and text gone) before any decoder
+  sees it; every decoder has limits (no side over 16,384, no allocation over the budget); the sides
+  are read from the header before anything is unpacked; and a picture whose pixels would take more
+  than the budget is not decoded: 64 MiB for a picture from anyone else, **160 MiB**
+  (`OWN_PHOTO_DECODE_BYTES`) only for the person's own photo being made smaller (a 50-megapixel
+  photo at 3 bytes a pixel is 150 MB; a typical 12-megapixel photo 36 MB). The copy is made small first and turned
   "this way up" after, with a thumbnail that averages into the small picture directly, so there is
   no second full-size buffer: with the file (at most 40 MB) and the copy (about 20 MB at most), one
   picture peaks near 220 MB, within what a 2 GB phone keeps for the app in front. The website

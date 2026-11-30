@@ -9,36 +9,34 @@
 //! The strippers are BYTE-LEVEL and LOSSLESS: they drop whole metadata
 //! segments without re-encoding pixels, so image quality is untouched.
 //!
-//! Coverage (the formats that realistically carry location data):
-//! - JPEG: drops APP1 (EXIF + XMP), APP13 (Photoshop/IPTC — captions and
-//!   location fields), and COM (comments). Keeps JFIF/ICC/Adobe segments
-//!   so colors render identically.
-//! - PNG: drops tEXt/zTXt/iTXt (free-text, often software + author),
-//!   eXIf (embedded EXIF) and tIME. Keeps everything else, including
-//!   APNG animation chunks.
-//! - WebP: drops the EXIF and XMP RIFF chunks and clears their flag bits
-//!   in the VP8X header; RIFF size is fixed up. Keeps ICC/alpha/anim.
-//! - GIF (since 2026-11-07, docs/BUGS.md BUG-263; the operator: "Let's do that."): drops comment
-//!   blocks, every application block but looping (NETSCAPE2.0 and its twin ANIMEXTS1.0) and the
-//!   colour profile (ICCRGBG1 012), any extension block of a kind the GIF standard does not define,
-//!   and anything after the trailer. Keeps the header, the colour tables, every frame, each frame's
-//!   timing and transparency (the graphic control blocks) and the plain-text blocks, byte for byte.
-//!   GIF has no standard place for a location, but an editing program can write one in: XMP goes in
-//!   an application block ("XMP DataXMP"), and comments say whatever they were given.
+//! EVERY FORMAT IS AN ALLOW-LIST (since 2026-11-30, docs/BUGS.md BUG-442; before, each dropped a
+//! short list of known metadata and kept everything else, so a JPEG's trailer after its end, an Exif
+//! segment after the start of scan, GoPro's GPS in APP6, C2PA in APP11 or a PNG's private chunks all
+//! went through). Only what a decoder needs to draw the pixels stays; everything else goes, known or
+//! not, and the file is read to its real end:
+//! - JPEG ([`jpeg_keeps`]): SOI, DQT, SOFn, DHT, DAC, DRI, DNL, SOS and the scan data walked to the
+//!   real EOI, a plain APP0 JFIF header and APP14 Adobe. Every other APPn (APP2's ICC profile
+//!   included), comments, and everything after EOI go.
+//! - PNG ([`PNG_KEPT_CHUNKS`]): IHDR, PLTE, IDAT, IEND, tRNS, gAMA, cHRM, sRGB, sBIT, pHYs and the
+//!   animation chunks. iCCP, every text chunk, eXIf, tIME, every private or unknown chunk, and bytes
+//!   after IEND go.
+//! - WebP ([`WEBP_KEPT_CHUNKS`]): VP8, VP8L, VP8X (its profile, Exif and XMP flags cleared), ALPH,
+//!   ANIM, ANMF. ICCP, EXIF, XMP and unknown chunks go; the RIFF size is rewritten.
+//! - GIF (since 2026-11-07, BUG-263; the operator: "Let's do that."): keeps the header, the colour
+//!   tables, every frame, each frame's timing and transparency (the graphic control blocks), the
+//!   plain-text blocks and the looping application blocks (NETSCAPE2.0 and its twin ANIMEXTS1.0),
+//!   byte for byte. Comments, every other application block (XMP's "XMP DataXMP", and since
+//!   2026-11-30 the colour profile ICCRGBG1 012, for the reason a JPEG's goes), extension blocks of
+//!   kinds the GIF standard does not define, and anything after the trailer go.
 //!
-//! THE RULE every format follows, written down 2026-11-07: WHAT THE PICTURE IS MADE OF STAYS; WORDS
-//! AND DATA ABOUT THE PICTURE THAT NO VIEWER IS SHOWN GO. Stays: the pixels and frames, the colour
-//! tables and the colour profile (a JPEG's ICC segment, a PNG's iCCP, gAMA, cHRM and sRGB, a WebP's
-//! ICCP, a GIF's ICCRGBG1 block: without them the same pixels show different colours), animation
-//! and its timing and looping (APNG's chunks, WebP's ANIM/ANMF, a GIF's graphic control and
-//! NETSCAPE2.0 blocks), transparency. Goes: EXIF, XMP, IPTC, Photoshop blocks, comments, text notes
-//! (PNG's tEXt, zTXt, iTXt), timestamps (tIME), application blocks of programs, and bytes after the
-//! end. A GIF's plain-text block is the one judgement call: the GIF standard defines it as text drawn
-//! onto the picture, so it is part of what the picture is made of and stays (today's browsers no
-//! longer draw it, but removing it would also move which frame the graphic control block before it
-//! times, so a frame could change its delay). No program writes a location or a name into one.
+//! Colour profiles go in every format (2026-11-30): a picture in a wide colour space may show slightly
+//! less saturated in a colour-managed viewer, and privacy wins (see [`jpeg_keeps`]). PNG's small
+//! fixed-size colour hints (gAMA, cHRM, sRGB) stay. A GIF's plain-text block stays as a judgement
+//! call: the GIF standard defines it as text drawn onto the picture (today's browsers no longer draw
+//! it, but removing it would also move which frame the graphic control block before it times, so a
+//! frame could change its delay). No program writes a location or a name into one.
 //!
-//! A file that does not walk cleanly is never rewritten (a guessed rewrite could corrupt it).
+//! A file that does not walk cleanly to its end is never rewritten (a guessed rewrite could corrupt it).
 //! [`try_strip_image_metadata`] says so (None), and the relay REFUSES such a picture rather than
 //! store it with whatever it carries (2026-11-06, docs/BUGS.md BUG-260: it used to store the
 //! original bytes, location and all); the person's app asks them whether to send it anyway, and
@@ -67,10 +65,10 @@ pub fn try_strip_image_metadata(content_type: &str, data: &[u8]) -> Option<Vec<u
 
 /// The application blocks a GIF keeps, by their 11-byte name (8 letters of program, 3 of code):
 /// looping, without which an animation plays once and stops (Netscape's, and ANIMEXTS1.0, the same
-/// block under another name), and the colour profile (ICC's own registered name), kept for the
-/// reason a JPEG's ICC segment is. Every other application block goes (XMP's "XMP DataXMP",
-/// ImageMagick's IPTC and Photoshop blocks, any program's own).
-pub const GIF_KEPT_APPLICATIONS: [&[u8; 11]; 3] = [b"NETSCAPE2.0", b"ANIMEXTS1.0", b"ICCRGBG1012"];
+/// block under another name). Every other application block goes (XMP's "XMP DataXMP", ImageMagick's
+/// IPTC and Photoshop blocks, any program's own, and since 2026-11-30 the colour profile "ICCRGBG1012",
+/// for the reason a JPEG's ICC segment goes: see [`jpeg_keeps`]).
+pub const GIF_KEPT_APPLICATIONS: [&[u8; 11]; 2] = [b"NETSCAPE2.0", b"ANIMEXTS1.0"];
 
 /// One block a GIF strip removes: what it is, where it starts and its size.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,55 +188,99 @@ fn strip_gif(data: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// JPEG marker walk. Returns None if the stream doesn't parse.
+/// Whether a JPEG keeps a segment (its marker, and the segment from its FF to its last byte): only
+/// what a decoder needs to draw the pixels. SOFn (every frame kind: C0-C3, C5-C7, C9-CB, CD-CF), DHT
+/// (C4) and DAC (CC, arithmetic coding's tables), DQT, DRI, DNL and SOS; APP0 only as a plain JFIF
+/// header with no thumbnail (16 bytes: a thumbnail can show the uncropped picture, and a JFXX
+/// extension is nothing but thumbnails); APP14 only as Adobe's 14-byte colour-transform header
+/// (without it a CMYK picture decodes with inverted colours). Everything else goes: APP1 (Exif, XMP),
+/// APP2 (the ICC profile, and the multi-picture index), APP3-APP13 (GoPro's GPS in APP6, C2PA's
+/// JUMBF in APP11, Ducky in APP12, IPTC in APP13), APP15, comments, and every reserved marker.
+///
+/// The ICC profile going is a choice (2026-11-30): a photo in a wide colour space (an iPhone's Display
+/// P3) may show slightly less saturated in a colour-managed viewer. Privacy wins: a profile is up to
+/// megabytes the strip cannot vet, often names the device or the program that made it, and travels
+/// with every copy.
+pub(crate) fn jpeg_keeps(marker: u8, seg: &[u8]) -> bool {
+    match marker {
+        0xC0..=0xCF => marker != 0xC8, // SOFn, DHT, DAC (C8 is reserved)
+        0xDA | 0xDB | 0xDC | 0xDD => true, // SOS, DQT, DNL, DRI
+        0xE0 => seg.len() == 2 + 16 && &seg[4..9] == b"JFIF\0",
+        0xEE => seg.len() == 2 + 14 && &seg[4..9] == b"Adobe",
+        _ => false,
+    }
+}
+
+/// JPEG marker walk, read to the real end (EOI): the scan data is walked too, so a segment after
+/// the start of scan is judged like any other, and every byte after EOI goes (a phone's trailer, a
+/// motion photo's video, the second picture of a multi-picture file with its own Exif). None when
+/// the stream does not read to its EOI.
 fn strip_jpeg(data: &[u8]) -> Option<Vec<u8>> {
-    if data.len() < 4 || data[0] != 0xFF || data[1] != 0xD8 {
+    let n = data.len();
+    if n < 4 || data[0] != 0xFF || data[1] != 0xD8 {
         return None;
     }
-    let mut out = Vec::with_capacity(data.len());
+    let mut out = Vec::with_capacity(n);
     out.extend_from_slice(&data[..2]); // SOI
     let mut i = 2usize;
-    while i + 4 <= data.len() {
-        if data[i] != 0xFF {
-            return None; // lost sync
+    loop {
+        if i + 2 > n || data[i] != 0xFF {
+            return None; // ended before EOI, or lost sync
         }
         let marker = data[i + 1];
-        // Standalone markers without a length (RSTn, TEM) shouldn't appear
-        // between header segments, but tolerate them.
+        if marker == 0xFF {
+            out.push(0xFF); // a fill byte before a marker
+            i += 1;
+            continue;
+        }
+        // Standalone markers without a length (RSTn, TEM): tolerated, kept.
         if (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
             out.extend_from_slice(&data[i..i + 2]);
             i += 2;
             continue;
         }
-        // Start of scan: entropy-coded data follows until EOI. Copy the
-        // rest verbatim — metadata never lives after SOS in practice, and
-        // walking entropy data is where rewriters corrupt files.
-        if marker == 0xDA {
-            out.extend_from_slice(&data[i..]);
+        if marker == 0xD9 {
+            out.extend_from_slice(&data[i..i + 2]); // EOI: everything after it goes
             return Some(out);
         }
-        if marker == 0xD9 {
-            out.extend_from_slice(&data[i..i + 2]); // EOI
-            return Some(out);
+        if marker == 0xD8 || i + 4 > n {
+            return None; // a second SOI inside the picture, or a length cut off
         }
         let len = ((data[i + 2] as usize) << 8) | data[i + 3] as usize;
-        if len < 2 || i + 2 + len > data.len() {
+        if len < 2 || i + 2 + len > n {
             return None;
         }
-        let drop = matches!(marker,
-            0xE1 |   // APP1: EXIF + XMP (the GPS lives here)
-            0xED |   // APP13: Photoshop IRB / IPTC (captions, location)
-            0xFE     // COM: comments
-        );
-        if !drop {
-            out.extend_from_slice(&data[i..i + 2 + len]);
+        let seg = &data[i..i + 2 + len];
+        if jpeg_keeps(marker, seg) {
+            out.extend_from_slice(seg);
         }
         i += 2 + len;
+        if marker == 0xDA {
+            // The scan's entropy-coded data runs to the next marker: an FF followed by anything but
+            // 00 (a stuffed FF), D0-D7 (a restart) or FF (fill).
+            let start = i;
+            loop {
+                i += data[i..].iter().position(|&b| b == 0xFF)?;
+                match *data.get(i + 1)? {
+                    0x00 | 0xD0..=0xD7 => i += 2,
+                    0xFF => i += 1,
+                    _ => break,
+                }
+            }
+            out.extend_from_slice(&data[start..i]);
+        }
     }
-    None
 }
 
-/// PNG chunk walk. Returns None if the stream doesn't parse.
+/// The PNG chunks kept: the picture itself (IHDR, PLTE, IDAT, IEND), transparency (tRNS), the small
+/// fixed-size colour and size hints (gAMA, cHRM, sRGB, sBIT, pHYs) and animation (acTL, fcTL, fdAT).
+/// Everything else goes: iCCP (a compressed colour profile, see [`jpeg_keeps`] for why, and a decode
+/// bomb besides: a 500 KB chunk inflates to 512 MiB), tEXt, zTXt, iTXt, eXIf, tIME, and every private
+/// or unknown chunk (C2PA's caBX, zxIf, a program's own).
+pub const PNG_KEPT_CHUNKS: [&[u8; 4]; 13] =
+    [b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"sBIT", b"pHYs", b"acTL", b"fcTL", b"fdAT"];
+
+/// PNG chunk walk, to IEND (bytes after it go). None when it does not reach IEND.
 fn strip_png(data: &[u8]) -> Option<Vec<u8>> {
     const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
     if data.len() < 8 || &data[..8] != SIG {
@@ -254,8 +296,7 @@ fn strip_png(data: &[u8]) -> Option<Vec<u8>> {
         if i + total > data.len() {
             return None;
         }
-        let drop = matches!(name, b"tEXt" | b"zTXt" | b"iTXt" | b"eXIf" | b"tIME");
-        if !drop {
+        if PNG_KEPT_CHUNKS.iter().any(|k| &k[..] == name) {
             out.extend_from_slice(&data[i..i + total]);
         }
         if name == b"IEND" {
@@ -266,8 +307,15 @@ fn strip_png(data: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
-/// WebP RIFF walk: drop EXIF/XMP chunks, clear their VP8X flag bits,
-/// fix up the RIFF size. Returns None if the container doesn't parse.
+/// The WebP chunks kept: the picture (VP8, VP8L, ALPH), its extended header (VP8X, with the profile,
+/// Exif and XMP flags cleared) and animation (ANIM, ANMF). ICCP, EXIF, XMP and every unknown chunk go.
+pub const WEBP_KEPT_CHUNKS: [&[u8; 4]; 6] = [b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF"];
+
+/// VP8X's flag bits for chunks the strip removes: ICC profile (bit 5), Exif (bit 3), XMP (bit 2).
+const WEBP_REMOVED_FLAGS: u8 = (1 << 5) | (1 << 3) | (1 << 2);
+
+/// WebP RIFF walk: keep [`WEBP_KEPT_CHUNKS`], clear the removed chunks' VP8X flag bits, write a fresh
+/// RIFF size. Returns None if the container doesn't parse.
 fn strip_webp(data: &[u8]) -> Option<Vec<u8>> {
     if data.len() < 12 || &data[..4] != b"RIFF" || &data[8..12] != b"WEBP" {
         return None;
@@ -285,15 +333,13 @@ fn strip_webp(data: &[u8]) -> Option<Vec<u8>> {
             }
         }
         let end = (i + 8 + padded).min(data.len());
-        let drop = name == b"EXIF" || name == b"XMP ";
-        if !drop {
+        if WEBP_KEPT_CHUNKS.iter().any(|k| &k[..] == name) {
             let start = body.len();
             body.extend_from_slice(&data[i..end]);
-            // Clear the EXIF (bit 3) and XMP (bit 2) flags in VP8X so
-            // readers don't look for chunks that are no longer there.
+            // Clear the removed chunks' flags in VP8X so readers don't look for chunks that are no
+            // longer there.
             if name == b"VP8X" && body.len() > start + 8 {
-                body[start + 8] &= !(1 << 3);
-                body[start + 8] &= !(1 << 2);
+                body[start + 8] &= !WEBP_REMOVED_FLAGS;
             }
         }
         i += 8 + padded;
@@ -508,7 +554,7 @@ mod tests {
     /// the standard does not define, and words after the trailer. The strip gives back exactly the
     /// encoder's own bytes (so the NETSCAPE2.0 loop, the graphic control blocks and the frames are
     /// untouched), every frame decodes to the same pixels and delay, and a second strip changes
-    /// nothing. A colour profile block and a plain-text block stay (the module's rule).
+    /// nothing. A plain-text block stays and a colour profile block goes (the module's rule).
     ///
     /// Seen red 2026-11-07 with the "image/gif" arm out of `try_strip_image_metadata` (a GIF came back
     /// as it was): "the comment is gone" failed.
@@ -538,15 +584,18 @@ mod tests {
         assert_eq!(gif_frames(&stripped), gif_frames(&clean));
         assert_eq!(try_strip_image_metadata("image/gif", &stripped).unwrap(), stripped, "a second strip changes nothing");
 
-        // The rule's two keeps: the colour profile and a plain-text block (drawn on the picture).
-        let mut kept = clean[..at].to_vec();
+        // A plain-text block (drawn on the picture) stays; the colour profile goes since 2026-11-30
+        // (BUG-442: profiles go in every format). Seen red 2026-11-30 with ICCRGBG1012 still in
+        // GIF_KEPT_APPLICATIONS: "the colour profile goes, a plain-text block stays".
+        let mut with_icc = clean[..at].to_vec();
         let icc = gif_application(b"ICCRGBG1012", b"an ICC colour profile");
         // A plain-text block: its 12-byte header (grid place and size, cell size, colours), then its text.
         let text = [&[0x21u8, 0x01, 12][..], &[0, 0, 0, 0, 6, 0, 4, 0, 3, 4, 1, 0][..], &[2, b'H', b'i', 0][..]].concat();
-        kept.extend_from_slice(&icc);
-        kept.extend_from_slice(&text);
-        kept.extend_from_slice(&clean[at..]);
-        assert_eq!(try_strip_image_metadata("image/gif", &kept).unwrap(), kept, "the colour profile and a plain-text block stay");
+        with_icc.extend_from_slice(&icc);
+        with_icc.extend_from_slice(&text);
+        with_icc.extend_from_slice(&clean[at..]);
+        let kept = [&clean[..at], &text[..], &clean[at..]].concat();
+        assert_eq!(try_strip_image_metadata("image/gif", &with_icc).unwrap(), kept, "the colour profile goes, a plain-text block stays");
     }
 
     /// A GIF THAT DOES NOT WALK CANNOT BE CLEANED (BUG-260's rule, 2026-11-07): cut off inside a frame,
@@ -573,6 +622,232 @@ mod tests {
         no_trailer.extend(gif_extension(0xFE, b"note"));
         assert_eq!(try_strip_image_metadata("image/gif", &no_trailer).unwrap(), clean[..clean.len() - 1].to_vec(), "no trailer, read through: cleaned");
         assert_eq!(try_strip_image_metadata("image/gif", b"GIF89a\x01\x00\x01\x00"), None, "a screen descriptor cut short");
+    }
+
+    // ── The shared fixture of hostile pictures (2026-11-30, docs/BUGS.md BUG-442) ──────────────────
+    //
+    // tests/fixtures/strip/ holds real pictures (from the image crate's own encoders) with hidden data
+    // spliced in, each beside the clean picture it must strip back to, byte for byte, and a manifest
+    // saying which is which. BOTH languages strip every one (this test and the fixture test in
+    // scripts/tests/strip-metadata.test.js), so they are held to drop exactly the same bytes. The
+    // oracle is independent of the strip: a hostile file is its clean twin plus the spliced parts.
+    // `write_the_shared_hostile_fixtures` (ignored) rewrites them:
+    //   HOS_WRITE_STRIP_FIXTURES=1 cargo test -p humanity-protocol --lib write_the_shared -- --ignored
+
+    fn fixture_dir() -> std::path::PathBuf {
+        std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests").join("fixtures").join("strip")
+    }
+
+    fn jpeg_seg(marker: u8, payload: &[u8]) -> Vec<u8> {
+        let mut s = vec![0xFF, marker];
+        s.extend_from_slice(&((payload.len() + 2) as u16).to_be_bytes());
+        s.extend_from_slice(payload);
+        s
+    }
+
+    fn png_chunk(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+        let mut c = (payload.len() as u32).to_be_bytes().to_vec();
+        c.extend_from_slice(name);
+        c.extend_from_slice(payload);
+        let crc = crc32(&c[4..]);
+        c.extend_from_slice(&crc.to_be_bytes());
+        c
+    }
+
+    /// A zlib stream holding `data` in one stored block, so a decoder that inflates a PNG text or
+    /// profile chunk reads it without complaint.
+    fn zlib_stored(data: &[u8]) -> Vec<u8> {
+        let n = data.len() as u16;
+        let mut z = vec![0x78, 0x01, 0x01];
+        z.extend_from_slice(&n.to_le_bytes());
+        z.extend_from_slice(&(!n).to_le_bytes());
+        z.extend_from_slice(data);
+        let (mut a, mut b) = (1u32, 0u32);
+        for &x in data {
+            a = (a + x as u32) % 65521;
+            b = (b + a) % 65521;
+        }
+        z.extend_from_slice(&((b << 16) | a).to_be_bytes());
+        z
+    }
+
+    fn webp_chunk(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+        let mut c = name.to_vec();
+        c.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        c.extend_from_slice(payload);
+        if payload.len() % 2 == 1 {
+            c.push(0);
+        }
+        c
+    }
+
+    fn riff_webp(body: &[u8]) -> Vec<u8> {
+        let mut w = b"RIFF".to_vec();
+        w.extend_from_slice(&(body.len() as u32 + 4).to_le_bytes());
+        w.extend_from_slice(b"WEBP");
+        w.extend_from_slice(body);
+        w
+    }
+
+    fn encoded(format: image::ImageFormat) -> Vec<u8> {
+        let img = image::RgbImage::from_fn(16, 16, |x, y| image::Rgb([x as u8 * 16, y as u8 * 16, 200 - x as u8 * 6]));
+        let mut out = Vec::new();
+        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut out), format).unwrap();
+        out
+    }
+
+    /// One manifest line: the hostile file, its type, its clean twin (None: it must be refused) and
+    /// the words hidden in it that must be gone.
+    struct Hostile {
+        file: &'static str,
+        kind: &'static str,
+        bytes: Vec<u8>,
+        clean: Option<&'static str>,
+        hidden: Vec<&'static str>,
+    }
+
+    /// The clean pictures and the hostile files built from them (the critic's cases, 2026-11-30).
+    fn hostile_set() -> (Vec<(&'static str, Vec<u8>)>, Vec<Hostile>) {
+        // JPEG: the encoder writes SOI, APP0 JFIF (16 bytes, no thumbnail), DQT, SOF0, DHT, SOS, the
+        // scan data and EOI.
+        let jpeg = encoded(image::ImageFormat::Jpeg);
+        assert_eq!(&jpeg[2..4], &[0xFF, 0xE0], "test setup: the encoder starts with APP0");
+        assert_eq!(&jpeg[jpeg.len() - 2..], &[0xFF, 0xD9], "test setup: the encoder ends with EOI");
+        let after_app0 = 4 + u16::from_be_bytes([jpeg[4], jpeg[5]]) as usize;
+        let segments = [
+            jpeg_seg(0xE1, b"Exif\0\0MM\0*SECRET-EXIF-GPS-47.61,-122.33"),
+            jpeg_seg(0xE2, b"ICC_PROFILE\0\x01\x01desc SECRET-ICC-DEVICE"),
+            jpeg_seg(0xE2, b"MPF\0SECRET-MPF-INDEX"),
+            jpeg_seg(0xE6, b"GoPro\0GPS5 SECRET-GOPRO-TRACK"),
+            jpeg_seg(0xEB, b"JP\0\0jumbc2pa SECRET-C2PA-MANIFEST"),
+            jpeg_seg(0xEC, b"Ducky\0SECRET-DUCKY"),
+            jpeg_seg(0xED, b"Photoshop 3.0\08BIM\x04\x04SECRET-IPTC-CITY"),
+            jpeg_seg(0xFE, b"SECRET-COMMENT"),
+            jpeg_seg(0xE0, b"JFXX\0\x10SECRET-THUMBNAIL"),
+            jpeg_seg(0xEF, b"SECRET-APP15"),
+        ]
+        .concat();
+        let app_segments = [&jpeg[..after_app0], &segments, &jpeg[after_app0..]].concat();
+        let eoi = jpeg.len() - 2;
+        let after_scan = [&jpeg[..eoi], &jpeg_seg(0xE1, b"Exif\0\0SECRET-AFTER-SCAN")[..], &jpeg[eoi..]].concat();
+        let second = [&[0xFF, 0xD8][..], &jpeg_seg(0xE1, b"Exif\0\0SECRET-SECOND-PICTURE"), &[0xFF, 0xD9]].concat();
+        let trailer = [&jpeg[..], &second, b"MotionPhoto_Data SECRET-VIDEO"].concat();
+        let cut = jpeg[..jpeg.len() - 40].to_vec();
+
+        // PNG: the encoder writes IHDR, IDAT and IEND only.
+        let png = encoded(image::ImageFormat::Png);
+        let after_ihdr = 8 + 25;
+        assert_eq!(&png[12..16], b"IHDR", "test setup: IHDR first");
+        let chunks = [
+            png_chunk(b"iCCP", &[&b"camera\0\0"[..], &zlib_stored(b"SECRET-ICC-PROFILE")].concat()),
+            png_chunk(b"prVt", b"SECRET-PRIVATE"),
+            png_chunk(b"caBX", b"jumbc2pa SECRET-C2PA"),
+            png_chunk(b"zxIf", b"Exif SECRET-ZXIF"),
+            png_chunk(b"tEXt", b"Location\0SECRET-TEXT"),
+            png_chunk(b"eXIf", b"MM\0*SECRET-PNG-EXIF"),
+            png_chunk(b"tIME", &[7, 234, 11, 30, 9, 30, 0]),
+        ]
+        .concat();
+        let iend = png.len() - 12;
+        let ztxt = png_chunk(b"zTXt", &[&b"Comment\0\0"[..], &zlib_stored(b"SECRET-ZTXT")].concat());
+        let png_hostile = [&png[..after_ihdr], &chunks, &png[after_ihdr..iend], &ztxt, &png[iend..], b"SECRET-AFTER-IEND"].concat();
+        let png_cut = png[..iend].to_vec();
+
+        // WebP: the encoder writes a plain lossless file (RIFF, WEBP, VP8L); the clean twin wraps it
+        // in an extended header with no flags, the hostile one sets the profile, Exif and XMP flags.
+        let webp = encoded(image::ImageFormat::WebP);
+        assert_eq!(&webp[12..16], b"VP8L", "test setup: a plain lossless WebP");
+        let vp8l = &webp[12..];
+        let vp8x = |flags: u8| webp_chunk(b"VP8X", &[flags, 0, 0, 0, 15, 0, 0, 15, 0, 0]);
+        let webp_clean = riff_webp(&[&vp8x(0)[..], vp8l].concat());
+        let webp_hostile = riff_webp(
+            &[
+                &vp8x(0x2C)[..],
+                &webp_chunk(b"ICCP", b"SECRET-ICCP"),
+                vp8l,
+                &webp_chunk(b"EXIF", b"MM\0*SECRET-WEBP-EXIF"),
+                &webp_chunk(b"XMP ", b"<x:xmpmeta SECRET-WEBP-XMP/>"),
+                &webp_chunk(b"ZZZZ", b"SECRET-UNKNOWN"),
+            ]
+            .concat(),
+        );
+
+        let clean = vec![("clean.jpg", jpeg), ("clean.png", png), ("clean.webp", webp_clean)];
+        let h = |file, kind, bytes, clean, hidden| Hostile { file, kind, bytes, clean, hidden };
+        let set = vec![
+            h("jpeg-app-segments.jpg", "image/jpeg", app_segments, Some("clean.jpg"),
+              vec!["SECRET-EXIF", "SECRET-ICC", "SECRET-MPF", "SECRET-GOPRO", "SECRET-C2PA", "SECRET-DUCKY", "SECRET-IPTC", "SECRET-COMMENT", "SECRET-THUMBNAIL", "SECRET-APP15"]),
+            h("jpeg-app1-after-scan.jpg", "image/jpeg", after_scan, Some("clean.jpg"), vec!["SECRET-AFTER-SCAN"]),
+            h("jpeg-trailer.jpg", "image/jpeg", trailer, Some("clean.jpg"), vec!["SECRET-SECOND-PICTURE", "SECRET-VIDEO"]),
+            h("jpeg-cut-in-scan.jpg", "image/jpeg", cut, None, vec![]),
+            h("png-chunks.png", "image/png", png_hostile, Some("clean.png"),
+              vec!["SECRET-ICC", "SECRET-PRIVATE", "SECRET-C2PA", "SECRET-ZXIF", "SECRET-TEXT", "SECRET-PNG-EXIF", "SECRET-ZTXT", "SECRET-AFTER-IEND"]),
+            h("png-no-iend.png", "image/png", png_cut, None, vec![]),
+            h("webp-chunks.webp", "image/webp", webp_hostile, Some("clean.webp"), vec!["SECRET-ICCP", "SECRET-WEBP-EXIF", "SECRET-WEBP-XMP", "SECRET-UNKNOWN"]),
+        ];
+        (clean, set)
+    }
+
+    /// Rewrites tests/fixtures/strip/ from [`hostile_set`]. Ignored: run it by hand (the command is
+    /// above) when a case is added; the reading test below then holds both languages to the files.
+    #[test]
+    #[ignore]
+    fn write_the_shared_hostile_fixtures() {
+        if std::env::var("HOS_WRITE_STRIP_FIXTURES").as_deref() != Ok("1") {
+            return;
+        }
+        let dir = fixture_dir();
+        std::fs::create_dir_all(&dir).unwrap();
+        let (clean, set) = hostile_set();
+        for (name, bytes) in &clean {
+            std::fs::write(dir.join(name), bytes).unwrap();
+        }
+        let mut files = Vec::new();
+        for h in &set {
+            std::fs::write(dir.join(h.file), &h.bytes).unwrap();
+            files.push(serde_json::json!({ "file": h.file, "type": h.kind, "clean": h.clean, "hidden": h.hidden }));
+        }
+        let manifest = serde_json::json!({
+            "about": "Hostile pictures both strips must clean to exactly the same bytes (crates/humanity-protocol/src/strip_metadata.rs and web/shared/strip-metadata.js; docs/BUGS.md BUG-442). Each file is its clean twin from the image crate's encoders with hidden data spliced in; clean null means the strip must refuse it (it does not read to its end). Written by strip_metadata.rs's write_the_shared_hostile_fixtures.",
+            "files": files,
+        });
+        let text = serde_json::to_string_pretty(&manifest).unwrap().replace('\n', "\r\n") + "\r\n";
+        std::fs::write(dir.join("manifest.json"), text).unwrap();
+    }
+
+    /// EVERY SHARED HOSTILE PICTURE STRIPS TO EXACTLY ITS CLEAN TWIN, STILL DECODES TO THE SAME PIXELS,
+    /// AND ONE THAT DOES NOT READ TO ITS END IS REFUSED (2026-11-30, BUG-442). The JavaScript strip is
+    /// held to the same files (scripts/tests/strip-metadata.test.js), so both drop the same bytes.
+    ///
+    /// Seen red 2026-11-30 against the deny-list strip: "jpeg-app-segments.jpg: the strip must give
+    /// back exactly the clean twin" (APP2, APP6, APP11, APP12, APP15 and the JFXX thumbnail were kept).
+    #[test]
+    fn the_shared_hostile_fixtures_strip_to_their_clean_twins() {
+        let dir = fixture_dir();
+        let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap();
+        let files = manifest["files"].as_array().unwrap();
+        assert!(files.len() >= 7, "the fixture lists its cases");
+        for f in files {
+            let name = f["file"].as_str().unwrap();
+            let input = std::fs::read(dir.join(name)).unwrap();
+            let out = try_strip_image_metadata(f["type"].as_str().unwrap(), &input);
+            let Some(clean) = f["clean"].as_str() else {
+                assert_eq!(out, None, "{name}: a picture that does not read to its end is refused");
+                continue;
+            };
+            for word in f["hidden"].as_array().unwrap() {
+                let word = word.as_str().unwrap().as_bytes();
+                assert!(find(&input, word).is_some(), "{name}: test setup, the hidden words are in it");
+            }
+            let out = out.unwrap_or_else(|| panic!("{name}: a whole picture is cleaned"));
+            assert!(out == std::fs::read(dir.join(clean)).unwrap(), "{name}: the strip must give back exactly the clean twin");
+            assert_eq!(try_strip_image_metadata(f["type"].as_str().unwrap(), &out).as_deref(), Some(&out[..]), "{name}: a second strip changes nothing");
+            let after = image::load_from_memory(&out).unwrap_or_else(|e| panic!("{name}: the cleaned picture must decode: {e}")).to_rgba8();
+            assert_eq!(after.dimensions(), (16, 16), "{name}");
+            if let Ok(before) = image::load_from_memory(&input) {
+                assert!(before.to_rgba8() == after, "{name}: the cleaned picture looks exactly as the hostile one did");
+            }
+        }
     }
 
     fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
