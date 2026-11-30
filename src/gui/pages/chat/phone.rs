@@ -5,8 +5,9 @@
 //! wide, which would leave the messages about a hundred. So a phone shows ONE column, the way phone
 //! chat apps do: a conversation first (the last room open on this server, else #global); the Rooms
 //! arrow in its header opens the rooms list, whose Close button (or a tap on any room, the open one
-//! too) comes back to the conversation. The people column is not shown on a phone yet (the
-//! room's own header still names it); a later step gives it a button of its own.
+//! too) comes back to the conversation. The People button in the header opens the People list the
+//! same way (chat/people.rs, 2026-11-30): who is here, friends, the server's members, a search by
+//! name and My code; its Close comes back.
 //!
 //! THE PHONE LAYOUT (2026-11-27; docs/design/chat-layout.md, "The phone layout"). Over the
 //! conversation stands ONE header row (chat/phone_header.rs): the Rooms arrow, the server and the
@@ -129,7 +130,10 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
     // server in `chat_active_channel`), else #global, which is that field's default.
     let mut rooms = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let mut switch_at = None;
-    if rooms {
+    if super::people::shown(ctx) && !rooms {
+        // The People list in place of the conversation (chat/people.rs), until its Close.
+        super::people::draw_sheet(ctx, theme, state);
+    } else if rooms {
         let open_before = state.chat_active_channel.clone();
         ctx.data_mut(|d| d.insert_temp(egui::Id::new(ROOM_TAPPED), false));
         egui::TopBottomPanel::top("chat_phone_close")
@@ -155,6 +159,9 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
             let asked = super::phone_header::draw(ctx, theme, state, keyboard_up(ctx));
             rooms |= asked.rooms;
             switch_at = asked.switch_at;
+            if asked.people {
+                super::people::set_shown(ctx, true);
+            }
         }
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))

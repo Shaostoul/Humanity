@@ -422,36 +422,11 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         });
 }
 
-/// Build a scannable QR texture for a device-link payload. Black/white are
-/// intentional (a QR must be high-contrast to scan regardless of app theme, so
-/// these are not theme tokens). Matrix from the `qrcode` crate, painted into an
-/// egui texture with a 4-module quiet zone. Returns None if encoding fails
-/// (payload too large for any QR version, which the ~250-char backup never is).
+/// Build a scannable QR texture for a device-link payload (widgets/qr.rs, which My code's QR shares).
+/// Returns None if encoding fails (payload too large for any QR version, which the ~250-char backup
+/// never is).
 pub(crate) fn build_link_qr_texture(ctx: &egui::Context, payload: &str) -> Option<egui::TextureHandle> {
-    let code = qrcode::QrCode::new(payload.as_bytes()).ok()?;
-    let width = code.width();
-    let colors = code.to_colors();
-    let quiet = 4usize; // standard QR quiet zone (modules)
-    let scale = 6usize; // pixels per module
-    let side = (width + quiet * 2) * scale;
-    let mut pixels = vec![egui::Color32::WHITE; side * side];
-    for my in 0..width {
-        for mx in 0..width {
-            // Color::select(dark, light) -> returns the first value when Dark.
-            if colors[my * width + mx].select(true, false) {
-                let x0 = (mx + quiet) * scale;
-                let y0 = (my + quiet) * scale;
-                for dy in 0..scale {
-                    let row = (y0 + dy) * side + x0;
-                    for dx in 0..scale {
-                        pixels[row + dx] = egui::Color32::BLACK;
-                    }
-                }
-            }
-        }
-    }
-    let image = egui::ColorImage { size: [side, side], pixels };
-    Some(ctx.load_texture("link_device_qr", image, egui::TextureOptions::NEAREST))
+    crate::gui::widgets::qr::texture(ctx, "link_device_qr", payload)
 }
 
 /// Restore this device's account from a recovery phrase: the path of "Restore from Recovery

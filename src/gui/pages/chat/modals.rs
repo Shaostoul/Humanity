@@ -277,7 +277,6 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
     let is_following = state.chat_following_keys.contains(&key)
         || state.chat_friends.iter().any(|f| f.public_key == key);
     let follows_me = state.chat_followers.contains(&key);
-    let blocked = crate::engine::block::is_blocked(state, &key); // no Follow until Unblock (step C)
 
     // Voice call (v0.705). Disabled when we're already in any call state or
     // calling ourselves; the ring goes out and the callee (web or native)
@@ -460,32 +459,12 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 close_after = true;
             }
 
-            // Follow / Unfollow (Follow reads as a positive confirm ⇒ success green)
-            if is_following {
-                if widgets::Button::secondary("Unfollow").full_width().show(&mut cols[1], theme) {
-                    // Follows removal (2026-08-24): a sealed control message
-                    // to the peer; the server stores no edges.
-                    crate::engine::dm::set_follow(state, &key, false);
-                }
-            } else {
-                // "Follow back" when they already follow you (v0.721).
-                let follow_label = if follows_me { "Follow back" } else { "Follow" };
-                if widgets::Button::success(follow_label).disabled(blocked).full_width().show(&mut cols[1], theme) {
-                    // Follows removal (2026-08-24): sealed control message +
-                    // certificate exchange when it becomes mutual.
-                    crate::engine::dm::set_follow(state, &key, true);
-                    // Step G: with the protected setup on the PIN prompt may be open instead.
-                    let followed = state.dm_store.as_ref().map_or(true, |s| s.is_following(&key));
-                    if followed { state.chat_following_keys.insert(key.clone()); }
-                    if followed && !state.chat_friends.iter().any(|f| f.public_key == key) {
-                        if let Some(u) = state.chat_users.iter().find(|u| u.public_key == key).cloned() {
-                            state.chat_friends.push(u);
-                        }
-                    }
-                }
-            }
+            // Unfollow, Follow back, or Add: a stranger's one tap sends the contact request (people/card_actions.rs).
+            super::people::card_actions::draw_follow(&mut cols[1], theme, state, &key);
         });
+        super::people::card_actions::draw_note(ui, theme, state, &key, &name); // what Add came to
         super::reach::draw_refusal_notice(ui, theme, state, &key); // their gate refused us (step B)
+        super::people::card_actions::draw_invite(ui, theme, state, &key, &name); // a friend: to a group or room
         super::person_controls::draw(ui, theme, state, &key, &name); // Your settings for <name>
         super::report_dialog::draw_profile_report(ui, theme, state, &key); // Report (step D)
         super::blocking::draw_profile_block(ui, theme, state, &key); // Block / Unblock (step C)

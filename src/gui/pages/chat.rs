@@ -46,6 +46,8 @@ mod right_panel;
 mod phone;
 mod phone_header;
 pub(crate) use phone::typing_on_short_screen;
+// Finding and adding people (2026-11-30): the phone's People list, My code, Add and Invite on a card.
+pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.
 mod composer_tools;
 use right_panel::draw_right_panel;
@@ -245,6 +247,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         draw_user_modal(ctx, theme, state);
     }
     draw_report_dialog(ctx, theme, state); // the Report dialog, while open (step D)
+    people::add_link::poll(ctx, state); // a code being looked up: its card once the server answers
+    people::my_code::draw(ctx, theme, state); // My code, while open
 
     // 1:1 voice call surfaces (v0.703): the incoming-call Accept/Decline
     // modal + the in-call bar with Hang up.

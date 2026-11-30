@@ -97,6 +97,8 @@ pub(crate) fn preview(state: &GuiState, msg: &ChatMessage) -> String {
         rest
     } else if attach_view::file_in(msg).is_some() {
         return humanity_core::i18n::t("chat_footer.file").to_string();
+    } else if let Some(inv) = super::people::group_invite::parse(&msg.content) {
+        return super::people::group_invite::preview(&inv);
     } else {
         msg.content.clone()
     };
@@ -202,6 +204,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     let mut pending_blocks: Vec<String> = Vec::new(); // Block beside Report (step C)
     // "Edit and send again" under a line of mine the server refused: its words (line_limit.rs).
     let mut pending_send_again: Option<String> = None;
+    let mut pending_join: Option<super::people::group_invite::Invite> = None; // an invitation's Join
+    let private_room = active_channel.starts_with("dm:") || active_channel.starts_with("p2pgroup:");
     // v0.281.0: Delete button clicks (from context menu) — buffered
     // so the borrow on `state.chat_messages` ends before we mutate
     // state to send WS. Pairs as (sender_key, timestamp_ms); the
@@ -247,11 +251,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // file's address and key, never text. It has no words of its
         // own; chat/attach_view.rs draws it under the row.
         let enc_att = attach_view::file_in(msg);
+        // An invitation to a group sent from a person's card: drawn with Join, its ticket never as words.
+        let invite = if private_room { super::people::group_invite::parse(&msg.content) } else { None };
         // A poster below Verified here: links, pictures and files as plain words (chat/access.rs).
         let plain = !access::shows_links(state, msg);
         // Extract image URLs from the message so we can render them
         // as inline thumbnails instead of raw /uploads/... text.
-        let image_urls = if enc_att.is_some() || plain {
+        let image_urls = if enc_att.is_some() || plain || invite.is_some() {
             Vec::new()
         } else {
             crate::gui::widgets::image_cache::extract_image_urls(&msg.content)
@@ -262,10 +268,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         let pictures_hidden = withheld.is_some();
         // Files posted into a public channel and Media items: a card each under the
         // message, their bare addresses taken out of its words (chat/public_files.rs).
-        let posted = public_files::Posted::of(state, msg, enc_att.is_some() || pictures_hidden || plain);
+        let posted = public_files::Posted::of(state, msg, enc_att.is_some() || pictures_hidden || plain || invite.is_some());
         let display_text = if let Some(rest) = withheld {
             rest
-        } else if enc_att.is_some() {
+        } else if enc_att.is_some() || invite.is_some() {
             String::new()
         } else {
             let text = posted.words_of(&msg.content);
@@ -954,6 +960,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             let plan = attach_view::plan(state, msg, att);
             attach_view::draw(ui, theme, &mut state.image_cache, &mut state.image_viewer_url, &msg.sender_name, att, &plan, row_bg);
         }
+        if let Some(inv) = invite.as_ref().filter(|_| !pictures_hidden) {
+            let mine = msg.sender_key == state.profile_public_key;
+            if super::people::group_invite::draw(ui, theme, state, inv, &msg.sender_name, mine, row_bg) {
+                pending_join = Some(inv.clone());
+            }
+        }
         // Step F: the warnings and the stranger link line under a received DM or group message.
         if let Some(act) = warnings::draw_under_message(ui, theme, state, msg, &link_targets) {
             warnings::apply(&mut state.warnings, act); // "Got it" or Open, for the session
@@ -983,6 +995,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     if let Some(words) = pending_send_again.take() {
         state.chat_input = words;
         ui.ctx().memory_mut(|m| m.request_focus(egui::Id::new(composer::INPUT_ID)));
+    }
+    if let Some(inv) = pending_join.take() {
+        super::people::group_invite::join(ui.ctx(), state, &inv);
     }
 
     // Apply pending reply selection (set chat composing context).

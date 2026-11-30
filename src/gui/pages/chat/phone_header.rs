@@ -46,6 +46,8 @@ const INFO_WINDOW_ID: &str = "chat_phone_room_info";
 pub(super) struct Asked {
     /// The Rooms arrow was pressed.
     pub rooms: bool,
+    /// The People button was pressed (chat/people.rs, 2026-11-30).
+    pub people: bool,
     /// Switch server was chosen: the strip's list opens under this rectangle (the menu button).
     pub switch_at: Option<Rect>,
 }
@@ -153,7 +155,8 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
             let gap = theme.spacing_xs;
             let rooms_r = Rect::from_min_size(row.min, Vec2::splat(side));
             let menu_r = Rect::from_min_size(egui::pos2(row.right() - side, row.top()), Vec2::splat(side));
-            let title_r = Rect::from_min_max(egui::pos2(rooms_r.right() + gap, row.top()), egui::pos2(menu_r.left() - gap, row.bottom()));
+            let people_r = Rect::from_min_size(egui::pos2(menu_r.left() - gap - side, row.top()), Vec2::splat(side));
+            let title_r = Rect::from_min_max(egui::pos2(rooms_r.right() + gap, row.top()), egui::pos2(people_r.left() - gap, row.bottom()));
 
             // The Rooms arrow.
             let rooms = square_button(ui, theme, rooms_r, "chat_phone_rooms", t("chat.phone.rooms"), "chat.phone.rooms_hint");
@@ -174,6 +177,14 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
             note_drawn(ui.ctx(), "title", title_r);
             if title.hint("chat.phone.title_hint").clicked() && words.has_info {
                 ui.ctx().data_mut(|d| d.insert_temp(Id::new(INFO_OPEN_ID), true));
+            }
+
+            // The People button: who is here, friends, the server's members, and My code.
+            let people = square_button(ui, theme, people_r, "chat_phone_people", t("chat.phone.people"), "chat.phone.people_hint");
+            widgets::icons::paint_person(ui.painter(), people_r.shrink(side * 0.24), theme.text_primary());
+            note_drawn(ui.ctx(), "people", people_r);
+            if people.clicked() {
+                asked.people = true;
             }
 
             // The menu.

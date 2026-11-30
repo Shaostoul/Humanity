@@ -26,6 +26,11 @@ pub(super) fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         .id_salt("chat_right_scroll")
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            // My code: the QR code and link that let someone add you (chat/people/my_code.rs).
+            ui.add_space(4.0);
+            super::people::my_code::button(ui, theme);
+            ui.add_space(4.0);
+
             // ── Friends Section ──
             draw_friends_section(ui, theme, state);
 

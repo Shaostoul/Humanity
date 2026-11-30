@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="/chat/voice.css?v=4">
   <link rel="stylesheet" href="/chat/inputs.css?v=9">
   <link rel="stylesheet" href="/chat/phone.css?v=1">
+  <link rel="stylesheet" href="/chat/people.css?v=1">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
   <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
   <!-- Emoji pictures from this server's own copies (2026-11-20): OpenMoji's SVGs in
@@ -195,12 +196,9 @@
                exist in web/shared/settings.js, which is how the seed/backup flows ended up
                reachable only from onboarding step 4.) -->
           <div style="display:flex;gap:0.2rem;margin-top:0.2rem;">
-            <button data-on-click="exportContactCard()"
-              data-tip-title="Share Card" data-tip-desc="Generate a QR code contact card for others to scan."
-              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">📤 Share</button>
-            <button data-on-click="showContactCardImportModal()"
-              data-tip-title="Add Contact" data-tip-desc="Paste or scan a contact card to add a P2P peer."
-              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">📥 Add</button>
+            <button data-on-click="openMyCode()" data-i18n="chat.people.my_code" data-i18n-tip="chat.people.my_code_hint"
+              data-tip-desc="Shows a QR code and a link that let someone add you: they point their phone's camera at the code, or open the link."
+              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">My code</button>
             <button data-on-click="syncAllPeers()"
               data-tip-title="Sync Peers" data-tip-desc="Push data to all connected P2P contacts (E2E encrypted)."
               style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">🔄 Sync</button>
@@ -371,6 +369,7 @@
             <span id="room-bar-desc" hidden></span>
           </div>
           <div id="channel-header"></div>
+          <button id="room-bar-people" class="room-bar-btn" type="button" aria-label="People" data-i18n-aria-label="chat.phone.people" data-i18n-tip="chat.phone.people_hint" data-tip-desc="Shows who is here, your friends and everyone on this server, with a search by name, and My code, which lets someone add you."><span class="pg-ico" data-icon="users" data-size="20"></span></button>
           <button id="room-bar-menu" class="room-bar-btn" type="button" aria-label="Room menu" aria-haspopup="menu" aria-expanded="false" aria-controls="room-bar-list" data-i18n-aria-label="chat.phone.menu" data-i18n-tip="chat.phone.menu_hint" data-tip-desc="Opens this room's menu: copy its link, switch servers, read about the room, and choose which messages notify you."><span class="pg-ico" data-icon="dots-vertical" data-size="20"></span></button>
           <div id="room-bar-list" class="phone-menu" role="menu" hidden></div>
         </div>
@@ -854,7 +853,7 @@
   <script src="/shared/other-devices.js?v=1"></script>
   <script src="/chat/app.js?v=2026112901"></script>
   <script src="/chat/chat-messages.js?v=30"></script>
-  <script src="/chat/chat-dms.js?v=25"></script>
+  <script src="/chat/chat-dms.js?v=2026113021"></script>
   <script src="/chat/chat-social.js?v=2026112951"></script>
   <script src="/chat/chat-groups-p2p.js?v=20261127"></script>
   <script src="/shared/over-limit.js?v=1"></script>
@@ -876,7 +875,7 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=5"></script>
-  <script src="/chat/chat-profile.js?v=20261130"></script>
+  <script src="/chat/chat-profile.js?v=2026113023"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
@@ -916,13 +915,17 @@
   <script src="/chat/chat-home.js?v=1"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
   <script src="/chat/chat-onboarding.js?v=2"></script>
-  <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js for contact card QR codes -->
+  <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
-  <script src="/chat/chat-p2p.js?v=19"></script>
+  <script src="/chat/chat-p2p.js?v=2026113021"></script>
 
   <!-- The chat on a phone (2026-11-27): the room bar's one row, its menu, and the message tools
        under the box (phone.css holds the layout; the desktop app's chat/phone_header.rs). -->
-  <script src="/chat/chat-phone.js?v=1"></script>
+  <script src="/chat/chat-phone.js?v=2026113021"></script>
+  <!-- Finding and adding people (2026-11-30): the People list, My code (its link's format is
+       /shared/add-link.js) and the card's Add and Invite (the desktop app's chat/people.rs). -->
+  <script src="/shared/add-link.js?v=1"></script>
+  <script src="/chat/chat-people.js?v=3"></script>
 
   <!-- Populate pg-ico spans once icons.js is loaded (shell.js loads it dynamically) -->
   <script src="/chat/index-icons.js"></script>

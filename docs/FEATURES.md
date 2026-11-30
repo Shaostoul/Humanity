@@ -2221,6 +2221,16 @@ steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pr
   `chat/phone_layout_tests.rs`; the website 209 to 86 CSS pixels). The website mirrors it under 640 px: `web/chat/phone.css`,
   `web/chat/chat-phone.js` (the room bar, its menu, the message tools), held by
   `scripts/tests/chat-phone-web.test.js`.
+- Finding and adding people (2026-11-30, docs/design/chat-layout.md "Finding and adding people"; pilot gap C6):
+  the phone's People list (`src/gui/pages/chat/people.rs`, a People button in `phone_header.rs`; web
+  `web/chat/chat-people.js`, `#room-bar-people`): here, friends, the server's members, a search by name, rows a
+  finger tall, a tap opens the card. My code (`people/my_code.rs`, web `openMyCode`): a QR code and the link
+  `https://<server>/add#<did:hum code>` (`people/add_link.rs`, `web/shared/add-link.js`, fixture
+  `scripts/tests/fixtures/add-link-v1.json`), what it reveals said plainly, Who can reach me one tap away; it
+  replaced the website's JSON contact card. The `/add` page (`web/pages/add.html`, `add-app.js`) for a phone
+  without the app. On the card (`people/card_actions.rs`): Add sends the contact request on its tap only;
+  Invite to a group or room for a friend, a group's ticket sent sealed as `[[hum:group-invite:v1]]` and drawn with
+  Join (`people/group_invite.rs`, web `parseInvite`). The router entry for `/add` is the link router's.
 - Pages-only start (2026-11-20): `src/engine/renderer_slot.rs` (`RendererSlot`: the pages' GPU always,
   the 3D world's renderer built on a worker thread or on demand, installed on the frame with
   `poll_world`; a stray reach logged by its source line; `pipeline_counts` from wgpu's own report) and

@@ -93,7 +93,8 @@
     "22": "git:e15466f87b72",
     "23": "git:d5e103f25d44",
     "24": "git:f2165d2f6fe6",
-    "25": "f7da1f944b92fcf98ec88b25c4febf86e3d03bbc95a0550e49bd6c9c86c19f03"
+    "25": "f7da1f944b92fcf98ec88b25c4febf86e3d03bbc95a0550e49bd6c9c86c19f03",
+    "2026113021": "7e1882f9c3aa4efa008c090df50e46b421ab4bdd6a63af0fe05dc1382ca9ae02"
   },
   "chat/chat-file-transfer.js": {
     "1": "git:4c01c15db8c4",
@@ -233,10 +234,15 @@
     "16": "git:4b19888181a5",
     "17": "git:e15466f87b72",
     "18": "git:e15466f87b72",
-    "19": "bbb3307bb3d05a4558274d9c9e259270b70a51056bddfa772a5c268d1bb8bd48"
+    "19": "bbb3307bb3d05a4558274d9c9e259270b70a51056bddfa772a5c268d1bb8bd48",
+    "2026113021": "ad8a05534630369cc5368053559a79130ca4e6f60abbf4285a613a466a3327f3"
+  },
+  "chat/chat-people.js": {
+    "3": "0cf9c3dd7e6817234a05494dc7d31b2ee1cdfd1bfa63e6a570aeeb6dcb990d27"
   },
   "chat/chat-phone.js": {
-    "1": "b4c7065a7aba4ec7e2f558dfc66f14b9baeb27559bca245f23c19312c405387a"
+    "1": "b4c7065a7aba4ec7e2f558dfc66f14b9baeb27559bca245f23c19312c405387a",
+    "2026113021": "1b8e86e0882e92a3079c8bd5a1c8f617fa41f74efb49490939fc56fdf397be5e"
   },
   "chat/chat-privacy.js": {
     "1": "git:b32b168f9c60",
@@ -278,7 +284,8 @@
     "20261121": "e14fd628fc0268ea9d28959a2ef16c7e769fc3df7b7a6612829ad2623cccad28",
     "20261128": "23b0a638dfdabe8a6dedc142de47dd6c4d38c3279bb925f39ae3855b6877fa75",
     "20261129": "2c45c84a3dc56fba57354eebbd2808fc3d6d04d4b2db4ce101820bc40e8528f5",
-    "20261130": "39205059f63b4a73fabd67c97144e0a7b5b556e86026eb613ebdaebefbc39b54"
+    "20261130": "39205059f63b4a73fabd67c97144e0a7b5b556e86026eb613ebdaebefbc39b54",
+    "2026113023": "1e8fa108aab963b8266a6bc1b19c411f1599d7328f8e9b1f96ccd799a80197ed"
   },
   "chat/chat-protected.js": {
     "1": "git:71c4e24136bd",
@@ -443,6 +450,9 @@
     "1": "git:41e5ce2cd935",
     "2": "git:2f872f2bebbf",
     "3": "42494a9c830a574af089d38afe4c312a34843720226c361e51296153e35909b9"
+  },
+  "pages/add-app.js": {
+    "2": "a3a32858b60ab62567c701c6055c3930e2e71d2f89e71fcf309545fb619cbf02"
   },
   "pages/admin-app.js": {
     "2": "git:b0ca7500e6f4",
@@ -632,6 +642,9 @@
   "pages/trade-app.js": {
     "2": "git:3918eda9cd79",
     "20261121": "c14f4955461f3411fb22891bd5bd187f3472dddec78283090fec2bb2d69d7f23"
+  },
+  "shared/add-link.js": {
+    "1": "437483a1e962b548ceb793de7f17604704f9cf7af70590085e86e3d6202b7f48"
   },
   "shared/admin-actions.js": {
     "1": "8e4503bba0dcd75e2ffa20ac1ccf0d7f964c12488e66965e29622efef29039a6"

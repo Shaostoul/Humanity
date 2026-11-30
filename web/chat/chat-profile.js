@@ -838,11 +838,12 @@ function showViewProfileCard(name, publicKey, profile) {
     else if (following && followsYou) statusText = hosIcon('users', 14) + ' Friends';
     else if (following) statusText = hosIcon('eye', 14) + ' You follow this user';
     else if (followsYou) statusText = hosIcon('eye', 14) + ' Follows you';
-    const btnLabel = following ? hosIcon('close', 14) + ' Unfollow' : hosIcon('eye', 14) + ' Follow';
     html += '<div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
     if (statusText) html += '<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-sm);">' + statusText + '</div>';
     html += '<div style="display:flex;gap:var(--space-md);flex-wrap:wrap">';
-    html += '<button id="profile-follow-btn" style="background:var(--accent);color:#fff;border:none;border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;">' + btnLabel + '</button>';
+    // Add (a stranger: the contact request), Follow back or Unfollow, and a friend's Invite
+    // (chat-people.js; the card's Follow sent frames the relay stopped reading on 2026-08-24).
+    if (typeof hosPeople !== 'undefined') html += hosPeople.followHtml(publicKey, name);
     html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="Ask this user to verify one of your skills">🏅 Ask to Endorse</button>';
     html += '</div></div>';
   }
@@ -861,19 +862,8 @@ function showViewProfileCard(name, publicKey, profile) {
       });
     }
   }
-  // Follow button handler
-  if (publicKey && publicKey !== myKey) {
-    const followBtn = document.getElementById('profile-follow-btn');
-    if (followBtn) {
-      followBtn.addEventListener('click', () => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          const type = myFollowing.has(publicKey) ? 'unfollow' : 'follow';
-          ws.send(JSON.stringify({ type, target_key: publicKey }));
-          closeViewProfileOverlay();
-        }
-      });
-    }
-  }
+  // Add, Follow back, Unfollow and Invite (chat-people.js): the request goes only on Add's tap.
+  if (publicKey && publicKey !== myKey && typeof hosPeople !== 'undefined') hosPeople.wireCard(publicKey, name);
   // Endorse skill button, prompts for skill ID + level, then sends request to the peer
   if (publicKey && publicKey !== myKey) {
     const endorseBtn = document.getElementById('profile-endorse-btn');

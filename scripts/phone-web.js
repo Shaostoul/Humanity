@@ -307,6 +307,16 @@ function SETUP(kind) {
  * server here, so it is opened the way that does, with a fresh recovery phrase.
  */
 async function THEN(kind) {
+  // "people" and "my_code" (2026-11-30): the chat's People list and My code (web/chat/chat-people.js).
+  if (kind === 'people' || kind === 'my_code') {
+    // chat-people.js loads near the end of the page: on a busy machine it can come after the wait.
+    for (let i = 0; i < 100 && typeof window.openMyCode !== 'function'; i++) await new Promise((r) => setTimeout(r, 100));
+    if (typeof window.openMyCode !== 'function') return 'chat-people.js did not load';
+    if (kind === 'people') window.openPeopleSheet(); else window.openMyCode();
+    const id = kind === 'people' ? 'people-sheet' : 'my-code-sheet';
+    const shown = document.getElementById(id);
+    return shown && !shown.hidden ? true : `no #${id} open`;
+  }
   const m = /^wizard:(\d+)$/.exec(kind || '');
   if (!m) return false;
   localStorage.removeItem('humanity_onboarding_done');

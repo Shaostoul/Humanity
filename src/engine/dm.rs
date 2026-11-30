@@ -60,6 +60,9 @@ pub(crate) fn dm_preview_text(text: &str) -> String {
         } else {
             att.name
         }
+    } else if let Some(inv) = crate::gui::pages::chat::people::group_invite::parse(text) {
+        // An invitation to a group: its name, never its ticket (chat/people/group_invite.rs).
+        crate::gui::pages::chat::people::group_invite::preview(&inv)
     } else {
         text.to_string()
     }

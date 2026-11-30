@@ -1,0 +1,33 @@
+{
+  "_what": "The 'My code' link (https://<server>/add#<code>), held to the same answers in both apps: web/shared/add-link.js (scripts/tests/add-link-web.test.js) and src/gui/pages/chat/people/add_link.rs (its tests). A key is given by a pattern, byte i = (i * mul + add) % 256 for `len` bytes, so the fixture stays small; its code is base58 of BLAKE3(key)[..16], the did:hum identifier without its prefix. 2026-11-30.",
+  "keys": [
+    { "len": 1952, "mul": 7, "add": 3, "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "len": 1952, "mul": 13, "add": 200, "code": "2kuYC3LnpS6MjUmKzyKvZC" },
+    { "len": 16, "mul": 1, "add": 0, "code": "MaWd4GLMy98Y4hWrke2Q2P" }
+  ],
+  "links": [
+    { "url": "https://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu7e", "origin": "https://united-humanity.us", "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "url": "https://United-Humanity.US/add/#2gbQypG7iyWWdpwEJyFu7e", "origin": "https://united-humanity.us", "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "url": "https://united-humanity.us/add.html#MaWd4GLMy98Y4hWrke2Q2P", "origin": "https://united-humanity.us", "code": "MaWd4GLMy98Y4hWrke2Q2P" },
+    { "url": "http://192.168.1.5:8080/add#2kuYC3LnpS6MjUmKzyKvZC", "origin": "http://192.168.1.5:8080", "code": "2kuYC3LnpS6MjUmKzyKvZC" },
+    { "url": "https://united-humanity.us:443/add?from=card#2kuYC3LnpS6MjUmKzyKvZC", "origin": "https://united-humanity.us", "code": "2kuYC3LnpS6MjUmKzyKvZC" },
+    { "url": "  https://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu7e  ", "origin": "https://united-humanity.us", "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "url": "https://united-humanity.us/chat#2gbQypG7iyWWdpwEJyFu7e", "none": "another page" },
+    { "url": "https://united-humanity.us/adds#2gbQypG7iyWWdpwEJyFu7e", "none": "another page" },
+    { "url": "https://united-humanity.us/add", "none": "no code" },
+    { "url": "https://united-humanity.us/add#", "none": "an empty code" },
+    { "url": "https://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu0e", "none": "0 is not in base58's alphabet" },
+    { "url": "https://united-humanity.us/add#abc", "none": "too short to be 16 bytes" },
+    { "url": "https://united-humanity.us/add#zzzzzzzzzzzzzzzzzzzzzz", "none": "names more than 16 bytes" },
+    { "url": "ftp://united-humanity.us/add#2gbQypG7iyWWdpwEJyFu7e", "none": "not http or https" },
+    { "url": "not a link", "none": "not an address" }
+  ],
+  "hashes": [
+    { "hash": "#2gbQypG7iyWWdpwEJyFu7e", "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "hash": "#add=2gbQypG7iyWWdpwEJyFu7e", "code": "2gbQypG7iyWWdpwEJyFu7e" },
+    { "hash": "2kuYC3LnpS6MjUmKzyKvZC", "code": "2kuYC3LnpS6MjUmKzyKvZC" },
+    { "hash": "#general", "code": "" },
+    { "hash": "#dm=abcdef0123456789", "code": "" },
+    { "hash": "", "code": "" }
+  ]
+}

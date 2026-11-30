@@ -264,6 +264,9 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
   // with the protected setup on, one from someone who is not a friend is not
   // shown and never fetched or opened: one line in its place (10h).
   const fileMeta = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(body) : null;
+  // An invitation to a group sent from a person's card (chat-people.js): its name and Join, never
+  // its ticket as words.
+  const invite = (!fileMeta && typeof hosPeople !== 'undefined') ? hosPeople.parseInvite(body) : null;
 
   // A Media item's address on this site: its card under the words, the address out of them
   // (chat-files-card.js).
@@ -275,10 +278,10 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
   // link, or the words drawn from it do (2026-10-17, review: taking a card's
   // address out must never make a link the text did not hold).
   const received = !!fromKey && !isMe;
-  const holdLinks = received && !fileMeta && typeof dmLinksHeld === 'function' && typeof holdLinksHtml === 'function'
+  const holdLinks = received && !fileMeta && !invite && typeof dmLinksHeld === 'function' && typeof holdLinksHtml === 'function'
     && (dmLinksHeld(fromKey, timestamp, body) || (!!media && dmLinksHeld(fromKey, timestamp, media.words)));
   // The body as drawn with its links live: the card's addresses out of the words.
-  const liveHtml = fileMeta ? privateFileHtml(fileMeta, fromKey) : formatBody(media ? media.words : body, fromKey);
+  const liveHtml = fileMeta ? privateFileHtml(fileMeta, fromKey) : invite ? hosPeople.inviteHtml(invite, fromKey) : formatBody(media ? media.words : body, fromKey);
   // Held: the text as it came, every link in it held (a Media address too) and no card, until Open.
   const bodyHtml = holdLinks ? holdLinksHtml(formatBody(body, fromKey)) : liveHtml;
 
@@ -299,6 +302,7 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
     });
   }
   if (fileMeta) hydratePrivateFile(el, fileMeta, fromKey);
+  else if (invite) hosPeople.wireInvite(el, invite);
   // A file's address in the words: its card's size and what kind of file it is (app.js).
   else if (typeof fillFileCards === 'function') fillFileCards(el);
   if (media && !holdLinks) filesCardsPut(el, media.ids, fromKey, timestamp);
@@ -799,6 +803,9 @@ function dmSafePreview(raw) {
   // Encrypted attachment marker: show a friendly label, never the base64.
   const fm = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(raw) : null;
   if (fm) return ((fm.mime || '').startsWith('image/') ? '🔒 Photo' : '🔒 ' + (fm.name || 'File'));
+  // An invitation to a group: its name, never its ticket (chat-people.js).
+  const inv = typeof hosPeople !== 'undefined' ? hosPeople.parseInvite(raw) : null;
+  if (inv) return window.i18n ? i18n.t('chat.invite.preview', { group: inv.groupName || i18n.t('chat.invite.unnamed') }) : inv.groupName;
   return raw;
 }
 

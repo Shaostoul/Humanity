@@ -35,7 +35,7 @@
 //! counts, never raises one); `PHONE_PATH_RATCHET_WRITE=init` writes the current counts, raising
 //! included, which is for installing the ratchet (2026-11-27) and for an operator decision recorded
 //! in the commit message, never to make red go green. Held scenes fail in every mode. The chat page
-//! is phonechat's lane and left out here.
+//! is phonechat's lane and left out here, except its People list and My code (2026-11-30, held).
 
 use crate::gui::theme::Theme;
 use crate::gui::visible_area::{self, Covered};
@@ -305,6 +305,41 @@ fn scenes() -> Vec<Scene> {
                     });
                 });
             });
+        }),
+    });
+    // The chat's People list and My code (2026-11-30, chat/people.rs, docs/design/chat-layout.md,
+    // "Finding and adding people"): what a villager opens to find and add someone, held at no fault.
+    // Whether each is open lives in egui's memory, so the draw opens it each frame.
+    let village = |s: &mut GuiState| {
+        s.connected_server_url = "https://united-humanity.us".into();
+        s.server_url = "https://united-humanity.us".into();
+        s.server_connected = true;
+        s.chat_active_channel = "general".into();
+        s.profile_public_key = "ab".repeat(32);
+        s.user_name = "Tester".into();
+        s.chat_users = ["Ana Reyes", "Ben", "Corazon Dela Cruz", "Dan"]
+            .iter()
+            .enumerate()
+            .map(|(i, n)| crate::gui::ChatUser { name: n.to_string(), public_key: format!("{:02x}", i + 2).repeat(32), role: String::new(), status: if i % 2 == 0 { "online".into() } else { "offline".into() } })
+            .collect();
+        s.go(GuiPage::Chat, crate::gui::How::Replace);
+    };
+    out.push(Scene {
+        name: "chat_people".into(),
+        held: true,
+        setup: Box::new(village),
+        draw: Box::new(|ctx, theme, state| {
+            crate::gui::pages::chat::people::set_shown(ctx, true);
+            (page_draw(GuiPage::Chat))(ctx, theme, state);
+        }),
+    });
+    out.push(Scene {
+        name: "chat_my_code".into(),
+        held: true,
+        setup: Box::new(village),
+        draw: Box::new(|ctx, theme, state| {
+            crate::gui::pages::chat::people::my_code::open(ctx);
+            (page_draw(GuiPage::Chat))(ctx, theme, state);
         }),
     });
     // Every other page the phone's top menu offers (the menu is the desktop's: escape_menu.rs).

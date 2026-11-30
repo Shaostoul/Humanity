@@ -19,7 +19,7 @@ the relay rather than on top of it.
 - **Size:** 34,885 lines in 68 files, 5,079 of them in 18 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 52.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 66, protocol 63.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 401, engine 102.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 403, engine 102.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 297 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -40,14 +40,14 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::identity::next_request_timestamp` | 9 | gui 9 |
 | `net::identity::pq_sign_request` | 9 | gui 9 |
 | `net::sync::RemoteNpc` | 9 | engine 7, gui 2 |
+| `net::reach::Refusal` | 8 | gui 8 |
 | `net::sync::RemotePlayer` | 8 | engine 7, gui 1 |
 | `net::webrtc::WebrtcEvent` | 8 | engine 8 |
 | `net::protocol::NetMessage` | 7 | engine 7 |
-| `net::reach::Refusal` | 7 | gui 7 |
 | `net::roles::is_staff_role` | 7 | gui 7 |
 | `net::roles::is_admin_role` | 6 | gui 6 |
 
-And 206 more items, 354 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 207 more items, 355 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

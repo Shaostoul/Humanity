@@ -44,6 +44,11 @@ pub(crate) fn preview_of(content: &str) -> String {
     if crate::net::dm_pq::parse_file_marker(content).is_some() {
         return crate::engine::dm::dm_preview_text(content);
     }
+    // An invitation to a group: its name, never its ticket, which lets in whoever holds it
+    // (chat/people/group_invite.rs); a notice and a reply's quote show this.
+    if let Some(inv) = super::people::group_invite::parse(content) {
+        return super::people::group_invite::preview(&inv);
+    }
     // Any version of the marker anywhere (the relay refuses reports holding one for the same
     // reason, `DM_FILE_MARKER_PREFIX`): only what comes before it is kept.
     match content.find("[[hum:file:") {

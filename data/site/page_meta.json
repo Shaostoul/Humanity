@@ -22,6 +22,7 @@
     { "file": "web/pages/files.html", "path": "/files", "description": "page_meta.files" },
     { "file": "web/pages/governance.html", "path": "/governance", "description": "governance.meta_description" },
     { "file": "web/pages/hi.html", "path": "/hi", "description": "page_meta.hi" },
+    { "file": "web/pages/add.html", "path": "/add", "description": "page_meta.add" },
     { "file": "web/pages/home.html", "path": "/home", "description": "page_meta.home" },
     { "file": "web/pages/how-to.html", "path": "/how-to", "description": "page_meta.how_to" },
     { "file": "web/pages/humanity.html", "path": "/humanity", "description": "page_meta.humanity" },

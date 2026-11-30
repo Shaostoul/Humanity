@@ -220,3 +220,57 @@ hold, so the top bar keeps its two rows and the rows below it changed, as the li
   turned, keyboard up and down, measured from what egui drew), `chat/phone_tests.rs`,
   `scripts/tests/chat-phone-web.test.js`; snapshots `chat_phone`, `chat_phone_rooms`,
   `chat_phone_menu`, `chat_phone_keyboard`, `chat_phone_landscape`, `chat_phone_landscape_keyboard`.
+
+## Finding and adding people (built 2026-11-30)
+
+Gap C6 of the village pilot (docs/design/mobile-pilot.md): people who meet face to face must find
+each other and connect in one or two taps on a cheap phone, in both apps. Before, a phone's chat
+showed no people at all, the only QR code moved your own identity to another device, a stranger's
+card offered Follow (which their gate refuses on the safe default) before Send request, and a group
+invited by a ticket to copy and paste.
+
+- **People on a phone** (`chat/people.rs`; web `web/chat/chat-people.js`): a People button in the
+  header row, between the title and the menu (`chat/phone_header.rs`; web `#room-bar-people`),
+  opens a list in place of the conversation, as the Rooms arrow does. Who is here first (the open
+  group's members, the open conversation's other person, or for a room whoever is online on this
+  server now), then friends, then everyone else the server lists; each person once, yourself left
+  out; a server that lists nobody says so. A search by name at the top (any case; eight or more
+  hex characters match a key's start). Each row is a finger tall; a tap opens the person's card.
+  On the website the list lies over the chat area, and on a short screen (a turned phone, or the
+  keyboard up) it takes the whole screen so the search stays above the keyboard.
+- **My code** (`people/my_code.rs`; web `openMyCode`): from the People list, the desktop's people
+  column and the website's Account menu (where it replaced the JSON contact card, whose QR code was
+  too dense for a phone's camera and which followed its sender without asking). A QR code and a
+  link, `https://<this server>/add#<code>`, where the code is the person's did:hum identifier
+  without its prefix (base58 of BLAKE3 of the Dilithium3 key's first 16 bytes, about 22
+  characters). The whole key does not fit a QR code a phone reads (a test holds this); the server
+  resolves the code (`/api/v2/did/did:hum:<code>`, any member). The code after `#` never reaches a
+  server log. Format: `people/add_link.rs` and `web/shared/add-link.js`, held to one fixture
+  (`scripts/tests/fixtures/add-link-v1.json`).
+- **What it reveals, said plainly** beside the code: your name and public key (which the server
+  already shows its members), never your messages; whoever opens it can only ask. **No "new link"
+  button**: the code is the key's own, so a new one would need a code the server holds for each
+  person (a table kept off the servers on purpose, and the link grants nothing to take back). What
+  stops unwanted requests is Who can reach me (one button away, Settings > Safety) and Block.
+- **The link opened**: a phone's camera app opens it. With the app installed, the app's link router
+  opens the person's card on that server (`add_link::open_code`; the router entry is chatreach's).
+  Without it, the website's `/add` page (`web/pages/add.html`, `add-app.js`) shows who it is and
+  offers Add in the website chat (`/chat#add=<code>`, which opens the card) or Get the app. Both
+  apps hold the key the server answers to the code before showing anyone.
+- **Add on the card** (`people/card_actions.rs`; web `hosPeople.followHtml`/`wireCard`): for someone
+  neither of you follows, Add sends the contact request (the request that carries only your name;
+  asking counts as following them once the server took it), and the card then says Request sent.
+  Nothing is sent until the tap, opened from a code or not. Follow back and Unfollow are as before.
+  (The website card's Follow sent `{type:"follow"}`, which the relay stopped reading when follows
+  left it on 2026-08-24: it did nothing.)
+- **Invite to a group or room** on a friend's card: your groups and this server's rooms in a list.
+  A group's invitation is its own 7-day ticket sent sealed in your conversation as
+  `[[hum:group-invite:v1]]<ticket>`, drawn in both apps as the group's name and Join, never as the
+  ticket (`people/group_invite.rs`; web `parseInvite`); Join joins on the receiver's tap. A room's
+  is its link, which the app opens in place.
+- Tests: `chat/people/tests.rs` (the search, each person once, the People button and the list at
+  412 x 915, Add sending only on its tap on a recording client, the invitation's card),
+  `people/add_link_tests.rs` (the fixture, the round trip, the QR size, the lookup holding the key
+  to its code), `scripts/tests/add-link-web.test.js`, `scripts/tests/chat-people-web.test.js`. The
+  phone sweeps: `chat_people` and `chat_my_code` in `src/gui/phone_path_tests.rs`, and
+  `chat_people`, `chat_my_code` and `add_page` in `scripts/lib/phone-path.json`.
