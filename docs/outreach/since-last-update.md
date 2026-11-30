@@ -115,6 +115,16 @@ Each line is written the way a player would hear it; the release notes and
 - Server owners can open an optional Tor onion door that counts each Tor circuit separately for flood limits.
 - Direct messages are now pinned byte for byte on both the app and the website, and the key schedule for forward-secret messages is built (not yet in use).
 
+### v0.1577.0 (30 November 2026)
+
+- The phone app is made for everyday use, for a village that may adopt it: one top row on a phone (Back, Forward, Menu, where you are, the bell) and a full-screen Menu listing every page with large rows; Android's Back button closes it.
+- Messages reach a phone while the app is closed (offered once at setup, off unless chosen), and tapping a notice opens that conversation.
+- A People list and "My code", a QR code a phone camera can scan to ask to connect; Add and Invite to a group on a person's card.
+- Pictures go at phone size with their hidden details removed, wait for a tap on mobile data, and messages written offline wait and go when the connection returns.
+- A server's join link asks before joining; a phone that cannot draw the app says so and offers the website chat; voice calls work in the phone app.
+- Links to your other pages show each site's real logo; each server can say who runs it and which privacy regulator to complain to.
+- The website costs about a third of the data to load.
+
 ### Next release
 
 
