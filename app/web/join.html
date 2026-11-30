@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title data-i18n="join_page.page_title">Join a server, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="join_page.meta_description" content="Join a HumanityOS server: open it in the HumanityOS app, get the app, or use the website chat.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="join_page.page_title" content="Join a server, HumanityOS">
+  <meta property="og:description" data-i18n-content="join_page.meta_description" content="Join a HumanityOS server: open it in the HumanityOS app, get the app, or use the website chat.">
+  <meta property="og:url" content="https://united-humanity.us/join">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* The page a server's join link opens (2026-11-30, docs/design/notifications.md section 13):
+       https://<server>/join, shared by a village admin. Read once, on a phone, by someone who may
+       never have used an app like this: who the server is, then one button for each way in (the
+       phone app, which then ASKS before joining; getting the app; the website chat), then how to
+       share the link. Phone first; theme tokens only. */
+    body { background: var(--bg); color: var(--text); line-height: 1.55; margin: 0; }
+    .join { max-width: 34rem; margin: 0 auto; padding: var(--space-xl) 16px var(--space-3xl); box-sizing: border-box; }
+    .join h1 { font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.15; margin: 0 0 var(--space-sm); color: var(--text-strong); overflow-wrap: anywhere; }
+    .join .addr { color: var(--accent); font-weight: 600; margin: 0 0 var(--space-md); overflow-wrap: anywhere; }
+    .join .lede { margin: 0 0 var(--space-lg); }
+    .join .ways { display: grid; gap: var(--space-sm); margin: 0 0 var(--space-lg); }
+    .join .way {
+      display: block; min-height: 44px; padding: var(--space-md) var(--space-lg); box-sizing: border-box;
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card);
+      color: var(--accent); text-decoration: none; font-weight: 600;
+    }
+    .join .way.primary { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+    .join .way small { display: block; font-weight: 400; color: inherit; opacity: 0.85; margin-top: 2px; }
+    .join .way[hidden] { display: none; }
+    .join .note { color: var(--text-secondary); font-size: var(--text-sm); margin: 0 0 var(--space-lg); }
+    .join .note[hidden] { display: none; }
+    .join h2 { font-size: var(--text-base); margin: var(--space-lg) 0 var(--space-sm); }
+    .join .share { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+    .join .share input { flex: 1 1 12rem; min-width: 0; min-height: 44px; padding: 0 var(--space-sm); box-sizing: border-box;
+      background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .join .share button { min-height: 44px; min-width: 44px; padding: 0 var(--space-md); background: var(--bg-card);
+      color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<main class="join">
+  <h1 id="join-heading" data-i18n="join_page.heading_plain">Join this server</h1>
+  <p class="addr" id="join-address"></p>
+  <p class="lede" data-i18n="join_page.lede">This is a HumanityOS server, where people chat, organise and help each other. Choose how you want to join:</p>
+  <div class="ways">
+    <a class="way primary" id="join-open-app" href="/download" hidden data-i18n-tip="join_page.open_app_hint" data-tip-desc="Opens the HumanityOS app on this phone. The app asks you before it joins.">
+      <span data-i18n="join_page.open_app">Open in the HumanityOS app</span>
+      <small data-i18n="join_page.open_app_small">If the app is on this phone. It asks you before joining.</small>
+    </a>
+    <a class="way" id="join-get-app" href="/download" data-i18n-tip="join_page.get_app_hint" data-tip-desc="Opens the Download page, where you can get the HumanityOS app for Android or a computer.">
+      <span data-i18n="join_page.get_app">Get the HumanityOS app</span>
+      <small data-i18n="join_page.get_app_small">Free, for Android phones and computers.</small>
+    </a>
+    <a class="way" id="join-web-chat" href="/chat" data-i18n-tip="join_page.web_chat_hint" data-tip-desc="Opens this server's chat in your browser, with nothing to install.">
+      <span data-i18n="join_page.web_chat">Use the website chat</span>
+      <small data-i18n="join_page.web_chat_small">Nothing to install. Works on any phone, iPhones too.</small>
+    </a>
+  </div>
+  <p class="note" id="join-iphone" hidden data-i18n="join_page.iphone">On an iPhone, use the website chat, then add it to your Home Screen (Share, then Add to Home Screen) to get message notifications. There is no iPhone app yet.</p>
+  <p class="note" data-i18n="join_page.privacy">Joining shows the server your public key and the name you choose, so people there can message you. Nothing is sent until you join.</p>
+  <h2 data-i18n="join_page.share_heading">Invite someone</h2>
+  <p class="note" data-i18n="join_page.share_lede">Send them this page's address. It works on any phone, with or without the app.</p>
+  <div class="share">
+    <input id="join-link" type="text" readonly aria-label="Join link" data-i18n-aria-label="join_page.link_label" data-i18n-tip="join_page.link_hint" data-tip-desc="This page's address, to send to someone you want to invite. Copy puts it on your clipboard.">
+    <button type="button" id="join-copy" data-i18n="join_page.copy" data-i18n-tip="join_page.copy_hint" data-tip-desc="Copies this page's address, to paste into a message.">Copy</button>
+  </div>
+</main>
+<script src="/pages/join-app.js"></script>
+</body>
+</html>

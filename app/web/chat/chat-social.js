@@ -810,9 +810,10 @@ window.flushSelfNotes = flushSelfNotes;
  */
 // The server takes a burst of 8 private messages from one sender, then one a second
 // (src/relay/handlers/dm_rate.rs). Since 10l the server says when it refused a pass, so a refused
-// one is sent again by a later sweep; the pacing stays as a politeness, to be refused less: a sweep
-// sends at most SWEEP_BURST passes at once, then one every SWEEP_GAP_MS, and only one sweep runs
-// at a time (2026-10-10 batch review).
+// one is sent again by a later sweep; the pacing stays as a politeness, to be refused less, and
+// only one sweep runs at a time (2026-10-10 batch review). Since 2026-11-30 a sweep draws on the
+// outbox's pace (chat-outbox.js reservePace: three passes at once, then one every two seconds);
+// SWEEP_BURST passes at once, then one every SWEEP_GAP_MS, only where that is not loaded (tests).
 const SWEEP_BURST = 6;
 const SWEEP_GAP_MS = 1100;
 let _sweeping = false;
@@ -829,8 +830,16 @@ async function sweepFriendPasses() {
     await flushSelfNotes();
     sendPendingWithdrawals();
     let sent = 0;
+    // One pace with the outbox (chat-outbox.js reservePace, 2026-11-30 review, finding 4): a sweep
+    // and messages that waited never add up past the relay's burst, as on the desktop.
+    const shared = window.hosOutbox && typeof hosOutbox.reservePace === 'function' ? hosOutbox : null;
     const pace = async () => {
-      if (sent >= SWEEP_BURST) await new Promise((resolve) => setTimeout(resolve, SWEEP_GAP_MS));
+      if (shared) {
+        const wait = shared.reservePace(Date.now());
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      } else if (sent >= SWEEP_BURST) {
+        await new Promise((resolve) => setTimeout(resolve, SWEEP_GAP_MS));
+      }
     };
     // Not a friend whose pass my other device withdrew (10m R3), nor one whose
     // own setting refused my pass this session (R7): both wait for news or for
@@ -840,6 +849,7 @@ async function sweepFriendPasses() {
       if (held(peer)) continue;
       await pace();
       if (await sendFriendCertTo(peer)) sent++;
+      else if (shared) shared.refundPace();
     }
   } finally {
     _sweeping = false;
@@ -1000,6 +1010,8 @@ async function setFollowLocal(peer, on) {
     // An unfollow means we no longer consent to the friend lane: the passes we
     // gave them are withdrawn, and the relay honours that at once.
     withdrawPassesTo(peer, at);
+    // Only the passes THIS device gave (BUG-437): said when the account has other devices.
+    if (typeof sayOtherDevicesKeepPasses === 'function') sayOtherDevicesKeepPasses();
   }
   updateFriendIndicators();
   if (typeof renderPresenceSidebarForActiveContext === 'function') renderPresenceSidebarForActiveContext();

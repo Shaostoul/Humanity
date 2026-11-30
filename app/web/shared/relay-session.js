@@ -176,7 +176,15 @@
           refuse(sock, m.partial === true
             ? 'the erase of your account on this server did not finish, so open Chat, press Enter and use Erase account again.'
             : 'your account on this server was erased, so open Chat and press Enter there to join it again.');
-        } else if (m.type === 'name_taken' || m.type === 'system') {
+        } else if (m.type === 'retry_later') {
+          // A fault that passes (a database error while checking the name, 2026-11-29): the
+          // relay closes the socket, and the close below tries again with the usual backoff.
+          return;
+        } else if (m.type === 'name_taken' || m.type === 'name_held' || m.type === 'system') {
+          // name_held (2026-11-29): the name cannot be used just now (an admin released it from
+          // this identity for a day, or this device lost it while signing in). A refusal like
+          // name_taken, with the server's words: the page says why and offers Try again, never
+          // waiting on a socket the relay will not bind.
           const text = String(m.message || '');
           if (m.type === 'system' && text.startsWith(THROTTLE_PREFIX)) return;
           refuse(sock, text);

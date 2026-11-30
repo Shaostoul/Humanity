@@ -90,21 +90,48 @@ function openEditProfileModal() {
   window.location.href = '/profile'; // popup blocked, go there in this tab
 }
 
+/**
+ * A link set as the JSON text a profile_update carries (2026-11-29, /shared/profile-links.js): the
+ * stored object written in the one key order both apps use, and a set the server would refuse (the
+ * fixed handles kept before the link sets, {"github":...}) sent as no links, so it never takes the
+ * whole update down with it.
+ */
+function linkSetText(stored) {
+  const L = window.HosProfileLinks;
+  if (!L) return JSON.stringify(stored && typeof stored === 'object' ? stored : {});
+  return L.toText(L.parse(stored && typeof stored === 'object' ? stored : {}));
+}
+
 /** True when the locally stored profile holds anything worth sending. */
 function hasProfileData(local) {
   return !!(local.bio
     || (local.socials && Object.keys(local.socials).length > 0)
+    || (local.socials_for_friends && Object.keys(local.socials_for_friends).length > 0)
     || local.avatar_url || local.banner_url
     || local.pronouns || local.location || local.website
     || (local.privacy && Object.keys(local.privacy).length > 0));
 }
+
+/**
+ * The two link sets of the server's own copy of my profile last taken in on this socket (as
+ * linkSetText writes them), the base a save's links start from: {socials, socials_for_friends}, or
+ * null before this socket heard what the server holds (2026-11-29, the second critic's review).
+ */
+let ownLinksBase = null;
 
 /** Shape the locally stored profile into the relay's profile_update message. */
 function buildProfileUpdate(local) {
   return {
     type: 'profile_update',
     bio:        local.bio        || '',
-    socials:    JSON.stringify(local.socials || {}),
+    // The two link sets (2026-11-29): the public one, and the one kept for friends, which the server
+    // shows only to someone holding my friendship pass and puts in no copy.
+    socials:    linkSetText(local.socials),
+    socials_for_friends: linkSetText(local.socials_for_friends),
+    // What the links above started from: the server's copy they were put on top of. The server then
+    // puts them together link by link with anything another device saved since (the relay's
+    // storage/profile.rs save_profile_as), so two saves in flight at once both keep their links.
+    links_base: ownLinksBase || undefined,
     avatar_url: local.avatar_url || undefined,
     banner_url: local.banner_url || undefined,
     pronouns:   local.pronouns   || undefined,
@@ -187,6 +214,7 @@ function adoptOwnProfile(msg) {
   const server = {
     bio:        msg.bio        || '',
     socials:    parse(msg.socials),
+    socials_for_friends: parse(msg.socials_for_friends),
     avatar_url: msg.avatar_url || '',
     banner_url: msg.banner_url || '',
     pronouns:   msg.pronouns   || '',
@@ -194,6 +222,7 @@ function adoptOwnProfile(msg) {
     website:    msg.website    || '',
     privacy:    parse(msg.privacy),
   };
+  ownLinksBase = { socials: linkSetText(server.socials), socials_for_friends: linkSetText(server.socials_for_friends) };
   const storage = profileStorage();
   const changes = P.read(storage);
   const before = loadProfileLocal();
@@ -211,17 +240,19 @@ const PROFILE_PAGE_KEY = 'humanity_profile_full_v1';
 const PROFILE_PAGE_PRIVACY_KEY = 'humanity_profile_privacy';
 const PROFILE_PAGE_FIELDS = [['bio', 'bio'], ['pronouns', 'pronouns'], ['location', 'location'],
   ['website', 'website'], ['avatar-url', 'avatar_url'], ['banner-url', 'banner_url']];
-// The page's link fields and the key each is stored under; x and GitHub are stored as bare handles.
-const PROFILE_PAGE_LINKS = [['portfolio', 'website', false], ['discord', 'discord', false],
-  ['twitter', 'twitter', true], ['youtube', 'youtube', false], ['github', 'github', true]];
 const PROFILE_PAGE_LOCKS = ['pronouns', 'location', 'website'];
 // What a lock starts as when never chosen: the /profile page's PRIVACY_DEFAULTS (2026-11-28).
 const PROFILE_PAGE_LOCK_DEFAULTS = { pronouns: 'public', location: 'private', website: 'public' };
 
-/** A handle from a link or a handle (the /profile page's bareHandle). */
-function profileBareHandle(v) {
-  if (!v) return '';
-  return String(v).trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?[^\/]+\//, '').replace(/^@/, '').replace(/\/+$/, '');
+/**
+ * The /profile page's list of links ({ links: [{url, friends, stream}], live }) a stored profile's
+ * two link sets make (2026-11-29, /shared/profile-links.js join), or null without the rules.
+ */
+function profilePageLinksOf(p) {
+  const L = window.HosProfileLinks;
+  if (!L) return null;
+  const j = L.join(L.parse((p && p.socials) || {}), L.parse((p && p.socials_for_friends) || {}));
+  return { links: j.pairs.map(([l, friends]) => ({ url: l.url, friends, stream: l.stream === true })), live: j.live };
 }
 
 function followOnProfilePage(before, after) {
@@ -234,11 +265,29 @@ function followOnProfilePage(before, after) {
     for (const [id, key] of PROFILE_PAGE_FIELDS) {
       if (same(page[id], before[key])) page[id] = after[key] || '';
     }
-    const was = before.socials || {};
-    const now = after.socials || {};
-    for (const [id, key, bare] of PROFILE_PAGE_LINKS) {
-      const typed = bare ? profileBareHandle(page[id]) : page[id];
-      if (same(typed, was[key])) page[id] = now[key] || '';
+    // The links and "I'm live" follow link by link (the critic's review of 2026-11-29): the page's
+    // list, the stored profile's (what it started from) and the server's are put together by
+    // /shared/profile-links.js mergeThree, so a link left alone on the page follows the server (a
+    // link another device moved to friends only stays there), and a link changed on the page and
+    // not saved yet keeps the page's choice.
+    const was = profilePageLinksOf(before);
+    const now = profilePageLinksOf(after);
+    const L = window.HosProfileLinks;
+    if (was && now && L) {
+      if (!Array.isArray(page.links)) {
+        page.links = now.links;
+        page.live = now.live;
+      } else {
+        const texts = (list) => {
+          const sets = L.split(list.links.map((l) => [{ url: l.url, stream: l.stream === true }, l.friends !== false]), list.live);
+          return [L.toText(sets.public), L.toText(sets.friends)];
+        };
+        const held = { links: page.links, live: typeof page.live === 'number' ? page.live : null };
+        const merged = L.mergeThree(texts(was), texts(held), texts(now));
+        const back = L.join(L.parse(merged[0]), L.parse(merged[1]));
+        page.links = back.pairs.map(([l, friends]) => ({ url: l.url, friends, stream: l.stream === true }));
+        page.live = back.live;
+      }
     }
     // Only the word "listed" lists (BUG-241), and the page's box starts unticked.
     const listed = (p) => !!(p && p.directory === 'listed');
@@ -314,6 +363,8 @@ function filesAcceptHeard(value, stored) {
 function ownProfileSettled() {
   if (ownProfileHeard) return;
   ownProfileHeard = true;
+  // It holds no links of mine: a save's links start from none.
+  if (!ownLinksBase) ownLinksBase = { socials: '{}', socials_for_friends: '{}' };
   // No copy of mine came before the channel list: this server holds no profile for me, and a
   // sender's app hears its default word for me (BUG-200's second sighting: the device said
   // "anyone", the server "friends", and nothing went).
@@ -333,6 +384,7 @@ let waitingPushedOnce = false;
 function profileSocketOpened() {
   ownProfileHeard = false;
   waitingPushedOnce = false;
+  ownLinksBase = null;
 }
 
 function pushWaitingOnce() {
@@ -485,8 +537,13 @@ function profileAcceptsFiles() {
 /** Every field of the stored profile a person writes (for the recovery-phrase guard). */
 function profileFieldTexts(local) {
   const out = [local.bio, local.avatar_url, local.banner_url, local.pronouns, local.location, local.website];
-  const socials = local.socials && typeof local.socials === 'object' ? local.socials : {};
-  for (const v of Object.values(socials)) out.push(v);
+  // Every link of both sets (2026-11-29): a phrase pasted into an address is as dangerous there.
+  for (const key of ['socials', 'socials_for_friends']) {
+    const set = local[key] && typeof local[key] === 'object' ? local[key] : {};
+    const links = Array.isArray(set.links) ? set.links : [];
+    for (const l of links) if (l && typeof l.url === 'string') out.push(l.url);
+    for (const v of Object.values(set)) if (typeof v === 'string') out.push(v);
+  }
   return out.filter((v) => typeof v === 'string' && v);
 }
 
@@ -570,15 +627,49 @@ function profileCardName(name, publicKey) {
   return typeof shortKey === 'function' ? shortKey(publicKey) : String(publicKey).slice(0, 8);
 }
 
+/** A word from en.json, or the key while the word source is missing. */
+function profileWord(key, vars) {
+  return (window.i18n && typeof i18n.t === 'function') ? i18n.t(key, vars) : key;
+}
+
+// The sites shown with their mark and name on a profile card (data/social/sites.json, the file the
+// desktop reads too: each site's real logo where the brand allows it, else a neutral icon, on the
+// file's one tile), asked for the first time a card is drawn; until it is in (or offline) every link
+// shows as a plain link with its host.
+let profileSitesList = { logoTile: null, sites: [] };
+let profileSitesAsked = false;
+
+/** The recognised sites read so far ({ logoTile, sites }), asking for the file once. */
+function profileSites() {
+  const L = window.HosProfileLinks;
+  if (!profileSitesAsked && L && typeof fetch === 'function') {
+    profileSitesAsked = true;
+    Promise.resolve()
+      .then(() => fetch('/data/social/sites.json'))
+      .then((r) => (r && r.ok ? r.text() : ''))
+      .then((text) => {
+        if (!text) return;
+        profileSitesList = L.parseSites(text);
+        // A card drawn before the file came draws again with the sites' names and icons.
+        const open = document.getElementById('view-profile-overlay');
+        if (lastProfileCard && open && open.classList.contains('open')) showViewProfileCard(lastProfileCard.name, lastProfileCard.publicKey, lastProfileCard.profile);
+      })
+      .catch(() => { /* offline or refused: plain links */ });
+  }
+  return profileSitesList;
+}
+
+/** The card on show, to draw again once the sites file is in. */
+let lastProfileCard = null;
+
 function requestViewProfile(name, publicKey) {
   name = profileCardName(name, publicKey);
   pendingProfileView = { name, publicKey };
-  // Check cache first, pass the full cached profile object.
+  // The cached copy at once, and a fresh one asked for all the same (2026-11-29): the copy kept
+  // here may be the public broadcast of their last save, without the links they keep for friends,
+  // or an "I'm live" that has changed since; the answer redraws the card (app.js profile_data).
   const cached = profileCache[name.toLowerCase()];
-  if (cached) {
-    showViewProfileCard(name, publicKey, cached);
-    return;
-  }
+  if (cached) showViewProfileCard(name, publicKey, cached);
   // Request from server.
   if (ws && ws.readyState === WebSocket.OPEN) {
     // The owner's friendship pass, when we hold one, unlocks their friends-only
@@ -587,6 +678,7 @@ function requestViewProfile(name, publicKey) {
     const pass = publicKey && typeof friendPassFor === 'function' ? friendPassFor(publicKey) : null;
     if (pass) req.friend_cert = pass;
     ws.send(JSON.stringify(req));
+    if (cached) return; // the cached card stays up until the answer redraws it
     // Show loading state.
     document.getElementById('view-profile-content').innerHTML =
       '<div style="color:var(--text-muted);font-style:italic;">Loading profile…</div>';
@@ -613,14 +705,23 @@ function showViewProfileCard(name, publicKey, profile) {
   }
   profile = profile || {};
   name = profileCardName(name, publicKey); // never a card with no name (BUG-244)
+  lastProfileCard = { name, publicKey, profile };
   const bio        = profile.bio        || '';
   const avatarUrl  = profile.avatar_url || '';
   const bannerUrl  = profile.banner_url || '';
   const pronouns   = profile.pronouns   || '';
   const location   = profile.location   || '';
   const website    = profile.website    || '';
-  let socials = {};
-  try { socials = JSON.parse(profile.socials || '{}'); } catch {}
+  // Their links (2026-11-29, /shared/profile-links.js): the public set, and the set they keep for
+  // friends when the server showed it to me (my friendship pass from them). A set in any other shape
+  // (the fixed handles of before) reads as no links.
+  const L = window.HosProfileLinks;
+  const publicSet = L ? L.parse(profile.socials || '{}') : { links: [], live: null };
+  const friendsSet = L ? L.parse(profile.socials_for_friends || '{}') : { links: [], live: null };
+  const links = publicSet.links.map((l) => [l, false]).concat(friendsSet.links.map((l) => [l, true]));
+  const liveNow = !!L && (L.liveShown(publicSet.live, Date.now()) || L.liveShown(friendsSet.live, Date.now()));
+  const siteFile = profileSites();
+  const sites = siteFile.sites;
 
   const isBot = publicKey && publicKey.startsWith('bot_');
   const identiconSrc = !isBot && publicKey ? generateIdenticon(publicKey, 64) : '';
@@ -656,8 +757,25 @@ function showViewProfileCard(name, publicKey, profile) {
   const hasBio     = bio.trim().length > 0;
   const hasLocation = location.trim().length > 0;
   const hasWebsite  = website.trim().length > 0;
-  const hasSocials  = Object.values(socials).some(v => v && v.trim());
+  const hasSocials  = links.length > 0;
   const hasAnything = hasBio || hasLocation || hasWebsite || hasSocials;
+
+  // "Streaming live now" (2026-11-29, docs/design/stream-live-status.md rung 1): they said so
+  // themselves, under 12 hours ago; one "Watch on <site>" per link they stream on. The site's own
+  // page, in a new tab: its player, its adverts, nothing taken from it.
+  if (liveNow) {
+    html += '<div class="profile-card-live"><span class="role-badge role-streaming">' + esc(profileWord('profile_links.badge')) + '</span> '
+      + esc(profileWord('profile_links.live_now')) + '</div>';
+    html += '<div class="profile-card-socials">';
+    for (const [l] of links.filter(([x]) => x.stream)) {
+      const site = L.siteFor(l.url, sites);
+      const siteName = site ? site.name : L.hostOf(l.url);
+      html += '<div class="social-item"><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"'
+        + ' data-i18n-tip="profile_links.watch_hint" data-tip-desc="' + esc(profileWord('profile_links.watch_hint')) + '">'
+        + hosIcon(site ? site.icon : 'video', 16) + ' ' + esc(profileWord('profile_links.watch_on', { site: siteName })) + '</a></div>';
+    }
+    html += '</div>';
+  }
 
   if (!hasAnything) {
     html += '<div class="profile-card-empty">This user hasn\'t set up their profile yet.</div>';
@@ -678,33 +796,21 @@ function showViewProfileCard(name, publicKey, profile) {
           html += '<div class="social-item"><span class="social-label">🌐 Website</span> ' + esc(website) + '</div>';
         }
       }
-      if (socials.website) {
-        const url = socials.website;
-        if (url.startsWith('https://')) {
-          html += '<div class="social-item"><span class="social-label">🌐 Website</span> <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a></div>';
-        } else {
-          html += '<div class="social-item"><span class="social-label">🌐 Website</span> ' + esc(url) + '</div>';
-        }
-      }
-      if (socials.discord) {
-        html += '<div class="social-item"><span class="social-label">' + hosIcon('chat', 16) + ' Discord</span> ' + esc(socials.discord) + '</div>';
-      }
-      if (socials.twitter) {
-        const handle = socials.twitter.replace(/^@/, '');
-        html += '<div class="social-item"><span class="social-label">𝕏 Twitter</span> <a href="https://x.com/' + esc(handle) + '" target="_blank" rel="noopener">@' + esc(handle) + '</a></div>';
-      }
-      if (socials.youtube) {
-        const yt = socials.youtube;
-        if (yt.startsWith('https://')) {
-          html += '<div class="social-item"><span class="social-label">▶️ YouTube</span> <a href="' + esc(yt) + '" target="_blank" rel="noopener">' + esc(yt) + '</a></div>';
-        } else {
-          const ytUrl = 'https://youtube.com/@' + yt;
-          html += '<div class="social-item"><span class="social-label">▶️ YouTube</span> <a href="' + esc(ytUrl) + '" target="_blank" rel="noopener">@' + esc(yt) + '</a></div>';
-        }
-      }
-      if (socials.github) {
-        const gh = socials.github.replace(/^@/, '');
-        html += '<div class="social-item"><span class="social-label">🐙 GitHub</span> <a href="https://github.com/' + esc(gh) + '" target="_blank" rel="noopener">' + esc(gh) + '</a></div>';
+      // Every link, any site: its mark on the one tile (the site's real logo where the brand allows
+      // it, else a neutral icon, data/social/sites.json), the person's handle beside a logo or the
+      // site's name beside a neutral icon (the host for a plain link), the site's name, or why there
+      // is no logo, as the tile's hover; a link kept for friends marked with a lock. Facebook's name
+      // never stands beside its logo (profile-links.js rowLabel).
+      for (const [l, forFriends] of links) {
+        const site = L.siteFor(l.url, sites);
+        const m = siteFile.logoTile ? L.mark(l.url, site, siteFile.logoTile) : null;
+        const why = m ? L.reason(m, site) : null;
+        const name = why ? profileWord(why.key, why.vars) : (site ? site.name : L.hostOf(l.url));
+        const label = m ? L.rowLabel(l.url, site, m) : (site ? site.name : L.hostOf(l.url));
+        const mark = m ? L.tileHtml(m, siteFile.logoTile, name) : hosIcon('link', 16) + ' ';
+        const lock = forFriends ? ' <span title="' + esc(profileWord('profile_links.kept_for_friends')) + '">' + hosIcon('lock', 12) + '</span>' : '';
+        html += '<div class="social-item"><span class="social-label">' + mark + esc(label) + lock + '</span> '
+          + '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.url) + '</a></div>';
       }
       html += '</div>';
     }
@@ -732,11 +838,12 @@ function showViewProfileCard(name, publicKey, profile) {
     else if (following && followsYou) statusText = hosIcon('users', 14) + ' Friends';
     else if (following) statusText = hosIcon('eye', 14) + ' You follow this user';
     else if (followsYou) statusText = hosIcon('eye', 14) + ' Follows you';
-    const btnLabel = following ? hosIcon('close', 14) + ' Unfollow' : hosIcon('eye', 14) + ' Follow';
     html += '<div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
     if (statusText) html += '<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-sm);">' + statusText + '</div>';
     html += '<div style="display:flex;gap:var(--space-md);flex-wrap:wrap">';
-    html += '<button id="profile-follow-btn" style="background:var(--accent);color:#fff;border:none;border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;">' + btnLabel + '</button>';
+    // Add (a stranger: the contact request), Follow back or Unfollow, and a friend's Invite
+    // (chat-people.js; the card's Follow sent frames the relay stopped reading on 2026-08-24).
+    if (typeof hosPeople !== 'undefined') html += hosPeople.followHtml(publicKey, name);
     html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="Ask this user to verify one of your skills">🏅 Ask to Endorse</button>';
     html += '</div></div>';
   }
@@ -755,19 +862,8 @@ function showViewProfileCard(name, publicKey, profile) {
       });
     }
   }
-  // Follow button handler
-  if (publicKey && publicKey !== myKey) {
-    const followBtn = document.getElementById('profile-follow-btn');
-    if (followBtn) {
-      followBtn.addEventListener('click', () => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          const type = myFollowing.has(publicKey) ? 'unfollow' : 'follow';
-          ws.send(JSON.stringify({ type, target_key: publicKey }));
-          closeViewProfileOverlay();
-        }
-      });
-    }
-  }
+  // Add, Follow back, Unfollow and Invite (chat-people.js): the request goes only on Add's tap.
+  if (publicKey && publicKey !== myKey && typeof hosPeople !== 'undefined') hosPeople.wireCard(publicKey, name);
   // Endorse skill button, prompts for skill ID + level, then sends request to the peer
   if (publicKey && publicKey !== myKey) {
     const endorseBtn = document.getElementById('profile-endorse-btn');

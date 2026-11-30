@@ -13,8 +13,9 @@
  * The page's own header row (the rooms button, the title, search, sounds, people, account) and the
  * server strip fold into it: the arrow opens the rooms list, the title opens "About this room",
  * and the menu holds the room header's own buttons (Copy link; a conversation's Back, Report and
- * Block; a group's Copy invite ticket), Switch server, About this room, the notification sounds,
- * the people and the account. Under the box you type in, which takes the bar's whole width, one
+ * Block; a group's Copy invite ticket), Switch server, About this room, the notification sounds
+ * and the account; the People button beside the menu opens the People list (chat-people.js).
+ * Under the box you type in, which takes the bar's whole width, one
  * row holds Attach, the message tools (search, the pins, the commands) and Send.
  *
  * The room header (#channel-header) is still drawn by its own code (app.js, chat-dms.js,
@@ -43,7 +44,6 @@
     ['switch', 'chat.phone.switch_server', 'chat.phone.switch_server_hint'],
     ['info', 'chat.phone.room_info', 'chat.phone.room_info_hint'],
     ['sounds', 'chat.phone.sounds', 'chat.phone.sounds_hint'],
-    ['people', 'chat.phone.people', 'chat.phone.people_hint'],
     ['account', 'chat.phone.account', 'chat.phone.account_hint'],
   ];
 
@@ -198,6 +198,10 @@
     onScreen();
 
     rooms.addEventListener('click', () => call('toggleSidebar', 'sidebar'));
+    // The People list in place of the conversation (chat-people.js, 2026-11-30), as the desktop
+    // app's People button does.
+    const people = doc.getElementById('room-bar-people');
+    if (people) people.addEventListener('click', () => call('openPeopleSheet'));
     title.addEventListener('click', showInfo);
     title.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showInfo(); } });
 
@@ -210,7 +214,6 @@
         switch: openSwitch,
         info: showInfo,
         sounds: () => call('toggleSoundMenu'),
-        people: () => call('toggleSidebar', 'right-sidebar'),
         account: () => call('toggleIdentityMenu'),
       };
       return own.concat(ROOM_ITEMS.map(([id, k, h]) => item(T(k), T(h), acts[id])));

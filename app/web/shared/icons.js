@@ -129,12 +129,6 @@
     'dot-yellow': '<circle cx="24" cy="24" r="8" fill="#ca3" stroke="none"/>',
     'dot-black': '<circle cx="24" cy="24" r="8" fill="#555" stroke="none"/>',
     'dot-blue': '<circle cx="24" cy="24" r="8" fill="#48f" stroke="none"/>',
-
-    // ── Social / Brand (simple geometric representations) ──
-    discord: '<path d="M14,12 Q24,8 34,12 V34 Q24,40 14,34 Z" fill="none"/><circle cx="18" cy="24" r="3"/><circle cx="30" cy="24" r="3"/>',
-    github: '<circle cx="24" cy="24" r="18"/><path d="M18,42 V34 Q18,30 24,28 Q30,30 30,34 V42" fill="none"/><circle cx="24" cy="18" r="6"/>',
-    twitch: '<path d="M8,6 H40 V30 L32,38 H24 L18,44 V38 H8 Z" fill="none"/><line x1="20" y1="16" x2="20" y2="26"/><line x1="28" y1="16" x2="28" y2="26"/>',
-    youtube: '<rect x="4" y="10" width="40" height="28" rx="4"/><polygon points="20,18 34,24 20,30" fill="none"/>',
   };
 
   // ── Public API ──

@@ -564,10 +564,11 @@ function roleBadge(role) {
   }
 }
 
-/** Returns a LIVE badge if the user is currently streaming. */
+/** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */
 function streamingBadge(isLive) {
   if (!isLive) return '';
-  return '<span class="role-badge role-streaming" title="Streaming">LIVE</span>';
+  const t = (k) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k) : k);
+  return '<span class="role-badge role-streaming" title="' + hosEsc(t('profile_links.live_now')) + '">' + hosEsc(t('profile_links.badge')) + '</span>';
 }
 
 // ── User Context Menu ──
@@ -1708,8 +1709,10 @@ async function sendComposedContent(content) {
   if (!content) return false;
   // A /claim line never goes to a person or group, whoever asked to send it (finding 6).
   if (takeTypedClaim(content)) return true;
-  // A P2P group's messages are posted over the web API, not this socket.
-  if (!window.activeP2pGroup && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
+  // A P2P group's messages are posted over the web API, not this socket; a DM written while it is
+  // closed waits in the outbox (chat-outbox.js, below).
+  const socketOpen = !!ws && ws.readyState === WebSocket.OPEN;
+  if (!window.activeP2pGroup && !activeDmPartner && !socketOpen) return false;
   // Never my recovery phrase (step F, chat-warnings.js): a DM or a post is
   // stopped before anything is built, and the text stays in the composer.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return false;
@@ -1723,7 +1726,7 @@ async function sendComposedContent(content) {
     if (typeof window.sendToActiveP2pGroup !== 'function') return false;
     return !!(await window.sendToActiveP2pGroup(content));
   }
-  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  if (!activeDmPartner && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
 
   // DM view -> Kyber E2EE, FAIL CLOSED. Never transmit plaintext to the
   // relay and never fall back to a public channel. Mirrors the text-DM path.
@@ -1763,18 +1766,26 @@ async function sendComposedContent(content) {
       addSystemMessage("🔒 Your encryption identity isn't ready yet. Wait a moment and resend (reload the page if it persists).");
       return false;
     }
-    ws.send(JSON.stringify(built.recipientPut));
-    ws.send(JSON.stringify(built.selfPut));
+    // Kept sealed in the outbox with our copy in the local store (chat-outbox.js, 2026-11-30): it
+    // goes now when the socket is open, after any written before, or waits ("Waiting to send")
+    // and goes when the connection returns. The relay echo of the self-copy dedupes against the
+    // stored copy via the inner signature.
+    const peer = activeDmPartner;
+    const kept = !!window.hosOutbox && await hosOutbox.keepDm(peer, built);
+    if (!kept) {
+      // No store to keep it in yet: sent as before (signed in), or not at all.
+      if (!socketOpen || !ws._identityAccepted) return false;
+      ws.send(JSON.stringify(built.recipientPut));
+      ws.send(JSON.stringify(built.selfPut));
+    }
     // A DM carries no reply: the reply bar, if one was open, has done its job
     // here and never goes on to a post anywhere else (app.js).
     if (typeof clearReplyTarget === 'function') clearReplyTarget();
-    // Persist our copy locally right away; the relay echo of the
-    // self-copy dedupes against this via the inner signature.
-    if (window.hosDmStore && hosDmStore.ready) {
-      await hosDmStore.insert(built.inner);
-      hosDmStore.markRead(activeDmPartner, sentTs);
+    addDmMessage(myName, content, sentTs, myKey, peer, true);
+    if (kept) {
+      hosOutbox.flush(null, { pressed: true }); // once signed in, at the relay's pace (chat-outbox.js)
+      hosOutbox.showDm(peer, sentTs);
     }
-    addDmMessage(myName, content, sentTs, myKey, activeDmPartner, true);
     upsertDmConversation(activeDmPartner, activeDmPartnerName || (peerData[activeDmPartner]?.display_name || shortKey(activeDmPartner)), content, sentTs, false);
     return true;
   }

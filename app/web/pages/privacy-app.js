@@ -5,6 +5,12 @@
  * "Your Privacy" shelf (the source is docs/outreach/privacy_policy.md; scripts/build-library.js
  * copies it), with the website Library's markdown renderer (/shared/markdown.js). One text, two
  * windows onto it: the policy can only be true in one place.
+ *
+ * Above it (2026-11-30), THIS server's own section, #server-operator: who runs it, as its owner
+ * said it, and what it keeps in its own numbers, from GET /api/server-operator, drawn by
+ * /shared/server-operator.js (loaded before this script; it draws on its own once the page is
+ * ready, and says in words when the owner has said nothing or the server did not answer). The text
+ * below was written for united-humanity.us; the section ends by saying so.
  */
 (function () {
   'use strict';

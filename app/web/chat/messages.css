@@ -894,3 +894,11 @@
 .message.line-not-sent .line-status { color: var(--danger); }
 .message.line-not-sent .message-body, .message.line-not-sent .msg-text { text-decoration: line-through; text-decoration-color: var(--danger); }
 .line-send-again { background: none; border: 1px solid var(--danger); color: var(--danger); border-radius: 4px; padding: 0 6px; cursor: pointer; font-size: 1em; }
+
+/* The outbox and the sent mark (2026-11-30, chat-outbox.js): a line written while the connection
+   is gone waits; one the server has carries a quiet mark at its right. */
+.message.line-waiting { opacity: 0.6; }
+.message > .sent-mark { position: absolute; right: var(--space-sm); bottom: 2px; font-size: 0.75em; color: var(--text-muted); pointer-events: auto; }
+/* Pictures at phone size and on mobile data (chat-data-saving.js). */
+.attach-step-phone-size, .attach-step-gone { margin: var(--space-xs) 0 0; font-size: 0.9em; color: var(--text-muted); }
+.enc-attach-data { color: var(--text-muted); font-size: 0.9em; }

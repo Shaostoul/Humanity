@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.add">Add someone, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.add" content="Someone shared their code with you: see who it is and add them on HumanityOS.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.add" content="Add someone, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.add" content="Someone shared their code with you: see who it is and add them on HumanityOS.">
+  <meta property="og:url" content="https://united-humanity.us/add">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <!-- A link one person gives another: not for search engines. -->
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* Phone first and one screen (2026-11-30, docs/design/chat-layout.md, "Finding and adding
+       people"). This page is what a phone's camera app opens from someone's My code when the
+       HumanityOS app is not installed: it says who this is and offers Add, before a thumb has to
+       scroll, on the smallest common phone (375 x 667). Theme tokens only. */
+    .add { min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: var(--space-lg) 16px; box-sizing: border-box; }
+    .add-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); text-align: center; }
+    .add-face { width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; background: var(--accent); color: var(--text-on-accent); }
+    .add h1 { margin: 0; font-size: 1.6rem; color: var(--text); overflow-wrap: anywhere; }
+    .add p { margin: 0; color: var(--text-secondary); line-height: 1.45; }
+    .add-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; box-sizing: border-box; padding: var(--space-sm) var(--space-lg); border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-input); color: var(--text); font-size: 1.05rem; font-weight: 600; text-decoration: none; }
+    .add-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+    .add .add-note { font-size: 0.85rem; color: var(--text-muted); }
+    [hidden] { display: none !important; }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+  <main class="add">
+    <div class="add-card">
+      <div id="add-face" class="add-face" aria-hidden="true">?</div>
+      <h1 id="add-name" data-i18n="add_page.someone">Someone</h1>
+      <p id="add-what" data-i18n="add_page.looking">Looking up who this is.</p>
+      <a id="add-chat" class="add-btn add-btn-primary" href="/chat" hidden data-i18n="add_page.add_in_chat"
+        data-i18n-tip="add_page.add_in_chat_hint" data-tip-desc="Opens the chat on this website with their card, where Add sends them a request.">Add in the website chat</a>
+      <a id="add-open-app" class="add-btn add-btn-primary" href="/download" hidden data-i18n="add_page.open_app"
+        data-i18n-tip="add_page.open_app_hint" data-tip-desc="Opens their card in the HumanityOS app on this phone, where Add sends them a request.">Open in the HumanityOS app</a>
+      <a id="add-app" class="add-btn" href="/download" data-i18n="add_page.get_app"
+        data-i18n-tip="add_page.get_app_hint" data-tip-desc="The HumanityOS app for Android. With it installed, a code like this one opens in the app.">Get the app</a>
+      <p class="add-note" data-i18n="add_page.reveals">This page shows only their name and their public key, never their messages. Adding sends them a request, and they choose Accept or Ignore.</p>
+    </div>
+  </main>
+  <script src="/shared/events.js?v=1"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/shell.js" data-active="add"></script>
+  <script src="/shared/defaults.js"></script>
+  <script src="/shared/settings.js"></script>
+  <script src="/shared/blake3.js?v=3"></script>
+  <script src="/shared/add-link.js?v=1"></script>
+  <script src="/pages/add-app.js?v=3"></script>
+</body>
+</html>

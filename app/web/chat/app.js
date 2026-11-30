@@ -538,6 +538,14 @@ function resolveMentionKey(name) {
   return null;
 }
 
+// On mobile data with Tap to load, a room picture's placeholder says its name and size
+// (chat-data-saving.js, 2026-11-30); it already waits for a tap.
+if (window.HosDataSaving) {
+  let dsStorage = null;
+  try { dsStorage = window.localStorage; } catch (e) { dsStorage = null; }
+  HosDataSaving.watchRoomPictures(document.getElementById('messages'), dsStorage, navigator);
+}
+
 document.getElementById('messages').addEventListener('click', function(e) {
   const placeholder = e.target.closest('[data-img-url]');
   if (placeholder) {
@@ -804,6 +812,8 @@ function requestSyncLoad() {
 function onIdentityConfirmed() {
   if (identityConfirmed) return;
   identityConfirmed = true;
+  // This account's devices, for the words under Unfollow and Block (BUG-437).
+  if (typeof requestDeviceList === 'function') requestDeviceList();
 
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
@@ -1233,7 +1243,9 @@ function openSocket(opts) {
   if (typeof hosSelfMail !== 'undefined') hosSelfMail.attach(ws, () => myKey);
 
   ws.onopen = () => {
-    reconnectDelay = 1000;
+    // The backoff starts again only once the server has signed this socket in (peer_list below),
+    // never on a socket that merely opened: a server failing every sign-in (a database fault) was
+    // redialled about every second (2026-11-29, the sixth review).
     clearTimeout(reconnectTimer);
 
     // Full-PQ: `public_key` IS the Dilithium3 hex (promoted to chat identity
@@ -1286,8 +1298,14 @@ function openSocket(opts) {
 
   ws.onclose = () => {
     setStatus('disconnected', 'Disconnected');
-    document.getElementById('msg-input').disabled = true;
-    document.getElementById('send-btn').disabled = true;
+    // Once signed in, the box stays open while the connection is gone: what is written waits in
+    // the outbox and goes when it returns (chat-outbox.js, 2026-11-30). What went without an
+    // answer goes again on the next connection.
+    if (window.hosOutbox) hosOutbox.socketGone();
+    if (!identityConfirmed) {
+      document.getElementById('msg-input').disabled = true;
+      document.getElementById('send-btn').disabled = true;
+    }
     scheduleReconnect();
   };
 
@@ -1446,6 +1464,8 @@ async function handleDmBatch(msg) {
     dmMailboxUnread = false;
     if (typeof sweepFriendPasses === 'function') sweepFriendPasses();
   }
+  // What was written while the connection was gone goes now, in order, once (chat-outbox.js).
+  if (window.hosOutbox) hosOutbox.flush();
 }
 
 async function handleMessage(msg) {
@@ -1472,6 +1492,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'chat_refused':
+      // A line that waited, refused for the relay's pace: it goes again (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
       if (msg.reason === 'too_long' && msg.limit) setMyMaxChars(msg.limit);
@@ -1603,6 +1625,7 @@ async function handleMessage(msg) {
       break;
     }
     case 'peer_list':
+      reconnectDelay = 1000; // signed in: the next drop starts the backoff again (see ws.onopen)
       // Auto-reload on server update: if server_version changed, unregister SW and refresh.
       if (msg.server_version) {
         if (!window._serverVersion) {
@@ -1661,6 +1684,8 @@ async function handleMessage(msg) {
       break;
     case 'dm_put_ok':
     case 'dm_put_refused':
+      // A direct message I wrote: its sent mark, or "Not sent" and why (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.answer(msg)) break;
       // The relay's answer to a put that gave a friendship pass (10l): only
       // dm_put_ok records it as given (chat-social.js settlePassPut).
       if (typeof friendPassPutAnswered === 'function') friendPassPutAnswered(msg);
@@ -1742,6 +1767,9 @@ async function handleMessage(msg) {
         profileCache[msg.name.toLowerCase()] = {
           bio:        msg.bio        || '',
           socials:    msg.socials    || '{}',
+          // The links they keep for friends (2026-11-29): only on my own copy and on the answer
+          // to a request that carried their friendship pass; '{}' on any other copy.
+          socials_for_friends: typeof msg.socials_for_friends === 'string' ? msg.socials_for_friends : '{}',
           avatar_url: msg.avatar_url || '',
           banner_url: msg.banner_url || '',
           pronouns:   msg.pronouns   || '',
@@ -1812,6 +1840,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'device_list':
+      // Kept for the words under Unfollow and Block (/shared/other-devices.js, BUG-437).
+      window.hosOwnDevices = Array.isArray(msg.devices) ? msg.devices : [];
       renderDeviceList(msg.devices);
       break;
     case 'system':
@@ -1937,6 +1967,31 @@ async function handleMessage(msg) {
       if (typeof renderThreadMessages === 'function') {
         renderThreadMessages(msg.messages || []);
       }
+      break;
+    }
+    case 'retry_later':
+      // A fault that passes on the server (a database error while checking the name, 2026-11-29):
+      // the server's words as a notice; the socket closes and redials with the usual backoff, the
+      // name kept.
+      addNotice(String(msg.message || ''), 'yellow', 15);
+      break;
+    case 'name_held': {
+      // The name cannot be used just now (an admin released it from this identity for a day, or this
+      // device lost it while signing in): the server's words on the sign-in screen, the saved name
+      // kept, and nothing redials by itself, so the person chooses (2026-11-29, the fifth critic's
+      // review; name_taken below forgets the name).
+      clearTimeout(reconnectTimer);
+      reconnectDelay = 1000;
+      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('chat-screen').style.display = 'none';
+      const heldEl = document.getElementById('login-error');
+      heldEl.textContent = msg.message;
+      heldEl.style.display = 'block';
+      document.getElementById('crypto-status').textContent = '';
+      identityConfirmed = false;
+      endCallBeforeLeaving();
+      if (ws) { ws.onclose = null; ws.close(); ws = null; }
+      setStatus('disconnected', window.i18n ? i18n.t('chat.name_held_status') : ''); // i18n-exempt: 'disconnected' is the status dot's class; the words come by key
       break;
     }
     case 'name_taken': {
@@ -2105,7 +2160,9 @@ async function sendMessage() {
     return;
   }
 
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  // Not connected: the line waits while the page is open and goes when it returns (below).
+  const offline = !ws || ws.readyState !== WebSocket.OPEN;
+  if (offline && !window.hosOutbox) return;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
     addNotice('Identity still initializing. Please retry in a moment.', 'yellow', 6);
     return;
@@ -2154,10 +2211,22 @@ async function sendMessage() {
     msg.reply_to = replyRef;
   }
 
-  ws.send(JSON.stringify(msg));
-
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
+  if (offline || (window.hosOutbox && !hosOutbox.lineMayGoNow(Date.now()))) {
+    // Written while the connection is gone, before it signed in, or behind lines that wait or
+    // inside the relay's pace: it waits, "Waiting to send", and goes in turn (chat-outbox.js).
+    addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+    pendingLines.set(String(timestamp), content);
+    hosOutbox.keepLine(activeChannel, timestamp, msg);
+    hosOutbox.flush();
+    input.value = '';
+    input.style.height = 'auto';
+    input.focus();
+    return;
+  }
+  ws.send(JSON.stringify(msg));
+  if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
   addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
   markLineSending(timestamp, content);
   input.value = '';
@@ -2693,6 +2762,9 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   // A Media item's card under the words (chat-files-card.js).
   if (media && media.ids.length) filesCardsPut(el, media.ids, fromKey, timestamp);
   if (window.hosEmoji) hosEmoji.parse(el);
+  // A line of mine the server sent back as history: the server has it, its sent mark (never a
+  // P2P group's line, which the server does not hold this way; chat-outbox.js).
+  if (isHistory && fromKey === myKey && !window.activeP2pGroup && window.hosOutbox) hosOutbox.mark(el);
   // The row, so a P2P group can put its warnings under it (chat-groups-p2p.js, step F).
   return el;
 }
@@ -2956,10 +3028,15 @@ function markLineSending(timestamp, content) {
 function markLineSent(timestamp) {
   const el = ownLineEl(timestamp);
   pendingLines.delete(String(timestamp));
+  // A line that waited was answered: the next may go, at the relay's pace (chat-outbox.js).
+  if (typeof hosOutbox !== 'undefined') hosOutbox.lineAnswered(timestamp);
   if (!el) return;
   el.classList.remove('line-sending');
+  el.classList.remove('line-waiting');
   const s = el.querySelector(':scope > .line-status');
   if (s) s.remove();
+  // The server has it: its quiet mark (chat-outbox.js, 2026-11-30).
+  if (typeof hosOutbox !== 'undefined') hosOutbox.mark(el);
 }
 function markLineNotSent(timestamp, reason, limit) {
   const el = ownLineEl(timestamp);
@@ -3038,7 +3115,11 @@ function updateUserList(users) {
 
   // Update peerData from full user list.
   for (const u of users) {
-    peerData[u.public_key] = { public_key: u.public_key, display_name: u.name, role: u.role || '' };
+    // "Streaming live now" (2026-11-29): the server puts the "I'm live" time of a person's PUBLIC
+    // links on their row (`live`); shown while it is under 12 hours old (/shared/profile-links.js).
+    // `streaming_live` is what the LIVE badge in the people list reads (chat-ui.js streamingBadge).
+    u.streaming_live = !!(window.HosProfileLinks && HosProfileLinks.liveShown(u.live, Date.now()));
+    peerData[u.public_key] = { public_key: u.public_key, display_name: u.name, role: u.role || '', live: typeof u.live === 'number' ? u.live : null, streaming_live: u.streaming_live };
     // No DM key comes from the list (key cards, 2026-10-22): only the card's time.
     if (typeof hosKeyCards !== 'undefined') hosKeyCards.noteListed(u.public_key, u.key_card_at);
   }

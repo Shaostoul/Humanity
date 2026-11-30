@@ -588,7 +588,13 @@ async function ensureTaskWs() {
           refuseTaskWs(ws, m.partial === true
             ? i18n.t('tasks.refused_erase_unfinished')
             : i18n.t('tasks.refused_erased'));
-        } else if (m.type === 'name_taken' || m.type === 'system') {
+        } else if (m.type === 'retry_later') {
+          // A fault that passes (a database error while checking the name, 2026-11-29): the relay
+          // closes the socket, and the close handler tries again with its backoff.
+          return;
+        } else if (m.type === 'name_taken' || m.type === 'name_held' || m.type === 'system') {
+          // name_held (2026-11-29): the name cannot be used just now; a refusal with the server's
+          // words, as name_taken, so the page says why instead of waiting.
           const text = String(m.message || '');
           // The flood defense's words for the owner's own door at its cap (src/relay/flood.rs TOO_MANY_OPENING): the relay closes the socket, and the close handler backs off.
           if (m.type === 'system' && text.startsWith('Too many connections are opening')) return;
