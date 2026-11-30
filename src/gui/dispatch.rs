@@ -84,6 +84,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Play => play::draw(ctx, theme, state),
         GuiPage::ShipStatus => ship_status::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
+        GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
     true
 }
@@ -139,6 +140,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Play => "play",
         GuiPage::ShipStatus => "ship_status",
         GuiPage::YourHome => "your_home",
+        GuiPage::Menu => "menu",
     }
 }
 
@@ -194,6 +196,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Play,
     GuiPage::ShipStatus,
     GuiPage::YourHome,
+    GuiPage::Menu,
 ];
 
 /// The pages that need `EngineState` to draw and therefore cannot be shown on

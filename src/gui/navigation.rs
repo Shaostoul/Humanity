@@ -136,6 +136,59 @@ impl Default for Timings {
     }
 }
 
+/// The one-row top bar's breadcrumb (docs/design/navigation-redesign.md section 2, rung 1): which
+/// category's page the H opens, and the characters offered between the levels.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Breadcrumb {
+    /// The id of the category whose page is Home (the H).
+    pub home: String,
+    /// The separator a person who chose none sees, by id.
+    pub default_separator: String,
+    pub separators: Vec<Separator>,
+}
+
+/// One character the breadcrumb can show between its levels.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Separator {
+    pub id: String,
+    /// The character itself (one or two), drawn in the bar's text font.
+    pub text: String,
+    /// Its name's key in data/i18n/en.json, for the choice.
+    pub label: String,
+    /// What choosing it changes, a key in data/i18n/en.json.
+    pub hint: String,
+}
+
+/// The Menu page's chapters after the categories (section 4).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MenuChapters {
+    pub chapters_after: Vec<Chapter>,
+}
+
+/// One chapter of the Menu page that is not a category: what it draws is its `kind`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Chapter {
+    pub id: String,
+    pub kind: ChapterKind,
+    pub label: String,
+    pub hint: String,
+}
+
+/// What a chapter of the Menu draws (pages/menu/mod.rs). A kind this version does not know is refused
+/// with the rest of the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChapterKind {
+    /// The guidance for the page the Menu was opened over, and the keys on a computer.
+    Help,
+    /// How buttons show, the breadcrumb's separator and, on a computer, which top bar.
+    BarChoices,
+}
+
 /// A group of the website's single row: its CSS class and its entries' ids.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -171,6 +224,10 @@ pub struct File {
     #[serde(default)]
     pub outside: Vec<Outside>,
     pub timings: Timings,
+    #[serde(default)]
+    pub breadcrumb: Breadcrumb,
+    #[serde(default)]
+    pub menu: MenuChapters,
     pub today_row: TodayRow,
 }
 
@@ -287,6 +344,9 @@ pub struct NavCategory {
 pub struct Menu {
     pub file: File,
     pub desktop: Vec<NavCategory>,
+    /// The pages outside the rows that have words of their own (Relay Control, the Menu page), as
+    /// buttons: the breadcrumb names them.
+    pub outside: Vec<NavButton>,
 }
 
 impl Menu {
@@ -326,8 +386,59 @@ pub fn colour_of(name: &str) -> Option<fn(&Theme) -> Color32> {
 pub fn parse(text: &str) -> Result<Menu, String> {
     let file: File = serde_json::from_str(text).map_err(|e| e.to_string())?;
     check(&file)?;
+    check_breadcrumb_and_chapters(&file)?;
     let desktop = desktop_rows(&file)?;
-    Ok(Menu { file, desktop })
+    let mut outside = Vec::new();
+    for o in &file.outside {
+        let (Some(page), Some(label), Some(hint)) = (o.page.as_deref(), o.label.as_deref(), o.hint.as_deref()) else { continue };
+        let Some(page) = crate::gui::dispatch::page_from_id(page) else { continue };
+        let icon = o.icon.clone().unwrap_or_default();
+        outside.push(NavButton { id: o.id.clone(), label: label.to_string(), hint: hint.to_string(), icon, page, section: o.section.clone() });
+    }
+    Ok(Menu { file, desktop, outside })
+}
+
+/// The breadcrumb's and the Menu page's own rules (rung 1 of docs/design/navigation-redesign.md):
+/// Home is a category; each separator has an id, one or two characters and words that are keys;
+/// the default is one of them; each chapter after the categories has an id no category has and
+/// words that are keys.
+fn check_breadcrumb_and_chapters(file: &File) -> Result<(), String> {
+    let b = &file.breadcrumb;
+    if !file.categories.iter().any(|c| c.id == b.home) {
+        return Err(format!("breadcrumb: its home `{}` is not a category", b.home));
+    }
+    let mut ids: HashSet<&str> = HashSet::new();
+    for s in &b.separators {
+        let who = format!("breadcrumb: the separator `{}`", s.id);
+        if !is_id(&s.id) || !ids.insert(&s.id) {
+            return Err(format!("{who}: an id is lower-case letters, digits and _, once in the list"));
+        }
+        let n = s.text.chars().count();
+        if n == 0 || n > 2 || s.text.trim().is_empty() {
+            return Err(format!("{who}: its text is one or two characters that show"));
+        }
+        for key in [&s.label, &s.hint] {
+            if !humanity_core::i18n::has(key) {
+                return Err(format!("{who}: `{key}` is not a key in data/i18n/en.json"));
+            }
+        }
+    }
+    if !b.separators.iter().any(|s| s.id == b.default_separator) {
+        return Err(format!("breadcrumb: the default separator `{}` is not in its list", b.default_separator));
+    }
+    let mut chapters: HashSet<&str> = file.categories.iter().map(|c| c.id.as_str()).collect();
+    for c in &file.menu.chapters_after {
+        let who = format!("menu: the chapter `{}`", c.id);
+        if !is_id(&c.id) || !chapters.insert(&c.id) {
+            return Err(format!("{who}: an id is lower-case letters, digits and _, and no category's or other chapter's"));
+        }
+        for key in [&c.label, &c.hint] {
+            if !humanity_core::i18n::has(key) {
+                return Err(format!("{who}: `{key}` is not a key in data/i18n/en.json"));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// An id: lower-case letters, digits and `_`.

@@ -428,6 +428,7 @@ pub enum GuiPage {
     /// MCP's game_home_state read. pages/ship_status.rs. Desktop only (no game on the web).
     ShipStatus,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home, read only, under Play. pages/your_home.rs.
+    Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It
     /// replaced the Platform tab (v0.360), whose Calculator, Notes, Calendar
@@ -1242,9 +1243,9 @@ pub struct GuiState {
     /// The How-to page (pages/how_to.rs): the how-tos once loaded, this person's runs, what is open.
     pub how_to: crate::gui::pages::how_to::HowToState,
 
-    /// Top-nav button presentation (v0.859): icon+text / icon-only / text-only.
-    /// Mirrors the web header's Aa toggle. Cycled by the nav's mode button.
-    pub nav_display_mode: NavDisplayMode,
+    /// How the top menu shows (2026-11-30, pages/menu/prefs.rs): button style, the breadcrumb's
+    /// separator, which top bar, and the last room on each server. Saved in config.json.
+    pub nav: crate::gui::pages::menu::prefs::NavPrefs,
 
     /// Active confirmation toasts (v0.861), drawn + expired by `draw_toasts`.
     /// Altitude above the drawn planet ground, metres, while a surface is
@@ -3504,7 +3505,7 @@ impl Default for GuiState {
             files: Default::default(),
             apps: Default::default(),
             how_to: Default::default(),
-            nav_display_mode: NavDisplayMode::default(),
+            nav: Default::default(),
             toasts: Vec::new(),
             underwater: false,
             underwater_depth_m: 0.0,

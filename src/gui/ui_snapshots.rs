@@ -3871,7 +3871,7 @@ fn snapshot_nav_bar_icon_only() {
     // row is words only, navigation rung 2). On the Chat page, so Chat's row shows under it.
     render_page_png("nav_bar_icon_only", 720, 200, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::Chat;
-        state.nav_display_mode = crate::gui::NavDisplayMode::IconOnly;
+        state.nav.display = crate::gui::NavDisplayMode::IconOnly;
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     });
 }
@@ -7704,4 +7704,64 @@ fn snapshot_owner_check() {
         });
     };
     render_page_png_checked("owner_check", 1100, 420, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.check_where_fp")));
+}
+
+/// The top bar and the Menu page (docs/design/navigation-redesign.md rungs 2 and 3, 2026-11-30):
+/// opened over Notes, with Apps behind it in the history so Back is a button. `menu` draws the Menu
+/// page, else Notes with the one-row bar.
+fn nav_redesign_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, menu: bool) {
+    if state.history.is_empty() {
+        state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
+        state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
+        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
+        if menu {
+            state.go(crate::gui::GuiPage::Menu, crate::gui::How::From);
+        }
+    }
+    let page = state.active_page;
+    crate::gui::history::frame(ctx, state);
+    crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+}
+
+/// Turns the phone preview off when dropped (the phone snapshots below).
+struct NavPhonePreviewOff;
+impl Drop for NavPhonePreviewOff {
+    fn drop(&mut self) {
+        humanity_core::platform::device::set_phone_preview(false);
+    }
+}
+
+/// The Menu page on the operator's phone (412 x 915 points, drawn at 200%): its header with Back,
+/// where you are, the chapters' big rows, Notes marked.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_phone_menu() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_at("phone_menu", 824, 1830, 200.0, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, true));
+}
+
+/// The one-row top bar on the operator's phone over Notes: Back, Forward, Menu, the path, the bell.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_phone_menu_bar() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_at("phone_menu_bar", 824, 1830, 200.0, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, false));
+}
+
+/// The Menu page on the operator's TV (2560 x 1440): the list centred at its readable width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_menu_page() {
+    render_page_png("menu_page", 2560, 1440, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, true));
+}
+
+/// The one-row top bar chosen on the TV (2560 x 1440) over Notes: the whole path shows.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_menu_bar() {
+    render_page_png("menu_bar", 2560, 1440, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, false));
 }

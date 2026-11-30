@@ -22,7 +22,9 @@
 //!
 //! Which column shows lives in egui's memory for the run, not in the saved settings: the app opens
 //! on the conversation. (Operator, 2026-11-23: "when I log in on my phone and go to chat have it load
-//! the last channel or default to global. Right now it loads the server list".)
+//! the last channel or default to global. Right now it loads the server list".) Since 2026-11-30 the
+//! last room on each server is saved, so a restart opens it too (pages/menu/prefs.rs), and the
+//! phone's own Back button closes the rooms list ([`close_rooms_list`]).
 
 use egui::Frame;
 use humanity_core::i18n::t;
@@ -106,6 +108,18 @@ pub(crate) fn typing_on_short_screen(ctx: &egui::Context, theme: &Theme, page: G
     let header = theme.touch_target + 2.0 * theme.spacing_xs;
     let need = crate::gui::pages::escape_menu::rows_height(ctx, theme) + header + bar + strip + 4.0 * line;
     ctx.screen_rect().height() < need
+}
+
+/// Close the rooms list when it is up, for the phone's own Back button (pages/menu/mod.rs
+/// `phone_back`, 2026-11-30: question 4 of docs/design/navigation-redesign.md, decided "yes"). True
+/// when it was up, so the press does nothing more.
+pub(crate) fn close_rooms_list(ctx: &egui::Context) -> bool {
+    let id = egui::Id::new(SHOWS_ROOMS);
+    let up = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    if up {
+        ctx.data_mut(|d| d.insert_temp(id, false));
+    }
+    up
 }
 
 /// A room row (or a conversation row) was tapped: the list closes on the conversation even when

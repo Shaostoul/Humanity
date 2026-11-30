@@ -204,12 +204,14 @@ fn the_header_is_one_row_on_a_phone() {
 /// its tabs from its left edge and scrolls sideways for any that do not fit.
 ///
 /// Seen red 2026-11-27: "portrait: 2 More buttons are drawn" (one in each row, as the operator's
-/// screenshots showed).
+/// screenshots showed). Since 2026-11-30 a phone shows the one-row bar by default (pages/menu/bar.rs);
+/// the two rows are a choice there, and this holds them when chosen.
 #[test]
 fn one_more_on_a_phone() {
     for stance in ALL.into_iter().filter(|s| !s.keyboard) {
         let (ctx, theme, _here) = phone_ctx();
         let mut state = chat_state();
+        state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Rows);
         let out = settled(&ctx, &theme, &mut state, &stance);
         let mores = texts_exactly(&out, humanity_core::i18n::t("nav.more")).len();
         assert!(mores <= 1, "{}: {mores} More buttons are drawn", stance.name);

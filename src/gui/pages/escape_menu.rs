@@ -104,12 +104,41 @@ fn step(prev: Hover, now: f64, hovered: Option<usize>, in_rows: bool, docked: Op
     h
 }
 
-/// Draw the top menu: the two rows, then the notices bell (anchored beside the help button).
+/// Where this frame's choice of top bar is kept for [`rows_height`] (true: the one-row bar).
+const ONE_ROW_ID: &str = "nav_one_row_bar";
+
+/// Draw the top menu: the one-row bar (Back, Forward, Menu, the breadcrumb: pages/menu/bar.rs) or
+/// the two rows, as [`menu_bar`] says, then the notices bell at the window's top-right corner.
+/// The Menu page covers the bar (it has its own header with Back, docs/design/navigation-redesign.md
+/// section 4), so there only the bell is drawn, at the same corner of the Menu's header.
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    draw_rows(ctx, theme, state);
-    // The notices bell (notifications rung 2), anchored beside the help button: every page with
-    // this header has it (gui/notice_panel.rs).
+    let one = menu_bar(state);
+    ctx.data_mut(|d| d.insert_temp(Id::new(ONE_ROW_ID), one));
+    if state.active_page != GuiPage::Menu {
+        if one {
+            crate::gui::pages::menu::bar::draw(ctx, theme, state);
+        } else {
+            draw_rows(ctx, theme, state);
+        }
+    }
+    // The notices bell (notifications rung 2), at the corner beside help (or in its place where
+    // there is no help button): every page with this header has it (gui/notice_panel.rs).
     crate::gui::notice_panel::draw(ctx, theme, state);
+}
+
+/// Whether the top menu is the one-row bar (the Menu button and the breadcrumb) rather than the two
+/// rows: the person's choice, else this device's own: a phone's is the bar, a computer's the rows
+/// (question 2 of docs/design/navigation-redesign.md, decided 2026-11-30 by the orchestrator on the
+/// operator's "get that menu fixed").
+pub fn menu_bar(state: &GuiState) -> bool {
+    crate::gui::pages::menu::prefs::menu_bar_on(state.nav.top_bar, humanity_core::platform::device::phone())
+}
+
+/// Whether the help button (the "?", pages/keymap.rs) stands at the corner: on a computer's two
+/// rows only. A phone has no F1 and nothing for its keys list to say (2026-11-23), and with the
+/// one-row bar help is a chapter of the Menu page (section 2, item 5).
+pub fn help_button_shown(state: &GuiState) -> bool {
+    !humanity_core::platform::device::phone() && !menu_bar(state)
 }
 
 /// Escape, first: end the second row's preview, or close a More list, when one is showing (section
@@ -142,7 +171,11 @@ pub fn corner_y(ctx: &egui::Context, theme: &Theme, size: f32) -> f32 {
 /// (`Hint::hint_below`), so no hint covers the secondary row (the operator, 2026-11-04: "The
 /// tooltip popup blocks the secondary top menu buttons.").
 pub fn rows_height(ctx: &egui::Context, theme: &Theme) -> f32 {
-    primary_height(ctx, theme) + secondary_height(ctx, theme) + theme.nav_separator_height
+    // The one-row bar has no second row (pages/menu/bar.rs): the choice as last drawn, else a
+    // phone's own (the bar) before the first frame.
+    let one = ctx.data(|d| d.get_temp::<bool>(Id::new(ONE_ROW_ID))).unwrap_or_else(humanity_core::platform::device::phone);
+    let second = if one { 0.0 } else { secondary_height(ctx, theme) };
+    primary_height(ctx, theme) + second + theme.nav_separator_height
 }
 
 /// THE ROWS ON A PHONE (2026-11-28, BUG-417). A finger needs the theme's touch target (44 points
@@ -170,7 +203,7 @@ pub fn secondary_height(ctx: &egui::Context, theme: &Theme) -> f32 {
 }
 
 /// The primary row's buttons' height ([`finger`]).
-fn primary_button_height(ctx: &egui::Context, theme: &Theme) -> f32 {
+pub(crate) fn primary_button_height(ctx: &egui::Context, theme: &Theme) -> f32 {
     finger(ctx).unwrap_or(theme.nav_primary_button_height.min(theme.nav_primary_height))
 }
 
@@ -180,7 +213,7 @@ fn secondary_button_height(ctx: &egui::Context, theme: &Theme) -> f32 {
 }
 
 /// The least width of a button in either row: a finger's on a phone ([`finger`]), none on a desktop.
-fn least_width(ctx: &egui::Context) -> f32 {
+pub(crate) fn least_width(ctx: &egui::Context) -> f32 {
     finger(ctx).unwrap_or(0.0)
 }
 
@@ -208,10 +241,11 @@ pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
     Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(ctx, theme, size)), Vec2::splat(size))
 }
 
-/// Which corner slot the notices bell stands in: beside help on a desktop (slot 1), in help's own
-/// place (slot 0, the right edge) on a phone, which draws no help button.
-pub fn bell_slot(phone: bool) -> usize {
-    if phone {
+/// Which corner slot the notices bell stands in: beside help (slot 1) where the help button stands,
+/// in help's own place (slot 0, the right edge) where it does not (a phone, the one-row bar:
+/// [`help_button_shown`]).
+pub fn bell_slot(no_help: bool) -> usize {
+    if no_help {
         0
     } else {
         1
@@ -220,16 +254,16 @@ pub fn bell_slot(phone: bool) -> usize {
 
 /// The room the window's top-right corner keeps for the help button and the notices bell, which
 /// stand there and are not laid out in the row.
-fn corner_reserve(ctx: &egui::Context, theme: &Theme) -> f32 {
-    if humanity_core::platform::device::phone() {
-        return corner_size(ctx, theme) + 18.0; // the bell alone: a phone draws no help button
+pub(crate) fn corner_reserve(ctx: &egui::Context, theme: &Theme, help: bool) -> f32 {
+    if !help {
+        return corner_size(ctx, theme) + 18.0; // the bell alone: no help button (a phone, the one-row bar)
     }
     2.0 * corner_size(ctx, theme) + crate::gui::notice_panel::BELL_GAP + 18.0
 }
 
 /// A response named for assistive technology (its words, and whether it is the current one), so
 /// a Tab stop says what it is (WCAG 4.1.2; the a11y Tab walk holds every stop to it).
-fn named(resp: egui::Response, enabled: bool, selected: Option<bool>, words: &str) -> egui::Response {
+pub(crate) fn named(resp: egui::Response, enabled: bool, selected: Option<bool>, words: &str) -> egui::Response {
     resp.widget_info(|| match selected {
         Some(s) => egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, s, words),
         None => egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, words),
@@ -237,11 +271,11 @@ fn named(resp: egui::Response, enabled: bool, selected: Option<bool>, words: &st
     resp
 }
 
-fn tint(c: Color32, a: u8) -> Color32 {
+pub(crate) fn tint(c: Color32, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
 }
 
-fn colour(theme: &Theme, cat: &NavCategory) -> Color32 {
+pub(crate) fn colour(theme: &Theme, cat: &NavCategory) -> Color32 {
     navigation::colour_of(&cat.colour).map_or(theme.text_muted(), |c| c(theme))
 }
 
@@ -375,7 +409,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             // A finger's size on a phone (`finger`): the arrows and Aa are squares of it.
             let bh = primary_button_height(ctx, theme);
             let least = least_width(ctx);
-            let mode = state.nav_display_mode;
+            let mode = state.nav.display;
             let mut x = full.left();
 
             // Back and Forward (rung 2 draws them; rung 4 is the history they walk).
@@ -389,7 +423,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
 
             // The Aa switch, at the right end before the corner the bell and help keep.
             let aa_w = bh;
-            let aa = Rect::from_min_size(egui::pos2(full.right() - corner_reserve(ctx, theme) - aa_w, cy - bh / 2.0), Vec2::new(aa_w, bh));
+            let aa = Rect::from_min_size(egui::pos2(full.right() - corner_reserve(ctx, theme, help_button_shown(state)) - aa_w, cy - bh / 2.0), Vec2::new(aa_w, bh));
 
             // The categories that fit, in order; the rest under More.
             let size = theme.font_size_body;
@@ -427,7 +461,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             ui.painter().rect_filled(aa, CornerRadius::same(6), fill);
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
             if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
-                state.nav_display_mode = state.nav_display_mode.next();
+                state.nav.display = state.nav.display.next();
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
                 crate::config::AppConfig::from_gui_state(state).save();
             }
@@ -437,7 +471,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
 
 /// Back or Forward, an arrow in a square (dimmed, with a hint saying why, when it has nowhere to
 /// go). The app's history (gui/history.rs), as the mouse's side buttons and Alt+arrows.
-fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, back: bool) {
+pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, back: bool) {
     let can = if back { state.history.can_back() } else { state.history.can_forward() };
     let (name, hint) = match (back, can) {
         (true, true) => ("nav.back", "nav.back_hint"),
@@ -777,7 +811,7 @@ pub fn channeling_color(
 /// `theme.nav_separator_animation` (OFF / SOLID / RGB_CYCLE / PULSE)
 /// and `animations_enabled` master switch. Returns early without
 /// allocating panel space when style == OFF.
-fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'static str, attack_pulse: bool) {
+pub(crate) fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'static str, attack_pulse: bool) {
     use crate::gui::theme::anim;
     if theme.nav_separator_animation == anim::OFF { return; }
 

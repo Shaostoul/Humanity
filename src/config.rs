@@ -391,6 +391,18 @@ pub struct AppConfig {
     /// restart. Absent in old configs => `Both`, the default.
     #[serde(default)]
     pub nav_display_mode: crate::gui::NavDisplayMode,
+    /// The breadcrumb's separator (2026-11-30, pages/menu/prefs.rs), by its id in
+    /// data/gui/navigation.json; empty (and absent) is the file's default, the middle dot.
+    #[serde(default)]
+    pub nav_separator: String,
+    /// Which top bar (2026-11-30): the Menu and breadcrumb, or the two rows; absent is this
+    /// device's own (the Menu bar on a phone, the rows on a computer).
+    #[serde(default)]
+    pub nav_top_bar: Option<crate::gui::pages::menu::prefs::TopBar>,
+    /// The last room open on each server (its address normalised, to the room's id), so a restart
+    /// opens Chat there (2026-11-30). Only rooms the server listed: never a conversation.
+    #[serde(default)]
+    pub chat_last_rooms: std::collections::BTreeMap<String, String>,
     // ── Settings that the UI exposed but never saved (fixed v0.1066) ──
     // Each of these had a working control that took effect immediately and
     // then silently reverted to its default on the next launch. The online
@@ -1671,7 +1683,10 @@ impl AppConfig {
             sound_levels: humanity_core::audio::sound_levels::all(),
             fullscreen: state.settings.fullscreen,
             window_mode: state.settings.window_mode,
-            nav_display_mode: state.nav_display_mode,
+            nav_display_mode: state.nav.display,
+            nav_separator: state.nav.separator.clone(),
+            nav_top_bar: state.nav.top_bar,
+            chat_last_rooms: state.nav.last_rooms.clone(),
             online_status_visible: state.settings.online_status_visible,
             privacy_tier: state.settings.privacy_tier.clone(),
             warnings_on_messages: state.settings.warnings_on_messages,
@@ -1902,7 +1917,10 @@ impl AppConfig {
         humanity_core::audio::sound_levels::restore(&self.sound_levels);
         state.settings.fullscreen = self.fullscreen;
         state.settings.window_mode = self.window_mode;
-        state.nav_display_mode = self.nav_display_mode;
+        state.nav.display = self.nav_display_mode;
+        state.nav.separator = self.nav_separator.clone();
+        state.nav.top_bar = self.nav_top_bar;
+        state.nav.last_rooms = self.chat_last_rooms.clone();
         state.settings.online_status_visible = self.online_status_visible;
         state.settings.privacy_tier = self.privacy_tier.clone();
         state.settings.warnings_on_messages = self.warnings_on_messages;
@@ -2359,6 +2377,9 @@ impl AppConfig {
             }
         }
         // passphrase_needed stays false — no modal on startup
+        // Chat opens on the room kept for the server the app will dial (2026-11-30,
+        // pages/menu/prefs.rs), once the address and the rest above are in place.
+        crate::gui::pages::menu::prefs::restore_room(state);
     }
 }
 

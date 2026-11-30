@@ -317,7 +317,8 @@ impl GuiState {
             self.ws_reconnect_timer = 0.0;
             self.ws_reconnect_delay = 5.0;
             self.ws_reconnect_attempts = 0;
-            self.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
+            // The room kept for this server from last time, else #global (pages/menu/prefs.rs).
+            self.chat_active_channel = crate::gui::pages::menu::prefs::room_to_open(self, url);
             self.history_fetched = false;
             Switched::Dialling
         };

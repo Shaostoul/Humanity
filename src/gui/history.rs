@@ -221,6 +221,20 @@ impl GuiState {
         self.history.settle = true;
     }
 
+    /// Out of the Menu page before going where it was told (pages/menu/mod.rs, 2026-11-30): the
+    /// Menu's step goes as if it had never been opened, and the page it covered is the page being
+    /// left, so Back from the page chosen returns to the page the Menu was opened over, never to the
+    /// Menu itself (it is a place to choose from, not a place to come back to). The Menu opened with
+    /// `How::From`, so Back or Escape ON it returns to that page as well. Nothing happens off the Menu.
+    pub fn leave_menu(&mut self) {
+        if self.active_page != GuiPage::Menu || self.history.current().map(|c| c.page) != Some(GuiPage::Menu) || self.history.pos == 0 {
+            return;
+        }
+        self.history.steps.truncate(self.history.pos);
+        self.history.pos -= 1;
+        self.active_page = self.history.steps[self.history.pos].place.page;
+    }
+
     /// Back one step. False when there is none.
     pub fn back(&mut self) -> bool {
         if !self.history.can_back() {
@@ -482,6 +496,9 @@ pub fn ask_back(ctx: &egui::Context, state: &mut GuiState) {
 /// side buttons and Alt+arrows go Back and Forward. On the title screen and in the world nothing
 /// happens here: the side buttons are the game's there, unbound (section 11).
 pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
+    // The room open now, kept as this server's last so a restart opens it (pages/menu/prefs.rs; a
+    // saved choice, not a step: nothing about where a person went is in the history's own memory).
+    crate::gui::pages::menu::prefs::remember_room(state);
     if matches!(state.active_page, GuiPage::None | GuiPage::MainMenu) {
         return;
     }

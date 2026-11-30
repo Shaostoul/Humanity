@@ -1051,6 +1051,26 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "journal" => paint_scroll,
         "tool" => paint_wrench,
         "settings" => paint_cog,
+        // The pages' own icons that a picture here already means (the Menu page's rows and the
+        // breadcrumb, 2026-11-30); a name with none is drawn as words alone, never a wrong picture.
+        "key" => paint_key,
+        "check" => paint_check,
+        "heart" => paint_heart,
+        "user" | "profile" => paint_person,
+        "globe" | "website" => paint_globe,
+        "network" => paint_server,
+        "compass" => paint_compass,
+        "inventory" => paint_bag,
+        "crafting" => paint_hammer,
+        "image" => paint_picture,
+        "tasklist" => paint_checklist,
+        "coin" => paint_wallet,
+        "bug" => paint_bug,
+        "clip" => paint_clipboard,
+        "pin" => paint_pin,
+        "lock" => paint_lock,
+        "steps" => paint_stairs,
+        "dev" => paint_robot,
         _ => return None,
     })
 }

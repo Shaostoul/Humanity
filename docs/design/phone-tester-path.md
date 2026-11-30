@@ -49,7 +49,11 @@ Widgets), 44 by default; the website reads the same number as `--touch-target`
    under it as they are typed, Recover.
 5. **You're Ready.** Enter HumanityOS opens the Chat page (on a phone).
 6. **The guided tour** (`src/gui/first_minutes.rs`) starts over the first page.
-7. **The top menu** (`src/gui/pages/escape_menu.rs`, from `data/gui/navigation.json`): the primary
+7. **The top menu.** Since 2026-11-30 a phone shows ONE row by default (`src/gui/pages/menu/bar.rs`,
+   docs/design/navigation-redesign.md): Back, Forward, the Menu button, where you are (H, the
+   parent page, the page) and the bell; the Menu button opens the Menu page, every page in one list,
+   with Help and How buttons show (the phone's own Back button closes it). The two rows below are a
+   choice there (Top bar, in the Menu's last chapter). The two rows (`src/gui/pages/escape_menu.rs`, from `data/gui/navigation.json`): the primary
    row (the categories that fit, the rest under More, `docs/design/navigation.md` section 7), the
    bell, and the second row of the chosen category, which slides sideways under the finger for the
    tabs that do not fit (no More of its own on a phone). On a phone both rows are a finger tall and

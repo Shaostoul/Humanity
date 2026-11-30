@@ -8,6 +8,18 @@ use crate::engine::frame_prelude::*;
 /// One key pressed or released. `egui_consumed` is true when the GUI took the key (Tab in game
 /// never reaches the GUI, see `window_event`).
 pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_consumed: bool) {
+    // THE PHONE'S OWN BACK BUTTON (2026-11-30, question 4 of docs/design/navigation-redesign.md,
+    // decided "yes"). Android gives it to winit as the logical "go back" key with no physical
+    // key code (winit's android keycodes.rs: `Back => Key::Named(NamedKey::BrowserBack)`), so it
+    // never reaches the block below, and egui-winit does not read it either. It closes what is open
+    // nearest first, the Menu and the chat's rooms list included (pages/menu/mod.rs `phone_back`).
+    // A browser's Back key on a computer keyboard is the same key and does the same.
+    if is_go_back(&event.logical_key) {
+        if event.state.is_pressed() && !event.repeat {
+            crate::gui::pages::menu::phone_back(&state.egui_ctx, &mut state.gui_state);
+        }
+        return;
+    }
     if let PhysicalKey::Code(key) = event.physical_key {
         let pressed = event.state.is_pressed();
 
@@ -807,3 +819,14 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         state.data_store.insert("input_state", input);
     }
 }
+
+/// The "go back" key: Android's own Back button as winit delivers it (a logical key with no
+/// physical code), and a keyboard's browser Back key. [`run`] hands it to the Menu's
+/// `phone_back`, never to the keys above.
+pub(crate) fn is_go_back(key: &winit::keyboard::Key) -> bool {
+    matches!(key, winit::keyboard::Key::Named(winit::keyboard::NamedKey::BrowserBack))
+}
+
+#[cfg(test)]
+#[path = "frame_keys_tests.rs"]
+mod tests;

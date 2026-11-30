@@ -96,7 +96,7 @@ pub(crate) fn current_context(state: &GuiState) -> &'static str {
 /// The key rows for one context, falling back to "Menu" when the data file has no
 /// block for this screen. Pulled out of `draw` so the panel and the button share
 /// one lookup (there is exactly one place that decides which keys you see).
-fn binds_for(state: &GuiState, name: &str) -> Vec<KeyBind> {
+pub(crate) fn binds_for(state: &GuiState, name: &str) -> Vec<KeyBind> {
     state
         .keymaps
         .iter()
@@ -307,9 +307,10 @@ pub fn draw_help_toggle(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, phone: bool) {
     // A phone has no F1 and no keyboard shortcuts: the panel this opens lists the desktop's keys
     // (operator, 2026-11-23: "I can't do F1 on my phone"), so no button and no stranded pin. The
-    // bell takes its corner (escape_menu::bell_slot); the planned Menu holds help for phones
-    // (docs/design/navigation-redesign.md).
-    if phone {
+    // bell takes its corner (escape_menu::bell_slot). With the one-row bar (a phone's own, a
+    // computer's by choice) help is the Menu page's Help chapter (pages/menu/mod.rs, 2026-11-30:
+    // docs/design/navigation-redesign.md section 2, item 5), so no button there either.
+    if phone || crate::gui::pages::escape_menu::menu_bar(state) {
         state.help_panel_pinned = false;
         return;
     }

@@ -1,6 +1,11 @@
 # Navigation redesign: the Menu button, the breadcrumb, the bell and the Notifications page
 
-**Status (2026-11-23): PLAN ONLY, nothing built.** Written from the operator's words on his phone
+**Status (2026-11-30): rungs 1, 2 and 3 BUILT in the native app** (the data and words, the Menu
+page, the one-row top bar on a phone and by choice on a computer; section 11 says what was built and
+what the website needs to mirror it). Rungs 4 to 7 are still plan. Section 10's questions 1 to 4 and
+6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
+(the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
+operator's words on his phone
 (v0.1572.0, a OnePlus 9 Pro, 412 x 915 points). It extends, and in places replaces, the top menu of
 `docs/design/navigation.md` (the double menu, the layers, Back and Forward) and builds on the bell
 and list of `docs/design/notifications.md` (rung 1 and rung 2 part 1). The phone's Chat layout is
@@ -234,6 +239,17 @@ handled; it needs a device to verify), so it is a question below.
 
 ## 10. Questions only the operator can answer
 
+**Decided 2026-11-30 by the orchestrator**, on the operator's "we need to get that menu fixed"
+(each the recommendation below; the operator may still change any of them, and each is one data
+field or one setting to change): 1, the middle dot is the default separator and the right arrow and
+right bullet are a choice (the list is data in `data/gui/navigation.json`); 2, a computer keeps the
+two rows by default, the one-row bar is a choice there ("Top bar" in the Menu's last chapter and in
+Settings > Appearance), and a phone shows the one-row bar by default; 3, the Menu is a page (Back
+returns, it is in the history); 4, Android's own Back button closes the Menu and the chat's rooms
+list (built at the key-handling level and tested there; **a phone must confirm it**, since winit's
+mapping was read from its source and not seen on a device); 6, the last chat room is saved per
+server, so a restart opens it. Question 5 is rung 6's and stays open.
+
 1. **The separator**: middle dot, right arrow or right bullet as the default? Recommendation: the
    middle dot (narrowest, read as a pause), with the other two as a setting.
 2. **The desktop**: should the desktop get the Menu button and breadcrumb too (one bar everywhere),
@@ -252,3 +268,90 @@ handled; it needs a device to verify), so it is a question below.
    app is open); should it be saved in the settings so a restart returns to it? Recommendation:
    yes, a small per-server saved field (one string), as it is what he described ("load the last
    channel").
+
+## 11. Built 2026-11-30 (rungs 1 to 3, native), and what the website needs to mirror it
+
+**Built in the native app** (phone and computer; `src/gui/pages/menu/`):
+
+- **Rung 1, the data and the words.** `data/gui/navigation.json` gained `breadcrumb` (`home`: the
+  category whose page the H opens, `humanity`; `separators`: id, the character, its words' key and
+  hint's key; `default_separator`: `middle_dot`) and `menu.chapters_after` (`help`, then
+  `how_buttons_show`, each with a `kind` the code knows, `help` or `bar_choices`, and its words). The
+  separators live in this file rather than the `breadcrumb_separators.json` section 2 named: the
+  file is already built into the exe and read again on save, so a second loader was not needed.
+  Relay Control and the Menu page are in `outside` with words of their own (the breadcrumb names
+  them). A page's parent is the category it sits under, so no second table. `crumbs.rs` works the
+  path out (`crumbs(menu, page, dev_section)`), tested over every page: it starts at Home, ends at
+  the page, names no page twice, at most three levels.
+- **Rung 2, the Menu page** (`GuiPage::Menu`, page id `menu`): section 4 as written. Rows are the
+  whole width (at most 960 points, centred on the TV), at least a finger tall, the name at the
+  theme's heading size (`font_size_heading`, 24.3 points, 1.47 times the body text: section 3's
+  "about 1.4 x body"; the theme's `font_size_title` is 32.5, about twice, which section 3 did not
+  mean). Items with no desktop picture show their words alone (icons.rs `named` gained the pictures
+  it already had for 18 of the items' names). The Help chapter shows the "?" panel's guidance for
+  the page under the Menu, the keys list on a computer only, and Report a problem. Focus: from the
+  keyboard the first ROW takes the keyboard (egui headings are not focusable, so not the heading
+  section 3 says), and it goes back to the Menu button on closing.
+- **Rung 3, the one-row bar** (`bar.rs`): section 2 as written, the bell at slot 0 (no help button),
+  `escape_menu::rows_height` one row while it shows, the two rows untouched behind the choice.
+  Fitting: everything; else the parent becomes a "..." button that opens the Menu; else the "..."
+  goes too (a step section 2 did not have: on the operator's 412 points the first snapshot read
+  "H · ... · ...", the page's name cut to nothing); then the page's name is cut with an ellipsis;
+  the H stays, as its icon alone wherever icons show. The Menu button is its natural width (about 89 points
+  with its word), not section 3's "at least 96": on 412 points every point of the breadcrumb counts.
+- **Android's Back button** (question 4) and **the last room per server** (question 6), as decided.
+
+**The phone sweep** (`src/gui/phone_path_tests.rs`, docs/design/phone-tester-path.md): the Menu
+page is a held scene (`page_menu`, no fault upright or sideways) and the bar itself adds no fault.
+The 44 points the second row gave back put more of each page above the fold, so the sweep now sees
+faults that were already there below it: run with the two rows (the same code, the rows chosen) every
+page matched its budget, and with the bar (on main as merged 2026-11-30, after the Settings sections' own
+fixes) 2 pages fell (Identity 3 to 2, Notes 3 to 2) and the rest that moved rose with their own faults
+now in view: Calendar's 44 x 40 day cells 63 to 73, Calculator's function keys 9 to 16, Server
+settings 5 to 9, Maps and Testing by one, Settings > Widgets 14 to 17, and eight Settings sections by
+one each (most of them the long "This is a developer's build" line sideways), 237 to 266 in all. None
+of the faults is the bar's or the Menu's. The budget was rewritten (`PHONE_PATH_RATCHET_WRITE=init`)
+for this change of layout, recorded in the commit; the rises are those pages' own faults, now in view.
+
+**Not built yet:** rung 4 (the animated, quantised RGB treatment: the Menu button's border is the
+static accent, the separators the muted text colour; where to start: `bar.rs` `menu_button` and the
+`Piece::Sep` arm, `escape_menu::arrow_button`, the four tokens of section 2.1 in `theme.ron` and
+`theme.rs` with their Settings editor rows, `ctx.request_repaint_after` at the next step. One thing
+to settle first: since 2026-11-20 a phone holds the menu's colour cycle still on purpose
+(`escape_menu::menu_moves`: a phone draws only on change, and a cycle on every page was a battery
+drain), while section 2.2 plans 8 frames a second on a phone; each of those is a whole egui frame,
+not 12 shapes, so measure one on a cheap phone before choosing); the Aa button still cycles in the two rows
+(rung 7 removes it); phones do not hide the desktop-only rows (page audit section 6: Characters,
+Studio, Testing and the Dev parts still show, and say on their pages what a phone cannot do).
+
+**What the website needs (the next agent's job; nothing in `web/` was changed this round except the
+regenerated `web/shared/i18n-en.js`):**
+
+1. **The data shapes**, all in `data/gui/navigation.json`, which `scripts/gen-navigation.js` already
+   reads: `breadcrumb.home` (a category id), `breadcrumb.default_separator` (an id),
+   `breadcrumb.separators[]` = `{ id, text, label, hint }`; `menu.chapters_after[]` = `{ id, kind:
+   "help" | "bar_choices", label, hint }`; the `outside` entries `menu` (`page: "menu"`, no `web` yet:
+   give it `"web": "/menu"` when the page exists) and `relay_control` (now with `label` and `hint`).
+   The generator should write the breadcrumb and the chapters into `shell.js` the way it writes
+   `NAV_ROW`; a page's parent is the category whose `items` hold it.
+2. **The path, the same function**: Home alone on Home; H and the page for a category's page; H,
+   the category, the page for an item; H and the page for a page under Home's own category or
+   outside the rows (`crumbs.rs` is the reference; port its test cases).
+3. **The bar under 640 px** (and by the person's choice above it): `nav` with `aria-label` "Breadcrumb"
+   holding an `ol`; Back, Forward, a `button` "Menu" (`aria-label` from `nav.menu_name`), the H link
+   (`nav.breadcrumb_home`), the parent link, the current page with `aria-current="page"`, the
+   separator in an `aria-hidden` span; the bell at the right edge; the "?" not drawn. The same
+   fitting: the parent becomes a "..." button (`nav.breadcrumb_more`, hint `nav.breadcrumb_more_hint`)
+   that opens `/menu`, then the current name ends in an ellipsis (`text-overflow: ellipsis`).
+4. **`/menu`**, a full page (never a drawer): `menu.title`, a Back button (`nav.back`, hint
+   `menu.back_hint`), `menu.you_are_here` with `{{path}}`, a chapter per category (its heading, its
+   page, its items, each row a `--touch-target` tall link with the page's name and hint), then Help
+   (`menu.help`, `menu.help_hint`, the page's topics from `data/help/topics.json`, `menu.help_none`,
+   `help.report_problem`) and How buttons show (`menu.how_buttons_show`, `menu.how_buttons_show_hint`;
+   radio groups `nav.display_mode` with `nav.display_both|icon|text` and their `_hint`s,
+   `nav.breadcrumb_separator` with each separator's `label`/`hint` shown through
+   `nav.separator_choice` (`{{name}} ({{text}})`), and `nav.top_bar` with `nav.top_bar_menu|rows` and
+   their `_hint`s).
+5. **The saved choices**: the website keeps them in its settings store under the same names as the
+   app's config (`nav_display_mode`, `nav_separator`, `nav_top_bar`); the last room is the chat's own
+   (`web/chat/`), kept per server, rooms only.

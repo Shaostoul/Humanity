@@ -1467,6 +1467,13 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         }
         widgets::setting_hint(ui, theme, hint, t("settings.nav_preview_desc"));
 
+        // How the top menu's buttons show, the breadcrumb's separator and which top bar
+        // (2026-11-30, docs/design/navigation-redesign.md): the Menu page's last chapter, the same
+        // radio buttons, so a computer on the two rows can choose the one-row bar from here.
+        if crate::gui::pages::menu::bar_choices(ui, theme, state) {
+            state.settings_dirty = true;
+        }
+
         // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
         // Off, Folded, Unfolded; its key is the keymap's (data/keymaps.ron), named in the hint.
         if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat_footer) {

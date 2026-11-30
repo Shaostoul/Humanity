@@ -368,6 +368,20 @@ fn scenes() -> Vec<Scene> {
             });
         }
     }
+    // The Menu page (2026-11-30, docs/design/navigation-redesign.md section 4), opened over Notes:
+    // where a phone finds every page, so held at no fault.
+    out.push(Scene {
+        name: "page_menu".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            s.connected_server_url = "https://united-humanity.us".into();
+            s.server_connected = true;
+            s.chat_active_channel = "general".into();
+            s.go(GuiPage::Notes, crate::gui::How::Replace);
+            s.go(GuiPage::Menu, crate::gui::How::From);
+        }),
+        draw: page_draw(GuiPage::Menu),
+    });
     out
 }
 

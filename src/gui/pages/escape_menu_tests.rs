@@ -156,7 +156,7 @@ const TV: Vec2 = Vec2::new(2560.0, 1440.0);
 #[test]
 fn the_two_rows_are_drawn_from_the_file() {
     let mut r = Rows::new(TV);
-    r.state.nav_display_mode = NavDisplayMode::TextOnly;
+    r.state.nav.display = NavDisplayMode::TextOnly;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
     let file = &crate::gui::navigation::menu().file;

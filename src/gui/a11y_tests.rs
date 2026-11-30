@@ -187,7 +187,7 @@ fn a11y_the_top_menu_names_and_hints_every_stop() {
     for mode in [crate::gui::NavDisplayMode::Both, crate::gui::NavDisplayMode::IconOnly] {
         let mut state = GuiState::default();
         state.active_page = GuiPage::Chat;
-        state.nav_display_mode = mode;
+        state.nav.display = mode;
         let stops = tab_walk_of(60, state, |ctx, theme, state| {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         });
@@ -199,4 +199,50 @@ fn a11y_the_top_menu_names_and_hints_every_stop() {
         let unhinted: Vec<&str> = stops.iter().filter(|s| !s.hinted).map(|s| s.label.as_str()).collect();
         assert!(unhinted.is_empty(), "every stop shows its hint on keyboard focus ({mode:?}): {unhinted:?}");
     }
+}
+
+/// THE ONE-ROW BAR'S TAB WALK (docs/design/navigation-redesign.md section 3, Focus, 2026-11-30): on
+/// Notes with somewhere to go Back to, Tab reaches Back, the Menu button, the breadcrumb's Home and
+/// its parent (Apps; the page on screen is not a button and is no stop), then the bell, and comes
+/// round; each stop named, the Menu button with what it opens, and each showing its hint on focus.
+/// Forward has nowhere to go, so it is no stop. Then the Menu page itself: every row and radio a
+/// named stop with its hint. Seen red 2026-11-30 with the Menu button's name left off: "the bar's
+/// stops, in order; left: [\"Back\", \"\", \"Home\", \"Apps\"]"; and, its first run, with the Menu
+/// page's scroll area unnamed: "every stop of the Menu page is named: [\"stop 1 after
+/// Some(\\\"Back\\\"): None\", \"stop 52 after Some(\\\"Two rows\\\"): None\"]" (named since by
+/// `name_scroll_area`).
+#[test]
+fn a11y_the_one_row_bar_and_the_menu_page_name_and_hint_every_stop() {
+    use humanity_core::i18n::t;
+    let mut state = GuiState::default();
+    state.go(GuiPage::Apps, crate::gui::How::Replace);
+    state.go(GuiPage::Notes, crate::gui::How::Beside);
+    state.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Menu);
+    let stops = tab_walk_of(30, state, |ctx, theme, state| {
+        crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+    });
+    let names: Vec<String> = stops.iter().map(|s| s.label.clone()).collect();
+    println!("the one-row bar: {} Tab stops: {names:?}", stops.len());
+    let want: Vec<String> = [t("nav.back"), t("nav.menu_name"), t("nav.breadcrumb_home"), t("nav.apps")].iter().map(|s| s.to_string()).collect();
+    assert_eq!(names[..want.len().min(names.len())].to_vec(), want, "the bar's stops, in order");
+    assert_eq!(stops.len(), want.len() + 1, "then the notices bell, and round again: {names:?}");
+    assert!(!names[want.len()].trim().is_empty(), "the bell is named");
+    let unhinted: Vec<&str> = stops.iter().filter(|s| !s.hinted).map(|s| s.label.as_str()).collect();
+    assert!(unhinted.is_empty(), "every stop of the bar shows its hint on keyboard focus: {unhinted:?}");
+
+    let mut state = GuiState::default();
+    state.go(GuiPage::Notes, crate::gui::How::Replace);
+    state.go(GuiPage::Menu, crate::gui::How::From);
+    let stops = tab_walk_of(200, state, |ctx, theme, state| {
+        draw_tool_page(ctx, GuiPage::Menu, theme, state);
+    });
+    let menu = crate::gui::navigation::menu();
+    let pages: usize = menu.desktop.iter().map(|c| 1 + c.items.len()).sum();
+    let unnamed_kinds: Vec<String> = stops.iter().enumerate().filter(|(_, s)| s.label.trim().is_empty()).map(|(i, s)| format!("stop {i} after {:?}: {:?}", stops.get(i.wrapping_sub(1)).map(|p| p.label.as_str()), s.typ)).collect();
+    let unnamed = unnamed_kinds.len();
+    let unhinted: Vec<&str> = stops.iter().filter(|s| !s.hinted).map(|s| s.label.as_str()).collect();
+    println!("the Menu page: {} Tab stops for {pages} pages", stops.len());
+    assert!(stops.len() >= pages, "every page's row is a stop: {} of {pages}", stops.len());
+    assert_eq!(unnamed, 0, "every stop of the Menu page is named: {unnamed_kinds:?}");
+    assert!(unhinted.is_empty(), "every stop of the Menu page shows its hint on keyboard focus: {unhinted:?}");
 }

@@ -1,0 +1,380 @@
+// Child of pages/menu/mod.rs (#[path]): the Menu page, the one-row bar, the breadcrumb, the
+// separators, the phone's own Back and the last room kept across a restart (2026-11-30;
+// docs/design/navigation-redesign.md rungs 1 to 3). Drawn headless (no GPU) at the operator's
+// phone (412 x 915 points, in this thread's phone preview) and at his TV (2560 x 1440); what was
+// drawn is read back from egui's last pass (`read_response`) and the frame's shapes, never from
+// what the code meant to draw. Each test was seen red once; what it saw is at the test.
+
+use super::*;
+use crate::gui::theme::load_theme;
+
+/// The phone preview for this thread while it lives (the theme's touch sizes and the phone's
+/// layout), off again when dropped so the next test on the thread is a computer.
+struct Preview;
+impl Drop for Preview {
+    fn drop(&mut self) {
+        humanity_core::platform::device::set_phone_preview_here(None);
+    }
+}
+
+const PHONE: Vec2 = egui::vec2(412.0, 915.0);
+const TV: Vec2 = egui::vec2(2560.0, 1440.0);
+
+/// A headless app: a context with the fonts and the theme (a phone's touch sizes when `phone`).
+fn app(phone: bool) -> (egui::Context, Theme, Preview) {
+    humanity_core::platform::device::set_phone_preview_here(Some(phone));
+    let ctx = egui::Context::default();
+    crate::gui::install_fonts(&ctx);
+    let theme = load_theme();
+    theme.apply_to_egui(&ctx);
+    ctx.all_styles_mut(|s| {
+        s.animation_time = 0.0;
+        s.interaction.tooltip_delay = 1.0e6;
+    });
+    (ctx, theme, Preview)
+}
+
+/// One frame as the app draws a page: the top menu (bar or rows), the page.
+fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+    ctx.run(input, |ctx| {
+        crate::gui::history::frame(ctx, state);
+        em::draw_nav_bar(ctx, theme, state);
+        crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.active_page, theme, state);
+    })
+}
+
+fn click(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, at: egui::Pos2) {
+    let m = egui::Modifiers::default();
+    frame(ctx, theme, state, size, vec![egui::Event::PointerMoved(at)]);
+    frame(ctx, theme, state, size, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+    frame(ctx, theme, state, size, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+}
+
+fn key(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, key: egui::Key) -> egui::FullOutput {
+    let m = egui::Modifiers::NONE;
+    frame(ctx, theme, state, size, vec![
+        egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: m },
+        egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: m },
+    ])
+}
+
+/// Where the widget `id` was laid out last pass, if it was.
+fn drawn(ctx: &egui::Context, id: Id) -> Option<Rect> {
+    ctx.read_response(id).map(|r| r.rect)
+}
+
+/// Every text the frame painted, with where.
+fn texts(out: &egui::FullOutput) -> Vec<(String, Rect)> {
+    fn visit(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.visual_bounding_rect())),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, out)),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for c in &out.shapes {
+        visit(&c.shape, &mut found);
+    }
+    found
+}
+
+/// A fresh state on `page`, with the history on it.
+fn on(page: GuiPage) -> GuiState {
+    let mut state = GuiState::default();
+    state.go(page, How::Replace);
+    state
+}
+
+/// EVERY PAGE'S PATH STARTS AT HOME AND ENDS AT THE PAGE, AND NAMES NO PAGE TWICE (rung 1's test:
+/// "every page has a parent chain ending at Home; no page's chain loops"). And the cases the design
+/// names: Home is the H alone; a category's page is H and itself; a page in a row is H, its
+/// category, itself; under Home's own category there is no separate parent; Relay Control, outside
+/// the rows, is H and itself. Seen red 2026-11-30 with Relay Control's words taken out of the file
+/// (its `label` and `hint`): "RelayControl: the path ends at the page itself, not [\"humanity\"];
+/// left: Some(Humanity), right: Some(RelayControl)".
+#[test]
+fn every_pages_path_starts_at_home_and_ends_at_the_page() {
+    let menu = crate::gui::navigation::menu();
+    let home_page = menu.desktop.iter().find(|c| c.id == menu.file.breadcrumb.home).expect("Home is a category").button.page;
+    for &page in crate::gui::dispatch::ALL_PAGES {
+        if matches!(page, GuiPage::None | GuiPage::MainMenu) {
+            continue;
+        }
+        let path = crumbs::crumbs(&menu, page, crate::gui::pages::dev_tab::FIRST_SECTION);
+        let ids: Vec<&str> = path.iter().map(|c| c.button.id.as_str()).collect();
+        assert_eq!(path.first().map(|c| c.role), Some(crumbs::Role::Home), "{page:?}: the path starts at Home: {ids:?}");
+        assert_eq!(path.last().map(|c| c.button.page), Some(page), "{page:?}: the path ends at the page itself, not {ids:?}");
+        let places: Vec<(GuiPage, Option<String>)> = path.iter().map(|c| (c.button.page, c.button.section.clone())).collect();
+        assert!(places.iter().enumerate().all(|(i, p)| !places[..i].contains(p)), "{page:?}: the path names a page twice: {ids:?}");
+        assert!(path.len() <= 3, "{page:?}: at most Home, a parent and the page: {ids:?}");
+        if page == home_page {
+            assert_eq!(path.len(), 1, "Home is the H alone");
+        }
+    }
+    let roles = |page, section: &str| crumbs::crumbs(&menu, page, section).iter().map(|c| (c.role, c.button.id.clone())).collect::<Vec<_>>();
+    use crumbs::Role::*;
+    assert_eq!(roles(GuiPage::Notes, ""), vec![(Home, "humanity".into()), (Parent, "apps".into()), (Current, "notes".into())]);
+    assert_eq!(roles(GuiPage::Apps, ""), vec![(Home, "humanity".into()), (Current, "apps".into())]);
+    assert_eq!(roles(GuiPage::Governance, ""), vec![(Home, "humanity".into()), (Current, "governance".into())], "under Home's own category, Home is the parent");
+    assert_eq!(roles(GuiPage::Dev, "performance"), vec![(Home, "humanity".into()), (Parent, "dev".into()), (Current, "performance".into())], "a Dev part is a page of the Dev row");
+    assert_eq!(roles(GuiPage::RelayControl, ""), vec![(Home, "humanity".into()), (Current, "relay_control".into())]);
+}
+
+/// THE BREADCRUMB FITS BY HIDING THE PARENT, THEN CUTTING THE PAGE'S NAME; THE H STAYS (section 2,
+/// item 6; the "..." itself goes before the name is cut, since the first phone snapshot showed
+/// "H · ... · ...", the page's name cut to nothing). Widths: H 44, separators 12, parent 60, the page 80; the ellipsis 44. Seen red
+/// 2026-11-30 with the parent's ellipsis left out (the page was cut instead): "room 200: the parent
+/// becomes the ellipsis; left: [('L', 44.0), ('S', 12.0), ('L', 60.0), ('S', 12.0), ('L', 72.0)]".
+#[test]
+fn the_breadcrumb_fits_by_hiding_the_parent_then_cutting_the_page() {
+    let fit = |room| bar::fit_for_test(&[44.0, 60.0, 80.0], Some(1), 12.0, 44.0, room);
+    assert_eq!(fit(300.0), vec![('L', 44.0), ('S', 12.0), ('L', 60.0), ('S', 12.0), ('L', 80.0)], "room for all of it");
+    assert_eq!(fit(200.0), vec![('L', 44.0), ('S', 12.0), ('E', 44.0), ('S', 12.0), ('L', 80.0)], "room 200: the parent becomes the ellipsis");
+    assert_eq!(fit(150.0), vec![('L', 44.0), ('S', 12.0), ('L', 80.0)], "room 150: then the ellipsis goes too, before the page's name is cut");
+    assert_eq!(fit(100.0), vec![('L', 44.0), ('S', 12.0), ('L', 44.0)], "room 100: then the page's name is cut");
+    assert_eq!(fit(50.0).first(), Some(&('L', 44.0)), "the H always stays");
+    // With no parent (H, the page) only the page is cut.
+    assert_eq!(bar::fit_for_test(&[44.0, 80.0], None, 12.0, 44.0, 100.0), vec![('L', 44.0), ('S', 12.0), ('L', 44.0)]);
+}
+
+/// THE MENU IS A STEP: BACK RETURNS TO THE PAGE UNDER IT, AND A PAGE CHOSEN IN IT TAKES ITS PLACE
+/// (question 3, decided: "a page (Back returns, it is in history)"). Seen red 2026-11-30 with
+/// `choose` opening the page without `leave_menu`: "Back from the page chosen returns to Notes, not
+/// the Menu; left: Menu, right: Notes" (as written).
+#[test]
+fn the_menu_is_a_step_back_returns_and_a_choice_takes_its_place() {
+    let ctx = egui::Context::default();
+    let mut state = on(GuiPage::Notes);
+    open(&ctx, &mut state, false);
+    assert_eq!(state.active_page, GuiPage::Menu);
+    assert!(state.back(), "the Menu is in the history");
+    assert_eq!(state.active_page, GuiPage::Notes, "Back from the Menu returns to the page under it");
+    open(&ctx, &mut state, false);
+    state.escape();
+    assert_eq!(state.active_page, GuiPage::Notes, "Escape on the Menu returns there too (it opened From that page)");
+    open(&ctx, &mut state, false);
+    let menu = crate::gui::navigation::menu();
+    let calendar = menu.desktop.iter().flat_map(|c| c.items.iter()).find(|b| b.page == GuiPage::Calendar).expect("Calendar").clone();
+    choose(&mut state, &calendar);
+    assert_eq!(state.active_page, GuiPage::Calendar);
+    assert!(state.back());
+    assert_eq!(state.active_page, GuiPage::Notes, "Back from the page chosen returns to Notes, not the Menu");
+    assert!(state.forward());
+    assert_eq!(state.active_page, GuiPage::Calendar, "and Forward to the page chosen");
+}
+
+/// THE PHONE'S OWN BACK BUTTON closes what is open nearest first: the bell's list, the Menu (back to
+/// the page under it), the chat's rooms list on a phone (the conversation stays), then the history's
+/// Back (question 4, decided "yes"; winit hands the button to engine/frame_keys.rs as the go-back key,
+/// whose test is beside it). A device must still confirm it. Seen red 2026-11-30 with the rooms list
+/// left out of `phone_back`: "Back closes the rooms list and stays in Chat; left: Notes, right: Chat".
+#[test]
+fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
+    let ctx = egui::Context::default();
+    let mut state = on(GuiPage::Notes);
+    state.go(GuiPage::Chat, How::Beside);
+    state.notify.panel_open = true;
+    assert!(phone_back(&ctx, &mut state));
+    assert!(!state.notify.panel_open, "Back closes the bell's list first");
+    assert_eq!(state.active_page, GuiPage::Chat);
+    open(&ctx, &mut state, false);
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the Menu, back to the page under it");
+    ctx.data_mut(|d| d.insert_temp(Id::new("chat_phone_shows_rooms"), true));
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the rooms list and stays in Chat");
+    assert_eq!(ctx.data(|d| d.get_temp::<bool>(Id::new("chat_phone_shows_rooms"))), Some(false), "the list is down");
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Notes, "then Back goes back");
+    let mut title = GuiState::default();
+    title.show_title();
+    assert!(!phone_back(&ctx, &mut title), "on the title screen it does nothing");
+}
+
+/// THE LAST ROOM COMES BACK AFTER A RESTART, AND A ROOM THAT IS GONE FALLS BACK TO #GLOBAL (question
+/// 6, decided "a small per-server saved field"). The room is noted once the server lists it, saved
+/// in config.json's text, read back into a fresh app, opened before the server's list arrives, and
+/// kept when the list has it; a list without it opens #global and forgets it. A conversation is
+/// never kept. Seen red 2026-11-30 with config.rs not writing the field: "the restarted app opens
+/// the room it had; left: \"global\", right: \"ops\"".
+#[test]
+fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global() {
+    crate::config::keep_saves_off_disk();
+    let room = |id: &str| crate::gui::ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
+    let mut state = GuiState::default();
+    state.server_url = "https://example.test".into();
+    state.connected_server_url = "https://example.test".into();
+    state.chat_channels = vec![room("global"), room("ops")];
+    state.chat_active_channel = "dm:abcd".into();
+    assert!(!prefs::remember_room(&mut state), "a conversation is never kept");
+    state.chat_active_channel = "ops".into();
+    assert!(prefs::remember_room(&mut state), "a listed room is noted");
+    assert!(state.settings_dirty, "and the config is saved at the frame's end");
+    let text = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).expect("the config writes");
+    let saved: crate::config::AppConfig = serde_json::from_str(&text).expect("and reads");
+    let restart = || {
+        let mut s = GuiState::default();
+        saved.apply_to_gui_state(&mut s);
+        s
+    };
+    let mut after = restart();
+    assert_eq!(after.chat_active_channel, "ops", "the restarted app opens the room it had");
+    after.connected_server_url = "https://example.test".into();
+    after.chat_channels = vec![room("global"), room("ops")];
+    prefs::remember_room(&mut after);
+    assert_eq!(after.chat_active_channel, "ops", "the server still lists it: it stays");
+    let mut gone = restart();
+    gone.connected_server_url = "https://example.test".into();
+    gone.chat_channels = vec![room("global")];
+    prefs::remember_room(&mut gone);
+    assert_eq!(gone.chat_active_channel, "global", "a room the server no longer lists opens #global");
+    assert!(gone.nav.last_rooms.is_empty(), "and is forgotten");
+}
+
+/// EVERY SEPARATOR DRAWS IN THE APP'S FONTS: a character the fonts lack draws as a box (the
+/// icon-glyph lint's class of fault, here for a character that comes from a data file). Seen red
+/// 2026-11-30 with U+2B9E put in the right bullet's place: "right_bullet: U+2B9E is not in the app's
+/// fonts". The three shipped (U+00B7, U+2192, U+2023) are.
+#[test]
+fn every_separator_draws_in_the_apps_fonts() {
+    let (ctx, theme, _p) = app(false);
+    let _ = ctx.run(egui::RawInput::default(), |_| {});
+    let menu = crate::gui::navigation::menu();
+    assert!(!menu.file.breadcrumb.separators.is_empty());
+    for s in &menu.file.breadcrumb.separators {
+        for c in s.text.chars() {
+            let has = ctx.fonts(|f| f.has_glyph(&FontId::proportional(theme.font_size_body), c));
+            assert!(has, "{}: U+{:04X} is not in the app's fonts", s.id, c as u32);
+        }
+    }
+    assert_eq!(prefs::separator_text(&menu, ""), "\u{b7}", "the default is the middle dot");
+    assert_eq!(prefs::separator_text(&menu, "no_such"), "\u{b7}", "an unknown choice is the default");
+}
+
+/// THE PHONE GETS THE ONE-ROW BAR, A COMPUTER KEEPS THE TWO ROWS, AND A CHOICE HOLDS ON EITHER
+/// (question 2, decided). Seen red 2026-11-30 with `menu_bar_on` ignoring the choice on a phone:
+/// "a phone may choose the rows".
+#[test]
+fn a_phone_gets_the_bar_a_computer_the_rows_and_a_choice_holds() {
+    assert!(prefs::menu_bar_on(None, true), "a phone's own is the bar");
+    assert!(!prefs::menu_bar_on(None, false), "a computer's own is the two rows");
+    assert!(prefs::menu_bar_on(Some(prefs::TopBar::Menu), false), "a computer may choose the bar");
+    assert!(!prefs::menu_bar_on(Some(prefs::TopBar::Rows), true), "a phone may choose the rows");
+}
+
+/// THE BAR FITS THE OPERATOR'S PHONE IN ONE ROW (section 3: "At 412 x 915 the bar is one row of the
+/// theme's touch_target"): Back, Forward, Menu and the breadcrumb's buttons each a finger either way,
+/// nothing past the bell's corner, the bell at the right edge and no "?", and the rows' height one
+/// row (the second row's 44 points back to the page). On Notes (H, Apps, Notes) and on the longest
+/// path name, Server settings. Seen red 2026-11-30 with the breadcrumb given the whole width (the
+/// bell's corner not kept): "Notes: `nav_crumb_parent` ends before the bell: [[298.4 0.0] - [372.2
+/// 44.0]], the bell [[360.0 0.0] - [404.0 44.0]]".
+#[test]
+fn the_bar_fits_a_phone_in_one_row() {
+    let (ctx, mut theme, _p) = app(true);
+    let finger = theme.touch_target;
+    for page in [GuiPage::Notes, GuiPage::ServerSettings, GuiPage::Humanity] {
+        let mut state = on(page);
+        state.go(GuiPage::Apps, How::Beside);
+        state.go(page, How::Beside); // Back has somewhere to go, so it is a button
+        for _ in 0..3 {
+            frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+        }
+        let bell = em::corner_rect(&ctx, &theme, em::bell_slot(true));
+        for id in ["nav_back", "nav_menu_button", "nav_crumb_home", "nav_crumb_parent", "nav_crumb_more"] {
+            let Some(r) = drawn(&ctx, Id::new(id)) else { continue };
+            assert!(r.width() >= finger - 0.5 && r.height() >= finger - 0.5, "{page:?}: `{id}` is a finger either way: {r:?}");
+            assert!(r.right() <= bell.left(), "{page:?}: `{id}` ends before the bell: {r:?}, the bell {bell:?}");
+        }
+        assert!(drawn(&ctx, Id::new("nav_menu_button")).is_some(), "{page:?}: the Menu button is drawn");
+        assert!(drawn(&ctx, Id::new("help_toggle_button")).is_none(), "{page:?}: no help button with the bar");
+        if let Some(cur) = drawn(&ctx, Id::new("nav_crumb_current")) {
+            assert!(cur.right() <= bell.left() + 0.5, "{page:?}: the page's name ends before the bell: {cur:?}");
+        }
+        let one_row = em::primary_height(&ctx, &theme) + theme.nav_separator_height;
+        assert_eq!(em::rows_height(&ctx, &theme), one_row, "{page:?}: one row");
+        assert!(bell.right() >= PHONE.x - 12.0, "the bell is at the right edge");
+    }
+}
+
+/// ON A COMPUTER THE BAR (CHOSEN) SHOWS THE WHOLE PATH: on the TV's 2560 points nothing is hidden.
+/// Seen red 2026-11-30 with the breadcrumb given a twentieth of its room: "`Apps` is in the bar:
+/// [\"Menu\", \"H\", \"Home\", \"·\", \"…\", \"·\", \"Notes\"]" (which also showed the H drawing
+/// its word beside it: the H is its icon alone since).
+#[test]
+fn the_bar_on_a_computer_shows_the_whole_path() {
+    let (ctx, mut theme, _p) = app(false);
+    let mut state = on(GuiPage::Notes);
+    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    let mut out = frame(&ctx, &mut theme, &mut state, TV, Vec::new());
+    for _ in 0..2 {
+        out = frame(&ctx, &mut theme, &mut state, TV, Vec::new());
+    }
+    let top = em::primary_height(&ctx, &theme);
+    let bar: Vec<String> = texts(&out).into_iter().filter(|(_, r)| r.center().y < top).map(|(s, _)| s).collect();
+    for want in [t("nav.menu"), t("nav.apps"), t("nav.notes"), "\u{b7}"] {
+        assert!(bar.iter().any(|s| s == want), "`{want}` is in the bar: {bar:?}");
+    }
+    assert!(drawn(&ctx, Id::new("nav_crumb_more")).is_none(), "nothing is hidden on the TV");
+}
+
+/// THE MENU PAGE LISTS EVERY PAGE OF THE ROWS, NOTHING COLLAPSED, AND A TAP ON A ROW OPENS ITS PAGE
+/// (section 4). Every row is the whole width, a finger tall at least, and named for screen readers;
+/// the page under the Menu is marked. Seen red 2026-11-30 with the categories' own pages left out of
+/// their chapters: "the row for `humanity` is drawn".
+#[test]
+fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
+    let (ctx, mut theme, _p) = app(true);
+    let mut state = on(GuiPage::Notes);
+    open(&ctx, &mut state, false);
+    for _ in 0..3 {
+        frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+    }
+    let menu = crate::gui::navigation::menu();
+    let finger = theme.touch_target;
+    for cat in &menu.desktop {
+        for b in std::iter::once(&cat.button).chain(cat.items.iter()) {
+            let r = drawn(&ctx, Id::new(("menu_page_row", b.id.as_str()))).unwrap_or_else(|| panic!("the row for `{}` is drawn", b.id));
+            assert!(r.height() >= finger - 0.5, "`{}`'s row is a finger tall: {r:?}", b.id);
+            assert!(r.width() >= PHONE.x - 40.0, "`{}`'s row takes the width: {r:?}", b.id);
+        }
+    }
+    for ch in &menu.file.menu.chapters_after {
+        let _ = ch; // the chapters after are drawn below the pages; their radios are tested by the a11y walk
+    }
+    // The first row (Humanity) is on screen: tap it.
+    let row = drawn(&ctx, Id::new(("menu_page_row", "humanity"))).expect("Humanity's row");
+    click(&ctx, &mut theme, &mut state, PHONE, row.center());
+    assert_eq!(state.active_page, GuiPage::Humanity, "a tap on a row opens its page");
+    assert!(state.back());
+    assert_eq!(state.active_page, GuiPage::Notes, "and Back returns to the page the Menu covered");
+}
+
+/// OPENED FROM THE KEYBOARD, THE MENU TAKES THE KEYBOARD, AND GIVES IT BACK TO THE MENU BUTTON
+/// (section 3, Focus). Seen red 2026-11-30 with the Menu button not asking for it back: "the keyboard
+/// is back on the Menu button; left: None, right: Some(F17D)".
+#[test]
+fn the_menu_takes_the_keyboard_and_gives_it_back() {
+    let (ctx, mut theme, _p) = app(false);
+    let mut state = on(GuiPage::Notes);
+    state.nav.top_bar = Some(prefs::TopBar::Menu);
+    let size = egui::vec2(1600.0, 1000.0);
+    for _ in 0..2 {
+        frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    }
+    let button = Id::new(bar::MENU_BUTTON_ID);
+    ctx.memory_mut(|m| m.request_focus(button));
+    frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    key(&ctx, &mut theme, &mut state, size, egui::Key::Enter);
+    assert_eq!(state.active_page, GuiPage::Menu, "Enter on the Menu button opens the Menu");
+    frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    assert_eq!(ctx.memory(|m| m.focused()), Some(Id::new(("menu_page_row", "humanity"))), "the keyboard is on the Menu's first row");
+    assert!(state.back());
+    frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    frame(&ctx, &mut theme, &mut state, size, Vec::new());
+    assert_eq!(ctx.memory(|m| m.focused()), Some(button), "the keyboard is back on the Menu button");
+}

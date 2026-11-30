@@ -2,6 +2,8 @@
 
 pub mod main_menu;
 pub mod escape_menu;
+/// The Menu page and the one-row top bar that opens it (docs/design/navigation-redesign.md, 2026-11-30).
+pub mod menu;
 pub mod settings;
 pub mod settings_time;
 pub mod settings_garden;
