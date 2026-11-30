@@ -26,6 +26,21 @@ original" switch (off by default).
   every file that is not a picture), a picture already within 1600 whose new copy would not save a
   quarter (each new JPEG loses a little, so it is not done for nothing), and one over 40 MB or 50
   megapixels (a cheap phone's memory).
+- **Memory: a budget that fits a 2 GB phone** (2026-11-30 review, finding 3). A picture file says
+  how big it is and a decoder believes it: a 600 KB PNG whose colour profile was a packed stream of
+  zeros unpacked to 1.1 GB inside image 0.25's `PngDecoder::new` (no limits at all) before any size
+  check. Now every picture from outside the app is decoded through
+  `src/gui/widgets/picture_decode.rs` (the phone-size copy, a received picture in
+  `image_cache.rs`, a video's poster): a PNG loses its packed side chunks (`iCCP`, `zTXt`,
+  `iTXt`) before any decoder sees it; every decoder has limits (no side over 16,384, no allocation
+  over the budget); the sides are read from the header before anything is unpacked; and a picture
+  whose pixels would take more than **160 MB** is not decoded (a 50-megapixel photo at 3 bytes a
+  pixel is 150 MB; a typical 12-megapixel photo 36 MB). The copy is made small first and turned
+  "this way up" after, with a thumbnail that averages into the small picture directly, so there is
+  no second full-size buffer: with the file (at most 40 MB) and the copy (about 20 MB at most), one
+  picture peaks near 220 MB, within what a 2 GB phone keeps for the app in front. The website
+  counts a picture's pixels from its header (`headerSize`: a PNG's IHDR, a JPEG's frame header, a
+  WebP's VP8/VP8L/VP8X) before `createImageBitmap`, and one it cannot read is not decoded.
 - **Size limits.** A picture over the server's limit is let through to its attach step, where the
   phone-size copy is what the limit is held to; "Send the original" is then off and says why. A
   picture in a direct message over the private limit goes through the server at phone size
@@ -97,11 +112,33 @@ the desktop was shown as posted and never went; the website disabled the message
   before its answer goes again on the next connection (once there); the recipient's app keeps a
   message once however many copies arrive (it drops a repeat by the message's own signature).
   The waiting ones go once the new connection's mailbox was read, at the background pace the
-  friendship passes keep (the relay's burst of 8 puts); one the person sends now goes at once,
-  after those written before it.
+  friendship passes keep; one the person sends now waits its turn behind them at that same pace.
+- **Nothing goes before the socket has signed in** (2026-11-30 review, finding 2). The relay drops
+  every frame but the identify until it answers it, so a message sent in that window was lost
+  while the app counted it as on its way ("Sending..." until the connection dropped). Native gates
+  on `ws_identified`, the website on `ws._identityAccepted` (its first `peer_list`); a room line
+  written in that window waits like one written offline.
+- **The relay's pace for direct messages** (finding 4). The relay takes a burst of 8 puts to
+  others, refilled one a second, one per 5 s for an account under ten minutes old
+  (`relay/handlers/dm_rate.rs`), and refuses a put over it. Every background put in an app draws on
+  one budget: native `net/put_pacer.rs` (the outbox, the friendship-pass sweep and organisation
+  mail), and the website's `chat-outbox.js` pace, which the pass sweep reserves from
+  (`reservePace`). 6 puts at once, then one a second; a message is 2 (only the recipient's is
+  counted). Pressing Send does not skip it. A `rate` refusal is never "Not sent": the message
+  stays in the outbox, the budget is spent, and it refills at the new-account pace (one message
+  per 5.5 s) for the relay's ten-minute window, so the refused one goes again.
 - **A room line is not sealed** (a room is public), and no unsealed message is ever written to
   disk, so **a room line waits only while the app runs**, signed when it was written, and goes once
-  the socket has signed in again.
+  the socket has signed in again, to the server the socket dials (not the Settings address field,
+  which can hold one being typed).
+- **The relay's pace for room lines** (finding 1). The relay lets a line through once at least one
+  whole second has passed since the sender's last, counting whole seconds, and a line sent later
+  than its wait starts its Fibonacci steps (1, 1, 2, 3, 5 s...) again; an account under ten minutes
+  waits 5 s (`relay/handlers/chat_rate.rs`). So lines that waited go **one at a time**, each after
+  the last one's echo, 2.2 s apart (6.2 s for a new account). The app does not know an account's
+  age; the relay's `too_fast` answer to a waiting line tells it, and that line goes back first and
+  goes again after 6.2 s (`new_account_wait`, a brand-new identity's first minute, waits 10 s and
+  goes again). A line the person writes while lines wait, or within the pace, waits behind them.
 - **Where:** native `src/gui/pages/chat/outbox.rs` (`keep_dm`, `keep_line`, `pump` every frame from
   `engine/frame_ws_poll.rs`, `on_answer` from `engine/put_answer.rs`), the send path in
   `src/gui/pages/chat.rs send_composed_content`, the row states in `line_limit.rs`
@@ -121,3 +158,34 @@ goes once; the mark is drawn only on my messages the server has). Website:
 `scripts/tests/chat-outbox-web.test.js`, `chat-data-saving-web.test.js`, and
 `chat-data-saving-browser.test.js` (the canvas in a real headless Chromium: a GPS-tagged photo
 comes back with no Exif; boots a browser, so run by hand).
+
+The 2026-11-30 review's fixes, each seen red against the outbox as merged: a burst of room lines
+and a burst of DMs (with a press in the middle) run against the relay's own limiters (native calls
+`chat_rate::RateLimitState` and `dm_rate::DmRateLimits`; the website's test reads their constants
+from the relay's source), for an established account and one under ten minutes old; Send pressed
+in the sign-in window sends nothing; a PNG whose profile unpacks to 16 MB from about 16 KB is made
+at phone size, opened as a received picture and as a poster holding under 1 MB at once (a
+counting allocator in `attach_shrink_tests.rs`); the website never decodes a picture whose header
+says 20000 x 20000; the website's pass sweep spends the outbox's budget (`friend-pass-web.test.js`).
+
+## Open items
+
+- **Duplicates after a lost answer** (review finding 5). A message whose answer was lost goes
+  again on the next connection; the recipient drops the repeat by its signature, but the resend
+  spends another token (and a stranger's knock), and if it is then refused, "Not sent" shows for
+  a message the recipient has, and "Edit and send again" makes a real second copy. A `rate`
+  retry also sends my own copy again (my other devices drop the repeat). The fix is a relay-side
+  answer for a put it already holds (by the sealed copy's hash).
+- **A line held by the pace while connected reads "Waiting to send. It goes when you are connected
+  again."**: the words are for being offline; a line waiting a few seconds for the pace or for
+  sign-in would read better as its own words.
+- **No cap on the outbox's size**, and `not_sent` is never pruned; the native pump copies the
+  outbox each frame while answers are pending. A cap with words when it is reached is wanted.
+- **Website DM "Not sent" has no "Edit and send again"** (native has it); website
+  `deleteConversation` does not purge the outbox; website `keepDm` writes the history before the
+  outbox (a narrow window).
+- **Switching servers by un-parking a connection** keeps `went`, and a parked socket's
+  `dm_put_ok` is never handled.
+- **Native HEAD size asks** start one OS thread per picture, uncapped.
+- **Room lines on the website** are tagged with no server: they go on whichever socket is signed in
+  next (the desktop tags each with the server its socket dials).

@@ -56,8 +56,18 @@ test("a room picture's size is asked with one HEAD request", async () => {
 });
 
 /** Bytes that start like a kind of picture (for the module's own sniff). */
-const JPEG = Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]);
 const PNG = Uint8Array.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+/** A JPEG's first bytes: SOI, a JFIF segment, then its frame header (SOF0) saying `w` x `h`. */
+function jpegOf(w, h) {
+  return Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+    0xFF, 0xC0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]);
+}
+/** A PNG's first bytes: its signature and an IHDR saying `w` x `h`. */
+function pngOf(w, h) {
+  const be = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  return Uint8Array.from([...PNG, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...be(w), ...be(h), 8, 6, 0, 0, 0, 0, 0, 0, 0]);
+}
+const JPEG = jpegOf(4000, 3000);
 function fileOf(bytes, name, size) {
   return { name, size: size || bytes.length, type: '', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
 }
@@ -96,14 +106,33 @@ test('a phone photo goes at phone size, as the canvas drew it', async () => {
   assert.strictEqual(p.file.name, 'IMG_0001.jpg');
   assert.strictEqual(p.file.type, 'image/jpeg');
 
-  assert.strictEqual(await D.shrinkPicture(fileOf(JPEG, 'small.jpg', 400 * 1024), env(800, 600, 350 * 1024)), null, 'a small picture is left as it is');
-  assert.ok(await D.shrinkPicture(fileOf(JPEG, 'small.jpg', 400 * 1024), env(800, 600, 200 * 1024)), 'but a copy half its size goes');
+  assert.strictEqual(await D.shrinkPicture(fileOf(jpegOf(800, 600), 'small.jpg', 400 * 1024), env(800, 600, 350 * 1024)), null, 'a small picture is left as it is');
+  assert.ok(await D.shrinkPicture(fileOf(jpegOf(800, 600), 'small.jpg', 400 * 1024), env(800, 600, 200 * 1024)), 'but a copy half its size goes');
   assert.strictEqual(await D.shrinkPicture(fileOf(Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]), 'wave.gif'), env(2000, 2000, 10)), null, 'a GIF may move');
   const apng = new Uint8Array([...PNG, 0, 0, 0, 8, 0x61, 0x63, 0x54, 0x4C]);
   assert.strictEqual(await D.shrinkPicture(fileOf(apng, 'moving.png'), env(2000, 2000, 10)), null, 'an animated PNG keeps its movement');
   assert.strictEqual(await D.shrinkPicture(fileOf(Uint8Array.from([0x25, 0x50, 0x44, 0x46]), 'notes.pdf'), env(1, 1, 1)), null, 'not a picture');
-  const sticker = await D.shrinkPicture(fileOf(PNG, 'sticker.png', 3 * 1024 * 1024), env(2400, 2400, 900 * 1024, true));
+  const sticker = await D.shrinkPicture(fileOf(pngOf(2400, 2400), 'sticker.png', 3 * 1024 * 1024), env(2400, 2400, 900 * 1024, true));
   assert.strictEqual(sticker.file.type, 'image/png', 'see-through parts: still a PNG');
   assert.strictEqual(sticker.file.name, 'sticker.png');
   assert.ok(D.mayShrink('IMG_0001.JPG', 7 * 1024 * 1024) && !D.mayShrink('a.jpg', D.READ_MAX + 1) && !D.mayShrink('a.gif', 1) && !D.mayShrink('a.pdf', 1));
+});
+
+// A PICTURE'S PIXELS ARE COUNTED FROM ITS HEADER BEFORE IT IS DECODED (2026-11-30 review): a file of
+// a few hundred bytes can say it is 20000 x 20000 (400 megapixels, 1.6 GB once the browser decodes
+// it). It is never handed to createImageBitmap; it goes as it is. A header that cannot be read is
+// not decoded either. The header is read right for each kind (a PNG's IHDR, a JPEG's frame header
+// after other segments, a WebP's VP8X).
+// Seen red 2026-11-30 against the pictures as merged (b81e0e848): "never decoded" failed (the
+// whole file went to createImageBitmap first).
+test("a picture's pixels are counted from its header before it is decoded", async () => {
+  for (const [bytes, name] of [[pngOf(20000, 20000), 'huge.png'], [jpegOf(20000, 20000), 'huge.jpg'], [Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]), 'no-header.jpg']]) {
+    const e = env(20000, 20000, 10);
+    assert.strictEqual(await D.shrinkPicture(fileOf(bytes, name, 5 * 1024 * 1024), e), null, name + ': left as it is');
+    assert.deepStrictEqual(e.drawn, [], name + ': never decoded');
+  }
+  assert.deepStrictEqual(D.headerSize('png', pngOf(4000, 3000)), { width: 4000, height: 3000 });
+  assert.deepStrictEqual(D.headerSize('jpeg', jpegOf(1600, 1200)), { width: 1600, height: 1200 });
+  const vp8x = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0, 0x9F, 0x0F, 0, 0xB7, 0x0B, 0, 0, 0]);
+  assert.deepStrictEqual(D.headerSize('webp', vp8x), { width: 4000, height: 3000 });
 });

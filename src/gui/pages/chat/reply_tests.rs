@@ -14,6 +14,7 @@ fn app(channel: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.chat_active_channel = channel.into();
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.ws_client = Some(client);
+    gs.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
     (gs, sent)
 }
 

@@ -1773,8 +1773,8 @@ async function sendComposedContent(content) {
     const peer = activeDmPartner;
     const kept = !!window.hosOutbox && await hosOutbox.keepDm(peer, built);
     if (!kept) {
-      // No store to keep it in yet: sent as before, or not at all.
-      if (!socketOpen) return false;
+      // No store to keep it in yet: sent as before (signed in), or not at all.
+      if (!socketOpen || !ws._identityAccepted) return false;
       ws.send(JSON.stringify(built.recipientPut));
       ws.send(JSON.stringify(built.selfPut));
     }
@@ -1783,7 +1783,7 @@ async function sendComposedContent(content) {
     if (typeof clearReplyTarget === 'function') clearReplyTarget();
     addDmMessage(myName, content, sentTs, myKey, peer, true);
     if (kept) {
-      hosOutbox.flush(null, { pressed: true });
+      hosOutbox.flush(null, { pressed: true }); // once signed in, at the relay's pace (chat-outbox.js)
       hosOutbox.showDm(peer, sentTs);
     }
     upsertDmConversation(activeDmPartner, activeDmPartnerName || (peerData[activeDmPartner]?.display_name || shortKey(activeDmPartner)), content, sentTs, false);

@@ -60,6 +60,41 @@
     return false;
   }
 
+  /**
+   * A picture's width and height as its own header says, read from the bytes before anything is
+   * decoded (2026-11-30 review: the pixel count was checked only after createImageBitmap had
+   * decoded the whole picture). A PNG's IHDR, a JPEG's frame header (SOFn), a WebP's VP8, VP8L or
+   * VP8X header. Null when the header cannot be read: such a picture is not decoded.
+   */
+  function headerSize(kind, b) {
+    const be16 = (i) => (b[i] << 8) | b[i + 1];
+    const le24 = (i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+    const tag = (i, s) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]) === s;
+    if (kind === 'png') {
+      if (b.length < 24 || !tag(12, 'IHDR')) return null;
+      return { width: ((b[16] << 24) >>> 0) + (b[17] << 16) + (b[18] << 8) + b[19], height: ((b[20] << 24) >>> 0) + (b[21] << 16) + (b[22] << 8) + b[23] };
+    }
+    if (kind === 'jpeg') {
+      let i = 2;
+      while (i + 9 <= b.length) {
+        if (b[i] !== 0xFF) return null;
+        const m = b[i + 1];
+        if (m === 0xFF) { i += 1; continue; }
+        if (m === 0x01 || (m >= 0xD0 && m <= 0xD8)) { i += 2; continue; }
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { width: be16(i + 7), height: be16(i + 5) };
+        if (m === 0xD9 || m === 0xDA) return null;
+        i += 2 + be16(i + 2);
+      }
+      return null;
+    }
+    if (kind === 'webp' && b.length >= 30) {
+      if (tag(12, 'VP8 ')) return { width: (b[26] | (b[27] << 8)) & 0x3FFF, height: (b[28] | (b[29] << 8)) & 0x3FFF };
+      if (tag(12, 'VP8L')) return { width: 1 + (b[21] | ((b[22] & 0x3F) << 8)), height: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0F) << 10)) };
+      if (tag(12, 'VP8X')) return { width: 1 + le24(24), height: 1 + le24(27) };
+    }
+    return null;
+  }
+
   /** Could a file named `name` of `size` bytes be made smaller (decided before it is read)? */
   function mayShrink(name, size) {
     return Number(size) <= READ_MAX && /\.(jpe?g|png|webp)$/i.test(String(name || ''));
@@ -100,6 +135,9 @@
       const kind = sniff(bytes);
       if (kind !== 'jpeg' && kind !== 'png' && kind !== 'webp') return null;
       if (moves(kind, bytes)) return null;
+      // Its pixels counted from its header, before anything is decoded (a cheap phone's memory).
+      const said = headerSize(kind, bytes);
+      if (!said || !said.width || !said.height || said.width * said.height > PIXELS_MAX) return null;
       const decode = e.createImageBitmap || root.createImageBitmap;
       if (typeof decode !== 'function') return null;
       const bmp = await decode(file, { imageOrientation: 'from-image' });
@@ -245,7 +283,7 @@
 
   const api = {
     LONG_SIDE, QUALITY, READ_MAX, PIXELS_MAX, SETTING_KEY,
-    sniff, moves, mayShrink, renamed, fitted, worthIt, shrinkPicture, sizeWords, phoneSizeLines,
+    sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture, sizeWords, phoneSizeLines,
     setting, setSetting, metered, picturesWait, waitingWords, pictureSize, markRoomPicture, watchRoomPictures, drawSettingRow,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

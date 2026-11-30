@@ -38,6 +38,17 @@ pub(crate) const REQUEST_NOT_CONFIRMED: &str = "The server did not confirm the r
 /// here, even when its send was already settled), so the pump logs nothing for it.
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     let Some(answer) = Answer::read(frame) else { return false };
+    // Refused for the relay's rate: every background put (and the outbox) slows to the pace the
+    // relay holds this account to (net/put_pacer.rs `slow_down`, 2026-11-30 review, finding 4):
+    // one put to others per NEW_ACCOUNT_DELAY_SECS (5) for an account under ten minutes old
+    // (relay/handlers/dm_rate.rs), each message two of the pacer's puts (only the recipient's is
+    // counted there), with half a second of margin (one message every 5.5 s), for the relay's
+    // new-account window.
+    if matches!(&answer, Answer::Refused(_, reason) if reason == "rate") {
+        use crate::relay::relay::{NEW_ACCOUNT_DELAY_SECS, NEW_ACCOUNT_WINDOW_SECS};
+        let per_sec = f64::from(crate::net::put_pacer::PUTS_PER_CONTROL) / (NEW_ACCOUNT_DELAY_SECS as f64 + 0.5);
+        gs.pass_pacer.slow_down(per_sec, std::time::Duration::from_secs(NEW_ACCOUNT_WINDOW_SECS));
+    }
     // A household permit's send (ship homes 5b) is held apart from the passes' and settled there.
     if crate::engine::household::on_answer(gs, &answer) {
         return true;

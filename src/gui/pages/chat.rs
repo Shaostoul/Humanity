@@ -1490,12 +1490,15 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
                 }
                 Some(chat_obj.to_string())
             };
-            match (json_str_opt, state.ws_client.as_ref().filter(|c| c.is_connected())) {
+            // Before sign-in, behind lines that wait, or inside the relay's pace, it waits too.
+            let now = std::time::Instant::now();
+            match (json_str_opt, state.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
                 (Some(json_str), Some(client)) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
                     client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
                     state.chat_sent_timestamps.push(ts);
+                    outbox::line_went_now(state, now);
                 }
                 // Not connected: a room line waits while the app runs (chat/outbox.rs).
                 (Some(json_str), None) => {

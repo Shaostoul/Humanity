@@ -57,10 +57,103 @@ pub struct ChatOutbox {
     pub(crate) lines: Vec<WaitingLine>,
     /// The direct messages sent on this connection whose answer has not come: (ref, peer, ts).
     pub(crate) went: Vec<(String, String, u64)>,
+    /// The room line on its way and when it went: the next waits for its answer (one at a time).
+    pub(crate) line_out: Option<(WaitingLine, Instant)>,
+    /// When the next room line may go: the relay's pace ([`line_gap`]).
+    pub(crate) next_line_at: Option<Instant>,
+    /// Until when room lines go at the new-account pace, learned from a `too_fast` answer.
+    pub(crate) slow_until: Option<Instant>,
+}
+
+/// THE RELAY'S PACE FOR ROOM LINES (2026-11-30 review, finding 1: lines that waited all went in
+/// one frame and every one after the first came back "too fast"). The relay lets a line through
+/// once at least `FIB_DELAYS[0]` (1) whole seconds have passed since the sender's last, counting
+/// whole seconds, and a line sent later than its wait starts the Fibonacci steps again
+/// (relay/handlers/chat_rate.rs `take`), so a line every 2 whole seconds, plus a margin, never
+/// climbs the steps. An account under `NEW_ACCOUNT_WINDOW_SECS` (10 minutes) waits
+/// `NEW_ACCOUNT_DELAY_SECS` (5), so 6 whole seconds; the app learns that from the relay's
+/// `too_fast` answer to a waiting line, which puts the line back first to go again.
+fn line_gap(slow: bool) -> std::time::Duration {
+    use crate::relay::relay::{FIB_DELAYS, NEW_ACCOUNT_DELAY_SECS};
+    let whole = if slow { NEW_ACCOUNT_DELAY_SECS } else { FIB_DELAYS[0] };
+    std::time::Duration::from_secs(whole + 1) + std::time::Duration::from_millis(200)
 }
 
 fn connected(gs: &GuiState) -> bool {
     gs.ws_client.as_ref().is_some_and(|c| c.is_connected())
+}
+
+/// The server a room line goes to, in one form whatever wrote it (`https://host`, `wss://host/ws`):
+/// the one the socket dials, else the address in Settings (2026-11-30 review: the address field
+/// can hold one being typed).
+fn dialled(gs: &GuiState) -> String {
+    let url = gs.ws_client.as_ref().map(|c| c.server_url().to_string()).unwrap_or_else(|| gs.server_url.clone());
+    let u = url.trim().to_ascii_lowercase();
+    let u = ["https://", "http://", "wss://", "ws://"].iter().find_map(|p| u.strip_prefix(p)).unwrap_or(&u);
+    let u = u.trim_end_matches('/');
+    u.strip_suffix("/ws").unwrap_or(u).to_string()
+}
+
+/// May a room line the person writes now go at once: signed in, nothing of theirs waiting or on its
+/// way to this server, and the relay's pace kept? Otherwise it waits in the outbox, behind the rest.
+pub(crate) fn line_may_go_now(gs: &GuiState, now: Instant) -> bool {
+    let here = dialled(gs);
+    connected(gs)
+        && gs.ws_identified
+        && gs.chat_outbox.line_out.is_none()
+        && !gs.chat_outbox.lines.iter().any(|l| l.server == here)
+        && gs.chat_outbox.next_line_at.is_none_or(|t| now >= t)
+}
+
+/// A room line went at once (chat.rs): the next keeps the relay's pace after it.
+pub(crate) fn line_went_now(gs: &mut GuiState, now: Instant) {
+    let slow = gs.chat_outbox.slow_until.is_some_and(|u| now < u);
+    gs.chat_outbox.next_line_at = Some(now + line_gap(slow));
+}
+
+/// The relay refused one of my room lines (line_limit.rs `on_refused`, first). True when it was the
+/// waiting line on its way and the refusal was the relay's pace (`too_fast`) or a brand-new
+/// account's first minute (`new_account_wait`): it goes back first and goes again after the wait,
+/// so the person never sees "Not sent" for a line the app sent too soon.
+pub(crate) fn on_line_refused(gs: &mut GuiState, ts: u64, reason: &str) -> bool {
+    let wait = match reason {
+        "too_fast" => line_gap(true),
+        "new_account_wait" => std::time::Duration::from_secs(10),
+        _ => return false,
+    };
+    let Some((line, at)) = gs.chat_outbox.line_out.take_if(|(l, _)| l.ts == ts) else { return false };
+    if reason == "too_fast" {
+        gs.chat_outbox.slow_until = Some(at + std::time::Duration::from_secs(crate::relay::relay::NEW_ACCOUNT_WINDOW_SECS));
+    }
+    gs.chat_outbox.next_line_at = Some(at + wait);
+    set_row(gs, &line.channel, line.ts, LineSend::Waiting);
+    gs.chat_outbox.lines.insert(0, line);
+    true
+}
+
+/// Send the next room line that waits, if the one before it was answered and the pace allows.
+fn pump_lines(gs: &mut GuiState, now: Instant) {
+    if let Some((line, at)) = gs.chat_outbox.line_out.as_ref() {
+        let me = gs.profile_public_key.as_str();
+        let state = gs.chat_messages.iter().find(|m| m.channel == line.channel && m.sender_key == me && m.timestamp_ms == line.ts).map(|m| &m.send_state);
+        let unanswered = std::time::Duration::from_millis(super::line_limit::UNCONFIRMED_AFTER_MS);
+        if state == Some(&LineSend::Sending) && now.saturating_duration_since(*at) < unanswered {
+            return; // its echo or its refusal has not come
+        }
+        gs.chat_outbox.line_out = None;
+    }
+    if gs.chat_outbox.next_line_at.is_some_and(|t| now < t) {
+        return;
+    }
+    let here = dialled(gs);
+    let Some(i) = gs.chat_outbox.lines.iter().position(|l| l.server == here) else { return };
+    let line = gs.chat_outbox.lines.remove(i);
+    if let Some(c) = gs.ws_client.as_ref() {
+        c.send(&line.frame);
+    }
+    set_row(gs, &line.channel, line.ts, LineSend::Sending);
+    line_went_now(gs, now);
+    gs.chat_outbox.line_out = Some((line, now));
 }
 
 /// The state of the row of `channel` written at `ts` by me, wherever it is listed.
@@ -91,7 +184,7 @@ pub(crate) fn keep_dm(gs: &mut GuiState, peer: &str, to_them: &str, to_me: &str,
 
 /// Keep a room line written while not connected (memory only).
 pub(crate) fn keep_line(gs: &mut GuiState, channel: &str, ts: u64, frame: String) {
-    let server = super::norm_server_url(&gs.server_url);
+    let server = dialled(gs);
     gs.chat_outbox.lines.push(WaitingLine { server, channel: channel.to_string(), ts, frame });
 }
 
@@ -111,31 +204,27 @@ pub(crate) fn dm_state(gs: &GuiState, peer: &str, ts: u64) -> LineSend {
     }
 }
 
-/// Send what waits (every frame; cheap when nothing does). `pressed`: the person just pressed Send,
-/// so the queue goes now rather than at the background pace (their message must not wait behind
-/// the pace, and the ones written before it go first, in order).
+/// Send what waits (every frame; cheap when nothing does). Nothing goes before the socket has
+/// signed in: the relay drops every frame but the identify until then (relay.rs), so a put sent
+/// earlier would be counted as on its way and never answered (2026-11-30 review, finding 2).
+/// `pressed`: the person just pressed Send, so waiting direct messages need not wait for this
+/// connection's mailbox to be read; they still keep the relay's pace (finding 4: pressing Send
+/// once sent every waiting message at once and the relay refused the ones over its burst).
 pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
-    if !connected(gs) {
-        // What went on a connection that is gone goes again on the next one.
+    if !connected(gs) || !gs.ws_identified {
+        // What went on a connection that is gone goes again on the next signed-in one.
         for (_, peer, ts) in std::mem::take(&mut gs.chat_outbox.went) {
             set_row(gs, &format!("dm:{peer}"), ts, LineSend::Waiting);
         }
+        // A room line on its way stays as it went: the relay may have posted it, and a room has no
+        // answer to tell (its row says "not confirmed" after a while, line_limit.rs).
+        gs.chat_outbox.line_out = None;
         return;
     }
-    if gs.ws_identified && !gs.chat_outbox.lines.is_empty() {
-        let here = super::norm_server_url(&gs.server_url);
-        let (now_lines, later): (Vec<WaitingLine>, Vec<WaitingLine>) = std::mem::take(&mut gs.chat_outbox.lines).into_iter().partition(|l| l.server == here);
-        gs.chat_outbox.lines = later;
-        for line in now_lines {
-            if let Some(c) = gs.ws_client.as_ref() {
-                c.send(&line.frame);
-            }
-            set_row(gs, &line.channel, line.ts, LineSend::Sending);
-        }
-    }
+    pump_lines(gs, now);
     // Direct messages once this connection's mailbox was read (as every background put waits,
-    // engine/dm.rs `mailbox_read`), or at once when the person pressed Send.
-    if !(pressed || crate::engine::dm::mailbox_read(gs)) || !crate::engine::dm::ensure_dm_store(gs) {
+    // engine/dm.rs `mailbox_read`), or when the person pressed Send; always at the pace.
+    if !(pressed || crate::engine::dm::mailbox_read(gs)) || gs.dm_store.as_ref().is_some_and(|s| s.outbox().is_empty()) || !crate::engine::dm::ensure_dm_store(gs) {
         return;
     }
     let waiting: Vec<OutboxDm> = gs.dm_store.as_ref().map(|s| s.outbox().to_vec()).unwrap_or_default();
@@ -144,7 +233,7 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
             continue; // on its way on this connection: once
         }
         let puts = crate::net::put_pacer::PUTS_PER_CONTROL;
-        if !pressed && !gs.pass_pacer.has(puts, now) {
+        if !gs.pass_pacer.has(puts, now) {
             break; // the rest keep their order and go as the budget refills (this runs every frame)
         }
         gs.pass_pacer.spend(puts, now);
@@ -161,6 +250,16 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
 /// it answered one of ours: taken, its mark shows; refused, "Not sent" with why, kept so.
 pub(crate) fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
     let Some(store) = gs.dm_store.as_mut() else { return false };
+    // Refused for the relay's pace: it stays where it is in the outbox and goes again as the pace
+    // allows (put_answer.rs slowed the pace already), never "Not sent" (2026-11-30 review, finding 4).
+    if let Answer::Refused(r, reason) = answer {
+        if reason == "rate" {
+            let Some(e) = store.outbox().iter().find(|e| e.reference == *r).cloned() else { return false };
+            gs.chat_outbox.went.retain(|(x, _, _)| x != r);
+            set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::Waiting);
+            return true;
+        }
+    }
     let Some(e) = store.take_outgoing(answer.reference()) else { return false };
     gs.chat_outbox.went.retain(|(r, _, _)| r != answer.reference());
     let channel = format!("dm:{}", e.peer);

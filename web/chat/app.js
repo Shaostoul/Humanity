@@ -1492,6 +1492,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'chat_refused':
+      // A line that waited, refused for the relay's pace: it goes again (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
       if (msg.reason === 'too_long' && msg.limit) setMyMaxChars(msg.limit);
@@ -2211,17 +2213,20 @@ async function sendMessage() {
 
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
-  if (offline) {
-    // Written while the connection is gone: it waits, "Waiting to send" (chat-outbox.js).
+  if (offline || (window.hosOutbox && !hosOutbox.lineMayGoNow(Date.now()))) {
+    // Written while the connection is gone, before it signed in, or behind lines that wait or
+    // inside the relay's pace: it waits, "Waiting to send", and goes in turn (chat-outbox.js).
     addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
     pendingLines.set(String(timestamp), content);
     hosOutbox.keepLine(activeChannel, timestamp, msg);
+    hosOutbox.flush();
     input.value = '';
     input.style.height = 'auto';
     input.focus();
     return;
   }
   ws.send(JSON.stringify(msg));
+  if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
   addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
   markLineSending(timestamp, content);
   input.value = '';
@@ -3023,6 +3028,8 @@ function markLineSending(timestamp, content) {
 function markLineSent(timestamp) {
   const el = ownLineEl(timestamp);
   pendingLines.delete(String(timestamp));
+  // A line that waited was answered: the next may go, at the relay's pace (chat-outbox.js).
+  if (typeof hosOutbox !== 'undefined') hosOutbox.lineAnswered(timestamp);
   if (!el) return;
   el.classList.remove('line-sending');
   el.classList.remove('line-waiting');

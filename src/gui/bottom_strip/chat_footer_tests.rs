@@ -178,6 +178,7 @@ fn a_line_typed_in_the_footer_goes_out_through_the_chat_pages_send_path() {
     let mut s = state_on(GuiPage::Library, Mode::Unfolded);
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     s.ws_client = Some(client);
+    s.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
     settle(&ctx, &theme, &mut s);
     let box_at = ctx.read_response(egui::Id::new(composer::INPUT_ID)).expect("the composer is drawn").rect.center();
     let m = egui::Modifiers::default();

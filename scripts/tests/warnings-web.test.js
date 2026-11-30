@@ -217,7 +217,9 @@ function fakeIndexedDB() {
 }
 
 function fakeSocket() {
-  return { readyState: 1, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() {} };
+  // Signed in: the relay accepted its identify (app.js sets this on the first peer_list); a DM
+  // goes only then (chat-outbox.js, 2026-11-30).
+  return { readyState: 1, _identityAccepted: true, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() {} };
 }
 
 function FakePeerConnection() {

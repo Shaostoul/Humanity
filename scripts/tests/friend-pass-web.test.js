@@ -151,6 +151,7 @@ async function loadChat() {
   for (const name of ["updateStats", "renderServerList", "renderGroupList", "addSystemMessage", "hosIcon", "shortKey", "esc", "playNotificationChime", "renderPresenceSidebarForActiveContext", "roleBadge", "isBlocked", "generateIdenticon"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
+  run("chat/chat-outbox.js"); // the one pace a sweep shares with the outbox, as index.html loads it before chat-social.js
   run("chat/chat-social.js");
   run("chat/chat-voice-calls.js");
   // The stand-in primitives (see the top of this file), and a DM builder that records the
@@ -177,6 +178,9 @@ async function loadChat() {
 
 const users = [ANN, BEN, CY].map((k, i) => ({ public_key: k, name: `P${i}`, role: "", kyber_public: "kyber-" + k.slice(0, 4) }));
 async function memberList(ctx) {
+  // Each member list here stands for a later moment: the pace a sweep shares with the outbox
+  // (chat-outbox.js) has refilled since the last, as it would have in the seconds between.
+  vm.runInContext("if (window.hosOutbox) hosOutbox.pace = { tokens: 6, at: null, slowUntil: 0 }", ctx);
   await vm.runInContext("handleMessage", ctx)({ type: "full_user_list", users });
   await settle();
 }
@@ -272,10 +276,11 @@ test("a friend's pass is checked, kept, carried and dropped when they unfollow",
 });
 
 // The relay takes a burst of 8 private messages, then one a second (handlers/dm_rate.rs); a pass
-// sent past that is refused while the page counts it as given. A sweep sends at most 6 at once,
-// then one per 1.1 s, and only one sweep runs at a time (2026-10-10 batch review). Seen red with
-// the pause taken out of sweepFriendPasses: "the rest wait their turn" (no waits recorded).
-test("a sweep owing many passes sends six at once, then waits between the rest", async () => {
+// sent past that is refused while the page counts it as given. A sweep sends at most 3 passes at
+// once (6 puts, the pace it shares with the outbox since 2026-11-30), then one every 2 s, and only
+// one sweep runs at a time (2026-10-10 batch review). Seen red with the pause taken out of
+// sweepFriendPasses: "the rest wait their turn" (no waits recorded).
+test("a sweep owing many passes sends three at once, then waits between the rest", async () => {
   const { ctx, sock, store } = await loadChat();
   const many = Array.from({ length: 10 }, (_, i) => (i + 10).toString(16).padStart(2, "0").repeat(32));
   for (const k of many) { store.setFollowing(k, true); store.setFollower(k, true); }
@@ -293,8 +298,13 @@ test("a sweep owing many passes sends six at once, then waits between the rest",
   await settle();
   const paced = waits.filter((w) => w.ms >= 1000);
   assert.equal(passesSent(sock).length, 10, "every friend gets a pass");
-  assert.equal(paced.length, 4, "the rest wait their turn: one wait before each pass after the sixth");
-  assert.equal(paced[0].sentSoFar, 6, "six went at once before the first wait");
+  // Since 2026-11-30 the sweep draws on the outbox's pace (chat-outbox.js reservePace), the one
+  // budget the desktop's sweep and outbox share: 6 puts at once, each pass two (the friend's copy
+  // and my own), so three passes, then one wait before each of the rest. Seen red 2026-11-30 with
+  // the sweep's own pace (six passes at once): "three went at once" failed (6).
+  assert.equal(paced.length, 7, "the rest wait their turn: one wait before each pass after the third");
+  assert.equal(paced[0].sentSoFar, 3, "three went at once before the first wait");
+  assert.ok(vm.runInContext("hosOutbox.pace.tokens", ctx) < 0, "the outbox's own budget was spent by the sweep");
 });
 
 // ── 10l: a pass counts as given only once the server took it (2026-10-10) ──

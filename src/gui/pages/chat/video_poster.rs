@@ -116,12 +116,14 @@ pub(crate) fn fetch_poster(url: &str) -> Result<(u32, u32, Vec<u8>), String> {
 
 /// [`fetch_poster`]'s decode of the bytes fetched.
 pub(crate) fn decode_poster(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
-    let reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
-    let (w, h) = reader.into_dimensions().map_err(|e| format!("not a picture: {e}"))?;
+    use image::ImageDecoder;
+    // Within the decode limits (picture_decode.rs): its header read first, nothing unpacked yet.
+    let decoder = crate::gui::widgets::image_cache::picture_decode::open(bytes)?;
+    let (w, h) = decoder.dimensions();
     if w == 0 || h == 0 || w > POSTER_MAX_SIDE || h > POSTER_MAX_SIDE {
         return Err(format!("a {w} x {h} picture is not a poster picture"));
     }
-    let img = image::load_from_memory(bytes).map_err(|e| format!("not a picture: {e}"))?.to_rgba8();
+    let img = image::DynamicImage::from_decoder(decoder).map_err(|e| format!("not a picture: {e}"))?.to_rgba8();
     let (w, h) = img.dimensions();
     Ok((w, h, img.into_raw()))
 }

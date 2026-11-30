@@ -35,6 +35,7 @@ fn a_dm_sends_my_copy_apart_from_the_recipients() {
     gs.chat_active_channel = format!("dm:{bob}");
     let (client, sent) = crate::net::ws_client::WsClient::recording_holding(&me);
     gs.ws_client = Some(client);
+    gs.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
 
     let t0 = Instant::now();
     assert!(super::send_composed_content(&mut gs, "hello Bob"), "the DM is sent");

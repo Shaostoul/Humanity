@@ -34,11 +34,15 @@ pub struct PutPacer {
     /// Something was held back for want of budget; engine/dm.rs `pace_owed_passes` sends it as
     /// the budget refills.
     pub held: bool,
+    /// Until when, and at how many puts a second, the budget refills slower: the server refused a
+    /// put for its rate ([`PutPacer::slow_down`]), which an established account at this pace never
+    /// meets.
+    slow: Option<(Instant, f64)>,
 }
 
 impl Default for PutPacer {
     fn default() -> Self {
-        Self { tokens: BURST, at: None, held: false }
+        Self { tokens: BURST, at: None, held: false, slow: None }
     }
 }
 
@@ -46,9 +50,25 @@ impl PutPacer {
     fn refill(&mut self, now: Instant) {
         if let Some(at) = self.at {
             let secs = now.saturating_duration_since(at).as_secs_f64();
-            self.tokens = (self.tokens + secs * REFILL_PER_SEC).min(BURST);
+            let rate = match self.slow {
+                Some((until, rate)) if at < until => rate,
+                _ => REFILL_PER_SEC,
+            };
+            self.tokens = (self.tokens + secs * rate).min(BURST);
+            // Never backwards: a caller with an earlier clock reading refills nothing twice.
+            self.at = Some(at.max(now));
+        } else {
+            self.at = Some(now);
         }
-        self.at = Some(now);
+    }
+
+    /// The server refused a put for its rate (`dm_put_refused` `rate`, engine/put_answer.rs, which
+    /// passes the relay's new-account pace and window): the budget is spent, and refills at
+    /// `per_sec` puts a second for `window`, so what waits goes again without meeting the limit.
+    pub fn slow_down(&mut self, per_sec: f64, window: std::time::Duration) {
+        let at = *self.at.get_or_insert_with(Instant::now);
+        self.tokens = 0.0;
+        self.slow = Some((at + window, per_sec));
     }
 
     /// May `puts` more go out at `now`?

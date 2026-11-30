@@ -108,6 +108,10 @@ pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json:
         learn(state, server, limit);
     }
     let Some(ts) = frame.get("timestamp").and_then(|v| v.as_u64()) else { return };
+    // A line that waited, refused for the relay's pace: it goes again, not "Not sent" (outbox.rs).
+    if parked.is_none() && super::outbox::on_line_refused(state, ts, &reason) {
+        return;
+    }
     let me = state.profile_public_key.clone();
     let messages = match parked {
         Some(ci) => &mut state.connections[ci].messages,

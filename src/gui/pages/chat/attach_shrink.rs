@@ -34,7 +34,8 @@ pub(crate) const QUALITY: u8 = 80;
 /// refused for its size, as before). Bigger than any phone camera's photo.
 pub(crate) const READ_MAX: u64 = 40 * 1024 * 1024;
 /// A picture of more pixels than this is not decoded (about 50 megapixels, 150 MB of memory once
-/// decoded): a cheap phone could run out of memory.
+/// decoded at 3 bytes a pixel; one with see-through parts or 16-bit colour takes more and is held
+/// to the bytes budget of widgets/picture_decode.rs, which says the whole budget for a 2 GB phone).
 pub(crate) const PIXELS_MAX: u64 = 50_000_000;
 
 /// A picture made at phone size: what goes instead of the original.
@@ -62,26 +63,35 @@ pub(crate) fn may_shrink(name: &str, len: u64) -> bool {
 /// The picture `bytes` (named `name`) at phone size, or None when it is left as it is (see the
 /// module's words). Its bytes are what they say they are, never what the name says.
 pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
+    use crate::gui::widgets::image_cache::picture_decode;
+    use image::metadata::Orientation;
     let kind = describe_metadata::sniff_kind(bytes);
     if !matches!(kind, "jpeg" | "png" | "webp") || bytes.len() as u64 > READ_MAX {
         return None;
     }
-    if moves(kind, bytes) {
+    // Every decode inside the limits of picture_decode.rs (a 2 GB phone): a PNG's packed side
+    // chunks gone first, the sides read from the header before anything is unpacked.
+    let cleaned = picture_decode::without_packed_chunks(bytes)?;
+    if moves(kind, &cleaned) {
         return None; // an animated PNG or WebP: a still copy would lose its movement
     }
-    let mut decoder = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_decoder().ok()?;
+    let mut decoder = picture_decode::open(&cleaned).ok()?;
     let (w, h) = decoder.dimensions();
-    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > PIXELS_MAX {
+    if u64::from(w) * u64::from(h) > PIXELS_MAX {
         return None;
     }
-    let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(decoder).ok()?;
-    img.apply_orientation(orientation);
-    let (was_width, was_height) = (img.width(), img.height());
+    drop(cleaned);
+    let turned = matches!(orientation, Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipH | Orientation::Rotate270FlipH);
+    let (was_width, was_height) = if turned { (h, w) } else { (w, h) };
+    // Made small first, then turned "this way up": no second copy at full size. A thumbnail
+    // averages the pixels into the small picture directly, with no big buffer between.
     let resized = was_width.max(was_height) > LONG_SIDE;
     if resized {
-        img = img.resize(LONG_SIDE, LONG_SIDE, image::imageops::FilterType::CatmullRom);
+        img = img.thumbnail(LONG_SIDE, LONG_SIDE);
     }
+    img.apply_orientation(orientation);
     let see_through = img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] < 255);
     let mut out = std::io::Cursor::new(Vec::new());
     let (ext, mime) = if see_through {
@@ -108,11 +118,13 @@ pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
     })
 }
 
-/// An animated PNG or WebP (a still JPEG never moves).
+/// An animated PNG or WebP (a still JPEG never moves). Within the decode limits: image 0.25's
+/// `PngDecoder::new` has none at all (2026-11-30 review, finding 3).
 fn moves(kind: &str, bytes: &[u8]) -> bool {
     let cursor = std::io::Cursor::new(bytes);
+    let limits = crate::gui::widgets::image_cache::picture_decode::limits();
     match kind {
-        "png" => image::codecs::png::PngDecoder::new(cursor).ok().is_none_or(|d| d.is_apng().unwrap_or(true)),
+        "png" => image::codecs::png::PngDecoder::with_limits(cursor, limits).ok().is_none_or(|d| d.is_apng().unwrap_or(true)),
         "webp" => image::codecs::webp::WebPDecoder::new(cursor).ok().is_none_or(|d| d.has_animation()),
         _ => false,
     }

@@ -59,7 +59,7 @@ function page() {
     i18n: { t: (k) => WORDS[k] || k },
     crypto: require('crypto').webcrypto,
     myKey: 'ann',
-    ws: { readyState: 1, send: (f) => sent.push(JSON.parse(f)) },
+    ws: { readyState: 1, _identityAccepted: true, send: (f) => sent.push(JSON.parse(f)) },
     pendingLines: new Map(),
     persisted: 0,
   };
@@ -187,8 +187,10 @@ test('a room line written offline waits in memory and goes once', () => {
 
 // MESSAGES THAT WAITED GO AT THE SERVER'S PACE, in order: the relay refuses (and does not deliver) a
 // put over its burst of 8 that refills at one a second, so five messages that waited go three at
-// once (6 puts), then one every two seconds; one the person sends now takes the rest at once.
-// Seen red 2026-11-30 with flush ignoring the pace: "three at once" failed (all five went).
+// once (6 puts), then one every two seconds; pressing Send does not skip the pace (2026-11-30
+// review, finding 4: it used to send the rest at once, past the relay's burst).
+// Seen red 2026-11-30 with flush ignoring the pace: "three at once" failed (all five went); and
+// against the outbox as merged (b81e0e848): "Send pressed: still at the pace" failed (m5 went).
 test('messages that waited go at the pace the server allows, in order', async () => {
   const p = page();
   p.ctx.ws.readyState = 3;
@@ -202,5 +204,160 @@ test('messages that waited go at the pace the server allows, in order', async ()
   p.out.flush(undefined, { now: 2000 });
   assert.deepStrictEqual(words(), ['m1', 'm2', 'm3', 'm4'], 'two seconds later: the next, in order');
   p.out.flush(undefined, { now: 2100, pressed: true });
-  assert.deepStrictEqual(words(), ['m1', 'm2', 'm3', 'm4', 'm5'], 'Send pressed: the rest at once');
+  assert.deepStrictEqual(words(), ['m1', 'm2', 'm3', 'm4'], 'Send pressed: still at the pace');
+  p.out.flush(undefined, { now: 4000 });
+  assert.deepStrictEqual(words(), ['m1', 'm2', 'm3', 'm4', 'm5'], 'then the last, in order');
+});
+
+// SEND PRESSED BEFORE SIGN-IN SENDS NOTHING (2026-11-30 review, finding 2). The socket is open, but
+// the relay has not accepted its identify (no first peer_list yet), so it drops every other frame.
+// A DM and a room line wait; Send is pressed: nothing is sent, each still reads "Waiting to send",
+// and nothing is counted as on its way. Once signed in, both go, once.
+// Seen red 2026-11-30 against the outbox as merged (b81e0e848): "nothing goes before sign-in"
+// failed (the DM's two puts and the room line went into the socket).
+test('send pressed before sign-in sends nothing until signed in', async () => {
+  const p = page();
+  p.ctx.ws.readyState = 3;
+  const r = p.row(5000);
+  const l = p.row(5100);
+  assert.ok(await p.out.keepDm('ben', built(5000, 'written offline')));
+  p.out.showDm('ben', 5000);
+  p.out.keepLine('general', 5100, { type: 'chat', from: 'ann', content: 'a room line', timestamp: 5100, channel: 'general' });
+  p.ctx.ws.readyState = 1;
+  p.ctx.ws._identityAccepted = false;
+  p.out.flush(undefined, { pressed: true, now: 10000 });
+  p.out.flush(undefined, { now: 20000 });
+  assert.strictEqual(p.sent.length, 0, 'nothing goes before sign-in');
+  assert.strictEqual(status(r), WORDS['chat.line_waiting']);
+  assert.strictEqual(status(l), WORDS['chat.line_waiting']);
+  assert.strictEqual(p.out.went.length, 0, 'nothing counted as on its way');
+  p.ctx.ws._identityAccepted = true;
+  p.out.flush(undefined, { now: 30000 });
+  assert.deepStrictEqual(p.sent.map((f) => f.type + ':' + (f.to || f.channel)), ['chat:general', 'dm_put:ann', 'dm_put:ben'], 'signed in: each once');
+});
+
+// THE RELAY'S OWN LIMITS, read from its source so they cannot drift: the channel limiter
+// (src/relay/handlers/chat_rate.rs `take`: whole seconds, the Fibonacci steps, 5 s for an account
+// under ten minutes) and the DM limiter (src/relay/handlers/dm_rate.rs: a burst of 8 puts to
+// others, refilled one a second, one per 5 s for a new account; self-copies are not counted).
+const ROOT = path.join(__dirname, '..', '..');
+const RELAY = fs.readFileSync(path.join(ROOT, 'src', 'relay', 'relay.rs'), 'utf8');
+const DM_RATE = fs.readFileSync(path.join(ROOT, 'src', 'relay', 'handlers', 'dm_rate.rs'), 'utf8');
+const FIB = JSON.parse(RELAY.match(/pub const FIB_DELAYS: \[u64; \d+\] = (\[[^\]]*\]);/)[1]);
+const NEW_DELAY = Number(RELAY.match(/pub const NEW_ACCOUNT_DELAY_SECS: u64 = (\d+);/)[1]);
+const NEW_WINDOW = Number(RELAY.match(/pub const NEW_ACCOUNT_WINDOW_SECS: u64 = (\d+);/)[1]);
+const DM_BURST = Number(DM_RATE.match(/pub const DM_BURST: u32 = (\d+);/)[1]);
+const DM_REFILL = Number(DM_RATE.match(/const DM_REFILL_SECS: u64 = (\d+);/)[1]);
+
+function roomLimiter(ageSecs, t0) {
+  const s = { newUntil: ageSecs < NEW_WINDOW ? t0 + (NEW_WINDOW - ageSecs) * 1000 : null, last: null, fib: 0 };
+  return (now) => {
+    const elapsed = s.last === null ? Infinity : Math.floor((now - s.last) / 1000);
+    const required = Math.max(FIB[s.fib], s.newUntil !== null && now < s.newUntil ? NEW_DELAY : 0);
+    if (elapsed < required) return false;
+    s.fib = elapsed > required ? 0 : Math.min(s.fib + 1, FIB.length - 1);
+    s.last = now;
+    return true;
+  };
+}
+
+function dmLimiter(ageSecs) {
+  let s = null;
+  return (now) => {
+    if (!s) s = { tokens: DM_BURST, last: now, newUntil: ageSecs < NEW_WINDOW ? now + (NEW_WINDOW - ageSecs) * 1000 : null };
+    const period = s.newUntil !== null && now < s.newUntil ? NEW_DELAY : DM_REFILL;
+    s.tokens = Math.min(DM_BURST, s.tokens + Math.max(0, now - s.last) / 1000 / period);
+    s.last = Math.max(s.last, now);
+    if (s.tokens >= 1) { s.tokens -= 1; return true; }
+    return false;
+  };
+}
+
+// A BURST OF ROOM LINES WRITTEN OFFLINE ALL POST, AT THE RELAY'S PACE (2026-11-30 review, finding
+// 1). Five lines wait; the connection returns and a minute of flushes (100 ms apart) runs against
+// the relay's channel limiter, for an established account and one under ten minutes old (which
+// the page learns from the relay's one `too_fast` answer). Every line posts once, in order, none
+// "Not sent", never two within a second.
+// Seen red 2026-11-30 against the outbox as merged (b81e0e848): "every line posted" failed with
+// only 'line 1' posted (all five went in one flush; the rest were refused "too fast").
+test('a burst of room lines written offline all post at the relay\'s pace', () => {
+  for (const [age, refusalsAllowed] of [[3600, 0], [120, 1]]) {
+    const p = page();
+    p.ctx.ws.readyState = 3;
+    const words = [1, 2, 3, 4, 5].map((i) => 'line ' + i);
+    const rows = words.map((w, i) => p.row(6000 + i));
+    words.forEach((w, i) => p.out.keepLine('general', 6000 + i, { type: 'chat', from: 'ann', content: w, timestamp: 6000 + i, channel: 'general' }));
+    p.ctx.ws.readyState = 1;
+    const relay = roomLimiter(age, 0);
+    const posted = [];
+    const times = [];
+    let refused = 0;
+    let taken = 0;
+    for (let now = 0; now <= 60000; now += 100) {
+      p.out.flush(undefined, { now });
+      for (const f of p.sent.slice(taken).filter((x) => x.type === 'chat')) {
+        times.push(now);
+        if (relay(now)) {
+          posted.push(f.content);
+          if (typeof p.out.lineAnswered === 'function') p.out.lineAnswered(f.timestamp, now);
+          rows[f.timestamp - 6000].classList.remove('line-sending');
+        } else {
+          refused++;
+          const again = typeof p.out.lineRefused === 'function' && p.out.lineRefused(f.timestamp, 'too_fast', now);
+          if (!again) rows[f.timestamp - 6000].classList.add('line-not-sent');
+        }
+      }
+      taken = p.sent.length;
+    }
+    assert.deepStrictEqual(posted, words, `account ${age} s old: every line posted, once, in order`);
+    assert.ok(rows.every((r) => !r.classList.contains('line-not-sent')), `account ${age} s old: none "Not sent"`);
+    assert.ok(times.every((t, i) => i === 0 || t - times[i - 1] >= 1000), `account ${age} s old: never two within a second`);
+    assert.ok(refused <= refusalsAllowed, `account ${age} s old: ${refused} refused`);
+  }
+});
+
+// A BURST OF DIRECT MESSAGES WRITTEN OFFLINE ALL ARRIVE, AT THE RELAY'S PACE (2026-11-30 review,
+// finding 4). Twelve wait; the connection returns, and two seconds in Send is pressed on a
+// thirteenth. Two minutes of flushes run against the relay's DM limiter, each answer through
+// answer(); every message reaches Ben once, in order, none "Not sent" (a `rate` answer means wait
+// and go again).
+// Seen red 2026-11-30 against the outbox as merged (b81e0e848): the press sent every waiting
+// message at once and "every message arrives" failed (m11, m12 and the pressed m13, over the
+// burst, were refused and kept as "Not sent: too many").
+test('a burst of DMs written offline all arrive at the relay\'s pace', async () => {
+  for (const age of [3600, 120]) {
+    const p = page();
+    p.ctx.ws.readyState = 3;
+    const words = [];
+    for (let i = 1; i <= 12; i++) {
+      words.push('m' + i);
+      p.row(i * 1000);
+      assert.ok(await p.out.keepDm('ben', built(i * 1000, 'm' + i)));
+    }
+    p.ctx.ws.readyState = 1;
+    const relay = dmLimiter(age);
+    const arrived = [];
+    let taken = 0;
+    for (let now = 0; now <= 120000; now += 100) {
+      p.out.flush(undefined, { now });
+      if (now === 2000) {
+        words.push('m13, pressed');
+        p.row(13000);
+        assert.ok(await p.out.keepDm('ben', built(13000, 'm13, pressed')));
+        p.out.flush(undefined, { now, pressed: true });
+      }
+      for (const f of p.sent.slice(taken).filter((x) => x.type === 'dm_put' && x.to === 'ben')) {
+        if (relay(now)) {
+          arrived.push(Buffer.from(f.content.split(':')[1], 'base64').toString());
+          assert.ok(p.out.answer({ type: 'dm_put_ok', ref: f.ref }));
+        } else {
+          assert.ok(p.out.answer({ type: 'dm_put_refused', ref: f.ref, reason: 'rate' }));
+        }
+      }
+      taken = p.sent.length;
+    }
+    assert.deepStrictEqual(arrived, words, `account ${age} s old: every message arrives, once, in order`);
+    for (let i = 1; i <= 13; i++) assert.strictEqual(p.out.state('ben', i * 1000), 'sent', `account ${age} s old: m${i} sent, not "Not sent"`);
+    assert.strictEqual(p.store.outbox.length, 0, 'nothing left waiting');
+  }
 });

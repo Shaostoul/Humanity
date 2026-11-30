@@ -30,6 +30,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc;
 use std::thread;
 
+/// The limits on decoding a picture from outside the app (2026-11-30).
+#[path = "picture_decode.rs"]
+pub(crate) mod picture_decode;
+
 /// What state an image URL is in.
 #[derive(Debug, Clone)]
 pub enum ImageStatus {
@@ -457,11 +461,12 @@ fn fetch_and_decode(url: &str, max_pixels: u32) -> Result<(u32, u32, Vec<u8>), S
 
 /// Decode a picture's file bytes to RGBA pixels, downsampled to `max_pixels`.
 fn decode_bytes(bytes: &[u8], max_pixels: u32) -> Result<(u32, u32, Vec<u8>), String> {
-    let img = image::load_from_memory(bytes).map_err(|e| format!("decode: {e}"))?;
+    // Within the decode limits (picture_decode.rs): a received picture can be crafted.
+    let img = picture_decode::decode(bytes)?;
     let (w, h) = (img.width(), img.height());
 
     // Downsample if the raw image exceeds the cap (keeps memory bounded).
-    let img = if w * h > max_pixels {
+    let img = if u64::from(w) * u64::from(h) > u64::from(max_pixels) {
         let scale = (max_pixels as f32 / (w * h) as f32).sqrt();
         let nw = (w as f32 * scale).max(1.0) as u32;
         let nh = (h as f32 * scale).max(1.0) as u32;

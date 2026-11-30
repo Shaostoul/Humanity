@@ -17,7 +17,8 @@ fn kyber(seed: &[u8]) -> String {
 fn ann(n: u8, tag: &str) -> (GuiState, String, Vec<u8>) {
     let ((sa, ka), (sb, kb)) = (identity(n), identity(n + 1));
     let mut gs = app(&ka, &sa, tag);
-    gs.server_url = format!("https://{tag}.example");
+    // The server the recording socket dials (WsClient::recording), so a line kept offline is for it.
+    gs.server_url = "https://recording.invalid".to_string();
     gs.peer_kyber_keys.insert(kb.clone(), kyber(&sb));
     gs.chat_active_channel = format!("dm:{kb}");
     gs.ws_client = None;
@@ -30,6 +31,17 @@ fn reconnect(gs: &mut GuiState) -> Receiver<String> {
     gs.ws_client = Some(client);
     gs.ws_identified = true;
     gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    gs.pass_pacer = Default::default();
+    sent
+}
+
+/// Give `gs` a fresh connection that is OPEN BUT NOT YET SIGNED IN: the relay has not answered the
+/// identify, so it drops every frame but that (relay.rs), and this connection's mailbox is unread.
+fn open_not_signed_in(gs: &mut GuiState) -> Receiver<String> {
+    let (client, sent) = crate::net::ws_client::WsClient::recording();
+    gs.ws_client = Some(client);
+    gs.ws_identified = false;
+    gs.dm_fetch = Default::default();
     gs.pass_pacer = Default::default();
     sent
 }
@@ -216,4 +228,172 @@ fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
     let pad = ChatMessage { channel: "scratchpad".into(), ..line(&me, "a note", 4_000, LineSend::Posted) };
     assert!(!shows_mark(&pad, &me), "nothing leaves the scratch pad");
     tidy(&gs);
+}
+
+/// SEND PRESSED BEFORE SIGN-IN SENDS NOTHING (2026-11-30 review, finding 2). The socket is open but
+/// the relay has not answered the identify, so it drops every other frame. Two DMs and a room line
+/// written offline wait; in that window Send is pressed on another DM and another room line: nothing
+/// at all is sent, every row still reads "Waiting to send", and nothing is counted as on its way
+/// (which used to strand them as "Sending..." until the connection dropped). Once signed in, each
+/// goes once, in order.
+///
+/// Seen red 2026-11-30 against the outbox as merged (b81e0e848): "nothing goes before sign-in: 5
+/// frames, [chat, dm_put, dm_put, dm_put, dm_put]" (the room line written in the window went
+/// straight to the socket, and the press sent both DMs' puts).
+#[test]
+fn send_pressed_before_sign_in_sends_nothing_until_signed_in() {
+    let (mut gs, ben, ben_seed) = ann(91, "outbox-signin");
+    let dm = gs.chat_active_channel.clone();
+    assert!(super::super::send_composed_content(&mut gs, "one, written offline"));
+    gs.chat_active_channel = "general".to_string();
+    assert!(super::super::send_composed_content(&mut gs, "a room line written offline"));
+    let sent = open_not_signed_in(&mut gs);
+    assert!(super::super::send_composed_content(&mut gs, "a room line in the sign-in window"));
+    gs.chat_active_channel = dm;
+    assert!(super::super::send_composed_content(&mut gs, "two, pressed before sign-in"));
+    for _ in 0..3 {
+        pump(&mut gs, Instant::now(), false);
+    }
+    let f = frames(&sent);
+    assert!(f.is_empty(), "nothing goes before sign-in: {} frames, {:?}", f.len(), f.iter().map(|v| v["type"].clone()).collect::<Vec<_>>());
+    for words in ["one, written offline", "two, pressed before sign-in", "a room line written offline", "a room line in the sign-in window"] {
+        assert_eq!(row(&gs, words).send_state, LineSend::Waiting, "{words}: still waiting, not on its way");
+    }
+    assert!(gs.chat_outbox.went.is_empty(), "nothing counted as on its way");
+    // Signed in, the mailbox read: each goes once, in order (the room lines at the relay's pace).
+    gs.ws_identified = true;
+    gs.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    let t0 = Instant::now();
+    let me = gs.profile_public_key.clone();
+    let mut lines = Vec::new();
+    for step in 0..100u64 {
+        pump(&mut gs, t0 + std::time::Duration::from_millis(100 * step), false);
+        for v in frames(&sent) {
+            if v["type"] == "chat" {
+                lines.push(v["content"].as_str().unwrap().to_string());
+                super::super::line_limit::confirm(&mut gs.chat_messages, &me, v["timestamp"].as_u64().unwrap());
+            } else if v["type"] == "dm_put" && v["to"] == ben.as_str() {
+                assert_eq!(opened(std::slice::from_ref(&v), &ben, &ben_seed).len(), 1);
+                lines.push(opened(std::slice::from_ref(&v), &ben, &ben_seed).remove(0));
+            }
+        }
+    }
+    assert_eq!(lines, ["a room line written offline", "one, written offline", "two, pressed before sign-in", "a room line in the sign-in window"], "each once, in order (room lines and DMs keep their own order)");
+    tidy(&gs);
+}
+
+/// The relay's channel limiter for one sender (relay/handlers/chat_rate.rs), answering each `chat`
+/// frame `sent` at `t`: its echo (`confirm`) or a `chat_refused` `too_fast` through the app's real
+/// handler. Returns what it posted.
+fn relay_room(gs: &mut GuiState, sent: &Receiver<String>, relay: &mut crate::relay::handlers::chat_rate::RateLimitState, t: Instant, times: &mut Vec<Instant>, refused: &mut usize) -> Vec<String> {
+    let me = gs.profile_public_key.clone();
+    let mut posted = Vec::new();
+    for v in frames(sent).into_iter().filter(|v| v["type"] == "chat") {
+        let ts = v["timestamp"].as_u64().unwrap();
+        times.push(t);
+        match relay.take(t, false) {
+            Ok(()) => {
+                posted.push(v["content"].as_str().unwrap().to_string());
+                super::super::line_limit::confirm(&mut gs.chat_messages, &me, ts);
+            }
+            Err(_) => {
+                *refused += 1;
+                let refusal = serde_json::json!({ "type": "chat_refused", "timestamp": ts, "reason": "too_fast" });
+                super::super::line_limit::on_refused(gs, "https://recording.invalid", &refusal, None);
+            }
+        }
+    }
+    posted
+}
+
+/// A BURST OF ROOM LINES WRITTEN OFFLINE ALL POST, AT THE RELAY'S PACE (2026-11-30 review, finding
+/// 1). Five lines wait; the connection returns and the app runs a minute of frames (100 ms apart)
+/// against the relay's REAL channel limiter: for an established account and for one under ten
+/// minutes old (5 s between lines, which the app learns from the relay's one `too_fast` answer).
+/// Every line is posted, once, in order; none reads "Not sent"; no two go within a second.
+///
+/// Seen red 2026-11-30 against the outbox as merged (b81e0e848): "every line posted" failed for the
+/// established account with only ["line 1"] posted (all five went in one frame; lines 2 to 5 came
+/// back "too fast" and read "Not sent").
+#[test]
+fn a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace() {
+    for (n, age, refusals_allowed) in [(93u8, 3_600u64, 0usize), (95, 120, 1)] {
+        let (mut gs, _, _) = ann(n, &format!("outbox-room-burst-{age}"));
+        gs.chat_active_channel = "general".to_string();
+        let words: Vec<String> = (1..=5).map(|i| format!("line {i}")).collect();
+        for w in &words {
+            assert!(super::super::send_composed_content(&mut gs, w));
+        }
+        let sent = reconnect(&mut gs);
+        // A clock of its own, ahead of the real one the send path reads, so the two never cross.
+        let t0 = Instant::now() + std::time::Duration::from_secs(60);
+        let mut relay = crate::relay::handlers::chat_rate::RateLimitState::first(t0, age);
+        let (mut posted, mut times, mut refused) = (Vec::new(), Vec::new(), 0usize);
+        for step in 0..600u64 {
+            let t = t0 + std::time::Duration::from_millis(100 * step);
+            pump(&mut gs, t, false);
+            posted.extend(relay_room(&mut gs, &sent, &mut relay, t, &mut times, &mut refused));
+        }
+        assert_eq!(posted, words, "account {age} s old: every line posted, once, in order");
+        for w in &words {
+            assert_eq!(row(&gs, w).send_state, LineSend::Posted, "account {age} s old: {w} posted, not 'Not sent'");
+        }
+        assert!(times.windows(2).all(|p| p[1].duration_since(p[0]) >= std::time::Duration::from_secs(1)), "account {age} s old: never two lines within a second");
+        assert!(refused <= refusals_allowed, "account {age} s old: {refused} refused");
+        tidy(&gs);
+    }
+}
+
+/// A BURST OF DIRECT MESSAGES WRITTEN OFFLINE ALL ARRIVE, AT THE RELAY'S PACE (2026-11-30 review,
+/// finding 4). Twelve DMs wait; the connection returns, and two seconds in Send is pressed on a
+/// thirteenth. Two minutes of frames run against the relay's REAL DM limiter (a burst of 8 puts to
+/// others, refilled one a second, or one per 5 s for an account under ten minutes old), each answer
+/// through the app's real handler (engine/put_answer.rs). Every message reaches Ben once, in order;
+/// none reads "Not sent"; a `rate` answer only means wait and go again.
+///
+/// Seen red 2026-11-30 against the outbox as merged (b81e0e848): the press sent every waiting
+/// message at once and "every message arrives" failed for the established account with only m1 to
+/// m10 arrived (m11, m12 and the pressed m13 were refused "rate" and kept as "Not sent", never
+/// sent again).
+#[test]
+fn a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace() {
+    for (n, age) in [(97u8, 3_600u64), (99, 120)] {
+        let (mut gs, ben, ben_seed) = ann(n, &format!("outbox-dm-burst-{age}"));
+        let me = gs.profile_public_key.clone();
+        let mut words: Vec<String> = (1..=12).map(|i| format!("m{i}")).collect();
+        for w in &words {
+            assert!(super::super::send_composed_content(&mut gs, w));
+        }
+        let sent = reconnect(&mut gs);
+        let t0 = Instant::now() + std::time::Duration::from_secs(60);
+        let relay = crate::relay::handlers::dm_rate::DmRateLimits::default();
+        let (mut arrived, mut refused) = (Vec::new(), 0usize);
+        for step in 0..1_200u64 {
+            let t = t0 + std::time::Duration::from_millis(100 * step);
+            pump(&mut gs, t, false);
+            if step == 20 {
+                words.push("m13, pressed".to_string());
+                assert!(super::super::send_composed_content(&mut gs, "m13, pressed"));
+            }
+            for v in frames(&sent).into_iter().filter(|v| v["type"] == "dm_put" && v["to"] == ben.as_str()) {
+                let answer = match relay.take_at(&me, t, false, || age) {
+                    Ok(()) => {
+                        arrived.extend(opened(std::slice::from_ref(&v), &ben, &ben_seed));
+                        serde_json::json!({ "type": "dm_put_ok", "ref": v["ref"] })
+                    }
+                    Err(_) => {
+                        refused += 1;
+                        serde_json::json!({ "type": "dm_put_refused", "ref": v["ref"], "reason": "rate" })
+                    }
+                };
+                assert!(crate::engine::put_answer::on_frame(&mut gs, &answer));
+            }
+        }
+        assert_eq!(arrived, words, "account {age} s old: every message arrives, once, in order ({refused} refused on the way)");
+        for w in &words {
+            assert_eq!(row(&gs, w).send_state, LineSend::Posted, "account {age} s old: {w} sent, not 'Not sent'");
+        }
+        assert!(gs.dm_store.as_ref().unwrap().outbox().is_empty(), "nothing left waiting");
+        tidy(&gs);
+    }
 }

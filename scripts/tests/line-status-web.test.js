@@ -100,7 +100,9 @@ test('a line the server never answers says so after a while', () => {
 
 test('the page wires the server\'s answers to these functions', () => {
   const src = fs.readFileSync(FILE, 'utf8');
-  assert.match(src, /case 'chat_refused':\s*\n\s*\/\/[^\n]*\n\s*markLineNotSent\(msg\.timestamp, msg\.reason, msg\.limit\)/, 'chat_refused marks the line not sent');
+  // Unless the outbox takes it back: a line that waited, refused for the relay's pace, goes again
+  // (chat-outbox.js lineRefused, 2026-11-30).
+  assert.match(src, /case 'chat_refused':\s*\n\s*\/\/[^\n]*\n\s*if \(window\.hosOutbox && hosOutbox\.lineRefused\(msg\.timestamp, msg\.reason\)\) break;\s*\n\s*\/\/[^\n]*\n\s*markLineNotSent\(msg\.timestamp, msg\.reason, msg\.limit\)/, 'chat_refused marks the line not sent');
   assert.match(src, /if \(msg\.from === myKey\) markLineSent\(msg\.timestamp\)/, 'my own line coming back confirms it');
   assert.match(src, /markLineSending\(timestamp, content\)/, 'a sent line starts as sending');
 });

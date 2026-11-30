@@ -203,3 +203,107 @@ fn a_photo_sent_in_a_dm_arrives_at_phone_size_without_where_it_was_taken() {
     assert_eq!((back.width(), back.height()), (4000, 3000), "Send the original: full size");
     assert!(describe(&plain, "x.jpg").details.is_empty(), "and still cleaned");
 }
+
+/// A counting allocator for this test binary: the most memory one thread held at once while it was
+/// on (2026-11-30, for the picture bomb below; the music crate's tests count allocations the same
+/// way, crates/humanity-music/src/tests_audio.rs). Off, it only reads a thread-local flag.
+mod counting {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::cell::Cell;
+
+    pub struct Counting;
+
+    thread_local! {
+        static ON: Cell<bool> = const { Cell::new(false) };
+        static LIVE: Cell<isize> = const { Cell::new(0) };
+        static PEAK: Cell<isize> = const { Cell::new(0) };
+    }
+
+    fn add(n: isize) {
+        let _ = ON.try_with(|on| {
+            if on.get() {
+                let _ = LIVE.try_with(|l| {
+                    let v = l.get() + n;
+                    l.set(v);
+                    let _ = PEAK.try_with(|p| p.set(p.get().max(v)));
+                });
+            }
+        });
+    }
+
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            add(layout.size() as isize);
+            unsafe { System.alloc(layout) }
+        }
+        unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+            add(layout.size() as isize);
+            unsafe { System.alloc_zeroed(layout) }
+        }
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            add(-(layout.size() as isize));
+            unsafe { System.dealloc(ptr, layout) }
+        }
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new: usize) -> *mut u8 {
+            add(new as isize - layout.size() as isize);
+            unsafe { System.realloc(ptr, layout, new) }
+        }
+    }
+
+    #[global_allocator]
+    static A: Counting = Counting;
+
+    /// The most memory `f` held at once on this thread, in bytes.
+    pub fn peak(f: impl FnOnce()) -> isize {
+        LIVE.with(|l| l.set(0));
+        PEAK.with(|p| p.set(0));
+        ON.with(|o| o.set(true));
+        f();
+        ON.with(|o| o.set(false));
+        PEAK.with(|p| p.get())
+    }
+}
+
+/// A 1 x 1 PNG whose colour profile (`iCCP`) is `unpacked` bytes of zeros, packed: the review's
+/// bomb, made the way scratchpad/pngbomb/gen.js made bomb600.png (there a 619,747-byte file whose
+/// profile unpacks to 600 MB), here by image's own encoder.
+fn profile_bomb(unpacked: usize) -> Vec<u8> {
+    use image::ImageEncoder;
+    let mut out = Vec::new();
+    let mut enc = image::codecs::png::PngEncoder::new(&mut out);
+    enc.set_icc_profile(vec![0u8; unpacked]).unwrap();
+    enc.write_image(&[10, 20, 30], 1, 1, image::ExtendedColorType::Rgb8).unwrap();
+    out
+}
+
+/// A PNG CRAFTED TO UNPACK HUGE COSTS NO MEMORY TO SPEAK OF (2026-11-30 review, finding 3). Its
+/// colour profile unpacks to 16 MB from a file of about 16 KB, a thousand times its size (the
+/// review's 600 KB file reached 1.1 GB, enough to end the app on a phone). Made at phone size
+/// (attach_shrink.rs), opened as a received picture (image_cache.rs) and as a video's poster, the
+/// app holds well under 1 MB at once, measured by the allocator, not by what it was told.
+///
+/// Seen red 2026-11-30 against the pictures as merged (b81e0e848): "made at phone size: held
+/// 17356024 bytes at once for a 16403 byte file" (`moves` opened it with `PngDecoder::new`, no
+/// limits at all, and the profile was unpacked whole). The red run stopped there; the poster and
+/// the received picture then decoded with image's default limits (512 MB), which bound the
+/// profile only by those 512 MB.
+#[test]
+fn a_png_crafted_to_unpack_huge_costs_no_memory_to_speak_of() {
+    let bomb = profile_bomb(16 << 20);
+    assert!(bomb.len() < 64 * 1024, "small on disk: {} bytes", bomb.len());
+    const MOST: isize = 1 << 20;
+    let held = counting::peak(|| {
+        let _ = shrink(&bomb, "sticker.png");
+    });
+    assert!(held < MOST, "made at phone size: held {held} bytes at once for a {} byte file", bomb.len());
+    let held = counting::peak(|| {
+        let _ = super::super::video_poster::decode_poster(&bomb);
+    });
+    assert!(held < MOST, "opened as a video's poster: held {held} bytes at once");
+    let ctx = egui::Context::default();
+    let mut cache = crate::gui::widgets::image_cache::ImageCache::new();
+    let held = counting::peak(|| {
+        let _ = cache.insert_for_test(&ctx, "bomb", &bomb);
+    });
+    assert!(held < MOST, "opened as a received picture: held {held} bytes at once");
+}
