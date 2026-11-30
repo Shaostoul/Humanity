@@ -843,3 +843,22 @@ law):
 **Again: this is not legal advice and nobody who wrote it is a lawyer.** It records what each brand
 says about its own logo, as read on 2026-11-29, so that the next time the question comes up the
 words and their dates are here to compare.
+
+## What was built from it (2026-11-29, same day)
+
+The operator: "Yes, let's download them. Let's make sure they're all the same size pixel wise." The
+19 allowed Simple Icons 16.39.0 files are in `assets/icons/brands/` (`SOURCE.md` beside them: URLs,
+checksums, and that each is its owner's trademark, outside the project's licences). Both apps draw
+every mark, logo or neutral icon, on one tile from `data/social/sites.json` (`logo_tile`: 36 pixels,
+the mark 30 pixels in its middle, on white), with each brand's colour and conditions as data
+(`logo`, `logo_withheld`), following the implementation spec above.
+
+**One spec item checked and settled against the logo:** SoundCloud's Simple Icons shape is the
+seven-bar Cloudmark (counted in the file: seven bars beside the cloud), which SoundCloud's media kit
+allows only from 48 pixels; the six-bar favicon form it gives for 24 to 64 pixels is not in Simple
+Icons. A 48-pixel mark for every site would make the logos far more prominent than the words beside
+them, which several brands forbid, so SoundCloud's link shows the neutral icon at the 30-pixel tile,
+saying so in words (its `min_w` of 48 in the sites file does it), until the tile or the logo changes.
+The other minimums are met at 30 pixels and checked on the drawn pixels by the desktop's test
+(measured 2026-11-30 on the drawn pixels: Instagram's glyph 30 by 30 against its 29, YouTube's icon
+30 by 21 against its 20 high, Spotify's 30 against its 21, Facebook's 30 wide against its 16).

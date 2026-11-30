@@ -4,10 +4,18 @@
 //! ONE PLACE FOR EVERY ACCOUNT A PERSON HAS ELSEWHERE (operator, 2026-11-29: "I have a lot of social
 //! media accounts and accounts on other websites. It'd be nice to have one place to link them
 //! all."). Any site at all: the sites in data/social/sites.json are recognised by an address's host
-//! and shown with their name and icon, and the add box makes a link from a name typed on its own
-//! for a site with one shape of profile address; any other address is a plain link. The rules
-//! (shape, limits, "I'm live") are humanity_protocol::profile_links, shared with the relay and the
-//! website (web/shared/profile-links.js).
+//! and shown with their mark, and the add box makes a link from a name typed on its own for a site
+//! with one shape of profile address; any other address is a plain link. The rules (shape, limits,
+//! "I'm live") are humanity_protocol::profile_links, shared with the relay and the website
+//! (web/shared/profile-links.js).
+//!
+//! THE REAL LOGOS (2026-11-29, the operator: "Let's use their real icons. It'll be better for the
+//! users that they see the real icons."). A link's mark is its site's real logo where the brand's
+//! rules allow it, else a neutral icon, every one on the same tile (`widgets::logo_tile`, the sites
+//! file's `logo_tile`): YouTube's only on a channel, Facebook's never beside the word "Facebook"
+//! (the row says the person's handle), TikTok, GitLab, LinkedIn, Kick, Bandcamp and SoundCloud a
+//! neutral icon with the reason in words on the link's row (the finding
+//! docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md).
 //!
 //! WHERE THE LINKS GO. Each link has its own Friends only box, ticked for a new link (safe by
 //! default, 2026-10-09). Saving splits them (`profile_links::split`): the public ones into the
@@ -30,9 +38,9 @@
 
 use std::sync::{Arc, RwLock};
 
-use egui::{RichText, Vec2};
+use egui::RichText;
 use humanity_core::i18n::{t, tf};
-use humanity_protocol::profile_links::{self, Link, LinkSet, Site};
+use humanity_protocol::profile_links::{self, Link, LinkSet, Mark, Site, SitesFile};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -154,10 +162,11 @@ pub fn problem(editor: &LinksEditor) -> Option<String> {
 
 /// The sites read, shared by every frame until [`reload`] replaces it (a data file, read again when
 /// it is saved; the navigation menu's pattern, gui/navigation.rs).
-static SITES: RwLock<Option<Arc<Vec<Site>>>> = RwLock::new(None);
+static SITES: RwLock<Option<Arc<SitesFile>>> = RwLock::new(None);
 
-/// The recognised sites: read from the data folder the first time they are asked for.
-pub fn sites() -> Arc<Vec<Site>> {
+/// The recognised sites and the one tile their marks are drawn on: read from the data folder the
+/// first time they are asked for.
+pub fn sites() -> Arc<SitesFile> {
     if let Some(s) = SITES.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
         return s.clone();
     }
@@ -171,11 +180,12 @@ pub fn sites() -> Arc<Vec<Site>> {
 }
 
 /// The sites from the data folder `data_dir`, else the copy built into the exe (the log says why).
-/// Empty only when neither reads: every link then shows as a plain link.
-pub fn load(data_dir: &std::path::Path) -> Vec<Site> {
+/// Empty only when neither reads: every link then shows as a plain link, on an empty tile (the
+/// tile's sizes are the file's, so none is made up here).
+pub fn load(data_dir: &std::path::Path) -> SitesFile {
     humanity_core::embedded_data::load_text_or_embedded(data_dir, FILE, profile_links::parse_sites).unwrap_or_else(|e| {
         log::error!("{e}: every social link shows as a plain link this run");
-        Vec::new()
+        SitesFile::default()
     })
 }
 
@@ -199,20 +209,52 @@ pub fn now_ms() -> u64 {
 
 // ── Drawing ──
 
-/// A link's icon and name: its site's, or the link picture and the address's host.
-fn site_label(url: &str, sites: &[Site]) -> (String, String) {
-    match profile_links::site_for(url, sites) {
-        Some(s) => (s.icon.clone(), s.name.clone()),
-        None => ("link".to_string(), profile_links::host_of(url)),
-    }
+/// A link's site's name, or the address's host for a link on no known site (the Watch buttons).
+fn site_name(url: &str, sites: &[Site]) -> String {
+    profile_links::site_for(url, sites).map_or_else(|| profile_links::host_of(url), |s| s.name.clone())
 }
 
-/// One small picture by its icon name (`widgets::icons::social`), the link picture for a name it
-/// does not know.
-fn icon(ui: &mut egui::Ui, theme: &Theme, name: &str) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body + 2.0), egui::Sense::hover());
-    let paint = widgets::icons::social(name).unwrap_or(widgets::icons::paint_link);
-    paint(ui.painter(), rect, theme.text_secondary());
+/// One link as a row shows it: its site, its mark (the real logo where the brand allows it, else a
+/// neutral icon), the words beside the mark, and why there is no logo, in words, where a rule is why.
+pub struct Marked<'a> {
+    pub site: Option<&'a Site>,
+    pub mark: Mark<'a>,
+    pub label: String,
+    pub why: Option<String>,
+}
+
+/// How the row of the link `url` looks (`profile_links::mark` and `row_label`, shared with the
+/// website's `HosProfileLinks.mark` and `rowLabel`).
+pub fn marked<'a>(url: &str, file: &'a SitesFile) -> Marked<'a> {
+    let site = profile_links::site_for(url, &file.sites);
+    let mark = profile_links::mark(url, site, &file.logo_tile);
+    let label = profile_links::row_label(url, site, &mark);
+    let why = match (mark, site) {
+        (Mark::Icon { why: Some(key), .. }, Some(s)) if key == profile_links::LOGO_TOO_SMALL => {
+            let min = s.logo.as_ref().map_or(0, |l| l.min_w.max(l.min_h));
+            Some(tf(profile_links::LOGO_TOO_SMALL, &[("site", &s.name), ("min", &min)]))
+        }
+        (Mark::Icon { why: Some(key), .. }, _) => Some(humanity_core::i18n::t_dyn(key).to_string()),
+        _ => None,
+    };
+    Marked { site, mark, label, why }
+}
+
+/// A link's mark on the sites file's one tile, then the gap to the words beside it (half a mark
+/// from the mark itself, as Facebook, Instagram and Spotify ask). The tile's hover and accessible
+/// name: why there is no logo where a rule is why, else the site's name, else the address's host.
+fn tile(ui: &mut egui::Ui, theme: &Theme, file: &SitesFile, m: &Marked, url: &str, sense: egui::Sense) -> egui::Response {
+    let name = m.why.clone().unwrap_or_else(|| m.site.map_or_else(|| profile_links::host_of(url), |s| s.name.clone()));
+    let response = widgets::logo_tile::show(ui, theme, &file.logo_tile, &m.mark, &name, sense);
+    ui.add_space((file.logo_tile.text_gap() as f32 - ui.spacing().item_spacing.x).max(0.0));
+    response
+}
+
+/// The words beside a mark, strong, when there are any (Facebook's logo may stand alone).
+fn label_words(ui: &mut egui::Ui, theme: &Theme, m: &Marked) {
+    if !m.label.is_empty() {
+        ui.label(RichText::new(&m.label).color(theme.text_primary()).strong());
+    }
 }
 
 /// The Social links section: the add row, then every link with its Friends only and I stream here
@@ -230,12 +272,12 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("profile_links.add_heading")).color(theme.text_primary()).strong());
         let editor = &mut state.profile_links;
         widgets::form_row(ui, theme, t("profile_links.site_label"), |ui| {
-            let chosen = sites.iter().find(|s| s.id == editor.add_site).map_or_else(|| t("profile_links.any_site").to_string(), |s| s.name.clone());
+            let chosen = sites.sites.iter().find(|s| s.id == editor.add_site).map_or_else(|| t("profile_links.any_site").to_string(), |s| s.name.clone());
             egui::ComboBox::from_id_salt("profile_links_site")
                 .selected_text(chosen)
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut editor.add_site, String::new(), t("profile_links.any_site")).hint("profile_links.site_hint");
-                    for s in sites.iter() {
+                    for s in sites.sites.iter() {
                         ui.selectable_value(&mut editor.add_site, s.id.clone(), &s.name).hint("profile_links.site_hint");
                     }
                 })
@@ -254,7 +296,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             add |= widgets::Button::primary(t("profile_links.add")).hint("profile_links.add_hint").show(ui, theme);
         });
         if add {
-            editor.add(&sites);
+            editor.add(&sites.sites);
         }
         if let Some(why) = &editor.add_problem {
             small(ui, why, theme.danger());
@@ -270,13 +312,18 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
         let mut remove = None;
         for (i, link) in editor.links.iter_mut().enumerate() {
-            let (icon_name, name) = site_label(&link.url, &sites);
+            let m = marked(&link.url, &sites);
             ui.push_id(("profile_link", i), |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    icon(ui, theme, &icon_name);
-                    ui.label(RichText::new(&name).color(theme.text_primary()).strong());
+                    tile(ui, theme, &sites, &m, &link.url, egui::Sense::hover());
+                    label_words(ui, theme, &m);
                     ui.label(RichText::new(&link.url).color(theme.accent()).size(theme.font_size_small));
                 });
+                // Why this link shows a plain icon, where a platform's rule is why (CLAUDE.md,
+                // "Saying what we will not build, and why").
+                if let Some(why) = &m.why {
+                    small(ui, why, theme.text_muted());
+                }
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut link.friends_only, t("profile_links.friends_only")).hint("profile_links.friends_only_hint");
                     ui.checkbox(&mut link.stream, t("profile_links.stream")).hint("profile_links.stream_hint");
@@ -371,10 +418,10 @@ pub fn draw_streaming(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(t("profile_links.no_streams")).color(theme.text_muted()).size(theme.font_size_small));
         }
         for link in streams {
-            let (icon_name, name) = site_label(&link.url, &sites);
+            let m = marked(&link.url, &sites);
             ui.horizontal_wrapped(|ui| {
-                icon(ui, theme, &icon_name);
-                ui.label(RichText::new(&name).color(theme.text_primary()));
+                tile(ui, theme, &sites, &m, &link.url, egui::Sense::hover());
+                label_words(ui, theme, &m);
                 ui.label(RichText::new(&link.url).color(theme.accent()).size(theme.font_size_small));
             });
         }
@@ -454,7 +501,7 @@ pub fn draw_viewed(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, key: &str
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("profile_links.live_now")).color(theme.danger()).strong());
         for (link, _) in links.iter().filter(|(l, _)| l.stream) {
-            let (_, name) = site_label(&link.url, &sites);
+            let name = site_name(&link.url, &sites.sites);
             if widgets::Button::secondary(&tf("profile_links.watch_on", &[("site", &name)])).hint("profile_links.watch_hint").show(ui, theme) {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(&link.url));
             }
@@ -466,11 +513,14 @@ pub fn draw_viewed(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, key: &str
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("profile_links.links_heading")).color(theme.text_secondary()).size(theme.font_size_small));
     for (i, (link, friends_only)) in links.iter().enumerate() {
-        let (icon_name, name) = site_label(&link.url, &sites);
+        let m = marked(&link.url, &sites);
         ui.push_id(("viewed_link", i), |ui| {
             ui.horizontal_wrapped(|ui| {
-                icon(ui, theme, &icon_name);
-                if ui.link(RichText::new(&name).color(theme.accent())).hint("profile_links.open_hint").clicked() {
+                // The tile opens the link too, so a logo standing alone (Facebook's without a handle
+                // beside it) is still a way in.
+                let opened = tile(ui, theme, &sites, &m, &link.url, egui::Sense::click()).hint("profile_links.open_hint").clicked();
+                let words = if m.label.is_empty() { None } else { Some(ui.link(RichText::new(&m.label).color(theme.accent())).hint("profile_links.open_hint")) };
+                if opened || words.is_some_and(|w| w.clicked()) {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(&link.url));
                 }
                 if *friends_only {

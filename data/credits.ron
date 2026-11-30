@@ -357,6 +357,22 @@
             // are installed), words emoji.credit in en.json.
             shown_in: ["Credits", "The website chat's reaction picker (the foot of its ∞ panel)", "The desktop chat's reaction picker (the foot of its ∞ panel)","The website's footer (its licence link opens LICENSING.md, which names OpenMoji and links LICENSES.md)", "assets/emoji/openmoji/LICENSE.md, beside the pictures"],
         ),
+        // Simple Icons (2026-11-29), the drawings of other sites' logos beside a person's profile
+        // links: the operator chose real logos ("Let's use their real icons. It'll be better for the
+        // users that they see the real icons.") and approved the download. CC0 1.0 asks for no credit;
+        // the row is a courtesy, and the place that says the marks are their owners' trademarks.
+        // What each brand allows: docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md;
+        // the files and their checksums: assets/icons/brands/SOURCE.md.
+        (
+            id: "simple_icons",
+            name: "Simple Icons",
+            used_for: "The logos beside a person's links to their pages on other sites (Twitch, YouTube, GitHub and 16 more) on the Profile page and their profile card, drawn from our own copy of 19 drawings (release 16.39.0) in each site's own colour, never fetched from another site.",
+            licence: "CC0 1.0 (the drawings); each logo is a trademark of its owner",
+            notice: "Logos drawn by Simple Icons (CC0 1.0). Each logo is a trademark of its owner, shown only to say where a link goes, and implies no endorsement.",
+            url: "https://simpleicons.org/",
+            attribution_required: false,
+            shown_in: ["Credits", "assets/icons/brands/SOURCE.md, beside the logos", "LICENSES.md"],
+        ),
         // The written music (docs/design/score-player.md, rung 2): three pieces converted to MEI from
         // Mutopia Project LilyPond files whose typesetters placed them in the public domain
         // (docs/reference/findings/2026-11-20-public-domain-scores.md, findings 16 and 20). Nothing

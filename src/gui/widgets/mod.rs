@@ -119,6 +119,10 @@ pub mod emoji;
 /// carries one, its name as its accessible name and its words as its hint. See
 /// `widgets/transport_icons.rs`.
 pub mod transport_icons;
+/// A link's mark on one tile (2026-11-29): a site's real logo in its brand's colour, or a neutral
+/// icon, every one the same size on both apps (data/social/sites.json `logo_tile`). Web twin
+/// `HosProfileLinks.tileHtml` + `.logo-tile`. See `widgets/logo_tile.rs`.
+pub mod logo_tile;
 
 use egui::{Color32, Rect, RichText, CornerRadius, Sense, Stroke, Ui, Vec2};
 use super::theme::Theme;

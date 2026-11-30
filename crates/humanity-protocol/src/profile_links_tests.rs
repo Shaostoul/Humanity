@@ -88,7 +88,7 @@ fn the_shared_fixture_holds() {
 #[test]
 fn the_sites_file_reads_and_recognises_addresses() {
     let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/social/sites.json");
-    let sites = parse_sites(&std::fs::read_to_string(path).expect("the sites file is there")).expect("it reads");
+    let sites = parse_sites(&std::fs::read_to_string(path).expect("the sites file is there")).expect("it reads").sites;
     assert!(sites.iter().any(|s| s.id == "twitch" && s.stream), "Twitch is a stream site");
     let fx = fixture();
     for r in fx["site_for"].as_array().unwrap() {
@@ -105,9 +105,75 @@ fn the_sites_file_reads_and_recognises_addresses() {
         };
         assert_eq!(got, want, "{typed:?} with {id:?}");
     }
-    assert!(parse_sites(r#"{"sites":[{"id":"a","name":"A","icon":"globe","hosts":["a.ex"]},{"id":"a","name":"B","icon":"globe","hosts":["b.ex"]}]}"#).is_err(), "two sites with one id");
-    assert!(parse_sites(r#"{"sites":[{"id":"a","name":"A","icon":"globe","hosts":["a.ex"],"link":"https://a.ex/me"}]}"#).is_err(), "a link with no {{handle}}");
-    assert!(parse_sites(r#"{"sites":[{"id":"a","name":"A","icon":"globe","hosts":[]}]}"#).is_err(), "a site with no host");
+    assert!(parse_sites(r##"{"logo_tile":{"tile_px":36,"glyph_px":30,"color":"#FFFFFF"},"sites":[{"id":"a","name":"A","icon":"globe","hosts":["a.ex"]},{"id":"a","name":"B","icon":"globe","hosts":["b.ex"]}]}"##).is_err(), "two sites with one id");
+    assert!(parse_sites(r##"{"logo_tile":{"tile_px":36,"glyph_px":30,"color":"#FFFFFF"},"sites":[{"id":"a","name":"A","icon":"globe","hosts":["a.ex"],"link":"https://a.ex/me"}]}"##).is_err(), "a link with no {{handle}}");
+    assert!(parse_sites(r##"{"logo_tile":{"tile_px":36,"glyph_px":30,"color":"#FFFFFF"},"sites":[{"id":"a","name":"A","icon":"globe","hosts":[]}]}"##).is_err(), "a site with no host");
+}
+
+/// EACH LINK'S MARK AND THE WORDS BESIDE IT (2026-11-29, the real logos): the fixture's `marks` rows
+/// against the shipped sites file: a logo only where its owner's rules allow it (YouTube's on a
+/// channel, never on a video), the neutral icon with the rule's words for TikTok, GitLab, LinkedIn,
+/// Kick, Bandcamp, and SoundCloud (allowed only from 48 pixels, the tile draws 30), the person's
+/// handle beside a logo, and never the word "Facebook" beside Facebook's.
+///
+/// Seen red 2026-11-30 three ways: with the `paths` check taken out of `mark`, the YouTube video row
+/// drew the logo (left Some("youtube"), right None); with `min_w`/`min_h` ignored, SoundCloud drew
+/// its logo at 30 pixels (left Some("soundcloud"), right None); with `no_name` ignored, the Facebook
+/// row without a handle said "Facebook" (left "Facebook", right "").
+#[test]
+fn each_link_gets_the_mark_its_brand_allows() {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/social/sites.json");
+    let file = parse_sites(&std::fs::read_to_string(path).expect("the sites file is there")).expect("it reads");
+    let fx = fixture();
+    let rows = fx["marks"].as_array().unwrap();
+    assert!(rows.len() >= 20, "the fixture has its rows");
+    for r in rows {
+        let url = r["url"].as_str().unwrap();
+        let site = site_for(url, &file.sites);
+        let m = mark(url, site, &file.logo_tile);
+        let (logo, icon, why) = match m {
+            Mark::Logo(l) => (Some(l.slug.as_str()), None, None),
+            Mark::Icon { icon, why } => (None, Some(icon), why),
+        };
+        assert_eq!(logo, r["logo"].as_str(), "the logo of {url}");
+        assert_eq!(icon, r["icon"].as_str(), "the neutral icon of {url}");
+        assert_eq!(why, r["why"].as_str(), "why {url} has no logo");
+        assert_eq!(row_label(url, site, &m), r["label"].as_str().unwrap(), "the words beside {url}");
+    }
+    // Facebook's name never stands beside its logo, whatever the address.
+    let fb = file.sites.iter().find(|s| s.id == "facebook").expect("Facebook is listed");
+    for url in ["https://www.facebook.com/", "https://facebook.com/groups/1/", "https://www.facebook.com/profile.php?id=4"] {
+        let m = mark(url, Some(fb), &file.logo_tile);
+        assert!(matches!(m, Mark::Logo(_)), "Facebook's logo on {url}");
+        assert!(!row_label(url, Some(fb), &m).to_ascii_lowercase().contains("facebook"), "no word Facebook beside its logo: {url}");
+    }
+}
+
+/// THE SITES FILE'S LOGO RULES REFUSE A BROKEN FILE: a slug that is not a plain name, a colour not
+/// written #RRGGBB, a logo and a reason for none at once, paths without the words for them, and a
+/// tile whose padding is not the same whole pixels on every side.
+///
+/// Seen red 2026-11-30 with the slug rule taken out of `parse_sites`: "a slug in capitals" failed.
+#[test]
+fn the_logo_rules_refuse_a_broken_file() {
+    let file = |tile: &str, site: &str| format!(r##"{{"logo_tile":{tile},"sites":[{{"id":"a","name":"A","icon":"globe","hosts":["a.ex"]{site}}}]}}"##);
+    let good_tile = r##"{"tile_px":36,"glyph_px":30,"color":"#FFFFFF"}"##;
+    assert!(parse_sites(&file(good_tile, r##","logo":{"slug":"a1","color":"#00AAff"}"##)).is_ok(), "a good logo");
+    for (site, why) in [
+        (r##","logo":{"slug":"A","color":"#000000"}"##, "a slug in capitals"),
+        (r##","logo":{"slug":"../x","color":"#000000"}"##, "a slug that is a path"),
+        (r##","logo":{"slug":"a","color":"red"}"##, "a colour by name"),
+        (r##","logo":{"slug":"a","color":"#000000"},"logo_withheld":"k""##, "a logo and a reason for none"),
+        (r##","logo":{"slug":"a","color":"#000000","paths":["/@"]}"##, "paths without their words"),
+    ] {
+        assert!(parse_sites(&file(good_tile, site)).is_err(), "{why}");
+    }
+    for tile in [r##"{"tile_px":35,"glyph_px":30,"color":"#FFFFFF"}"##, r##"{"tile_px":20,"glyph_px":30,"color":"#FFFFFF"}"##, r##"{"tile_px":36,"glyph_px":0,"color":"#FFFFFF"}"##] {
+        assert!(parse_sites(&file(tile, "")).is_err(), "the tile {tile}");
+    }
+    assert_eq!(rgb("#9146FF"), [0x91, 0x46, 0xFF]);
+    let tile = LogoTile { tile_px: 36, glyph_px: 30, color: "#FFFFFF".into() };
+    assert_eq!((tile.padding(), tile.text_gap()), (3, 12), "text half a mark (15) from the mark, so 12 from the tile");
 }
 
 /// A HELD COPY'S LINKS ARE HELD TO THE PUBLIC LINKS HERE NOW (the critic's review of 2026-11-29): a

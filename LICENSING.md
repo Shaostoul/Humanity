@@ -21,9 +21,9 @@ one, the maintainer included, can relicense the whole project alone. Versions re
 |---|---|---|---|
 | **Code** | Everything not named in a row below: `src/`, `crates/`, `web/`, `app/web/` (a generated copy of `web/`), `scripts/`, `tests/`, `schemas/`, `assets/shaders/`, `tools/`, `examples/`, `ops/`, `.github/`, `.claude/`, `build.rs`, `Cargo.toml`, `Justfile`, `package.json` | **GNU Affero General Public License, version 3 or any later version** (SPDX `AGPL-3.0-or-later`) | [`LICENSE`](LICENSE) |
 | **The Library and the documentation** | `docs/` (except `docs/accord/`), `data/library/` (except the copies of `docs/accord/` files), and the Markdown files at the top of the repository (`README.md`, `LICENSING.md`, `LICENSES.md`, `CREDITS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CLAUDE.md`) | **Creative Commons Attribution-ShareAlike 4.0 International** (SPDX `CC-BY-SA-4.0`) | [`docs/LICENSE`](docs/LICENSE), and [`data/library/LICENSE`](data/library/LICENSE), which ships with the app |
-| **Plain data** | `data/` (except `data/library/`), and the project's own media in `assets/` (icons, textures, models, sounds and the brand art) | **CC0 1.0 Universal**, public domain (SPDX `CC0-1.0`) | [`data/LICENSE`](data/LICENSE) |
+| **Plain data** | `data/` (except `data/library/`), and the project's own media in `assets/` (icons, textures, models, sounds and the brand art; not `assets/emoji/openmoji/` or `assets/icons/brands/`, which are other people's work, below) | **CC0 1.0 Universal**, public domain (SPDX `CC0-1.0`) | [`data/LICENSE`](data/LICENSE) |
 | **The Humanity Accord** | `docs/accord/`, and the copies of its documents in `data/library/` (`data/library/catalog.json` names the source of each copy) | **CC0 1.0 Universal**, public domain | [`docs/accord/LICENSE`](docs/accord/LICENSE) |
-| **Other people's work** | Files that carry their own licence: map data, star catalogues, 3D models, recordings, fonts, the emoji pictures (`assets/emoji/openmoji/`: "All emojis designed by [OpenMoji](https://openmoji.org/) – the open-source emoji and icon project. License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/#)") and vendored code (`vendor/`, `web/shared/vendor/`), and the open-source packages the programs are built from | **Their own licence**, never ours | [`LICENSES.md`](LICENSES.md), [`CREDITS.md`](CREDITS.md), the licence file beside each one, and [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt) (every linked package's licence and notice texts, generated from `Cargo.lock`) |
+| **Other people's work** | Files that carry their own licence: map data, star catalogues, 3D models, recordings, fonts, the emoji pictures (`assets/emoji/openmoji/`: "All emojis designed by [OpenMoji](https://openmoji.org/) – the open-source emoji and icon project. License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/#)") and vendored code (`vendor/`, `web/shared/vendor/`), the other sites' logos on profile links (`assets/icons/brands/`: Simple Icons' drawings of 19 sites' logos, each a trademark of its owner, shown only to say where a link goes; `assets/icons/brands/SOURCE.md`), and the open-source packages the programs are built from | **Their own licence**, never ours | [`LICENSES.md`](LICENSES.md), [`CREDITS.md`](CREDITS.md), the licence file beside each one, and [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt) (every linked package's licence and notice texts, generated from `Cargo.lock`) |
 
 ## What each licence asks of you
 
@@ -46,6 +46,11 @@ Open Source Ecology), and what keep a changed HumanityOS server open to the peop
 - **They do not cover the name.** No copyright licence grants rights to a name or a logo. The
   name "HumanityOS" is covered by [`docs/legal/trademark-policy.md`](docs/legal/trademark-policy.md):
   a fork is welcome, and it must not present itself as HumanityOS.
+- **They do not cover other sites' logos.** The logos beside a person's profile links
+  (`assets/icons/brands/`) are trademarks of the sites they belong to. They are shown only to say
+  where a link goes, under each site's own rules for that use, and no licence of this project reaches
+  them: [`assets/icons/brands/SOURCE.md`](assets/icons/brands/SOURCE.md), and the dated finding
+  [`docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md`](docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md).
 - **They do not change anything already released.** Every version published before this change
   reached the repository on 14 November 2026 was dedicated under CC0 1.0, and that dedication cannot
   be taken back: those versions stay public domain for good.

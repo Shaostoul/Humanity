@@ -43,9 +43,11 @@ const VENDOR = /[\\/]vendor[\\/]|qrcode\.js$/;
 // Calls whose result is safe to write into markup: the escapes, and producers of known markup
 // (hosOn.attr writes only data-on-<type>="<token>", the token hex, BUG-331; TransportIcons.svg,
 // web/shared/transport-icons.js, only its own fixed shapes and nothing for a name it does not know,
-// like hosIcon).
+// like hosIcon; HosProfileLinks.tileHtml, web/shared/profile-links.js (2026-11-29, a link's logo
+// tile), only its own two spans: the name and the icon's name escaped, the sizes whole numbers, a
+// slug or colour that is not a plain one dropped, held to that by scripts/tests/profile-links-web.test.js).
 const ESCAPES = ['hosEsc', 'esc', 'escHtml', 'escapeHtml', 'equip_esc', 'log_esc', 'quest_esc', 'vault_esc', 'vault_escAttr'];
-const PRODUCERS = ['hosIcon', 'TransportIcons.svg', 'hosOn.attr', 'hosArg', 'hosNum', 'i18n.html', 'Number', 'parseInt', 'parseFloat', 'Math.round', 'Math.floor', 'Math.ceil', 'Math.min', 'Math.max', 'Math.abs'];
+const PRODUCERS = ['hosIcon', 'TransportIcons.svg', 'HosProfileLinks.tileHtml', 'hosOn.attr', 'hosArg', 'hosNum', 'i18n.html', 'Number', 'parseInt', 'parseFloat', 'Math.round', 'Math.floor', 'Math.ceil', 'Math.min', 'Math.max', 'Math.abs'];
 
 function walk(dir, out = []) {
   for (const f of fs.readdirSync(dir)) {

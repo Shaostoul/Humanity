@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="/chat/inputs.css?v=9">
   <link rel="stylesheet" href="/chat/phone.css?v=1">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
+  <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
   <!-- Emoji pictures from this server's own copies (2026-11-20): OpenMoji's SVGs in
        /assets/emoji/, CC BY-SA 4.0. Until then the chat ran Twemoji, whose pictures every
        visitor's browser fetched from cdn.jsdelivr.net (one pinned to @latest); now no emoji
@@ -73,7 +74,7 @@
   <script src="/chat/index-preflight.js"></script>
 </head>
 <body>
-  <script src="/shared/icons.js?v=2"></script>
+  <script src="/shared/icons.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
   <script src="/shared/shell.js?v=20261134" data-active="chat"></script>
@@ -787,7 +788,7 @@
   <!-- profile-links.js: a person's links and their "I'm live" (2026-11-29), the twin of
        profile_links.rs. Before profile-copy.js (which holds a copy's links to its shape), app.js
        (the people list's LIVE badge) and chat-profile.js (the links on a profile card). -->
-  <script src="/shared/profile-links.js?v=1"></script>
+  <script src="/shared/profile-links.js?v=2"></script>
   <!-- profile-copy.js: the copy of my profile that other servers keep (BUG-191): the public copy,
        the words my key signs, the limits and the time on it, held to the relay's builder. Before
        chat-profile.js, which signs it when the server asks. -->
@@ -875,7 +876,7 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=5"></script>
-  <script src="/chat/chat-profile.js?v=20261129"></script>
+  <script src="/chat/chat-profile.js?v=20261130"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->

@@ -6092,6 +6092,34 @@ fn snapshot_profile_skills() {
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
+
+/// The Profile page's Social links with the real logos (2026-11-29,
+/// docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md): every mark on the same tile,
+/// logos in their brands' colours on white (Twitch, a YouTube channel, Facebook with no word beside
+/// it, Instagram, GitHub, Bluesky), and neutral icons with their reason in words (a YouTube video,
+/// TikTok, SoundCloud, Kick), and a plain link.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_profile_links() {
+    render_page_png("profile_links", 1280, 1700, |ctx, theme, state| {
+        state.active_profile_section = "social".to_string();
+        let link = |url: &str, friends_only: bool, stream: bool| crate::gui::pages::profile_links::EditLink { url: url.into(), friends_only, stream };
+        state.profile_links.links = vec![
+            link("https://www.twitch.tv/shaostoul", false, true),
+            link("https://www.youtube.com/@shaostoul", false, true),
+            link("https://www.youtube.com/watch?v=abc123", true, false),
+            link("https://www.facebook.com/profile.php?id=4", true, false),
+            link("https://www.instagram.com/shaostoul", false, false),
+            link("https://github.com/Shaostoul", false, false),
+            link("https://bsky.app/profile/shaostoul.bsky.social", false, false),
+            link("https://www.tiktok.com/@shaostoul", true, false),
+            link("https://soundcloud.com/shaostoul", true, false),
+            link("https://kick.com/shaostoul", true, false),
+            link("https://united-humanity.us", false, false),
+        ];
+        crate::gui::pages::profile_page::draw(ctx, theme, state);
+    });
+}
 page_snapshot!(snapshot_crafting, "crafting", crafting, 1280, 900);
 
 /// The Crafting page with a spacecraft pod selected (BUG-147): each part

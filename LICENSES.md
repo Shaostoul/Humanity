@@ -349,6 +349,28 @@ chat drew Twemoji's pictures, CC BY 4.0, straight from a CDN and credited them n
 attribution audit's gap 8, `docs/reference/attribution-audit-2026-09-06.md`. Nothing of Twemoji is
 used or shipped any more.)
 
+## Simple Icons - other sites' logos on profile links (CC0 1.0 drawings; the marks are their owners')
+
+`assets/icons/brands/` holds 19 logos from Simple Icons release 16.39.0 (<https://simpleicons.org/>,
+downloaded 2026-11-29, unchanged): Twitch, YouTube, Rumble, Odysee, X, Bluesky, Mastodon, Threads,
+Reddit, Discord, Facebook, Instagram, GitHub, Codeberg, Patreon, Ko-fi, Liberapay, SoundCloud and
+Spotify. Both apps draw one beside a person's link to their page on that site, the shape filled with
+the colour that site's own rules name (`data/social/sites.json`), since the operator decided on
+2026-11-29: "Let's use their real icons. It'll be better for the users that they see the real icons."
+
+- **The drawings:** Simple Icons releases its collection under **CC0 1.0** (its `LICENSE.md`), while
+  its disclaimer adds that this "doesn't mean to imply that all icons within the project are also
+  CC0" and asks every user to "seek the correct permissions". It records CC0 1.0 for Codeberg's and
+  Liberapay's drawings.
+- **The marks:** every logo is a **trademark of its owner**, never covered by this project's CC0,
+  AGPL-3.0 or CC BY-SA 4.0 (`LICENSING.md`). Each is shown only to say where a link goes, under that
+  brand's own rules for the use; their being here implies no endorsement.
+- **What each brand allows, and where a logo is left out** (TikTok and GitLab do not allow it,
+  LinkedIn is not in Simple Icons, Kick's and Bandcamp's rules are not read yet, SoundCloud's is drawn
+  only from 48 pixels): the dated finding
+  `docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md`.
+- **The files, their checksums and how to update them:** `assets/icons/brands/SOURCE.md`.
+
 ## The AlternativeTo badge (the website's download page)
 
 `web/shared/badges/alternativeto.svg` is AlternativeTo's own badge (`badge-compact-color.svg`,

@@ -46,8 +46,10 @@
     // sync splits them into the profile's two link sets (`socials` public, `socials_for_friends`).
     var pageLinks = [];
     var pageLive = null;
-    // The sites shown with their name and icon (data/social/sites.json), read once the page opens.
+    // The sites shown with their mark and name (data/social/sites.json), read once the page opens,
+    // and the one tile every mark is drawn on (the file's logo_tile; null until the file is in).
     var SITES = [];
+    var TILE = null;
 
     /** A word from en.json, or the key while the word source is missing. */
     function linkWord(key, vars) {
@@ -352,7 +354,13 @@
       return label;
     }
 
-    /** One link's row: the site's icon and name (the host for a plain link), the link, Friends only, I stream here, Remove. */
+    /**
+     * One link's row: its mark on the one tile (the site's real logo where the brand allows it, else
+     * a neutral icon), the words beside it (the person's handle beside a logo, the site's name beside
+     * a neutral icon, the host for a plain link), the link, Friends only, I stream here, Remove; and,
+     * where a platform's rule is why there is no logo, that reason in words under the row (the
+     * desktop's pages/profile_links.rs editor row).
+     */
     function linkRow(link, i) {
       var L = window.HosProfileLinks;
       var site = L ? L.siteFor(link.url, SITES) : null;
@@ -360,12 +368,20 @@
       row.className = 'link-row';
       var name = document.createElement('span');
       name.className = 'link-site';
-      var icon = document.createElement('span');
-      icon.innerHTML = hosIcon(site ? site.icon : 'link', 16);
-      var words = document.createElement('span');
-      words.textContent = site ? site.name : (L ? L.hostOf(link.url) : link.url);
-      name.appendChild(icon);
-      name.appendChild(words);
+      var mark = L && TILE ? L.mark(link.url, site, TILE) : null;
+      var why = mark ? L.reason(mark, site) : null;
+      var whyWords = why ? linkWord(why.key, why.vars) : '';
+      if (mark) {
+        var tile = document.createElement('span');
+        tile.innerHTML = HosProfileLinks.tileHtml(mark, TILE, whyWords || (site ? site.name : L.hostOf(link.url)));
+        name.appendChild(tile.firstChild);
+      }
+      var label = mark ? L.rowLabel(link.url, site, mark) : (site ? site.name : (L ? L.hostOf(link.url) : link.url));
+      if (label) {
+        var words = document.createElement('span');
+        words.textContent = label;
+        name.appendChild(words);
+      }
       var a = document.createElement('a');
       a.className = 'link-url';
       a.href = link.url;
@@ -395,6 +411,14 @@
       remove.setAttribute('data-tip-desc', linkWord('profile_links.remove_hint'));
       remove.addEventListener('click', function () { removeLink(i); });
       row.appendChild(remove);
+      // Why this link shows a plain icon, where a platform's rule is why (CLAUDE.md, "Saying what we
+      // will not build, and why").
+      if (whyWords) {
+        var note = document.createElement('p');
+        note.className = 'field-hint link-why';
+        note.textContent = whyWords;
+        row.appendChild(note);
+      }
       return row;
     }
 
@@ -470,7 +494,11 @@
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (text) {
           if (!text) return;
-          try { SITES = L.parseSites(text); } catch (e) { SITES = []; return; }
+          try {
+            var file = L.parseSites(text);
+            SITES = file.sites;
+            TILE = file.logoTile;
+          } catch (e) { SITES = []; TILE = null; return; }
           renderSitePicker();
           renderLinks();
         })

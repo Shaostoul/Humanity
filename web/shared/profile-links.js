@@ -7,9 +7,9 @@
 // THE SHAPE. A profile carries two link sets, each the JSON text of one object:
 //   {"links":[{"url":"https://twitch.tv/ann","stream":true},{"url":"https://example.org"}],"live":1764400000000}
 // - links: the person's accounts elsewhere, in their order, each an https:// address. Any site at
-//   all: the sites in data/social/sites.json are recognised by the address's host (their name and
-//   icon are shown), anything else shows as a plain link. "stream": true marks a channel they
-//   stream on.
+//   all: the sites in data/social/sites.json are recognised by the address's host (their real logo
+//   where the brand allows one, else a neutral icon: `mark` below), anything else shows as a plain
+//   link. "stream": true marks a channel they stream on.
 // - live: when they said "I'm live" (Unix milliseconds), left out while they are not; only in a set
 //   holding a stream link. Shown for LIVE_SHOWN_FOR_MS from then, so a forgotten switch fades.
 //
@@ -304,10 +304,33 @@
 
   // ── The sites the apps recognise (data/social/sites.json) ──
 
-  /** The sites file read from its text (or its parsed object); throws when a site breaks the file's rules. */
+  // THE REAL LOGOS (2026-11-29, the operator: "Let's use their real icons."; what each brand allows,
+  // quoted and dated: docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md). A site's
+  // `logo` is its Simple Icons shape (/assets/icons/brands/<slug>.svg) filled with the one colour its
+  // owner's rules name; the colour is data, never a theme colour (the brands forbid recolouring).
+  // Every link's mark, logo or neutral icon, is drawn on the file's one `logo_tile` (tileHtml), so all
+  // are the same size in pixels, and the same size as the desktop's (src/gui/widgets/logo_tile.rs).
+
+  /** Where the website serves the logos. */
+  const BRANDS_PATH = '/assets/icons/brands/';
+  /** The key of the words for a logo its owner allows only larger than the tile draws it ({site}, {min}). */
+  const LOGO_TOO_SMALL = 'profile_links.logo_too_small';
+
+  const HEX_COLOUR = /^#[0-9A-Fa-f]{6}$/;
+  const posInt = (v) => Number.isInteger(v) && v >= 0;
+
+  /**
+   * The sites file read from its text (or its parsed object): { logoTile: {tile_px, glyph_px, color},
+   * sites: [...] }. Throws when a site breaks the file's rules (profile_links.rs parse_sites: the
+   * same refusals, so a slug or a colour that reaches a style attribute is always a plain one).
+   */
   function parseSites(text) {
     const file = typeof text === 'string' ? JSON.parse(text) : text;
     if (!isObject(file) || !Array.isArray(file.sites)) throw new Error('no "sites" list');
+    const t = file.logo_tile;
+    if (!isObject(t) || !posInt(t.tile_px) || !posInt(t.glyph_px) || t.glyph_px < 1 || t.tile_px < t.glyph_px || (t.tile_px - t.glyph_px) % 2 !== 0 || !HEX_COLOUR.test(String(t.color))) {
+      throw new Error('logo_tile: the mark must be at least a pixel, inside a tile with the same whole-pixel padding on every side, and the tile\'s colour #RRGGBB');
+    }
     const seen = new Set();
     const out = [];
     for (const s of file.sites) {
@@ -320,9 +343,121 @@
       if (s.link != null && (typeof s.link !== 'string' || !s.link.includes('{handle}') || !s.link.startsWith('https://'))) {
         throw new Error('site ' + JSON.stringify(s.id) + ': its link must start https:// and hold {handle}');
       }
-      out.push({ id: s.id, name: s.name, icon: s.icon, hosts: s.hosts.map(String), link: typeof s.link === 'string' ? s.link : null, stream: s.stream === true });
+      let logo = null;
+      if (s.logo != null) {
+        const l = s.logo;
+        if (!isObject(l) || !/^[a-z0-9]+$/.test(str(l.slug))) throw new Error('site ' + JSON.stringify(s.id) + ': a logo\'s slug is lower-case letters and digits');
+        if (!HEX_COLOUR.test(str(l.color))) throw new Error('site ' + JSON.stringify(s.id) + ': a logo\'s colour is written #RRGGBB');
+        const paths = Array.isArray(l.paths) ? l.paths.map(String) : [];
+        if ((paths.length === 0) !== (l.paths_why == null)) throw new Error('site ' + JSON.stringify(s.id) + ': a logo\'s paths and paths_why come together');
+        if (s.logo_withheld != null) throw new Error('site ' + JSON.stringify(s.id) + ': a logo, or a reason for none, not both');
+        logo = {
+          slug: l.slug, color: l.color, min_w: posInt(l.min_w) ? l.min_w : 0, min_h: posInt(l.min_h) ? l.min_h : 0,
+          paths, paths_why: l.paths_why == null ? null : String(l.paths_why), no_name: l.no_name === true,
+        };
+      }
+      out.push({
+        id: s.id, name: s.name, icon: s.icon, hosts: s.hosts.map(String), link: typeof s.link === 'string' ? s.link : null, stream: s.stream === true,
+        logo, logo_withheld: s.logo_withheld == null ? null : String(s.logo_withheld),
+      });
     }
-    return out;
+    return { logoTile: { tile_px: t.tile_px, glyph_px: t.glyph_px, color: t.color }, sites: out };
+  }
+
+  /** The padding on each side of a tile's mark, and the space from the tile to the words beside it
+   *  (half a mark from the mark itself, as Facebook, Instagram and Spotify ask), in pixels. */
+  const padding = (tile) => (tile.tile_px - tile.glyph_px) / 2;
+  const textGap = (tile) => Math.max(0, Math.floor(tile.glyph_px / 2) - padding(tile));
+
+  /** What follows the host of an https:// address (its port left out): "/@ann?x=1". */
+  function pathOf(url) {
+    url = String(url == null ? '' : url);
+    const rest = url.startsWith('https://') ? url.slice(8) : '';
+    const i = rest.search(/[/?#]/);
+    return i < 0 ? '' : rest.slice(i);
+  }
+
+  /**
+   * The mark of the link `url` on `site` (siteFor's), drawn on `tile`: { logo } for the site's real
+   * logo, or { icon, why } for a neutral icon, `why` the key of the words saying why there is no
+   * logo (null for a plain link). profile_links.rs `mark`, held to the fixture's `marks` rows.
+   */
+  function mark(url, site, tile) {
+    if (!site) return { icon: 'link', why: null };
+    const logo = site.logo;
+    if (!logo) return { icon: site.icon, why: site.logo_withheld || null };
+    if (Math.max(logo.min_w, logo.min_h) > tile.glyph_px) return { icon: site.icon, why: LOGO_TOO_SMALL };
+    if (logo.paths.length) {
+      const path = pathOf(url).toLowerCase();
+      if (!logo.paths.some((p) => path.startsWith(p.toLowerCase()))) return { icon: site.icon, why: logo.paths_why };
+    }
+    return { logo };
+  }
+
+  /** The person's name on `site` in `url`: what stands where the site's link has {handle}, or null
+   *  (no one shape, the name in the host, or the address not that shape). profile_links.rs `handle_of`. */
+  function handleOf(url, site) {
+    if (!site || !site.link) return null;
+    const parts = pathOf(site.link).split('{handle}');
+    if (parts.length !== 2) return null;
+    const [prefix, suffix] = parts;
+    const path = pathOf(url);
+    if (path.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase() || path.length < prefix.length) return null;
+    let rest = path.slice(prefix.length);
+    if (rest.endsWith('/')) rest = rest.slice(0, -1);
+    let name = rest;
+    if (suffix) {
+      if (!rest.endsWith(suffix)) return null;
+      name = rest.slice(0, rest.length - suffix.length);
+    }
+    return name && !/[/?#]/.test(name) ? name : null;
+  }
+
+  /** The words beside a link's mark: the person's handle beside a logo, else the site's name (nothing
+   *  for a logo whose site's name may not stand beside it: Facebook's); beside a neutral icon the
+   *  site's name; for a plain link its host. profile_links.rs `row_label`. */
+  function rowLabel(url, site, m) {
+    if (!site) return hostOf(url);
+    if (m.logo) return handleOf(url, site) || (m.logo.no_name ? '' : site.name);
+    return site.name;
+  }
+
+  /** Why a link has no logo, as { key, vars } for i18n.t, or null. */
+  function reason(m, site) {
+    if (!m.why) return null;
+    const min = site && site.logo ? Math.max(site.logo.min_w, site.logo.min_h) : 0;
+    return { key: m.why, vars: { site: site ? site.name : '', min } };
+  }
+
+  /** HTML-escape for an attribute or text. */
+  const escHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /**
+   * A link's mark on the one tile, as HTML: `tile.tile_px` square, the mark `tile.glyph_px` square in
+   * its middle, then the gap to the words beside it. A logo is its shape filled with its colour (a CSS
+   * mask of its file over that colour) on the tile's colour; a neutral icon is web/shared/icons.js's
+   * on the theme's tile (web/shared/logo-tile.css). `name` is the accessible name and the hover (the
+   * site's name, or why there is no logo). The desktop's twin is widgets::logo_tile::show.
+   *
+   * SAFE MARKUP WHATEVER IT IS HANDED (scripts/tests/inner-html-web.test.js lists it as a producer of
+   * known markup): the name and the icon's name are escaped, the sizes are whole numbers, and a slug
+   * or a colour that is not a plain one (parseSites refuses those already) draws nothing of it.
+   */
+  function tileHtml(m, tile, name) {
+    const t = Math.max(0, Math.floor(Number(tile.tile_px)) || 0);
+    const g = Math.max(0, Math.floor(Number(tile.glyph_px)) || 0);
+    const colour = (c) => (HEX_COLOUR.test(String(c)) ? c : 'transparent');
+    const box = 'width:' + t + 'px;height:' + t + 'px;margin-right:' + textGap({ tile_px: t, glyph_px: g }) + 'px;border-radius:min(var(--radius,6px),' + (t - g) + 'px)';
+    const label = name ? ' role="img" aria-label="' + escHtml(name) + '" title="' + escHtml(name) + '"' : ' aria-hidden="true"';
+    if (m.logo) {
+      const slug = /^[a-z0-9]+$/.test(String(m.logo.slug)) ? m.logo.slug : '';
+      const src = slug ? 'url(' + BRANDS_PATH + slug + '.svg) center/contain no-repeat' : 'none';
+      const glyph = 'width:' + g + 'px;height:' + g + 'px;background-color:' + colour(m.logo.color) + ';-webkit-mask:' + src + ';mask:' + src;
+      return '<span class="logo-tile" data-logo="' + slug + '"' + label + ' style="' + box + ';background:' + colour(tile.color) + '">'
+        + '<span class="logo-tile-glyph" style="' + glyph + '"></span></span>';
+    }
+    const icon = typeof hosIcon === 'function' ? hosIcon(m.icon, g) : '';
+    return '<span class="logo-tile logo-tile-neutral" data-icon="' + escHtml(m.icon) + '"' + label + ' style="' + box + '">' + icon + '</span>';
   }
 
   /** The host of an https:// address, ASCII lower case, without a leading "www.": "" when not https://. */
@@ -375,6 +510,7 @@
     LINKS_MAX_BYTES, LINK_MAX_BYTES, LINKS_MAX_COUNT, LIVE_SHOWN_FOR_MS, LIVE_MAX_AHEAD_MS, LIVE_MAX,
     utf8Bytes, urlRefusal, refusal, parse, toText, hasStream, liveAhead, liveShown, bothRefusal, split, join, mergeThree,
     parseSites, hostOf, siteFor, makeLink,
+    BRANDS_PATH, LOGO_TOO_SMALL, padding, textGap, mark, handleOf, rowLabel, reason, tileHtml,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   if (root) root.HosProfileLinks = api;

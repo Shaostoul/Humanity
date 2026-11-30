@@ -49,10 +49,31 @@ Where a sentence below says what a platform allows, the finding's ID (TW-, YT-, 
 - **Each link has its own Friends only box, and a new link starts ticked** (safe by default,
   2026-10-09: people open up what they want).
 - **Recognised sites are data**: `data/social/sites.json` (24 sites at first: the streaming ones,
-  the social networks, code hosts, the support sites, music). Each gives a name, an icon both apps
-  draw, the hosts its addresses use, and where it has one shape of profile address, how to make the
-  link from a name typed on its own. Adding a site is a data edit; the desktop reads the file again
-  when it is saved.
+  the social networks, code hosts, the support sites, music). Each gives a name, a neutral icon both
+  apps draw, the hosts its addresses use, and where it has one shape of profile address, how to make
+  the link from a name typed on its own. Adding a site is a data edit; the desktop reads the file
+  again when it is saved.
+- **Real logos, 2026-11-29** (the operator: "Let's use their real icons. It'll be better for the
+  users that they see the real icons."; what each brand allows, quoted and dated:
+  [`2026-11-29-brand-logos-for-profile-links.md`](../reference/findings/2026-11-29-brand-logos-for-profile-links.md)).
+  19 sites' logos from Simple Icons 16.39.0 sit in `assets/icons/brands/` (provenance and checksums
+  in its `SOURCE.md`; each a trademark of its owner, outside the project's licences, `LICENSING.md`).
+  Each site's `logo` in the sites file names its file and the one colour its owner's rules ask for
+  (data, never a theme token: the brands forbid recolouring). **Every mark, logo or neutral icon, is
+  drawn on one tile the same size on both apps** (the operator: "Let's make sure they're all the same
+  size pixel wise."): the file's `logo_tile`, 36 pixels square with the mark 30 pixels in its middle
+  on white, which meets every drawn brand's minimum (Instagram 29 by 29, Spotify 21, YouTube 20 high,
+  Facebook 16 wide), and the words beside it stand half a mark from the mark. Desktop
+  `widgets::logo_tile` (resvg, the emoji pack's rasteriser), website `HosProfileLinks.tileHtml` with
+  `web/shared/logo-tile.css`; which mark a link gets is `profile_links::mark`, shared through the
+  fixture's `marks` rows. The brands' conditions are data too: YouTube's logo only on a channel
+  address (a video gets the neutral icon), Facebook's never beside the word "Facebook" (beside a logo
+  the row says the person's handle, as Twitch asks for its Glitch "followed by your channel name"),
+  Mastodon's only on the Mastodon servers listed. **TikTok, GitLab and LinkedIn** show the neutral icon
+  with their rule in words on the link's row (the platform's rule, not a law), **Kick and Bandcamp**
+  the neutral icon with "not yet checked" until a person reads their pages, and **SoundCloud**, whose
+  seven-bar Cloudmark is allowed only from 48 pixels, the neutral icon saying so. The four
+  hand-drawn look-alikes (Twitch, YouTube, GitHub, Discord) are gone from both apps.
 - **The old shape is gone**: the website's fixed boxes (X, YouTube, Twitch, GitHub, Discord,
   Instagram, TikTok, Mastodon, LinkedIn, a portfolio, Ko-fi, Patreon) and the relay's key-by-key
   checks of them. No compatibility code (nobody uses the platform yet); a profile still holding the

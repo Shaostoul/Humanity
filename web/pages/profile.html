@@ -19,6 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
+  <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
   <style>
     /* Colours this page uses that have no theme token. The dark values are
        exactly the page's look before the light theme worked (2026-10-19);
@@ -220,6 +221,7 @@
     .link-row:last-child { border-bottom: none; }
     .link-site { display: flex; align-items: center; gap: var(--space-sm); font-weight: 600; font-size: 0.85rem; min-width: 7rem; }
     .link-url { flex: 1; min-width: 10rem; font-size: 0.8rem; color: var(--accent); overflow-wrap: anywhere; }
+    .link-why { flex-basis: 100%; margin: 0; }
     .link-row label { display: flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
     .link-row input[type="checkbox"] { width: auto; }
     .link-remove {
@@ -484,7 +486,7 @@
   <!-- Which profile fields a save changed, for Chat to send on top of the server's copy (BUG-195). -->
   <script src="/shared/profile-changes.js?v=3"></script>
   <!-- The link sets and their rules, the twin of profile_links.rs (Social links, I'm live; 2026-11-29). -->
-  <script src="/shared/profile-links.js?v=1"></script>
+  <script src="/shared/profile-links.js?v=2"></script>
   <!-- The word source, before this page's script (it words a refused save), and the shared
        over-limit mirror for the bio (2026-10-24). -->
   <script src="/shared/i18n-en.js"></script>

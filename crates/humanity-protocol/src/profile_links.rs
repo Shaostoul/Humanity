@@ -9,8 +9,9 @@
 //!
 //! - `links`: the person's accounts elsewhere, in their order, each an `https://` address. Any site
 //!   at all (CLAUDE.md, infinite-of-x): the apps recognise the sites in data/social/sites.json by
-//!   the address's host and show that site's name and icon; any other address shows as a plain
-//!   link. `"stream": true` marks a link as a channel the person streams on.
+//!   the address's host and show that site's real logo where its owner's rules allow one, else a
+//!   neutral icon ([`mark`]); any other address shows as a plain link. `"stream": true` marks a
+//!   link as a channel the person streams on.
 //! - `live`: when the person said "I'm live" (Unix milliseconds), left out while they are not. Only
 //!   in a set that holds a stream link, so a "streaming live now" badge always has somewhere to go.
 //!   Shown for [`LIVE_SHOWN_FOR_MS`] from then, so a forgotten switch fades by itself.
@@ -356,31 +357,123 @@ pub fn narrowed(held: &str, now: &str) -> String {
 
 // ── The sites the apps recognise (data/social/sites.json) ──
 
-/// One site of data/social/sites.json: its name and icon, the hosts its addresses use, and how to
-/// make a link from a name typed on its own (`{handle}` in `link`). Read by the desktop app; the
-/// website reads the same file (web/shared/profile-links.js).
+/// One site of data/social/sites.json: its name, its neutral icon, its real logo where its owner's
+/// rules allow one, the hosts its addresses use, and how to make a link from a name typed on its
+/// own (`{handle}` in `link`). Read by the desktop app; the website reads the same file
+/// (web/shared/profile-links.js).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct Site {
     pub id: String,
     pub name: String,
+    /// The neutral icon both apps draw (web/shared/icons.js, src/gui/widgets/icons.rs `social`):
+    /// the site's mark where it has no logo, or where its logo may not stand ([`mark`]).
     pub icon: String,
     pub hosts: Vec<String>,
     #[serde(default)]
     pub link: Option<String>,
     #[serde(default)]
     pub stream: bool,
+    /// The site's real logo, where its owner's rules allow it on a person's link (the finding
+    /// docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md).
+    #[serde(default)]
+    pub logo: Option<Logo>,
+    /// Why this site shows its neutral icon instead of a logo: the key of the words in
+    /// data/i18n/en.json naming the platform's rule (TikTok, GitLab, LinkedIn) or that its rules are
+    /// not yet read (Kick, Bandcamp). CLAUDE.md, "Saying what we will not build, and why".
+    #[serde(default)]
+    pub logo_withheld: Option<String>,
 }
 
-/// data/social/sites.json as written.
-#[derive(Debug, Clone, Default, Deserialize)]
+/// A site's real logo (2026-11-29, the operator: "Let's use their real icons."): the shape from
+/// Simple Icons 16.39.0 in assets/icons/brands/<slug>.svg, drawn in the one colour its owner's rules
+/// name on the tile [`LogoTile`] describes. The colour is the brand's, never a theme colour: the
+/// brands forbid recolouring, so it is data here and not a token in data/gui/theme.ron.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct Logo {
+    /// The file's name without `.svg`: lower-case letters and digits.
+    pub slug: String,
+    /// The colour the shape is filled with, `#RRGGBB`.
+    pub color: String,
+    /// The smallest width and height its owner allows the mark, in pixels (0 where none is
+    /// stated). Below either, the neutral icon shows instead and says why ([`LOGO_TOO_SMALL`]).
+    #[serde(default)]
+    pub min_w: u32,
+    #[serde(default)]
+    pub min_h: u32,
+    /// When not empty, the logo marks only an address whose path starts with one of these (a
+    /// YouTube channel: `/@`, `/channel/`, `/c/`, `/user/`); any other address on the site shows the
+    /// neutral icon, and `paths_why` is the key of the words saying why.
+    #[serde(default)]
+    pub paths: Vec<String>,
+    #[serde(default)]
+    pub paths_why: Option<String>,
+    /// The site's name is never written beside this logo (Facebook: "DON'T write the word
+    /// 'Facebook' next to the logo"): the row says the person's handle, or nothing.
+    #[serde(default)]
+    pub no_name: bool,
+}
+
+/// The one tile every link's mark is drawn on, logo or neutral icon, on both apps (the operator,
+/// 2026-11-29: "Let's make sure they're all the same size pixel wise."): `tile_px` square, the mark
+/// `glyph_px` square in its middle, the same padding on every side. A logo's tile is `color` (white:
+/// it puts back the second colour Simple Icons leaves out, YouTube's triangle and Facebook's "f").
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct LogoTile {
+    pub tile_px: u32,
+    pub glyph_px: u32,
+    pub color: String,
+}
+
+impl LogoTile {
+    /// The padding on each side of the mark, in pixels.
+    pub fn padding(&self) -> u32 {
+        (self.tile_px - self.glyph_px) / 2
+    }
+
+    /// The space between a tile and the words beside it: half the mark's size from the mark itself
+    /// (Facebook, Instagram and Spotify keep text half a logo away), less the tile's padding.
+    pub fn text_gap(&self) -> u32 {
+        (self.glyph_px / 2).saturating_sub(self.padding())
+    }
+}
+
+/// data/social/sites.json as written: the tile, and the sites.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct SitesFile {
+    pub logo_tile: LogoTile,
     pub sites: Vec<Site>,
 }
 
+/// The key of the words for a logo its owner allows only larger than the tile draws it
+/// (`{site}`, `{min}` in pixels).
+pub const LOGO_TOO_SMALL: &str = "profile_links.logo_too_small";
+
+/// Whether `c` is a colour written `#RRGGBB`.
+fn is_hex_colour(c: &str) -> bool {
+    c.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// A `#RRGGBB` colour as its three bytes (black for anything else; the file is refused before).
+pub fn rgb(colour: &str) -> [u8; 3] {
+    let byte = |i: usize| colour.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok()).unwrap_or(0);
+    if is_hex_colour(colour) {
+        [byte(1), byte(3), byte(5)]
+    } else {
+        [0, 0, 0]
+    }
+}
+
 /// The sites file read from its text, refused when a site has no id, no name, no icon or no host,
-/// two sites share an id, or a `link` has no `{handle}` or does not start `https://`.
-pub fn parse_sites(text: &str) -> Result<Vec<Site>, String> {
+/// two sites share an id, a `link` has no `{handle}` or does not start `https://`, a logo's slug is
+/// not lower-case letters and digits or its colour not `#RRGGBB`, a site has a logo and a reason
+/// for none at once, `paths` and `paths_why` do not come together, or the tile is not a mark of at
+/// least a pixel inside a tile with the same whole-pixel padding on every side.
+pub fn parse_sites(text: &str) -> Result<SitesFile, String> {
     let file: SitesFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let tile = &file.logo_tile;
+    if tile.glyph_px == 0 || tile.tile_px < tile.glyph_px || (tile.tile_px - tile.glyph_px) % 2 != 0 || !is_hex_colour(&tile.color) {
+        return Err("logo_tile: the mark must be at least a pixel, inside a tile with the same whole-pixel padding on every side, and the tile's colour #RRGGBB".into());
+    }
     let mut seen = std::collections::HashSet::new();
     for s in &file.sites {
         if s.id.trim().is_empty() || s.name.trim().is_empty() || s.icon.trim().is_empty() || s.hosts.is_empty() {
@@ -394,8 +487,99 @@ pub fn parse_sites(text: &str) -> Result<Vec<Site>, String> {
                 return Err(format!("site {:?}: its link must start https:// and hold {{handle}}", s.id));
             }
         }
+        if let Some(logo) = &s.logo {
+            if logo.slug.is_empty() || !logo.slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) {
+                return Err(format!("site {:?}: a logo's slug is lower-case letters and digits", s.id));
+            }
+            if !is_hex_colour(&logo.color) {
+                return Err(format!("site {:?}: a logo's colour is written #RRGGBB", s.id));
+            }
+            if logo.paths.is_empty() != logo.paths_why.is_none() {
+                return Err(format!("site {:?}: a logo's paths and paths_why come together", s.id));
+            }
+            if s.logo_withheld.is_some() {
+                return Err(format!("site {:?}: a logo, or a reason for none, not both", s.id));
+            }
+        }
     }
-    Ok(file.sites)
+    Ok(file)
+}
+
+/// What marks a link on a row: its site's real logo, or a neutral icon by name with, where a rule
+/// is why there is no logo, the key of the words saying so.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark<'a> {
+    Logo(&'a Logo),
+    Icon { icon: &'a str, why: Option<&'a str> },
+}
+
+/// The mark of the link `url` on `site` (from [`site_for`]), drawn on `tile`:
+/// - an address on no known site: the plain link picture;
+/// - a site with no logo: its neutral icon, with its `logo_withheld` reason;
+/// - a logo its owner allows only larger than `tile.glyph_px`: the neutral icon, [`LOGO_TOO_SMALL`];
+/// - a logo kept to some paths (YouTube's to a channel) on any other address: the neutral icon, with
+///   its `paths_why`;
+/// - otherwise the logo.
+pub fn mark<'a>(url: &str, site: Option<&'a Site>, tile: &LogoTile) -> Mark<'a> {
+    let Some(site) = site else {
+        return Mark::Icon { icon: "link", why: None };
+    };
+    let neutral = |why: Option<&'a str>| Mark::Icon { icon: site.icon.as_str(), why };
+    let Some(logo) = site.logo.as_ref() else {
+        return neutral(site.logo_withheld.as_deref());
+    };
+    if logo.min_w.max(logo.min_h) > tile.glyph_px {
+        return neutral(Some(LOGO_TOO_SMALL));
+    }
+    if !logo.paths.is_empty() {
+        let path = path_of(url).to_ascii_lowercase();
+        if !logo.paths.iter().any(|p| path.starts_with(&p.to_ascii_lowercase())) {
+            return neutral(logo.paths_why.as_deref());
+        }
+    }
+    Mark::Logo(logo)
+}
+
+/// What follows the host of an `https://` address (its port left out): `/@ann?x=1` of
+/// `https://www.youtube.com:443/@ann?x=1`. Empty when there is nothing after the host.
+fn path_of(url: &str) -> &str {
+    let rest = url.strip_prefix("https://").unwrap_or("");
+    match rest.find(['/', '?', '#']) {
+        Some(i) => &rest[i..],
+        None => "",
+    }
+}
+
+/// The person's name on `site` in the address `url`: what stands where the site's `link` has
+/// `{handle}` (`ann` of `https://twitch.tv/ann/`; an `@` there is the site's own, as YouTube's
+/// `/@{handle}`). None when the site has no one shape of address, keeps the name in its host
+/// (Bandcamp), or the address is not that shape (a video, a page under the name, a query).
+pub fn handle_of(url: &str, site: &Site) -> Option<String> {
+    let template = site.link.as_deref()?;
+    let (prefix, suffix) = path_of(template).split_once("{handle}")?;
+    let path = path_of(url);
+    if !path.is_char_boundary(prefix.len()) || !path[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        return None;
+    }
+    let rest = &path[prefix.len()..];
+    let rest = rest.strip_suffix('/').unwrap_or(rest);
+    let name = if suffix.is_empty() { rest } else { rest.strip_suffix(suffix)? };
+    (!name.is_empty() && !name.contains(['/', '?', '#'])).then(|| name.to_string())
+}
+
+/// The words beside a link's mark: beside a logo, the person's handle (Twitch asks for the Glitch
+/// "followed by your channel name"; Facebook's logo never stands beside the word "Facebook"), else
+/// the site's name, or nothing for a logo whose site's name may not stand beside it; beside a
+/// neutral icon, the site's name; for an address on no known site, its host. The site's name is
+/// the tile's hover and its accessible name on both apps.
+pub fn row_label(url: &str, site: Option<&Site>, mark: &Mark) -> String {
+    let Some(site) = site else {
+        return host_of(url);
+    };
+    match mark {
+        Mark::Logo(logo) => handle_of(url, site).unwrap_or_else(|| if logo.no_name { String::new() } else { site.name.clone() }),
+        Mark::Icon { .. } => site.name.clone(),
+    }
 }
 
 /// The host of an `https://` address, lower case, without a leading `www.`: what a site's `hosts`

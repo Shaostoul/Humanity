@@ -632,13 +632,14 @@ function profileWord(key, vars) {
   return (window.i18n && typeof i18n.t === 'function') ? i18n.t(key, vars) : key;
 }
 
-// The sites shown with their name and icon on a profile card (data/social/sites.json, the file the
-// desktop reads too), asked for the first time a card is drawn; until it is in (or offline) every
-// link shows as a plain link with its host.
-let profileSitesList = [];
+// The sites shown with their mark and name on a profile card (data/social/sites.json, the file the
+// desktop reads too: each site's real logo where the brand allows it, else a neutral icon, on the
+// file's one tile), asked for the first time a card is drawn; until it is in (or offline) every link
+// shows as a plain link with its host.
+let profileSitesList = { logoTile: null, sites: [] };
 let profileSitesAsked = false;
 
-/** The recognised sites read so far, asking for the file once. */
+/** The recognised sites read so far ({ logoTile, sites }), asking for the file once. */
 function profileSites() {
   const L = window.HosProfileLinks;
   if (!profileSitesAsked && L && typeof fetch === 'function') {
@@ -719,7 +720,8 @@ function showViewProfileCard(name, publicKey, profile) {
   const friendsSet = L ? L.parse(profile.socials_for_friends || '{}') : { links: [], live: null };
   const links = publicSet.links.map((l) => [l, false]).concat(friendsSet.links.map((l) => [l, true]));
   const liveNow = !!L && (L.liveShown(publicSet.live, Date.now()) || L.liveShown(friendsSet.live, Date.now()));
-  const sites = profileSites();
+  const siteFile = profileSites();
+  const sites = siteFile.sites;
 
   const isBot = publicKey && publicKey.startsWith('bot_');
   const identiconSrc = !isBot && publicKey ? generateIdenticon(publicKey, 64) : '';
@@ -794,13 +796,20 @@ function showViewProfileCard(name, publicKey, profile) {
           html += '<div class="social-item"><span class="social-label">🌐 Website</span> ' + esc(website) + '</div>';
         }
       }
-      // Every link, any site: the site's icon and name when HumanityOS knows it (data/social/
-      // sites.json), else the address's host; a link kept for friends marked with a lock.
+      // Every link, any site: its mark on the one tile (the site's real logo where the brand allows
+      // it, else a neutral icon, data/social/sites.json), the person's handle beside a logo or the
+      // site's name beside a neutral icon (the host for a plain link), the site's name, or why there
+      // is no logo, as the tile's hover; a link kept for friends marked with a lock. Facebook's name
+      // never stands beside its logo (profile-links.js rowLabel).
       for (const [l, forFriends] of links) {
         const site = L.siteFor(l.url, sites);
-        const label = site ? site.name : L.hostOf(l.url);
+        const m = siteFile.logoTile ? L.mark(l.url, site, siteFile.logoTile) : null;
+        const why = m ? L.reason(m, site) : null;
+        const name = why ? profileWord(why.key, why.vars) : (site ? site.name : L.hostOf(l.url));
+        const label = m ? L.rowLabel(l.url, site, m) : (site ? site.name : L.hostOf(l.url));
+        const mark = m ? L.tileHtml(m, siteFile.logoTile, name) : hosIcon('link', 16) + ' ';
         const lock = forFriends ? ' <span title="' + esc(profileWord('profile_links.kept_for_friends')) + '">' + hosIcon('lock', 12) + '</span>' : '';
-        html += '<div class="social-item"><span class="social-label">' + hosIcon(site ? site.icon : 'link', 16) + ' ' + esc(label) + lock + '</span> '
+        html += '<div class="social-item"><span class="social-label">' + mark + esc(label) + lock + '</span> '
           + '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.url) + '</a></div>';
       }
       html += '</div>';
