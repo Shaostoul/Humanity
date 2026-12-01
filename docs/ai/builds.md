@@ -222,6 +222,20 @@ either a false failure on correct code or, worse, a stale binary. Two agents hit
 2026-11-29 (the DM key schedule's red checks; a federation test failing on correct code in the
 profile-links branch) though it had been recorded once before (2026-11-24).
 
+### Test builds use a scratch data folder (BUG-443, 2026-12-01)
+
+A test build never reaches the person's own folders: `humanity_core::storage::test_stand_in_root()`
+answers `<temp>/hum_testdata_<pid>` in any build with `cfg(test)` or the core's `test-support`
+feature (every workspace test build), and `AppConfig::config_path()` (after `HUMANITY_DATA_DIR`),
+`storage::os_root()` and everything derived from them (the stores beside config.json, the saves, the
+direct messages, the exports, the weather map) land there, and the storage mode is Installed (no
+first-boot chooser); `just clean-test-temp` sweeps old ones.
+Never point a test at the real folder (`%APPDATA%\HumanityOS`, `~/.config/HumanityOS` and the
+like), and give a new store its folder from one of those resolvers, never from `APPDATA` or `HOME`
+directly: on 2026-12-01 lib tests that switched chat servers saved their settings over the
+operator's real config.json and emptied his desktop identity. `config/stand_in_tests.rs` pins
+each resolver.
+
 ## Lints
 
 `just lints` (scripts/run-lints.js) compiles each lint once per content (its source, `rustc -V`,

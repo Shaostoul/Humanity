@@ -110,9 +110,34 @@ pub fn exe_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// THE STAND-IN FOR THE PERSON'S OWN FOLDER IN A TEST BUILD (BUG-443, 2026-12-01): a folder of
+/// this test program's own in the system temp folder, `hum_testdata_<pid>` (created; `just
+/// clean-test-temp` sweeps old ones), in any build with `cfg(test)` or this crate's `test-support`
+/// feature, which every workspace member's test build turns on through its dev-dependencies and no
+/// product build does. [`os_root`] and the engine's `AppConfig::config_path` answer it first, so no
+/// test can write the person's real settings, identity or any store beside them: on 2026-12-01 lib
+/// tests that switched chat servers saved their own settings over the operator's real config.json
+/// and emptied his desktop identity.
+#[cfg(any(test, feature = "test-support"))]
+pub fn test_stand_in_root() -> Option<PathBuf> {
+    let root = std::env::temp_dir().join(format!("{}testdata_{}", crate::test_temp::PREFIX, std::process::id()));
+    let _ = std::fs::create_dir_all(&root);
+    Some(root)
+}
+
+/// A product build has no stand-in: always None.
+#[cfg(not(any(test, feature = "test-support")))]
+pub fn test_stand_in_root() -> Option<PathBuf> {
+    None
+}
+
 /// The OS per-user root for HumanityOS (`%APPDATA%\HumanityOS` etc.),
-/// WITHOUT any subdir. None when the platform env vars are absent.
+/// WITHOUT any subdir. None when the platform env vars are absent. In a test build, the test
+/// program's own stand-in folder ([`test_stand_in_root`]).
 pub fn os_root() -> Option<PathBuf> {
+    if let Some(stand_in) = test_stand_in_root() {
+        return Some(stand_in);
+    }
     #[cfg(target_os = "windows")]
     {
         return std::env::var("APPDATA")
@@ -173,7 +198,12 @@ pub fn mode() -> StorageMode {
     // A phone app keeps its files in its own private folder, which Android chooses: there is no
     // folder beside an exe to be portable in (the "exe" is the system's app_process), so the
     // first-boot chooser is never asked and the first run writes the data there at once.
-    let m = if crate::platform::device::ANDROID {
+    // A test build is an existing install in its stand-in folder (BUG-443): before the stand-in,
+    // every test program on a developer's machine found the person's real config.json and detected
+    // Installed, and the tests that draw the first run (the backup card, the stay-connected offer)
+    // were written against that; detecting would now answer Undecided or Installed by whether
+    // another test had saved into the stand-in yet.
+    let m = if crate::platform::device::ANDROID || test_stand_in_root().is_some() {
         StorageMode::Installed
     } else {
         detect(&exe_dir(), os_root().as_deref())

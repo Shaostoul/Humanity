@@ -164,8 +164,9 @@ const PALETTE: [([u8; 3], u8); 101] = [
 
 /// Where the last good map is cached (survives offline boots).
 pub fn cache_path() -> PathBuf {
-    if let Ok(appdata) = std::env::var("APPDATA") {
-        let dir = PathBuf::from(appdata).join("HumanityOS").join("cache");
+    // The OS folder (`storage::os_root`; a test build's stand-in folder, BUG-443).
+    if let Some(root) = humanity_core::storage::os_root() {
+        let dir = root.join("cache");
         let _ = std::fs::create_dir_all(&dir);
         return dir.join("earth_weather.rg");
     }

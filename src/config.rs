@@ -1472,6 +1472,12 @@ impl AppConfig {
                 return dir.join("config.json");
             }
         }
+        // A test build: the test program's own stand-in folder, never the person's real settings
+        // (BUG-443: lib tests that switched chat servers saved over the operator's config.json and
+        // emptied his desktop identity). Every store deriving its folder from this path follows.
+        if let Some(root) = humanity_core::storage::test_stand_in_root() {
+            return root.join("config.json");
+        }
         // Portable mode (v0.707): the whole install, INCLUDING the encrypted
         // identity in config.json, lives beside the exe so an external-drive
         // folder travels between machines as one unit.
@@ -1546,10 +1552,10 @@ thread_local! {
 }
 
 /// Test-only: from now on `AppConfig::save` on the calling thread writes nothing, so a test can
-/// press a button that saves (the Chat page's Connect) without writing the person's real
-/// config.json, which `config_path` finds from a test build as well. Each test runs on a thread
-/// of its own, so no other test is touched (one that wants the file written points
-/// HUMANITY_DATA_DIR at a scratch folder, engine/screens/video.rs).
+/// press a button that saves (the Chat page's Connect) without writing even the test program's
+/// stand-in config.json (`config_path` in a test build, BUG-443), which other tests share. Each
+/// test runs on a thread of its own, so no other test is touched (one that wants the file written
+/// points HUMANITY_DATA_DIR at a scratch folder, engine/screens/video.rs).
 #[cfg(test)]
 pub(crate) fn keep_saves_off_disk() {
     SAVES_OFF_DISK.with(|off| off.set(true));
@@ -3436,6 +3442,13 @@ pub fn flush_saves() {
     save_order::flush();
 }
 
+/// A save that empties the desktop identity first keeps the file it replaces (BUG-443).
+mod identity_kept;
+
+/// A test build never reaches the person's own folders (BUG-443).
+#[cfg(test)]
+mod stand_in_tests;
+
 /// SAVES IN ORDER, AND THE FRAME'S SAVES OFF THE FRAME (2026-11-21). A save writes the file whole
 /// and flushes it to the disk before the rename (`atomic_write`), and the flush waits for the disk:
 /// beside other agents' compiles the boot frame's save held the window 394 ms (the long-gap lines
@@ -3471,6 +3484,8 @@ mod save_order {
             return;
         }
         if let Some(json) = &p.json {
+            // A save that empties the desktop identity keeps the file it replaces (BUG-443).
+            super::identity_kept::keep_if_dropped(path, json);
             match humanity_core::atomic_write::write_atomic(path, json.as_bytes()) {
                 Ok(_) => log::info!("Saved config to {}", path.display()),
                 Err(e) => log::warn!("Failed to save config to {}: {}", path.display(), e),

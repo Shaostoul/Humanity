@@ -860,11 +860,10 @@ pub(crate) fn on_frame(
             // server stores about us, written to a local
             // JSON file the user can keep or inspect.
             if let Some(data) = val.get("data") {
-                let dir = if let Ok(appdata) = std::env::var("APPDATA") {
-                    std::path::PathBuf::from(appdata).join("HumanityOS").join("exports")
-                } else {
-                    std::path::PathBuf::from("exports")
-                };
+                // The OS folder (`storage::os_root`; a test build's stand-in, BUG-443).
+                let dir = humanity_core::storage::os_root()
+                    .map(|r| r.join("exports"))
+                    .unwrap_or_else(|| std::path::PathBuf::from("exports"));
                 let _ = std::fs::create_dir_all(&dir);
                 let ts = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)

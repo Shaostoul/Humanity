@@ -304,10 +304,16 @@ pub struct DmStore {
 }
 
 impl DmStore {
-    /// Directory for DM stores: `%APPDATA%/HumanityOS/dms/` (same base the
-    /// config and saves use), falling back to `./dms` in portable setups.
+    /// Directory for DM stores: `%APPDATA%/HumanityOS/dms/` on Windows, `~/.humanityos/dms/`
+    /// elsewhere (the phone's HOME is its private folder, src/android.rs), as it has always been:
+    /// moving it would hide every saved conversation and waiting outbox message on an existing
+    /// phone (caught at merge, 2026-12-01). A test build gets its stand-in folder instead
+    /// (`storage::test_stand_in_root`, BUG-443), so no test reaches a person's messages.
     /// The block list (net/block_list.rs) keeps its own file here too.
     pub(crate) fn store_dir() -> PathBuf {
+        if let Some(root) = humanity_core::storage::test_stand_in_root() {
+            return root.join("dms");
+        }
         if let Ok(appdata) = std::env::var("APPDATA") {
             PathBuf::from(appdata).join("HumanityOS").join("dms")
         } else if let Some(home) = std::env::var_os("HOME") {

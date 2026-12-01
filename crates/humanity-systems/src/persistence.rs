@@ -555,45 +555,10 @@ pub fn saves_dir() -> PathBuf {
     if let Some(p) = humanity_core::storage::portable_saves_dir() {
         return p;
     }
-    // Try standard platform data dirs without adding a dependency.
-    #[cfg(target_os = "windows")]
-    {
-        if let Ok(appdata) = std::env::var("APPDATA") {
-            return PathBuf::from(appdata)
-                .join("HumanityOS")
-                .join("saves");
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home)
-                .join("Library")
-                .join("Application Support")
-                .join("HumanityOS")
-                .join("saves");
-        }
-    }
-
-    // Android (rung A1): HOME is the app's private folder (src/android.rs), the same layout.
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    {
-        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-            return PathBuf::from(xdg)
-                .join("HumanityOS")
-                .join("saves");
-        }
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home)
-                .join(".local")
-                .join("share")
-                .join("HumanityOS")
-                .join("saves");
-        }
-    }
-
-    PathBuf::from("saves")
+    // The OS folder (`%APPDATA%\HumanityOS`, `~/Library/Application Support/HumanityOS`,
+    // `$XDG_DATA_HOME` or `~/.local/share/HumanityOS`; on Android the app's private folder), the
+    // one resolver every store shares, so a test build lands in its stand-in folder (BUG-443).
+    humanity_core::storage::os_root().map(|r| r.join("saves")).unwrap_or_else(|| PathBuf::from("saves"))
 }
 
 /// Save the world state to a JSON file at the given path.
