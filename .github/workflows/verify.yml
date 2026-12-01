@@ -84,6 +84,12 @@ jobs:
       - name: Doc links (must stay 0 broken)
         run: node scripts/check-doc-links.js
 
+      # 2026-11-30: five merges in one day changed docs the in-app Library copies (SELF-HOSTING,
+      # content-policy, CREDITS, admin-README, ui-system) and no gate noticed: the check lived only
+      # in `just preflight`. The Library ships with the exe, so a stale copy reaches people.
+      - name: The in-app Library matches its sources
+        run: node scripts/check-library-fresh.js
+
       # Spline routing rung 0 (2026-11-02): every row of the run catalogs (data/piping) cites a
       # finding the 2026-11-01 findings documents define, or Ours with a reason. This workflow runs
       # no lib tests, so the typed loaders' own source tests do not run here; this node check does.
