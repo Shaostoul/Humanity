@@ -2071,6 +2071,10 @@
     {
       "date": "2026-12-01",
       "decision": "v0.1580.0 released and delivered (a5a611ddb): BUG-445, the identity in identity.json written only by identity actions, the one-time move (active migration listed in CLAUDE.md, remove at v1.0), kept copies, the restore offer, every dev launcher sandboxed (launch-bg had read and written his real config.json). Verified with his config.json untouched. Second release of 2026-12-01. libtruth running: the HumanityOS-specific Library pages (Getting Started, Privacy, Running Your Own Server, How It Helps, the factual Rights pages, Design Overview and Two Realities) checked against the code and updated at their sources. Left for after the reset: settings kept before each update (idsafe step 4), launch-bg logs still in the real logs folder (lib.rs log_dir)."
+    },
+    {
+      "date": "2026-12-01",
+      "decision": "Operator asked for the US regulator research now (\"Let's do that research with the usage we got.\"): docs/reference/findings/2026-12-01-us-privacy-regulators.md (FTC Section 5 open for a free volunteer server; CPPA NOT listed, its law skips non-profits; COPPA commercial operators only; breach laws per state; health-data laws do not reach a server as built). regulators.json gains us-ftc and us-state-ag (7aef851d1). Also: the labels survey page marked closed (no answers came in); the operator clarified both his servers are in the USA and the Philippine or Singapore server is not set up or paid for. Federation gaps for the village, queued first after the reset: servers run by other people (vetted third-party peers) and direct messages between servers."
     }
   ],
   "active_scopes_to_avoid": [
