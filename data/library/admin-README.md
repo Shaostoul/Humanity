@@ -15,6 +15,11 @@ community a home without becoming its gatekeeper.
 
 - **[SELF-HOSTING.md](/library#self-hosting)** run your own relay in under 10 minutes. One
   binary, SQLite built in, no external services required.
+- **[breach-plan.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/breach-plan.md)** if someone gets at what your server keeps: what to
+  check, how to stop it, the legal clocks (the Philippines, Singapore) and who to tell.
+- **[court-orders-and-removals.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/court-orders-and-removals.md)** how your server answers a
+  court order, a preservation order or a removal notice, and the 24-hour removal of child
+  sexual abuse material.
 
 ## Operations and infrastructure
 

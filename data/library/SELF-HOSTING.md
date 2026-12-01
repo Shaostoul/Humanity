@@ -407,6 +407,44 @@ anyone's pay or personal income.
 
 Plan, limits and the automatic version that may come later: `docs/design/live-funding.md`.
 
+## Say who runs your server (the privacy page's first section)
+
+In many countries the law asks whoever runs a server to tell people, before collecting anything,
+who is responsible for it, how to reach them, and where they may complain (the Philippines' Data
+Privacy Act, Section 16(b); Singapore's PDPA; the dated findings in `docs/reference/findings/`,
+2026-11-30). Every HumanityOS server's privacy page (`/privacy`) opens with a section about that
+server; until you fill it in, it says "This server's operator has not said who they are yet."
+
+- Open **Server Settings** in the desktop app: **Who runs this server** is at the top of the
+  Overview tab. As the owner (the one who claimed the server, above) you get its form: who is
+  responsible (your name or your group's), one address for privacy questions and legal notices (an
+  email or postal address that works without an account here), the country the server's computer
+  is in, and the regulators people may complain to (tap a country: the Philippines' National
+  Privacy Commission, Singapore's PDPC; the list is `data/server/regulators.json`). **Save**. Only
+  the owner can; an admin cannot put another name there. On the website, the same action is
+  `operator.set` under the admin page's Every admin action.
+- The privacy page then shows it with what the server keeps, why, how long (your own settings: the
+  private-message mailbox days, room message retention, the erased-account record), who sees it,
+  people's rights and where to complain. The rules page gives your address for legal notices.
+- Stored in your relay's database (`server_settings.operator`), served to anyone at
+  `GET /api/server-operator`.
+
+Two short plans to read before you open a server to other people:
+
+- **[breach-plan.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/breach-plan.md)**: what to do if someone gets at what your server keeps: what
+  to check, how to stop it, the clocks the law sets ("promptly" in the Philippines, the exact hours
+  still to be read from its Implementing Rules; three calendar days in Singapore once you decide it
+  must be reported), and who to tell.
+- **[court-orders-and-removals.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/court-orders-and-removals.md)**: how your server answers a court
+  order, a preservation order or a removal notice: what it holds, that it cannot open sealed
+  messages, the 24-hour removal of child sexual abuse material under the Philippines' RA 11930, and
+  who decides.
+
+**Not settled:** whether a free, volunteer-run server must keep connection logs for six months
+under Philippine law is a question for a Philippine lawyer. Until it is answered, a server keeps
+what it keeps today (web logs about 3 days; see Privacy, below), and its privacy page says the
+question is open.
+
 ## Your own homepage (per-node website differentiation)
 
 Every node serves the same web app, but the FRONT DOOR is yours. nginx
@@ -561,6 +599,15 @@ PUBLIC_HOSTS=your-domain.example,chat.your-domain.example
 # a node section always opens one, at the node's port and one.
 # OWNER_PORT=3211
 # HUMANITY_OWNER_ADMIN_KEY=<your key, lowercase hex>
+
+# The onion door (optional, 2026-11-29): a port the relay listens on at 127.0.0.1
+# only, for your Tor onion service, which must point at it with
+# `HiddenServicePort 80 127.0.0.1:3212` and send each connection's circuit with
+# `HiddenServiceExportCircuitID haproxy` (scripts/tor-onion-setup.sh writes both and
+# this line). It takes only connections that begin with Tor's PROXY line, and counts
+# each Tor circuit as its own address, so onion visitors stop sharing one. Not PORT,
+# not OWNER_PORT; without it there is no onion door. docs/admin/tor-onion-service.md.
+# ONION_PORT=3212
 
 # The node is on a Tailscale network (optional, 2026-11-21): 1 lets a client with any
 # address in 100.64.0.0/10 use the node's Tailscale address and its MagicDNS
@@ -755,6 +802,22 @@ limit_req_zone $binary_remote_addr zone=general:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=upload:10m rate=2r/m;
 limit_req_zone $binary_remote_addr zone=resumable:10m rate=120r/m;
 ```
+
+**Compress the text files.** Debian's nginx has `gzip on`, but its default type list is HTML only,
+so scripts and styles go out at full size (the chat's `app.js` was 197 KB where 63 KB does; a phone
+on prepaid data pays the difference on every first visit). `provision-vps.sh` writes this snippet;
+on a server set up by hand, add it, `nginx -t`, then `systemctl reload nginx`:
+
+```nginx
+# /etc/nginx/conf.d/humanity-gzip.conf  <-- http scope
+gzip_vary on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types text/css text/plain text/xml text/javascript application/javascript application/xml image/svg+xml application/wasm application/manifest+json;
+```
+
+JSON is left out on purpose: API answers carry per-person data, and compressing a secret beside text
+a visitor controls can leak it a byte at a time (the attack class called BREACH).
 
 **nginx serves the website from disk; the relay is not a web server.** The relay
 only falls back to a `client/` directory that no build step populates, so a vhost
@@ -1234,9 +1297,10 @@ its backups, the uploaded files and the logs are separate and go when you delete
 The full list of what a server keeps, for how long and who can see it, with the code behind each
 part, is [`docs/design/privacy-notice.md`](https://github.com/Shaostoul/Humanity/blob/main/docs/design/privacy-notice.md); the privacy page
 united-humanity.us publishes from it is [`docs/outreach/privacy_policy.md`](/library#privacy-policy)
-(the website's `/privacy`). A server of your own is yours to describe: copy the page, change
-what differs (your contact route, your log settings, your linked servers), and link it from your
-front door.
+(the website's `/privacy`). A server of your own is yours to describe: its privacy page opens with
+a section that names you and uses your own settings once you fill in Who runs this server (above,
+"Say who runs your server"); for anything else that differs (your log settings, your linked
+servers), copy the page, change it, and link it from your front door.
 
 ---
 

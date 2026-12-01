@@ -6,7 +6,8 @@
 > stream, etc."
 >
 > Status: direction. Each part below says what is built, what is planned, and what is not designed
-> yet. Files have their own document, [file-transfer-at-scale.md](/library#file-transfer-at-scale).
+> yet (statuses last checked 2026-11-30). Files have their own document,
+> [file-transfer-at-scale.md](/library#file-transfer-at-scale).
 
 ## The rule that makes it possible
 
@@ -33,17 +34,19 @@ GUI-first rule) are what turn "can" into "does".
 | Capability | How it scales | Status |
 |---|---|---|
 | **Who you are** | Your identity is your key, made from your recovery phrase on your own device (`did:hum:` from the key). No server issues it or can take it away; it works on any server. | Built. |
-| **Finding someone** | Each person publishes a small signed record: which servers carry their mailbox, and their devices' keys. Records live in a directory spread across servers (a distributed hash table, the technique behind BitTorrent's trackerless swarms), found by the person's key. No global phone book exists. Today: signed profiles gossip between federated servers. | Profile gossip built; the directory not designed. |
+| **Finding someone** | Each person publishes a small signed record: which servers carry their mailbox, and their devices' keys. Records live in a directory spread across servers (a distributed hash table, the technique behind BitTorrent's trackerless swarms), found by the person's key. No global phone book exists. Today: signed profiles gossip between federated servers, and in person a phone shows "My code", a QR code another phone's camera opens to ask to connect. | Profile gossip and My code built; the directory not designed. |
 | **Messages to a person** | Sealed mailboxes on the servers that person chose, reached across servers by federation. The sender's server delivers to the recipient's; neither learns more than today (a sender-less sealed box). | Same-server mailbox built (sealed sender); cross-server delivery planned. |
-| **Communities and rooms** | Each server hosts its own rooms; a room can be federated so people on other servers join it. A huge room is many servers carrying one conversation, each serving its own members. | Federated channels flag built; federation activation is `[next]` on the roadmap. |
+| **Communities and rooms** | Each server hosts its own rooms; a room can be federated so people on other servers join it. A huge room is many servers carrying one conversation, each serving its own members. | Federated channels flag built; federation activation is being built (`[building]` on the roadmap). |
 | **Groups** | Peer-to-peer groups: signed, encrypted objects passed between members, servers optional. They survive any one server going away. | Phases 1-2 built; phases 3-5 planned. |
+| **Organisations** | A club, a village council or a cooperative keeps its own signed record of members and roles on its members' devices; changes travel to each member sealed, and no server holds anything about it. Decisions are one member, one vote, counted by every member's own app. | Members, roles and sealed delivery built; decisions designed, being rebuilt after review. |
 | **Files** | Pieces under one fingerprint, sealed before they are cut, shared among a group's members and seeded by the people who watch them; servers are mailboxes, not archives. See [file-transfer-at-scale.md](/library#file-transfer-at-scale). | Resumable pieces built; the rest planned. |
-| **Calls** | Two to a few people: direct between devices, through a server's forwarder to keep addresses private. Big calls: a forwarding unit (an SFU) on a server receives each speaker once and sends to each listener, so one call costs one server, not everyone ([voice_video_streaming.md](https://github.com/Shaostoul/Humanity/blob/main/docs/network/voice_video_streaming.md)). | Mesh built; the forwarder's server half built (its port opens when the operator opens it, and the apps' half is separate work); the SFU planned. |
+| **Calls** | Two to a few people: direct between devices, through a server's forwarder to keep addresses private. Big calls: a forwarding unit (an SFU) on a server receives each speaker once and sends to each listener, so one call costs one server, not everyone ([voice_video_streaming.md](https://github.com/Shaostoul/Humanity/blob/main/docs/network/voice_video_streaming.md)). | Mesh built; the forwarder built and open on both public servers (private calls go through it by default); calls in the Android app built 2026-11-30; a fallback for networks that block call traffic, and the SFU, planned. |
 | **Live streams** | A fan-out tree: the streamer sends to one server, which serves its own viewers and forwards one copy to each other server that has viewers, which does the same. A million viewers on a thousand servers costs each server one incoming copy. Viewers may also pass the stream on, opt-in. | One relay fans out today (`/ws/live`); the tree not designed. |
 | **Search** | Each server indexes its own public content. A search asks the servers the person chose, or shared indexes built from what servers already gossip. No single index of everything. | Per-server search built. |
 | **Rules and moderation** | Each server's operator sets its rules, as the law where they live requires. People move freely because their identity is not tied to any server; blocklists and warnings can be shared between servers as signed lists. | Per-server rules, roles, reports built. |
 | **The game world** | Each server runs its own mothership (ship homes); many servers, many ships, travel between them later. | One ship per server built. |
 | **No internet** | Signed objects travel by radio (LoRa) or carried by hand (a "FederationBundle" on a USB stick) and sync when a connection returns. | Planned. |
+| **Phones and prepaid data** | An Android app and the website for every other phone; pictures sent at phone size and held for a tap on mobile data; messages written offline wait for the connection; the website sent compressed; a phone that cannot draw the app says so and offers the website; updates download only what changed. | Built; the Android app is in testing. |
 
 ## What it costs, and who pays
 

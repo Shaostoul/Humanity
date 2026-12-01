@@ -58,9 +58,39 @@ everyone on Earth is about eight million servers,
 each carrying only its own people.
 
 The HumanityOS app on your computer already contains a server.
-Anyone who installs it can run one for their household on their home network,
-and making it just as easy to host a club or a town,
-from settings inside the app with no command line, is part of the work ahead.
+Anyone who installs it can run one for their household on their home network.
+Much of running a server is already in the app's Server Settings,
+from its rules and moderators to its backups and saying who runs it,
+and making it as easy to host a club, a village or a town as it is to install an app,
+with no command line at all, is the work still being finished.
+
+---
+
+## On Any Phone, on Any Connection
+
+Most people on Earth reach the internet on a phone, often a cheap one, often on prepaid data.
+So HumanityOS is built for that first:
+
+- **An app for Android phones**, and the website for iPhones and any other phone.
+- **Pictures go at phone size**, about a tenth of what a camera makes,
+  and on mobile data pictures from others wait until you tap to load them.
+- **Messages written with no signal wait**, and go when the connection comes back.
+- **The website is sent compressed**, so a first visit costs about a third of the data it did.
+- **A phone too weak to draw the app says so in plain words**
+  and offers the website instead of a black screen.
+- **Every word the apps show is kept apart from the code**,
+  so translating them into any language is a file of words, not a rewrite.
+  English comes first.
+
+---
+
+## Each Server Answers to Its People
+
+Every server says who runs it, how to reach them, where it is,
+and which privacy authority people there can complain to,
+on its own privacy page, written in plain words.
+The person who runs a server follows the law where it runs,
+and the people using it can see who that person is.
 
 ---
 

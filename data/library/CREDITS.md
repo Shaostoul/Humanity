@@ -168,6 +168,10 @@ The letters you are reading right now, in the app and on this site.
   (https://creativecommons.org/licenses/by-sa/4.0/). Release 17.0.0, kept in `assets/emoji/openmoji/`
   and served from our own server (the desktop download carries the same copy beside the program);
   not public domain: see `LICENSES.md`.
+- **Simple Icons** (https://simpleicons.org) - the drawings of other sites' logos beside a person's
+  profile links (release 16.39.0, CC0 1.0, kept in `assets/icons/brands/`). Each logo is a trademark
+  of its owner, shown only to say where a link goes and implying no endorsement: see `LICENSES.md`
+  and `assets/icons/brands/SOURCE.md`.
 - The emoji and CJK characters you see come from fonts already installed on
   your own machine. We read them; we do not redistribute them, so Microsoft
   and Apple faces stay where they are.
