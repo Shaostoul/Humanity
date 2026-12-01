@@ -686,7 +686,7 @@ pub(crate) fn hold_to_confirm_button(
     let w = ui.available_width().max(180.0);
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(w, 30.0), egui::Sense::click_and_drag());
-    let holding = resp.is_pointer_button_down_on();
+    let holding = crate::gui::widgets::held_on(ui, id, &resp);
     let (progress, fired) = crate::gui::widgets::hold_step(ui, id, holding, hold_seconds);
 
     // A clock-style ring on the left fills as you hold, and the arc cycles RGB

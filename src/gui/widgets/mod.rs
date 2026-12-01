@@ -594,6 +594,21 @@ pub fn hold_step(ui: &Ui, id: egui::Id, holding: bool, hold_seconds: f32) -> (f3
     (progress, fired)
 }
 
+/// Whether a press that began on this control is still held, for every hold control. egui turns
+/// a touch held past `max_click_duration` (0.8 s) into a "long touch" for context menus and from
+/// then on stops reporting the press as on the widget (egui 0.31 interaction.rs), so on a phone
+/// every 3-second hold reset at about a quarter (operator, 2026-12-01: the recovery phrase's
+/// show button "gets about the quarter of the way done and then stops"). So the hold remembers,
+/// under `id`, that it began here, and lasts while the primary pointer (the finger) stays down.
+pub fn held_on(ui: &Ui, id: egui::Id, resp: &egui::Response) -> bool {
+    let key = id.with("hold_began_here");
+    let down = ui.input(|i| i.pointer.primary_down());
+    let began_before = ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
+    let holding = down && (resp.is_pointer_button_down_on() || resp.long_touched() || began_before);
+    ui.ctx().data_mut(|d| d.insert_temp(key, holding));
+    holding
+}
+
 /// Rect-positioned variant of [`hold_to_confirm`] for painter-based rows
 /// (fixed slot layouts): same press-and-hold pinwheel, at an exact rect.
 pub fn hold_to_confirm_at(
@@ -609,7 +624,7 @@ pub fn hold_to_confirm_at(
     let resp = ui.interact(rect, id.with("hold"), egui::Sense::click_and_drag());
     let center = rect.center();
 
-    let holding = resp.is_pointer_button_down_on();
+    let holding = held_on(ui, id, &resp);
     let (progress, fired) = hold_step(ui, id, holding, hold_seconds);
 
     let color = if holding {

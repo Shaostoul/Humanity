@@ -129,6 +129,36 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
     assert_eq!(shown_after(&ctx, true, vec![]), 0, "Hide the words covers them");
 }
 
+/// A FINGER HOLD WORKS ON A PHONE (operator, 2026-12-01: holding the show button "gets about the
+/// quarter of the way done and then stops and acts like I'm not pressing it"). egui turns a touch
+/// held past 0.8 s into a context-menu "long touch" and stops reporting the press as on the
+/// button, which reset the 3-second hold at about a quarter; `widgets::held_on` keeps the hold
+/// while the finger stays down. The hold is a touch here: a touch start and a press, still.
+///
+/// Seen red 2026-12-01 with the hold reading `resp.is_pointer_button_down_on()` again: "a finger
+/// held for 3 seconds shows all 24" found 0.
+#[test]
+fn a_finger_held_for_three_seconds_shows_the_words() {
+    let ctx = egui::Context::default();
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let phrase = phrase();
+    let draw = |ctx: &egui::Context| {
+        egui::CentralPanel::default().show(ctx, |ui| words(ui, &theme, "test_phrase_touch", &phrase));
+    };
+    pass(&ctx, true, vec![], draw);
+    let out = pass(&ctx, true, vec![], draw);
+    let pos = at(&out, SHOW);
+    let touch = |phase| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(0), phase, pos, force: None };
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
+    pass(&ctx, true, vec![touch(egui::TouchPhase::Start), egui::Event::PointerMoved(pos), button(true)], draw);
+    for _ in 0..((HOLD_SECONDS + 0.2) * 60.0).ceil() as usize {
+        pass(&ctx, true, vec![], draw);
+    }
+    pass(&ctx, true, vec![touch(egui::TouchPhase::End), button(false)], draw);
+    assert_eq!(words_on_screen(&pass(&ctx, true, vec![], draw), &phrase), 24, "a finger held for 3 seconds shows all 24");
+}
+
 /// THE DEVICE-LINK CODE IS COVERED THE SAME WAY: it carries the account, and a QR on a stream can
 /// be scanned from the recording. Covered, the code is not drawn at all.
 ///
