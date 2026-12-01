@@ -219,6 +219,9 @@ function relayEnv(port, dbPath, extra = null) {
     TURN_BIND: LOOPBACK_BIND,
     TURN_PORT: "0",
     HUMANITY_NO_FOCUS: "1",
+    // Its own data folder, the throwaway one (2026-12-01, scripts/tests/launcher-sandbox.test.js):
+    // nothing it keeps lands in the person's own folder.
+    HUMANITY_DATA_DIR: path.dirname(path.resolve(dbPath)),
     RUST_LOG: "info",
   });
   return env;
@@ -557,7 +560,9 @@ async function startRelay({
   h.url = `ws://127.0.0.1:${h.port}/ws`;
   h.httpUrl = `http://127.0.0.1:${h.port}`;
   const log = fs.openSync(h.logPath, "w");
-  proc = spawnProcess(h.exe, ["--headless"], { cwd: dir, env: relayEnv(h.port, h.dbPath, env), stdio: ["ignore", log, log], windowsHide: true });
+  const procEnv = relayEnv(h.port, h.dbPath, env);
+  if (!procEnv.HUMANITY_DATA_DIR) throw new Error("throwaway relay: no sandbox data folder (HUMANITY_DATA_DIR); nothing started");
+  proc = spawnProcess(h.exe, ["--headless"], { cwd: dir, env: procEnv, stdio: ["ignore", log, log], windowsHide: true });
   fs.closeSync(log);
   h.proc = proc;
   h.pid = proc.pid;

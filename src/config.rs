@@ -281,7 +281,9 @@ pub struct AppConfig {
     pub server_url: String,
     #[serde(default)]
     pub user_name: String,
-    #[serde(default)]
+    // THE IDENTITY LIVES IN identity.json (config/identity_file.rs, 2026-12-01): read here only for
+    // the one-time move out of an old config.json; never written by a settings save.
+    #[serde(default, skip_serializing)]
     pub public_key_hex: String,
     /// LEGACY: kept for backwards-compatible deserialization of pre-v0.197
     /// configs that still have the field. The Real/Sim toggle was removed
@@ -1072,10 +1074,12 @@ pub struct AppConfig {
     pub private_key_hex: String,
 
     /// AES-256-GCM encrypted Ed25519 private key: base64(iv_12 + ciphertext + tag_16).
-    #[serde(default)]
+    // THE IDENTITY LIVES IN identity.json (config/identity_file.rs, 2026-12-01): read here only for
+    // the one-time move out of an old config.json; never written by a settings save.
+    #[serde(default, skip_serializing)]
     pub encrypted_private_key: String,
     /// PBKDF2 salt: base64(random 16 bytes).
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub key_salt: String,
     /// PBKDF2 iteration count this vault was encrypted with. Defaults to
     /// `PBKDF2_ITERATIONS_LEGACY` (100_000) for pre-v0.277.0 configs that
@@ -1083,7 +1087,7 @@ pub struct AppConfig {
     /// (600_000). The unlock path re-encrypts silently when it sees a value
     /// below `PBKDF2_ITERATIONS_NEW`, so the migration is one-time and
     /// transparent.
-    #[serde(default = "default_legacy_iterations")]
+    #[serde(default = "default_legacy_iterations", skip_serializing)]
     pub key_iterations: u32,
 
     // ── v0.278.0: auto-unlock ───────────────────────────────────────────
@@ -1102,18 +1106,22 @@ pub struct AppConfig {
     /// How the seed should be unlocked at app launch. See `auto_unlock.rs`.
     /// `serde(default)` → `AlwaysPrompt` for pre-v0.278 configs.
     #[cfg(feature = "native")]
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub auto_unlock_mode: humanity_core::auto_unlock::AutoUnlockMode,
 
     /// PIN-encrypted seed blob (KeychainPin mode only). Encrypted with
     /// AES-256-GCM using a key derived from `PIN ‖ device_key` via
     /// PBKDF2-SHA256 (`PIN_PBKDF2_ITERS`). The `device_key` lives in the
     /// OS keychain — this blob without it is useless. Empty when not set.
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub pin_encrypted_seed: String,
     /// PBKDF2 salt for the PIN-encrypted seed (base64). Empty when unset.
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub pin_salt: String,
+    /// The newest kept identity copy the start screen's Start fresh hid, ms since 1970 (a setting:
+    /// gui/widgets/identity_restore.rs).
+    #[serde(default)]
+    pub identity_restore_dismissed_ms: u64,
 
     // Full-PQ: no DM keypair is persisted. Dilithium3 (identity) and
     // Kyber768 (DM) both re-derive deterministically from the BIP39 seed
@@ -1458,8 +1466,8 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
 
 impl AppConfig {
     pub fn config_path() -> std::path::PathBuf {
-        // Explicit override: HUMANITY_DATA_DIR=<dir> puts config.json (which
-        // holds the encrypted identity) in that dir instead of the OS default.
+        // Explicit override: HUMANITY_DATA_DIR=<dir> puts config.json and
+        // identity.json (the encrypted identity, config/identity_file.rs) in that dir instead of the OS default.
         // Lets you run a SECOND native instance with its own identity on the
         // same machine — e.g. for local native↔native P2P testing:
         //   HUMANITY_DATA_DIR=%TEMP%\hum2 v0.317.x_HumanityOS.exe
@@ -1511,17 +1519,28 @@ impl AppConfig {
     }
 
     pub fn load() -> Self {
-        let path = Self::config_path();
-        match std::fs::read_to_string(&path) {
+        Self::load_from(&Self::config_path()).unwrap_or_default()
+    }
+
+    /// The config at `path` with the identity laid in from identity.json beside it (or moved
+    /// there once from an old config.json: config/identity_file.rs). None when neither file is
+    /// there (a fresh install). A config.json that is missing while identity.json is there loads
+    /// as the defaults WITH the identity: deleting config.json to reset the settings must never
+    /// lose an identity.
+    pub fn load_from(path: &std::path::Path) -> Option<Self> {
+        let mut cfg = match std::fs::read_to_string(path) {
             Ok(json) => {
                 log::info!("Loaded config from {}", path.display());
                 Self::parse_file_text(&json)
             }
-            Err(_) => {
-                log::info!("No config file found at {}, using defaults", path.display());
+            Err(_) if identity_file::path_beside(path).exists() => {
+                log::info!("No config file at {}, but an identity beside it: the default settings with that identity", path.display());
                 Self::default()
             }
-        }
+            Err(_) => return None,
+        };
+        identity_file::lay_over(&mut cfg, path);
+        Some(cfg)
     }
 }
 
@@ -1573,19 +1592,11 @@ impl AppConfig {
     /// behave exactly as before (missing fields get their serde defaults).
     pub fn load_if_exists() -> Option<Self> {
         let path = Self::config_path();
-        match std::fs::read_to_string(&path) {
-            Ok(json) => {
-                log::info!("Loaded config from {}", path.display());
-                Some(Self::parse_file_text(&json))
-            }
-            Err(_) => {
-                log::info!(
-                    "No config file at {} (fresh install): keeping built-in defaults",
-                    path.display()
-                );
-                None
-            }
+        let cfg = Self::load_from(&path);
+        if cfg.is_none() {
+            log::info!("No config file at {} (fresh install): keeping built-in defaults", path.display());
         }
+        cfg
     }
 
     /// config.json's text as the running game reads it: with a rig's low impact laid over it when
@@ -1847,6 +1858,7 @@ impl AppConfig {
             auto_unlock_mode: state.auto_unlock_mode,
             pin_encrypted_seed: state.pin_encrypted_seed.clone(),
             pin_salt: state.pin_salt.clone(),
+            identity_restore_dismissed_ms: state.identity_restore_dismissed_ms,
             chat_connection_collapsed: state.chat_connection_collapsed,
             chat_dm_collapsed: state.chat_dm_collapsed,
             chat_groups_collapsed: state.chat_groups_collapsed,
@@ -2306,6 +2318,7 @@ impl AppConfig {
         state.auto_unlock_mode = self.auto_unlock_mode;
         state.pin_encrypted_seed = self.pin_encrypted_seed.clone();
         state.pin_salt = self.pin_salt.clone();
+        state.identity_restore_dismissed_ms = self.identity_restore_dismissed_ms;
         // Full-PQ: Kyber/Dilithium re-derive from the seed — nothing to load.
 
         // Key handling: default to limited mode (no passphrase prompt on startup).
@@ -3444,6 +3457,9 @@ pub fn flush_saves() {
 
 /// A save that empties the desktop identity first keeps the file it replaces (BUG-443).
 mod identity_kept;
+
+/// The identity in its own file, identity.json, written only by identity actions (2026-12-01).
+pub mod identity_file;
 
 /// A test build never reaches the person's own folders (BUG-443).
 #[cfg(test)]

@@ -131,12 +131,27 @@ pub fn test_stand_in_root() -> Option<PathBuf> {
     None
 }
 
+/// HUMANITY_DATA_DIR, when set: the folder that holds the whole data folder in place of the OS
+/// one (config.json and identity.json, which `AppConfig::config_path` puts there, and every store
+/// under [`os_root`] and the messages' folder). A second profile on one computer, and every dev
+/// launcher's sandbox (2026-12-01, after BUG-443: scripts/tests/launcher-sandbox.test.js), so an
+/// agent's boot never reads or writes the person's own settings or identity.
+pub fn data_dir_override() -> Option<PathBuf> {
+    let dir = std::env::var("HUMANITY_DATA_DIR").ok()?;
+    let dir = dir.trim();
+    (!dir.is_empty()).then(|| PathBuf::from(dir))
+}
+
 /// The OS per-user root for HumanityOS (`%APPDATA%\HumanityOS` etc.),
 /// WITHOUT any subdir. None when the platform env vars are absent. In a test build, the test
-/// program's own stand-in folder ([`test_stand_in_root`]).
+/// program's own stand-in folder ([`test_stand_in_root`]); else HUMANITY_DATA_DIR's folder when it
+/// is set ([`data_dir_override`]).
 pub fn os_root() -> Option<PathBuf> {
     if let Some(stand_in) = test_stand_in_root() {
         return Some(stand_in);
+    }
+    if let Some(dir) = data_dir_override() {
+        return Some(dir);
     }
     #[cfg(target_os = "windows")]
     {

@@ -2186,6 +2186,9 @@ pub struct GuiState {
     pub remember_on_device: bool,
     /// Unlock on App Launch's words for a switch or forget that did not fully happen (Settings shows it, with Try again).
     pub unlock_alert: Option<&'static str>,
+    /// The start screen's offer of a kept identity, and the newest copy Start fresh hid (widgets/identity_restore.rs).
+    pub identity_restore: Option<crate::gui::widgets::identity_restore::Offer>,
+    pub identity_restore_dismissed_ms: u64,
     /// True while the passphrase-unlock worker runs the 600k-iter PBKDF2 OFF
     /// the UI thread (v0.306.0). Drives the "Unlocking…" spinner + disables the
     /// button so the click can't re-fire. Previously the PBKDF2 ran inline on
@@ -3920,6 +3923,8 @@ impl Default for GuiState {
             pin_salt: String::new(),
             remember_on_device: false,
             unlock_alert: None,
+            identity_restore: None,
+            identity_restore_dismissed_ms: 0,
             passphrase_unlocking: false,
             #[cfg(feature = "native")]
             passphrase_unlock_rx: None,

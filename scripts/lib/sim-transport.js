@@ -18,6 +18,7 @@
 "use strict";
 
 const fs = require("fs");
+const path = require("path");
 const { spawn } = require("child_process");
 const PLAT = require("./platform.js");
 
@@ -34,7 +35,10 @@ const LINE_TIMEOUT_MS = 300000;
 function start(opts) {
   const args = ["--sim", "verbs", "-", ...(opts.dataDir ? ["--data", opts.dataDir] : []), ...(opts.args || [])];
   const log = opts.logFile ? fs.openSync(opts.logFile, "w") : "ignore";
-  const child = spawn(opts.exe, args, { cwd: opts.cwd || process.cwd(), stdio: ["pipe", "pipe", log], windowsHide: true });
+  // A sandbox data folder (2026-12-01, scripts/tests/launcher-sandbox.test.js): the rig copy's own
+  // folder, never the person's settings or identity.
+  const env = { ...process.env, HUMANITY_DATA_DIR: String(process.env.HUMANITY_DATA_DIR || "").trim() || path.dirname(path.resolve(opts.exe)) };
+  const child = spawn(opts.exe, args, { cwd: opts.cwd || process.cwd(), env, stdio: ["pipe", "pipe", log], windowsHide: true });
   if (child.pid) PLAT.lowerPriority(child.pid);
   let buf = "";
   const waiting = [];

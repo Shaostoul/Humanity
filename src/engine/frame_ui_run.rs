@@ -316,6 +316,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             hud::draw_npc_talk_card(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
+        // window its Restore opens.
+        crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);
         // Passphrase modal overlay (blocks interaction until resolved)
         if state.gui_state.passphrase_needed {
             crate::gui::pages::passphrase_modal::draw(ctx, &state.theme, &mut state.gui_state);

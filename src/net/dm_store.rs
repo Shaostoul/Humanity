@@ -314,6 +314,11 @@ impl DmStore {
         if let Some(root) = humanity_core::storage::test_stand_in_root() {
             return root.join("dms");
         }
+        // HUMANITY_DATA_DIR (a second profile, or a dev launcher's sandbox, 2026-12-01): its
+        // messages stay in its own folder, never the person's.
+        if let Some(root) = humanity_core::storage::data_dir_override() {
+            return root.join("dms");
+        }
         if let Ok(appdata) = std::env::var("APPDATA") {
             PathBuf::from(appdata).join("HumanityOS").join("dms")
         } else if let Some(home) = std::env::var_os("HOME") {

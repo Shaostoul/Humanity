@@ -568,6 +568,8 @@ async function main() {
         BIND_ADDRESS: TR.LOOPBACK_BIND,
         // Its loopback names, the dev and test switch (src/relay/audience.rs, 2026-11-21).
         HUMANITY_DEV_LOOPBACK_NAMES: "1",
+        // Its own data folder (2026-12-01, scripts/tests/launcher-sandbox.test.js).
+        HUMANITY_DATA_DIR: RELAY_DIR,
         // Never the operator's focus, even though a headless relay opens no
         // window: the marker files and this var are how the whole rig asks.
         HUMANITY_NO_FOCUS: "1",

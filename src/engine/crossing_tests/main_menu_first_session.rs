@@ -21,11 +21,20 @@ fn in_world_gate(solo: bool) -> JoinGate {
     JoinGate { in_world: true, joined: false, identified: true, solo, aboard: true, refused_here: false, world_loaded: true, has_ship: true, slot_ready: true }
 }
 
-/// The app closed and opened again: the config written from `state`, read back as JSON,
+/// The config as the next start reads it: config.json written from `state` and read back as
+/// JSON, with the identity laid in from identity.json as `AppConfig::load_from` does (the
+/// identity is never in config.json since 2026-12-01: config/identity_file.rs).
+fn as_loaded(state: &GuiState) -> AppConfig {
+    let json = serde_json::to_string(&AppConfig::from_gui_state(state)).expect("config serializes");
+    let mut back: AppConfig = serde_json::from_str(&json).expect("config parses");
+    crate::config::identity_file::Identity::of_state(state).lay_into(&mut back);
+    back
+}
+
+/// The app closed and opened again: the config as the next start reads it ([`as_loaded`]),
 /// applied to a fresh state the way boot applies it (lib.rs, `apply_to_gui_state`).
 fn relaunch(state: &GuiState) -> GuiState {
-    let json = serde_json::to_string(&AppConfig::from_gui_state(state)).expect("config serializes");
-    let back: AppConfig = serde_json::from_str(&json).expect("config parses");
+    let back = as_loaded(state);
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
     fresh
@@ -186,7 +195,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     state.launcher_where_kind = LauncherWhere::Server;
     state.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();
-    let config: AppConfig = serde_json::from_str(&serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap()).unwrap();
+    let config = as_loaded(&state);
     // Your own home, with its gold; the server's save, a Cabin with its water.
     let mut own = WorldSave::new_offline("My Homestead", "homestead");
     own.inventory = vec![("gold_ingot_0".into(), 7)];
@@ -211,7 +220,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     // A home pairing boots your own home.
     state.launcher_where_kind = LauncherWhere::Home;
     state.record_pairing();
-    let home: AppConfig = serde_json::from_str(&serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap()).unwrap();
+    let home = as_loaded(&state);
     let boot = crate::engine::save_slot::boot(&saves, &data_dir, Some(&home));
     assert_eq!(boot.slot, SaveSlot::Offline);
     assert_eq!(boot.save.map(|s| s.inventory), Some(own.inventory));

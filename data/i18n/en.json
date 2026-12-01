@@ -5688,6 +5688,15 @@
     "show_other": "It shows something else now ({{source}}). Choose a page or a camera to change it.",
     "close_hint": "Closes this panel. Your changes are kept; Save home in the build menu writes them to your home file."
   },
+  "identity_restore": {
+    "body": "This device has no identity open, but a copy of one was kept here on {{date}}. Restore it to use it again: it stays locked until you type its passphrase, as always. Or start fresh with a new identity or your recovery phrase.",
+    "failed": "The kept copy could not be read, so nothing was changed.",
+    "fresh": "Start fresh",
+    "fresh_hint": "Hides this offer. The kept copy stays on this device, so nothing is lost.",
+    "restore": "Restore my identity",
+    "restore_hint": "Puts the kept identity back on this device and asks for its passphrase to unlock it.",
+    "title": "Your identity was kept"
+  },
   "illness": {
     "botulism": {
       "again": "You already have Botulism, so this does not start it over.",

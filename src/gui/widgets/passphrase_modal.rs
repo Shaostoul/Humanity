@@ -117,8 +117,8 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         state.passphrase_input.clear();
                         state.passphrase_confirm.clear();
                         state.passphrase_status.clear();
-                        // Save config (now with encrypted key, no plaintext)
-                        crate::config::AppConfig::from_gui_state(state).save();
+                        // The identity, to identity.json: an identity action (config/identity_file.rs)
+                        crate::config::identity_file::save_from_state(state, "a passphrase set on a made or restored identity");
                         log::info!(
                             "Private key encrypted and saved successfully ({} PBKDF2 iters)",
                             iterations
@@ -304,7 +304,7 @@ pub(crate) fn apply_unlock_outcome(
             // reconnect so we send our key card (else DMs are impossible).
             state.apply_pq_identity();
             // Persist (auto_unlock_mode + any silent re-encrypt above).
-            crate::config::AppConfig::from_gui_state(state).save();
+            crate::config::identity_file::save_from_state(state, "unlocked");
         }
         Err(e) => {
             state.passphrase_status = tf("passphrase.wrong", &[("error", &e)]);
@@ -373,7 +373,7 @@ fn draw_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                 state.passphrase_input.clear();
                                 state.passphrase_confirm.clear();
                                 state.passphrase_status = t("passphrase.changed").to_string();
-                                crate::config::AppConfig::from_gui_state(state).save();
+                                crate::config::identity_file::save_from_state(state, "passphrase changed");
                                 log::info!(
                                     "Passphrase changed successfully ({} PBKDF2 iters)",
                                     iterations
@@ -454,7 +454,7 @@ pub(crate) fn set_unlock_mode_in(
     state.pin_encrypted_seed = enc;
     state.pin_salt = salt;
     state.auto_unlock_mode = mode;
-    crate::config::AppConfig::from_gui_state(state).save();
+    crate::config::identity_file::save_from_state(state, "how it unlocks changed");
     log::info!("unlock on launch: mode -> {mode:?}");
     let result = result.map_err(|e| e.words_key());
     state.unlock_alert = result.err();
@@ -807,7 +807,7 @@ fn draw_pin_change(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     state.pin_salt = salt;
                     wipe_pin_boxes(state);
                     state.pin_status = t("passphrase.pin_changed").to_string();
-                    crate::config::AppConfig::from_gui_state(state).save();
+                    crate::config::identity_file::save_from_state(state, "PIN changed");
                     log::info!("PIN changed");
                 }
                 Some(Err(e)) => {

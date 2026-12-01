@@ -1360,11 +1360,14 @@ launch:
 # a comment asking you to remember: it refuses when the exe is missing or was not
 # built from this tree's compiled-in sources (its source stamp, BUG-133).
 #
+# Its data folder is a sandbox, target/dev-data (2026-12-01, after BUG-443): an agent's boot never
+# reads or writes the operator's own settings or identity (scripts/tests/launcher-sandbox.test.js).
+#
 # Launch the freshly built exe behind your work, no focus steal, menu only.
 launch-bg:
     @node scripts/check-fresh-exe.js --quiet
     @node scripts/dxc-beside-exe.js
-    HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 ./target/release/{{game_exe}}
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" HUMANITY_NO_FOCUS=1 HUMANITY_NO_HANDOFF=1 ./target/release/{{game_exe}}
 
 # Game days of the homestead's systems stepped in seconds, with no window, no GPU and no
 # listener (the headless sim runner, docs/design/headless-sim-runner.md): `just sim-soak` (7
@@ -1374,11 +1377,11 @@ launch-bg:
 # Simulation section runs the same soak from inside the app.
 sim-soak *args:
     @node scripts/check-fresh-exe.js --quiet
-    ./target/release/{{game_exe}} --sim soak {{args}}
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" ./target/release/{{game_exe}} --sim soak {{args}}
 
 sim-ladder *args:
     @node scripts/check-fresh-exe.js --quiet
-    ./target/release/{{game_exe}} --sim ladder {{args}}
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" ./target/release/{{game_exe}} --sim ladder {{args}}
 
 # The homestead entered and walked with no window and no GPU (the headless sim runner, increment 4):
 # the storeys rig's route (scripts/sim-walk-route.js writes it from the rig's plan), reported leg by
@@ -1386,7 +1389,7 @@ sim-ladder *args:
 sim-walk *args:
     @node scripts/check-fresh-exe.js --quiet
     @node scripts/sim-walk-route.js --out target/sim-walk-route.json
-    ./target/release/{{game_exe}} --sim walk --route target/sim-walk-route.json {{args}}
+    HUMANITY_DATA_DIR="{{justfile_directory()}}/target/dev-data" ./target/release/{{game_exe}} --sim walk --route target/sim-walk-route.json {{args}}
 
 # Check game code for errors (fast, no binary)
 check-game:

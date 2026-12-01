@@ -204,6 +204,8 @@ impl EngineState {
         // a normal game.
         if opts.services { crate::engine::low_impact::write_confirmation(); }
         gui_state.save_slot = boot_slot;
+        // No identity here but a kept copy of one: the first screen offers it back (2026-12-01).
+        crate::gui::widgets::identity_restore::on_start(&mut gui_state);
         // The protected setup has its own file, read whether or not config.json exists or reads (10h).
         gui_state.protected.setup = crate::config::AppConfig::load_protected_setup();
         // The save's progress, now that the settings have landed (engine/sim_boot.rs).

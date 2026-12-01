@@ -192,6 +192,14 @@ function spawnGame(exe, args, opts = {}) {
   // HUMANITY_NO_FOCUS always (point 8): a rig's boot is a developer's quiet boot, hidden from the
   // operator's screen by the game itself, whatever env the rig passed.
   const env = { ...(opts.env || process.env), HUMANITY_NO_HANDOFF: "1", HUMANITY_NO_FOCUS: "1" };
+  // A SANDBOX DATA FOLDER ALWAYS (2026-12-01, after BUG-443): the rig copy's own folder unless the
+  // rig named one, so config.json, identity.json, saves, messages and every store beside them land
+  // in the sandbox, never in the person's own folder (portable mode alone left the messages and the
+  // OS-folder stores there). scripts/tests/launcher-sandbox.test.js holds every launcher to it.
+  // Only for the game (the rig's judged copy, in its rig folder): a stand-in program a test boots
+  // in its place (node.exe in game-launch.test.js) gets no folder written beside it.
+  const isGame = MG.isGameName(path.basename(exe)) || fs.existsSync(path.join(path.dirname(path.resolve(exe)), "portable.txt"));
+  if (isGame && !String(env.HUMANITY_DATA_DIR || "").trim()) env.HUMANITY_DATA_DIR = path.dirname(path.resolve(exe));
   // LOW IMPACT (point 7): only the rig asks, never the shell it was started from.
   delete env[LOW_IMPACT_ENV];
   if (opts.lowImpact) env[LOW_IMPACT_ENV] = String(opts.lowImpact);
@@ -238,6 +246,7 @@ function spawnGame(exe, args, opts = {}) {
     const why = notAProgram(exe);
     if (why) throw new Error(`${rigName}: could not start ${exe} (${why}); nothing booted`);
   }
+  if (isGame && !env.HUMANITY_DATA_DIR) throw new Error(`${rigName}: no sandbox data folder (HUMANITY_DATA_DIR); nothing booted`);
   let child;
   try {
     child = spawn(exe, args || [], {

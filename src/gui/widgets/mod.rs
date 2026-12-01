@@ -14,6 +14,7 @@ pub mod icons;
 pub mod search_bar;
 pub mod help_modal;
 pub mod passphrase_modal;
+pub mod identity_restore;
 pub mod image_cache;
 pub mod image_cache_view;
 pub mod form_row;
