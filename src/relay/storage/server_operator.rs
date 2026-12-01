@@ -99,7 +99,8 @@ pub struct Regulator {
     pub id: String,
     pub country: String,
     pub name: String,
-    /// The regulator's own home page (`https://`).
+    /// Where the regulator takes complaints (`https://`): its complaint page where a finding found
+    /// one, else its home page; for one regulator per US state, the official list of them.
     pub web: String,
     /// Word keys (data/i18n/en.json) shown while this regulator is picked.
     #[serde(default)]
@@ -208,6 +209,13 @@ mod tests {
             }
         }
         assert!(regulator("ph-npc").is_some() && regulator("sg-pdpc").is_some());
+        // The United States' two (docs/reference/findings/2026-12-01-us-privacy-regulators.md).
+        // Seen red 2026-12-01 with the file as it was before them: "the FTC and the state
+        // attorneys general are listed for US servers".
+        assert!(
+            regulator("us-ftc").is_some() && regulator("us-state-ag").is_some(),
+            "the FTC and the state attorneys general are listed for US servers"
+        );
     }
 
     /// WHAT THE OWNER TYPES IS HELD TO ITS SHAPE: trimmed, stamped today, regulators checked against

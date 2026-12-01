@@ -486,6 +486,8 @@
     "not_sent": "Not sent: connect to the server first.",
     "note_ph_logs": "Not settled yet: whether a free, volunteer-run server must keep connection logs for six months under Philippine law is a question for a Philippine lawyer. Until it is answered, this server keeps what it keeps today.",
     "note_ph_sim": "This app never asks for your phone number, your name or your email. But in the Philippines every SIM card is registered with the mobile network by law, so the network knows which phone connected. This server sees a phone's internet address only in the web server's log, for about 3 days.",
+    "note_us_ftc": "Not settled yet: whether the Federal Trade Commission's rules reach a free server run by volunteers is a question for a US lawyer. You may report to it either way.",
+    "note_us_state_ag": "Each US state has its own attorney general, who enforces that state's consumer protection laws. The link opens the US government's list of them: choose the state you live in.",
     "notices_to": "{{responsible}}, at {{contact}}",
     "old_server": "This server is older than this question. Its owner can update it to say who runs it.",
     "refused": "Not saved: {{why}}",

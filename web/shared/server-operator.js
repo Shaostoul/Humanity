@@ -97,7 +97,7 @@
     return el('span', 'pp-op-contact', contact);
   }
 
-  /** One regulator, its name and country opening its own home page. */
+  /** One regulator, its name and country opening where it takes complaints (its `web`). */
   function regulatorNode(r) {
     var words = t('server_operator.regulator_line', { name: r.name, country: r.country });
     if (typeof r.web === 'string' && r.web.indexOf('https://') === 0) {

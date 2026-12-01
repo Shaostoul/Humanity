@@ -877,3 +877,16 @@ what we will say about it.
   app (open); no law found restricts encryption, while courts can order interception and production
   (Anti-Terrorism Act Section 16, upheld in 2021) and assistance (RA 10175 Section 15). Not legal
   advice.
+- [`2026-12-01-us-privacy-regulators.md`](2026-12-01-us-privacy-regulators.md),
+  where a person in the United States may complain about a small, free, volunteer-run server, and
+  which US privacy laws reach one. The FTC (Section 5 names "persons, partnerships, or
+  corporations"; its "corporation" needs a profit purpose; whether a free server is "in or
+  affecting commerce" is open; USA.gov sends complaints to reportfraud.ftc.gov) and each state's
+  attorney general (USA.gov's list) are listed in `data/server/regulators.json`; California's CPPA
+  is not, because the CCPA reaches only for-profit businesses over a threshold. COPPA needs
+  "commercial purposes" and leaves out non-profits; the privacy page's under-13 line already fits.
+  Breach laws are per state (New York 899-aa and Florida 501.171 quoted: listed unencrypted items,
+  thirty days, the attorney general told); a server holds none of the listed items in plain form
+  today, uploaded files aside. Consumer health data laws (Nevada quoted) count receiving vital
+  signs as collecting; no health detail reaches a server today. The FTC's own sites refused
+  automated reading. Not legal advice.
