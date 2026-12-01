@@ -26,6 +26,28 @@ are real and running today. The teaching simulation, a game world where a
 family can practice these skills before risking real seeds and real money,
 is in active development and not yet fully playable. Some of what exists is
 rough, and some of it will break. Where something is not ready, we say so.
+(This page's statuses were last checked against the code on 2026-12-01.)
+
+## On the phones your people already have
+
+Most people reach the internet on a phone, often a cheap one on prepaid
+data, so the everyday tools are built for that first. There is an app for
+Android phones, still in testing, installed from the project's download
+page rather than an app store; iPhones and every other phone use the
+website. Pictures are sent at phone size, about a tenth of what a camera
+makes, with where and when they were taken removed; on mobile data the
+pictures others send wait until the person taps to load them; a message
+written with no signal waits and goes when the connection comes back; and
+the website is sent compressed. Every word the apps show is kept in one
+file apart from the code, so a translation into a local language is a file
+of words, not a rewrite. English comes first; no other language is
+finished yet.
+
+A club, a council or a cooperative can keep its own record of members and
+roles as an organisation, held on its members' devices rather than on any
+server. Deciding things together inside an organisation, one member one
+vote, was designed but is being rebuilt after a review and is not in the
+app yet.
 
 ## Capability, at zero procurement cost
 
@@ -65,6 +87,17 @@ your own engineers or anyone you appoint. There is no foreign corporation
 in the loop, no license that can be revoked under pressure, and no kill
 switch held by anyone outside your community. If we vanished tomorrow, a
 copy of the code and your own server would keep working unchanged.
+
+A server run for a community answers to that community. Its owner says, in
+the app, who is responsible for it, one address for privacy questions and
+legal notices, the country its computer is in, and the privacy authorities
+people may complain to (today the list names the Philippines' National
+Privacy Commission and Singapore's Personal Data Protection Commission;
+another country is one more entry in a data file), and every person sees
+that at the top of the server's privacy page. The owner also gets a
+written plan for a breach and a guide to answering court orders and removal
+notices, both dated 30 November 2026 and plain that they are not legal
+advice.
 
 ## No lock-in, by construction
 

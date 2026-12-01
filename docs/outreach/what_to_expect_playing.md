@@ -105,6 +105,9 @@ Still being built:
 - Playing together inside the world itself.
 - Special events and the official story.
 
+The world is in the desktop app for Windows, macOS and Linux; the phone app
+(Android, in testing as of 2026-12-01) has the everyday tools and says on
+its Play page that the 3D world is not on phones yet.
 If you download the app today you will find a world mid-construction:
 some of it working, some of it rough, some of it broken. That is what
 early looks like, and we build in the open on purpose. Every bug you

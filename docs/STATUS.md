@@ -609,7 +609,7 @@ PRIORITIES.md, trust PRIORITIES.md.
   current binary.
 
 **Known missing / not built:**
-- Mobile clients (Android, iOS), TIER 2 #5.
+- An iOS app (iPhones use the website; the reason, Apple's paid program: docs/user/rights/laws_that_limit_this_software.md). The Android app is built and in testing (2026-12-01: its APK is on each release; docs/FEATURES.md, android/README.md).
 - Device mesh (system-info reporting, designate-backup, restore, LAN sync), TIER 2 #6.
 - Federated Library (files/software/web catalog), TIER 2 #7.
 - P2P groups phases 3–5 (true P2P transport + relay-independence + serverless

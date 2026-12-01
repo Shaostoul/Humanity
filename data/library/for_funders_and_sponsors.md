@@ -32,7 +32,8 @@ starve and hard to coerce. We build the tools that grow that capability.
 
 Where it stands today, honestly: the chat, tasks, maps, marketplace
 listings, library, and identity system are real and live at
-https://united-humanity.us. The game world that teaches these skills
+https://united-humanity.us, on computers and the website, and an app for
+Android phones is in testing (statuses last checked 2026-12-01). The game world that teaches these skills
 through simulation is in active development and not fully playable yet.
 Some of what is built is rough, and some will break. We say so on our own
 mission page, because hiding it would betray the reason the project
@@ -68,8 +69,8 @@ Three things, concretely:
   project continues either way.
 
 The transparency is total because it has to be. Every line of code, every
-change, and every decision is public. More than 2,000 tagged releases have shipped
-in the open so far, 2,041 as of 6 September 2026, each one visible and
+change, and every decision is public. More than 2,400 tagged releases have shipped
+in the open so far, 2,454 as of 1 December 2026, each one visible and
 verifiable at https://github.com/Shaostoul/Humanity. You do not have to trust a report
 we wrote about our progress. You can watch the work itself, any day, and
 so can anyone you ask to check it for you.
@@ -156,13 +157,16 @@ that return is paid to everyone, including you.
 No promises, only honest possibilities. Substantial support could mean:
 
 - faster development, including additional paid contributors
-- translation, starting from almost nothing. Five language files exist, but
-  they cover 37 strings and no screen reads them yet, so today the app is
-  English only. Real localisation is one of the clearest things money would
-  buy, and one of the biggest barriers between these tools and the people
-  who need them most
+- translation, starting from almost nothing. Every word the apps show now
+  comes from one file of words, so a translation needs no change to the
+  code, but only English is written: the four other language files hold 37
+  words each (checked 1 December 2026), so today the app is English only.
+  Real localisation is one of the clearest things money would buy, and one
+  of the biggest barriers between these tools and the people who need them
+  most
 - hardware for testing on the cheap, old, low-power devices real people
-  actually own
+  actually own, above all the inexpensive Android phones the new phone app
+  is built for
 - real-world pilot programs: taking the tools to actual households and
   communities and measuring what changes
 

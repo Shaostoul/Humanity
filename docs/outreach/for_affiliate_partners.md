@@ -15,11 +15,15 @@ sign-up form, no rate card, and no integration to install today. If you read
 this hoping to buy placement this quarter, we will waste your time, and we
 would rather say so in the second paragraph than the last.
 
-What is real today: HumanityOS has live encrypted chat, task planning, maps,
-marketplace listings, a library, and an identity system you can try at
-https://united-humanity.us. The game world, where the storefronts would
-live, is in active development and not fully playable yet. We build in
-public, and some of what works is still rough.
+What is real today (checked 2026-12-01): HumanityOS has live encrypted chat,
+task planning, maps, marketplace listings, a library, and an identity system
+you can try at https://united-humanity.us, on a computer, in a browser, or
+in an Android phone app that is in testing. The marketplace already has a
+directory where a provider can publish a signed catalog of what it offers,
+which people browse by need and contact directly by encrypted message; that
+is the plain, out-of-game version of what follows. The game world, where the
+storefronts would live, is in active development and not fully playable
+yet. We build in public, and some of what works is still rough.
 
 So this is not a sales sheet. It is a request: if the idea below sounds like
 something you would want to be part of, talk to us while it is still soft

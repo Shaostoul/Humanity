@@ -1,6 +1,6 @@
 # Who can read your private messages? HumanityOS and 13 other platforms, compared
 
-*As of 6 November 2026.*
+*As of 6 November 2026; HumanityOS's own lines checked again against its code on 1 December 2026.*
 
 When you send a private message, two questions matter more than any promise in a privacy policy.
 Who, besides the person you wrote to, can read it? And when a court or the police ask for it, what
@@ -42,7 +42,7 @@ differ in how hard they are to get.
 
 | Platform | To get what your messages say | To get your account details and network addresses |
 |---|---|---|
-| HumanityOS (united-humanity.us) | No published rules yet. Direct messages and group chats: the server holds only sealed envelopes it cannot open, and none older than 30 days unless its operator chose a longer time. Channel messages: readable | Each member's public key, display name and joining date, and whatever they chose to publish (a profile, posts, channel messages). No email address, no phone number, no friends list. Network addresses: only in the web server's logs, kept at most three days |
+| HumanityOS (united-humanity.us) | Since 30 November 2026 each server's owner has a written guide to court orders and removal notices, and each server's privacy page names who answers for it; no count of requests is published yet. Direct messages and group chats: the server holds only sealed envelopes it cannot open, and none older than 30 days unless its operator chose a longer time. Channel messages: readable | Each member's public key, display name and joining date, and whatever they chose to publish (a profile, posts, channel messages). No email address, no phone number, no friends list. Network addresses: only in the web server's logs, kept at most three days |
 | X | A search warrant, for what X can read (it says it cannot read X Chat) | A subpoena, a court order or other valid legal process |
 | Meta (Facebook, Messenger, Instagram, Threads) | A search warrant. For an end-to-end encrypted chat it says it cannot give what was said, but still gives logs and addresses | A subpoena for basic records, including a recent login address; a court order for message records, such as who wrote to whom, and addresses |
 | Google (YouTube) | A search warrant | A subpoena for subscriber details and some network addresses; a court order for other records |
@@ -93,9 +93,14 @@ what the software lets it hold:
   is a key made on your own device, backed up by a 24-word recovery phrase that you keep.
 - **Hidden until you choose.** New members are not shown as online and are not listed in the member
   directory until they choose to be.
-- **Your photos keep your secrets.** Photos and videos lose their hidden location and camera details
-  on your own device before they leave, unless you turn that off, and files sent in private chats are
-  encrypted on your device first.
+- **Quiet notices.** A notice says who a message is from, never what it says unless you choose that,
+  and on a locked Android phone it shows nothing unless you turn that on. The Android app keeps its
+  own connection while closed (if you turn that on), so no other company learns that a message
+  arrived.
+- **Your photos keep your secrets.** Photos and videos lose their hidden details (where and when
+  they were taken, the camera) on your own device before they leave; a picture keeps only what is
+  needed to show it. If the app cannot remove them, it asks you before sending the file as it is.
+  Files sent in private chats are encrypted on your device first.
 - **Your message lengths stay private.** Messages are padded to a few fixed sizes before they are
   sealed, so a one-word reply and a long paragraph look alike.
 - **Your data, your buttons.** You can download everything a server holds about you, or erase your
@@ -144,11 +149,9 @@ A privacy page that hides its own limits is just marketing, so here are ours.
 - **Fixed on 7 November 2026:** the order in which the server stored sealed envelopes could pair a
   message with the sender's own copy of it. The server on united-humanity.us now keeps them by
   recipient, not in the order they arrive, so a copy of its database no longer pairs them, and the
-  website sends your own copy a random 20 seconds to 2 minutes after the one for the person you
-  wrote to. The desktop app does the same from its next update; until then, the server's log of
-  recent changes, and any backup made from it, still holds the desktop app's two copies one after
-  the other. Even after, on a server so quiet that nothing else is written in those minutes, that
-  log could hint at a pair. Other servers get the fix when they update. Envelopes stored in the old
+  website and the desktop app both send your own copy a random 20 seconds to 2 minutes after the
+  one for the person you wrote to (checked 1 December 2026). On a server so quiet that nothing else
+  is written in those minutes, the server's log of recent changes could still hint at a pair. Other servers get the fix when they update. Envelopes stored in the old
   order are deleted when a server updates, fetched or not, instead of waiting out the 30 days.
 
 ## Check it yourself

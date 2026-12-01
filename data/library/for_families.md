@@ -26,8 +26,10 @@ yet. We would rather tell you that plainly than have you download it
 expecting a finished world. What families can use together today are the
 real-life tools: shared task lists, maps, chat with end-to-end encrypted
 private messages, the project's library, and a marketplace for trading
-person to person (young and quiet yet). The game is growing alongside
-them, in the open, where anyone can watch it happen.
+person to person (young and quiet yet), on a computer, in a browser, or
+on an Android phone with the app that is in testing (as of 2026-12-01;
+iPhones use the website). The game, on computers only for now, is
+growing alongside them, in the open, where anyone can watch it happen.
 
 ## Your household as a team
 
@@ -57,11 +59,15 @@ Here is where HumanityOS stands:
   people running the server cannot read them.
 - Chat only connects when you open it. Nothing auto-connects your family
   to anyone. Be aware the community server is public, like a town square:
-  members can post and message each other. A family that wants a fully
+  members can post and message each other. Each person chooses who may
+  send them a request ("Who can reach me", in Settings > Safety) and can
+  block anyone, and the public server is not meant for children under 13
+  on their own (its privacy page says so). A family that wants a fully
   private space can run its own server, because the whole system is
   self-hostable, and then no stranger can reach it at all.
-- Everything is inspectable. The entire project is open source and public
-  domain. Any parent, or any programmer a parent trusts, can read exactly
+- Everything is inspectable. The entire project is open source, under
+  licences that keep every copy open, with the game's own data in the
+  public domain. Any parent, or any programmer a parent trusts, can read exactly
   what the software does. You do not have to take our word for any of
   this: https://github.com/Shaostoul/Humanity
 

@@ -222,8 +222,10 @@ Community-run repository of free and open-source Android apps. Builds
 each app from source on F-Droid's own infrastructure, so you publish by
 submitting metadata, not a binary. Strict on FOSS-only dependencies.
 
-**Why it fits.** When the HOS mobile app exists, F-Droid is the
-philosophy-aligned default for Android distribution. No Google Play
+**Why it fits.** The Android app exists (in testing as of 2026-12-01,
+installed today from the APK on the GitHub release and the download page,
+not from any store), and F-Droid is the philosophy-aligned default for
+listing it in a store. Not submitted yet. No Google Play
 account needed (and no Google Play fees), no proprietary blob in the
 build chain, signed by F-Droid's reproducible-build pipeline. This is
 the most natural Android channel for a mission-driven open project.
@@ -338,10 +340,12 @@ The path that gets the most decoupling per unit of effort:
    `appleboy/scp-action` until that step hung for hours), and the
    manifest at `/releases/manifest.json` is regenerated
    automatically by `/usr/local/bin/regen-releases-manifest` on the VPS.
-   (A `latest` symlink is NOT published: /releases/latest/ returns 404 as of 2026-09-14. Read `manifest.json` for the newest tag instead.) The
-   auto-updater (BUG-034 fix in v0.124.0) will gain this as a fallback
-   URL in a follow-up, for now it's a working mirror that anyone can
-   `wget` from independently of GitHub.
+   (A `latest` symlink is NOT published: /releases/latest/ returns 404 as of 2026-09-14. Read `manifest.json` for the newest tag instead.) Since
+   2026-11-29 the app's updater fetches a release's big files from GitHub
+   first and from the project's own servers after it
+   (`data/updater/mirrors.json`), every byte checked against the signed
+   manifest whichever host served it; anyone can also `wget` from the
+   mirror independently of GitHub.
 4. **BitTorrent seeder + magnet URIs** ⚠ built v0.129.0, NOT SERVING as of
    2026-09-14, see [`torrent-infrastructure.md`](torrent-infrastructure.md).
    The transmission-daemon wiring shipped, but the live
@@ -359,8 +363,8 @@ The path that gets the most decoupling per unit of effort:
    per-file size and SHA-256 hash, vouched for by the signed release manifest
    (the per-file Forgejo URLs went on 2026-11-28). Enables file-level
    delta sync: a 4 KB recipe edit becomes a 4 KB update, not 38 MB.
-   50 torrents now seeding (~3.6 GB) covering both whole-bundle and
-   data-only archives across v0.122.0-v0.129.0.
+   (At v0.130.0, 50 torrents of these archives were seeding; step 4 says
+   why none serve today.)
 5. **Internet Archive uploads**, manual at first; automated later. Adds
    a permanent free seeder to every torrent.
 6. **Software Heritage Save Code Now**, one form, then it's automatic

@@ -16,7 +16,8 @@ rather you trust the architecture than trust us.
 day the fix to the order of stored messages went live on united-humanity.us.
 Where an earlier version of this page claimed more than the code did (groups,
 photos, the order of stored messages, the onion door, friendship passes, how
-long logs are kept), it now says the narrower thing that is true. Its opening
+long logs are kept), it now says the narrower thing that is true. The marketplace
+and photo sections were checked again on 1 December 2026. Its opening
 story is now told from the court filings themselves, read on 7 November 2026:
 [our dated research note](../reference/findings/2026-11-07-take-two-discord-subpoena.md)
 links each one.*
@@ -146,11 +147,10 @@ Two more categories of conversation were still stored in plain, readable text.
 Marketplace messages between buyers and sellers were kept unencrypted on the
 server, and, worse, were broadcast to every connected client. The old group
 chat system stored its membership rosters and every message in the clear too.
-Both are now gone. In the desktop app, contacting a seller opens a normal end
-to end encrypted direct message. The web marketplace has not been moved over
-yet, and its old message box does nothing at all, which is a bug we are
-fixing; until then, contact a seller from the app or by direct message in
-chat. Both plaintext tables were dropped from the database outright.
+Both are now gone. In the desktop app and on the website alike, contacting a
+seller ("Message seller") sends a normal end to end encrypted direct message
+(checked 1 December 2026). Both plaintext tables were dropped from the
+database outright.
 
 Groups are now built differently, and here we have to be careful with the
 words. What is said in a group is end-to-end encrypted: the server stores and
@@ -171,22 +171,28 @@ to share, and you may have just published your home address to anyone who
 downloads it.
 
 Now your app removes that hidden metadata on your own device before a photo
-or video leaves it (a switch, "Remove location and camera details", on unless
-you turn it off), and the server removes it again from the pictures, videos and
-phone photos uploaded to it, before the file is stored. JPEG, PNG and WebP
-pictures lose their EXIF, XMP and comment blocks; GIF pictures lose their
-comments and the blocks programs write into them, XMP among them, while their
-animation stays exactly as it was; HEIC and AVIF photos have their EXIF and XMP
-blanked; MP4-family videos have their location boxes blanked.
-The removal is lossless, so the picture itself is untouched.
+or video leaves it, every time, and the server removes it again from the
+pictures, videos and phone photos uploaded to it, before the file is stored.
+Since 30 November 2026 a JPEG, PNG or WebP picture keeps only the parts needed
+to draw it, and everything else goes: not only the location, camera and time,
+but colour profiles, anything a phone tucks in after the picture itself (a
+motion photo's video, a second picture), and blocks no list of ours names yet.
+(The earlier removal named the blocks to take out, and a review found it let
+some through; a list of what to keep cannot miss a new kind.) GIF pictures lose
+their comments and the blocks programs write into them, while their animation
+stays exactly as it was; HEIC and AVIF photos have their EXIF and XMP blanked;
+MP4-family videos have their location boxes blanked. The removal is lossless,
+so the picture itself is untouched. A picture sent in chat goes further by
+default: it is drawn again at phone size from its pixels alone, so nothing
+that rode in the original goes with it.
 
 When a file cannot be read all the way through, the metadata cannot be removed
 with certainty, and until 7 November 2026 the server on united-humanity.us then
 stored the picture as it came, location and all. Now it stores nothing unless
 you say so: the app asks you, "Send it anyway, or don't send?", with "Don't
 send" first, and only your "Send anyway", signed with your own key for that one
-file, lets the server keep it as it is. The website asks now; the desktop app
-asks from its next update, on the Files page as in the chat.
+file, lets the server keep it as it is. The website and the desktop app both
+ask, on the Files page as in the chat.
 One limit we know of: a location recorded inside a video's own picture stream,
 as some action cameras and drones do, is not caught.
 

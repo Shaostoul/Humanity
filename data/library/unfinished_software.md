@@ -60,7 +60,14 @@ change them:
   server goes away, your account does not: you can use the same key on another
   server. Write the 24 words down on paper and keep them where only you can find
   them, because nobody, the people who build HumanityOS included, can reset
-  them for you.
+  them for you. (Mistakes happen here too: on 1 December 2026 a fault in the
+  project's own tests emptied the account from a developer's desktop settings.
+  Since then the desktop app keeps your account in a file of its own,
+  `identity.json`, which an ordinary settings save never writes; anything that
+  empties it or replaces it with another account first keeps the old one beside
+  it, and if the app starts without your account while a kept copy is there,
+  its first screen offers to restore it. Your recovery phrase is still the copy that
+  always works.)
 - **Your direct messages are sealed.** A private message to one person is sealed
   on your device before it leaves it, so the servers that carry it cannot read
   it, and the server does not keep who sent it. Only the person you wrote to can

@@ -23,9 +23,11 @@ life-OS, but:
 - Federated, anyone can host a server; users keep their identity across all servers
 - Free and open source (the code under the AGPL, the Library under CC BY-SA, the data CC0), no permission required to use, fork, or deploy
 
-What's live right now: chat channels, end-to-end encrypted DMs, voice/video calls,
-streaming, follow system, project boards, marketplace, asset library, inventory
-tracking, skills, maps, calendar, dashboard, and more. See
+What's live right now (checked 2026-12-01): chat channels, end-to-end encrypted DMs,
+voice/video calls, streaming, follow system, organisations (members and roles; their
+decisions are being rebuilt after review and are not in the app yet), project boards,
+marketplace, asset library, inventory tracking, skills, maps, calendar, dashboard, and
+more, on the desktop, the website, and an Android phone app that is in testing. See
 **[docs/STATUS.md](../STATUS.md)** for the full, currently-accurate feature inventory
 and **[docs/ROADMAP.md](../ROADMAP.md)** for what's coming next; both are living
 documents updated every release, unlike the snapshot below.
@@ -35,8 +37,9 @@ documents updated every release, unlike the snapshot below.
 A free game teaching practical skills, homesteading, agriculture, building, health,
 survival. The game uses the same data layer as the platform. Skills you develop in the
 game reflect real-world capability. The game is how people learn to use the tools for
-real. Toggle between the two with the Real/Sim switch (see `CLAUDE.md`'s "Real/Sim
-toggle" section if you're curious why it isn't called "Game").
+real. There is no switch between the two: the app's pages are your real life, always,
+and the game is a place you walk into through Play, with its own character, inventory
+and crafting ([Two Realities](../design/two-realities.md)).
 
 ### The Humanity Accord
 
@@ -73,8 +76,8 @@ written here would be stale within days. For a snapshot that stays accurate, rea
 
 What's solid and working: chat, DMs, voice/video, streaming, the full communication
 layer; post-quantum cryptographic identity and end-to-end encryption; federation
-(server discovery, trust tiers); construction/home-building; farming and skills;
-inventory and marketplace.
+(server discovery and trust tiers; carrying rooms across servers is still being built);
+construction/home-building; farming and skills; inventory and marketplace.
 
 What's actively being built: check the top of **[docs/PRIORITIES.md](../PRIORITIES.md)**,
 that is the single ranked source for "what's happening right now."
@@ -88,7 +91,7 @@ Understanding this unlocks the whole platform.
 Every user's chat identity is a **Dilithium3 / ML-DSA-65 keypair** (FIPS 204,
 post-quantum), derived deterministically from a BIP39 24-word recovery phrase generated on
 first use:
-- **Private key**, never leaves your device
+- **Private key**, stays on your device (it moves only when you link another device of your own)
 - **Public key**, your identity; also your "user ID" (a Dilithium3 hex string; the app shows the shorter `did:hum:...` form for display)
 
 Every message is signed with the private key. The server verifies the signature before
@@ -96,12 +99,13 @@ accepting the message. This means no sign-up and no stored passwords, the server
 impersonate you, and you own your identity completely.
 
 For encrypted DMs, a **Kyber768 / ML-KEM-768 keypair** (FIPS 203, post-quantum) handles
-key exchange, deriving an AES-256-GCM key so the server never sees DM content.
+key exchange, deriving an AES-256-GCM key so the server never sees DM content; the
+sender's name is sealed inside the message too ("sealed sender").
 
 This is a summary. The canonical, always-current crypto inventory (with exact algorithm
-names, file locations, and activation status) lives in the "Cryptography" section of
-**[CLAUDE.md](../../CLAUDE.md)**, read that before quoting any algorithm in your own
-writing.
+names, file locations, and activation status) is
+**[the cryptography table](../reference/cryptography.md)**: read that before quoting any
+algorithm in your own writing.
 
 ---
 

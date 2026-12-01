@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 20 November 2026. This page covers the server at united-humanity.us and its website.*
+*Last changed 1 December 2026. This page covers the server at united-humanity.us and its website.*
 
 HumanityOS is free, open-source software. Anyone can run a server of their own, and each server's
 operator decides for that server; this page is about the one at **united-humanity.us**, run by the
@@ -9,8 +9,15 @@ company. There are no ads, nothing is sold, nobody is paid for your data, and th
 analytics or tracking scripts.
 
 What you read here was checked against the server's code and its settings on 7 November 2026, and
-the fixes since against the code on 8 November, not written from memory. Where the server does something we would rather it did not, this page says so
+the fixes since against the code on 8 November and again on 1 December, not written from memory.
+Where the server does something we would rather it did not, this page says so
 (see "What is not right yet").
+
+**Every server says who runs it.** At the top of its own privacy page (`/privacy`), each HumanityOS
+server shows what its owner has published: who is responsible for it, one address for privacy
+questions and legal notices, the country its computer is in, and the privacy authorities people
+there can complain to, with how long that server keeps each thing below. A server whose owner has
+not filled this in says so in those words.
 
 ## The short version
 
@@ -37,7 +44,7 @@ the fixes since against the code on 8 November, not written from memory. Where t
 | **Your profile** (what you choose to fill in) | So others can see it; fields you mark for friends only are kept back from everyone else | Until you change it or erase your account |
 | **Messages in rooms**, reactions | So the room can read them. Rooms open to anyone are public | Kept until you delete them or erase your account |
 | **Private messages** | To deliver them when the other person comes online | Sealed; deleted after 30 days |
-| **Files you upload** | To share them. Location and camera details are removed from pictures and videos, on your device and again on the server, unless you choose to keep them | Until you delete them or erase your account; files sent in private messages, 30 days |
+| **Files you upload** | To share them. A picture's hidden details (where and when it was taken, the camera, its colour profile, anything added after it) are removed on your device and again on the server, keeping only what is needed to show it; a picture sent in chat goes at phone size, made new from its pixels, unless you choose to send the original. If a file's details cannot be removed, the app asks before sending it as it is | Until you delete them or erase your account; files sent in private messages, 30 days |
 | **Your settings sync** (notes, to-dos, garden, settings, sealed with a key from your recovery phrase) | So your settings follow you | Until you erase your account |
 | **Notifications** you turned on: your browser's push address | To send you a notification | Until you turn them off or your browser drops them |
 | **Reports** you make or that name you | So moderators can act on them | 90 days after a decision |
@@ -52,8 +59,9 @@ of which pages you read, or anything about you from other websites.
 ### Things we never ask for, and do not want
 
 Health, body measurements, diet and fitness details stay on your own device: the desktop app keeps
-them in memory, and the website keeps its private profile in your browser. None of it is sent to
-the server. Please do not post health details in public rooms.
+them in a file on your computer, sealed with a key from your recovery phrase, and the website keeps
+its private profile in your browser (not sealed there, so anyone using that browser can see it).
+None of it is sent to the server. Please do not post health details in public rooms.
 
 ## Who can see it
 
@@ -72,6 +80,8 @@ the server. Please do not post health details in public rooms.
   Each of them sees your IP address when your browser asks. Emoji pictures come from this server
   itself, so no other service sees you load them. If you turn on notifications, your browser's
   maker (Google, Mozilla or Apple) carries them sealed: it sees when one arrives, not what it says.
+  The Android app, if you turn on "Stay connected while HumanityOS is closed", keeps its own
+  connection to this server instead, so no other company learns that a message arrived.
 - **Nobody else.** We do not sell, rent or trade anything about anyone, and we do not share it for
   advertising.
 
@@ -95,6 +105,9 @@ over what he cannot read: sealed private messages and files.
   public). We aim to answer within 30 days.
 - **Complain to a regulator:** if you live in the European Union or the United Kingdom you may
   complain to your data protection authority (in the UK, the Information Commissioner's Office).
+  On another server, its privacy page names the authorities its owner chose (for a server in the
+  Philippines or Singapore, the National Privacy Commission or the Personal Data Protection
+  Commission).
 
 Nothing is required of you: you can read the site without giving us anything but what every
 website sees, and you choose what to post.

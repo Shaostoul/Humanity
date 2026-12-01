@@ -4,6 +4,16 @@
 > 2026-07-15: "in everything we design there are two distinct realities." This is not a
 > feature, it is the lens every feature passes through.
 
+**Where it stands (checked against the code on 2026-12-01).** There is no Real/Sim switch
+anywhere in the app. Its top row is Humanity, Play, Chat, Life, Apps, Library, Dev and
+Settings. Your real life is under **Life**: your Profile (its private body, notes and
+interests sections stay on your device, sealed on the desktop), Tasks, Maps, Wallet and
+Market. The game is under **Play**: your game home, characters, worlds, quests, inventory,
+crafting and the ship. On a phone the Play page says the 3D world is not on phones yet. Not
+built yet: a list of your real possessions and where each is kept (the Inventory page under
+Play is the game's), and the family backup slots described below (today's settings sync keeps
+one person's own sealed copy).
+
 ## The axiom
 
 Every domain in HumanityOS exists twice:
@@ -18,9 +28,10 @@ mode toggle was tried and deliberately removed before; do NOT bring it back.) A 
 exists because one page is trying to show two datasets. The fix is to stop making one page do
 double duty: **the app IS your real life, and the game is a place you walk into.**
 
-- Everything in the app chrome (Home, Chat, Tasks, Map, Market, Community, Library) is REAL,
-  always. No mode, nothing to switch. Your real possessions live in Home; your real body
-  lives in Home. It just *is* real, because that is what the app is.
+- Everything in the app chrome (Chat, Life with its Profile, Tasks, Maps, Wallet and Market,
+  Apps, Library) is REAL, always. No mode, nothing to switch. Your real body lives in your
+  Profile's private sections, and your real possessions will live beside it. It just *is*
+  real, because that is what the app is.
 - The game is a door: **Play**. Inside the 3D world you have a game character, game inventory,
   game crafting, reached from *inside* the world (a backpack / in-game menu). Step out
   (Esc / back) and you are in your life again.
@@ -48,14 +59,14 @@ The game side already exists (the sim). The real-life side is under-built and is
   workouts. The real counterpart to the character sheet + in-game vitals. An all-in-one
   health/fitness/diet app lives here.
 - **Real tasks** (already partly there): real to-dos vs the game's quests.
-- **Real map** (see two-realities in `docs/design/streaming.md`'s sibling Map design): your
-  real-world location + community, over the same real-solar-system substrate the game uses.
+- **Real map**: your real-world location + community, over the same real-solar-system
+  substrate the game uses.
 - **Real money**: the Market/wallet's real side.
 
 Design mandate: when you build a game system (a crafting station, a vitals bar, a skill),
 ask "what is its real-life mirror, and does the app expose it?" If the game teaches cooking,
-its mirror is a diet/nutrition tracker in Home. If the game has vitals, the mirror is real
-health metrics in Home. The mirror lives in the app's real-life pages, not behind a mode
+its mirror is a diet/nutrition tracker under Life. If the game has vitals, the mirror is real
+health metrics under Life. The mirror lives in the app's real-life pages, not behind a mode
 switch on the game screen.
 
 ## The relay is a personal encrypted backup (and a redundancy web)
@@ -80,14 +91,15 @@ form the relay operator can read; never let one user's backup consume another's 
 
 ## How this reshapes the nav (ties to the 8-button proposal)
 
-- **Home = your real life.** The real-life dashboard: Real Me (body/health/fitness/diet),
-  your possessions (with backup status), your real tasks and money at a glance. "Me."
+- **Life = your real life.** (The draft called this Home; the top row's button is Life, and
+  "Your home" under Play is the game's.) Your Profile with its private body sections, and
+  later your possessions (with backup status), your real tasks and money at a glance. "Me."
 - **Play = your game self.** The character, inventory, and crafting live *inside* the world,
   reached from a backpack / in-game menu, not from the app chrome.
 - **No shared toggled pages.** The real-life tools are the app's pages (always real); the game
   systems live inside the sim (always game). Similar UI components, different places. You move
   between the two realities by entering or leaving the world, never by flipping a mode switch.
 
-The split is clean: Home is who you really are, Play is who you are in the game, and you
+The split is clean: Life is who you really are, Play is who you are in the game, and you
 move between them by navigating, not by flipping a switch. Both are first-class; the Real
 side is the one we owe the most work.

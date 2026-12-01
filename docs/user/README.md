@@ -14,9 +14,15 @@ you want to actually own your data while you do it.
 
 ## What you can do today
 
+(Checked against the code on 2026-12-01.)
+
 Chat in channels, send end-to-end encrypted direct messages, make voice and video
-calls, follow and friend people, keep tasks and notes, browse a marketplace, track an
+calls, follow people and add someone you meet by showing them your code, keep tasks and
+notes, start an organisation with its members and roles, browse a marketplace, track an
 inventory, grow a garden in the simulation, and read the in-app Library.
+
+On a phone: an app for Android phones (in testing), and the website for iPhones and any
+other phone. The 3D world is on the desktop app only for now.
 
 ## Your privacy
 
@@ -26,14 +32,14 @@ inventory, grow a garden in the simulation, and read the in-app Library.
 
 ## What makes it different
 
-- **No sign-up, no stored passwords.** Your account is a key that lives on your device. You
-  back it up with a 24-word phrase. Nobody can lock you out, and nobody can read your
-  private messages, not even the people running the server.
+- **No sign-up, no passwords stored on any server.** Your account is a key that lives on
+  your device. You back it up with a 24-word recovery phrase. No company holds your account,
+  and nobody can read your direct messages, not even the people running the server.
 - **You own your data.** No ads, no tracking, no selling you.
 - **It is free and open source.** Use it, share it, change it, forever; its licences keep every copy open
   ([LICENSING.md](../../LICENSING.md)).
-- **It works your way.** Run it in a browser, install the desktop app, or join any
-  server you trust. Your identity travels with you.
+- **It works your way.** Run it in a browser, install the desktop app or the Android app,
+  and join any server you trust. Your identity travels with you.
 
 ## Want more than using it?
 

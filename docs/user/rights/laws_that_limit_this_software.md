@@ -14,6 +14,7 @@ and here is what a better rule would look like.
 building software, and it leans on the law of the United States, where this
 project's releases are hosted. Your country may differ, sometimes a great deal.
 If something here matters to you, talk to a lawyer in your own jurisdiction.
+The table below was last checked on 2026-12-01; each line's research carries its own date.
 
 ## The one that bites hardest: you may own it and still not be allowed to open it
 
@@ -53,7 +54,9 @@ certain well-known media software is developed there rather than here.
 | Show a platform's video with the adverts removed | Same, and it is the advertising that makes embedding permitted at all | Contract |
 | Ship decoders for some common video formats | Patent licensing we cannot afford and will not impose on people who redistribute us | Law, patents |
 | Play a disc on a game console | Consoles do not let any third-party app touch the drive | Company policy |
-| Run on iPhone, Xbox, PlayStation or Nintendo | We have no build yet; each needs approval, and their kits come with secrecy terms that clash with open source | Company policy, plus our budget |
+| An app for iPhone or iPad | Apple allows no way to put an app on other people's iPhones without its paid developer program (99 USD a year), so iPhones use the website, which you can add to your home screen (researched 2026-11-14) | Company policy, plus our budget |
+| The Android app in Google Play | Not used: the Android app is a direct download from our own release page instead. Google Play costs 25 USD once, needs ID, and a 14-day test with 12 testers for a personal account; Google also says that in 2027 an app installed directly on a certified Android phone will need a registered developer, or the person goes through a one-time extra step with a 24-hour wait (researched 2026-11-14) | Company policy |
+| Run on Xbox, PlayStation or Nintendo | We have no build yet; each needs approval, and their kits come with secrecy terms that clash with open source | Company policy, plus our budget |
 
 Read the right-hand column carefully, because the three kinds are not the same.
 A law we must obey. A contract we chose to accept by using someone's service, and

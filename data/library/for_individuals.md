@@ -27,7 +27,8 @@ wilts.
 **Talk to people, privately, with no signup.** The chat works the moment
 you open it. Nothing to sign up for: no email, no phone number. Private messages are
 encrypted on your device before they are sent, so nobody in the middle can
-read them, including us.
+read them, including us. Meeting someone in person, you add each other by
+pointing one phone's camera at the other's QR code ("My code").
 
 **Make a plan you can actually finish.** Tasks and notes turn a vague hope
 like "grow some of my own food" into small steps you can check off, and a
@@ -50,17 +51,18 @@ Most free apps are not free. You pay with your attention, your data, or an
 account that can be suspended. HumanityOS is built the opposite way:
 
 - No sign-up. Your account is a key that lives on your own device, backed
-  up by a list of 24 ordinary words you write down and keep. No company
-  holds it, so no company can take it away.
+  up by a recovery phrase of 24 ordinary words you write down and keep. No
+  company holds it, so no company can take it away.
 - No ads, no tracking, nothing harvested. There is nothing to sell you and
   no advertiser to serve.
-- Nothing is for sale. The whole project is released into the public
-  domain, which means it legally belongs to everyone, forever. It can
-  never be bought up, locked down, or rented back to you.
+- Nothing is for sale. The code and the guides are released under open
+  licences that let anyone use, copy and change them, and require every
+  changed copy to stay just as open; the game's own data is in the public
+  domain. It can never be bought up, locked down, or rented back to you.
 - You can leave any time. Your identity and your private notes live on
-  your device, and your key, the thing that proves you are you, never
-  leaves it. If you walk away tomorrow, no company can hold anything
-  hostage.
+  your device, and your key, the thing that proves you are you, stays
+  there (it moves only when you link another device of your own). If you
+  walk away tomorrow, no company can hold anything hostage.
 
 One honest note about money, since every project should say this plainly:
 there is no company and no nonprofit behind HumanityOS. If you ever choose
@@ -100,8 +102,11 @@ it being built.
 You do not have to commit to anything. The smallest honest first step is
 to visit the site, open the chat, and say hello. No signup stands in your
 way, so hello takes about thirty seconds. The website tools (chat, plans,
-maps, the library) work in the browser on your phone; the downloadable
-app is for computers. If you want a step beyond hello, read one short
+maps, the library) work in the browser on any phone; there is a
+downloadable app for computers, and one for Android phones that is still
+in testing (as of 2026-12-01), made for cheap phones and prepaid data:
+pictures go at phone size, and on mobile data pictures wait until you tap
+them. If you want a step beyond hello, read one short
 guide about one tomato plant. That is enough. Everything else can come
 later, or never, and either way the tools stay free and stay yours.
 

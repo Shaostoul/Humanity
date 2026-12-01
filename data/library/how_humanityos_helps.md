@@ -21,8 +21,12 @@ end-to-end encrypted private messages and no sign-up, a task
 planner, maps that zoom from the whole galaxy to your own street, a
 marketplace for trading directly with others, a library of the
 project's knowledge, and an identity that lives on your device as a
-key, not on a company's server. There are no ads and nothing is
-harvested. The app, the library and your saved work live on your device
+key, not on a company's server. It runs on a computer, in a web
+browser, and on Android phones as an app that is in testing (iPhones use
+the website), and it is built for cheap phones on prepaid data: pictures
+go at phone size, on mobile data pictures wait for a tap, and a message
+written with no signal waits and goes when the connection comes back.
+There are no ads and nothing is harvested. The app, the library and your saved work live on your device
 and work with no connection at all. Shared task lists are the exception:
 they live on the server and need one, and making them work offline is
 still on the list.
@@ -54,8 +58,13 @@ aims to teach those skills for free and give you the planning tools to
 actually follow through.
 
 **For a neighborhood.** Help means neighbors who can find each other.
-The maps show the place; the chat and the member list show the people.
-The marketplace lets surplus move
+The maps show the place; the chat and the member list show the people,
+and two people standing together add each other with a QR code from one
+phone to the other. A club, a village council or a cooperative can keep
+its own record of members and roles as an organisation, held on its
+members' devices and not on any server (deciding things together inside
+one, one member one vote, is being rebuilt after review and is not in
+the app yet). The marketplace lets surplus move
 directly between households with no middleman taking a cut. The chat
 lets people organize without a platform in the middle deciding who may
 speak. A street where five households can each hold their own weight for
@@ -107,8 +116,9 @@ Four things, in order of value to us:
 
 ## Where the project is today
 
-Early, and built in the open on purpose. One maintainer working in
-public, with AI collaborators and a small circle of community testers.
+Early, and built in the open on purpose (last checked 2026-12-01). One
+maintainer working in public, with AI collaborators and a small circle of
+community testers.
 The practical tools listed above are real and live, and the network
 around them is still young and quiet. The game world is under heavy
 construction. Some of what you touch will be rough, and some will break.

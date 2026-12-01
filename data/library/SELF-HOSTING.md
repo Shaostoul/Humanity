@@ -358,7 +358,8 @@ or remove it and restart.
 Almost all day-to-day administration happens INSIDE the app: open **Server
 Settings** in the HumanityOS desktop app for moderation (mute/kick/ban),
 badges, channels, registration lockdown and invites, federation trust, health,
-and more. The complete map - every admin action, what it does, and whether it
+reports, continuous backup, who runs this server (the privacy page's first
+section), and more. The complete map - every admin action, what it does, and whether it
 lives in the app, a /chat-command, a config file, or the server shell - is in
 `data/admin/ops_registry.json`, rendered in the app as **Server Settings >
 Admin map**. If the Admin map says an action is `vps-shell`, only then do you

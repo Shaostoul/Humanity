@@ -53,6 +53,10 @@ Wherever you are:
 - **In a web browser** the fastest way to try it. Just open the site.
 - **As a desktop app** for Windows, macOS, and Linux, with offline support and the full
   simulation.
+- **On a phone.** An app for Android phones, still in testing, installed from the site's
+  download page (not from Google Play); on an iPhone or any other phone, the website, which
+  you can add to your home screen. The phone app has the everyday tools; the 3D world is on
+  the desktop only for now.
 - **On any server you trust** servers are meeting places, not owners. Your identity
   works across all of them, so you are never trapped on one.
 
@@ -61,10 +65,11 @@ Live site: [united-humanity.us](https://united-humanity.us)
 ## How do you start?
 
 1. **Open it.** Visit [united-humanity.us](https://united-humanity.us) in a browser, or
-   download the desktop app from the site.
-2. **Create your identity.** It happens automatically the first time. There is no sign-up
-   form, no email, and no password stored on any server. Behind the scenes your device makes a private key that
-   is your account.
+   download the desktop app or the Android app from the site.
+2. **Create your identity.** The app or the website makes it the first time you open it.
+   There is no sign-up form, no email, and no password stored on any server. Behind the
+   scenes your device makes a private key that is your account. (You can also lock that
+   key with a passphrase on your own device.)
 3. **Back up your 24 words.** You will be shown a 24-word recovery phrase. Write it down
    on paper and keep it safe. This is the one thing only you hold: it can restore your
    identity on any device. Do not share it with anyone.
@@ -72,6 +77,8 @@ Live site: [united-humanity.us](https://united-humanity.us)
    is end-to-end encrypted, so only you and the person you are talking to can read it.
 5. **Explore at your pace.** Set a profile, follow a few people, open the Library to
    read about the mission, or step into the simulation and plant your first garden.
+   Meeting someone in person? Chat's People has **My code**, a QR code their phone's camera
+   opens to ask to connect with you.
 
 That is it. You are in, and you own it.
 
@@ -88,6 +95,15 @@ That is it. You are in, and you own it.
   friends, and each keeps one locked piece of your recovery phrase that only they can open. It
   takes as many of them as you chose, together, to put it back, and they check it is really you
   by calling you or seeing you before they help. Set it up while you still have your device.
+- **On a phone with prepaid data,** pictures you send go at phone size with their hidden
+  details (where it was taken, the camera, the time) removed, and on mobile data pictures in
+  the chat wait for you to tap Load (Settings > Privacy, "Pictures on mobile data"). A message
+  you write with no signal waits and goes when the connection comes back; a small check mark
+  beside the time means the server has it.
+- **Messages while the Android app is closed** reach you only if you turn on "Stay connected
+  while HumanityOS is closed" in Settings > Notifications (off by default, because Android
+  then shows a notice in the bar for as long as it runs). A notice says who a message is
+  from, never what it says unless you choose that.
 - **Stuck or curious about a word?** The app has a built-in glossary and plain-language
   hints. You are not expected to already know any of this.
 

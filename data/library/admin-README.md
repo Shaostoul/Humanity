@@ -13,8 +13,13 @@ community a home without becoming its gatekeeper.
 
 ## Start here
 
+(Checked against the code on 2026-12-01.)
+
 - **[SELF-HOSTING.md](/library#self-hosting)** run your own relay in under 10 minutes. One
-  binary, SQLite built in, no external services required.
+  binary, SQLite built in, no external services required. Much of the day-to-day running
+  is already in the desktop app's **Server Settings** (moderation, reports, backups, and
+  "Who runs this server", which every server's privacy page shows first); the rest still
+  needs a terminal, and the app's Admin map says which.
 - **[breach-plan.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/breach-plan.md)** if someone gets at what your server keeps: what to
   check, how to stop it, the legal clocks (the Philippines, Singapore) and who to tell.
 - **[court-orders-and-removals.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/court-orders-and-removals.md)** how your server answers a

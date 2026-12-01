@@ -18,7 +18,8 @@ the code. Until it closes, a reader is entitled to know.
 **Do not read a silence here as conformance.** This list contains what an audit
 has found. It is not proof that nothing else is missing.
 
-Last reviewed: 2026-10-09 (the contact-consent gap closed); before that 2026-09-14, from the library documentation audit recorded in
+Last reviewed: 2026-12-01 (both governance gaps re-checked in the code: still open, file
+references unchanged); 2026-10-09 (the contact-consent gap closed); before that 2026-09-14, from the library documentation audit recorded in
 `docs/history/2026-09-14-library-audit.md`.
 
 ---
@@ -47,6 +48,11 @@ defensible design and is not what section 5 promises.
 **To close it**, either count rows instead of summing `weight_at_vote` and keep
 the trust score for eligibility only, or amend section 5 to describe weighted
 voting and name the inputs. That is a product decision, not a bug fix.
+
+This gap is about a server's own governance votes. Decisions inside an
+organisation (a club or a council kept on its members' devices) were designed as
+one member, one vote, counted by each member's own app; that design is being
+rebuilt after a review and is not in the app yet (checked 2026-12-01).
 
 ---
 

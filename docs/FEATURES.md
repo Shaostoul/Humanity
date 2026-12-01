@@ -2197,7 +2197,7 @@ VPS runs `HumanityOS --headless`. relay.db at `/opt/Humanity/data/`. systemd ser
 ### The native app on Android, rung A1: the app's pages on a phone (2026-11-14)
 The same native app (egui pages, chat, Settings) as an APK for an Android phone (arm64, Android 8.0
 and later), built free on GitHub's runners; installed by sideloading (android/README.md has the
-steps). Not yet run on a phone: the first CI run and the operator's OnePlus 9 Pro prove it.
+steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holding a button on it), and each release carries the APK.
 - Build: `.github/workflows/build-android.yml` runs `android/build-apk.sh` (cargo-ndk builds the
   engine's lib as a `cdylib`; aapt2, zipalign and apksigner package a NativeActivity APK, no
   Gradle; since 2026-11-20 three small Java classes under `android/java/` compiled with javac and d8,

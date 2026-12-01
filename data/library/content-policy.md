@@ -1,6 +1,6 @@
 # What is not allowed on HumanityOS servers, and how to report it
 
-**Last changed 20 November 2026.** This is the content policy of the HumanityOS project, of its own
+**Last changed 30 November 2026; checked against the code on 1 December 2026.** This is the content policy of the HumanityOS project, of its own
 server at united-humanity.us, and of public.guide, run by the same maintainer. It says what is
 never allowed, how anyone can report it, what a server's operator does about a report, and what
 private, sealed messages mean for all of this. It is not legal advice, and nobody who wrote it is a
@@ -121,6 +121,11 @@ United States, a provider of a communication service that learns of apparent chi
 material must report it to the CyberTipline and keep what it reported for one year (federal law, 18
 U.S.C. 2258A). Whether a volunteer running a small server counts as such a provider is a question
 for a lawyer; we act as if it does, and we ask every operator to do the same.
+
+Every server's privacy page says who runs it, and its rules page gives the contact its owner
+published for legal notices. In the Philippines, Republic Act 11930 asks for such material to be
+taken down within 24 hours of a notice; the steps for that, and for court and preservation orders,
+are in [court-orders-and-removals.md](https://github.com/Shaostoul/Humanity/blob/main/docs/admin/court-orders-and-removals.md).
 
 When a report says a child may be involved, the operator:
 
