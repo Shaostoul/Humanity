@@ -135,6 +135,10 @@ Each line is written the way a player would hear it; the release notes and
 - Your settings and identity are protected: automated test runs can no longer reach anyone's real settings, and if a save would ever drop your identity the app keeps a copy first.
 - Hold buttons work with a finger: holding "Show the words" for your recovery phrase on a phone no longer stops a quarter of the way.
 
+### v0.1580.0 (1 December 2026)
+
+- Your identity lives in a file of its own that only identity actions write, so changing a setting can never touch it; if one ever goes missing while a kept copy is on the device, the app offers it back at start.
+
 ### Next release
 
 
