@@ -130,6 +130,11 @@ Each line is written the way a player would hear it; the release notes and
 - Pictures you share keep only what they need to show: hidden extras some phones and cameras add (a second picture or short video after the picture, camera location, content credentials, device-identifying colour profiles) now go, in the app and on the website alike.
 - A small crafted picture from someone else can no longer make the app grab hundreds of megabytes and close on a cheap phone: every picture opens under a strict memory limit.
 
+### v0.1579.0 (1 December 2026)
+
+- Your settings and identity are protected: automated test runs can no longer reach anyone's real settings, and if a save would ever drop your identity the app keeps a copy first.
+- Hold buttons work with a finger: holding "Show the words" for your recovery phrase on a phone no longer stops a quarter of the way.
+
 ### Next release
 
 

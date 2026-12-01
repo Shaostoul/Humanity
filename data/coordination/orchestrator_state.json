@@ -2063,6 +2063,10 @@
     {
       "date": "2026-11-30",
       "decision": "v0.1578.0 released and delivered (810ce76c4), the second release of 2026-11-30: the picture strip as an allow-list in both apps and one limited decoder for every picture from others (BUG-442, picsafe folded with chatphotos2's helper by picfold; the squashed tree was identical to the agent's verified tree). No agent is running. Waiting on the operator's phone test of v0.1577.0/v0.1578.0 (menu, keyboard, notices, calls, People, pictures) and his 'Who runs this server' record. Everything else is queued for after the 2026-12-04 reset (list in j428)."
+    },
+    {
+      "date": "2026-12-01",
+      "decision": "INCIDENT and fix: lib tests (run by the orchestrator and agents on this PC since the 2026-11-30 menu work made the app save config when the chat room changes) overwrote the operator's real config.json: servers replaced by a test server, name Player, desktop identity emptied. He restored from his recovery phrase and added the servers back; operator: \"We need to make sure this never again to me and never happens to anyone else.\" BUG-443 (cfgsafe: test builds use a stand-in data folder for config_path, os_root and every store; a save that empties the identity keeps config.identity-kept.json; the DM store path kept unchanged on every platform, caught at merge) and BUG-444 (a phone hold reset at 0.8 s by egui long-touch; widgets::held_on) released as v0.1579.0 (dd9d64c41), verified with his config.json untouched across a full lib-test run and the boot. A backup copy config.backup-2026-12-01.json sits beside his config. idsafe running: the identity in its own file written only by identity actions (a one-time move, an active migration to remove at v1.0), a restore offer when only a kept copy exists, every dev launcher sandboxed with a lint, settings kept before each update if room. Memory feedback_tests_never_touch_real_data."
     }
   ],
   "active_scopes_to_avoid": [
