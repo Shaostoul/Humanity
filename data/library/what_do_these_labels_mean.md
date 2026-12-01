@@ -1,5 +1,9 @@
 # What Do These Labels Mean to You?
 
+> **This question is closed.** It ran in November 2026 and no answers came in, so nothing is being
+> collected now and there is no need to post your answers. The page stays as a record of the three
+> sets of words we tried; what each label means is at the end, under "What we meant".
+
 *A five-minute question from HumanityOS (united-humanity.us), November 2026. You do not need to
 know anything about computers to answer it.*
 
