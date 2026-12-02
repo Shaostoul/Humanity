@@ -1080,7 +1080,15 @@ per channel included; in Rust, a budget of 0.02 ms per 128-frame block (section 
   1 dB in 1.5 s (`MusicContext::duck_db` and the score's own duck, `DUCK_DOWN_S` 0.08 s and
   `DUCK_UP_S` 0.5 s). The hum is not ducked. Not paused at a phrase end (section 8's first plan): the
   score stays faintly there, the way a film's room keeps its sound. Still to come: the Media page's
-  player and voice calls.
+  player.
+- **A call silences it all** (2026-12-02): while a 1:1 call or a voice room is live, and while a call
+  rings either way (ringing out before it connects, or ringing in), the music, the tones and the hum
+  are silent, not ducked (`Inputs::voice_live`, read in `gains`). A phone's loudspeaker reaches its
+  own microphone and neither app cancels echo yet, so any music playing during a call would be sent
+  to the other person. (It was first suspected as the chirps heard on the phone during calls,
+  2026-12-02, but they continue with all music turned off: not the cause.) When echo cancellation
+  exists, a duck (section 8's 9 dB under a voice) can take this silence's place.
+  Held by `music_tests::a_live_call_or_voice_room_silences_the_music_tones_and_hum`.
 - **The world behind a page** (section 12's escape menu, BUG-269): the escape menu became the
   navigation of 2026-11-03, where Escape in the world opens the page you came from. So a page opened
   from the world (Escape, or a key such as the inventory's) keeps the world's music and hum playing

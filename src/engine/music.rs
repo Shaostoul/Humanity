@@ -102,6 +102,10 @@ pub(crate) struct Inputs {
     pub aboard: bool,
     /// A chat video's sound is playing somewhere.
     pub video_sound: bool,
+    /// A call or a voice room is live, or a call rings either way (section 12a): the music, the
+    /// tones and the hum are silent, because a phone's loudspeaker reaches its microphone and there
+    /// is no echo cancellation yet.
+    pub voice_live: bool,
     pub place: Here,
     pub intensity: f32,
     pub breach: bool,
@@ -152,9 +156,12 @@ pub(crate) fn gains(inp: &Inputs) -> Gains {
     let worldly = matches!(inp.hearing, Hearing::World | Hearing::OverWorld);
     // On a page (the title screen included): when Settings > Music's one page switch plays it there,
     // from the app's start and all session (2026-11-11, the operator: "Play on the app pages as well.").
-    let music = s.music_on && ((worldly && inp.aboard) || (inp.hearing == Hearing::Page && s.music_on_pages));
-    let tones = s.tones_on && !music && (worldly || s.music_on_pages);
-    let hum = s.ship_hum && worldly && inp.aboard;
+    // A live call or voice room, or a call ringing (section 12a): all of it silent, not ducked, because
+    // a phone's loudspeaker reaches its microphone and there is no echo cancellation yet.
+    let quiet = inp.voice_live;
+    let music = !quiet && s.music_on && ((worldly && inp.aboard) || (inp.hearing == Hearing::Page && s.music_on_pages));
+    let tones = !quiet && s.tones_on && !music && (worldly || s.music_on_pages);
+    let hum = !quiet && s.ship_hum && worldly && inp.aboard;
     let master = inp.master.clamp(0.0, 1.0);
     let door = if inp.hearing == Hearing::OverWorld { OVER_WORLD_DB } else { 0.0 };
     let door_amp = 10f32.powf(door / 20.0);
@@ -1156,6 +1163,12 @@ fn chat_video_sound(state: &EngineState) -> bool {
     state.gui_state.chat_video.sounding() || state.screens.surfaces.iter().any(|s| s.core.chat_video_sounding())
 }
 
+/// Is a call or a voice room live, or a call ringing either way (ringing out before it connects, or
+/// ringing in)? The music falls silent for all of it (section 12a).
+fn voice_live(gs: &crate::gui::GuiState) -> bool {
+    crate::gui::pages::chat::voice_wanted(gs) || gs.call_outgoing.is_some() || gs.call_incoming.is_some()
+}
+
 /// One frame of the music (called from the audio block of lib.rs's frame).
 pub(crate) fn frame(state: &mut EngineState) {
     let now = Instant::now();
@@ -1190,6 +1203,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         hearing: h,
         aboard: state.world_loaded && crate::engine::home_plot::aboard(state) && state.aboard_station,
         video_sound: chat_video_sound(state),
+        voice_live: voice_live(&state.gui_state),
         place: here(state),
         intensity: state.gui_state.music_dev.intensity,
         breach: state.gui_state.music_dev.breach,

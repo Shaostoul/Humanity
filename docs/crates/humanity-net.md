@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 35,182 lines in 68 files, 5,080 of them in 18 test files.
+- **Size:** 35,245 lines in 68 files, 5,080 of them in 18 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 52.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 69, protocol 65.
-- **May be used by** (the plan): gui, engine. **Used today by:** gui 414, engine 102.
+- **May be used by** (the plan): gui, engine. **Used today by:** gui 414, engine 103.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 300 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 301 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::roles::is_staff_role` | 7 | gui 7 |
 | `net::roles::is_admin_role` | 6 | gui 6 |
 
-And 210 more items, 365 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 211 more items, 366 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

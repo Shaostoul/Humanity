@@ -94,6 +94,7 @@ fn inputs(data: &Path) -> Inputs {
         hearing: Hearing::World,
         aboard: true,
         video_sound: false,
+        voice_live: false,
         // Noon in the Commons: the calm mood (data/music/places.ron).
         place: Here { zone: "commons".into(), hour: 12.0, ..Default::default() },
         intensity: 0.0,
@@ -238,6 +239,28 @@ fn the_world_behind_a_page_is_6_db_down_and_a_video_ducks_the_music() {
     inp.hearing = Hearing::World;
     inp.music_volume = 0.0;
     assert_eq!(gains(&inp).hum_gain, world.hum_gain, "the music's volume does not move the hum");
+}
+
+/// A CALL SILENCES THE MUSIC, THE TONES AND THE HUM (section 12a, 2026-12-02): a phone's
+/// loudspeaker reaches its microphone and there is no echo cancellation yet, so music during a call
+/// would be sent to the other person. Silence, not a duck, wherever the music is heard from. RED first
+/// (2026-12-02) with `voice_live` in the inputs but not read by `gains`: "World: sound plays during a
+/// call, left: (0.7, 0.0, 0.21000001)".
+#[test]
+fn a_live_call_or_voice_room_silences_the_music_tones_and_hum() {
+    let data = PathBuf::from("data");
+    let mut inp = inputs(&data);
+    inp.settings.tones_on = true;
+    for hearing in [Hearing::World, Hearing::OverWorld, Hearing::Page] {
+        inp.hearing = hearing;
+        inp.voice_live = false;
+        let before = gains(&inp);
+        assert!(before.music_gain > 0.0 || before.tone_gain > 0.0, "{hearing:?}: something plays before the call");
+        inp.voice_live = true;
+        let g = gains(&inp);
+        assert_eq!((g.music_gain, g.tone_gain, g.hum_gain), (0.0, 0.0, 0.0), "{hearing:?}: sound plays during a call");
+        assert!(!g.music && !g.tones && !g.hum, "{hearing:?}: a part still runs during a call");
+    }
 }
 
 /// THE BUILD RUNS OFF THE GAME THREAD, AND THE SCORE STARTS WHEN IT IS DONE (BUG-270): entering the

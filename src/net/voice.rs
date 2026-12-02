@@ -767,6 +767,33 @@ pub fn clear_voice_queues() {
     }
 }
 
+/// Is the person's call muted? The UI writes it every frame (engine/frame_hud_voice.rs); the voice
+/// thread reads it per 20 ms frame and, while it is set, neither encodes nor queues the microphone
+/// (BUG-457: muting only stopped the SENDING, the thread kept queueing up to 256 frames, about 5 s,
+/// and unmuting sent what was said while muted).
+static VOICE_MUTED: AtomicBool = AtomicBool::new(false);
+
+/// Tell the voice thread whether the call is muted. The moment of muting also empties the send
+/// queue, so nothing waiting there goes out after the mute.
+pub fn set_voice_muted(muted: bool) {
+    let was = VOICE_MUTED.swap(muted, Ordering::SeqCst);
+    if muted && !was {
+        if let Ok(mut q) = VOICE_SEND.lock() {
+            q.clear();
+        }
+    }
+}
+
+/// Queue one encoded mic frame for the network, never while muted. The mute is read under the
+/// queue's lock, so a frame encoded just before a mute cannot land after the mute emptied the queue.
+fn queue_mic_frame(opus: &[u8]) {
+    if let Ok(mut q) = VOICE_SEND.lock() {
+        if !VOICE_MUTED.load(Ordering::SeqCst) && q.len() < 256 {
+            q.push_back(opus.to_vec());
+        }
+    }
+}
+
 /// Queue one inbound Opus frame from `peer` for decode + playback.
 pub fn push_remote_opus(peer: String, opus: Vec<u8>) {
     if let Ok(mut q) = VOICE_REMOTE.lock() {
@@ -877,7 +904,9 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
             buf48.drain(0..FRAME);
             proc.process(&mut frame_f32, gain, filter_mode);
             let rms = frame_rms(&frame_f32);
-            let transmit = transmit_decision(transmit_mode, rms, vad_thresh, ptt_held, &mut vad_hold);
+            // Muted (BUG-457): the gate stays shut, so nothing is encoded or queued.
+            let transmit = transmit_decision(transmit_mode, rms, vad_thresh, ptt_held, &mut vad_hold)
+                && !VOICE_MUTED.load(Ordering::Relaxed);
             VOICE_TRANSMITTING.store(transmit, Ordering::Relaxed);
             if !transmit {
                 continue;
@@ -886,11 +915,7 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
                 *s = (v.clamp(-1.0, 1.0) * 32767.0) as i16;
             }
             if let Some(n) = enc.encode(&frame_i16, &mut pkt) {
-                if let Ok(mut q) = VOICE_SEND.lock() {
-                    if q.len() < 256 {
-                        q.push_back(pkt[..n].to_vec());
-                    }
-                }
+                queue_mic_frame(&pkt[..n]);
             }
         }
 
@@ -1014,6 +1039,44 @@ mod tests {
         d.process(&mut frame);
         assert_eq!(frame.len(), FRAME);
         assert!(frame.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
+    }
+
+    /// NOTHING SAID WHILE MUTED IS EVER SENT (BUG-457): a frame queued just before muting is
+    /// dropped at the mute, frames the microphone captures while muted never reach the send queue,
+    /// and after unmuting only what is said from then on is sent. The frames carry unique markers,
+    /// and the positive control retries, because the tray's leave-all-voice tests may empty the same
+    /// queue at any moment (that can only remove frames, never add the muted ones back). RED first
+    /// (2026-12-02) with `set_voice_muted` only storing the flag and `queue_mic_frame` not reading
+    /// it, as the old thread queued: "a frame captured while muted was sent after unmuting".
+    #[test]
+    fn frames_captured_while_muted_are_never_sent_after_unmuting() {
+        let sent = |marker: &[u8]| -> bool { drain_voice_send().iter().any(|f| f.as_slice() == marker) };
+        set_voice_muted(false);
+        queue_mic_frame(b"mute-test:before");
+        set_voice_muted(true);
+        for _ in 0..3 {
+            queue_mic_frame(b"mute-test:while-muted");
+        }
+        set_voice_muted(false);
+        let after_unmute = drain_voice_send();
+        assert!(
+            !after_unmute.iter().any(|f| f.as_slice() == b"mute-test:while-muted"),
+            "a frame captured while muted was sent after unmuting"
+        );
+        assert!(
+            !after_unmute.iter().any(|f| f.as_slice() == b"mute-test:before"),
+            "a frame still queued when the call was muted was sent after unmuting"
+        );
+        // Positive control: unmuted, the microphone is sent.
+        let mut reached = false;
+        for _ in 0..100 {
+            queue_mic_frame(b"mute-test:after");
+            if sent(b"mute-test:after") {
+                reached = true;
+                break;
+            }
+        }
+        assert!(reached, "an unmuted frame never reached the send queue");
     }
 
     #[test]

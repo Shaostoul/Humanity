@@ -104,8 +104,12 @@ pub(crate) fn run(state: &mut EngineState) {
         // Send captured mic frames to each connected voice peer.
         // Skipped while muted in a 1:1 call (v0.705): we stop
         // transmitting but still receive + play the peer's audio.
+        // The voice thread hears of the mute too (BUG-457): while muted it
+        // neither encodes nor queues the microphone, and muting empties its
+        // queue, so unmuting never sends what was said while muted.
         let muted_in_call =
             state.gui_state.call_active.is_some() && state.gui_state.call_muted;
+        crate::net::voice::set_voice_muted(muted_in_call);
         if want_session
             && !muted_in_call
             && !state.gui_state.voice_connected_peers.is_empty()
