@@ -4366,6 +4366,8 @@
     "mic_settings": "Open Android's settings",
     "mic_settings_hint": "Opens HumanityOS's page in Android's settings. Choose Permissions, then Microphone, then allow it while using the app.",
     "mic_why": "So the other person can hear you, HumanityOS needs this phone's microphone. Android will ask you about it next. HumanityOS uses it only while you are in a call or a voice room, and keeps no recording.",
+    "no_answer": "{{name}} did not answer.",
+    "not_online": "{{name}} is not online right now, so the call did not ring. Try again later, or send a message.",
     "voice_failed": "Your microphone could not be opened, so the other person cannot hear you ({{reason}})."
   },
   "characters": {

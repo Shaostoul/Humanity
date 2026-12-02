@@ -673,12 +673,20 @@ pub async fn handle_voice_call(
     if !target_connected {
         // A hidden target's caller hears nothing either way (see
         // may_report_offline), the same as when an online person lets it ring.
-        if may_report_offline(state, &to) {
-            let private = RelayMessage::Private {
+        if may_report_offline(state, &to) && action == "ring" {
+            // In the call's own words, from the callee (BUG-456, 2026-12-01): the caller's app
+            // ends its ring and says "<name> is not online right now". A bare "User is not
+            // online." line was tied to no ring, so the phone kept "calling". The call the ring
+            // opened (handlers/reach.rs) is closed: nobody is there to answer it.
+            reach::end_call(state, my_key, &to);
+            let offline = RelayMessage::VoiceCall {
+                from: to.clone(),
+                from_name: state.db.current_name_for_key(&to).ok().flatten(),
                 to: my_key.to_string(),
-                message: "User is not online.".to_string(),
+                action: "offline".to_string(),
+                friend_cert: None,
             };
-            let _ = state.broadcast_tx.send(private);
+            let _ = state.broadcast_tx.send(offline);
         }
     } else {
         // The pass stays here: the callee issued it and has no use for its echo.

@@ -153,9 +153,14 @@ fn hidden_presence_gets_the_same_answer_online_or_not() {
         );
         assert_eq!(target_got.len(), 1, "{name}: a hidden online target still gets it: {target_got:?}");
         let (caller_saw_visible, _) = probe(send, vis_off);
+        // A ring is answered in the call's own words (BUG-456, 2026-12-01): `voice_call offline`
+        // from the callee, so the caller's app ends its ring and says so; before, a bare line
+        // the apps did not tie to the ring, which kept "calling". Seen red before the fix:
+        // left ["User is not online."].
+        let offline_reply = if name == "voice_call" { "voice_call offline" } else { "User is not online." };
         assert_eq!(
             caller_saw_visible,
-            vec!["User is not online.".to_string()],
+            vec![offline_reply.to_string()],
             "{name}: a visible offline target is still reported offline"
         );
     }

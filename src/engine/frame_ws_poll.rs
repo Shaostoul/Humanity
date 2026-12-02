@@ -674,7 +674,10 @@ pub(crate) fn on_frame(
             log::info!("full_user_list received: {} users", user_count);
             // Full user list includes online + offline users
             if let Some(users) = val.get("users").and_then(|v| v.as_array()) {
-                gs.chat_users.clear();
+                // One row per name: a second device's online row is kept with its name (BUG-454).
+                let listed: Vec<(&str, &str)> =
+                    users.iter().filter_map(|u| Some((u.get("public_key")?.as_str()?, u.get("name")?.as_str()?))).collect();
+                let kept = crate::engine::member_rows::kept_across_full_list(std::mem::take(&mut gs.chat_users), &listed);
                 // Each member's public "I'm live" time (2026-11-29, the relay's `UserInfo::live`):
                 // the member list's live badge (pages/profile_links.rs `live_now`).
                 gs.chat_live = users
@@ -711,6 +714,7 @@ pub(crate) fn on_frame(
                         crate::gui::ChatUser { name, public_key: key, role, status },
                     );
                 }
+                gs.chat_users.extend(kept);
                 log::info!("Received full user list: {} users", gs.chat_users.len());
                 // Re-derive the friends mirror now that names/keys
                 // are known (follows removal 2026-08-24: the local
@@ -1127,6 +1131,8 @@ pub(crate) fn on_frame(
                             }
                         }
                     }
+                    // The server's word that the person we ring is not connected (BUG-456).
+                    "offline" => crate::engine::call_relay::callee_offline(gs, &from),
                     "hangup" | "reject" => {
                         // Peer ended it (either side of any state).
                         let matches_incoming = gs.call_incoming

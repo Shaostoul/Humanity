@@ -47,6 +47,8 @@ pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
 /// left, and give up on an unanswered request. Nothing happens without a WebRTC manager (it
 /// rides the chat socket; a new one starts with nothing asked).
 pub(crate) fn pump(gs: &mut GuiState) {
+    // The caller's ring wait, first: it needs no WebRTC manager (BUG-456).
+    ring_out_timeout(gs, Instant::now());
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to
     // the WebRTC manager (only a change goes down) and to the call UI's lines.
     let mode = effective_call_connection(gs);
@@ -137,6 +139,38 @@ fn apply(gs: &mut GuiState, step: Step) {
     }
 }
 
+/// The caller's ring waits 30 s for an answer (as the website's does), then ends: the callee is
+/// told to stop ringing and the caller sees that nobody answered (BUG-456). Checked in [`pump`],
+/// which runs on every frame and on every network tick, because a phone draws frames only when
+/// something asks (engine/redraw.rs): checked in the drawn frame alone (frame_hud_voice.rs, as it
+/// was), an idle phone kept "calling" for ever.
+pub(crate) fn ring_out_timeout(gs: &mut GuiState, now: Instant) {
+    if gs.call_outgoing_deadline.is_none_or(|deadline| now < deadline) {
+        return;
+    }
+    gs.call_outgoing_deadline = None;
+    let Some((key, name)) = gs.call_outgoing.take() else { return };
+    if let Some(client) = &gs.ws_client {
+        let _ = client.send(
+            &serde_json::json!({"type": "voice_call", "from": gs.profile_public_key, "to": key, "action": "hangup"}).to_string(),
+        );
+    }
+    gs.pending_notices.push(humanity_core::i18n::tf("calls.no_answer", &[("name", &name)]));
+}
+
+/// The server's answer to a ring: `from` is not connected (relay/handlers/msg_handlers.rs
+/// `handle_voice_call`, BUG-456). Our ring to them ends at once, in plain words; an answer from
+/// anyone we are not ringing changes nothing (anyone can send this action to us).
+pub(crate) fn callee_offline(gs: &mut GuiState, from: &str) {
+    if !gs.call_outgoing.as_ref().is_some_and(|(k, _)| k == from) {
+        return;
+    }
+    if let Some((_, name)) = gs.call_outgoing.take() {
+        gs.call_outgoing_deadline = None;
+        gs.pending_notices.push(humanity_core::i18n::tf("calls.not_online", &[("name", &name)]));
+    }
+}
+
 /// The line a busy person sees when someone rang while they were in another call or a room.
 pub(crate) fn missed_call_line(name: &str) -> String {
     format!("Missed call from {name}: you were in another call or a voice room.")
@@ -201,6 +235,51 @@ mod tests {
         assert!(sent.try_recv().is_err());
     }
     use crate::net::call_relay::{RelayStatus, NOT_SET_UP_LINE};
+
+    /// BUG-456. A ring nobody answers ends after its 30 s, on a phone too: the wait was checked in
+    /// the drawn frame (frame_hud_voice.rs), and a phone draws only when something asks, so an idle
+    /// phone kept "calling" for ever. Now the per-tick pump checks it. Seen red before the fix: "the
+    /// ring ends after its wait, without a frame".
+    #[test]
+    fn an_unanswered_ring_ends_in_the_tick_and_says_so() {
+        let mut gs = app();
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        gs.ws_client = Some(client);
+        gs.call_outgoing = Some(("ab".into(), "Ann".into()));
+        gs.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+        pump(&mut gs);
+        assert!(gs.call_outgoing.is_some(), "still ringing inside its wait");
+        gs.call_outgoing_deadline = Some(std::time::Instant::now() - std::time::Duration::from_millis(1));
+        pump(&mut gs); // no WebRTC manager: the tick a sleeping phone runs
+        assert_eq!(gs.call_outgoing, None, "the ring ends after its wait, without a frame");
+        assert_eq!(gs.call_outgoing_deadline, None);
+        let frame: serde_json::Value = serde_json::from_str(&sent.try_recv().expect("the callee is told to stop ringing")).unwrap();
+        assert_eq!((frame["type"].as_str(), frame["to"].as_str(), frame["action"].as_str()), (Some("voice_call"), Some("ab"), Some("hangup")));
+        assert_eq!(gs.pending_notices, vec![humanity_core::i18n::tf("calls.no_answer", &[("name", &"Ann")])], "and the caller is told");
+    }
+
+    /// BUG-456. The server answers a ring to someone not connected (who does not hide their
+    /// presence) with `voice_call offline` from them: the ring ends at once and says so. Seen red
+    /// before the fix: "the ring ends at once" (the action was ignored and the phone kept calling).
+    #[test]
+    fn a_ring_to_someone_offline_ends_at_once_and_says_so() {
+        crate::config::keep_saves_off_disk();
+        let mut gs = app();
+        gs.server_url = "ws://127.0.0.1:9/ws".into();
+        gs.call_outgoing = Some(("ab".into(), "Ann".into()));
+        gs.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+        let mut world = hecs::World::new();
+        let mut out = Vec::new();
+        // From someone else: not this ring's answer.
+        let other = serde_json::json!({"type": "voice_call", "from": "cd", "from_name": "Cy", "to": "me", "action": "offline"});
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &other, "", 0.0, &mut out);
+        assert!(gs.call_outgoing.is_some(), "another person's answer leaves this ring alone");
+        let frame = serde_json::json!({"type": "voice_call", "from": "ab", "from_name": "Ann", "to": "me", "action": "offline"});
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
+        assert_eq!(gs.call_outgoing, None, "the ring ends at once");
+        assert_eq!(gs.call_outgoing_deadline, None);
+        assert_eq!(gs.pending_notices, vec![humanity_core::i18n::tf("calls.not_online", &[("name", &"Ann")])], "in plain words");
+    }
 
     fn app() -> GuiState {
         let mut gs = GuiState::default();

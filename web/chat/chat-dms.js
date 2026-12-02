@@ -145,10 +145,24 @@ function renderDmHeader() {
     : 'Block them: you will not see anything from them, and they are not told.';
   // Native's DM header (chat.rs draw_center_panel): a Back button, then "DM: Ada" in the DM ink
   // at the heading size, then Report and Block.
+  // Call, as the phone app's direct-message menu has it (2026-12-01, BUG-453): the operator could
+  // not find a way to start a call on the website, whose only Call was a small icon beside an
+  // online person in the people list. On a phone the room bar's menu lists this button too
+  // (chat-phone.js reads the header's buttons).
+  const tr = (k) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k) : k);
+  const callHint = tr('chat.phone.call_hint');
   header.innerHTML = `<button type="button" class="ch-back" ${hosOn.attr('click', `closeDmView()`)} data-tip-desc="Return to the channel.">Back</button><span class="ch-name ch-dm">DM: ${esc(activeDmPartnerName)}</span>`
+    + `<button type="button" class="vr-btn dm-call-btn" ${hosOn.attr('click', `callActiveDm()`)} title="${esc(callHint)}" data-tip-desc="${esc(callHint)}" style="float:right;font-size:0.7rem;margin-left:var(--space-xs);">${esc(tr('chat.phone.call'))}</button>`
     + `<button class="vr-btn dm-block-btn" ${hosOn.attr('click', `toggleBlockActiveDm()`)} title="${esc(blockTitle)}" style="float:right;font-size:0.7rem;${blocked ? '' : 'color:var(--danger);'}">${blocked ? 'Unblock' : 'Block'}</button>`
     + `<button class="vr-btn dm-report-btn" ${hosOn.attr('click', `reportActiveDm()`)} title="Report them to this server's admins, with their messages you choose as evidence. They are not told who reported them." style="float:right;font-size:0.7rem;margin-right:var(--space-xs);color:var(--danger);">Report</button>`;
   header.style.display = 'block';
+}
+
+/** The header's Call: ring the person this conversation is with (chat-voice-calls.js `startCall`,
+ *  which says so when a call is already going). It rings only if they allowed calls from me. */
+function callActiveDm() {
+  if (!activeDmPartner || typeof startCall !== 'function') return;
+  startCall(activeDmPartner, activeDmPartnerName);
 }
 
 /** The header's Block / Unblock button. */

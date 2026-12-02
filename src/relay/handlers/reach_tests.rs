@@ -496,7 +496,7 @@ fn a_refused_call_hears_nothing_and_a_call_let_through_flows_both_ways() {
     };
 
     assert_eq!(send(&stranger.key, &callee.key, "ring", None).0, Vec::<String>::new(), "a refused ring to someone shown offline hears nothing");
-    assert_eq!(send(&caller.key, &callee.key, "ring", Some(&call_pass)).0, vec!["User is not online.".to_string()], "a caller who is let in is told");
+    assert_eq!(send(&caller.key, &callee.key, "ring", Some(&call_pass)).0, vec!["voice_call offline".to_string()], "a caller who is let in is told, in the call's own words (BUG-456)");
 
     connect(&st, &callee.key);
     for what in ["ring", "signal offer", "signal ice", "hangup"] {

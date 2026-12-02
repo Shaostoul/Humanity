@@ -23,7 +23,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 22,843 lines in 70 files, 1,343 of them in 5 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 46, `test-support` 11, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** gui 931, engine 849, systems 504, renderer 88, net 69, relay 67, ship 66, animation 21, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine. **Used today by:** gui 931, engine 851, systems 504, renderer 88, net 69, relay 67, ship 66, animation 21, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 262 tests, and this runs exactly them, checked against every test's name:
 
@@ -46,8 +46,8 @@ just test-lib --crate humanity-core
 | `embedded_data::note_builtin_copy` | 66 | systems 16, ship 15, relay 14, gui 13, renderer 5, engine 1, net 1, terrain 1 |
 | `ecs::components::Transform` | 62 | engine 43, systems 15, gui 1, net 1, relay 1, ship 1 |
 | `ecs::components::Controllable` | 59 | systems 29, engine 28, gui 2 |
+| `i18n::tf` | 56 | gui 45, engine 7, net 2, renderer 1, ship 1 |
 | `frame_costs::stage` | 55 | engine 33, systems 16, gui 4, renderer 2 |
-| `i18n::tf` | 54 | gui 45, engine 5, net 2, renderer 1, ship 1 |
 | `frame_costs::span` | 52 | engine 52 |
 | `vertex::Vertex` | 44 | engine 19, renderer 14, ship 8, terrain 3 |
 

@@ -84,24 +84,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // voice room (capture + encode + decode/play), and pump captured
     // Opus to every connected peer. Edge-triggered start/stop.
     {
-        // Outgoing-call ring-out timeout (v0.705): the callee has
-        // 30 s to accept (matching the web). On expiry, cancel the
-        // ring (tell them to stop) and clear.
-        if let Some(deadline) = state.gui_state.call_outgoing_deadline {
-            if std::time::Instant::now() >= deadline {
-                if let Some((k, _)) = state.gui_state.call_outgoing.take() {
-                    if let Some(ref client) = state.gui_state.ws_client {
-                        let _ = client.send(&serde_json::json!({
-                            "type": "voice_call",
-                            "from": state.gui_state.profile_public_key,
-                            "to": k,
-                            "action": "hangup",
-                        }).to_string());
-                    }
-                }
-                state.gui_state.call_outgoing_deadline = None;
-            }
-        }
+        // The outgoing ring's 30 s wait is engine/call_relay.rs `ring_out_timeout`, in the
+        // network pump, which a phone runs between frames too (BUG-456).
 
         // Voice rooms AND 1:1 calls run the same live session +
         // Opus pump; a call peer lands in voice_connected_peers

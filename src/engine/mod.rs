@@ -220,6 +220,8 @@ pub mod near_tree_models;
 /// One frame's relay WebSocket message pump: every `type` the relay can send,
 /// plus the socket-died teardown (extracted from lib.rs, v0.1320).
 pub mod frame_ws_poll;
+/// The member list's rows across a full list: a second device's online row keeps its name (BUG-454).
+pub mod member_rows;
 /// The frame's whole network pump: dialling, reading, reconnecting, WebRTC, chat history and the
 /// saved servers' links (extracted from lib.rs 2026-10-31, so the hidden window's tick runs the
 /// same one, notifications rung 2 part 2).

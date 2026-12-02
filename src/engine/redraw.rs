@@ -13,6 +13,8 @@
 //!   - the network brought something: four times a second a tick reads the sockets the way a
 //!     window hidden in the tray does (`frame_net::pump`, engine/tray_window.rs), and draws a frame
 //!     only when what arrived changed what the pages show ([`net_fingerprint`]);
+//!   - voice is live (ringing out, in a call, in a voice room): every frame, since the microphone
+//!     is sent from the frame ([`draw_now`], BUG-455);
 //!   - a dev request arrived (the request folder's watcher, or the dev MCP endpoint), with a short
 //!     burst of frames after it, since some requests take a few frames to finish (a click is a
 //!     move, a press and a release).
@@ -197,7 +199,7 @@ pub(crate) fn shown(state: &mut EngineState, event_loop: &ActiveEventLoop) {
     let input = std::mem::take(&mut state.redraw.wanted) || state.redraw.frames_total == 0;
     let net = std::mem::take(&mut state.redraw.net_wanted);
     let egui = egui_due.is_some_and(|t| now >= t);
-    let draw = input || net || egui || burst;
+    let draw = draw_now(input || net || egui || burst, &state.gui_state);
     if draw {
         // One reason per frame, the first that holds, for the count's line.
         let why = if input { 0 } else if egui { 1 } else if net { 2 } else { 3 };
@@ -235,8 +237,20 @@ fn tick(state: &mut EngineState, now: Instant) {
 /// the chat socket and on each saved server's link, the connection's state and its words, a
 /// history fetch finishing, the peer-to-peer manager starting.
 pub(crate) fn net_fingerprint(state: &EngineState) -> u64 {
+    fingerprint(&state.gui_state)
+}
+
+/// Whether a reactive app draws now: when something asked (`asked`), and always while voice is live
+/// (BUG-455): ringing out, in a call or in a voice room. The voice session starts in the frame and
+/// the microphone's frames go to the peer in the frame (engine/frame_hud_voice.rs), so a phone
+/// asleep between touches sent no voice; a call is a live thing, drawn every frame like the world.
+fn draw_now(asked: bool, g: &crate::gui::GuiState) -> bool {
+    asked || g.call_outgoing.is_some() || crate::gui::pages::chat::voice_wanted(g)
+}
+
+/// [`net_fingerprint`]'s number, from the pages' state alone (testable without an engine).
+fn fingerprint(g: &crate::gui::GuiState) -> u64 {
     use std::hash::{Hash, Hasher};
-    let g = &state.gui_state;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     g.ws_msgs_in.hash(&mut h);
     g.ws_status.hash(&mut h);
@@ -244,6 +258,12 @@ pub(crate) fn net_fingerprint(state: &EngineState) -> u64 {
     g.ws_client.is_some().hash(&mut h);
     g.history_rx.is_some().hash(&mut h);
     g.webrtc.is_some().hash(&mut h);
+    // A call's state and its connection coming up arrive as WebRTC events, not chat messages
+    // (BUG-455): the call bar's "connecting" changes with them.
+    g.voice_connected_peers.len().hash(&mut h);
+    g.call_active.hash(&mut h);
+    g.call_incoming.hash(&mut h);
+    g.call_outgoing.hash(&mut h);
     for c in &g.connections {
         c.msgs_in.hash(&mut h);
     }
@@ -296,5 +316,43 @@ fn log_counts(state: &EngineState, when: &str) {
             if built { "yes" } else { "no" }
         ),
         None => log::info!("[PagesOnly] wgpu gave no report {when}; the world's renderer built: {}", if built { "yes" } else { "no" }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gui::GuiState;
+
+    /// BUG-455. A phone draws only when something asked, but a call's microphone is sent from the
+    /// frame (frame_hud_voice.rs: the session starts there and its Opus goes to the peer there), so
+    /// an idle phone in a call sent no voice and never showed the call connecting. Seen red before
+    /// the fix: `draw_now(false, in a call)` was false.
+    #[test]
+    fn a_live_call_or_voice_room_keeps_a_phone_drawing() {
+        let mut gs = GuiState::default();
+        assert!(!draw_now(false, &gs), "nothing asked and no voice: the phone sleeps");
+        gs.call_outgoing = Some(("peer".into(), "Peer".into()));
+        assert!(draw_now(false, &gs), "ringing out: the ring's bar counts down and the answer starts the call");
+        gs.call_outgoing = None;
+        gs.call_active = Some(("peer".into(), "Peer".into()));
+        assert!(draw_now(false, &gs), "in a call: every frame sends the microphone");
+        gs.call_active = None;
+        gs.voice_active_room = Some("room".into());
+        assert!(draw_now(false, &gs), "in a voice room: the same");
+    }
+
+    /// BUG-455. The connection coming up arrives as a WebRTC event, not a chat message, so it moved
+    /// no number the phone compares, and the call bar kept "connecting" until a touch. Seen red
+    /// before the fix: the fingerprint did not change when a voice peer connected.
+    #[test]
+    fn a_call_connecting_changes_what_the_phone_shows() {
+        let mut gs = GuiState::default();
+        let before = fingerprint(&gs);
+        gs.voice_connected_peers.insert("peer".into());
+        assert_ne!(fingerprint(&gs), before, "a voice peer connecting is something to draw");
+        let connected = fingerprint(&gs);
+        gs.call_active = Some(("peer".into(), "Peer".into()));
+        assert_ne!(fingerprint(&gs), connected, "a call starting or ending is something to draw");
     }
 }

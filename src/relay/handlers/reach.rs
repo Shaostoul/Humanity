@@ -567,6 +567,12 @@ pub fn call_is_open(state: &RelayState, a: &str, b: &str) -> bool {
     a != b && state.reach.in_call(a, b)
 }
 
+/// Close the call between `a` and `b` (a ring to someone not connected: nobody is there to answer
+/// it, BUG-456).
+pub fn end_call(state: &RelayState, a: &str, b: &str) {
+    state.reach.end_call(a, b);
+}
+
 /// May this `webrtc_signal` from `sender` to `to` go on? A `dc_offer` meets
 /// [`dc_offer_may_pass`], with the friendship pass `cert` and the file pass `file_pass` it
 /// carries. Its answer and candidates (`dc_answer`, `dc_ice`) go through as they always have:
