@@ -2099,6 +2099,10 @@
     {
       "date": "2026-12-02",
       "decision": "CALLS: both servers' call forwarders listened on UDP 127.0.0.1:3478 (TURN_BIND unset, so it took the relay's BIND_ADDRESS=127.0.0.1 behind nginx), unreachable from any phone or browser; the operator saw the server-not-set-up line. Fixed by hand on both servers: TURN_BIND=0.0.0.0 appended to /opt/Humanity/.env (backups /root/env.bak-20261202), relays restarted, now listening on 0.0.0.0:3478 (nftables already allows udp 3478), /health ok on both. Queued code fix: when BIND_ADDRESS is loopback and TURN_PUBLIC_HOST is set, the forwarder binds every interface by default; provision-vps.sh writes TURN_BIND; a server check that warns when the forwarder is loopback-only."
+    },
+    {
+      "date": "2026-12-02",
+      "decision": "Calls now carry audio both ways (phone app and website). The repeating chirp: most likely the phone app's page music (on by default, bell motifs) played through its speaker into its microphone, the phone having no echo cancellation; music is ducked for video only, not calls. PRIVACY BUG found: while muted the phone stops sending but the voice thread keeps encoding the mic into its send queue (src/net/voice.rs:880-893, up to 256 frames), so unmuting sends about 5 s of what was said while muted; the website mutes correctly. Both dispatched to a lean fix agent (callmute). Later: echo cancellation on native capture (compare open options first), a jitter buffer and loss concealment on the phone, RTP timestamps advancing through gaps."
     }
   ],
   "active_scopes_to_avoid": [
