@@ -152,7 +152,8 @@ pub fn ask_for_notices() {
     }
 }
 
-/// How many times this thread asked Android to allow notices (tests only: what an ask produced).
+// How many times this thread asked Android to allow notices (tests only: what an ask produced).
+// A plain comment: rustc ignores a doc comment on a macro call (unused_doc_comments).
 #[cfg(test)]
 thread_local! {
     pub(crate) static ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
