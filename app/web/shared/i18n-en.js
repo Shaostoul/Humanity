@@ -4013,7 +4013,7 @@ window.HOS_I18N_EN = {
     "dm_title_hidden": "New message",
     "body_hidden": "Open HumanityOS to read it.",
     "lock_screen_line": "Show a line on the locked screen",
-    "lock_screen_line_hint": "Off unless you turn it on. Off: on a phone with a screen lock (a PIN, pattern or password), the locked screen shows nothing of a message notice, and you see it when you unlock. A phone locked only by a swipe is not locked as far as Android is concerned, so its locked screen shows the whole notice whatever you choose here. On: a locked phone shows that something new arrived. Whether it also hides who it is from and the message depends on your phone's own setting for sensitive notifications on the lock screen (\"Hide sensitive content\", or on newer Android \"Show sensitive content when locked\" turned off). If your phone shows sensitive content there, the locked screen shows the whole notice.",
+    "lock_screen_line_hint": "On unless you turn it off. On: on a phone with a screen lock (a PIN, pattern or password), the locked screen shows only that something new arrived in HumanityOS, not who it is from or the message, if your phone hides sensitive content on the lock screen (\"Hide sensitive content\", or on newer Android \"Show sensitive content when locked\" turned off). If your phone shows sensitive content there, the locked screen shows the whole notice, as much as \"A notice shows\" above lets it. Off: the locked screen shows nothing of a message notice, and you see it when you unlock. A phone locked only by a swipe is not locked as far as Android is concerned, so its locked screen shows the whole notice whatever you choose here.",
     "mention_title": "{{name}} mentioned you in #{{room}}",
     "mention_title_hidden": "Someone mentioned you",
     "reply_title": "{{name}} replied to you in #{{room}}",
@@ -4370,6 +4370,8 @@ window.HOS_I18N_EN = {
     "mic_settings": "Open Android's settings",
     "mic_settings_hint": "Opens HumanityOS's page in Android's settings. Choose Permissions, then Microphone, then allow it while using the app.",
     "mic_why": "So the other person can hear you, HumanityOS needs this phone's microphone. Android will ask you about it next. HumanityOS uses it only while you are in a call or a voice room, and keeps no recording.",
+    "no_answer": "{{name}} did not answer.",
+    "not_online": "{{name}} is not online right now, so the call did not ring. Try again later, or send a message.",
     "voice_failed": "Your microphone could not be opened, so the other person cannot hear you ({{reason}})."
   },
   "characters": {

@@ -416,6 +416,14 @@ function handleVoiceCallMessage(msg) {
         createAndSendOffer();
       }
       break;
+    case 'offline':
+      // The server's answer to a ring for someone not connected who does not hide their presence
+      // (BUG-456, 2026-12-01): the ring ends at once, in plain words, instead of 30 s of "calling".
+      if (callState === 'ringing-out' && msg.from === callPeerKey) {
+        if (window.i18n && typeof i18n.t === 'function') addSystemMessage(i18n.t('calls.not_online', { name: shownName(callPeerName) }));
+        resetCallState();
+      }
+      break;
     case 'reject':
       if ((callState === 'ringing-out') && msg.from === callPeerKey) {
         addSystemMessage(`${shownName(callPeerName)} rejected the call.`);
