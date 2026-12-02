@@ -281,11 +281,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
     // Voice call (v0.705). Disabled when we're already in any call state or
     // calling ourselves; the ring goes out and the callee (web or native)
     // sees the incoming-call prompt.
-    let can_call = key != state.profile_public_key
-        && state.call_active.is_none()
-        && state.call_outgoing.is_none()
-        && state.call_incoming.is_none()
-        && state.voice_active_room.is_none();
+    let can_call = super::call_gate::may_ring(state, &key);
 
     let my_role = viewer_role(state);
     let is_mod = crate::net::roles::is_staff_role(&my_role); // the owner too (BUG-332)
@@ -440,9 +436,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                 .show(&mut cols[0], theme)
             {
                 // Through the call gate (chat/call_gate.rs): a device that cannot carry the call says so.
-                if super::call_gate::clear(state, super::call_gate::CallIntent::Ring { key: key.clone(), name: name.clone() }) {
-                    super::call_gate::ring(state, &key, &name);
-                }
+                super::call_gate::call_pressed(state, &key, &name);
                 close_after = true;
             }
 

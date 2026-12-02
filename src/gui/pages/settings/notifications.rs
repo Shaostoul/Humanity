@@ -76,6 +76,7 @@ fn battery_rows(ui: &mut egui::Ui, theme: &Theme) {
     use crate::notifications::stay_connected as stay;
     let no_screen = egui::Id::new("battery_list_missing");
     ui.label(RichText::new(t(stay::BATTERY_LINE)).size(theme.font_size_small).color(theme.text_secondary()));
+    ui.label(RichText::new(t(stay::BATTERY_RESTART)).size(theme.font_size_small).color(theme.text_secondary()));
     match stay::battery_exempt() {
         Some(true) => widgets::alert(ui, theme, widgets::AlertKind::Success, t(stay::BATTERY_EXEMPT)),
         Some(false) => widgets::alert(ui, theme, widgets::AlertKind::Info, t(stay::BATTERY_NOT_EXEMPT)),

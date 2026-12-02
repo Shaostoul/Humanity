@@ -81,9 +81,14 @@ fn not_now_leaves_it_off_and_the_offer_shows_once() {
     assert_eq!(state.onboarding_step, STEP);
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(exactly(&out.shapes, t("onboarding.stay_title")).is_some(), "the offer's question is drawn");
+    assert!(exactly(&out.shapes, t("onboarding.stay_notices")).is_some(), "the step says why Android will ask about notifications");
     let not_now = exactly(&out.shapes, t("onboarding.stay_off")).expect("Not now is drawn");
+    let asked = crate::notifications::stay_connected::ASKED.with(|n| n.get());
     tap(&ctx, &theme, &mut state, not_now.center());
     assert!(!state.settings.notifications.stay_connected, "Not now must leave staying connected off");
+    // Notices are wanted either way (2026-12-01, BUG-447). Seen red 2026-12-01 with only Turn on
+    // asking: "Not now must still ask Android to allow notifications".
+    assert_eq!(crate::notifications::stay_connected::ASKED.with(|n| n.get()), asked + 1, "Not now must still ask Android to allow notifications");
     assert_eq!(state.onboarding_step, READY, "the ready step follows the answer");
     for _ in 0..3 {
         let out = frame(&ctx, &theme, &mut state, Vec::new());

@@ -59,8 +59,15 @@ fn android_main(app: AndroidApp) {
     // Staying connected while closed (rung A4, 2026-11-20), when the person turned it on: started
     // now, while the app is coming onto the screen, since Android 12 and later refuse to start a
     // foreground service from the background (crate::notifications::stay_connected).
-    if crate::config::AppConfig::load().notifications.stay_connected {
+    let config = crate::config::AppConfig::load();
+    if config.notifications.stay_connected {
         crate::notifications::stay_connected::apply(true);
+    }
+    // Notices at all (2026-12-01): Android 13 and later show none until the person allows them,
+    // whatever staying connected is set to, so the app asks as it starts once the first run is
+    // done (crate::notifications::stay_connected::ask_at_start says why and when).
+    if crate::notifications::stay_connected::ask_at_start(config.completed_onboarding, config.notifications.desktop) {
+        crate::notifications::stay_connected::ask_for_notices();
     }
     crate::run_android(app);
 }

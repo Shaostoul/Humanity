@@ -54,6 +54,14 @@ pub const BATTERY_NOT_EXEMPT: &str = "notifications.battery_not_exempt";
 pub const BATTERY_OPEN: &str = "notifications.battery_open";
 pub const BATTERY_OPEN_HINT: &str = "notifications.battery_open_hint";
 pub const BATTERY_NO_SCREEN: &str = "notifications.battery_no_screen";
+/// After a restart (2026-12-01, the operator's phone: nothing arrived after a restart until he
+/// opened the app once): the app cannot reconnect by itself, so the line says to open it once.
+/// A boot receiver starting `ChatService` alone would not help: the chat connection is the Rust
+/// side's, and Rust runs only once NativeActivity has loaded the library (nothing in android/java
+/// loads it), so the service would hold a "staying connected" notification over a process with
+/// no connection. Reconnecting after a restart needs the connection to run without the activity
+/// (a headless start the service makes through JNI) or a push wake-up (UnifiedPush).
+pub const BATTERY_RESTART: &str = "notifications.battery_restart";
 
 /// Whether Android's battery optimisation already leaves the app alone: `None` on a desktop, or
 /// when Android could not be asked.
@@ -130,8 +138,11 @@ pub fn apply(on: bool) -> bool {
 
 /// Ask Android to let the app show notices (Android 13 and later, where they are off until the
 /// person allows them; the dialog is Android's own). Asked when the person turns staying connected
-/// on, the moment its purpose is plain. Nothing on a desktop.
+/// on, the moment its purpose is plain, and as the app starts once the first run is done
+/// ([`ask_at_start`]). Nothing on a desktop.
 pub fn ask_for_notices() {
+    #[cfg(test)]
+    ASKED.with(|n| n.set(n.get() + 1));
     #[cfg(target_os = "android")]
     {
         // The activity was handed to humanity-core by the entry point (src/android.rs).
@@ -139,6 +150,27 @@ pub fn ask_for_notices() {
             log::warn!("notifications: could not ask Android to allow them: {e}");
         }
     }
+}
+
+/// How many times this thread asked Android to allow notices (tests only: what an ask produced).
+#[cfg(test)]
+thread_local! {
+    pub(crate) static ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Whether the app asks Android to allow notices as it starts (2026-12-01, the operator's phone
+/// test of v0.1581.0: messages reached the bell, and nothing ever reached Android's bar or locked
+/// screen). The app targets Android 15 (android/build-apk.sh), so on Android 13 and later Android
+/// drops every notice of an app the person has not allowed, without a word; until today the app
+/// asked only when the person turned staying connected on, so anyone who left it off (the
+/// default), said Not now on the first run, or set the app up before that offer existed was never
+/// asked and never got a notice. Now it asks at every start once the first run is done (a new
+/// person is not asked over the first run's own screens) and while their notices are on
+/// (Settings, Notifications, the `notifications.desktop` switch). `Notices.ask` returns at once when they are allowed,
+/// and Android itself stops showing the question after the person has refused it twice, so this
+/// never nags.
+pub fn ask_at_start(completed_onboarding: bool, notices_on: bool) -> bool {
+    completed_onboarding && notices_on
 }
 
 /// Whether the phone lets the app show notices: `Some(false)` when Android blocks them (Settings
@@ -168,6 +200,23 @@ mod tests {
     /// say what Android will do: a notification in the bar, some battery. Seen red 2026-11-20 with
     /// the hint written "it uses some power": "the hint must say it uses some battery: ...".
     #[test]
+    fn notices_are_asked_for_at_start_whatever_staying_connected_is() {
+        // Once the first run is done and notices are on; never over the first run, never when the
+        // person turned notices off.
+        assert!(ask_at_start(true, true));
+        assert!(!ask_at_start(false, true), "a new person is not asked over the first run's screens");
+        assert!(!ask_at_start(true, false), "notices turned off: nothing to ask for");
+        // The phone's start asks outside the stay-connected branch. Seen red 2026-12-01 against
+        // v0.1581.0's src/android.rs, which asked only when staying connected was turned on:
+        // "the phone's start never asks Android to allow notices".
+        let src = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/android.rs")).unwrap();
+        let ask = src.find("stay_connected::ask_at_start(").expect("the phone's start never asks Android to allow notices");
+        let branch = src.find("if config.notifications.stay_connected {").expect("the stay-connected start");
+        let branch_end = branch + src[branch..].find('}').unwrap();
+        assert!(ask > branch_end, "the ask must not sit inside the stay-connected branch");
+    }
+
+    #[test]
     fn staying_connected_is_off_by_default_and_says_what_it_costs() {
         assert!(!crate::notifications::LocalSettings::default().stay_connected);
         let old: crate::notifications::LocalSettings = serde_json::from_str(r#"{"desktop":true,"tray":true}"#).unwrap();
@@ -188,6 +237,11 @@ mod tests {
         ] {
             assert!(words(key).is_some_and(|w| !w.is_empty()), "{key} is not in en.json");
         }
+        // After a restart the app cannot reconnect by itself: the line says to open it once.
+        // Seen red 2026-12-01 with the key missing from en.json: "notifications.battery_restart
+        // is not in en.json".
+        let restart = words(BATTERY_RESTART).unwrap_or_else(|| panic!("{BATTERY_RESTART} is not in en.json")).to_lowercase();
+        assert!(restart.contains("restart") && restart.contains("open humanityos once"), "the restart line must say to open HumanityOS once after a restart: {restart}");
         let hint = words(HINT).unwrap().to_lowercase();
         assert!(hint.contains("notification in the bar"), "the hint must say a notification stays in the bar: {hint}");
         assert!(hint.contains("battery"), "the hint must say it uses some battery: {hint}");

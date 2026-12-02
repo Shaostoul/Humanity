@@ -407,3 +407,26 @@ fn the_desktop_check_fails_on_the_phone_layout() {
     let got = desktop_check(true);
     assert!(got.is_err(), "the desktop check passed with the phone's layout drawn");
 }
+
+/// A CALL FROM THE PHONE'S CONVERSATION (2026-12-01): with a direct message open, the header's
+/// menu holds Call, and a tap on it rings that person through the call gate (the ringing bar's
+/// `call_outgoing`). The operator's phone test of v0.1581.0 found no way to start a call on a
+/// phone: the only Call was on the person card, reached through People.
+///
+/// Seen red 2026-12-01 before the menu held it: "the direct message's menu has no Call".
+#[test]
+fn a_direct_message_menu_calls_the_person() {
+    let (ctx, theme, _here) = phone_ctx();
+    let mut state = chat_state();
+    state.chat_dms.push(crate::gui::ChatDm { user_name: "Ann".into(), user_key: "kAnn".into(), last_message: String::new(), timestamp: String::new(), unread: false });
+    state.chat_active_channel = "dm:kAnn".into();
+    let _ = settled(&ctx, &theme, &mut state, &PORTRAIT);
+    ctx.memory_mut(|m| m.open_popup(egui::Id::new("chat_phone_room_menu_list")));
+    let out = settled(&ctx, &theme, &mut state, &PORTRAIT);
+    let call = *texts_exactly(&out, humanity_core::i18n::t("chat.phone.call")).first().expect("the direct message's menu has no Call");
+    let at = call.center();
+    let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let _ = page_pass(&ctx, &theme, &mut state, &PORTRAIT, vec![egui::Event::PointerMoved(at), press(true)]);
+    let _ = page_pass(&ctx, &theme, &mut state, &PORTRAIT, vec![press(false)]);
+    assert_eq!(state.call_outgoing, Some(("kAnn".to_string(), "Ann".to_string())), "a tap on Call rings Ann");
+}

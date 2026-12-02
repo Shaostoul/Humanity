@@ -160,6 +160,25 @@ fn start(state: &mut GuiState, intent: CallIntent) {
     }
 }
 
+/// May a call to `key` start from here: not to yourself, and not while a call or a voice room is
+/// already going (the person card's Call and the phone conversation menu's Call share it).
+pub(crate) fn may_ring(state: &GuiState, key: &str) -> bool {
+    !key.is_empty()
+        && key != state.profile_public_key
+        && state.call_active.is_none()
+        && state.call_outgoing.is_none()
+        && state.call_incoming.is_none()
+        && state.voice_active_room.is_none()
+}
+
+/// Call `key` through the gate (a device that cannot carry the call, or a microphone not yet
+/// allowed, holds it on its card), from a button.
+pub(crate) fn call_pressed(state: &mut GuiState, key: &str, name: &str) {
+    if clear(state, CallIntent::Ring { key: key.to_string(), name: name.to_string() }) {
+        ring(state, key, name);
+    }
+}
+
 /// Ring `key` (the person card's Call, once the gate lets it through): the ring, with the callee's
 /// friendship pass when we hold one (passes v2, engine/dm.rs), and the ringing bar for 30 s.
 /// Moved here from modals.rs on 2026-11-30 so the gate can ring a call it held.

@@ -42,11 +42,15 @@ pub(crate) fn after_identity(state: &GuiState) -> u8 {
 }
 
 /// The person's answer: on or off, then the ready step. Off leaves the setting as it was (off,
-/// unless they turned it on in Settings before, which a first run cannot have).
+/// unless they turned it on in Settings before, which a first run cannot have). Either answer asks
+/// Android to allow notifications (2026-12-01): without that, Android 13 and later show none at
+/// all, with the app open in the background as much as closed, and the step's words
+/// (`onboarding.stay_notices`) have just said why. Until 2026-12-01 only Turn on asked, so a person
+/// who said Not now never got a notice (BUG-447).
 pub(crate) fn choose(state: &mut GuiState, on: bool) {
+    crate::notifications::stay_connected::ask_for_notices();
     if on {
         state.settings.notifications.stay_connected = true;
-        crate::notifications::stay_connected::ask_for_notices();
         if !crate::notifications::stay_connected::apply(true) {
             // Refused (Android 12 and later refuse from the background): it starts with the app
             // next time (src/android.rs), and Settings, Notifications says so.
@@ -62,7 +66,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_lg);
         ui.label(RichText::new(t("onboarding.stay_title")).size(theme.font_size_title).color(theme.accent()));
         ui.add_space(theme.spacing_md);
-        for key in ["onboarding.stay_body", "onboarding.stay_private", "onboarding.stay_later"] {
+        for key in ["onboarding.stay_body", "onboarding.stay_private", "onboarding.stay_notices", "onboarding.stay_later"] {
             ui.label(RichText::new(t(key)).size(theme.font_size_body).color(theme.text_secondary()));
             ui.add_space(theme.spacing_sm);
         }

@@ -288,7 +288,16 @@ fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &Ope
             info_item(ui);
             switch_item(ui);
         }
-        Open::Dm { key, .. } => {
+        Open::Dm { key, name } => {
+            // Call, first (2026-12-01): the operator's phone test of v0.1581.0 found no way to
+            // start a call on a phone; the only Call was on the person card, reached through
+            // People. Through the call gate, as the card's (chat/call_gate.rs).
+            let can = super::call_gate::may_ring(state, key);
+            let hint = if can { "chat.phone.call_hint" } else { "chat.phone.call_busy_hint" };
+            if ui.add_enabled(can, egui::Button::new(t("chat.phone.call"))).hint(hint).clicked() {
+                super::call_gate::call_pressed(state, key, name);
+            }
+            ui.separator();
             super::report_dialog::draw_dm_header_report(ui, theme, state, key);
             super::blocking::draw_dm_header_block(ui, theme, state, key);
             ui.separator();
