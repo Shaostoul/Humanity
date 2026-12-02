@@ -61,9 +61,9 @@ function fakeTime() {
   return t;
 }
 
-/** A socket that records what it puts on the wire, and when. */
-function socket(t, open = true) {
-  const s = { readyState: open ? 1 : 0, wire: [] };
+/** A socket that records what it puts on the wire, and when; signed in unless `signedIn` is false. */
+function socket(t, open = true, signedIn = true) {
+  const s = { readyState: open ? 1 : 0, wire: [], _identityAccepted: signedIn };
   s.send = (data) => { s.wire.push({ at: t.now, frame: JSON.parse(data) }); };
   return s;
 }
@@ -173,4 +173,69 @@ test('every socket Chat opens is attached, and the page loads self-mail.js befor
   // The notes that pair with nothing and keep their own "not sent yet" mark go at once.
   assert.match(read('chat/chat-privacy.js'), /hosSelfMailSendNow\(ws, JSON\.stringify\(built\.put\)\)/, 'block notes go at once');
   assert.match(read('chat/chat-notify.js'), /hosSelfMailSendNow\(sock\(\), JSON\.stringify\(built\.put\)\)/, 'allow-list notes go at once');
+});
+
+// BUG-446 (2026-12-01): the relay drops every frame but the sign-in until it binds a socket, so the
+// wrapper keeps everything else until the socket's first peer_list (`_identityAccepted`, then
+// 'socket-identified') and sends it then, in order. The desktop twin is src/net/ws_client.rs.
+// Seen red 2026-12-01 against the wrapper before this: "a frame went before sign-in" (the chat
+// line and the note went at once), and the next two tests failed the same way.
+const kinds = (s) => s.wire.map((w) => w.frame.content || w.frame.type);
+
+test('a frame sent before sign-in waits for it and goes in order; the sign-in itself goes at once', () => {
+  const t = fakeTime();
+  const ctx = page();
+  const q = ctx.createSelfMail({ now: () => t.now, setTimer: t.setTimer, clearTimer: t.clearTimer, random: () => 0 });
+  const s = q.attach(socket(t, true, false), () => ME);
+  s.send(JSON.stringify({ type: 'identify', public_key: ME }));
+  s.send(JSON.stringify({ type: 'chat', content: 'first' }));
+  ctx.hosSelfMailSendNow(s, put(ME, 'note'));
+  s.send(JSON.stringify({ type: 'identify_response', sig_b64: 'x' }));
+  s.send(put(ME, 'my copy'));
+  assert.deepStrictEqual(kinds(s), ['identify', 'identify_response'], 'a frame went before sign-in');
+  t.advance(ctx.SELF_MAIL_DELAY_MAX_MS * 2);
+  assert.deepStrictEqual(kinds(s), ['identify', 'identify_response'], 'my copy was released before sign-in');
+  assert.strictEqual(q.flush(), 0, 'leaving the page sends nothing on a socket not signed in');
+  s._identityAccepted = true;
+  q.signedIn();
+  assert.deepStrictEqual(kinds(s), ['identify', 'identify_response', 'first', 'note', 'my copy'], 'what waited goes in order');
+  s.send(JSON.stringify({ type: 'chat', content: 'after' }));
+  assert.strictEqual(kinds(s).pop(), 'after', 'a signed-in socket sends at once');
+});
+
+test('past the bound the oldest waiting frame is dropped', () => {
+  const t = fakeTime();
+  const ctx = page();
+  const q = ctx.createSelfMail({ now: () => t.now, setTimer: t.setTimer, clearTimer: t.clearTimer, random: () => 0 });
+  const s = q.attach(socket(t, true, false), () => ME);
+  const max = ctx.BEFORE_SIGN_IN_MAX;
+  assert.strictEqual(max, 256, 'the desktop\'s BEFORE_SIGN_IN_MAX');
+  for (let i = 0; i <= max; i++) s.send(JSON.stringify({ type: 'n', content: String(i) }));
+  assert.strictEqual(s.wire.length, 0);
+  s._identityAccepted = true;
+  q.signedIn();
+  assert.strictEqual(s.wire.length, max);
+  assert.strictEqual(s.wire[0].frame.content, '1', 'the oldest frame is the one dropped');
+});
+
+test('the page flushes on socket-identified before anything else, and Chat says Connected only on sign-in', () => {
+  const heard = [];
+  const ctx = page({ hos: { on: (ev, fn, priority) => heard.push({ ev, fn, priority }) } });
+  const on = heard.find((h) => h.ev === 'socket-identified');
+  assert.ok(on && typeof on.fn === 'function', 'self-mail.js listens for socket-identified');
+  assert.ok(on.priority < 100, 'and runs before the default handlers, so what waited goes first');
+  const app = read('chat/app.js');
+  const open = app.slice(app.indexOf('ws.onopen = () => {'), app.indexOf('ws.onmessage = '));
+  assert.ok(open.length > 0, 'app.js has its onopen');
+  assert.doesNotMatch(open, /disabled = false|'Connected'/, 'onopen enables the box or says Connected before sign-in');
+  assert.match(app, /ws\._identityAccepted = true;\s*\n\s*if \(window\.hos && typeof hos\.emit === 'function'\) hos\.emit\('socket-identified'\);/,
+    'the first peer_list marks the socket signed in, then says so');
+});
+
+test('the upload token is cleared on a drop and on every new socket', () => {
+  const app = read('chat/app.js');
+  const opened = app.slice(app.indexOf('function openSocket('), app.indexOf('ws.onopen = () => {'));
+  assert.match(opened, /myUploadToken = '';/, 'a new socket starts without the last one\'s token');
+  const closed = app.slice(app.indexOf('ws.onclose = () => {'), app.indexOf('ws.onerror = '));
+  assert.match(closed, /myUploadToken = '';/, 'a drop clears the token the relay ended with the socket');
 });

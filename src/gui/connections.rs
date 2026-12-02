@@ -400,6 +400,7 @@ impl GuiState {
         self.ws_status = "Disconnected".to_string();
         self.ws_manually_disconnected = true;
         self.chat_users.clear();
+        self.upload_token = None; // ended with the socket on the server (BUG-446)
         // The self-dropped-socket path that clears this (engine/frame_ws_poll.rs) never runs once
         // `ws_client` is None, so an unanswered request would otherwise stay marked as made.
         self.server_settings_requested = false;
@@ -619,6 +620,11 @@ impl GuiState {
     pub fn active_socket_dropped(&mut self) {
         self.ws_client = None;
         self.webrtc = None;
+        // The relay ended this socket's upload token with it, and the people it listed are not
+        // known online until the next socket's peer_list (a file transfer dialled them on the new
+        // socket's first frame, before sign-in: BUG-446).
+        self.upload_token = None;
+        self.chat_users.clear();
         self.chat_banned_requested = false;
         self.chat_muted_requested = false;
         // Same for the Game Admin game-ban list (v0.474), and the Backups panel (v0.938).
@@ -1418,6 +1424,26 @@ mod settings_draft_tests {
         state.server_settings_requested = true;
         assert!(!state.socket_signed_in());
         assert!(!state.server_settings_wanted(), "asked twice on one socket");
+    }
+
+    /// BUG-446: the relay ends each socket's upload token with the socket (relay features.rs), so
+    /// a drop, or Disconnect, clears it and the next socket's own comes with its peer_list; a drop
+    /// also clears the last socket's people, so a file transfer does not dial a person "online" on
+    /// the new socket's first frame, before it is signed in.
+    ///
+    /// Seen red 2026-12-01 before the clearing: "a drop kept the dead socket's upload token".
+    #[test]
+    fn a_drop_clears_the_upload_token_and_the_people() {
+        let person = || crate::gui::ChatUser { name: "Bela".into(), public_key: "bb".repeat(32), role: String::new(), status: "online".into() };
+        let mut state = GuiState::default();
+        state.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
+        state.chat_users.push(person());
+        state.active_socket_dropped();
+        assert!(state.upload_token.is_none(), "a drop kept the dead socket's upload token");
+        assert!(state.chat_users.is_empty(), "a drop kept the last socket's people");
+        state.upload_token = Some(("wss://a.example/ws".into(), "tok".into()));
+        state.disconnect_active();
+        assert!(state.upload_token.is_none(), "Disconnect kept the socket's upload token");
     }
 
     /// The same review, finding 1: Disconnect (`disconnect_active`) sets `ws_client` to None, so

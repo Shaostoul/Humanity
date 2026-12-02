@@ -1233,6 +1233,9 @@ function openSocket(opts) {
   if (typeof profileSocketOpened === 'function') profileSocketOpened(); // chat-profile.js
   dmMailboxUnread = true;
   dmFetchRef = null;
+  // The relay ends each socket's upload token with the socket (src/relay/features.rs): this
+  // socket's own comes with its first peer_list.
+  myUploadToken = '';
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
@@ -1276,15 +1279,8 @@ function openSocket(opts) {
     }
     ws.send(JSON.stringify(identifyMsg));
 
-    // Don't switch screens yet, wait for server to confirm via peer_list.
-    // If already confirmed (reconnect), re-enable input.
-    if (identityConfirmed) {
-      setStatus('connected', 'Connected');
-      document.getElementById('msg-input').disabled = false;
-      document.getElementById('send-btn').disabled = false;
-      document.getElementById('msg-input').focus();
-      updateStats();
-    }
+    // Connected is said, and the box opened, only when the server signs this socket in (its
+    // first peer_list, below): until then it drops everything but the sign-in (BUG-446).
   };
 
   ws.onmessage = (event) => {
@@ -1298,6 +1294,7 @@ function openSocket(opts) {
 
   ws.onclose = () => {
     setStatus('disconnected', 'Disconnected');
+    myUploadToken = ''; // ended with this socket on the server
     // Once signed in, the box stays open while the connection is gone: what is written waits in
     // the outbox and goes when it returns (chat-outbox.js, 2026-11-30). What went without an
     // answer goes again on the next connection.

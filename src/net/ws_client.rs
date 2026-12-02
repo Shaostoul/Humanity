@@ -41,6 +41,41 @@ enum LinkState {
     Dropped,
 }
 
+/// How many frames sent before the relay signs this socket in are kept, in order, to go once it
+/// does (2026-12-01, BUG-446). Before it binds a socket the relay drops every frame but the sign-in
+/// itself, silently (relay.rs `_ => continue`, its flood defence), and the gap from the socket
+/// opening to the first `peer_list` is usually under a second, up to about a minute when a busy
+/// server sets a puzzle. Buttons pressed and requests made in that gap used to be counted as done
+/// and lost. 256 is far more than a person presses in a minute; past it the OLDEST waiting frame
+/// is dropped (a sender that floods repeats state, whose latest frame matters most) and the log
+/// says how many were dropped when the socket signs in.
+pub const BEFORE_SIGN_IN_MAX: usize = 256;
+
+/// Frames waiting for sign-in, oldest first, and how many fell off the front past the bound.
+#[derive(Default)]
+struct BeforeSignIn {
+    frames: std::collections::VecDeque<String>,
+    dropped: usize,
+}
+
+impl BeforeSignIn {
+    fn push(&mut self, msg: &str) {
+        if self.frames.len() >= BEFORE_SIGN_IN_MAX {
+            self.frames.pop_front();
+            self.dropped += 1;
+        }
+        self.frames.push_back(msg.to_string());
+    }
+}
+
+/// Whether `msg` is a `peer_list`: the relay's first one on a socket is it accepting the sign-in.
+fn is_peer_list(msg: &str) -> bool {
+    msg.contains("\"peer_list\"")
+        && serde_json::from_str::<serde_json::Value>(msg)
+            .ok()
+            .is_some_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("peer_list"))
+}
+
 /// A WebSocket client that talks to the relay server's chat protocol.
 ///
 /// Communication with the game thread is entirely through channels:
@@ -54,6 +89,13 @@ pub struct WsClient {
     receiver: mpsc::Receiver<String>,
     /// Honest link lifecycle; see LinkState.
     state: LinkState,
+    /// True once the relay signed this socket in (the first `peer_list` `poll_messages` sees),
+    /// false again when it drops. Until then everything sent waits in `before_sign_in` but the
+    /// sign-in frames themselves (`send_raw`). Parked links (engine/bg_connections.rs) are
+    /// clients of this type too, so they wait the same way.
+    signed_in: bool,
+    /// Frames sent before sign-in, to go in order once it comes (`BEFORE_SIGN_IN_MAX`).
+    before_sign_in: std::sync::Mutex<BeforeSignIn>,
     /// The relay server URL (e.g., "wss://united-humanity.us/ws").
     server_url: String,
     /// The user's display name (sent in the identify message).
@@ -116,6 +158,8 @@ impl WsClient {
             sender: Some(tx_to_net),
             receiver: rx_from_net,
             state: LinkState::Connecting,
+            signed_in: false,
+            before_sign_in: std::sync::Mutex::new(BeforeSignIn::default()),
             server_url: url.to_string(),
             user_name: name.to_string(),
             me: pubkey_hex.to_string(),
@@ -125,18 +169,30 @@ impl WsClient {
         }
     }
 
-    /// Test-only: a client that counts as connected and hands every frame sent through it to
-    /// the returned receiver instead of a network thread, so a test can record exactly what a
-    /// feature sends (the protected setup's proof, 10h: turning it on sends one `reach_set` and
-    /// nothing else). Nothing ever arrives on it.
+    /// Test-only: a client that counts as connected and signed in and hands every frame sent
+    /// through it to the returned receiver instead of a network thread, so a test can record
+    /// exactly what a feature sends (the protected setup's proof, 10h: turning it on sends one
+    /// `reach_set` and nothing else). Nothing ever arrives on it.
     #[cfg(test)]
     pub fn recording() -> (Self, mpsc::Receiver<String>) {
+        let (client, sent, _inbound) = Self::recording_signing_in();
+        let mut client = client;
+        client.signed_in = true;
+        (client, sent)
+    }
+
+    /// Test-only: `recording`, its socket open but not signed in yet, with the sender of what
+    /// arrives on it (a test pushes the relay's `peer_list` there to sign it in).
+    #[cfg(test)]
+    pub fn recording_signing_in() -> (Self, mpsc::Receiver<String>, mpsc::Sender<String>) {
         let (tx, sent) = mpsc::channel::<String>();
-        let (_none, receiver) = mpsc::channel::<String>();
+        let (inbound, receiver) = mpsc::channel::<String>();
         let client = Self {
             sender: Some(tx),
             receiver,
             state: LinkState::Connected,
+            signed_in: false,
+            before_sign_in: std::sync::Mutex::new(BeforeSignIn::default()),
             server_url: "wss://recording.invalid/ws".to_string(),
             user_name: String::new(),
             me: String::new(),
@@ -146,7 +202,7 @@ impl WsClient {
             self_mail: std::sync::Mutex::new(Default::default()),
             puzzle: std::sync::Mutex::new(None),
         };
-        (client, sent)
+        (client, sent, inbound)
     }
 
     /// Test-only: `recording`, signed in as `name` (what `user_name` answers).
@@ -175,7 +231,8 @@ impl WsClient {
     /// Send a raw JSON message string to the server. A `dm_put` to my own mailbox waits a random
     /// 20 s to 2 min first, after any already waiting (net/self_mail.rs, BUG-259): my copy of a
     /// message never goes beside the recipient's. A note that pairs with nothing and keeps its own
-    /// "not sent yet" mark uses [`Self::send_now`].
+    /// "not sent yet" mark uses [`Self::send_now`]. Either way nothing goes before the relay signs
+    /// this socket in (BUG-446): it waits for that, in order.
     pub fn send(&self, msg: &str) {
         if self.holds_self_mail && crate::net::self_mail::is_self_put(msg, &self.me) {
             if let Ok(mut q) = self.self_mail.lock() {
@@ -186,25 +243,52 @@ impl WsClient {
         self.send_now(msg);
     }
 
-    /// Send a raw JSON message string to the server at once, mail to myself included.
+    /// Send a raw JSON message string to the server at once, mail to myself included; before the
+    /// relay has signed this socket in, it waits for that in order (`BEFORE_SIGN_IN_MAX`, BUG-446).
     pub fn send_now(&self, msg: &str) {
+        if !self.signed_in {
+            if let Ok(mut q) = self.before_sign_in.lock() {
+                q.push(msg);
+                return;
+            }
+        }
+        self.send_raw(msg);
+    }
+
+    /// Put `msg` on the socket now, signed in or not: only the sign-in itself (`answer_challenge`,
+    /// `pump_puzzle`) and what waited for it go this way.
+    fn send_raw(&self, msg: &str) {
         if let Some(ref tx) = self.sender {
             let _ = tx.send(msg.to_string());
         }
     }
 
-    /// Send the mail to myself due at `now`, while connected. Called from `poll_messages` each
-    /// frame with the time now.
+    /// The relay signed this socket in: what waited for it goes, in the order it was sent.
+    fn flush_before_sign_in(&self) {
+        let (frames, dropped) = match self.before_sign_in.lock() {
+            Ok(mut q) => (std::mem::take(&mut q.frames), std::mem::take(&mut q.dropped)),
+            Err(_) => return,
+        };
+        if dropped > 0 {
+            log::warn!("WsClient: {dropped} frames sent before sign-in were dropped (more than {BEFORE_SIGN_IN_MAX} waited)");
+        }
+        for f in frames {
+            self.send_raw(&f);
+        }
+    }
+
+    /// Send the mail to myself due at `now`, on a signed-in socket. Called from `poll_messages`
+    /// each frame with the time now.
     fn release_due(&self, now: std::time::Instant) {
-        if !self.is_connected() {
-            return; // kept until the socket is up
+        if !self.is_connected() || !self.signed_in {
+            return; // kept until the socket is up and signed in (BUG-446)
         }
         let due = match self.self_mail.lock() {
             Ok(mut q) => q.due(now),
             Err(_) => return,
         };
         for f in due {
-            self.send_now(&f);
+            self.send_raw(&f);
         }
     }
 
@@ -219,8 +303,9 @@ impl WsClient {
         self.self_mail.lock().map(|q| q.len()).unwrap_or(0)
     }
 
-    /// Send everything still waiting at once (the connection is closing while still up), or, with
-    /// the socket already down, leave it for the next client of this server and identity.
+    /// Send everything still waiting at once (the connection is closing while still up and signed
+    /// in), or, with the socket down or not signed in yet (the relay would drop it, BUG-446), leave
+    /// it for the next client of this server and identity.
     fn hand_off_self_mail(&mut self) {
         let left = match self.self_mail.lock() {
             Ok(mut q) => q.take_all(),
@@ -229,9 +314,9 @@ impl WsClient {
         if left.is_empty() {
             return;
         }
-        if self.sender.is_some() && self.state == LinkState::Connected {
+        if self.sender.is_some() && self.state == LinkState::Connected && self.signed_in {
             for (_, f) in left {
-                self.send_now(&f);
+                self.send_raw(&f);
             }
         } else {
             crate::net::self_mail::leave_for_next(&self.server_url, &self.me, left);
@@ -241,12 +326,14 @@ impl WsClient {
     /// Non-blocking drain of all received JSON messages.
     pub fn poll_messages(&mut self) -> Vec<String> {
         let mut msgs = Vec::new();
+        let mut just_signed_in = false;
         loop {
             match self.receiver.try_recv() {
                 Ok(msg) => {
                     // A special disconnect sentinel
                     if msg == "__DISCONNECTED__" {
                         self.state = LinkState::Dropped;
+                        self.signed_in = false;
                         continue;
                     }
                     // A special connected sentinel
@@ -254,15 +341,26 @@ impl WsClient {
                         self.state = LinkState::Connected;
                         continue;
                     }
+                    // The relay's first peer_list on this socket: it accepted the sign-in.
+                    if !self.signed_in && self.state == LinkState::Connected && is_peer_list(&msg) {
+                        self.signed_in = true;
+                        just_signed_in = true;
+                    }
                     msgs.push(msg);
                 }
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => {
                     // Network thread gone entirely: dead either way.
                     self.state = LinkState::Dropped;
+                    self.signed_in = false;
                     break;
                 }
             }
+        }
+        // Signed in: what was sent while signing in goes now, in order, before anything the app
+        // sends on reading this frame's messages (BUG-446).
+        if just_signed_in && self.signed_in {
+            self.flush_before_sign_in();
         }
         // Mail to myself that has waited long enough (BUG-259). Every live client is polled every
         // frame (the active one in frame_ws_poll.rs, parked ones in bg_connections.rs).
@@ -276,12 +374,13 @@ impl WsClient {
     /// puzzle a busy server gives newcomers, solve it first on a thread of its own and send both
     /// once the answer is found (net/puzzle_solve.rs, docs/design/flood-defense.md).
     pub fn answer_challenge(&self, response: &str, challenge: &serde_json::Value) {
+        // The sign-in itself goes past the wait for sign-in (`send_raw`).
         let Some(p) = crate::net::puzzle_solve::puzzle_of(challenge) else {
-            self.send_now(response);
+            self.send_raw(response);
             return;
         };
         let Ok(signed) = serde_json::from_str::<serde_json::Value>(response) else {
-            self.send_now(response);
+            self.send_raw(response);
             return;
         };
         if let Ok(mut job) = self.puzzle.lock() {
@@ -316,7 +415,7 @@ impl WsClient {
             crate::net::puzzle_solve::Polled::Ready(response) => {
                 *job = None;
                 drop(job);
-                self.send_now(&response);
+                self.send_raw(&response);
             }
             crate::net::puzzle_solve::Polled::Stopped => *job = None,
         }
@@ -571,6 +670,92 @@ mod tests {
         let chosen = identify_frame("ab12", "Ada", card, true);
         assert_eq!(chosen["sign_up_again"], true, "the Connect after an erase did not say sign_up_again");
         assert_eq!(chosen["public_key"], "ab12");
+    }
+
+    fn on_wire(sent: &mpsc::Receiver<String>) -> Vec<String> {
+        sent.try_iter().collect()
+    }
+
+    const PEER_LIST: &str = r#"{"type":"peer_list","peers":[]}"#;
+
+    /// BUG-446: the relay drops every frame but the sign-in until it binds the socket, so a frame
+    /// sent on an open socket before its first `peer_list` waits, and then goes in the order it was
+    /// sent; the signed `identify_response` itself goes at once.
+    ///
+    /// Seen red 2026-12-01 before the gate: "a frame went before sign-in: [\"{\\\"type\\\":\\\"first\\\"}\",
+    /// \"{\\\"type\\\":\\\"second\\\"}\", \"{\\\"type\\\":\\\"identify_response\\\",...}\"]".
+    #[test]
+    fn frames_wait_for_sign_in_and_then_go_in_order() {
+        let (mut c, sent, inbound) = WsClient::recording_signing_in();
+        c.send_now(r#"{"type":"first"}"#);
+        c.send(r#"{"type":"second"}"#);
+        let response = r#"{"type":"identify_response","sig_b64":"x"}"#;
+        c.answer_challenge(response, &serde_json::json!({ "type": "identify_challenge", "nonce": "ab" }));
+        let before = on_wire(&sent);
+        assert_eq!(before, vec![response.to_string()], "a frame went before sign-in: {before:?}");
+        // Something else the relay says first (a system line) is not a sign-in.
+        inbound.send(r#"{"type":"system","message":"peer_list soon"}"#.to_string()).unwrap();
+        c.poll_messages();
+        assert!(on_wire(&sent).is_empty(), "a frame went before the first peer_list");
+        inbound.send(PEER_LIST.to_string()).unwrap();
+        let got = c.poll_messages();
+        assert_eq!(got.len(), 1, "the peer_list still reaches the app");
+        assert_eq!(on_wire(&sent), vec![r#"{"type":"first"}"#.to_string(), r#"{"type":"second"}"#.to_string()]);
+        c.send_now(r#"{"type":"third"}"#);
+        assert_eq!(on_wire(&sent), vec![r#"{"type":"third"}"#.to_string()], "a signed-in socket sends at once");
+    }
+
+    /// Past `BEFORE_SIGN_IN_MAX` the oldest waiting frame is the one dropped; the rest go in order.
+    ///
+    /// Seen red 2026-12-01 before the gate: every frame went at once ("left: 257, right: 0").
+    #[test]
+    fn past_the_bound_the_oldest_waiting_frame_is_dropped() {
+        let (mut c, sent, inbound) = WsClient::recording_signing_in();
+        for i in 0..=BEFORE_SIGN_IN_MAX {
+            c.send_now(&format!(r#"{{"type":"n","i":{i}}}"#));
+        }
+        assert_eq!(on_wire(&sent).len(), 0);
+        inbound.send(PEER_LIST.to_string()).unwrap();
+        c.poll_messages();
+        let after = on_wire(&sent);
+        assert_eq!(after.len(), BEFORE_SIGN_IN_MAX);
+        assert_eq!(after[0], r#"{"type":"n","i":1}"#, "the oldest frame is the one dropped");
+        assert_eq!(after[BEFORE_SIGN_IN_MAX - 1], format!(r#"{{"type":"n","i":{BEFORE_SIGN_IN_MAX}}}"#));
+    }
+
+    /// BUG-446: my own copies (BUG-259) are not released before sign-in, where the relay would drop
+    /// them; they go once the socket is signed in. And a client let go before sign-in leaves them for
+    /// the next client of the server instead of sending them into the drop.
+    ///
+    /// Seen red 2026-12-01 before the gate: "my copy went before sign-in: [\"{\\\"type\\\":\\\"dm_put\\\",...}\"]".
+    #[test]
+    fn my_own_copies_wait_for_sign_in() {
+        let me = "me_signin_key";
+        let copy = format!(r#"{{"type":"dm_put","to":"{me}","blob":"x"}}"#);
+        let later = std::time::Instant::now() + Duration::from_secs(600);
+
+        let (mut c, sent, inbound) = WsClient::recording_signing_in();
+        c.me = me.to_string();
+        c.holds_self_mail = true;
+        c.send(&copy);
+        c.release_due_at(later);
+        let before = on_wire(&sent);
+        assert!(before.is_empty(), "my copy went before sign-in: {before:?}");
+        inbound.send(PEER_LIST.to_string()).unwrap();
+        c.poll_messages();
+        c.release_due_at(later);
+        assert_eq!(on_wire(&sent), vec![copy.clone()], "my copy goes once signed in");
+
+        let url = "wss://signin-handoff.invalid/ws";
+        let (mut d, sent_d, _inbound_d) = WsClient::recording_signing_in();
+        d.me = me.to_string();
+        d.holds_self_mail = true;
+        d.server_url = url.to_string();
+        d.send(&copy);
+        drop(d);
+        assert!(on_wire(&sent_d).is_empty(), "a client let go before sign-in sent my copy into the drop");
+        let left = crate::net::self_mail::take_left(url, me);
+        assert_eq!(left.len(), 1, "the copy waits for the next client of this server");
     }
 
     /// A dead port must resolve to DROPPED (never Connected): connection

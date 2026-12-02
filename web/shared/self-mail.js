@@ -21,9 +21,11 @@
 // with nothing and keeps its own "not sent yet" mark until it is sent (a block
 // note, the allow-list note) uses `hosSelfMailSendNow`, which sends at once.
 //
-// What waits is kept until it goes: a socket that is not open when one is due
-// keeps it until the next socket is attached and open, and leaving the page
-// (pagehide) sends everything still waiting on an open socket at once. Only a
+// What waits is kept until it goes: a socket that is not open and signed in
+// when one is due keeps it until the next socket is attached and signed in, and
+// leaving the page (pagehide) sends everything still waiting on a signed-in
+// socket at once. Every other frame sent before the server signs the socket in
+// waits for that too (BEFORE_SIGN_IN_MAX below, BUG-446). Only a
 // browser killed in the minute or two before a copy leaves loses it, and then
 // only my OTHER devices miss it: this one already keeps its own copy.
 //
@@ -39,6 +41,29 @@
   /** How soon to look again when a copy is due but no socket is open. */
   const RETRY_MS = 3000;
   const OPEN = 1; // WebSocket.OPEN
+  /**
+   * How many frames sent before the server signs a socket in are kept, in
+   * order, to go once it does (the desktop's BEFORE_SIGN_IN_MAX, BUG-446,
+   * 2026-12-01). Until it binds a socket the relay drops every frame but the
+   * sign-in itself, silently, and the gap from the socket opening to its first
+   * peer_list is usually under a second, up to about a minute when a busy
+   * server sets a puzzle: buttons pressed in it used to be lost. Past the bound
+   * the OLDEST waiting frame is dropped and the console says how many.
+   */
+  const BEFORE_SIGN_IN_MAX = 256;
+
+  /** True when `frame` is the sign-in itself (`identify`, `identify_response`): it goes at once. */
+  function isSignInFrame(frame) {
+    let v = frame;
+    if (typeof frame === 'string') {
+      if (frame.indexOf('"identify') < 0) return false;
+      try { v = JSON.parse(frame); } catch (_) { return false; }
+    }
+    return !!v && typeof v === 'object' && (v.type === 'identify' || v.type === 'identify_response');
+  }
+
+  /** The server signed this socket in (chat/app.js marks it on the socket's first peer_list). */
+  const signedIn = (sock) => !!sock && sock.readyState === OPEN && !!sock._identityAccepted;
 
   /** True when `frame` (a JSON string or an object) is a `dm_put` to `me`. */
   function isSelfPut(frame, me) {
@@ -82,15 +107,15 @@
     function schedule() {
       if (timer !== null) { clearTimer(timer); timer = null; }
       if (!held.length) return;
-      const open = current && current.sock.readyState === OPEN;
+      const open = current && signedIn(current.sock);
       const wait = open ? Math.max(0, held[0].due - now()) : RETRY_MS;
       timer = setTimer(release, wait);
     }
 
-    /** Send every copy that is due, when a socket is open; then wait for the next. */
+    /** Send every copy that is due, on a signed-in socket; then wait for the next. */
     function release() {
       timer = null;
-      if (current && current.sock.readyState === OPEN) {
+      if (current && signedIn(current.sock)) {
         const t = now();
         while (held.length && held[0].due <= t) current.raw(held.shift().data);
       }
@@ -107,25 +132,56 @@
     /**
      * Attach to a freshly made socket: its `send` holds mail to `me` (a
      * function answering my key, read at each send) and passes everything else
-     * straight on. Copies still waiting from an earlier socket go out on this
-     * one when they are due. Returns the socket.
+     * straight on, once the server has signed the socket in; before that every
+     * frame but the sign-in waits, in order (BUG-446). Copies still waiting
+     * from an earlier socket go out on this one when they are due. Returns the
+     * socket.
      */
     function attach(sock, me) {
       const raw = sock.send.bind(sock);
       const who = typeof me === 'function' ? me : () => me;
-      current = { sock, raw, me: who };
-      sock.send = function (data) {
+      const early = []; // [{ data, now }] sent before sign-in, oldest first
+      let dropped = 0;
+      const wait = (data, sendNow) => {
+        if (early.length >= BEFORE_SIGN_IN_MAX) { early.shift(); dropped++; }
+        early.push({ data, now: sendNow });
+      };
+      const pass = (data) => {
         if (isSelfPut(data, who())) { hold(data); return undefined; }
         return raw(data);
       };
-      sock.hosSendNow = raw;
+      // Signed in: what waited goes, in the order it was sent.
+      const catchUp = () => {
+        if (!signedIn(sock)) return;
+        while (early.length) { const e = early.shift(); if (e.now) raw(e.data); else pass(e.data); }
+        if (dropped) { console.warn('[self-mail] ' + dropped + ' frames sent before sign-in were dropped (more than ' + BEFORE_SIGN_IN_MAX + ')'); dropped = 0; }
+      };
+      current = { sock, raw, me: who, catchUp };
+      sock.send = function (data) {
+        if (isSignInFrame(data)) return raw(data);
+        // My own copies wait their random while in any case, released only on a signed-in socket.
+        if (!signedIn(sock) && !isSelfPut(data, who())) { wait(data, false); return undefined; }
+        catchUp();
+        return pass(data);
+      };
+      sock.hosSendNow = function (data) {
+        if (!signedIn(sock)) { wait(data, true); return undefined; }
+        catchUp();
+        return raw(data);
+      };
       schedule();
       return sock;
     }
 
-    /** Send everything still waiting at once, on an open socket (the page is going away). */
+    /** The server signed the current socket in ('socket-identified'): what waited goes, in order. */
+    function signedInNow() {
+      if (current && current.catchUp) current.catchUp();
+      release();
+    }
+
+    /** Send everything still waiting at once, on a signed-in socket (the page is going away). */
     function flush() {
-      if (!current || current.sock.readyState !== OPEN) return 0;
+      if (!current || !signedIn(current.sock)) return 0;
       let n = 0;
       while (held.length) { current.raw(held.shift().data); n++; }
       schedule();
@@ -133,7 +189,7 @@
     }
 
     return {
-      attach, flush, release,
+      attach, flush, release, signedIn: signedInNow,
       waiting: () => held.map((h) => ({ due: h.due, data: h.data })),
     };
   }
@@ -150,10 +206,16 @@
   if (root && typeof root.addEventListener === 'function') {
     root.addEventListener('pagehide', () => { hosSelfMail.flush(); });
   }
+  // The first peer_list on a socket (chat/app.js marks `_identityAccepted`, then emits): what
+  // waited for sign-in goes first, before the other handlers say anything new (priority 0;
+  // shared/events.js runs lower numbers first and loads before this file).
+  if (root && root.hos && typeof root.hos.on === 'function') {
+    root.hos.on('socket-identified', () => { hosSelfMail.signedIn(); }, 0);
+  }
 
   const api = {
-    SELF_MAIL_DELAY_MIN_MS, SELF_MAIL_DELAY_MAX_MS,
-    isSelfPut, randomDelay, createSelfMail, hosSelfMail, hosSelfMailSendNow,
+    SELF_MAIL_DELAY_MIN_MS, SELF_MAIL_DELAY_MAX_MS, BEFORE_SIGN_IN_MAX,
+    isSelfPut, isSignInFrame, randomDelay, createSelfMail, hosSelfMail, hosSelfMailSendNow,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else Object.assign(root, api);
