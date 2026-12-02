@@ -32,7 +32,7 @@ const THUMB: Vec2 = Vec2::new(88.0, 62.0);
 /// about everyone's, are not drawn; the uploads in progress and waiting are theirs, so they stay.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, selected: Option<i64>, yours: bool) -> Option<Item> {
     let mut picked = None;
-    egui::ScrollArea::vertical().id_salt("media_list").auto_shrink([false, false]).show(ui, |ui| {
+    crate::gui::widgets::fling::vertical(ui, "media_list", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         if !state.files.status.is_empty() {
             ui.label(egui::RichText::new(&state.files.status).size(theme.font_size_small).color(theme.text_secondary()));
         }

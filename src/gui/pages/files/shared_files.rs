@@ -355,7 +355,7 @@ fn draw_list_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine: bo
     let rows = rows_of(state, mine);
     let selected = state.files.shared.selected.clone();
     let mut picked: Option<String> = None;
-    egui::ScrollArea::vertical().id_salt("shared_files_list").auto_shrink([false, false]).show(ui, |ui| {
+    crate::gui::widgets::fling::vertical(ui, "shared_files_list", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         if rows.is_empty() {
             ui.label(
                 RichText::new(if mine { t("files.places.your_shared_files_empty") } else { t("files.places.shared_files_empty") })
@@ -448,7 +448,7 @@ fn draw_details_of(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, mine:
     let my_key = state.profile_public_key.clone();
     let mut remove = false;
     let mut put = false;
-    egui::ScrollArea::vertical().id_salt("shared_file_details").auto_shrink([false, false]).show(ui, |ui| {
+    crate::gui::widgets::fling::vertical(ui, "shared_file_details", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&row.name, None));
             ui.label(RichText::new(&row.name).size(theme.font_size_heading).strong().color(theme.text_primary()));

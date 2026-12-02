@@ -1095,10 +1095,10 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             viewer::nothing_chosen(ui, theme, "Connect to a server first (Chat page) to see what is shared on it.");
         }),
         Place::Admin => panes::draw_two(ui, theme, state, |_ui, _theme, _state| {}, |ui, theme, state| {
-            egui::ScrollArea::vertical().id_salt("media_page").auto_shrink([false, false]).show(ui, |ui| admin::draw_admin(ui, theme, state));
+            crate::gui::widgets::fling::vertical(ui, "media_page", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| admin::draw_admin(ui, theme, state));
         }),
         Place::Shared if state.settings.files_layout.gallery => panes::draw_two(ui, theme, state, |_ui, _theme, _state| {}, |ui, theme, state| {
-            egui::ScrollArea::vertical().id_salt("media_page").auto_shrink([false, false]).show(ui, |ui| draw_gallery(ui, theme, state));
+            crate::gui::widgets::fling::vertical(ui, "media_page", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| draw_gallery(ui, theme, state));
         }),
         // Yours on <server> is always the panes: the Gallery is for browsing everyone's.
         Place::Shared | Place::Yours => panes::draw(ui, theme, state),
@@ -1108,7 +1108,7 @@ pub(crate) fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         Place::YourFolders => {
             widgets::thumbnails::next_frame();
             panes::draw_two(ui, theme, state, |ui, theme, state| your_folders::draw_side(ui, theme, state), |ui, theme, state| {
-                egui::ScrollArea::vertical().id_salt("media_page").auto_shrink([false, false]).show(ui, |ui| your_folders::draw_open(ui, theme, state));
+                crate::gui::widgets::fling::vertical(ui, "media_page", state.settings.reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| your_folders::draw_open(ui, theme, state));
             })
         }
     }

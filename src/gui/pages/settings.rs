@@ -299,9 +299,9 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
     egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(ctx, |ui| {
-            ScrollArea::vertical()
-                .id_salt("settings_scroll")
-                .show(ui, |ui| {
+            // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
+            let reduce = state.settings.reduce_motion;
+            crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
                     let visible_top = ui.clip_rect().top();
                     let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
                     let categories_order = [

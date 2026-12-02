@@ -640,13 +640,9 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
     // row (it puts the offset back at the end every frame the list was at its end).
     let going_to_row = state.chat_video.go_to.is_some();
+    let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
     let list = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
-        ScrollArea::vertical()
-            .id_salt("chat_messages_scroll")
-            .stick_to_bottom(!going_to_row)
-            .animated(!going_to_row)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+        crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
                 rows::draw(ui, theme, state, &active_channel, None);
             })
             .inner_rect

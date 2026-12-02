@@ -193,6 +193,8 @@ fn lib_state<R>(f: impl FnOnce(&mut LibState) -> R) -> R {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // A finger's flick keeps each of the page's lists going, off with Reduce motion (widgets/fling.rs).
+    let reduce = state.settings.reduce_motion;
     // The reader's Back is the app's (gui/history.rs): shown while the step before is a Library
     // place, counting the Library places in a row behind this one.
     let behind = {
@@ -342,7 +344,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_xs);
                     }
 
-                    ScrollArea::vertical().id_salt("library_rail").auto_shrink([false, false]).show(ui, |ui| {
+                    crate::gui::widgets::fling::vertical(ui, "library_rail", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                         // Results REPLACE the tree while searching, so the rail
                         // shows one thing at a time rather than two competing
                         // navigations.
@@ -732,7 +734,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // One frame only. Holding the target would re-scroll
                             // every frame and the reader could never scroll away.
                             let scroll_to = s.scroll_to.take();
-                            ScrollArea::vertical().id_salt("library_doc").auto_shrink([false, false]).show(ui, |ui| {
+                            crate::gui::widgets::fling::vertical(ui, "library_doc", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                                 if let Some(body) = body {
                                     if s.define_mode {
                                         let mut clicked: Option<String> = None;
@@ -924,10 +926,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 _ => true,
                             };
 
-                            ScrollArea::vertical()
-                                .id_salt("library_curriculum")
-                                .auto_shrink([false, false])
-                                .show(ui, |ui| {
+                            crate::gui::widgets::fling::vertical(ui, "library_curriculum", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                                     for subj in cur.subjects.iter() {
                                         let topics: Vec<_> = cur
                                             .topics
@@ -1069,7 +1068,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.separator();
 
                             let q = s.dict_query.trim().to_lowercase();
-                            ScrollArea::vertical().id_salt("library_dict").auto_shrink([false, false]).show(ui, |ui| {
+                            crate::gui::widgets::fling::vertical(ui, "library_dict", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                                 let mut shown = 0usize;
                                 for e in gl.entries_sorted() {
                                     if let Some(cat) = &s.dict_cat {

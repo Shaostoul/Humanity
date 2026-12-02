@@ -137,8 +137,11 @@ fn dialog_inner(
             None => window.max_height(tallest),
         };
     }
+    // On a phone or any small screen, no title-bar X (BUG-452): egui draws it 14 points square,
+    // under a finger's 44, and a tap on the shade or Back closes the dialog there (as the chat's
+    // My code window, chat/people/my_code.rs). Elsewhere the X as before.
+    let window = if super::window_fit::small(ctx) { window } else { window.open(&mut local_open) };
     let win_resp = window
-        .open(&mut local_open)
         .constrain_to(super::window_fit::constrain_rect(ctx, egui::Id::new(id), room))
         .anchor(anchor, offset)
         .resizable(false)

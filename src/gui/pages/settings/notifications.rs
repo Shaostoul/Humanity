@@ -60,8 +60,8 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
         battery_rows(ui, theme);
     }
     // What a locked phone shows of a notice (2026-11-20): with a screen lock (a PIN, pattern or
-    // password; a swipe-only lock shows it whole, as the hint says) nothing unless the person turns this on,
-    // and the hint says the line hides the message only where the phone's own "hide sensitive
+    // password; a swipe-only lock shows it whole, as the hint says) a line saying only that something
+    // new arrived, on by default (2026-12-01), nothing once the person turns this off; the hint says the line hides the message only where the phone's own "hide sensitive
     // content" setting is on (notifications::toast, the Android Backend).
     let s = &mut state.settings.notifications;
     let line = with_hint(ui, stay::LOCK_SCREEN_HINT, |ui| widgets::toggle(ui, theme, t(stay::LOCK_SCREEN_LABEL), &mut s.lock_screen_line));

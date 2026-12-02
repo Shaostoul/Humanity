@@ -1171,7 +1171,11 @@ pub fn slider(ui: &mut Ui, theme: &Theme, slider: egui::Slider<'_>) -> egui::Res
 /// Returns true if value changed.
 pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
     let size = theme.checkbox_size;
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+    // On a phone the place a finger taps is the touch size (widgets/touch.rs, BUG-452: the box
+    // alone was 16 points square, under a finger's 44), with the box drawn at its own size in the
+    // middle of it; elsewhere the box's own size, exactly as before.
+    let (place, response) = ui.allocate_exact_size(Vec2::splat(checkbox_place(ui, theme)), Sense::click());
+    let rect = Rect::from_center_size(place.center(), Vec2::splat(size));
     let response = hint::apply_pending(ui, response);
 
     if response.clicked() {
@@ -1223,10 +1227,15 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
 /// label wraps inside it. A fixed 200 px column cut the box off in Studio's
 /// 220 px right panel and in the Maps station row (2026-09-27 snapshot
 /// review). Wide pages lay out exactly as before.
+/// The square a checkbox takes: its own size, or a finger's on a phone ([`custom_checkbox`]).
+fn checkbox_place(ui: &Ui, theme: &Theme) -> f32 {
+    touch::target(ui.ctx()).map_or(theme.checkbox_size, |t| t.max(theme.checkbox_size))
+}
+
 pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool {
     // The box's unchecked outline is stroked OUTSIDE its rect (1.5 px), so
     // leave 2 px for it or a box flush with the panel edge loses its right side.
-    let box_w = theme.checkbox_size + ui.spacing().item_spacing.x + 2.0;
+    let box_w = checkbox_place(ui, theme) + ui.spacing().item_spacing.x + 2.0;
     let room = ui.available_width() - box_w;
     if room >= theme.settings_label_width {
         let mut changed = false;

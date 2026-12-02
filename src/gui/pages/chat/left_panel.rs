@@ -220,10 +220,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     // test 4: the left bar sat permanently wide because the full-width
     // interactive rows underneath kept its hover-expansion latched).
     ui.spacing_mut().scroll = egui::style::ScrollStyle::thin();
-    ScrollArea::vertical()
-        .id_salt("chat_left_scroll")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
+    let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
+    crate::gui::widgets::fling::vertical(ui, "chat_left_scroll", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
             // ── Scratchpad (local-only, above everything) ──
             draw_scratchpad_row(ui, theme, state);
 

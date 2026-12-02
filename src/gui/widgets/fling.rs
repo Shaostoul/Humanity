@@ -169,7 +169,10 @@ pub fn vertical<R>(
     let mut area = area.id_salt(salt).drag_to_scroll(false);
     let asked = (st.offset + change).max(0.0);
     if change != 0.0 {
-        area = area.vertical_scroll_offset(asked);
+        // Not held to its end while the finger or a fling moves it (egui puts a list that sticks to
+        // its bottom, the chat's messages, back at the end every frame it was there, which would undo
+        // a drag up from the newest message); once it stops, egui sticks it again if it is at the end.
+        area = area.vertical_scroll_offset(asked).stick_to_bottom(false);
     }
     let out = area.show(ui, add);
     // An end of the list stops the fling (egui held the offset short of what was asked).
@@ -181,6 +184,10 @@ pub fn vertical<R>(
     ui.ctx().data_mut(|d| d.insert_temp(key, st));
     out
 }
+
+#[cfg(test)]
+#[path = "fling_lists_tests.rs"]
+mod lists_tests;
 
 #[cfg(test)]
 mod tests {

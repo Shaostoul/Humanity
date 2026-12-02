@@ -378,6 +378,21 @@ fn scenes() -> Vec<Scene> {
             (page_draw(GuiPage::Chat))(ctx, theme, state);
         }),
     });
+    // The chat's "Send a file" with a picture chosen (2026-12-01, chat/attach_step.rs): its size at
+    // phone size, why, and that none of its hidden details go, held at no fault. The operator's phone
+    // ran those lines and the file name's end off the right edge (BUG-452). Seen red 2026-12-01 on
+    // the code before the fix, 12 faults: "upright: FIT: \"Goes at phone size: 202 KB, 716 by 1600 \"
+    // at x 43..432 runs off the screen's 0..412", the why line, the hidden-details line and the file
+    // name the same, and "TAP: ... is 14 x 14 points" (the title bar's X) and 16 x 16 (the box).
+    out.push(Scene {
+        name: "chat_send_a_picture".into(),
+        held: true,
+        setup: Box::new(move |s| {
+            village(s);
+            s.files_flow.step = Some(crate::gui::pages::chat::attach_step::phone_size_sample("general"));
+        }),
+        draw: page_draw(GuiPage::Chat),
+    });
     // Server Settings > Who runs this server (2026-11-30, pages/server_settings/operator.rs) in a
     // phone's width as its owner sees it, held at no fault: a server that says nothing (the words
     // saying so, the owner's form near the top, its boxes above the keyboard once tapped), and a

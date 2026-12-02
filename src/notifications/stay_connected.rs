@@ -16,10 +16,11 @@
 //! (`notifications::decide`, the "What a notice shows" choice): who it is from by default, never
 //! the message unless the person chose that. On the locked screen of a phone with a screen lock (a
 //! PIN, pattern or password; a swipe-only lock shows every notice whole, Android's rule) it shows
-//! nothing at all unless the person turns on "Show a line on the locked screen" ([`LOCK_SCREEN_LABEL`], off by
-//! default; the Android notice `Backend` in `toast.rs`), and even then the line hides who it is
-//! from and the message only where the phone's own "hide sensitive content" setting is on, which
-//! its hint says ([`LOCK_SCREEN_HINT`]). The connection stays the app's own, so sealed messages
+//! a line saying only that something new arrived in HumanityOS, unless the person turns off "Show a
+//! line on the locked screen" ([`LOCK_SCREEN_LABEL`], ON by default since 2026-12-01: the operator,
+//! "For the tech illiterate default off might be bad"; the Android notice `Backend` in `toast.rs`),
+//! and then it shows nothing. The line hides who it is from and the message only where the phone's
+//! own "hide sensitive content" setting is on, which its hint says ([`LOCK_SCREEN_HINT`]). The connection stays the app's own, so sealed messages
 //! stay sealed end to end.
 //!
 //! The desktop's counterpart is closing into the tray (`close_to_tray`); on a desktop everything
@@ -34,7 +35,7 @@ pub const HINT: &str = "notifications.stay_connected_hint";
 pub const REFUSED: &str = "notifications.stay_connected_refused";
 /// The words when Android is not letting the app show notices.
 pub const BLOCKED: &str = "notifications.android_blocked";
-/// The choice of a line on the locked screen (off by default) and its hint, which says the line
+/// The choice of a line on the locked screen (on by default) and its hint, which says the line
 /// depends on the phone's own "hide sensitive content" setting.
 pub const LOCK_SCREEN_LABEL: &str = "notifications.lock_screen_line";
 pub const LOCK_SCREEN_HINT: &str = "notifications.lock_screen_line_hint";
@@ -249,27 +250,30 @@ mod tests {
         assert!(hint.contains("off unless you turn it on"), "the hint must say it is off by default: {hint}");
     }
 
-    /// A locked phone with a screen lock shows nothing of a notice unless the person chose the line, a config.json
-    /// from before the choice reads it off, and the choice's hint says the line depends on the
+    /// A locked phone with a screen lock shows a line unless the person turns it off (ON by default
+    /// since 2026-12-01, the operator's decision), a config.json from before the choice reads it on,
+    /// and the choice's hint says what the locked screen shows and that the line depends on the
     /// phone's own "hide sensitive content" setting and that, with it off, the whole notice shows
     /// (the review's finding 1). The Java's side is held by `platform::android_java`'s
     /// `message_notices_show_nothing_on_a_locked_screen_by_default`. Seen red 2026-11-20 before
-    /// the words were in en.json: "notifications.lock_screen_line is not in en.json".
+    /// the words were in en.json: "notifications.lock_screen_line is not in en.json". Seen red
+    /// 2026-12-01 against the default of off: "the line is on by default".
     ///
     /// (The test that sat here, `on_a_desktop_nothing_happens`, called the desktop's stubs, which
     /// return constants, so it could not fail on anything that mattered; the review said so and
     /// it was removed on 2026-11-20.)
     #[test]
-    fn a_locked_phone_shows_nothing_unless_the_person_chose_a_line() {
-        assert!(!crate::notifications::LocalSettings::default().lock_screen_line);
+    fn a_locked_phone_shows_a_line_unless_the_person_turns_it_off() {
+        assert!(crate::notifications::LocalSettings::default().lock_screen_line, "the line is on by default");
         let old: crate::notifications::LocalSettings = serde_json::from_str(r#"{"desktop":true,"stay_connected":true}"#).unwrap();
-        assert!(!old.lock_screen_line, "a config.json from before it: off");
+        assert!(old.lock_screen_line, "a config.json from before it: on");
         let en: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/i18n/en.json")).unwrap()).unwrap();
         let words = |key: &str| en.pointer(&format!("/{}", key.replace('.', "/"))).and_then(|v| v.as_str()).map(str::to_string);
         assert!(words(LOCK_SCREEN_LABEL).is_some_and(|w| !w.is_empty()), "{LOCK_SCREEN_LABEL} is not in en.json");
         let hint = words(LOCK_SCREEN_HINT).unwrap_or_else(|| panic!("{LOCK_SCREEN_HINT} is not in en.json"));
-        assert!(hint.contains("Off unless you turn it on"), "the hint must say it is off by default: {hint}");
+        assert!(hint.contains("On unless you turn it off"), "the hint must say it is on by default: {hint}");
+        assert!(hint.contains("only that something new arrived in HumanityOS"), "the hint must say what the locked screen shows: {hint}");
         assert!(hint.contains("Hide sensitive content"), "the hint must name the phone's own setting: {hint}");
         assert!(hint.contains("shows the whole notice"), "the hint must say what shows when that setting is off: {hint}");
     }

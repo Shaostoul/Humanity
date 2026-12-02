@@ -485,7 +485,7 @@ pub(crate) fn keep_ask_window(ctx: &egui::Context, theme: &Theme, id: &str, name
     let question = keep_question_for(super::video_poster::is_video_name(name));
     let (mut open, mut yes, mut no) = (true, false, false);
     widgets::dialog(ctx, theme, id, t("upload_keep.title"), &mut open, |ui| {
-        ui.set_max_width(460.0);
+        ui.set_max_width(ui.available_width().min(460.0)); // never wider than a phone's window (BUG-452)
         ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()).strong());
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(question).size(theme.font_size_body).color(theme.text_secondary()));
@@ -565,7 +565,10 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut cancel = false;
     let mut verdict_now = Verdict { can_send: false, anyway: false };
     widgets::dialog(ctx, theme, "chat_attach_step", "Send a file", &mut open, |ui| {
-        ui.set_max_width(460.0);
+        // At most 460 points, and never wider than the window has (BUG-452: a bare
+        // `set_max_width(460.0)` WIDENS the body past a 412-point phone's window, so every line
+        // wrapped at 460 and ran off the right edge).
+        ui.set_max_width(ui.available_width().min(460.0));
         let size = if step.direct.is_some() { crate::net::file_offer::size_words(step.job.body.len()) } else { super::attach_view::size_words(step.job.body.len()) };
         // Two parts in the chat sidebar's colours, darker (widgets/tint_section.rs, 2026-10-17): the
         // file, with its type first (widgets/file_badge.rs), then what is hidden in it.
@@ -681,6 +684,31 @@ fn draw_phone_size_details(ui: &mut egui::Ui, theme: &Theme, looking: &Looking) 
 /// The two parts of "Send a file" (widgets/tint_section.rs), the website's too.
 pub const THE_FILE: &str = "The file";
 pub const HIDDEN_DETAILS: &str = "Hidden details";
+
+/// The step as the operator met it on his phone (2026-12-01): a phone screenshot with a long name
+/// picked in `channel` (a server's room), its look in (a photo that says where it was taken, the
+/// tests' fixture) and made at phone size (716 by 1600 pixels, 202 KB), so its size line, its why
+/// line and the hidden-details line all show. The phone sweep's held scene (gui/phone_path_tests.rs).
+#[cfg(test)]
+pub(crate) fn phone_size_sample(channel: &str) -> Step {
+    let fixture = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/describe/jpeg-phone.jpg");
+    let name = "Screenshot_20261201-093012_HumanityOS_chat.png";
+    let mut looking = Looking::known(file_clean::look_file(&fixture, "jpeg-phone.jpg").map_err(|e| e.to_string()));
+    looking.shrunk = Some(Shrunk { bytes: vec![0; 202 * 1024], name: name.replace(".png", ".jpg"), mime: "image/jpeg", width: 716, height: 1600, was_len: 1_800_000, was_width: 1080, was_height: 2412 });
+    let job = AttachJob {
+        server: "https://united-humanity.us".into(),
+        token: "tok".into(),
+        filename: name.into(),
+        mime: "image/png".into(),
+        body: super::attach_body::Body::Bytes(vec![0; 1_800_000]),
+        share: false,
+        to: Destination::Public,
+        limit: 8 * 1024 * 1024,
+        clean: true,
+        allow_unchecked: false,
+    };
+    Step { job, looking, remove: true, channel: channel.into(), opened: std::time::Instant::now(), direct: None, original: false }
+}
 
 #[cfg(test)]
 #[path = "attach_step_tests.rs"]

@@ -307,6 +307,30 @@ mod tests {
         assert!(!after_if.contains("VISIBILITY_PRIVATE"), "VISIBILITY_PRIVATE outside the person's choice:\n{choice}");
     }
 
+    /// The line on the locked screen (on by default since 2026-12-01, the operator: "For the tech
+    /// illiterate default off might be bad") names nobody: whenever a notice is VISIBILITY_PRIVATE
+    /// it carries a public version, built from the app's name and the fixed locked words only, never
+    /// the notice's own title (who it is from) or body (the message); the Rust side hands Java those
+    /// two and nothing of the message (notifications/toast.rs, the Android Backend). Seen red
+    /// 2026-12-01 with the public version's `setContentTitle(publicTitle)` changed to
+    /// `setContentTitle(title)`: "the locked line's public version is the app's name and the locked
+    /// words".
+    #[test]
+    fn the_locked_screen_line_names_nobody() {
+        let show = method(&java("Notices"), "public static void show(");
+        let (before, rest) = show.split_once("b.setPublicVersion(").expect("Notices.show gives a public version");
+        assert!(before.trim_end().ends_with("if (lockScreenLine) {"), "the public version goes with every VISIBILITY_PRIVATE notice (the line chosen):\n{show}");
+        let public = rest.split_once(".build());").map(|(p, _)| p).unwrap_or(rest);
+        assert!(public.contains(".setContentTitle(publicTitle)") && public.contains(".setContentText(publicBody)"), "the locked line's public version is the app's name and the locked words:\n{public}");
+        for own in ["(title)", "(body)", "BigTextStyle"] {
+            assert!(!public.contains(own), "the locked line's public version shows the notice's own {own}:\n{public}");
+        }
+        let toast = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("src/notifications/toast.rs")).unwrap().replace("\r\n", "\n");
+        let android = toast.split_once("lock_screen_line: t.lock_screen_line,").map(|(_, r)| r).expect("the Android Backend passes the choice");
+        let words: Vec<&str> = android.lines().map(str::trim).filter(|l| !l.is_empty()).take(2).collect();
+        assert_eq!(words, ["public_title: APP_NAME,", "public_body: words(\"notifications.android_locked_body\"),"], "the Rust side hands Java the app's name and the fixed locked words");
+    }
+
     /// The setting's words say what a locked screen really shows: nothing only on a phone with a
     /// screen lock (a PIN, pattern or password), and the whole notice on a phone locked only by a
     /// swipe, whatever is chosen, since Android hides VISIBILITY_SECRET and VISIBILITY_PRIVATE only

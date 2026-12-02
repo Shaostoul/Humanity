@@ -40,7 +40,8 @@ public final class Notices {
     private Notices() {}
 
     // Post a notice; one with the same tag (one per conversation, a hash that names nobody)
-    // replaces it. lockScreenLine: the person chose a line on the locked screen (off by default).
+    // replaces it. lockScreenLine: the person keeps a line on the locked screen (on by default since
+    // 2026-12-01: the public version below, the app's name and fixed words, never who or what).
     // server, conversation, room: what a tap opens (empty conversation: the app only).
     public static void show(Context ctx, String channel, String tag, String title, String body, boolean lockScreenLine, String publicTitle, String publicBody, String server, String conversation, String room) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
@@ -64,7 +65,7 @@ public final class Notices {
         nm.notify(tag, ID, b.build());
     }
 
-    // What a secure locked screen shows of a notice: nothing, unless the person chose the line
+    // What a secure locked screen shows of a notice: nothing, unless the person keeps the line
     // (a swipe-only lock shows it whole either way: Android's rule, not ours).
     // android_java.rs's test reads this method and fails on VISIBILITY_PRIVATE outside the choice.
     static int lockScreenVisibility(boolean lineChosen) {

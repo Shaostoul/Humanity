@@ -85,8 +85,9 @@ pub struct LocalSettings {
     /// as long as it runs, and it uses some battery. The phone's counterpart of `close_to_tray`.
     pub stay_connected: bool,
     /// On a phone (2026-11-20, the review of rung A4): a line on the locked screen saying that
-    /// something arrived. OFF by default: a phone with a screen lock (a PIN, pattern or password)
-    /// then shows nothing of a notice while locked (`VISIBILITY_SECRET`; a swipe-only lock shows
+    /// something arrived. ON by default since 2026-12-01 (the operator: "For the tech illiterate
+    /// default off might be bad"). Off, a phone with a screen lock (a PIN, pattern or password)
+    /// shows nothing of a notice while locked (`VISIBILITY_SECRET`; a swipe-only lock shows
     /// it whole, Android's rule). On, the notice is `VISIBILITY_PRIVATE` with that line as its public
     /// version, which Android shows only when the phone's own "hide sensitive content" setting is
     /// on; with it off (Android's default) the whole notice shows, which the hint says.
@@ -108,7 +109,7 @@ impl Default for LocalSettings {
             tray: true,
             close_to_tray: false,
             stay_connected: false,
-            lock_screen_line: false,
+            lock_screen_line: true,
         }
     }
 }

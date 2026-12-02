@@ -47,7 +47,7 @@ pub struct Toast {
     /// notice lasts its ring, rung 3, since `notify-send` cannot withdraw one it showed).
     pub expire_ms: u32,
     /// On a phone: the person chose a line on the locked screen (Settings, Notifications, "Show a
-    /// line on the locked screen", OFF by default, `LocalSettings::lock_screen_line`). Without it
+    /// line on the locked screen", ON by default since 2026-12-01, `LocalSettings::lock_screen_line`). Without it
     /// a phone locked with a PIN, pattern or password shows nothing of the notice (a swipe-only
     /// lock shows it whole, Android's rule). The desktops ignore it: their lock screens
     /// follow the operating system's own settings.
@@ -570,8 +570,8 @@ impl Backend {
 /// android/java/; the JNI call is `humanity_core::platform::android_jni::notice_show`). On the
 /// locked screen of a phone with a screen lock (a PIN, pattern or password; a swipe-only lock
 /// shows every notice whole) a notice shows NOTHING (`VISIBILITY_SECRET`) unless the person chose a
-/// line there ([`Toast::lock_screen_line`], off by default); with that choice Android shows the
-/// line "Something new arrived" only when the phone's own "hide sensitive content" setting is on,
+/// line there ([`Toast::lock_screen_line`], on by default since 2026-12-01); with that choice Android shows
+/// the line "Something new arrived" (the app's name and that line, never who or what) only when the phone's own "hide sensitive content" setting is on,
 /// and the whole notice when it is off (Android's default), which the choice's hint says. A tap
 /// opens the notice's conversation (2026-11-30, [`Toast::place`] through `Arrive.java` to
 /// `links::pump`), or the app when it names none.
