@@ -139,6 +139,12 @@ Each line is written the way a player would hear it; the release notes and
 
 - Your identity lives in a file of its own that only identity actions write, so changing a setting can never touch it; if one ever goes missing while a kept copy is on the device, the app offers it back at start.
 
+### v0.1581.0 (1 December 2026)
+
+- Nothing you do while the app is still signing in to a server is lost any more: it waits and goes once you are signed in, in both apps.
+- The website on a phone shows the same one-row bar and full-screen Menu as the phone app.
+- The Library's pages about HumanityOS itself are checked against today's app and brought up to date.
+
 ### Next release
 
 

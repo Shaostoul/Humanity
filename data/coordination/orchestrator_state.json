@@ -2075,6 +2075,10 @@
     {
       "date": "2026-12-01",
       "decision": "Operator asked for the US regulator research now (\"Let's do that research with the usage we got.\"): docs/reference/findings/2026-12-01-us-privacy-regulators.md (FTC Section 5 open for a free volunteer server; CPPA NOT listed, its law skips non-profits; COPPA commercial operators only; breach laws per state; health-data laws do not reach a server as built). regulators.json gains us-ftc and us-state-ag (7aef851d1). Also: the labels survey page marked closed (no answers came in); the operator clarified both his servers are in the USA and the Philippine or Singapore server is not set up or paid for. Federation gaps for the village, queued first after the reset: servers run by other people (vetted third-party peers) and direct messages between servers."
+    },
+    {
+      "date": "2026-12-01",
+      "decision": "v0.1581.0 released and delivered (18a3b1bda), a third release that day at the operator's word (\"When you're done you can release so I can test.\"): BUG-446 (both apps hold every frame until the relay signs the socket in; upload token and native chat_users cleared on a drop; the Profile page's dead skill-sync socket deleted), the website mirror of the phone navigation (/menu, the one-row bar under 768 px), the Library's HumanityOS pages updated, the US regulators. The operator tests on his phone next. Usage about 94%. Queued for after the 2026-12-04 reset: orgvote2 (design and his answers in its handoff note), bug-pictures fixes, federation for servers run by others and DMs between servers, settings kept before each update, standard colour profiles, the phone pages' layout faults, TURN over TCP 443, the navigation's animated colour, the remaining audit items (a socket dropped before sign-in loses its queue; the website re-asserts presence and devices only once per page)."
     }
   ],
   "active_scopes_to_avoid": [
