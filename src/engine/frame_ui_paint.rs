@@ -7,7 +7,16 @@ use crate::engine::frame_prelude::*;
 /// Paints the egui pass's output onto `view`.
 pub(crate) fn run(state: &mut EngineState, full_output: egui::FullOutput, view: &wgpu::TextureView) {
     humanity_core::frame_costs::span("cpu.span.ui_paint");
+    // A tap on the text box that has the focus asks Android for its keyboard again (BUG-451,
+    // gui/visible_area.rs `tapped_focused_text_box`): egui-winit asks only when a box GAINS the
+    // focus, so after Back hid the keyboard a tap on the same box asked nothing. Forgetting that it
+    // asked makes the call below ask again (winit's `set_ime_allowed(true)`, `show_soft_input`).
+    let ask_keyboard_again = cfg!(target_os = "android")
+        && crate::gui::visible_area::tapped_focused_text_box(&state.egui_ctx, &full_output.platform_output);
     let gpu = gpu!(state);
+    if ask_keyboard_again {
+        gpu.egui_state.set_allow_ime(false);
+    }
     gpu.egui_state.handle_platform_output(&gpu.window, full_output.platform_output);
 
     // Main-UI dev IPC "find" (2026-09-18): answer a pending

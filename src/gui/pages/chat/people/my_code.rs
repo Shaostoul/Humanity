@@ -35,6 +35,15 @@ pub(crate) fn open(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(Id::new(OPEN_ID), true));
 }
 
+/// Close My code (the phone's own Back, pages/menu/mod.rs `phone_back`). True when it was open.
+pub(crate) fn close(ctx: &egui::Context) -> bool {
+    let was = is_open(ctx);
+    if was {
+        ctx.data_mut(|d| d.insert_temp(Id::new(OPEN_ID), false));
+    }
+    was
+}
+
 /// Whether My code is open.
 pub(crate) fn is_open(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<bool>(Id::new(OPEN_ID))).unwrap_or(false)

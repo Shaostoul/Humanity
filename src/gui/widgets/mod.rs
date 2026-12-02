@@ -26,6 +26,8 @@ pub mod window_fit;
 // target (docs/design/phone-tester-path.md).
 pub mod touch;
 pub use touch::TouchField;
+// A flicked list keeps scrolling and slows to a stop, on a phone that draws few frames (2026-12-01).
+pub mod fling;
 pub mod tree;
 pub mod body_pill;
 // The level picker (Maps increment 3, 2026-10-22): a multi-level place's levels top to bottom, yours

@@ -167,6 +167,16 @@ pub(crate) fn set_shown(ctx: &egui::Context, on: bool) {
     ctx.data_mut(|d| d.insert_temp(Id::new(SHOWS_PEOPLE), on));
 }
 
+/// Take the People list down (the phone's own Back, pages/menu/mod.rs `phone_back`). True when it
+/// was up.
+pub(crate) fn close(ctx: &egui::Context) -> bool {
+    let up = shown(ctx);
+    if up {
+        set_shown(ctx, false);
+    }
+    up
+}
+
 /// Draw the People list in place of the conversation (chat/phone.rs, while it is up): Close and My
 /// code across the top with the search under them, the rows below. Takes itself down on Close.
 pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -203,7 +213,9 @@ pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
     egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
         .show(ctx, |ui| {
-            egui::ScrollArea::vertical().id_salt("chat_people_scroll").auto_shrink([false, false]).show(ui, |ui| {
+            // A flick keeps the list going and slows to a stop (widgets/fling.rs).
+            let reduce = state.settings.reduce_motion;
+            widgets::fling::vertical(ui, "chat_people_scroll", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 draw_rows(ui, theme, state, &query);
             });

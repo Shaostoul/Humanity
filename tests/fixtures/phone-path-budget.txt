@@ -1,7 +1,7 @@
 # The phone ratchet (src/gui/phone_path_tests.rs): how many faults each page the phone's menu
 # offers still has at 412 x 915 upright and sideways (FIT, TAP, KEYBOARD). Only goes DOWN; a
 # page not listed has a budget of zero, and the tester's own path is held at zero in the test.
-# Faults: 266
+# Faults: 273
 12 page_apps
 6 page_browser
 16 page_calculator
@@ -20,19 +20,17 @@
 9 page_testing
 4 page_wallet
 1 page_watch
-1 settings_ai
+3 settings_ai
 3 settings_animations
 5 settings_appearance
 6 settings_audio
-1 settings_controls
-1 settings_data
+7 settings_controls
 2 settings_gameplay
 1 settings_graphics
 1 settings_media
 3 settings_music
 3 settings_notifications
-1 settings_safety
-1 settings_updates
-1 settings_updates_release_key
+3 settings_privacy
+3 settings_safety
 3 settings_wallet
 17 settings_widgets

@@ -400,15 +400,8 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                         section_rects.push((*cat, heading_rect));
                     }
 
-                    // Handle scroll-to-section
-                    if let Some(target) = state.settings.scroll_to_section.take() {
-                        for (cat, rect) in &section_rects {
-                            if *cat == target {
-                                ui.scroll_to_rect(*rect, Some(egui::Align::TOP));
-                                break;
-                            }
-                        }
-                    }
+                    // Handle scroll-to-section: held at the top while the page settles (BUG-450).
+                    jump_to_section(ui, state, &section_rects);
 
                     // Track which section is currently visible for TOC highlight
                     let mut active_section = SettingsCategory::Account;
@@ -420,6 +413,39 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     state.settings.category = active_section;
                 });
         });
+}
+
+/// How many frames a jump to a section holds that section at the top while the page settles.
+const SECTION_HOLD_FRAMES: u8 = 30;
+
+/// JUMP TO A SECTION AND HOLD IT THERE A MOMENT (BUG-450, 2026-12-01: on the operator's phone My
+/// code's "Who can reach me" opened Settings on another section, and only a second press landed on
+/// Safety). The first frame Settings is drawn, egui lays it out twice and shows only the second pass
+/// (a Grid drawn for the first time asks for that), and the sections above the one asked for go on
+/// settling for a few frames after. Measured headless (chat/people/tests.rs): a jump made once, as
+/// before, landed on Data; made once on a pass that is shown, on Media. So the section asked for is
+/// put at the top on every frame for [`SECTION_HOLD_FRAMES`] (instantly, no glide while the page
+/// moves under it), with a frame asked for each time so a phone drawing only on change keeps
+/// drawing, and the person's first touch or scroll lets go of it at once.
+fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
+    let id = egui::Id::new("settings_section_hold");
+    let fresh = if ui.ctx().will_discard() { None } else { state.settings.scroll_to_section.take() };
+    if let Some(target) = fresh {
+        ui.ctx().data_mut(|d| d.insert_temp(id, (target, SECTION_HOLD_FRAMES)));
+    }
+    let Some((target, left)) = ui.ctx().data(|d| d.get_temp::<(SettingsCategory, u8)>(id)) else { return };
+    // Not on the frame the jump is asked for: the tap that chose a section (the narrow section box,
+    // whose press and release a phone can hand over in one frame) is not the person scrolling away.
+    let person = fresh.is_none() && ui.input(|i| i.pointer.any_pressed() || i.raw_scroll_delta != Vec2::ZERO);
+    if person || left == 0 {
+        ui.ctx().data_mut(|d| d.remove::<(SettingsCategory, u8)>(id));
+        return;
+    }
+    if let Some((_, rect)) = section_rects.iter().find(|(c, _)| *c == target) {
+        ui.scroll_to_rect_animation(*rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
+    }
+    ui.ctx().request_repaint();
+    ui.ctx().data_mut(|d| d.insert_temp(id, (target, left - 1)));
 }
 
 /// Build a scannable QR texture for a device-link payload (widgets/qr.rs, which My code's QR shares).

@@ -85,3 +85,41 @@ fn the_frame_loop_gives_egui_only_the_visible_area() {
     let redraw = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/engine/redraw.rs")).expect("redraw.rs");
     assert!(redraw.contains("visible_area::platform_changed("), "a keyboard coming up while the loop sleeps draws nothing");
 }
+
+/// A TAP ON THE TEXT BOX THAT HAS THE FOCUS ASKS FOR THE KEYBOARD AGAIN (BUG-451): the tap that gives
+/// a box the focus, a second tap on the same box (the one after Android's Back hid the keyboard),
+/// and nothing else: not a frame without a tap, not a tap beside the box, not a finger dragged
+/// across it. Only the phone can show that Android then puts its keyboard up (winit's
+/// `set_ime_allowed(true)` is `show_soft_input` there); this holds the half the app decides.
+///
+/// Seen red 2026-12-01 with the function answering false: "the tap that gives the box the focus asks
+/// for the keyboard" (the first of its checks).
+#[test]
+fn a_tap_on_the_focused_text_box_asks_for_the_keyboard_again() {
+    let ctx = egui::Context::default();
+    let mut text = String::from("hello");
+    let mut run = |events: Vec<egui::Event>| -> (bool, egui::Rect) {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), events, ..Default::default() };
+        let mut rect = egui::Rect::NOTHING;
+        let out = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.add_space(200.0);
+                rect = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0)).rect;
+            });
+        });
+        (tapped_focused_text_box(&ctx, &out.platform_output), rect)
+    };
+    let button = |at: egui::Pos2, pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let tap = |at: egui::Pos2| vec![egui::Event::PointerMoved(at), button(at, true), button(at, false), egui::Event::PointerGone];
+    let (_, rect) = run(vec![]);
+    let (asked, _) = run(tap(rect.center()));
+    assert!(asked, "the tap that gives the box the focus asks for the keyboard");
+    assert!(!run(vec![]).0, "a frame without a tap asks nothing");
+    assert!(run(tap(rect.center())).0, "a second tap on the focused box asks for the keyboard again");
+    assert!(!run(tap(egui::pos2(rect.center().x, rect.bottom() + 300.0))).0, "a tap beside the box asks nothing");
+    let (a, b) = (egui::pos2(rect.left() + 10.0, rect.center().y), egui::pos2(rect.left() + 10.0, rect.center().y + 300.0));
+    let _ = run(tap(rect.center()));
+    let _ = run(vec![egui::Event::PointerMoved(a), button(a, true)]);
+    let _ = run(vec![egui::Event::PointerMoved(b)]);
+    assert!(!run(vec![egui::Event::PointerMoved(a), button(a, false), egui::Event::PointerGone]).0, "a finger dragged across the box asks nothing");
+}

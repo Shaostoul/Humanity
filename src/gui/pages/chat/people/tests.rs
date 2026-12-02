@@ -266,3 +266,40 @@ fn a_group_invitation_shows_join_never_its_ticket() {
         assert_eq!(drawn_text(&out, t("chat.invite.join")).is_some(), !mine, "Join on a received invitation only (mine: {mine})");
     }
 }
+
+/// ONE PRESS OF MY CODE'S "WHO CAN REACH ME" LANDS ON SETTINGS > SAFETY (BUG-450, 2026-12-01: on
+/// the operator's phone the first press opened Settings somewhere above Safety, and only a second
+/// press landed on it). Drawn as the app draws the active page, on his phone: My code over the
+/// chat, its button pressed once, then Settings drawn for the first time this run; the section the
+/// page shows (the one its narrow section box names, read from where the headings were laid out)
+/// is Safety.
+///
+/// Seen red 2026-12-01 with Settings as it was: "one press landed on Safety; left: Data, right:
+/// Safety" (the jump used up on the first frame's first pass, which egui lays out again before it
+/// shows it); and with the jump made once on a pass that is shown: "left: Media, right: Safety"
+/// (the sections above go on settling for a few frames), hence the hold (settings.rs
+/// `jump_to_section`).
+#[test]
+fn one_press_of_who_can_reach_me_lands_on_safety() {
+    use crate::gui::{GuiPage, How, SettingsCategory};
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let (ctx, mut theme) = headless();
+    let mut s = village();
+    s.go(GuiPage::Chat, How::Replace);
+    my_code::open(&ctx);
+    let mut draw = |ctx: &egui::Context| {
+        let page = s.active_page;
+        crate::gui::pages::escape_menu::draw_nav_bar(ctx, &mut theme, &mut s);
+        crate::gui::dispatch::draw_tool_page(ctx, page, &mut theme, &mut s);
+    };
+    let out = settle(&ctx, &mut draw);
+    let button = drawn_text(&out, t("chat.my_code.who_can_reach")).expect("My code has Who can reach me");
+    let _ = frame(&ctx, tap(button.center()), &mut draw);
+    for _ in 0..40 {
+        let _ = frame(&ctx, vec![], &mut draw);
+    }
+    drop(draw);
+    humanity_core::platform::device::set_phone_preview_here(None);
+    assert_eq!(s.active_page, GuiPage::Settings, "one press opened Settings");
+    assert_eq!(s.settings.category, SettingsCategory::Safety, "one press landed on Safety");
+}

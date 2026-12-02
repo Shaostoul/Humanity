@@ -88,7 +88,8 @@ pub fn choose(state: &mut GuiState, b: &NavButton) {
 
 /// THE PHONE'S OWN BACK BUTTON (engine/frame_keys.rs; Android gives it to winit as the "go back"
 /// key, which egui does not read). Nearest first: an open popup or drop-down, the bell's list, the
-/// pinned help panel, the Menu page, the chat's rooms list on a phone, then the history's Back. On
+/// pinned help panel, the Menu page, the chat's own sheets on a phone (My code, the rooms list, the
+/// People list: [`close_chat_sheet`]), then the history's Back. On
 /// the title screen it does nothing; in the world it brings back the page left. True when it did
 /// something. A device must confirm it: winit's mapping is read from its source, not seen on a
 /// phone (docs/design/navigation-redesign.md section 10, question 4).
@@ -111,9 +112,17 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
             true
         }
         GuiPage::Menu => state.back(),
-        GuiPage::Chat if crate::gui::pages::chat::close_rooms_list(ctx) => true,
+        GuiPage::Chat if close_chat_sheet(ctx) => true,
         _ => state.back(),
     }
+}
+
+/// The chat's own sheets on a phone, nearest first, for [`phone_back`]: My code (a window over the
+/// rest), the rooms list, the People list (BUG-449, 2026-12-01: Back with the People list or My code
+/// up left Chat). True when one was up, now closed.
+fn close_chat_sheet(ctx: &egui::Context) -> bool {
+    use crate::gui::pages::chat;
+    chat::people::my_code::close(ctx) || chat::close_rooms_list(ctx) || chat::people::close(ctx)
 }
 
 /// Draw the Menu page: its header (Back, the title; the bell stands at its right edge, drawn by the
@@ -126,8 +135,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.data_mut(|d| d.insert_temp(Id::new(FOCUS_FIRST), false));
     }
     let under = under(state);
+    // A flick keeps the list going and slows to a stop, unless Reduce motion is on (widgets/fling.rs,
+    // 2026-12-01: on the operator's phone the list stopped dead where the finger lifted).
+    let reduce = state.settings.reduce_motion;
     egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(egui::Margin::symmetric(8, 0))).show(ctx, |ui| {
-        let scrolled = egui::ScrollArea::vertical().id_salt("menu_page_scroll").auto_shrink([false, false]).show(ui, |ui| {
+        let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
+        let scrolled = crate::gui::widgets::fling::vertical(ui, "menu_page_scroll", reduce, area, |ui| {
             let w = ui.available_width().min(MAX_WIDTH);
             let side = ((ui.available_width() - w) * 0.5).max(0.0);
             ui.horizontal(|ui| {

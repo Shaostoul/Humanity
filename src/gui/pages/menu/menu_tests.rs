@@ -36,7 +36,12 @@ fn app(phone: bool) -> (egui::Context, Theme, Preview) {
 
 /// One frame as the app draws a page: the top menu (bar or rows), the page.
 fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
-    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+    frame_at(ctx, theme, state, size, None, events)
+}
+
+/// [`frame`] at the clock time `time` (seconds), for what moves with time.
+fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, time: Option<f64>, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), time, events, ..Default::default() };
     ctx.run(input, |ctx| {
         crate::gui::history::frame(ctx, state);
         em::draw_nav_bar(ctx, theme, state);
@@ -192,6 +197,33 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
     let mut title = GuiState::default();
     title.show_title();
     assert!(!phone_back(&ctx, &mut title), "on the title screen it does nothing");
+}
+
+/// THE PHONE'S OWN BACK BUTTON CLOSES MY CODE, THEN THE PEOPLE LIST, BEFORE IT LEAVES CHAT (BUG-449,
+/// 2026-12-01: on the operator's phone Back with the People list or My code up went to the page
+/// before Chat). My code is a window over the list, so it goes first; then the list (the
+/// conversation stays); then the history's Back. Off Chat a list left up there is not in the way.
+/// Seen red 2026-12-01 with `phone_back` as it was: "Back closes My code and stays in Chat; left:
+/// Notes, right: Chat".
+#[test]
+fn the_phones_back_button_closes_my_code_then_the_people_list() {
+    use crate::gui::pages::chat::people;
+    let ctx = egui::Context::default();
+    let mut state = on(GuiPage::Notes);
+    state.go(GuiPage::Chat, How::Beside);
+    people::set_shown(&ctx, true);
+    people::my_code::open(&ctx);
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Chat, "Back closes My code and stays in Chat");
+    assert!(!people::my_code::is_open(&ctx) && people::shown(&ctx), "My code is closed, the People list still up");
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Chat, "Back closes the People list and stays in Chat");
+    assert!(!people::shown(&ctx), "the People list is down");
+    assert!(phone_back(&ctx, &mut state));
+    assert_eq!(state.active_page, GuiPage::Notes, "then Back goes back");
+    people::set_shown(&ctx, true);
+    let _ = phone_back(&ctx, &mut state);
+    assert!(people::shown(&ctx), "off Chat, Back leaves the list Chat keeps alone");
 }
 
 /// THE LAST ROOM COMES BACK AFTER A RESTART, AND A ROOM THAT IS GONE FALLS BACK TO #GLOBAL (question
@@ -377,4 +409,81 @@ fn the_menu_takes_the_keyboard_and_gives_it_back() {
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     assert_eq!(ctx.memory(|m| m.focused()), Some(button), "the keyboard is back on the Menu button");
+}
+
+/// A FLICK KEEPS THE MENU SCROLLING, AND IT SLOWS TO A STOP (2026-12-01: on the operator's phone the
+/// Menu followed the finger 1:1 and stopped dead on release, widgets/fling.rs). A finger drags the
+/// list up at 20 frames a second (a phone draws only on change, engine/redraw.rs, and may draw that
+/// few) and lifts while moving at 1,200 points a second: the list follows it 1:1, keeps going after
+/// the release, each frame less than the one before, and stops; a new touch stops a fling at once.
+/// With Reduce motion on it stops where the finger let go. Measured on where Humanity's row was laid
+/// out, never on what the code meant to do.
+///
+/// Seen red 2026-12-01 with the Menu's list on egui's own ScrollArea: "the list follows the finger
+/// 1:1: 180 points for 240 (reduce motion false)" (egui's drag began a frame after the finger moved;
+/// its kinetic scrolling, which needs three positions in the finger's last 0.1 s, comes after that
+/// check). A first red run with mouse events alone and the row read one frame late printed 120.
+#[test]
+fn a_flick_keeps_the_menu_scrolling_then_it_slows_to_a_stop() {
+    // Where the row was laid out in the pass just run: egui's `prev_pass` once a run ends (`drawn`,
+    // `read_response`, looks in `this_pass` first, which then still holds the pass before, one frame
+    // late: 2026-12-01, it read 180 of a 240-point drag that had moved the list 240).
+    fn tick(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, t: &mut f64, events: Vec<egui::Event>) -> f32 {
+        *t += 0.05;
+        frame_at(ctx, theme, state, PHONE, Some(*t), events);
+        let row = Id::new(("menu_page_row", "humanity"));
+        ctx.viewport(|v| v.prev_pass.widgets.get(row).map(|w| w.rect)).expect("Humanity's row").top()
+    }
+    let at = |y: f32| egui::pos2(200.0, y);
+    // A finger, as egui-winit hands one over on a phone: the touch itself, then the pointer events
+    // it stands for (so egui knows the screen is touched: its labels then leave a drag to the list).
+    let touch = |y: f32, phase: egui::TouchPhase| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(0), phase, pos: at(y), force: None };
+    let button = |y: f32, pressed: bool| egui::Event::PointerButton { pos: at(y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
+    let down = |y: f32| vec![touch(y, egui::TouchPhase::Start), egui::Event::PointerMoved(at(y)), button(y, true)];
+    let moved = |y: f32| vec![touch(y, egui::TouchPhase::Move), egui::Event::PointerMoved(at(y))];
+    // Press at 700, drag up 60 points a frame to 460, then lift at 400 (the last move and the lift
+    // in one frame, as a phone hands them over): the row's height before the lift and at it.
+    let flick = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, t: &mut f64| -> (f32, f32) {
+        let start = tick(ctx, theme, state, t, vec![]);
+        tick(ctx, theme, state, t, down(700.0));
+        let mut held = start;
+        for y in [640.0, 580.0, 520.0, 460.0] {
+            held = tick(ctx, theme, state, t, moved(y));
+        }
+        let mut lift = moved(400.0);
+        lift.extend([touch(400.0, egui::TouchPhase::End), button(400.0, false), egui::Event::PointerGone]);
+        let lifted = tick(ctx, theme, state, t, lift);
+        (start - held, lifted)
+    };
+    for reduce in [false, true] {
+        let (ctx, mut theme, _p) = app(true);
+        let mut state = on(GuiPage::Notes);
+        state.settings.reduce_motion = reduce;
+        open(&ctx, &mut state, false);
+        let mut t = 0.0;
+        for _ in 0..3 {
+            tick(&ctx, &mut theme, &mut state, &mut t, vec![]);
+        }
+        let (dragged, lifted) = flick(&ctx, &mut theme, &mut state, &mut t);
+        assert!((dragged - 240.0).abs() < 2.0, "the list follows the finger 1:1: {dragged} points for 240 (reduce motion {reduce})");
+        let mut ys = vec![lifted];
+        for _ in 0..40 {
+            ys.push(tick(&ctx, &mut theme, &mut state, &mut t, vec![]));
+        }
+        if reduce {
+            assert!(ys.iter().all(|y| (y - lifted).abs() < 0.5), "with Reduce motion the list stops where the finger let go: {ys:?}");
+            continue;
+        }
+        let half_second = lifted - ys[10];
+        assert!(half_second > 150.0, "the list keeps going after the finger lifts: {half_second} points in half a second");
+        let steps: Vec<f32> = ys.windows(2).map(|w| w[0] - w[1]).collect();
+        assert!(steps.windows(2).all(|w| w[1] <= w[0] + 0.5), "each frame it moves less than the one before: {steps:?}");
+        assert!(steps[steps.len() - 3..].iter().all(|s| s.abs() < 0.01), "and it stops within two seconds: {steps:?}");
+        // A second flick, then a finger down two frames later: the list stops under it.
+        let _ = flick(&ctx, &mut theme, &mut state, &mut t);
+        tick(&ctx, &mut theme, &mut state, &mut t, vec![]);
+        let touched = tick(&ctx, &mut theme, &mut state, &mut t, down(600.0));
+        let held: Vec<f32> = (0..3).map(|_| tick(&ctx, &mut theme, &mut state, &mut t, vec![])).collect();
+        assert!(held.iter().all(|y| (y - touched).abs() < 0.5), "a new touch stops a fling: {touched} then {held:?}");
+    }
 }

@@ -665,7 +665,7 @@ window.HOS_I18N_EN = {
     "fp_body_hint": "In first person you see your own arms, legs, clothes and what you hold, the way you see yourself looking down. Turn it off for the old view with no body.",
     "fp_body_note": "Your head is left out of your own view, so you never see the inside of it. Other players always see your whole body either way.",
     "reduce_motion": "Reduce motion",
-    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. Helps if moving views make you feel unwell.",
+    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on. Helps if moving views make you feel unwell.",
     "reduce_motion_note": "With it off, your view rides your body's head, smoothed so a step does not shake it. With it on, sitting and lying still lower your view, gently.",
     "media_ffmpeg_found": "Found {{path}}. Videos the app cannot play itself play through it as they go.",
     "media_ffmpeg_hint": "In-world video screens and the app's player play AV1 video with Opus sound themselves, and on Windows an ordinary MP4 through the computer's own decoders. A file in any other format (MKV, MOV, AVI, a video disc ...) plays through ffmpeg, which decodes it as it plays: nothing is converted ahead or saved, and the original is left untouched. Leave this empty to find ffmpeg on the PATH and in the usual install folders; set it when a screen reports ffmpeg was not found. A file path or the folder holding ffmpeg both work."
