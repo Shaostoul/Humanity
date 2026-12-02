@@ -324,8 +324,37 @@ not 12 shapes, so measure one on a cheap phone before choosing); the Aa button s
 (rung 7 removes it); phones do not hide the desktop-only rows (page audit section 6: Characters,
 Studio, Testing and the Dev parts still show, and say on their pages what a phone cannot do).
 
-**What the website needs (the next agent's job; nothing in `web/` was changed this round except the
-regenerated `web/shared/i18n-en.js`):**
+**Built on the website 2026-12-01** (items 1 to 5 below, with these choices):
+
+- **The width is 768 px, not 640:** the width the website's menu already switched at, so the old
+  row never shows where its tabs are hidden. The person's Top bar choice overrides it either way.
+- **Data:** `scripts/gen-navigation.js` writes `NAV_TREE` (every category with a website address, its
+  page, then its items that have one; an item with no website page is left out, as the desktop draws
+  only pages that exist), `NAV_OUTSIDE` (the Menu, Onboarding), `NAV_CRUMB`, `NAV_SEPARATORS`,
+  `NAV_CHAPTERS` and `NAV_WORDS` (the bar's own words, needed before i18n.js loads) into
+  `shell.js`, which exposes them and the path function as `window.hosNav`; the Menu page reads that,
+  never a second copy. An entry's words are the website's (`today_row.web_label` and `web_icon`, the
+  hint `<web_label>_hint` where en.json has it: Play is Download, with `nav.download_hint`), except
+  where they are the path's own Home: the own-life category says Life, as on the phone app.
+- **The bell is not in the website's bar.** docs/design/notifications.md put the website's bell in
+  the chat page's own header because its notices come only from an open chat tab; a bell on every
+  page could never fill. The "?" is hidden while the bar shows (help is the Menu's chapter).
+- **Back and Forward** are the browser's history. Where the browser has the Navigation API
+  (Chromium), an arrow with nothing to go to rests with `nav.back_none_hint`; Safari has no such
+  API, so on an iPhone both stay live and the browser does nothing at the end.
+- **The Menu page** remembers the page it was opened over in sessionStorage (`hos_menu_from`; the
+  same-site referrer otherwise) for its "You are here", its Help and its Back (history back when it
+  came from this site, else that page, else Home). A row chosen replaces the Menu in the history,
+  as in the app. Help shows the topics' paragraphs as plain text (no markup from the file reaches
+  the page); the keys list is not repeated there (the "?" panel on a computer has it).
+- **The saved choices** (item 5) are in `humanity_settings` as `nav_display_mode` (`both`, `icon`,
+  `text`; the Aa button writes it too, replacing its own `humanity_navmode`), `nav_separator`
+  and `nav_top_bar` (`menu`, `rows`, absent for the screen's own).
+- **Tests:** `scripts/tests/navigation-web.test.js` (the path over every page with an address, ported
+  from `menu_tests.rs`; the bar's ARIA; the words rule), `just verify-phone-web` with `menu` held and
+  `how_to` showing the bar with a parent, no fault upright or sideways.
+
+**What the website needed** (written 2026-11-30 for the agent that built it; kept as the spec):
 
 1. **The data shapes**, all in `data/gui/navigation.json`, which `scripts/gen-navigation.js` already
    reads: `breadcrumb.home` (a category id), `breadcrumb.default_separator` (an id),

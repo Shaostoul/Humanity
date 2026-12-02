@@ -35,6 +35,7 @@
     { "file": "web/pages/library.html", "path": "/library", "description": "page_meta.library" },
     { "file": "web/pages/maps.html", "path": "/maps", "description": "page_meta.maps" },
     { "file": "web/pages/market.html", "path": "/market", "description": "page_meta.market" },
+    { "file": "web/pages/menu.html", "path": "/menu", "description": "page_meta.menu" },
     { "file": "web/pages/mission.html", "path": "/mission", "description": "page_meta.mission" },
     { "file": "web/pages/notes.html", "path": "/notes", "description": "page_meta.notes" },
     { "file": "web/pages/onboarding.html", "path": "/onboarding", "description": "page_meta.onboarding" },

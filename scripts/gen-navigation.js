@@ -17,6 +17,11 @@
  * the website's tab still says something other than the entry's words, else the entry's) and the
  * key the page lights it by (`web_active`, else its id).
  *
+ * Since 2026-12-01 (docs/design/navigation-redesign.md section 11) it also writes what the phone's
+ * one-row bar and the /menu page draw (webNav): every page with a website address under its
+ * category (NAV_TREE), the outside pages with words (NAV_OUTSIDE), the breadcrumb's home and
+ * separators, the Menu's chapters after the categories, and the bar's own words (NAV_WORDS).
+ *
  * It refuses a file the website cannot draw, naming the entry (the desktop's own rules, pages
  * included, are src/gui/navigation.rs's): an id twice, a word key en.json lacks, an icon icons.js
  * does not have, an address that does not start with /, a row naming no entry or one with no
@@ -133,8 +138,83 @@ function webRow(navText, enText, iconsText) {
   return row;
 }
 
+/**
+ * The keys the phone's one-row bar says before i18n.js has loaded (shell.js builds the bar as the
+ * page loads): their English is written into the block as NAV_WORDS, and each element also carries
+ * its key, so a translation replaces the words once i18n.js runs.
+ */
+const BAR_KEYS = [
+  'nav.back', 'nav.back_hint', 'nav.forward', 'nav.forward_hint', 'nav.menu', 'nav.menu_name', 'nav.menu_hint',
+  'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
+  'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
+];
+
+/**
+ * What the website's breadcrumb and Menu page draw (docs/design/navigation-redesign.md section 11,
+ * 2026-12-01), from the file's text, checked:
+ *  - tree: each category with a website address, its page and the items that have one, in the
+ *    file's order: { id, href, icon, label, key, hint, hintKey, items: [same, no items] }. An item
+ *    with no website page (the desktop-only ones, and the pages not built yet) is left out: a row
+ *    shows only pages that exist, as on the desktop.
+ *  - outside: the entries outside the rows that have a website address and words (the Menu page,
+ *    Onboarding), so the path can name them.
+ *  - separators, home (the category the H opens), sep (the default separator's id), chapters
+ *    (the Menu's chapters after the categories) and words (BAR_KEYS' English).
+ * An entry's words are the website's (today_row.web_label and web_icon, as the tab row shows them,
+ * with `<web_label>_hint` where en.json has it), except where those words are the path's own Home
+ * (nav.breadcrumb_home): then its own, so the path never says Home for two places.
+ */
+function webNav(navText, enText) {
+  const nav = JSON.parse(navText);
+  const en = JSON.parse(enText);
+  const today = nav.today_row || {};
+  const labelOf = today.web_label || {};
+  const iconOf = today.web_icon || {};
+  const homeWords = word(en, 'nav.breadcrumb_home');
+  const need = (key, who) => {
+    const w = word(en, key);
+    if (w === undefined) throw new Error(who + ': `' + key + '` is not a key in data/i18n/en.json');
+    return w;
+  };
+  const entry = (p) => {
+    let key = p.label;
+    let hintKey = p.hint;
+    const webKey = labelOf[p.id];
+    if (webKey && word(en, webKey) !== homeWords) {
+      key = webKey;
+      if (word(en, webKey + '_hint') !== undefined) hintKey = webKey + '_hint';
+    }
+    const who = 'the entry `' + p.id + '`';
+    return {
+      id: p.id, href: p.web, icon: iconOf[p.id] || p.icon || '', label: need(key, who), key,
+      hint: hintKey ? need(hintKey, who) : '', hintKey: hintKey || '',
+    };
+  };
+  const tree = (nav.categories || []).filter((c) => c.web).map((c) => {
+    const e = entry(c);
+    e.items = (c.items || []).filter((i) => i.web).map(entry);
+    return e;
+  });
+  const outside = (nav.outside || []).filter((o) => o.web && o.label).map(entry);
+  const b = nav.breadcrumb || {};
+  const separators = (b.separators || []).map((s) => {
+    const who = 'the separator `' + s.id + '`';
+    if (typeof s.text !== 'string' || !s.text) throw new Error(who + ' has no text');
+    return { id: s.id, text: s.text, label: need(s.label, who), key: s.label, hint: need(s.hint, who), hintKey: s.hint };
+  });
+  if (!separators.some((s) => s.id === b.default_separator)) throw new Error('breadcrumb: the default separator `' + b.default_separator + '` is not in its list');
+  if (!tree.some((c) => c.id === b.home)) throw new Error('breadcrumb: home `' + b.home + '` is no category with a website address');
+  const chapters = ((nav.menu && nav.menu.chapters_after) || []).map((c) => {
+    const who = 'the Menu chapter `' + c.id + '`';
+    return { id: c.id, kind: c.kind, label: need(c.label, who), key: c.label, hint: need(c.hint, who), hintKey: c.hint };
+  });
+  const words = {};
+  for (const k of BAR_KEYS) words[k] = need(k, 'the bar');
+  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words };
+}
+
 /** The generated block, its BEGIN and END lines included. */
-function block(row) {
+function block(row, web) {
   const q = (s) => JSON.stringify(String(s));
   const lines = [
     BEGIN + ' (scripts/gen-navigation.js, from data/gui/navigation.json and data/i18n/en.json: do not edit)',
@@ -152,12 +232,42 @@ function block(row) {
     });
     lines.push('    ] }' + (gi < row.length - 1 ? ',' : ''));
   });
-  lines.push('  ];', END);
+  lines.push('  ];');
+  if (web) {
+    const EX = ' // i18n-exempt: en.json\'s words for its key';
+    const one = (e) => '{ id: ' + q(e.id) + ', href: ' + q(e.href) + ', icon: ' + q(e.icon) + ', label: ' + q(e.label) +
+      ', key: ' + q(e.key) + ', hint: ' + q(e.hint) + ', hintKey: ' + q(e.hintKey);
+    lines.push('  // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.');
+    lines.push('  var NAV_TREE = [');
+    web.tree.forEach((c, ci) => {
+      lines.push('    ' + one(c) + ', items: [' + EX);
+      c.items.forEach((i, ii) => lines.push('      ' + one(i) + ' }' + (ii < c.items.length - 1 ? ',' : '') + EX));
+      lines.push('    ] }' + (ci < web.tree.length - 1 ? ',' : ''));
+    });
+    lines.push('  ];');
+    lines.push('  var NAV_OUTSIDE = [');
+    web.outside.forEach((o, i) => lines.push('    ' + one(o) + ' }' + (i < web.outside.length - 1 ? ',' : '') + EX));
+    lines.push('  ];');
+    lines.push('  var NAV_CRUMB = { home: ' + q(web.home) + ', sep: ' + q(web.sep) + ' };');
+    lines.push('  var NAV_SEPARATORS = [');
+    web.separators.forEach((s, i) => lines.push('    { id: ' + q(s.id) + ', text: ' + q(s.text) + ', label: ' + q(s.label) + ', key: ' + q(s.key) +
+      ', hint: ' + q(s.hint) + ', hintKey: ' + q(s.hintKey) + ' }' + (i < web.separators.length - 1 ? ',' : '') + EX));
+    lines.push('  ];');
+    lines.push('  var NAV_CHAPTERS = [');
+    web.chapters.forEach((c, i) => lines.push('    { id: ' + q(c.id) + ', kind: ' + q(c.kind) + ', label: ' + q(c.label) + ', key: ' + q(c.key) +
+      ', hint: ' + q(c.hint) + ', hintKey: ' + q(c.hintKey) + ' }' + (i < web.chapters.length - 1 ? ',' : '') + EX));
+    lines.push('  ];');
+    lines.push('  var NAV_WORDS = {');
+    const keys = Object.keys(web.words);
+    keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
+    lines.push('  };');
+  }
+  lines.push(END);
   return lines.join('\n');
 }
 
 /** shell.js's text with its block rewritten from the file. Throws when the markers are not there once each. */
-function rewrite(shellText, row) {
+function rewrite(shellText, row, web) {
   const crlf = shellText.includes('\r\n');
   const text = shellText.replace(/\r\n/g, '\n');
   const a = text.indexOf(BEGIN);
@@ -165,7 +275,7 @@ function rewrite(shellText, row) {
   if (a < 0 || b < a || text.indexOf(BEGIN, a + 1) >= 0 || text.indexOf(END, b + 1) >= 0) {
     throw new Error('web/shared/shell.js must hold the BEGIN and END GENERATED NAVIGATION lines once each');
   }
-  const out = text.slice(0, a) + block(row) + text.slice(b + END.length);
+  const out = text.slice(0, a) + block(row, web) + text.slice(b + END.length);
   return crlf ? out.replace(/\n/g, '\r\n') : out;
 }
 
@@ -186,7 +296,9 @@ function read(p) {
 
 /** shell.js as it should be, from the files on disk. */
 function wanted() {
-  return rewrite(read(SHELL_PATH), webRow(read(NAV_PATH), read(EN_PATH), read(ICONS_PATH)));
+  const navText = read(NAV_PATH);
+  const enText = read(EN_PATH);
+  return rewrite(read(SHELL_PATH), webRow(navText, enText, read(ICONS_PATH)), webNav(navText, enText));
 }
 
 function main() {
@@ -214,6 +326,6 @@ function main() {
   console.log('wrote the menu into ' + path.relative(ROOT, SHELL_PATH));
 }
 
-module.exports = { webRow, block, rewrite, wanted, word, shellRow, NAV_PATH, EN_PATH, SHELL_PATH, ICONS_PATH, BEGIN, END };
+module.exports = { webRow, webNav, block, rewrite, wanted, word, shellRow, BAR_KEYS, NAV_PATH, EN_PATH, SHELL_PATH, ICONS_PATH, BEGIN, END };
 
 if (require.main === module) main();

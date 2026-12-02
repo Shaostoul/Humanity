@@ -162,3 +162,89 @@ test('a file the website cannot draw is refused, naming the entry', () => {
   assert.throws(() => GEN.webRow('{ "categories": [', en, icons), 'a file cut short is refused');
   assert.deepStrictEqual(letThrough, [], 'every breakage refused, naming it');
 });
+
+// THE PHONE'S ONE-ROW BAR AND THE MENU PAGE (docs/design/navigation-redesign.md section 11,
+// 2026-12-01): the path shell.js works out is the app's (src/gui/pages/menu/crumbs.rs, its test
+// cases ported from menu_tests.rs `every_pages_path_starts_at_home_and_ends_at_the_page`), over every
+// page the file gives a website address.
+// Seen red 2026-12-01 with navCrumbs pushing the parent under Home's own category too (the
+// `best.c !== home` test taken out): "under Home's own category, Home is the parent",
+// [home humanity, parent humanity, current governance] where [home humanity, current governance] was expected.
+test('the breadcrumb\'s path is the app\'s, on every page with a website address', () => {
+  const { ctx } = loadShell({ path: '/pages/notes.html', active: 'notes', icons: true });
+  const nav = ctx.hosNav;
+  assert.ok(nav && typeof nav.crumbs === 'function', 'shell.js gives the Menu page window.hosNav.crumbs');
+  // Through Array.from: the shell's arrays are its realm's (deepStrictEqual compares prototypes).
+  const roles = (p, h) => Array.from(nav.crumbs(p, h || ''), (l) => l.role + ' ' + l.e.id);
+  assert.deepStrictEqual(roles('/humanity'), ['current-home humanity'], 'Home is the H alone, and it is the current page');
+  assert.deepStrictEqual(roles('/notes'), ['home humanity', 'parent apps', 'current notes']);
+  assert.deepStrictEqual(roles('/pages/notes.html'), ['home humanity', 'parent apps', 'current notes'], 'the page\'s file address is the page');
+  assert.deepStrictEqual(roles('/apps'), ['home humanity', 'current apps']);
+  assert.deepStrictEqual(roles('/governance'), ['home humanity', 'current governance'], 'under Home\'s own category, Home is the parent');
+  assert.deepStrictEqual(roles('/dev', '#claude'), ['home humanity', 'parent dev', 'current claude'], 'a Dev part is a page of the Dev row');
+  assert.deepStrictEqual(roles('/dev'), ['home humanity', 'current dev']);
+  assert.deepStrictEqual(roles('/menu'), ['home humanity', 'current menu'], 'a page outside the rows with words of its own');
+  assert.deepStrictEqual(roles('/chat/read'), ['home humanity', 'current chat'], 'a page under a page\'s address is that page');
+  assert.deepStrictEqual(roles('/'), ['home humanity'], 'the front door, outside the rows with no words: the H alone, a link');
+  // Every page with a website address: starts at Home, ends at the page, never names a page twice,
+  // at most three levels. Every such page is in the tree, so the Menu page lists it.
+  const home = NAV.breadcrumb.home;
+  const pages = [];
+  for (const c of NAV.categories) {
+    if (c.web) pages.push(c);
+    for (const i of c.items || []) if (i.web) pages.push(i);
+  }
+  for (const o of NAV.outside) if (o.web && o.label) pages.push(o);
+  assert.ok(pages.length > 30, 'sanity: ' + pages.length + ' pages with an address');
+  for (const p of pages) {
+    const [pathPart, hashPart] = p.web.split('#');
+    const levels = nav.crumbs(pathPart, hashPart ? '#' + hashPart : '');
+    const ids = levels.map((l) => l.e.id);
+    assert.strictEqual(ids[0], home, p.web + ': the path starts at Home: ' + ids);
+    assert.strictEqual(ids[ids.length - 1], p.id, p.web + ': the path ends at the page itself: ' + ids);
+    assert.ok(ids.every((id, i) => ids.indexOf(id) === i), p.web + ': the path names a page twice: ' + ids);
+    assert.ok(levels.length <= 3, p.web + ': at most Home, a parent and the page: ' + ids);
+  }
+  const listed = new Set(nav.tree.flatMap((c) => [c.id, ...c.items.map((i) => i.id)]));
+  const missing = pages.filter((p) => !NAV.outside.includes(p) && !listed.has(p.id)).map((p) => p.id);
+  assert.deepStrictEqual(missing, [], 'the Menu page lists every page of the rows that has a website address');
+});
+
+// The bar's structure for screen readers (section 11, item 3): a nav named "Where you are" holding
+// an ol, the H a link named Home, the parent a link, the current page marked aria-current="page"
+// and named with the whole path, each separator hidden from screen readers; Back, Forward and Menu
+// buttons named by their words.
+// Seen red 2026-12-01 with the current level written as a link (no aria-current): "the current
+// page is marked aria-current=page", 0 !== 1.
+test('the bar is a named nav holding an ol, the current page marked, the separators hidden', () => {
+  const { appended } = loadShell({ path: '/notes', active: 'notes', icons: true });
+  const tag = (t) => appended.filter((e) => e && e.tagName === t);
+  const navs = tag('NAV').filter((e) => e.attrs['aria-label'] === words('nav.breadcrumb_name'));
+  assert.strictEqual(navs.length, 1, 'one nav named ' + words('nav.breadcrumb_name'));
+  assert.strictEqual(tag('OL').length, 1, 'the path is an ordered list');
+  assert.strictEqual(tag('LI').filter((e) => /hos-crumb-(home|parent|current)/.test(e.className)).length, 3, 'H, Apps, Notes: three levels');
+  const current = appended.filter((e) => e && e.attrs && e.attrs['aria-current'] === 'page');
+  assert.strictEqual(current.length, 1, 'the current page is marked aria-current=page');
+  const sep = NAV.breadcrumb.separators.find((s) => s.id === NAV.breadcrumb.default_separator).text;
+  assert.strictEqual(current[0].attrs['aria-label'], words('nav.breadcrumb_current').replace('{{page}}', words('nav.notes'))
+    .replace('{{path}}', [words('nav.breadcrumb_home'), words('nav.apps'), words('nav.notes')].join(' ' + sep + ' ')), 'its name carries the whole path');
+  const links = tag('A').filter((e) => /hos-crumb-face/.test(e.className));
+  assert.deepStrictEqual(links.map((a) => [String(a.attrs.href), String(a.attrs['aria-label'])]), [['/humanity', words('nav.breadcrumb_home')], ['/apps', words('nav.apps')]], 'the H and the parent are links');
+  const seps = tag('SPAN').filter((e) => e.className === 'hos-crumb-sep');
+  assert.ok(seps.length >= 2 && seps.every((s) => s.attrs['aria-hidden'] === 'true' && s.textContent === sep), 'each separator is the middle dot, hidden from screen readers');
+  const buttons = tag('BUTTON').map((b) => b.attrs['aria-label']);
+  for (const k of ['nav.back', 'nav.forward', 'nav.menu_name']) assert.ok(buttons.includes(words(k)), 'a button named ' + words(k));
+});
+
+// The words the path gives a page are the website's (web_label: Play opens /download, so it is
+// Download), except where they are the path's own Home: the own-life category keeps its own word,
+// Life, as on the phone app, so the path never says Home for two places.
+test('the path never says Home for two places, and Play is Download on the website', () => {
+  const web = GEN.webNav(NAV_TEXT, fs.readFileSync(GEN.EN_PATH, 'utf8'));
+  const cat = (id) => web.tree.find((c) => c.id === id);
+  assert.strictEqual(cat('own_life').label, words('nav.own_life'), 'own_life keeps its own word');
+  assert.notStrictEqual(cat('own_life').label, words('nav.breadcrumb_home'));
+  assert.strictEqual(cat('play').label, words('nav.download'));
+  assert.strictEqual(cat('play').hint, words('nav.download_hint'), 'with the Download page\'s own hint');
+  assert.strictEqual(cat('play').icon, 'download');
+});
