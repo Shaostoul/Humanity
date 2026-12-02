@@ -1024,48 +1024,8 @@
       }
     }
 
-    // ── Relay sync, push skill levels to server when user is signed in ──
-    (function initSkillRelaySync() {
-      var raw = localStorage.getItem('humanity_key_backup');
-      if (!raw) return;
-      var pub, name;
-      // No name of its own when Chat saved none (2026-11-29): "user" is not a placeholder, so the
-      // relay registered it to the key; with none, it signs in under the name already registered.
-      try { var b = JSON.parse(raw); pub = b.publicKeyHex; name = localStorage.getItem('humanity_name') || null; }
-      catch(e) { return; }
-      if (!pub) return;
-
-      var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      var ws = new WebSocket(proto + '//' + location.host + '/ws');
-
-      ws.addEventListener('open', function() {
-        ws.send(JSON.stringify({ type: 'identify', public_key: pub, display_name: name }));
-      });
-
-      ws.addEventListener('message', function(e) {
-        try {
-          var m = JSON.parse(e.data);
-          if (m.type === 'peer_list') {
-            var data = skillData || {};
-            var entries = Object.entries(data);
-            for (var i = 0; i < entries.length; i++) {
-              var sid = entries[i][0], sk = entries[i][1];
-              if (!sk || !sk.level) continue;
-              ws.send(JSON.stringify({
-                type: 'skill_update',
-                skill_id: sid,
-                reality_xp: sk.xp || 0,
-                fantasy_xp: 0,
-                level: sk.level,
-              }));
-            }
-            setTimeout(function() { ws.close(); }, 500);
-          }
-        } catch(err) {}
-      });
-
-      ws.addEventListener('error', function() { ws.close(); });
-    })();
+    // Skill levels are not pushed to the server from here (BUG-446, 2026-12-01): the socket this
+    // page opened for it never answered the sign-in challenge, so the relay dropped every update.
 
     // ── Skills init ──
     skill_loadData();

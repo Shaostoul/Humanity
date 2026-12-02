@@ -925,6 +925,48 @@
       .hub-nav .mobile-menu-btn { display: inline-flex; align-items:center; justify-content:center; margin-left:auto; }
       .hub-nav-spacer { height: 37px; }
     }
+    /* ── The phone's one-row bar (docs/design/navigation-redesign.md sections 2 and 11, 2026-12-01):
+       shown where <html data-topbar="menu"> (under 768 px, or the person's choice), in place of the
+       whole row; today's row everywhere else. Every control a finger tall (--touch-target). ── */
+    .hub-nav .hos-bar { display: none; }
+    :root[data-topbar="menu"] .hub-nav { padding: 0 6px; gap: 0; }
+    :root[data-topbar="menu"] .hub-nav > :not(.hos-bar) { display: none !important; }
+    :root[data-topbar="menu"] .hub-nav .hos-bar { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; min-height: calc(var(--touch-target) + 6px); }
+    :root[data-topbar="menu"] #hos-help-toggle { display: none !important; }
+    .hos-bar .hos-bar-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+      min-width: var(--touch-target); min-height: var(--touch-target); padding: 0 8px; box-sizing: border-box;
+      background: var(--bg-secondary); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+      font: inherit; font-size: 0.95rem; cursor: pointer; touch-action: manipulation;
+    }
+    .hos-bar .hos-bar-btn:hover { background: var(--bg-tertiary); }
+    .hos-bar .hos-bar-btn:disabled { opacity: 0.45; cursor: default; }
+    .hos-bar .hos-bar-back, .hos-bar .hos-bar-forward { padding: 0; }
+    .hos-bar .hos-bar-forward .hos-i { transform: scaleX(-1); }
+    .hos-bar .hos-bar-menu { border: 2px solid var(--accent); font-weight: 600; margin: 0 2px; }
+    .hos-bar .hos-i { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    .hos-bar .hos-h { font-weight: 900; color: var(--accent); font-size: 17px; }
+    .hos-crumbs { flex: 1; min-width: 0; }
+    .hos-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; min-width: 0; overflow: hidden; }
+    .hos-crumbs li { display: flex; align-items: center; flex-shrink: 0; min-width: 0; white-space: nowrap; }
+    .hos-crumbs li[hidden] { display: none; }
+    .hos-crumbs li.hos-crumb-current { flex-shrink: 1; overflow: hidden; }
+    .hos-crumbs.hos-fit-measure li.hos-crumb-current { flex-shrink: 0; }
+    .hos-crumb-sep { color: var(--text-muted); padding: 0 4px; flex-shrink: 0; }
+    .hos-crumbs .hos-crumb-face {
+      display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: var(--touch-target); padding: 0 6px;
+      color: var(--text); background: transparent; border: 0; border-radius: var(--radius); font: inherit; font-size: 0.95rem;
+      text-decoration: none; cursor: pointer; box-sizing: border-box;
+    }
+    .hos-crumbs a.hos-crumb-face:hover, .hos-crumbs button.hos-crumb-face:hover { background: var(--bg-tertiary); }
+    .hos-crumbs .hos-crumb-home .hos-crumb-face, .hos-crumbs .hos-crumb-more .hos-crumb-face { min-width: var(--touch-target); justify-content: center; }
+    .hos-crumbs .hos-crumb-current .hos-crumb-face { cursor: default; font-weight: 600; overflow: hidden; }
+    .hos-crumbs .hos-crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    /* How buttons show (the Aa choice, nav_display_mode): the H is its icon alone wherever icons show. */
+    .hos-bar .hos-w-home { display: none; }
+    .hub-nav[data-navmode="icon"] .hos-bar .hos-w:not(.hos-w-keep) { display: none; }
+    .hub-nav[data-navmode="text"] .hos-bar .hos-i { display: none; }
+    .hub-nav[data-navmode="text"] .hos-bar .hos-w-home { display: inline; }
     /* The hint mode (Settings > Appearance > Page Hints, 2026-10-22, the desktop
        app's Full / Hover / Off): a setting's description line hides behind a
        "(?)" in Hover and is gone in Off; its words stay the hover hint. */
@@ -981,6 +1023,84 @@
       { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", active: "settings" } // i18n-exempt: en.json's words for its key
     ] }
   ];
+  // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.
+  var NAV_TREE = [
+    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "directory", href: "/identity", icon: "key", label: "Directory", key: "humanity.nav_directory", hint: "Shows your identity here: your key, what others have vouched for, and your trust score.", hintKey: "humanity.nav_directory_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support the project with money, and where the money goes.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", hint: "Recipes, and making things from what you have.", hintKey: "nav.crafting_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks, your maps and your money.", hintKey: "nav.home_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "browser", href: "/web", icon: "website", label: "Browser", key: "nav.browser", hint: "Websites, read here or opened in your browser.", hintKey: "nav.browser_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+    ] },
+    { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", items: [ // i18n-exempt: en.json's words for its key
+      { id: "server_settings", href: "/admin", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
+    ] }
+  ];
+  var NAV_OUTSIDE = [
+    { id: "menu", href: "/menu", icon: "", label: "Menu", key: "nav.menu", hint: "Opens the list of every page, with help for this page and how the buttons show.", hintKey: "nav.menu_hint" }, // i18n-exempt: en.json's words for its key
+    { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", hint: "Getting started by doing: short chains of steps toward clean water, food and power.", hintKey: "nav.onboarding_hint" } // i18n-exempt: en.json's words for its key
+  ];
+  var NAV_CRUMB = { home: "humanity", sep: "middle_dot" };
+  var NAV_SEPARATORS = [
+    { id: "middle_dot", text: "·", label: "Middle dot", key: "nav.separator_middle_dot", hint: "The narrowest. Screen readers read it as a short pause.", hintKey: "nav.separator_middle_dot_hint" }, // i18n-exempt: en.json's words for its key
+    { id: "right_arrow", text: "→", label: "Right arrow", key: "nav.separator_right_arrow", hint: "Points from where the app starts to the page you are on.", hintKey: "nav.separator_right_arrow_hint" }, // i18n-exempt: en.json's words for its key
+    { id: "right_bullet", text: "‣", label: "Right bullet", key: "nav.separator_right_bullet", hint: "A small pointed bullet, between the other two in width.", hintKey: "nav.separator_right_bullet_hint" } // i18n-exempt: en.json's words for its key
+  ];
+  var NAV_CHAPTERS = [
+    { id: "help", kind: "help", label: "Help", key: "menu.help", hint: "Guidance for the page you were on, and how to tell us about a problem.", hintKey: "menu.help_hint" }, // i18n-exempt: en.json's words for its key
+    { id: "how_buttons_show", kind: "bar_choices", label: "How buttons show", key: "menu.how_buttons_show", hint: "Pictures, names or both on the buttons, what goes between the parts of the path, and which top bar.", hintKey: "menu.how_buttons_show_hint" } // i18n-exempt: en.json's words for its key
+  ];
+  var NAV_WORDS = {
+    "nav.back": "Back", // i18n-exempt: en.json's words for its key
+    "nav.back_hint": "Goes back to where you were before this. The mouse's back button and Alt+Left do the same.", // i18n-exempt: en.json's words for its key
+    "nav.forward": "Forward", // i18n-exempt: en.json's words for its key
+    "nav.forward_hint": "Goes forward again, to where you went back from. The mouse's forward button and Alt+Right do the same.", // i18n-exempt: en.json's words for its key
+    "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
+    "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
+    "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_name": "Where you are", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_home": "Home", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_home_hint": "Goes to the Humanity page, where the app starts.", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_parent_hint": "Goes to the page this one sits under.", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_more": "The rest of the path", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_more_hint": "Part of the path is hidden to fit the screen. Opens the Menu, which shows all of it.", // i18n-exempt: en.json's words for its key
+    "nav.breadcrumb_current": "{{page}}, current page ({{path}})" // i18n-exempt: en.json's words for its key
+  };
   // END GENERATED NAVIGATION
 
   // Helper: build a nav tab anchor.
@@ -1018,6 +1138,227 @@
       return '<span class="' + group.cls + '">' + group.tabs.map(navRowTab).join('') + '</span>';
     }).join('<div class="nav-divider"></div>');
   }
+
+  // ── The phone's one-row bar and the Menu page's data (docs/design/navigation-redesign.md
+  // sections 2, 4 and 11; the website's mirror of src/gui/pages/menu/, 2026-12-01) ──
+  // Under the phone width this site already uses for its menu (768 px), or wherever the person
+  // chose it (the Menu page's "Top bar"), one row: Back, Forward, the Menu button (opens /menu) and
+  // the breadcrumb, H then the parent then the page. Above it today's row stays. The notices bell
+  // is not drawn here: on the website it lives in the chat page's own header, because the notices
+  // come only from an open chat tab and a bell on other pages could never fill
+  // (docs/design/notifications.md, "Where the bell sits").
+  var NAV_PHONE_WIDTH = 768;
+  // The choices, in the website's settings store under the app's config names (section 11.5).
+  function navPrefs() {
+    try { return JSON.parse(localStorage.getItem(window.HOS_STORAGE_KEY || 'humanity_settings')) || {}; } catch (e) { return {}; }
+  }
+  function navSetPref(name, value) {
+    try {
+      var key = window.HOS_STORAGE_KEY || 'humanity_settings';
+      var s = JSON.parse(localStorage.getItem(key)) || {};
+      if (value === null || value === undefined) delete s[name]; else s[name] = value;
+      localStorage.setItem(key, JSON.stringify(s));
+    } catch (e) { /* storage blocked: this page only */ }
+  }
+  // A word by key: the person's language once i18n.js has loaded, else the English written above.
+  function navWord(key, vars) {
+    var w = (window.i18n && typeof window.i18n.t === 'function') ? window.i18n.t(key, vars) : '';
+    if (!w || w === key) {
+      w = NAV_WORDS[key] || key;
+      if (vars) Object.keys(vars).forEach(function (k) { w = w.split('{{' + k + '}}').join(vars[k]); });
+    }
+    return w;
+  }
+  // An entry's words by its key, so a translation reaches it too.
+  function navEntryWord(e) { var w = navWord(e.key); return w === e.key ? e.label : w; }
+  function navEntryHint(e) { if (!e.hintKey) return ''; var w = navWord(e.hintKey); return w === e.hintKey ? e.hint : w; }
+  function navSeparator(id) {
+    var chosen = id || navPrefs().nav_separator;
+    var s = NAV_SEPARATORS.filter(function (x) { return x.id === chosen; })[0] ||
+      NAV_SEPARATORS.filter(function (x) { return x.id === NAV_CRUMB.sep; })[0];
+    return s ? s.text : '·';
+  }
+  // An address as the path the menu file names: /pages/notes.html and /notes.html are /notes.
+  function navNormPath(p) {
+    p = String(p || '/').replace(/^\/pages\//, '/').replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+    if (p.length > 1 && p.charAt(p.length - 1) === '/') p = p.slice(0, -1);
+    return p || '/';
+  }
+  // The path to a page, Home first (src/gui/pages/menu/crumbs.rs, the same rules): Home alone on
+  // Home; H and the page for a category's page; H, the category and the page for an item; under
+  // Home's own category the parent IS Home, so H and the page; a page outside the rows with words
+  // of its own (the Menu page): H and the page. Each level: { role: 'home'|'parent'|'current', e }.
+  function navCrumbs(path, hash) {
+    path = navNormPath(path);
+    var full = path + (hash || '');
+    var home = NAV_TREE.filter(function (c) { return c.id === NAV_CRUMB.home; })[0] || NAV_TREE[0];
+    if (!home) return [];
+    // How well an address names this page: with its #part exactly, the page exactly, or a page under it.
+    function match(href) {
+      if (href === full) return 3;
+      if (href === path) return 2;
+      return (href.indexOf('#') < 0 && href !== '/' && path.indexOf(href + '/') === 0) ? 1 : 0;
+    }
+    var best = null, score = 0;
+    NAV_TREE.forEach(function (c) {
+      var s = match(c.href);
+      if (s > score) { score = s; best = { c: c, i: null }; }
+      c.items.forEach(function (i) {
+        var t = match(i.href);
+        if (t > score) { score = t; best = { c: c, i: i }; }
+      });
+    });
+    var out = [{ role: 'home', e: home }];
+    if (best) {
+      if (best.c !== home && best.i) out.push({ role: 'parent', e: best.c });
+      if (best.i) out.push({ role: 'current', e: best.i });
+      else if (best.c !== home) out.push({ role: 'current', e: best.c });
+      else out[0].role = 'current-home';
+      return out;
+    }
+    var o = NAV_OUTSIDE.filter(function (x) { return match(x.href) >= 2; })[0];
+    if (o) out.push({ role: 'current', e: o });
+    return out;
+  }
+  // The whole path in words, levels joined by the separator ("Home · Apps · Notes").
+  function navPathWords(levels, sep) {
+    return levels.map(function (l) { return l.role === 'home' || l.role === 'current-home' ? navWord('nav.breadcrumb_home') : navEntryWord(l.e); })
+      .join(' ' + (sep || navSeparator()) + ' ');
+  }
+  // Which top bar is in force: the person's choice, else this screen's own (the bar under the phone width).
+  function navTopBar() {
+    var c = navPrefs().nav_top_bar;
+    if (c === 'menu' || c === 'rows') return c;
+    return (window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches) ? 'menu' : 'rows';
+  }
+  // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
+  window.hosNav = {
+    tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
+    crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, word: navEntryWord, hint: navEntryHint,
+    phoneWidth: NAV_PHONE_WIDTH,
+  };
+
+  // An element with a class and its words or attributes.
+  function navEl(tag, cls, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    Object.keys(attrs || {}).forEach(function (k) { if (attrs[k] !== '' && attrs[k] !== null) el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+  // A picture from web/shared/icons.js (the brand H for `humanity`), hidden from screen readers.
+  function navIcon(name, size) {
+    var span = navEl('span', 'hos-i', { 'aria-hidden': 'true' });
+    if (name === 'humanity') { span.className = 'hos-i hos-h'; span.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
+    else if (name && window.hosIcon) span.innerHTML = hosIcon(name, size || 16);
+    return span;
+  }
+  function navWords(text, cls) { var s = navEl('span', 'hos-w' + (cls ? ' ' + cls : '')); s.textContent = text; return s; }
+  // Going to the Menu page remembers the page it was opened over (its Help chapter and its Back).
+  function navOpenMenu() {
+    if (navNormPath(location.pathname) === '/menu') { navMenuBack(); return; }
+    try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
+    location.href = '/menu';
+  }
+  // Leave the Menu page: back where it was opened from (history), else to that page, else Home.
+  function navMenuBack() {
+    var from = '';
+    try { from = sessionStorage.getItem('hos_menu_from') || ''; } catch (e) { /* none */ }
+    var sameSite = document.referrer && document.referrer.indexOf(location.origin + '/') === 0;
+    if (sameSite && history.length > 1) { history.back(); return; }
+    location.href = from || (NAV_TREE.filter(function (c) { return c.id === NAV_CRUMB.home; })[0] || { href: '/' }).href;
+  }
+  window.hosNav.openMenu = navOpenMenu;
+  window.hosNav.menuBack = navMenuBack;
+
+  // The bar's contents, built again when the language, the separator or the address changes.
+  function navBarFill(bar) {
+    bar.textContent = '';
+    var hasNavApi = !!(window.navigation && 'canGoBack' in window.navigation);
+    [['back', 'nav.back', 'nav.back_hint', 'nav.back_none_hint'], ['forward', 'nav.forward', 'nav.forward_hint', 'nav.forward_none_hint']].forEach(function (a) {
+      var btn = navEl('button', 'hos-bar-btn hos-bar-' + a[0], { type: 'button', 'aria-label': navWord(a[1]), 'data-tip': navWord(a[1]) });
+      btn.appendChild(navIcon('arrow-left', 18));
+      // Where the browser says there is nothing to go to (its Navigation API), the arrow rests;
+      // without it (Safari today) the arrow stays and the browser does nothing at the end.
+      var none = hasNavApi && !(a[0] === 'back' ? window.navigation.canGoBack : window.navigation.canGoForward);
+      if (none) btn.disabled = true;
+      btn.setAttribute('data-tip-desc', navWord(none ? a[3] : a[2]));
+      btn.addEventListener('click', function () { if (a[0] === 'back') history.back(); else history.forward(); });
+      bar.appendChild(btn);
+    });
+    var menuBtn = navEl('button', 'hos-bar-btn hos-bar-menu', {
+      type: 'button', 'aria-label': navWord('nav.menu_name'), 'data-tip': navWord('nav.menu'), 'data-tip-desc': navWord('nav.menu_hint'),
+    });
+    menuBtn.appendChild(navIcon('menu', 18));
+    menuBtn.appendChild(navWords(navWord('nav.menu')));
+    menuBtn.addEventListener('click', navOpenMenu);
+    bar.appendChild(menuBtn);
+
+    var levels = navCrumbs(location.pathname, location.hash);
+    var sep = navSeparator();
+    var crumbs = navEl('nav', 'hos-crumbs', { 'aria-label': navWord('nav.breadcrumb_name') });
+    var ol = navEl('ol');
+    function sepSpan() { var s = navEl('span', 'hos-crumb-sep', { 'aria-hidden': 'true' }); s.textContent = sep; return s; }
+    levels.forEach(function (l, n) {
+      var li = navEl('li', 'hos-crumb-' + (l.role === 'current-home' ? 'home hos-crumb-current' : l.role));
+      if (n > 0) li.appendChild(sepSpan());
+      var name = (l.role === 'home' || l.role === 'current-home') ? navWord('nav.breadcrumb_home') : navEntryWord(l.e);
+      var face;
+      if (l.role === 'current' || l.role === 'current-home') {
+        face = navEl('span', 'hos-crumb-face', { 'aria-current': 'page', 'aria-label': navWord('nav.breadcrumb_current', { page: name, path: navPathWords(levels, sep) }) });
+      } else {
+        face = navEl('a', 'hos-crumb-face', {
+          href: l.e.href, 'aria-label': name, 'data-tip': name,
+          'data-tip-desc': navWord(l.role === 'home' ? 'nav.breadcrumb_home_hint' : 'nav.breadcrumb_parent_hint'),
+        });
+      }
+      face.appendChild(navIcon(l.e.icon, 16));
+      // A level with no picture keeps its words in "Icon only": a level is never blank.
+      face.appendChild(navWords(name, (l.role === 'home' || l.role === 'current-home') ? 'hos-w-home' : 'hos-crumb-name' + (l.e.icon ? '' : ' hos-w-keep')));
+      li.appendChild(face);
+      ol.appendChild(li);
+      // Where the parent does not fit, a "..." button that opens the Menu stands in its place.
+      if (l.role === 'parent') {
+        var more = navEl('li', 'hos-crumb-more');
+        more.hidden = true;
+        more.appendChild(sepSpan());
+        var mb = navEl('button', 'hos-crumb-face', {
+          type: 'button', 'aria-label': navWord('nav.breadcrumb_more'), 'data-tip': navWord('nav.breadcrumb_more'), 'data-tip-desc': navWord('nav.breadcrumb_more_hint'),
+        });
+        mb.textContent = '...'; // i18n-exempt: an ellipsis, named by its aria-label
+        mb.addEventListener('click', navOpenMenu);
+        more.appendChild(mb);
+        ol.appendChild(more);
+      }
+    });
+    crumbs.appendChild(ol);
+    bar.appendChild(crumbs);
+    navBarFit(bar);
+  }
+  // The fitting (section 2, as bar.rs `fit`): everything; else the parent becomes "..."; else the
+  // "..." goes too; then the page's name ends in an ellipsis (CSS). The H always stays.
+  function navBarFit(bar) {
+    var crumbs = bar.querySelector('.hos-crumbs');
+    var ol = crumbs && crumbs.querySelector('ol');
+    if (!ol || !bar.offsetWidth) return;
+    var parent = ol.querySelector('.hos-crumb-parent');
+    var more = ol.querySelector('.hos-crumb-more');
+    crumbs.classList.add('hos-fit-measure');
+    function over() { return ol.scrollWidth > ol.clientWidth + 1; }
+    if (parent) { parent.hidden = false; more.hidden = true; }
+    if (parent && over()) {
+      parent.hidden = true; more.hidden = false;
+      if (over()) more.hidden = true;
+    }
+    crumbs.classList.remove('hos-fit-measure');
+  }
+  // Which bar shows: `data-topbar` on <html> ("menu" or "rows"); the CSS below does the rest.
+  function navApplyTopBar() {
+    document.documentElement.setAttribute('data-topbar', navTopBar());
+    var bar = document.querySelector('.hub-nav .hos-bar');
+    if (bar) navBarFit(bar);
+  }
+  window.hosNav.applyTopBar = navApplyTopBar;
 
   // ── The app commits to one reality: your real life. ──
   // There is NO Real/Sim toggle (removed from native in v0.197.0; the web
@@ -1063,6 +1404,30 @@
     '<div id="webview-tabs-bar" style="display:none;height:32px;background:var(--hos-chrome-bg);border-bottom:1px solid var(--border);align-items:center;padding:0 var(--space-xl);gap:var(--space-sm);overflow-x:auto;"></div>' +
     '<div class="nav-separator"></div>';
   document.body.prepend(nav);
+
+  // The phone's one-row bar, inside the same fixed nav so the spacer under it follows its height
+  // (navBarFill above; which bar shows is `data-topbar`, set before the first paint).
+  (function mountPhoneBar() {
+    var navEl = nav.querySelector('.hub-nav');
+    if (!navEl) return;
+    var bar = document.createElement('div');
+    bar.className = 'hos-bar';
+    navEl.insertBefore(bar, navEl.firstChild);
+    navApplyTopBar();
+    navBarFill(bar);
+    window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); };
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
+      if (mq.addEventListener) mq.addEventListener('change', navApplyTopBar);
+    }
+    window.addEventListener('resize', function () { navBarFit(bar); });
+    window.addEventListener('hashchange', function () { navBarFill(bar); });
+    window.addEventListener('languagechange', function () { navBarFill(bar); });
+    document.addEventListener('languagechange', function () { navBarFill(bar); });
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === (window.HOS_STORAGE_KEY || 'humanity_settings')) window.hosNav.refreshBar(); });
+    // Fonts and icons settle after the first layout: fit once more.
+    setTimeout(function () { navBarFit(bar); }, 80);
+  })();
 
   // ── Skip to the page (WCAG 2.4.1; the accessibility audit, docs/design/wcag-audit-2026-10-23.md) ──
   // The keyboard's first stop: it jumps past the top menu and the footer bar to the page's
@@ -1120,16 +1485,18 @@
       // The same height for whatever sticks under the nav (/shared/server-strip.js: top: var(--hos-nav-h)).
       document.documentElement.style.setProperty('--hos-nav-h', h + 'px');
     }
+    // Kept as `nav_display_mode` in the settings store, the app's config name (2026-12-01): the
+    // Menu page's "Button style" sets the same choice, and the phone bar follows it too.
     var btn = document.getElementById('hos-navmode-btn');
     if (btn) {
       btn.addEventListener('click', function() {
-        var cur = 'both';
-        try { cur = localStorage.getItem('humanity_navmode') || 'both'; } catch (e) { /* storage blocked */ }
+        var cur = navPrefs().nav_display_mode || 'both';
         var next = MODES[(MODES.indexOf(cur) + 1) % MODES.length];
-        try { localStorage.setItem('humanity_navmode', next); } catch (e) { /* storage blocked: this page only */ }
+        navSetPref('nav_display_mode', next);
         applyMode(next);
       });
     }
+    window.hosNav.applyMode = applyMode;
     // React to a resize (viewport width change re-wraps the row).
     if (window.ResizeObserver) {
       new ResizeObserver(syncSpacer).observe(navEl);
@@ -1138,9 +1505,7 @@
     }
     // A blocked storage (a private window, site data turned off) throws here; it must not stop the
     // rest of the shell, the unfinished-software warning included (2026-11-02).
-    var savedMode = 'both';
-    try { savedMode = localStorage.getItem('humanity_navmode') || 'both'; } catch (e) { /* the default */ }
-    applyMode(savedMode);
+    applyMode(navPrefs().nav_display_mode || 'both');
     // One more sync after layout/fonts settle.
     setTimeout(syncSpacer, 60);
   })();
@@ -2155,7 +2520,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1580.0';
+    var CURRENT_VERSION = '0.1581.0';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min

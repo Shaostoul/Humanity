@@ -78,7 +78,7 @@
   <script src="/shared/icons.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
-  <script src="/shared/shell.js?v=20261202" data-active="chat"></script>
+  <script src="/shared/shell.js?v=20261242" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=1"></script>
@@ -813,7 +813,7 @@
   <!-- self-mail.js: my own copy of a private message (and the other mail to my own mailbox that
        pairs with a message to someone) leaves a random 20 s to 2 min after it, so the server never
        stores the two side by side (BUG-259). Before app.js, which attaches it to every socket. -->
-  <script src="/shared/self-mail.js?v=1"></script>
+  <script src="/shared/self-mail.js?v=2"></script>
   <script src="/chat/crypto.js?v=20261122"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
@@ -856,7 +856,7 @@
        chat-dms.js, chat-ui.js and chat-privacy.js, which call them. -->
   <script src="/chat/chat-data-saving.js?v=2026113021"></script>
   <script src="/chat/chat-outbox.js?v=2026113022"></script>
-  <script src="/chat/app.js?v=2026113021"></script>
+  <script src="/chat/app.js?v=2026120101"></script>
   <script src="/chat/chat-messages.js?v=32"></script>
   <script src="/chat/chat-dms.js?v=2026113022"></script>
   <script src="/chat/chat-social.js?v=2026113021"></script>

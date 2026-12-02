@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.menu">Menu, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.menu" content="Every page of HumanityOS in one list, with help for the page you were on and how the buttons show.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.menu" content="Menu, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.menu" content="Every page of HumanityOS in one list, with help for the page you were on and how the buttons show.">
+  <meta property="og:url" content="https://united-humanity.us/menu">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): every page
+       in one list, a chapter per category of data/gui/navigation.json, then Help and How buttons
+       show. The website's mirror of the app's Menu page (src/gui/pages/menu/mod.rs). A full page,
+       never a drawer; nothing collapsed. Rows the whole width (at most 960 px), each a finger tall
+       and more, the name at about 1.4 times the body text. Theme tokens only. */
+    .menu-page { max-width: 960px; margin: 0 auto; padding: var(--space-md) 16px var(--space-xl); box-sizing: border-box; }
+    .menu-head { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-sm); }
+    .menu-head h1 { margin: 0; font-size: 1.6rem; color: var(--text); }
+    .menu-back {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch-target); min-width: var(--touch-target);
+      padding: 0 var(--space-md); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary);
+      color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .menu-back:hover { background: var(--bg-tertiary); }
+    .menu-here { margin: 0 0 var(--space-lg); color: var(--text-secondary); overflow-wrap: anywhere; }
+    .menu-chapter { margin: 0 0 var(--space-lg); }
+    .menu-chapter h2 { margin: 0 0 var(--space-xs); font-size: 1.05rem; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+    .menu-chapter > p { margin: 0 0 var(--space-sm); color: var(--text-secondary); }
+    .menu-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .menu-row {
+      display: flex; align-items: center; gap: var(--space-md); min-height: 64px; padding: var(--space-sm) var(--space-md); box-sizing: border-box;
+      border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text); text-decoration: none;
+    }
+    .menu-row:hover, .menu-row:focus-visible { background: var(--bg-card-hover); border-color: var(--accent); }
+    .menu-row[aria-current] { border-color: var(--accent); }
+    .menu-row-icon { flex-shrink: 0; width: 28px; display: inline-flex; justify-content: center; color: var(--text-secondary); }
+    .menu-row-icon.menu-h { font-weight: 900; font-size: 1.4rem; color: var(--accent); }
+    .menu-row-text { display: flex; flex-direction: column; min-width: 0; }
+    .menu-row-name { font-size: 1.4rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .menu-row-hint { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .menu-topic { margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+    .menu-topic h3 { margin: 0 0 var(--space-xs); font-size: 1.05rem; color: var(--text); }
+    .menu-topic p { margin: 0 0 var(--space-xs); color: var(--text-secondary); line-height: 1.45; }
+    .menu-btn {
+      display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-md); border: 1px solid var(--border);
+      border-radius: var(--radius); background: var(--bg-secondary); color: var(--text); text-decoration: none; font-weight: 600;
+    }
+    .menu-btn:hover { background: var(--bg-tertiary); }
+    .menu-choice { border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); }
+    .menu-choice legend { padding: 0 var(--space-xs); color: var(--text); font-weight: 600; }
+    .menu-choice > p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
+    .menu-option { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch-target); padding: var(--space-xs) 0; cursor: pointer; }
+    .menu-option input { margin-top: 4px; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+    .menu-option span { display: flex; flex-direction: column; }
+    .menu-option strong { color: var(--text); font-weight: 600; }
+    .menu-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js" data-active="menu"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<main class="menu-page">
+  <div class="menu-head">
+    <button id="menu-back" class="menu-back" type="button" data-i18n="nav.back" data-i18n-tip="menu.back_hint"
+      data-tip-desc="Closes the menu and goes back to the page you were on.">Back</button>
+    <h1 data-i18n="menu.title">Menu</h1>
+  </div>
+  <p id="menu-here" class="menu-here"></p>
+  <div id="menu-chapters"></div>
+</main>
+<script src="/pages/menu-app.js"></script>
+</body>
+</html>
