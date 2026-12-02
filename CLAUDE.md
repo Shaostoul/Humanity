@@ -195,8 +195,9 @@ brief`'s signing state orients the session; it is not something to relay.
 
 **Standing permissions: act, don't ask (operator, 2026-11-07, approving the list: "I like your
 suggestions. Let's work through these").** For the top-level session, the orchestrator:
-- **Releases need no go-ahead.** Cut one with the `release` skill when the batch has passed `just
-  verify-runtime` (and `just verify-browser-webrtc` when WebRTC or a crate under it changed), at
+- **Releases need no go-ahead.** Cut one with the `release` skill when the batch has passed its checks (`just verify-runtime` only
+  when it touches startup, graphics, config or identity loading, the updater or the main loop: the
+  release skill says when, operator 2026-12-02) (and `just verify-browser-webrtc` when WebRTC or a crate under it changed), at
   most twice a day.
 - **Release assets are yours to upload** (`gh release`; an asset release always `--latest=false`,
   so `releases/latest` stays the newest game release).

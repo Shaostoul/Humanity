@@ -145,6 +145,21 @@ Each line is written the way a player would hear it; the release notes and
 - The website on a phone shows the same one-row bar and full-screen Menu as the phone app.
 - The Library's pages about HumanityOS itself are checked against today's app and brought up to date.
 
+### v0.1582.0 (2 December 2026)
+
+- The phone app asks Android to allow notifications on its own, so messages reach the lock screen and the notification bar.
+- A direct message's menu on a phone starts with Call; Android's Back closes the People list and My code before leaving the chat; "Who can reach me" opens on the first press; the keyboard comes back when you tap the text box.
+
+### v0.1583.0 (2 December 2026)
+
+- Calls on the phone app connect, with sound both ways. A call nobody answers ends after 30 seconds, and a call to someone offline says so at once.
+- The website's direct messages have a Call button; a person on several devices keeps their name; "Send a file" fits a phone's screen.
+- Every long list keeps scrolling after a flick, and the lock-screen line is on by default (it says only that something new arrived).
+
+### v0.1584.0 (2 December 2026)
+
+- Muting a call stops your microphone completely: unmuting can no longer send what you said while muted. Music and background sounds stay silent during calls.
+
 ### Next release
 
 

@@ -48,9 +48,12 @@ cargo check --features relay --no-default-features  # the deploy feature set; al
 
 - `just lints` and `just rig-tests`.
 - The lib tests unless they already passed on this exact tree: `just test-lib`.
-- `just verify-runtime` (boots the release exe, enters the world, fails on any PANIC). Mandatory
-  when the batch touched the renderer, shaders, pipelines, bind groups or startup; run it anyway
-  for any Rust release.
+- `just verify-runtime` (boots the release exe, enters the world, fails on any PANIC). Run it ONLY
+  when the batch touched the renderer, shaders, pipelines, bind groups, startup, config or identity
+  loading, the updater, or the main loop; otherwise skip it and say so in the release commit
+  (operator, 2026-12-02: "let's make sure we optimize development. 5-10 minutes is a long time ...
+  If we optimize right we could theoretically stretch our AI usage limits further"). It costs 5 to
+  10 minutes of his PC, closes his game, and its logs cost usage to read.
 - The rigs the batch touched (the `game-checks` skill lists them).
 - `just verify-browser-webrtc` (the desktop app's calls and files against a real headless
   Chromium, about a minute, no game boot) when WebRTC or anything under it changed since the last

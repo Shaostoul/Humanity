@@ -1546,9 +1546,16 @@ async function main() {
           const fcv = path.join(RIG, "debug", "frame_costs.json");
           if (fs.existsSync(fcv)) fs.copyFileSync(fcv, path.join(OUT, `${v.id}-costs.json`));
         }
+        // A low-impact boot (verify-runtime beside the operator's GPU-heavy program) draws fewer
+        // trees on purpose, so the card floor is a picture judgment it cannot meet: report it, do
+        // not fail on it (2026-12-02: 783 of 1000 failed v0.1584.0's boot check twice beside his game).
         if (rec.ok && rec.tree_cards && rec.tree_cards.judged && !rec.tree_cards.ok) {
-          rec.ok = false;
-          rec.error = `TREE CARDS: ${rec.tree_cards.message}`;
+          if (BOOT_PLAN && BOOT_PLAN.lowImpact) {
+            log(`  note (low impact, not judged): TREE CARDS: ${rec.tree_cards.message}`);
+          } else {
+            rec.ok = false;
+            rec.error = `TREE CARDS: ${rec.tree_cards.message}`;
+          }
         }
         if (rec.ok && rec.ground_probe && !rec.ground_probe.ok) {
           rec.ok = false;
