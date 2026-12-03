@@ -160,6 +160,10 @@ Each line is written the way a player would hear it; the release notes and
 
 - Muting a call stops your microphone completely: unmuting can no longer send what you said while muted. Music and background sounds stay silent during calls.
 
+### v0.1585.0 (2 December 2026)
+
+- Calls hold a moment of the other person's voice before playing it, so late packets no longer cut to silence with a click (meant to stop the chirps heard on the phone during calls).
+
 ### Next release
 
 

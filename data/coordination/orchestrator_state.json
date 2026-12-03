@@ -2113,6 +2113,12 @@
       "decision": "v0.1584.0 RELEASED and delivered (BUG-457: muted call audio is never queued or sent; music, tones and hum silent while voice is live). verify-runtime entered the world with zero panics; its one failure was the tree-card floor on fuji-forest-ground (783 of 1000), a picture judgment a LOW IMPACT boot (beside the operator's Helldivers 2) cannot meet. Fixed in scripts/probe-sweep.js: under a low-impact boot plan the tree-card floor is logged as a note, not a failure. Also: verify-runtime is now CONDITIONAL (release skill step 3 and CLAUDE.md standing permissions): only when a batch touches the renderer, shaders, pipelines, bind groups, startup, config or identity loading, the updater or the main loop; otherwise skipped and said so in the release commit.",
       "why": "Operator, 2026-12-02: 'let's make sure we optimize development. 5-10 minutes is a long time ... If we optimize right we could theoretically stretch our AI usage limits further.' The boot costs his PC 5 to 10 minutes, closes his game, and its logs cost usage to read; a chat-only batch cannot break world entry.",
       "next": "After the 2026-12-04 reset: the phone list in the previous entry (the chirp, the relaunch hang, calls stopping after 1-2, the update-size fix, GameActivity text input)."
+    },
+    {
+      "date": "2026-12-02",
+      "decision": "v0.1585.0 RELEASED and delivered: a playback jitter buffer in net::voice (the voice thread pushed each packet to the speaker on arrival, so the ring ran dry between late packets and played hard zeros; now after running dry it waits for 60 ms queued or 120 ms, and fades each restart in over ~2 ms). Aimed at the phone's call chirp, NOT confirmed: ruled out were the ring repeat (RING_EVERY 3 s, ends on answer, on_ring refuses while busy), the stay-connected notice (IMPORTANCE_LOW) and music (v0.1584.0 silences it in calls).",
+      "why": "Operator, 2026-12-02: 'Let's try to fix that chirp with our last 4%'. Without the phone's run.log the cause could not be proven; the jitter buffer is real VoIP architecture either way.",
+      "next": "Operator tests a phone call on v0.1585.0. If the chirp remains: get the phone's run.log from that call (after the 2026-12-04 reset), then the rest of the phone list (relaunch hang, calls stopping after 1-2, update size, GameActivity)."
     }
   ],
   "active_scopes_to_avoid": [
