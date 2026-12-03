@@ -2119,6 +2119,12 @@
       "decision": "v0.1585.0 RELEASED and delivered: a playback jitter buffer in net::voice (the voice thread pushed each packet to the speaker on arrival, so the ring ran dry between late packets and played hard zeros; now after running dry it waits for 60 ms queued or 120 ms, and fades each restart in over ~2 ms). Aimed at the phone's call chirp, NOT confirmed: ruled out were the ring repeat (RING_EVERY 3 s, ends on answer, on_ring refuses while busy), the stay-connected notice (IMPORTANCE_LOW) and music (v0.1584.0 silences it in calls).",
       "why": "Operator, 2026-12-02: 'Let's try to fix that chirp with our last 4%'. Without the phone's run.log the cause could not be proven; the jitter buffer is real VoIP architecture either way.",
       "next": "Operator tests a phone call on v0.1585.0. If the chirp remains: get the phone's run.log from that call (after the 2026-12-04 reset), then the rest of the phone list (relaunch hang, calls stopping after 1-2, update size, GameActivity)."
+    },
+    {
+      "date": "2026-12-02",
+      "decision": "The chirp SURVIVED v0.1585.0's jitter buffer (operator: 'Still made the sound'). Keep the buffer (real architecture), but the cause is elsewhere. FIRST after the 2026-12-04 reset: (1) a 'Send my log' control on the phone (Settings or the Bugs page: run.log as a file into a chosen DM, or to the bug report), since there is no adb here and no way to get the phone's run.log today; this also serves village support. (2) Voice diagnostics written to run.log with timestamps: every sound effect or notice sound played (id), every audio stream open, close or error, speaker underruns per second, voice session start and stop. Then one call, and read what fired at each chirp. Suspects still open: a sound played per call-signalling frame (ICE candidates arrive in a burst at call start), audio streams reopening, an Android system tone.",
+      "why": "Guessing has cost two releases; the next move is evidence.",
+      "next": "Build (1) and (2), release, operator makes one call and sends the log."
     }
   ],
   "active_scopes_to_avoid": [
