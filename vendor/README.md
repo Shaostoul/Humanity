@@ -71,3 +71,24 @@ the `rav1d` line under `[patch.crates-io]` in `Cargo.toml`, bump the `rav1d`
 version pin, and run `media::tests::rav1d_threaded_decode_stress` (ignored;
 run it with `--ignored` in a debug build) twenty times: zero aborts before the
 vendored copy goes.
+
+## ndk 0.9.0 (`vendor/ndk/`)
+
+**What it is.** The Rust bindings to Android's native APIs
+(<https://github.com/rust-mobile/ndk>), MIT OR Apache-2.0 (the published crate
+ships no licence file; the licence is its `Cargo.toml`'s `license` field). cpal,
+our audio library, opens Android's AAudio streams through it. Copied from the
+crates.io 0.9.0 release, unchanged except below.
+
+**What changed (2026-12-02).** `AudioStreamBuilder::direction` sets the input
+preset VOICE_COMMUNICATION on every microphone stream
+(`set_voice_communication_preset`, at the end of `src/audio.rs`), so Android
+applies its echo canceller, noise suppressor and gain control. cpal 0.18.2 sets
+no preset, so the mic opened as VOICE_RECOGNITION with no echo cancelling: on a
+phone call the loudspeaker went straight back into the microphone (the chirp the
+operator heard on the phone and then on his PC). The call is looked up at run
+time because it exists only from Android 9 (API 28) while the app supports
+Android 8 (API 26); there the stream keeps the default preset.
+
+**Going back.** When cpal (or ndk) offers an input preset itself, set it there,
+delete `vendor/ndk/` and its line in `[patch.crates-io]`.

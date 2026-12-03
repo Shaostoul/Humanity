@@ -595,6 +595,8 @@ opt-level = 3
 # vendor/README.md says what changed and how to return to crates.io.
 [patch.crates-io]
 rav1d = { path = "vendor/rav1d" }
+# Android audio: microphone streams ask for the voice-call preset (echo cancelling), vendor/README.md.
+ndk = { path = "vendor/ndk" }
 
 # NOTE: a UI-snapshot harness (render egui pages to PNGs for review/regression,
 # v0.495) lives in src/gui/ui_snapshots.rs. It uses the app's OWN egui + egui-wgpu
