@@ -164,6 +164,14 @@ Each line is written the way a player would hear it; the release notes and
 
 - Calls hold a moment of the other person's voice before playing it, so late packets no longer cut to silence with a click (meant to stop the chirps heard on the phone during calls).
 
+### v0.1586.0 (2 December 2026)
+
+- Calls on the phone app use Android's own echo canceller, noise suppressor and volume levelling (Android 9 and later).
+
+### v0.1587.0 (2 December 2026)
+
+- The desktop app cancels echo in calls and voice rooms, on by default with a switch in Settings, and its default noise filter (WebRTC noise suppression) uses no AI; RNNoise stays as a choice, and every filter says whether it uses AI.
+
 ### Next release
 
 
