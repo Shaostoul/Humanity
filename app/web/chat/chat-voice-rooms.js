@@ -304,6 +304,10 @@ async function deleteVoiceChannel(vcId) {
   }
 }
 
+// The browser cleans the microphone itself: these constraints ask ITS echo canceller, noise
+// suppressor and gain control on or off. The desktop app's own echo cancelling and noise filter
+// (src/net/voice.rs, sonora, 2026-12-02) do not apply here and nothing on this page changed for
+// them; which methods a browser uses, AI or not, is the browser maker's and is not reported to us.
 function getMicConstraints() {
   const preset = localStorage.getItem('humanity-mic-preset') || 'clarity';
   if (preset === 'noise_block') {

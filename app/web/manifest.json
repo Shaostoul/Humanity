@@ -1251,9 +1251,9 @@
     },
     {
       "path": "/chat/chat-voice-rooms.js",
-      "hash": "sha256:9072f4a2119ce3598a7b47851f6957f30096cd2fed097c6bc63ee761bb3ffb6e",
-      "size": 61735,
-      "modified": 1795183547
+      "hash": "sha256:72be1fb8af7fb08ea092e476957b658adb9725e2a54a3189bb2a24b320f7c1d8",
+      "size": 62126,
+      "modified": 1796274265
     },
     {
       "path": "/chat/chat-voice-streaming.js",
@@ -1311,9 +1311,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:e6d09b998ef49e823441cf3943fece769b25a2d14ee9984404720d2e47332d99",
+      "hash": "sha256:c0e1112f4869ffa856fcf03e4b811e38db8b4e14241dcd1067296e50bf7d595b",
       "size": 71293,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/chat/inputs.css",
@@ -1413,9 +1413,9 @@
     },
     {
       "path": "/download.html",
-      "hash": "sha256:217b669ee08114de6570fdb13ad8a13950da004b0443aece4f2c97216922ee6d",
+      "hash": "sha256:ea75fa2584f5e1507c1d40b0d10294dd4c4c90150ca51c479d0ad546c25306ff",
       "size": 43542,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/files.html",
@@ -1641,9 +1641,9 @@
     },
     {
       "path": "/pages/download-app.js",
-      "hash": "sha256:512e91bd142ebba5caa421ecc219046348606e5f47535e97b838012745863db4",
+      "hash": "sha256:6e788110731bbff2e9e84ad40c0ea1bbd115e7110a44da7c3b9368fe55865991",
       "size": 15676,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/pages/files-add.js",
@@ -1851,9 +1851,9 @@
     },
     {
       "path": "/pages/ops-app.js",
-      "hash": "sha256:c6b6a340b4dee9ea770714d1688b02dd9aaa4a5df376ac140d39dd450a85a24d",
+      "hash": "sha256:474399f1abc5d7629840f9ca35efe1291edb9428e2106e0688468b9751bde2a3",
       "size": 3646,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/pages/orgs-app.js",
@@ -1887,9 +1887,9 @@
     },
     {
       "path": "/pages/settings-app.js",
-      "hash": "sha256:70b30c961c6f3bd4270d83572e192b8e5d3406860d129cf733740d246afea0ea",
+      "hash": "sha256:4abca0a498382f245ce071c70ce8721302d22ce2c3905ae79662d68a531ed1d2",
       "size": 127139,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/pages/settings-icons.js",
@@ -1989,9 +1989,9 @@
     },
     {
       "path": "/settings.html",
-      "hash": "sha256:757581b432e8bf6d0bf1cb9175bc85c0cc1d4fee43b8e3c4b72447b6f1983799",
+      "hash": "sha256:bd824210e1d908372f73d3e86ce1a830e3bbc9aae7149ebde522980bfc475baf",
       "size": 140854,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/shared/accessibility.js",
@@ -2187,9 +2187,9 @@
     },
     {
       "path": "/shared/i18n-en.js",
-      "hash": "sha256:9f255778c5910f4e178c26201e31b84120ba6cee64b699b7e1092dae6f421879",
-      "size": 772915,
-      "modified": 1796194877
+      "hash": "sha256:bec586e54a72d8de758e66cc846fee334d89dc4bf04d5378d866fb9103653cb7",
+      "size": 785028,
+      "modified": 1796274265
     },
     {
       "path": "/shared/i18n.js",
@@ -2529,9 +2529,9 @@
     },
     {
       "path": "/shared/shell.js",
-      "hash": "sha256:9d72a004c363a5004452b995358d8b057f104f359169ed05dd81eff5347d2c31",
+      "hash": "sha256:f7d863db0e57e3ca849f0480cf4a0eaf5f8a0aeca71e6886eed7361c51e2bef0",
       "size": 164829,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/shared/ship-plan.js",
@@ -2559,9 +2559,9 @@
     },
     {
       "path": "/shared/sw.js",
-      "hash": "sha256:f4845d411c0dd818615ecb58eec135da84572cf84c8cbe0e20a93554c98e782e",
+      "hash": "sha256:85d3ce01509a36c440e95e3904cd5a8647b038c0de1178d1db6b8d72d48c9d8a",
       "size": 7204,
-      "modified": 1796268561
+      "modified": 1796276301
     },
     {
       "path": "/shared/theme.css",
@@ -2681,9 +2681,9 @@
       "path": "/index.html",
       "hash": "sha256:807ef9ccfde6574793792f240c8ca2fbab9472f7b7c766a7804bff183fa12a23",
       "size": 208,
-      "modified": 1796268565
+      "modified": 1796276306
     }
   ],
-  "total_size": 19206553,
+  "total_size": 19219057,
   "file_count": 447
 }
