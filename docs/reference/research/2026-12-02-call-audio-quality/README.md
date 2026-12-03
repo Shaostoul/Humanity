@@ -1,0 +1,159 @@
+# Call audio quality: echo, noise, lost packets and level (researched 2026-12-02)
+
+**Researched 2026-12-02** (Pacific time). Why: the operator, "We need to make calls the best we
+possibly can." Added by the operator the same day: every processing area needs two options, one
+with AI and one with no AI at all, because some people want no AI and not everyone has the
+hardware for it. CLAUDE.md's rule applies: "AI needs to be optional, not required", and no model
+ships inside the app.
+
+**Labels used in every table.** **AI** means a neural network runs, and its trained weights are a
+model. **No AI** means classical signal processing (filters, adaptive filters, statistics).
+
+**How this was read.** crates.io's public API (its robots.txt: "User-agent: *" with an empty
+"Disallow:"); GitHub repositories, READMEs, licence files and source through the GitHub API;
+Microsoft Learn and the Windows blog, Apple's developer documentation (its robots.txt disallows
+`/reference/` and a few other paths, not `/documentation/` or the JSON these pages load), the
+Android NDK reference, the PipeWire documentation, opus-codec.org, jmvalin.ca and two arXiv
+abstracts (robots.txt read for each; opus-codec.org, docs.pipewire.org and jmvalin.ca answer 404,
+so nothing is disallowed; arXiv allows `/abs` with a 15 s crawl delay, kept). The crates we already
+use (unsafe-libopus 0.2.0, nnnoiseless 0.5.2, cpal 0.18.2, str0m 0.25.0) were read in the local
+cargo cache. **Nothing was downloaded, built or run.** Adopting any new crate is a download and
+needs the operator's yes first. Benchmarks quoted are their authors' own, not ours.
+
+## Two facts found on the way
+
+1. **Our default noise filter is AI shipped inside the app.** `VoiceFilterMode::NoiseSuppression`
+   (the default since v0.490) runs RNNoise through `nnnoiseless`, a recurrent neural network whose
+   weights file (`src/weights.rnn`, 87,521 bytes) the crate always compiles in
+   (`include_bytes!("weights.rnn")` in its `RnnModel::default`; no cargo feature removes it). Its own
+   CHANGELOG for 0.5.1: "Reverts to the weights from RNNoise". Under the AI rule this cannot stay the
+   default, and strictly it cannot stay in the exe.
+2. **Loss repair is already within reach.** unsafe-libopus 0.2.0 (libopus 1.3.1 transpiled to
+   Rust) has `opus_decode(..., decode_fec: i32)` and an `opus_encoder_ctl!` macro, and exports
+   `OPUS_SET_INBAND_FEC_REQUEST`, `OPUS_SET_PACKET_LOSS_PERC_REQUEST` and `OPUS_SET_DTX_REQUEST`.
+   str0m already offers the other side `useinbandfec=1` (`use_inband_fec: Some(true)` in its Opus
+   config), but our encoder never turns FEC on, our `Decoder::decode` always passes `decode_fec` 0,
+   and `WebrtcEvent::VoiceFrame` keeps only the payload: str0m's `MediaData` also carries `time`
+   ("The RTP media time of this packet"), `seq_range` and `contiguous`, which every loss and
+   jitter technique below needs.
+
+## Recommendation
+
+Build in this order. Every default is no AI; the one AI option is a download the person chooses.
+
+| Rung | What to build | Label | Expected gain | Cost |
+|---|---|---|---|---|
+| 1 | **Desktop echo cancelling and a no-AI default noise filter: `sonora`** (pure-Rust port of WebRTC's audio processing) in the voice thread: AEC3 + WebRTC noise suppression + high-pass. The far-end reference is the call mix we already push to the speaker ring; the delay is the ring's fill plus cpal's capture and playback timestamps (`InputCallbackInfo`, `OutputCallbackInfo`), passed to `set_stream_delay_ms`. Move the user's gain slider after the cleaner (clipping before an echo canceller breaks it). RNNoise leaves the default. | No AI | The far end stops hearing themselves when you use speakers (the operator's TV setup); steady noise removed without a neural network | About 36 µs per 20 ms frame for the whole chain (author's benchmark: 17.8 µs per 10 ms, section 2's machine); the download is the 7 sonora crates alone (`tracing` 0.1.44, `derive_more` 2.1.1 and `cpufeatures` 0.3.1 are already in our `Cargo.lock`); one AI question (question b) |
+| 2 | **Loss repair with what we have**: carry RTP time and sequence numbers in `VoiceFrame`; turn on Opus in-band FEC with a packet-loss percentage; on a gap, decode the next packet's FEC copy (`decode_fec` 1) or run Opus concealment (empty input) instead of playing a hole | No AI | A lost packet becomes a short patch instead of 20 ms of silence and a click | No new crate; a few kbit/s more when loss is expected |
+| 3 | **Adaptive jitter buffer: `neteq`** (line-by-line Rust port of WebRTC NetEq), one per peer, our Opus decoder behind its `AudioDecoder` trait; it replaces the fixed 60 ms prebuffer and the "drop back to 0.25 s" rule, and takes over rung 2's FEC and concealment calls | No AI | Delay follows the network (low on good links, deeper on bad), clock drift handled by slight speed-up or slow-down instead of dropped audio, statistics for the Dev page | 1 crate, which calls itself "early preview"; CPU cost not published |
+| 4 | **Level control**: AGC2's limiter (fixed digital gain, no neural network runs) now; then a classical adaptive level controller of our own, driven by the noise suppressor's speech estimate | No AI | No clipping when someone shouts; quiet talkers lifted | Tiny; see the AGC2 note in section 4 |
+| 5 | **Android: stop double processing.** When the VOICE_COMMUNICATION preset is active (Android 9+), our filter defaults to Light; on Android 8, where the preset does not exist, run rung 1's chain | No AI in our code | No two noise suppressors in a row (pumping, thin voice); less battery | Small |
+| 6 | **AI noise suppression as an optional download: DeepFilterNet3**, run by the separate AI engine the [model-runtime finding](../../findings/2026-11-09-model-runtime.md) settled on (tract inside `humanity-ai.exe`), or in-process as `dfn3_rs` built without its weights, which then arrive as a downloaded file. Falls back to rung 1's filter for any frame that comes back late | AI | The strongest noise removal here (its paper: "able to match state-of-the-art speech enhancement benchmarks") | 0.5 to 3.8 ms per 20 ms frame on one CPU core, no GPU; adds 30 ms of delay; weights about 5.3 to 8 MB |
+| 7 | Later: Opus DTX and comfort noise for open-mic calls; a WASAPI loopback of the speaker as the echo reference, so game sounds playing through the same speakers are cancelled too (cpal opens one: `AUDCLNT_STREAMFLAGS_LOOPBACK` in its WASAPI host); Opus Deep PLC and DRED (AI) only if a pure-Rust Opus ever has them | Mixed | Smaller | Each its own increment |
+
+**Two questions only the operator can settle, with my recommendation.** (a) RNNoise: remove
+`nnnoiseless` from the exe in rung 1 and bring AI noise removal back as rung 6's download (my
+recommendation, the literal rule), or keep its 85 KB as a stated exception, off by default and
+labelled AI. (b) `sonora` always links `sonora-agc2`, whose small recurrent voice detector has its
+weights compiled in (`rnn_vad/weights_hidden_gru.inc`, `weights_hidden_gru_recurrent.inc`) even
+when gain control is off and the network never runs. Recommendation: a small patch making AGC2
+optional, kept in `vendor/` like the ndk patch and offered upstream; the alternative is to accept it.
+
+**How the app says which mode a person is in** (the hardware-notice rule):
+- Settings, Voice: each noise-filter choice carries a tag, "No AI" or "AI, optional download",
+  says in plain words what it removes, the delay it adds, and what it costs on this computer,
+  measured by a two-second self-test (milliseconds of work per 20 ms of sound). The default is
+  the standard no-AI filter.
+- The AI choice when not installed: "Needs the AI engine download (size). Until then the standard
+  filter (no AI) is used." When too slow: the voice thread times every frame, and if the AI filter
+  takes more than half the 20 ms or misses frames it switches to the standard filter for that call
+  and says so, with the measured number: "AI noise removal took 14 ms for every 20 ms of sound on
+  this computer, too slow for live calls. The standard filter (no AI) is on instead."
+- An echo-cancelling line: "Echo cancelling: on (no AI)"; on Android "Your phone's own echo
+  cancelling is on (made by your phone's maker; Android does not say how it works)"; on the web
+  "Your browser's echo cancelling is on".
+- One status line in the call bar ("Mic clean-up: standard, no AI. Echo cancelling: on"), and on
+  the Dev page per-stage microseconds per frame, the estimated echo delay, the jitter buffer's
+  target, losses and FEC recoveries. Every word through `data/i18n/en.json`, with `[[echo
+  cancelling]]` and `[[neural network]]` glossary terms and a hint on each control.
+
+## 1. Echo cancelling (the desktop has none today)
+
+| Option | Label | Licence, quoted | Publisher, newest release, activity | Windows and Android build | Far-end reference and delay | Verdict |
+|---|---|---|---|---|---|---|
+| **sonora** 0.3.0 (`sonora-aec3`) | No AI: the upstream neural residual echo estimator "is not ported" | crates.io `"BSD-3-Clause"`; `LICENSE` opens "Copyright (c) 2011, The WebRTC Project Authors. All rights reserved." and adds "Copyright (c) 2026, dignifiedquire. All rights reserved." | dignifiedquire; 0.1.0 2026-02-11, 0.3.0 2026-11-07; repo pushed 2026-11-30; 103 stars, 12 dependent crates | Pure Rust. README: "Windows \| x86_64 \| SSE2, AVX2 \| Build, test"; Android aarch64, armv7, x86_64, i686 "Build, test (via [cross])". Minimum Rust 1.91 (we pin 1.100.1) | We hand it the far-end audio (`process_render_f32`) and the mic (`process_capture_f32`) in 10 ms frames. `set_stream_delay_ms`: "This must be called if echo cancellation is enabled", clamped to 0 to 500 ms; AEC3 does "automatic delay estimation" on top | **Choose.** "Ported from the WebRTC Native Code (M145) audio processing module, plus 15 later upstream fixes up to M156"; "The full C++ test suite passes against this Rust version." Risks: young, one maintainer, ported "(AI assisted)" |
+| **webrtc-audio-processing** 2.1.0 | No AI | crates.io `license-file` `COPYING`: "Copyright (c) 2011, Google Inc. All rights reserved." then the BSD terms | tonarino; 2026-05-13; pushed 2026-07-16; 332 stars | Binds the C++ library. Building it needs "`clang` or `gcc`", "`pkg-config`", "`meson`", "`ninja-build`"; its CI runs Ubuntu and macOS only | Same WebRTC module | No: a C++ toolchain on every target, against our no-C-toolchain build and the Android cross-compile. sonora's README: "If you need the battle-tested C++ implementation with a Rust wrapper, use tonarino" |
+| **aec3** 0.4.0 | No AI | crates.io `"MIT OR BSD-3-Clause"`; `LICENSE` headed "WebRTC Derivative Work License and Patent Grant" | RubyBit; first 2025-11-18, 0.4.0 2026-09-16; 63 stars | Pure Rust | Graph of render and capture ports | No: "This is a work in progress and the API is expected to evolve" |
+| **Speex echo canceller** via `speexdsp` 0.1.2 or `aec-rs` 1.0.0 | No AI | both crates `"MIT"`; the C library's `COPYING` opens "Copyright 2002-2008", a tab, "Xiph.org Foundation" | rust-av 2022-04-28; thewh1teagle 2024-12-08; C speexdsp tagged 1.2.1 on 2022-06-17 | Both need the C library: `speexdsp`'s `echo` and `preprocess` modules exist only under feature `sys` | Caller aligns the delay; no delay estimator described | No: C toolchain and an older algorithm than AEC3 |
+| **Windows communications category** (`AudioCategory_Communications` through `SetClientProperties`) | Depends on the PC. Windows 11's Voice Clarity is AI: "Powered by low complexity AI models, Voice Clarity cancels echo, suppresses background noise" (Windows blog, 2024-01-26) | Part of Windows (proprietary, not shipped by us) | Microsoft Learn, "Audio Signal Processing Modes", dated 2025-03-26 | cpal 0.18.2 never calls `SetClientProperties` (searched its source): needs a cpal patch | Windows supplies it | Not as the default. Windows 10 (the operator's PC) gets only the PC maker's effects, if any; apps "cannot find out what mode is used for each of their streams"; and "tagging a stream as Communications will let Windows know to pause background music". A later named option at most |
+| **Windows 11 `IAcousticEchoCancellationControl`** | Not a canceller itself | Proprietary | Doc dated 2023-02-28; "Minimum supported client: Windows Build 22621" | Own WASAPI code | Sets "the audio render endpoint that should be used as the reference stream" | Only with the category above; Windows 11 only |
+| **Voice Capture DSP** (`CLSID_CWMAudioAEC`) | Not stated by Microsoft (a Windows Vista component) | Proprietary | Page dated 2018-05-31 | COM DMO code | Its source mode runs the devices itself | No: output "Samples per second: 8,000; 11,025; 16,000; or 22,050" (no full-band voice) |
+| **macOS VoiceProcessingIO** / `setVoiceProcessingEnabled` (macOS 10.15+) | Not stated by Apple | Proprietary | Apple documentation, undated: "provides voice processing features" | Own CoreAudio code (cpal does not use it) | macOS supplies it | Only if a Mac build ships; sonora covers macOS meanwhile |
+| **PipeWire `module-echo-cancel`** (Linux) | No AI: "aec/libspa-aec-webrtc" | `COPYING`: "Copyright © 2018 Wim Taymans", then the MIT terms | PipeWire 1.6.12 docs; repo pushed 2026-12-02 | n/a | It "creates virtual echo-cancel-capture source and echo-cancel-playback sink nodes"; the person sets it up | sonora gives Linux the same result with no setup |
+| **Android VOICE_COMMUNICATION preset** (ours since v0.1586.0) | Not stated (the phone maker's) | Part of Android | NDK reference: "Use this preset when doing telephony or voice messaging.", "Added in API level 28" | Done (`vendor/ndk`) | Android supplies it | Keep |
+
+## 2. Noise suppression
+
+| Option | Label | Licence, quoted | Release | CPU per 20 ms frame and hardware | Delay | Notes |
+|---|---|---|---|---|---|---|
+| Our high-pass + gate ("Light") | No AI | ours | in the app | Not measured; a few multiply-adds per sample | none | Only helps between words |
+| **WebRTC noise suppression** (`sonora-ns`) | No AI ("Wiener filter-based noise reduction with voice activity detection") | as sonora | 0.3.0, 2026-11-07 | 33 µs (author: 16.5 µs per 10 ms, 48 kHz mono, AMD Ryzen 9 5950X, `-C target-cpu=native`); any x86-64 (SSE2 assumed, AVX2 detected at run time) or ARM64 (NEON); no GPU | inside the 10 ms block | **The new default.** Levels from "Low suppression (~6 dB)" to "Very high suppression (~21 dB)" |
+| Speex preprocessor | No AI | as Speex above | C 1.2.1, 2022 | not published | | No: C library; RNNoise's author on it: "It kinda works, but it's not great." |
+| **RNNoise** via `nnnoiseless` 0.5.2 (today's default) | **AI**: "based on a recurrent neural network"; 85 KB of weights compiled in | crates.io `"BSD-3-Clause"`; `COPYING` opens "Copyright (c) 2020, Joe Neeman" | 2025-12-18 (0.5.1 was 2022-12-16) | The C original "runs about 60x faster than real-time on an x86 CPU" (2017 demo page), so about 0.33 ms; the Rust port not measured | 10 ms (480-sample frames) | Leaves the exe (question a) |
+| RNNoise 0.2 (Xiph, C) | AI | `COPYING` opens "Copyright (c) 2007-2017, 2024 Jean-Marc Valin" | tag v0.2; repo pushed 2025-02-22 | not published | | C only; its newer models are not in `nnnoiseless` |
+| **DeepFilterNet3** via `deep-filter-rt` 0.2.0 | AI | crates.io `"MIT OR Apache-2.0"`; upstream README: "All code and model weights in this repository are dual-licensed" (MIT or Apache 2.0) | 2026-11-07 (GitLab, chpio); upstream's last release v0.5.6, 2023-08-31 | README: "about 2.5 % of a CPU core in release builds" (machine not stated), so about 0.5 ms; the paper: "a real-time-factor of 0.19", "on a single threaded notebook CPU", so about 3.8 ms; no GPU | "a delay of 30 ms" | Runs on tract (pure Rust) but "has the DeepFilterNet3 model embedded": would need its model made a download |
+| **DeepFilterNet3** via `dfn3_rs` 0.1.2 | AI | crates.io `"MIT OR Apache-2.0"` | 2026-11-12, TanixLu, 0 stars | "AVX2/FMA/F16C kernels on supported x86-64 CPUs, with a scalar fallback"; only dependency `realfft`; no GPU | 30 ms | "Disable default features to build inference code without them" (the weights, 5,260,224 bytes). Fits a download (`realfft` is already in our lock file), but brand new |
+| Windows Deep Noise Suppression (Windows 11 24H2) | AI: "implemented as an AI/machine learning solution" | Proprietary | Microsoft Learn 2025-03-26 | not published | | Only through the communications category |
+| Apple Voice Isolation (macOS 12+) | Not stated by Apple | Proprietary | Apple docs | not published | | "The microphone mode that the user selects in Control Center" |
+| Android preset noise suppression | Not stated (phone maker's) | Part of Android | API 28+ | not published | | Already on with the preset |
+
+## 3. Lost packets and jitter
+
+| Option | Label | Licence, quoted | Release | Fit | Verdict |
+|---|---|---|---|---|---|
+| Our fixed 60 ms prebuffer after running dry (`release_playback`) | No AI | ours | added 2026-12-02 | A gap plays as silence; drift is handled by dropping audio above 0.5 s | Replace (rungs 2 and 3) |
+| **Opus in-band FEC** (unsafe-libopus) | No AI | crates.io `"BSD-3-Clause"`; `LICENSE` opens "Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic," | 0.2.0, 2024-06-23 (libopus 1.3.1) | Opus docs: `decode_fec` is a "Flag (0 or 1) to request that any in-band forward error correction data be decoded"; `OPUS_SET_PACKET_LOSS_PERC` default 0 ("Higher values trigger progressively more loss resistant behavior") | Rung 2 |
+| **Opus concealment (PLC)** | No AI in 1.3.1 | same | same | "Use a NULL pointer to indicate packet loss"; for PLC and FEC "frame_size must be a multiple of 2.5 ms" (our 960 samples is 20 ms) | Rung 2 |
+| Opus DTX and comfort noise | No AI | same | same | `OPUS_SET_DTX` "Configures the encoder's use of discontinuous transmission (DTX)"; matters for open mic, not our push-to-talk default | Rung 7 |
+| **neteq** 1.0.4 | No AI ("fixed-point packet loss concealment and time stretching") | crates.io `"(MIT OR Apache-2.0) AND BSD-3-Clause"`; README: "Our own code is licensed under MIT OR Apache-2.0." | 2026-11-30 (29 versions since 2025-07-03); security-union, videocall-rs, 1,818 stars | "a line-by-line Rust port of Google WebRTC's NetEq"; "All 100 scenario × codec runs (PCM16B at 8–48 kHz and Opus, mono and stereo) are identical" to the C++; "Zero unsafe"; native dependencies `log`, `serde`, `thiserror`, `web-time`; its `AudioDecoder` trait has `decode_redundant` for FEC. Status: "early preview – API is settling, performance tuning in progress." | **Rung 3** |
+| An adaptive buffer of our own | No AI | ours | | Target delay from measured arrival jitter, plus rung 2 | Only if neteq is declined |
+| Opus RED (each frame repeated in the next packet) | No AI | str0m `"MIT OR Apache-2.0"` | str0m has `set_red_pt` for Opus | Doubles audio bitrate | Not now; FEC first |
+| Opus 1.5 Deep PLC and DRED | **AI**: "Opus 1.5 is the first release to make extended use of ML in the encoder and decoder" (2024-03-04) | libopus BSD | C library | Deep PLC "about 1% of a laptop CPU core", "about 1 MB" of binary; DRED "about 2 MB". The pure-Rust Opus crates (`opus-pure`, `rusty-opus`, `opus-rs`, all 2026) track libopus 1.6.1, and their READMEs do not mention DRED or Deep PLC | Rung 7 at most, as an optional AI download |
+
+## 4. Gain control
+
+| Option | Label | Notes |
+|---|---|---|
+| Our manual gain slider (today) | No AI | Keep, but apply it after echo cancelling |
+| AGC2 fixed digital gain + limiter (`sonora`) | No AI | "Setting a value greater than zero turns the limiter into a compressor"; the voice detector is created only when the adaptive or input-volume controller is on (read in sonora's `gain_controller2.rs`) |
+| AGC2 adaptive digital (`sonora-agc2`) | **AI**: "RNN-based voice activity detection (VAD) drives an adaptive digital gain controller" | Weights compiled in (question b); offer only with the AI option |
+| Our own classical adaptive level control | No AI | Track speech level only while the noise suppressor says speech, slow gain changes, AGC2's limiter last. Rung 4 |
+| Speex preprocessor AGC | No AI | C library |
+| Windows communications mode AGC, Apple `kAUVoiceIOProperty_VoiceProcessingEnableAGC`, Android preset | Not stated | The OS's; Android's is already on |
+
+## 5. Android: one noise suppressor, not two
+
+Today an Android call runs the phone's noise suppressor (the VOICE_COMMUNICATION preset) and then
+our RNNoise default on the result. Two suppressors in a row remove more voice with the noise and
+can pump (judgement; not measured on a phone). Recommendation: while the preset is active (Android
+9, API 28, and later, where `vendor/ndk` sets it), our filter defaults to Light; the person can
+still choose another; on Android 8 the preset is missing, so the stream has no echo cancelling and
+rung 1's chain should run there. The web mirror keeps the browser's own processing
+(`getUserMedia` constraints in `web/chat/chat-voice-rooms.js`).
+
+## Still unknown
+
+1. **sonora's cost in our build** (the benchmarks use `-C target-cpu=native` on a Ryzen 9 5950X and
+   an Apple M4 Max) and on the operator's i7-8700K; measured once wired in.
+2. **How AEC3 copes with a separate microphone and speaker** (different clocks, a TV's added delay
+   over HDMI); settled by a test call on the operator's setup.
+3. **Whether the linker drops sonora-agc2's weights** when gain control is never constructed; not
+   checked (question b avoids relying on it).
+4. **The Rust port's RNNoise cost** and **neteq's CPU cost**: neither publishes one.
+5. **Whether Apple's voice processing, Apple Voice Isolation, the Voice Capture DSP or Android's
+   preset effects use neural networks**: their documentation does not say.
+6. **Listening comparisons** of WebRTC NS, RNNoise and DeepFilterNet3 on our calls: no primary
+   source compared all three; a recorded test on the same noisy clip settles it.
+
+All licences above were read on 2026-12-02 from crates.io's API and the repositories' own files, as
+quoted; licences change, so re-read the newest version's licence at the moment of adoption.
