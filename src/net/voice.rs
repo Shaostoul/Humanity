@@ -98,41 +98,80 @@ use serde::{Deserialize, Serialize};
 // The two modes the Settings page offers and config.json stores (they were `config`'s until the
 // crate split's rung 0; the code that runs them is here).
 /// How the microphone signal is cleaned up before it is encoded + transmitted
-/// (v0.488). The chain is always: user gain, then this filter, then the
-/// transmit-mode gate, then Opus. "Off" sends the raw mic; the others remove
-/// progressively more non-speech noise (rumble, hiss, keyboard clicks, coughs).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+/// (v0.488; the no-AI default and the AI label 2026-12-02, call audio rung 1). The chain is always:
+/// echo cancelling (its own setting), then this filter, then the person's gain, then the
+/// transmit-mode gate, then Opus. "Off" sends the raw mic; the others remove progressively more
+/// non-speech noise (rumble, hiss, fans, keyboard clicks, coughs).
+///
+/// **Exactly one choice is AI** (`Rnnoise`, a neural network whose weights are compiled in, kept
+/// as a stated exception to "no model ships inside the app": operator, 2026-12-02). Everything else,
+/// the default included, is classical signal processing. [`VoiceFilterMode::uses_ai`] is what the
+/// Settings page's "No AI" / "AI" words follow.
+///
+/// The names are what config.json stores. `NoiseSuppression` used to mean RNNoise; since 2026-12-02
+/// it is the WebRTC suppressor and RNNoise has its own name, changed outright (no migration: a
+/// config that says `NoiseSuppression` now gets the no-AI default, which is the point).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VoiceFilterMode {
-    /// No processing: the raw mic (after gain) goes straight to Opus.
+    /// No processing: the raw mic goes straight to Opus. No AI.
     Off,
     /// Always-safe light clean-up: an ~85 Hz high-pass (kills rumble / desk
     /// thumps / AC hum fundamentals) plus a gentle noise gate. Very low CPU,
-    /// never distorts speech.
+    /// never distorts speech. No AI. The default on Android, where the phone has
+    /// already suppressed noise (the VOICE_COMMUNICATION preset) and a second
+    /// suppressor in a row thins the voice.
     Light,
-    /// Full noise suppression (RNNoise-class): removes keyboard clicks, coughs,
-    /// fans, and steady background noise while preserving the voice. Slightly
-    /// more CPU; the strongest option. The default (operator choice, v0.490).
-    #[default]
+    /// WebRTC noise suppression (sonora): a Wiener filter with a voice-activity estimate, plus
+    /// WebRTC's high-pass. Removes steady noise (fans, hum, hiss) while you speak. No AI. The
+    /// default on the desktop.
     NoiseSuppression,
+    /// RNNoise (nnnoiseless), a recurrent neural network: also removes keyboard clicks and coughs.
+    /// **AI**, built in, never the default.
+    Rnnoise,
+}
+impl Default for VoiceFilterMode {
+    fn default() -> Self {
+        if cfg!(target_os = "android") {
+            VoiceFilterMode::Light
+        } else {
+            VoiceFilterMode::NoiseSuppression
+        }
+    }
 }
 impl VoiceFilterMode {
-    pub const ALL: [VoiceFilterMode; 3] =
-        [VoiceFilterMode::Off, VoiceFilterMode::Light, VoiceFilterMode::NoiseSuppression];
-    pub fn label(self) -> &'static str {
+    pub const ALL: [VoiceFilterMode; 4] = [
+        VoiceFilterMode::Off,
+        VoiceFilterMode::Light,
+        VoiceFilterMode::NoiseSuppression,
+        VoiceFilterMode::Rnnoise,
+    ];
+    /// Does this choice run a neural network? Only RNNoise does.
+    pub fn uses_ai(self) -> bool {
+        matches!(self, VoiceFilterMode::Rnnoise)
+    }
+    /// The words on the choice's button (a key in data/i18n/en.json); they say "No AI" or "AI".
+    pub fn label_key(self) -> &'static str {
         match self {
-            VoiceFilterMode::Off => "No filter",
-            VoiceFilterMode::Light => "Light clean-up",
-            VoiceFilterMode::NoiseSuppression => "Noise suppression",
+            VoiceFilterMode::Off => "settings.voice_filter.off",
+            VoiceFilterMode::Light => "settings.voice_filter.light",
+            VoiceFilterMode::NoiseSuppression => "settings.voice_filter.standard",
+            VoiceFilterMode::Rnnoise => "settings.voice_filter.rnnoise",
         }
     }
-    pub fn hint(self) -> &'static str {
+    /// The plain-language hint for the choice (a key in data/i18n/en.json).
+    pub fn hint_key(self) -> &'static str {
         match self {
-            VoiceFilterMode::Off => "Sends your raw mic. Best with a studio mic in a quiet room.",
-            VoiceFilterMode::Light => "Removes rumble and hiss with a high-pass and a soft gate. Safe default.",
-            VoiceFilterMode::NoiseSuppression => "Removes keyboards, coughs, fans, and background noise.",
+            VoiceFilterMode::Off => "settings.voice_filter.off_hint",
+            VoiceFilterMode::Light => "settings.voice_filter.light_hint",
+            VoiceFilterMode::NoiseSuppression => "settings.voice_filter.standard_hint",
+            VoiceFilterMode::Rnnoise => "settings.voice_filter.rnnoise_hint",
         }
     }
 }
+
+/// Can our own echo canceller run on this platform? Not on Android: the phone already cancels echo
+/// (the VOICE_COMMUNICATION preset in vendor/ndk, v0.1586.0), and two cancellers in a row fight.
+pub const OWN_ECHO_CANCELLER: bool = !cfg!(target_os = "android");
 
 /// When the microphone is actually transmitted (v0.488). The filter runs first;
 /// this decides whether the cleaned audio is sent at all this moment.
@@ -190,7 +229,21 @@ static MIC_STATUS: Mutex<String> = Mutex::new(String::new());
 // up gain / filter / transmit-mode / threshold / push-key changes WITHOUT
 // restarting the audio streams. The worker reads them per 20 ms frame.
 static VOICE_GAIN_BITS: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0_f32
-static VOICE_FILTER_MODE: AtomicU8 = AtomicU8::new(2); // 0=Off 1=Light 2=NoiseSuppression (default)
+// 0=Off 1=Light 2=NoiseSuppression (WebRTC, the desktop's default) 3=Rnnoise (AI)
+static VOICE_FILTER_MODE: AtomicU8 = AtomicU8::new(if cfg!(target_os = "android") { FILTER_LIGHT } else { FILTER_STANDARD });
+const FILTER_OFF: u8 = 0;
+const FILTER_LIGHT: u8 = 1;
+const FILTER_STANDARD: u8 = 2;
+const FILTER_RNNOISE: u8 = 3;
+/// The person's echo-cancelling setting (on unless they turn it off). Only read where
+/// OWN_ECHO_CANCELLER is true.
+static VOICE_ECHO_CANCEL: AtomicBool = AtomicBool::new(true);
+/// How old the microphone's samples are when cpal hands them over, and how long until samples
+/// handed to the speaker are heard, in microseconds, from cpal's stream timestamps (0 until a
+/// callback has run, and on a host that reports none). Two of the terms in the echo canceller's
+/// delay (`InputProcessor::process`).
+static MIC_LATENCY_US: AtomicU32 = AtomicU32::new(0);
+static SPEAKER_LATENCY_US: AtomicU32 = AtomicU32::new(0);
 static VOICE_TRANSMIT_MODE: AtomicU8 = AtomicU8::new(1); // 0=OpenMic 1=PTT(default) 2=VAD 3=PushToMute
 static VOICE_VAD_THRESH_BITS: AtomicU32 = AtomicU32::new(0x3d4c_cccd); // 0.05_f32
 static VOICE_PTT_HELD: AtomicBool = AtomicBool::new(false);
@@ -200,9 +253,10 @@ static VOICE_TRANSMITTING: AtomicBool = AtomicBool::new(false);
 
 fn filter_to_u8(m: VoiceFilterMode) -> u8 {
     match m {
-        VoiceFilterMode::Off => 0,
-        VoiceFilterMode::Light => 1,
-        VoiceFilterMode::NoiseSuppression => 2,
+        VoiceFilterMode::Off => FILTER_OFF,
+        VoiceFilterMode::Light => FILTER_LIGHT,
+        VoiceFilterMode::NoiseSuppression => FILTER_STANDARD,
+        VoiceFilterMode::Rnnoise => FILTER_RNNOISE,
     }
 }
 fn transmit_to_u8(m: VoiceTransmitMode) -> u8 {
@@ -221,7 +275,9 @@ pub fn set_input_params(
     transmit: VoiceTransmitMode,
     vad_threshold: f32,
     ptt_held: bool,
+    echo_cancel: bool,
 ) {
+    VOICE_ECHO_CANCEL.store(echo_cancel, Ordering::Relaxed);
     VOICE_GAIN_BITS.store(gain.to_bits(), Ordering::Relaxed);
     VOICE_FILTER_MODE.store(filter_to_u8(filter), Ordering::Relaxed);
     VOICE_TRANSMIT_MODE.store(transmit_to_u8(transmit), Ordering::Relaxed);
@@ -367,7 +423,11 @@ where
     device
         .build_input_stream(
             cfg.clone(), // cpal 0.18 takes the config by value
-            move |data: &[T], _: &cpal::InputCallbackInfo| {
+            move |data: &[T], info: &cpal::InputCallbackInfo| {
+                // How long ago this buffer's first sample was captured (for the echo delay).
+                let ts = info.timestamp();
+                let age = ts.callback.duration_since(ts.capture);
+                MIC_LATENCY_US.store(age.as_micros().min(500_000) as u32, Ordering::Relaxed);
                 let mut peak = 0.0f32;
                 let mut i = 0;
                 while i + in_ch <= data.len() {
@@ -402,7 +462,11 @@ where
     device
         .build_output_stream(
             cfg.clone(), // cpal 0.18 takes the config by value
-            move |out: &mut [T], _: &cpal::OutputCallbackInfo| {
+            move |out: &mut [T], info: &cpal::OutputCallbackInfo| {
+                // How long until this buffer's first sample is heard (for the echo delay).
+                let ts = info.timestamp();
+                let ahead = ts.playback.duration_since(ts.callback);
+                SPEAKER_LATENCY_US.store(ahead.as_micros().min(500_000) as u32, Ordering::Relaxed);
                 let mut i = 0;
                 while i + out_ch <= out.len() {
                     let v = T::from_sample(spk_rx.pop().unwrap_or(0.0));
@@ -419,10 +483,11 @@ where
 }
 
 // ── DSP: the mic input chain (v0.488) ───────────────────────────────────
-// Order: user gain -> high-pass -> noise filter -> (transmit gate) -> Opus.
-// All mono f32 at 48 kHz. Pure Rust, no deps. The "NoiseSuppression" mode adds
-// a learned denoiser (RNNoise) on top; until that is wired it falls back to a
-// stronger gate, which the comment in `InputProcessor::process` notes.
+// Order: echo cancelling -> noise filter -> user gain -> (transmit gate) -> Opus.
+// All mono f32 at 48 kHz, pure Rust. Echo cancelling and the default noise filter are sonora's
+// (WebRTC's audio processing, no AI); Light is our own high-pass and gate; RNNoise is the one AI
+// choice. The gain comes LAST since 2026-12-02: an echo canceller models the path from speaker to
+// microphone as a linear filter, and a gain that clips before it breaks that model.
 
 /// A Direct-Form-I biquad. We use it as a high-pass to remove DC offset, desk
 /// rumble, and AC-hum fundamentals below speech (RBJ cookbook coefficients).
@@ -528,45 +593,193 @@ impl Denoiser {
     }
 }
 
-/// The full input chain. Holds the per-stream filter state (biquad memory, gate
+/// WebRTC's audio processing works on 10 ms of sound at a time: 480 samples at 48 kHz, so our
+/// 20 ms FRAME is two of them.
+const CHUNK: usize = 480;
+/// The far-end reference never holds more than this (one second): a stalled microphone cannot
+/// grow it without bound.
+const FAR_END_MAX: usize = SR as usize;
+
+/// sonora's configuration for what is switched on. The echo canceller is AEC3; the noise
+/// suppressor is WebRTC's Wiener filter at the level Chromium uses for calls (High, about 18 dB),
+/// with WebRTC's high-pass beside it; nothing here is a neural network, and the gain controller
+/// (the one part of sonora with a neural voice detector) is never constructed. Processing runs
+/// full-band (48 kHz) so the voice keeps its top octave.
+fn cleaner_config(echo: bool, suppress: bool) -> sonora::Config {
+    use sonora::config::{
+        EchoCanceller, HighPassFilter, MaxProcessingRate, NoiseSuppression, NoiseSuppressionLevel, Pipeline,
+    };
+    sonora::Config {
+        pipeline: Pipeline { maximum_internal_processing_rate: MaxProcessingRate::Rate48kHz, ..Default::default() },
+        high_pass_filter: suppress.then(HighPassFilter::default),
+        echo_canceller: echo.then(EchoCanceller::default),
+        noise_suppression: suppress
+            .then(|| NoiseSuppression { level: NoiseSuppressionLevel::High, ..Default::default() }),
+        ..Default::default()
+    }
+}
+
+/// sonora (WebRTC's audio processing in Rust) for one microphone: the echo canceller and the
+/// default noise filter, each on or off, and the far-end reference the canceller needs.
+///
+/// **The far-end reference** is a copy of every sample we hand the speaker, at 48 kHz, queued here
+/// and fed to the canceller ONE 10 ms CHUNK PER MICROPHONE CHUNK (silence when the queue is empty).
+/// WebRTC's canceller expects exactly that pairing, the two streams advancing together; handing it
+/// the playback in the bursts the network delivers (60 ms at once, then nothing) makes it lose its
+/// alignment at every burst. The queue mirrors the speaker's own ring: both get the same samples at
+/// the same moment and both drain at one second per second, so the distance between "fed to the
+/// canceller" and "heard" stays steady, and `run` measures it for every chunk.
+struct Cleaner {
+    apm: sonora::AudioProcessing,
+    echo: bool,
+    suppress: bool,
+    far: VecDeque<f32>,
+    /// The delay last told to the canceller, in ms (for the once-a-session log line).
+    delay_ms: i32,
+    /// Microphone chunks processed while the far end was audible (how long the canceller has had
+    /// something to learn from).
+    far_chunks: u32,
+    /// Chunks in a row whose measured delay was below zero (the drift guard in `run`).
+    behind: u32,
+    render: [f32; CHUNK],
+    scratch: [f32; CHUNK],
+}
+impl Cleaner {
+    fn new() -> Self {
+        let stream = sonora::StreamConfig::new(SR, 1);
+        Self {
+            apm: sonora::AudioProcessing::builder()
+                .config(cleaner_config(false, false))
+                .capture_config(stream)
+                .render_config(stream)
+                .build(),
+            echo: false,
+            suppress: false,
+            far: VecDeque::with_capacity(FAR_END_MAX),
+            delay_ms: 0,
+            far_chunks: 0,
+            behind: 0,
+            render: [0.0; CHUNK],
+            scratch: [0.0; CHUNK],
+        }
+    }
+    /// Switch the parts on or off (a no-op when nothing changed; a change re-initialises sonora's
+    /// parts, so it is only done when the person changes a setting).
+    fn configure(&mut self, echo: bool, suppress: bool) {
+        if echo == self.echo && suppress == self.suppress {
+            return;
+        }
+        self.echo = echo;
+        self.suppress = suppress;
+        if !echo {
+            self.far.clear();
+            self.far_chunks = 0;
+        }
+        self.apm.apply_config(cleaner_config(echo, suppress));
+    }
+    /// Clean one FRAME in place. `lead` (echo cancelling only) is how far, in 48 kHz samples, the
+    /// speaker's playback runs AHEAD of this frame's microphone samples before the far-end queue is
+    /// counted: the speaker ring's fill, plus the microphone samples still waiting to be processed
+    /// (this frame included), plus the sound card's two latencies. Subtracting the queue's length
+    /// gives the delay between a reference sample reaching the canceller and its echo reaching it.
+    fn run(&mut self, frame: &mut [f32], lead: i64) {
+        for chunk in frame.chunks_exact_mut(CHUNK) {
+            if self.echo {
+                let mut delay = lead - self.far.len() as i64;
+                // Below zero for half a second running (not one jittery chunk): the reference has
+                // fallen BEHIND the sound it describes (the microphone's clock runs slower than
+                // the speaker's, or the microphone stalled), and a canceller cannot subtract an
+                // echo it has not been shown yet. Drop the oldest reference until it leads again
+                // by one chunk. Dropping only ever shows the canceller the sound EARLIER, which it
+                // copes with (it searches for the delay); the half second keeps it rare.
+                self.behind = if delay < 0 { self.behind + 1 } else { 0 };
+                if self.behind >= 50 {
+                    self.behind = 0;
+                    let drop_n = ((-delay) as usize + CHUNK).min(self.far.len());
+                    self.far.drain(0..drop_n);
+                    delay = lead - self.far.len() as i64;
+                }
+                let mut heard = false;
+                for slot in self.render.iter_mut() {
+                    *slot = self.far.pop_front().unwrap_or(0.0);
+                    heard |= slot.abs() > 1e-4;
+                }
+                if heard {
+                    self.far_chunks = self.far_chunks.saturating_add(1);
+                }
+                let _ = self.apm.process_render_f32(&[&self.render[..]], &mut [&mut self.scratch[..]]);
+                self.delay_ms = (delay * 1000 / SR as i64).clamp(0, 500) as i32;
+                let _ = self.apm.set_stream_delay_ms(self.delay_ms);
+            }
+            if self.apm.process_capture_f32(&[&chunk[..]], &mut [&mut self.scratch[..]]).is_ok() {
+                chunk.copy_from_slice(&self.scratch);
+            }
+        }
+    }
+}
+
+/// The full input chain. Holds the per-stream filter state (sonora, biquad memory, gate
 /// envelope, RNNoise model) so it is allocated once per session and reused per
 /// frame.
 struct InputProcessor {
+    cleaner: Cleaner,
     hp: Biquad,
     gate: NoiseGate,
     denoiser: Denoiser,
+    /// Has this session's echo delay been logged yet?
+    delay_logged: bool,
 }
 impl InputProcessor {
     fn new() -> Self {
         Self {
+            cleaner: Cleaner::new(),
             // ~85 Hz high-pass at Q 0.707 (Butterworth) — transparent for voice.
             hp: Biquad::highpass(SR as f32, 85.0, 0.707),
             // Light: a gentle gate (low threshold) just to kill silence hiss.
             gate: NoiseGate::new(0.012),
             denoiser: Denoiser::new(),
+            delay_logged: false,
         }
     }
-    /// Apply gain + the selected filter to a 48 kHz mono frame, in place.
-    fn process(&mut self, frame: &mut [f32], gain: f32, mode: u8) {
-        if (gain - 1.0).abs() > f32::EPSILON {
-            for s in frame.iter_mut() {
-                *s = (*s * gain).clamp(-1.0, 1.0);
-            }
+    /// Give the echo canceller its reference: `mix` is what is about to be heard from the speaker,
+    /// at 48 kHz, BEFORE it is resampled for the sound card. Call it at the moment the same samples
+    /// go into the speaker's ring. Ignored while echo cancelling is off.
+    fn push_far_end(&mut self, mix: &[f32]) {
+        if !self.cleaner.echo {
+            return;
+        }
+        let far = &mut self.cleaner.far;
+        far.extend(mix.iter().copied());
+        if far.len() > FAR_END_MAX {
+            let extra = far.len() - FAR_END_MAX;
+            far.drain(0..extra);
+        }
+    }
+    /// Clean one 48 kHz mono FRAME in place: echo cancelling (when `echo_lead` is given and this
+    /// platform runs our own canceller; see [`Cleaner::run`] for the number), then the chosen
+    /// filter, then the person's gain.
+    fn process(&mut self, frame: &mut [f32], gain: f32, mode: u8, echo_lead: Option<i64>) {
+        let echo = echo_lead.is_some() && OWN_ECHO_CANCELLER;
+        let suppress = mode == FILTER_STANDARD;
+        self.cleaner.configure(echo, suppress);
+        if echo || suppress {
+            self.cleaner.run(frame, echo_lead.unwrap_or(0));
         }
         match mode {
-            0 => {} // Off
-            2 => {
-                // NoiseSuppression: high-pass, then RNNoise — which removes
-                // keyboard clicks, coughs, fans, and background noise even while
-                // you speak (a gate only helps between words). No separate gate
-                // here: double-suppression sounds pumpy.
+            FILTER_OFF => {}
+            // WebRTC noise suppression and its high-pass: done inside sonora, above.
+            FILTER_STANDARD => {}
+            FILTER_RNNOISE => {
+                // High-pass, then RNNoise (AI) — which removes keyboard clicks, coughs, fans, and
+                // background noise even while you speak (a gate only helps between words). No
+                // separate gate here: double-suppression sounds pumpy.
                 for s in frame.iter_mut() {
                     *s = self.hp.process(*s);
                 }
                 self.denoiser.process(frame);
             }
             _ => {
-                // Light (default): high-pass + a gentle gate.
+                // Light: high-pass + a gentle gate.
                 for s in frame.iter_mut() {
                     *s = self.hp.process(*s);
                 }
@@ -574,6 +787,21 @@ impl InputProcessor {
                 self.gate.process(frame, rms);
             }
         }
+        // The person's gain, last (after the canceller: see the note above this chain).
+        if (gain - 1.0).abs() > f32::EPSILON {
+            for s in frame.iter_mut() {
+                *s = (*s * gain).clamp(-1.0, 1.0);
+            }
+        }
+    }
+    /// Once per session, after the canceller has heard five seconds of the far end: the delay we
+    /// told it and the delay it found by itself (AEC3 searches around the hint). Some((ours, its)).
+    fn settled_echo_delay(&mut self) -> Option<(i32, Option<i32>)> {
+        if self.delay_logged || !self.cleaner.echo || self.cleaner.far_chunks < 500 {
+            return None;
+        }
+        self.delay_logged = true;
+        Some((self.cleaner.delay_ms, self.cleaner.apm.statistics().delay_ms))
     }
 }
 
@@ -708,9 +936,10 @@ fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
         while buf48.len() >= FRAME {
             frame_f32.copy_from_slice(&buf48[..FRAME]);
             buf48.drain(0..FRAME);
-            // Gain + filter (always run so the filter state stays warm), then the
-            // transmit decision on the cleaned level.
-            proc.process(&mut frame_f32, gain, filter_mode);
+            // Filter + gain (always run so the filter state stays warm), then the
+            // transmit decision on the cleaned level. No echo cancelling in this test: what
+            // comes out of the speaker IS your own voice, and cancelling it would mute the test.
+            proc.process(&mut frame_f32, gain, filter_mode, None);
             let rms = frame_rms(&frame_f32);
             let transmit = transmit_decision(transmit_mode, rms, vad_thresh, ptt_held, &mut vad_hold);
             VOICE_TRANSMITTING.store(transmit, Ordering::Relaxed);
@@ -924,10 +1153,30 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
         let transmit_mode = VOICE_TRANSMIT_MODE.load(Ordering::Relaxed);
         let vad_thresh = f32::from_bits(VOICE_VAD_THRESH_BITS.load(Ordering::Relaxed));
         let ptt_held = VOICE_PTT_HELD.load(Ordering::Relaxed);
+        let echo_cancel = VOICE_ECHO_CANCEL.load(Ordering::Relaxed);
         while buf48.len() >= FRAME {
+            // Echo cancelling: how far the speaker runs ahead of this frame's microphone samples,
+            // in 48 kHz samples (Cleaner::run subtracts the reference still queued): what the
+            // speaker's ring holds, the microphone samples not yet processed, and the sound card's
+            // own latency each way, from cpal's stream timestamps.
+            let echo_lead = echo_cancel.then(|| {
+                let ring = (SR as usize).saturating_sub(spk_tx.slots()) as i64 * SR as i64 / out_rate.max(1) as i64;
+                let card_us = MIC_LATENCY_US.load(Ordering::Relaxed) as i64
+                    + SPEAKER_LATENCY_US.load(Ordering::Relaxed) as i64;
+                ring + buf48.len() as i64 + card_us * SR as i64 / 1_000_000
+            });
             frame_f32.copy_from_slice(&buf48[..FRAME]);
             buf48.drain(0..FRAME);
-            proc.process(&mut frame_f32, gain, filter_mode);
+            proc.process(&mut frame_f32, gain, filter_mode, echo_lead);
+            if let Some((ours, its)) = proc.settled_echo_delay() {
+                let its = its.map_or("not reported".to_string(), |ms| format!("{ms} ms"));
+                let line = format!(
+                    "Voice: echo cancelling settled. Delay from speaker to microphone: {ours} ms by our \
+                     measure (speaker buffer + sound card), {its} by the canceller's own search."
+                );
+                log::info!("{line}");
+                humanity_core::debug::push_debug(line);
+            }
             let rms = frame_rms(&frame_f32);
             // Muted (BUG-457): the gate stays shut, so nothing is encoded or queued.
             let transmit = transmit_decision(transmit_mode, rms, vad_thresh, ptt_held, &mut vad_hold)
@@ -999,6 +1248,8 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
             for s in mix.iter_mut() {
                 *s = s.clamp(-1.0, 1.0);
             }
+            // The echo canceller's reference: exactly what is about to be heard, at 48 kHz.
+            proc.push_far_end(&mix);
             resampled.clear();
             down.process(&mix, &mut resampled);
             if restarting {
@@ -1069,7 +1320,7 @@ mod tests {
         // Boosting a hot signal must not exceed [-1, 1] (clip protection).
         let mut proc = InputProcessor::new();
         let mut frame = vec![0.9f32; FRAME];
-        proc.process(&mut frame, 2.0, 0); // gain 200%, filter Off
+        proc.process(&mut frame, 2.0, FILTER_OFF, None); // gain 200%, filter Off
         assert!(frame.iter().all(|s| s.abs() <= 1.0), "gain clipped out of range");
     }
 
@@ -1130,6 +1381,160 @@ mod tests {
             }
         }
         assert!(reached, "an unmuted frame never reached the send queue");
+    }
+
+    /// Deterministic speech-like sound: a voiced buzz (a wandering 120 Hz pitch and its harmonics)
+    /// plus breath noise, in four syllables a second with silence between them, peaking near 0.4.
+    fn speech_like(samples: usize) -> Vec<f32> {
+        let mut seed: u32 = 0x1234_5678;
+        let mut breath = 0.0f32;
+        let mut phase = 0.0f32;
+        (0..samples)
+            .map(|i| {
+                let t = i as f32 / SR as f32;
+                let syllable = (std::f32::consts::TAU * 4.0 * t).sin().max(0.0).powi(2);
+                let pitch = 120.0 + 20.0 * (std::f32::consts::TAU * 0.7 * t).sin();
+                phase += std::f32::consts::TAU * pitch / SR as f32;
+                let buzz: f32 = (1..=10).map(|k| (phase * k as f32).sin() / k as f32).sum();
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let white = (seed >> 8) as f32 / (1u32 << 23) as f32 - 1.0;
+                breath = 0.7 * breath + 0.3 * white;
+                syllable * (0.2 * buzz + 0.15 * breath)
+            })
+            .collect()
+    }
+
+    /// The echo the far end would hear, with and without the canceller. Twelve seconds of far-end
+    /// speech come out of the "speaker"; the "microphone" hears only that, `ECHO_DELAY` later and
+    /// at half the level (a room: a main path and a weaker reflection), with nobody talking at the
+    /// near end. Returns how far below the microphone's echo the cleaned signal is over the last
+    /// four seconds, in dB, and the average time one 20 ms frame took to clean.
+    /// `hint_error` is how wrong (in samples) the delay we tell the canceller is.
+    fn echo_reduction_db(cancel: bool, mode: u8, hint_error: i64) -> (f32, Duration) {
+        const ECHO_DELAY: usize = SR as usize * 40 / 1000; // 40 ms, speaker to microphone
+        let total = SR as usize * 12;
+        let far = speech_like(total);
+        let mic: Vec<f32> = (0..total)
+            .map(|i| {
+                let main = if i >= ECHO_DELAY { 0.5 * far[i - ECHO_DELAY] } else { 0.0 };
+                let bounce = if i >= ECHO_DELAY + 331 { 0.12 * far[i - ECHO_DELAY - 331] } else { 0.0 };
+                main + bounce
+            })
+            .collect();
+        let mut proc = InputProcessor::new();
+        let (mut heard, mut sent) = (0.0f64, 0.0f64);
+        let mut spent = Duration::ZERO;
+        let mut frames = 0u32;
+        for (n, (far_frame, mic_frame)) in far.chunks_exact(FRAME).zip(mic.chunks_exact(FRAME)).enumerate() {
+            let mut frame = [0.0f32; FRAME];
+            frame.copy_from_slice(mic_frame);
+            // The session's order: the reference goes in as the speaker gets it, then the
+            // microphone frame. The queue then holds this frame's 960 samples, so the lead that
+            // makes the delay come out at ECHO_DELAY is 960 more.
+            let lead = cancel.then_some((FRAME + ECHO_DELAY) as i64 + hint_error);
+            let started = std::time::Instant::now();
+            proc.push_far_end(far_frame);
+            proc.process(&mut frame, 1.0, mode, lead);
+            spent += started.elapsed();
+            frames += 1;
+            if n * FRAME >= SR as usize * 8 {
+                heard += mic_frame.iter().map(|s| (*s as f64).powi(2)).sum::<f64>();
+                sent += frame.iter().map(|s| (*s as f64).powi(2)).sum::<f64>();
+            }
+        }
+        ((10.0 * (heard / sent.max(1e-20)).log10()) as f32, spent / frames)
+    }
+
+    /// THE FAR END STOPS HEARING THEMSELVES (call audio rung 1, 2026-12-02). With echo cancelling
+    /// on, the echo of the far end's speech that reaches the microphone is sent back at least
+    /// 25 dB quieter once the canceller has had eight seconds to learn the room.
+    ///
+    /// Why 25 dB: an echo is plainly heard down to about 20 dB under the voice that made it (ITU-T
+    /// G.131's talker-echo curves want far more loss than that at call delays), and WebRTC's own
+    /// canceller is built to remove the linear part and then suppress the rest, so a working one
+    /// lands well past 25 while a broken or misaligned one stays in single figures. The control is
+    /// in the test itself, permanently: the same sound through the same chain with the canceller
+    /// off comes back untouched (under 1 dB), so the number above is the canceller's doing and not
+    /// the test's. A delay hint that is wrong (60 ms too long, 30 ms too short) must still work,
+    /// because on a real sound card ours is only an estimate and AEC3 searches around it.
+    #[test]
+    fn echo_of_the_far_end_is_cancelled_and_survives_with_cancelling_off() {
+        if !OWN_ECHO_CANCELLER {
+            return;
+        }
+        let (on, cost) = echo_reduction_db(true, FILTER_OFF, 0);
+        let (off, _) = echo_reduction_db(false, FILTER_OFF, 0);
+        let long_hint = echo_reduction_db(true, FILTER_OFF, SR as i64 * 60 / 1000).0;
+        let short_hint = echo_reduction_db(true, FILTER_OFF, -(SR as i64) * 30 / 1000).0;
+        let wrong_hint = long_hint.min(short_hint);
+        let (whole_chain, chain_cost) = echo_reduction_db(true, FILTER_STANDARD, 0);
+        println!(
+            "echo reduction: {on:.1} dB cancelling on, {off:.1} dB off, {long_hint:.1} dB and {short_hint:.1} dB with the \
+             delay hint 60 ms too long and 30 ms too short, {whole_chain:.1} dB with noise suppression too; one 20 ms frame \
+             took {cost:?} (echo cancelling) and {chain_cost:?} (echo cancelling + noise suppression)"
+        );
+        assert!(on >= 25.0, "the echo came back only {on:.1} dB quieter with echo cancelling on");
+        assert!(off.abs() < 1.0, "with echo cancelling off the echo must pass untouched, got {off:.1} dB");
+        assert!(wrong_hint >= 25.0, "a wrong delay hint left the echo only {wrong_hint:.1} dB quieter");
+        assert!(whole_chain >= 25.0, "with the default filter the echo came back only {whole_chain:.1} dB quieter");
+    }
+
+    /// The default noise filter is the WebRTC one and runs no neural network (the AI rule,
+    /// 2026-12-02): RNNoise is the only AI choice and is never what a fresh install gets. A
+    /// config.json written before the change says "NoiseSuppression", which now names the no-AI
+    /// filter.
+    #[test]
+    fn the_default_noise_filter_is_the_no_ai_one() {
+        let default = VoiceFilterMode::default();
+        assert!(!default.uses_ai(), "the default noise filter runs a neural network");
+        if cfg!(target_os = "android") {
+            assert_eq!(default, VoiceFilterMode::Light);
+        } else {
+            assert_eq!(default, VoiceFilterMode::NoiseSuppression);
+            assert_eq!(filter_to_u8(default), FILTER_STANDARD);
+        }
+        assert_eq!(VOICE_FILTER_MODE.load(Ordering::Relaxed), filter_to_u8(default), "the voice thread starts on another filter");
+        let ai: Vec<_> = VoiceFilterMode::ALL.into_iter().filter(|m| m.uses_ai()).collect();
+        assert_eq!(ai, [VoiceFilterMode::Rnnoise]);
+        let saved: VoiceFilterMode = serde_json::from_str("\"NoiseSuppression\"").unwrap();
+        assert!(!saved.uses_ai());
+        // Every choice has its words, and the words say which kind it is.
+        for m in VoiceFilterMode::ALL {
+            let label = humanity_core::i18n::t(m.label_key());
+            let tag = if m.uses_ai() { "(AI)" } else { "(No AI)" };
+            assert!(label.ends_with(tag), "{m:?} is labelled {label:?}, which does not end with {tag}");
+            assert_ne!(humanity_core::i18n::t(m.hint_key()), m.hint_key(), "{m:?} has no hint in en.json");
+        }
+    }
+
+    /// The default filter does remove steady noise: five seconds of hiss come out at least 10 dB
+    /// quieter over the last two (WebRTC's High level aims at about 18 dB), and with the filter off
+    /// they come out as they went in.
+    #[test]
+    fn the_default_filter_removes_steady_noise() {
+        let run = |mode: u8| -> f32 {
+            let mut seed: u32 = 99;
+            let mut proc = InputProcessor::new();
+            let (mut before, mut after) = (0.0f64, 0.0f64);
+            for n in 0..250 {
+                let mut frame = [0.0f32; FRAME];
+                for s in frame.iter_mut() {
+                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    *s = 0.03 * ((seed >> 8) as f32 / (1u32 << 23) as f32 - 1.0);
+                }
+                let raw: f64 = frame.iter().map(|s| (*s as f64).powi(2)).sum();
+                proc.process(&mut frame, 1.0, mode, None);
+                if n >= 150 {
+                    before += raw;
+                    after += frame.iter().map(|s| (*s as f64).powi(2)).sum::<f64>();
+                }
+            }
+            (10.0 * (before / after.max(1e-20)).log10()) as f32
+        };
+        let (standard, off) = (run(FILTER_STANDARD), run(FILTER_OFF));
+        println!("steady noise: {standard:.1} dB quieter through the default filter, {off:.1} dB with no filter");
+        assert!(standard >= 10.0, "the default filter left steady noise only {standard:.1} dB quieter");
+        assert!(off.abs() < 0.01, "no filter must leave the microphone untouched, got {off:.1} dB");
     }
 
     #[test]

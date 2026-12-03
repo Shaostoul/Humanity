@@ -120,7 +120,7 @@ test = false
 
 [features]
 default = ["native"]
-native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:rand_core_06", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
+native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:rand_core_06", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
 relay = ["dep:humanity-protocol", "dep:axum", "dep:tower-http", "dep:rusqlite", "dep:r2d2", "dep:tracing", "dep:tracing-subscriber", "dep:reqwest", "dep:tokio", "dep:ed25519-dalek", "dep:hex", "dep:sha2", "dep:sha1", "dep:hmac", "dep:p256", "dep:hkdf", "dep:sha2_11", "dep:base64", "dep:base64ct", "dep:bs58", "dep:futures", "dep:regex", "dep:url", "dep:uuid", "dep:tokio-tungstenite", "dep:ciborium", "dep:blake3", "dep:rand_core_06", "dep:ml-dsa", "dep:ml-kem", "dep:argon2", "dep:aes-gcm", "dep:md-5", "dep:blahaj", "dep:miniz_oxide"]
 mesh = ["relay", "dep:serialport"]
 wasm = [
@@ -311,6 +311,12 @@ unsafe-libopus = { version = "0.2", optional = true }
 # rust-crypto). 48 kHz, 480-sample frames, expects i16-range f32 (the voice
 # path scales for it). native feature only — the relay never processes audio.
 nnnoiseless = { version = "0.5", optional = true, default-features = false }
+# Echo cancelling and the default (no AI) noise filter for calls: a pure-Rust port of WebRTC's
+# audio processing (AEC3, the Wiener-filter noise suppressor, the high-pass). BSD-3-Clause. Chosen
+# over the C++ binding and three others in docs/reference/research/2026-12-02-call-audio-quality/.
+# Used as published (operator, 2026-12-02), sonora-agc2 included; its gain controller is never
+# switched on. native feature only: the relay never processes audio.
+sonora = { version = "0.3", optional = true }
 
 # In-world video playback (src/media/): a purpose-built player core, no VLC
 # and no ffmpeg at runtime. Design + licence audit: docs/design/media-player.md.
@@ -512,6 +518,22 @@ opt-level = 3
 # starve the sound card (crackles). Small and quick to optimise, so its tests and `just music-render` also
 # run at the speed the budget (docs/design/music.md, section 14) is measured at.
 [profile.dev.package.humanity-music]
+opt-level = 3
+
+# Call audio clean-up (sonora, 2026-12-02) runs on the voice thread once per 10 ms of microphone:
+# unoptimised, its echo canceller would eat the frame's time in a dev build of the game and its
+# tests (ten seconds of sound each) would crawl. sonora-agc2 never runs, so it stays as it is.
+[profile.dev.package.sonora]
+opt-level = 3
+[profile.dev.package.sonora-aec3]
+opt-level = 3
+[profile.dev.package.sonora-ns]
+opt-level = 3
+[profile.dev.package.sonora-fft]
+opt-level = 3
+[profile.dev.package.sonora-simd]
+opt-level = 3
+[profile.dev.package.sonora-common-audio]
 opt-level = 3
 
 # The libraries the test suite spends its time in, optimised in dev and test builds (2026-10-18):

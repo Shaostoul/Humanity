@@ -1807,6 +1807,9 @@ pub struct GuiState {
     pub voice_gain: f32,
     /// Noise filter applied to the mic before encode.
     pub voice_filter_mode: crate::net::voice::VoiceFilterMode,
+    /// Echo cancelling for calls (2026-12-02): on unless the person turns it off. Not used on
+    /// Android, where the phone cancels echo itself (`net::voice::OWN_ECHO_CANCELLER`).
+    pub voice_echo_cancel: bool,
     /// When the mic is actually transmitted (open mic / PTT / VAD / push-to-mute).
     pub voice_transmit_mode: crate::net::voice::VoiceTransmitMode,
     /// The push key (egui Key name) for PTT / push-to-mute.
@@ -3791,6 +3794,7 @@ impl Default for GuiState {
             mic_test_prev: false,
             voice_gain: 1.0,
             voice_filter_mode: crate::net::voice::VoiceFilterMode::default(),
+            voice_echo_cancel: true,
             voice_transmit_mode: crate::net::voice::VoiceTransmitMode::default(),
             voice_ptt_key: "CapsLock".to_string(),
             voice_vad_threshold: 0.05,

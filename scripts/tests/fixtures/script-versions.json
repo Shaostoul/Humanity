@@ -423,7 +423,8 @@
     "7": "git:4c01c15db8c4",
     "8": "git:4b19888181a5",
     "9": "git:020dcbc7200d",
-    "10": "e48b22544bc38a5e3f15eceeb7e3a5e61ecb4830b527de58e33bd720218d5f43"
+    "10": "e48b22544bc38a5e3f15eceeb7e3a5e61ecb4830b527de58e33bd720218d5f43",
+    "11": "006ff2e455667d96cad692c19761679320fbd1206293f5a8f57e4c69b5e4e4e2"
   },
   "chat/chat-voice-streaming.js": {
     "1": "git:72a1be992466",

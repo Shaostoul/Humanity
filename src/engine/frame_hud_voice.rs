@@ -78,6 +78,7 @@ pub(crate) fn run(state: &mut EngineState) {
             state.gui_state.voice_transmit_mode,
             state.gui_state.voice_vad_threshold,
             state.gui_state.voice_ptt_held,
+            state.gui_state.voice_echo_cancel,
         );
     }
     // v0.494 Phase D: run the live voice session while joined to a

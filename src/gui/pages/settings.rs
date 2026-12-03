@@ -3030,13 +3030,24 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal_wrapped(|ui| {
             for m in crate::net::voice::VoiceFilterMode::ALL {
                 let selected = state.voice_filter_mode == m;
-                if ui.selectable_label(selected, m.label()).clicked() && !selected {
+                // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
+                if ui.selectable_label(selected, humanity_core::i18n::t(m.label_key())).clicked() && !selected {
                     state.voice_filter_mode = m;
                     state.settings_dirty = true;
                 }
             }
         });
-        widgets::setting_hint(ui, theme, hint, state.voice_filter_mode.hint());
+        widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t(state.voice_filter_mode.hint_key()));
+
+        // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
+        if crate::net::voice::OWN_ECHO_CANCELLER {
+            if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.voice_echo_cancel) {
+                state.settings_dirty = true;
+            }
+            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_hint"));
+        } else {
+            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_phone"));
+        }
 
         // Transmit mode.
         ui.add_space(theme.spacing_xs);

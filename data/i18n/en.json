@@ -642,6 +642,19 @@
     },
     "notifications_volume": "Notifications Volume",
     "notifications_volume_hint": "Loudness of the sounds a notice plays: a new message, a call, an alert. Separate from interface clicks, so turning the clicks down never silences a notice; scales together with Master Volume.",
+    "voice_echo_cancel": "Echo cancelling (No AI)",
+    "voice_echo_cancel_hint": "Stops the people you talk to from hearing their own voice come back, which happens when it plays from your speakers into your microphone. Leave it on unless you always wear headphones. It uses ordinary signal processing. No AI.",
+    "voice_echo_cancel_phone": "Echo cancelling: your phone's own is on (made by your phone's maker; Android does not say how it works).",
+    "voice_filter": {
+      "light": "Light clean-up (No AI)",
+      "light_hint": "Removes low rumble, and the hiss between your words, with a simple filter and a soft gate. Uses the least power. No AI.",
+      "off": "No filter (No AI)",
+      "off_hint": "Sends your microphone as it is. Best with a good microphone in a quiet room. No AI.",
+      "rnnoise": "RNNoise noise removal (AI)",
+      "rnnoise_hint": "Also removes keyboard clicks and coughs. This choice is AI: RNNoise, a small neural network that is built into the app. It runs on this computer and sends nothing anywhere. It uses a little more power than the standard choice.",
+      "standard": "Standard noise removal (No AI)",
+      "standard_hint": "Removes steady noise such as fans, hum and hiss while you speak. It uses ordinary signal processing, the same kind web browsers use for calls. No AI. This is the usual choice."
+    },
     "walking_pace": "Walking pace",
     "walking_pace_hint": "How fast you walk and run (hold Shift to run, C to crouch). Your body's stride follows the speed at every level, and other players see you move at the speed you choose.",
     "widgets": {

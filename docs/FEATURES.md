@@ -256,17 +256,26 @@ Native↔web is audible both ways. Pure-Rust stack (no C toolchain): cpal (WASAP
 capture/playback, unsafe-libopus encode/decode, rtrb ring buffers, str0m WebRTC
 media. Mic test loopback with a live level meter accepts any device sample
 format (i16/u16/f32) and any rate (streaming linear resampler to/from 48 kHz).
-Input stack: mic gain 0–200% (clip-protected); noise FILTER modes Off / Light
-(85 Hz biquad high-pass + noise gate) / Noise suppression (RNNoise via the
-pure-Rust nnnoiseless crate); TRANSMIT modes Open mic / Push-to-talk /
+Input stack (call audio rung 1, 2026-12-02): ECHO CANCELLING on the desktop
+(WebRTC's AEC3 through the pure-Rust `sonora` crate, no AI, on by default, a
+Settings toggle; the far-end reference is the call mix handed to the speaker and
+the delay comes from the speaker ring's fill plus cpal's stream timestamps; Android
+uses the phone's own canceller instead); then the noise FILTER, each choice
+labelled "No AI" or "AI": Off / Light (85 Hz biquad high-pass + noise gate) /
+Standard noise removal (WebRTC's Wiener-filter suppressor + high-pass via sonora,
+no AI, the default) / RNNoise (the one AI choice, the pure-Rust nnnoiseless
+crate, built in, never the default); then mic gain 0–200% (clip-protected,
+applied after the cleaner); TRANSMIT modes Open mic / Push-to-talk /
 Voice-activated / Push-to-mute (bindable push key via raw winit input + VAD
-threshold). Defaults: Noise suppression + Push-to-talk on CapsLock. WebRTC audio
+threshold). Defaults: Standard noise removal (Light on Android) + echo
+cancelling + Push-to-talk on CapsLock. Plan and measurements:
+`docs/reference/research/2026-12-02-call-audio-quality/README.md`. WebRTC audio
 is strictly opt-in (a connection only negotiates an audio m-line when asked), so
 the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
 (`{type:voice_room, action:join, room_id}`) and signaling rides the web's
 `voice_room_signal` protocol (newcomer-offers / incumbents-wait glare rule).
 - Native: `src/net/voice.rs` (capture/DSP/encode/decode/mix/playback, `run_voice_session`), `src/net/webrtc.rs` (str0m bidirectional Opus media + voice signaling), `src/gui/pages/settings.rs` (`draw_audio_content` mic test + input controls), `src/lib.rs` (winit push-key input + signaling routing)
-- Config: `src/config.rs` (`VoiceFilterMode` + `VoiceTransmitMode` enums, mic gain / push key / VAD threshold persisted to `AppConfig`)
+- Config: `src/config.rs` (`voice_filter_mode`, `voice_echo_cancel`, `voice_transmit_mode`, mic gain / push key / VAD threshold persisted to `AppConfig`; the `VoiceFilterMode` + `VoiceTransmitMode` enums live in `src/net/voice.rs`)
 - Server: `src/relay/handlers/msg_handlers.rs` (per-channel voice_room, `VoiceChannelData.id` is a String channel id), `src/relay/handlers/broadcast.rs` (voice_room_signal relay)
 
 ### Voice/Video Calls

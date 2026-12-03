@@ -157,3 +157,67 @@ rung 1's chain should run there. The web mirror keeps the browser's own processi
 
 All licences above were read on 2026-12-02 from crates.io's API and the repositories' own files, as
 quoted; licences change, so re-read the newest version's licence at the moment of adoption.
+
+## Rung 1 built (2026-12-02)
+
+Operator's answers to the two questions, the same day: (a) RNNoise stays built in as a filter
+choice, labelled AI, never the default; (b) sonora is used as published, sonora-agc2 included (its
+gain controller is never constructed).
+
+**What was built** (`src/net/voice.rs`, `InputProcessor` and `Cleaner`):
+- `sonora` 0.3.0 under the `native` feature. The lock file gained its 7 crates and nothing else
+  new (`derive_more-impl` now also uses `unicode-xid`, already in the lock). The relay build does
+  not compile it.
+- The microphone chain is now echo cancelling (AEC3), then the noise filter, then the person's
+  gain, then the transmit gate. Filter choices: Off, Light, Standard noise removal (WebRTC's
+  suppressor at its High level plus WebRTC's high-pass; no AI; the desktop's default), RNNoise
+  (AI). Each choice's words in Settings end in "(No AI)" or "(AI)", and there is an echo
+  cancelling toggle (on by default; config field `voice_echo_cancel`).
+- Android: our canceller is never run (`OWN_ECHO_CANCELLER`), the Settings line says the phone's
+  own is on, and the default filter is Light. This is rung 5's default done early; rung 5's other
+  half (run our chain on Android 8, where the preset does not exist) is not built.
+- The saved filter names changed outright: `NoiseSuppression` now names the WebRTC filter and
+  `Rnnoise` is new, so a config written before today moves to the no-AI default with no
+  migration code.
+
+**What differed from the plan.**
+1. *How the far-end reference is fed.* The plan said to feed the mix to the reverse stream as it
+   is pushed to the speaker ring. Playback arrives in bursts (60 ms after the jitter buffer
+   releases, then nothing while nobody talks), and AEC3 expects the two streams to advance
+   together, one 10 ms chunk each. So the mix (48 kHz, before the resampler) goes into a queue
+   beside the speaker ring at the same moment, and each microphone chunk feeds one chunk from
+   that queue to the canceller (silence when it is empty). The queue and the ring get the same
+   samples at the same time and both drain at one second per second.
+2. *The delay.* For every chunk: the speaker ring's fill, plus the microphone samples not yet
+   processed, plus cpal's two stream-timestamp latencies (capture-to-callback, callback-to-
+   playback), minus what the reference queue still holds; clamped to 0 to 500 ms and passed to
+   `set_stream_delay_ms`. Once a session, after five seconds of far-end sound, the log and the
+   debug console get one line with our figure and AEC3's own estimate. A guard drops old
+   reference when our figure stays below zero for half a second (the microphone's clock running
+   slower than the speaker's).
+3. *The order inside sonora* is WebRTC's own and fixed: high-pass, echo canceller, noise
+   suppressor (the plan's wording put the high-pass last). The high-pass is switched on with the
+   Standard filter; the echo canceller alone also filters lows (`enforce_high_pass_filtering`,
+   sonora's default).
+4. *Processing rate.* sonora's default caps internal processing at 32 kHz; we set 48 kHz so the
+   voice keeps everything above 16 kHz.
+5. *The mic test* (hear yourself) runs the filter but never the echo canceller: what comes out
+   of the speaker there is your own voice.
+
+**Measured** (tests in `src/net/voice.rs`, this PC, an i7-8700K; sonora's crates at opt-level 3,
+no `target-cpu=native`, our own wrapper unoptimised as in every test build):
+- Echo: 12 s of speech-like far-end sound, returned to the microphone 40 ms later at half level
+  with a weaker reflection, nobody talking at the near end. Over the last 4 s the cleaned signal
+  is **50.0 dB** below the echo with cancelling on and **0.0 dB** with it off; 47.9 dB and 48.9 dB
+  when the delay we report is 60 ms too long or 30 ms too short; 68.1 dB with the Standard
+  filter on as well. The test's floor is 25 dB.
+- Noise: steady hiss comes out 18.5 dB quieter through the Standard filter.
+- CPU per 20 ms frame: about 0.21 ms echo cancelling alone, 0.05 ms noise suppression alone,
+  0.25 ms both (1.25 % of one core). The author's 36 µs was a Ryzen 9 5950X with
+  `target-cpu=native`; unknown 1 above is answered for this PC.
+
+**Still open from rung 1.** Unknown 2 (a real room: separate microphone and speaker clocks, the
+TV's HDMI delay) needs a test call on the operator's setup; the session's delay line in the log
+is the first thing to read after it. The plan's two-second self-test in Settings (cost on this
+computer shown beside each choice), the call bar's status line and the Dev page's per-stage
+numbers are not built.

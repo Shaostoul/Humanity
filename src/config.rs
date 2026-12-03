@@ -1041,6 +1041,10 @@ pub struct AppConfig {
     pub voice_gain: f32,
     #[serde(default)]
     pub voice_filter_mode: VoiceFilterMode,
+    /// Echo cancelling for calls (2026-12-02, sonora's AEC3, no AI): on by default, so the people
+    /// you talk to do not hear themselves through your speakers and microphone.
+    #[serde(default = "default_true")]
+    pub voice_echo_cancel: bool,
     #[serde(default)]
     pub voice_transmit_mode: VoiceTransmitMode,
     /// The push-to-talk / push-to-mute key, as an egui Key name (e.g. "V").
@@ -1842,6 +1846,7 @@ impl AppConfig {
             voice_output_device: state.audio_output_device.clone(),
             voice_gain: state.voice_gain,
             voice_filter_mode: state.voice_filter_mode,
+            voice_echo_cancel: state.voice_echo_cancel,
             voice_transmit_mode: state.voice_transmit_mode,
             voice_ptt_key: state.voice_ptt_key.clone(),
             voice_vad_threshold: state.voice_vad_threshold,
@@ -2244,6 +2249,7 @@ impl AppConfig {
         state.audio_output_device = self.voice_output_device.clone();
         state.voice_gain = self.voice_gain;
         state.voice_filter_mode = self.voice_filter_mode;
+        state.voice_echo_cancel = self.voice_echo_cancel;
         state.voice_transmit_mode = self.voice_transmit_mode;
         state.voice_ptt_key = self.voice_ptt_key.clone();
         state.voice_vad_threshold = self.voice_vad_threshold;

@@ -20,7 +20,7 @@ encoder as the next rung rather than a prerequisite.
 
 | Thing | Where | Reusable? |
 |---|---|---|
-| **Full real-time audio pipeline** | `src/net/voice.rs` | YES. cpal capture, resample, RNNoise, gate, **Opus encode** (`unsafe-libopus`), ring buffer, engine pump, RTP write via str0m. This is a complete, working media path. |
+| **Full real-time audio pipeline** | `src/net/voice.rs` | YES. cpal capture, resample, echo cancelling and noise filter (sonora; RNNoise as the AI choice), gate, **Opus encode** (`unsafe-libopus`), ring buffer, engine pump, RTP write via str0m. This is a complete, working media path. |
 | **WebRTC send/recv, ICE/STUN/TURN** | `src/net/webrtc.rs` | YES, codec-agnostic. Adding video = `add_media(MediaKind::Video, SendOnly)` + a `cmd_send_video` mirroring `cmd_send_voice` with `Frequency::NINETY_KHZ`. |
 | **str0m video packetizers** | str0m `packet/{h264,vp8,vp9,av1}.rs` (0.20 when written; still there in 0.25) | YES. Already enabled by `Rtc::builder()`. The video transport is paid for. |
 | **Browser already streams video** | `web/chat/chat-voice-webrtc.js`, `chat-voice-streaming.js` | YES. The WEB client already does camera + screen-share over WebRTC in voice rooms, with bitrate control. Nobody connected it to Studio. |

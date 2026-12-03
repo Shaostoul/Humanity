@@ -97,6 +97,7 @@ const NOT_VISUAL = new Set([
   "voice_output_device",
   "voice_gain",
   "voice_filter_mode",
+  "voice_echo_cancel",
   "voice_transmit_mode",
   "voice_ptt_key",
   "voice_vad_threshold",
