@@ -581,6 +581,29 @@ impl InputProcessor {
 /// transmit mode, the (post-filter) level, the activation threshold, the push
 /// key state, and a mutable VAD hangover counter (in frames). VAD keeps the gate
 /// open for a short tail after the level drops, so word endings are not clipped.
+/// The playback jitter buffer (2026-12-02, the chirp heard on the phone during calls). Packets
+/// arrive unevenly; played the moment they arrive, the speaker's ring ran dry between them and
+/// played hard zeros, a click at every gap. So once the ring is empty, decoded audio waits until
+/// this much is queued (60 ms), and plays anyway after PLAY_MAX_WAIT so a short last word is not held.
+pub(crate) const PLAY_PREBUFFER: usize = SR as usize * 60 / 1000;
+pub(crate) const PLAY_MAX_WAIT: Duration = Duration::from_millis(120);
+/// A restart after the ring ran dry fades in over this many output samples (~2 ms), never a step.
+const PLAY_FADE: usize = 96;
+
+/// Release the `avail` decoded samples to the speaker now? Yes while the ring still holds audio
+/// (`fill` > 0), and after it ran dry only once PLAY_PREBUFFER is queued or PLAY_MAX_WAIT passed.
+pub(crate) fn release_playback(fill: usize, avail: usize, waited: Duration) -> bool {
+    fill > 0 || avail >= PLAY_PREBUFFER || waited >= PLAY_MAX_WAIT
+}
+
+/// Fade the start of a restart in (a linear ramp over PLAY_FADE samples).
+fn fade_in(samples: &mut [f32]) {
+    let n = samples.len().min(PLAY_FADE);
+    for (i, s) in samples.iter_mut().take(n).enumerate() {
+        *s *= i as f32 / PLAY_FADE as f32;
+    }
+}
+
 fn transmit_decision(mode: u8, rms: f32, vad_thresh: f32, ptt_held: bool, vad_hold: &mut u32) -> bool {
     const VAD_HANGOVER_FRAMES: u32 = 25; // ~500 ms at 20 ms/frame
     match mode {
@@ -884,6 +907,8 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
     let mut down = Resampler::new(SR, out_rate);
     let mut dec_out = [0i16; FRAME];
     let mut resampled: Vec<f32> = Vec::with_capacity(FRAME * 2);
+    // The playback jitter buffer: since when the speaker's ring has been empty (None while it plays).
+    let mut dry_since: Option<std::time::Instant> = None;
 
     while VOICE_SESSION_RUNNING.load(Ordering::Relaxed) {
         // ── Capture + encode + queue for the network ──
@@ -949,9 +974,19 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
                 }
             }
         }
-        // Mix the queued audio across peers (sum where they overlap) and emit.
+        // Mix the queued audio across peers (sum where they overlap) and emit, through the jitter
+        // buffer: once the speaker's ring has run dry, wait for PLAY_PREBUFFER of audio before
+        // playing again, and fade the restart in.
         let avail = pcmq.values().map(|q| q.len()).max().unwrap_or(0);
-        if avail > 0 {
+        let fill = (SR as usize).saturating_sub(spk_tx.slots());
+        let now = std::time::Instant::now();
+        if fill == 0 && dry_since.is_none() {
+            dry_since = Some(now);
+        }
+        let waited = dry_since.map_or(Duration::ZERO, |t| now.duration_since(t));
+        if avail > 0 && release_playback(fill, avail, waited) {
+            let restarting = fill == 0;
+            dry_since = None;
             let mut mix = vec![0.0f32; avail];
             for q in pcmq.values_mut() {
                 let take = q.len().min(avail);
@@ -966,6 +1001,9 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
             }
             resampled.clear();
             down.process(&mix, &mut resampled);
+            if restarting {
+                fade_in(&mut resampled);
+            }
             for &v in &resampled {
                 let _ = spk_tx.push(v);
             }
@@ -985,6 +1023,21 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playback_waits_for_the_jitter_buffer_after_running_dry() {
+        // Still playing: every packet goes straight on.
+        assert!(release_playback(500, 10, Duration::ZERO));
+        // Dry: one 20 ms packet waits; three (60 ms) play; a lone tail plays after the wait.
+        assert!(!release_playback(0, SR as usize / 50, Duration::from_millis(20)));
+        assert!(release_playback(0, PLAY_PREBUFFER, Duration::ZERO));
+        assert!(release_playback(0, SR as usize / 50, PLAY_MAX_WAIT));
+        let mut s = vec![1.0f32; 200];
+        fade_in(&mut s);
+        assert_eq!(s[0], 0.0, "a restart starts from silence, never a step");
+        assert!(s[PLAY_FADE / 2] > 0.4 && s[PLAY_FADE / 2] < 0.6);
+        assert_eq!(s[199], 1.0);
+    }
 
     #[test]
     fn resampler_identity_passthrough() {
