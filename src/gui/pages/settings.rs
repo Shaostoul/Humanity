@@ -4084,6 +4084,11 @@ pub(crate) fn restore_snapshot_into_game(
 
 pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.settings.hint_display;
+    // "Send my log" (2026-12-03, pages/send_log.rs): first in this section, where a person in
+    // trouble finds it without reading past the storage paths. Web: no mirror, the website has no
+    // run.log to send (send_log.rs says so in full).
+    widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
+    ui.add_space(theme.spacing_md);
     widgets::card(ui, theme, |ui| {
         // Where your files live (v0.741, GUI-first + the v0.707 storage-chooser
         // follow-up): show the ACTIVE storage mode + every real path, each with

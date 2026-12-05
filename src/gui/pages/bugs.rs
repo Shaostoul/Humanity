@@ -521,7 +521,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         });
                     });
+                });
 
+                // "Send my log" (2026-12-03, pages/send_log.rs): the way to get the app's log to
+                // someone helping, where a person in trouble looks. Between the form and the list,
+                // outside the form's hold on this page's state (it needs the app's to send).
+                // Web: no mirror, the website has no run.log (send_log.rs says so in full).
+                ui.add_space(theme.spacing_md);
+                widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
+
+                with_state(|bs| {
                     ui.add_space(theme.spacing_md);
 
                     // Reports the SERVER holds (survives a restart, visible to

@@ -323,6 +323,35 @@ fn job_for(state: &mut GuiState, filename: &str, body: Body) -> Option<AttachJob
     })
 }
 
+/// The job for `bytes` the app itself made, sent as the file `filename` into the direct messages
+/// with `key` (`name`: theirs, for the conversation's row if there is none yet): "Send my log"
+/// (pages/send_log.rs, 2026-12-03). That conversation is opened first, because an upload's marker
+/// goes only to the conversation it was made for (`drain`), and the job takes its destination from
+/// the conversation on screen like every other (`job_for`: the size cap, the recovery-phrase guard
+/// on the name, encrypted because it is a direct message). None, with the reason in the chat's
+/// status line, when it cannot go.
+pub(crate) fn dm_bytes_job(state: &mut GuiState, key: &str, name: &str, filename: &str, bytes: Vec<u8>) -> Option<AttachJob> {
+    if !state.chat_dms.iter().any(|d| d.user_key == key) {
+        state.chat_dms.push(crate::gui::ChatDm { user_name: name.to_string(), user_key: key.to_string(), last_message: String::new(), timestamp: String::new(), unread: false });
+    }
+    if state.chat_active_channel != format!("dm:{key}") {
+        super::open_dm_conversation(state, key);
+    }
+    job_for(state, filename, Body::Bytes(bytes))
+}
+
+/// [`dm_bytes_job`], started: the upload on its worker, its marker sealed into the direct message
+/// when it lands. Whether it started.
+pub(crate) fn send_bytes_to_dm(state: &mut GuiState, key: &str, name: &str, filename: &str, bytes: Vec<u8>) -> bool {
+    match dm_bytes_job(state, key, name, filename, bytes) {
+        Some(job) => {
+            start(state, job);
+            true
+        }
+        None => false,
+    }
+}
+
 /// The job for an image pasted from the clipboard (always a PNG the app encoded itself, under
 /// a fixed name). The same size cap as Attach: a big screenshot is refused here rather than by
 /// the server after the upload.

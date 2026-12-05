@@ -465,3 +465,19 @@ fn a_video_posted_in_public_goes_with_its_poster_picture_and_a_private_one_never
     let (_, seen) = run_recorded(attach_job(&mut gs, "notes.pdf", file_bytes()).unwrap());
     assert!(seen.unwrap().poster.is_none(), "a document has none");
 }
+
+/// "SEND MY LOG" GOES SEALED (2026-12-03, pages/send_log.rs): bytes the app made, sent to a person
+/// from another page, open their direct messages and go there as any DM file goes: ciphertext
+/// under a neutral name, and a marker whose key opens it back to exactly those bytes under the
+/// file's own name. From a public room, since that is where the person may have been.
+#[test]
+fn bytes_for_a_dm_go_sealed_under_their_name() {
+    let mut gs = viewing("general");
+    let text = b"HumanityOS log, a cleaned copy\ncall: microphone opened\n".to_vec();
+    let job = dm_bytes_job(&mut gs, "abc", "Ana", "run-log-2026-12-03.txt", text.clone()).expect("a small text file goes");
+    assert_eq!(gs.chat_active_channel, "dm:abc", "their conversation is the one on screen, so the marker lands there");
+    assert!(gs.chat_dms.iter().any(|d| d.user_key == "abc" && d.user_name == "Ana"), "the conversation has its row");
+    assert_eq!(job.to, Destination::DirectMessage);
+    let (out, seen) = run_recorded(job);
+    assert_private("the log", out, seen, &text, "run-log-2026-12-03.txt", "text/plain");
+}

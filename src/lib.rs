@@ -308,7 +308,8 @@ mod native_app {
 
     /// The logs directory: `%APPDATA%/HumanityOS/logs` on Windows (stable, always writable, findable
     /// no matter where the exe runs from), `~/.local/share/...` on unix, else the temp dir. (v0.601)
-    fn log_dir() -> std::path::PathBuf {
+    /// "Send my log" reads run.log from here (gui/pages/send_log.rs).
+    pub(crate) fn log_dir() -> std::path::PathBuf {
         // Portable mode (v0.707): logs travel beside the exe too.
         if let Some(p) = humanity_core::storage::portable_logs_dir() {
             return p;

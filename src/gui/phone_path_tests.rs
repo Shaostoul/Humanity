@@ -458,6 +458,33 @@ fn scenes() -> Vec<Scene> {
         }),
         draw: page_draw(GuiPage::Menu),
     });
+    // "Send my log" with its panel open (2026-12-03, pages/send_log.rs): the text under "Look at it
+    // first" and the people under "Send to...", one of them with a long name and chosen, so the
+    // Send button's words are at their longest. What a villager in trouble uses, so held at no
+    // fault. Drawn on its own as the release-hold form is (Settings lays its sections out wider
+    // than a phone, BUG-432); the panel is opened for the frame and closed after it, so the
+    // Settings > Data and Bugs scenes measure the block as a person first meets it, closed.
+    out.push(Scene {
+        name: "send_log_panel".into(),
+        held: true,
+        setup: Box::new(|s| {
+            s.active_page = GuiPage::MainMenu;
+            s.server_url = "https://chat.example".into();
+            s.upload_token = Some(("https://chat.example".into(), "tok".into()));
+            for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third"), ("c", "")] {
+                s.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
+            }
+        }),
+        draw: Box::new(|ctx, theme, state| {
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    crate::gui::pages::send_log::open_for_test(true);
+                    crate::gui::widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
+                    crate::gui::pages::send_log::open_for_test(false);
+                });
+            });
+        }),
+    });
     out
 }
 

@@ -99,6 +99,8 @@ pub mod medbay;
 // Guilds retired into Organisations (orgs) on 2026-11-15: docs/design/organisations.md, "Decided".
 pub mod orgs;
 pub mod bugs;
+/// "Send my log": a scrubbed copy of the app's log, sent to someone helping (2026-12-03).
+pub mod send_log;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
 pub mod studio;
