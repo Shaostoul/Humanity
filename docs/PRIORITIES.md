@@ -51,6 +51,8 @@ same day: "Let's not worry about a release until the work is done").
    mute. Plan: docs/reference/research/2026-12-02-call-audio-quality.
    STATUS 2026-12-04: all four MERGED (03a56b6c1 Send my log, e8bbc277e calls, c16eed41c updates,
    9d4f36062 rung 2 with a vendored Opus fix). The test session needs a release, so it follows item 2.
+   STATUS 2026-12-05: RELEASED in v0.1588.0 (the first draft-first release). Next: the plugged-in
+   adb session with the operator, covering items 1 and 2 together.
 2. **Fix what would stop real people on phones,** in this order: (a) every phone update downloads
    the whole 162 MB app (the data manifest goes inside the update APK; journal 2026-12-02);
    (b) reopening the app shortly after closing it hangs on the H logo and closes (NativeActivity
@@ -58,6 +60,9 @@ same day: "Let's not worry about a release until the work is done").
    (GameActivity text input); (d) notifications need the app opened once after a phone restart.
    STATUS 2026-12-04: (a) MERGED (c16eed41c, BUG-460; releases are drafts until whole). (b)+(d) and
    (c) dispatched to two agents (c compares GameActivity against our own InputConnection first).
+   STATUS 2026-12-05: all four MERGED and in v0.1588.0: (c) our own InputConnection (03a5dec4b,
+   BUG-461), (b)+(d) the process ends after the loop and a boot receiver reconnects (d7ebdfc43,
+   BUG-463, BUG-462). Proven only on a phone: the adb session.
 3. Then, in the operator's order: organize and vote (the orgvote redesign's written plan, with
    vote timers), the village server (federation between servers run by different people,
    cross-server direct messages), marketplace polish, money.

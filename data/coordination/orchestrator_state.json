@@ -2161,6 +2161,12 @@
       "decision": "PAUSED for the operator to game (\"let's pause so i can game\"). Two agents STOPPED mid-verify, work uncommitted in their worktrees: phone reopen hang + boot restart (agent-a16812a53ccf1cac4, its just verify had passed warnings and was building lib tests) and swipe typing + emoji (agent-ad83f345dfd49394c, lints passed, rig-tests/KATs and the relay check left). Their leftover cargo test build was killed.",
       "why": "One PC, his share: a build beside his game bogs it down.",
       "next": "When he is back: resume each agent with SendMessage (it continues from its transcript; its edits are still in its worktree), let it finish verify and commit, then review and merge, then one release and the plugged-in phone test session."
+    },
+    {
+      "date": "2026-12-05",
+      "decision": "RELEASED v0.1588.0 (b8509e41f), the communication-app batch, after merging the last two phone agents: swipe typing + emoji (03a5dec4b, BUG-461, our own InputConnection: TextInput.java + src/gui/text_input.rs, secret boxes marked private) and the reopen hang + boot restart (d7ebdfc43, renumbered BUG-463 and BUG-462; the process ends after the event loop with libc::_exit, all 18 configChanges, Boot.java receiver enabled only while Stay connected is on, connection_only headless engine). Checks on the release tree: both builds 0 warnings, 7479 lib tests, lints, rig-tests, verify-runtime 3/3 panics=0, verify-browser-webrtc 4/4. Delivered (check-delivery OK). FIRST DRAFT-FIRST RELEASE: watch it publish once the Android APKs land. Swipe-away now ends the app and its connection (the hint already said so). 124 compatible crate updates deliberately left for after the phone session, so they do not confound it.",
+      "why": "Operator 2026-12-04: release once items 1 and 2 (close the call work, the phone blockers) are done; both are code-complete.",
+      "next": "Confirm v0.1588.0 left draft (else re-run Build Android App or gh release edit v0.1588.0 --draft=false). Then the plugged-in adb session: inputSource 7, the desktop echo delay line, chirp, repeated calls, mute, the smaller update, swipe typing and emoji, reopen within 2-3 s (adb shell pidof empty after swipe), reconnect after reboot. Follow-ups: emoji draw monochrome or as boxes inside text boxes; crash.log not in Send my log; cargo update after the session."
     }
   ],
   "active_scopes_to_avoid": [
