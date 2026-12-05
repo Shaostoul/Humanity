@@ -509,7 +509,23 @@ fn run_connection(
 
     loop {
         // ── Send outbound messages ──
-        while let Ok(msg) = rx_from_game.try_recv() {
+        loop {
+            let msg = match rx_from_game.try_recv() {
+                Ok(msg) => msg,
+                Err(mpsc::TryRecvError::Empty) => break,
+                // The client was let go (Disconnect, a reconnect replacing it, the app closing, or
+                // on a phone the window taking over the connection that ran with no window,
+                // 2026-12-04, BUG-462): what it queued has gone out above (a channel gives every
+                // queued message before it says Disconnected), so the socket closes now. Until
+                // then it stayed open until the server next sent something, and the relay held
+                // the old connection beside the new one.
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    log::info!("WsClient: the client was let go; closing the connection to {url}");
+                    let _ = socket.close(None);
+                    let _ = socket.flush();
+                    return;
+                }
+            };
             match socket.send(tungstenite::Message::Text(msg)) {
                 Ok(_) => {
                     // Flush to ensure TLS actually sends the data
@@ -782,5 +798,38 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(25));
         }
+    }
+
+    /// A client let go closes its socket at once, without waiting for the server to say anything
+    /// (2026-12-04, BUG-462: on a phone the window takes over the connection that ran with no
+    /// window, and the relay must be left with one connection, not two). A loopback server that
+    /// reads the identify and then sends nothing must see the socket close soon after Disconnect.
+    ///
+    /// Seen red 2026-12-04 against the loop that ignored a channel whose client was gone: "the
+    /// socket stayed open after Disconnect".
+    #[test]
+    fn a_client_let_go_closes_its_socket_without_waiting_for_the_server() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = listener.local_addr().unwrap().port();
+        let (seen, closed) = mpsc::channel();
+        std::thread::spawn(move || {
+            let Ok((stream, _)) = listener.accept() else { return };
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(20)));
+            let Ok(mut ws) = tungstenite::accept(stream) else { return };
+            let _identify = ws.read();
+            // Nothing is sent: whatever comes next is the client's close or the stream's end.
+            let next = ws.read();
+            let _ = seen.send(format!("{next:?}"));
+        });
+        let mut c = WsClient::connect(&format!("ws://127.0.0.1:{port}/ws"), "t", "00");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !c.is_connected() {
+            c.poll_messages();
+            assert!(std::time::Instant::now() < deadline, "the loopback connection did not open");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        c.disconnect();
+        let next = closed.recv_timeout(Duration::from_secs(5)).expect("the socket stayed open after Disconnect");
+        assert!(!next.contains("Text"), "after Disconnect the client sent more: {next}");
     }
 }

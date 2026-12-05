@@ -234,8 +234,12 @@ pub mod tray;
 /// second, showing it again, and the event loop's wake-up and outside-close hooks (rung 2 part 2).
 pub mod tray_window;
 /// The app going to the background and coming back: Android's drawing surface dropped on
-/// `suspended` and made again on the next `resumed` (Android rung A1, docs/design/platforms.md).
+/// `suspended` and made again on the next `resumed` (Android rung A1, docs/design/platforms.md);
+/// since 2026-12-04 also the activity going for good, which ends the process (BUG-463).
 pub mod app_lifecycle;
+/// The connection without a window: the engine booted with no GPU and the network pumped, after a
+/// phone restart with Stay connected on, until the window takes over (BUG-462).
+pub mod connection_only;
 /// The renderer the engine holds: the pages' GPU always, the 3D world's renderer built when something
 /// needs it, so a phone starts pages-only (Android rung A1, 2026-11-20, docs/design/platforms.md).
 pub mod renderer_slot;

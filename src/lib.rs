@@ -327,7 +327,16 @@ mod native_app {
     /// stderr) PLUS a panic hook that writes the panic message + location + backtrace to the log AND a
     /// persistent `crash.log` (appended across launches). So when the windowed exe crashes there is NO
     /// console to read -- the cause is already on disk. The operator says "it crashed"; I read run.log.
-    fn init_logging() {
+    ///
+    /// Once per process (2026-12-04, BUG-462): on a phone the connection can start with no window
+    /// after a restart (engine/connection_only.rs), and the windowed app that takes over later in
+    /// the same process keeps its log, so run.log holds both, in order.
+    pub(crate) fn init_logging() {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(init_logging_now);
+    }
+
+    fn init_logging_now() {
         let dir = log_dir();
         let _ = std::fs::create_dir_all(&dir);
         let run_path = dir.join("run.log");
@@ -1252,6 +1261,16 @@ mod native_app {
         }
 
         fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+            // A phone's activity gone for good (swiped away, the no-GPU dialog's Close): save and
+            // leave, and src/android.rs ends the process, since winit never ends the loop on
+            // onDestroy and Android's main thread waits for it (engine/app_lifecycle.rs, BUG-463).
+            if crate::engine::app_lifecycle::activity_ended(self.state.as_ref()) {
+                if let Some(state) = self.state.as_mut() {
+                    crate::engine::quit::save_before_exit(state);
+                }
+                event_loop.exit();
+                return;
+            }
             if let Some(state) = self.state.as_mut() {
                 crate::engine::app_lifecycle::hold_hidden_while_away(state);
                 // Shown: the next frame at once. Hidden in the tray: the sockets read a few times a
@@ -1276,4 +1295,11 @@ pub fn run() {
 #[cfg(all(feature = "native", target_os = "android"))]
 pub fn run_android(app: winit::platform::android::activity::AndroidApp) {
     native_app::run_android(app);
+}
+
+/// The log files and the panic hook, for a phone's start with no window (src/android.rs, after a
+/// restart); the windowed app that takes over in the same process keeps them.
+#[cfg(all(feature = "native", target_os = "android"))]
+pub(crate) fn start_logging() {
+    native_app::init_logging();
 }

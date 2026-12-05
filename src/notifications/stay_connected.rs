@@ -55,13 +55,14 @@ pub const BATTERY_NOT_EXEMPT: &str = "notifications.battery_not_exempt";
 pub const BATTERY_OPEN: &str = "notifications.battery_open";
 pub const BATTERY_OPEN_HINT: &str = "notifications.battery_open_hint";
 pub const BATTERY_NO_SCREEN: &str = "notifications.battery_no_screen";
-/// After a restart (2026-12-01, the operator's phone: nothing arrived after a restart until he
-/// opened the app once): the app cannot reconnect by itself, so the line says to open it once.
-/// A boot receiver starting `ChatService` alone would not help: the chat connection is the Rust
-/// side's, and Rust runs only once NativeActivity has loaded the library (nothing in android/java
-/// loads it), so the service would hold a "staying connected" notification over a process with
-/// no connection. Reconnecting after a restart needs the connection to run without the activity
-/// (a headless start the service makes through JNI) or a push wake-up (UnifiedPush).
+/// After a restart or an update (2026-12-01, the operator's phone: nothing arrived after a restart
+/// until he opened the app once). Since 2026-12-04 (BUG-462) the app reconnects by itself: the
+/// restart receiver (android/java/.../Boot.java, on while the switch is, [`follow_restarts`])
+/// loads the library and runs the connection with no window (engine/connection_only.rs), when the
+/// identity opens without the person ("Remember on this device"). The line says so, and that with
+/// a passphrase or a Quick PIN the person still opens the app once, and that Android tells an app
+/// of a restart only after the phone's first unlock (its rule, Google's: the app's folder cannot
+/// be read before it).
 pub const BATTERY_RESTART: &str = "notifications.battery_restart";
 
 /// Whether Android's battery optimisation already leaves the app alone: `None` on a desktop, or
@@ -134,6 +135,26 @@ pub fn apply(on: bool) -> bool {
     {
         let _ = on;
         true
+    }
+}
+
+/// Have Android start staying connected again by itself after a restart or an update, or not: the
+/// restart receiver (android/java/.../Boot.java, 2026-12-04, BUG-462) is on exactly while the
+/// switch is. Called at every start of the phone app (src/android.rs), whichever way the switch is
+/// set, and whenever the person changes it (Settings, the first run's step). On a desktop nothing.
+///
+/// Not part of [`apply`]: a run with no window that ends by itself (its identity would not open)
+/// takes the service down with `apply(false)` and must leave the receiver on for the next restart.
+pub fn follow_restarts(on: bool) {
+    #[cfg(target_os = "android")]
+    {
+        if let Err(e) = humanity_core::platform::android_jni::boot_follow(on) {
+            log::warn!("stay connected: the restart receiver could not be turned {}: {e}", if on { "on" } else { "off" });
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = on;
     }
 }
 
@@ -239,11 +260,17 @@ mod tests {
         ] {
             assert!(words(key).is_some_and(|w| !w.is_empty()), "{key} is not in en.json");
         }
-        // After a restart the app cannot reconnect by itself: the line says to open it once.
-        // Seen red 2026-12-01 with the key missing from en.json: "notifications.battery_restart
-        // is not in en.json".
+        // After a restart or an update it reconnects by itself with a remembered identity (since
+        // 2026-12-04, BUG-462); with a passphrase or a Quick PIN the line says to open it once, and
+        // it names the first-unlock wait as Android's rule, Google's (CLAUDE.md, saying what we
+        // will not build and why). Seen red 2026-12-01 with the key missing from en.json:
+        // "notifications.battery_restart is not in en.json". Seen red 2026-12-04 against the line
+        // before the restart receiver: "the restart line must say it comes back by itself".
         let restart = words(BATTERY_RESTART).unwrap_or_else(|| panic!("{BATTERY_RESTART} is not in en.json")).to_lowercase();
         assert!(restart.contains("restart") && restart.contains("open humanityos once"), "the restart line must say to open HumanityOS once after a restart: {restart}");
+        assert!(restart.contains("comes back by itself"), "the restart line must say it comes back by itself: {restart}");
+        assert!(restart.contains("remember on this device"), "the restart line must name the unlock choice it needs: {restart}");
+        assert!(restart.contains("its rule, google's"), "the restart line must name the first-unlock wait as Android's rule: {restart}");
         let hint = words(HINT).unwrap().to_lowercase();
         assert!(hint.contains("notification in the bar"), "the hint must say a notification stays in the bar: {hint}");
         assert!(hint.contains("battery"), "the hint must say it uses some battery: {hint}");

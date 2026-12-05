@@ -58,7 +58,8 @@ report, a new event, task or listing, an edit not saved); if you come back, or t
 on, while it is being handed to Android, it waits for the next time. Open the app again afterwards
 and the line says "Updated to v...". **Not now** keeps that version from downloading or installing by itself until the
 app starts again. With **Stay connected** on, a notice says staying connected stops while it updates;
-open HumanityOS again to stay connected. Before any install, asked or not, the app reads the
+it comes back by itself once the new version is in when Settings, Security, **Unlock on App Launch**
+is **Remember on this device**, and otherwise when you open HumanityOS again. Before any install, asked or not, the app reads the
 release's manifest, signed off GitHub with the project's keys: when it lists the APK, Android is
 handed only the bytes it names, and a download that does not match is deleted and refused, never
 offered. A release without such a record downloads only when you tap Download and installs only by
@@ -128,7 +129,16 @@ bar for as long as it runs, and it uses some battery. Turning it on asks Android
   content", or on newer Android "Show sensitive content when locked" turned off); if your phone
   shows sensitive content there, which is Android's default, the locked screen shows the whole
   notice. Android decides that, not HumanityOS.
-- Swiping HumanityOS away in the recent-apps list closes it, notification and all.
+- Swiping HumanityOS away in the recent-apps list closes it, notification and all, and the next
+  open starts it fresh (since 2026-12-04, BUG-463: until then an open soon after a swipe could
+  hang on the H logo and close).
+- After the phone restarts, or after HumanityOS updates itself, staying connected comes back by
+  itself (2026-12-04, BUG-462) when Settings, Security, **Unlock on App Launch** is **Remember on
+  this device**: the app can open your identity without you, so it reconnects with no window
+  open, and the notification shows again. Android tells an app about a restart only after you
+  first unlock the phone (that is Android's rule, Google's: until then the app's folder cannot be
+  read). With a passphrase or a Quick PIN, open HumanityOS once after a restart; until you do,
+  messages wait on the server. Settings says this under the switch.
 - If the phone still closes it after a while (some phones, OnePlus among them, are strict), set
   HumanityOS's battery use to **Unrestricted** (or "Don't optimise") in Android's Settings, Apps,
   HumanityOS, Battery.
@@ -161,6 +171,17 @@ Ten small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
 
 - `KeyStoreBridge`: Android's key store, for remembering your key.
 - `ChatService`: the foreground service that keeps the app connected while closed.
+- `Boot` (2026-12-04, BUG-462): the restart receiver. Declared disabled and not exported, turned on
+  by the app exactly while Stay connected is on (`follow`), it hears BOOT_COMPLETED and
+  MY_PACKAGE_REPLACED, loads the library itself and calls its one native method, `reconnect`
+  (src/android.rs), which starts `ChatService` and the connection with no window
+  (src/engine/connection_only.rs). Its comment quotes what Android allows a BOOT_COMPLETED receiver
+  to start, read on 2026-12-04: Android 15 forbids six foreground service types there, and
+  `specialUse` is not one of them.
+- `Microphone` (2026-11-30): asks for the microphone at the moment a call or a voice room needs it,
+  and tells "not now" from "Don't allow" for good.
+- `NoGpu` (2026-11-30): Android's own dialog, with the app's words, when no graphics adapter can
+  draw the app's pages.
 - `Notices`: the phone's notices, and the request to allow them.
 - `VisibleArea` (2026-11-22): how far Android's status bar, navigation bar, a camera cutout and the
   on-screen keyboard reach over the window (its insets), for the pages to stay clear of them.
@@ -280,7 +301,8 @@ enterable (built at the first Enter). `just verify-phone-start` boots all of the
 The workflow proves the library compiles and links for Android, that the Java compiles against
 Android's own classes, and that the APK is well formed and signed. Whether it starts, draws, takes
 touch and the on-screen keyboard, whether the pages stay clear of the bars and the keyboard, survives leaving and coming back, how long the first start takes,
-whether remembering the key and staying connected work, whether Attach's document picker opens on
+whether remembering the key and staying connected work (and come back by themselves after a
+restart or an update, and whether an open soon after a swipe starts fresh), whether Attach's document picker opens on
 your pictures and what you choose in it sends, whether the update line's Install opens Android's
 installer and the update keeps your files, only the phone shows. Reading its log needs a PC
 with `adb` (`adb logcat -s HumanityOS`); without one, the app's own logs are inside its private

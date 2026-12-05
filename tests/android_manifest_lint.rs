@@ -312,12 +312,100 @@ fn arrivals_come_through_a_private_door_and_links_through_one_filter() {
     );
     assert_eq!(data, ["humanityos"], "the links' door takes the humanityos scheme and nothing else");
     assert!(!xml.contains("android:autoVerify"), "no https App Link: the join route is the website page's custom-scheme link");
-    // Nothing else takes intents from outside: the launcher's filter and this door's are the only ones.
-    assert_eq!(xml.matches("<intent-filter").count(), 2, "only the launcher's and the links' filters");
+    // Nothing else takes intents from outside: the launcher's filter and this door's are the only
+    // exported ones; the third is the restart receiver's, which only Android reaches
+    // (`staying_connected_comes_back_after_a_restart_only_when_turned_on`).
+    assert_eq!(xml.matches("<intent-filter").count(), 3, "only the launcher's, the links' and the private restart receiver's filters");
 
     let q = xml.find("<queries>").expect("no <queries>");
     let queries = &xml[q..xml[q..].find("</queries>").map(|e| q + e).unwrap_or(xml.len())];
     assert!(queries.contains("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"), "the battery list must be named in <queries>");
     let permissions: Vec<&str> = elements(&xml, "uses-permission").iter().filter_map(|e| attr(e, "android:name")).collect();
     assert!(!permissions.contains(&"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), "never the restricted direct-request permission");
+}
+
+/// The app's NativeActivity is never re-created for a configuration change (2026-12-04, BUG-463):
+/// the Rust side can start only once per process (winit 0.30 refuses a second event loop), so a
+/// re-created activity cannot draw, and since that day the app ends its process when its activity
+/// goes (src/android.rs). Every change Android names is therefore handled in place: the list is
+/// android:configChanges as developer.android.com/guide/topics/manifest/activity-element gives it
+/// (read 2026-12-04). A language, font-size or bold-text change used to restart the activity.
+///
+/// Seen red 2026-12-04 against the manifest before the fix: "NativeActivity is re-created (and
+/// the app ended) on a change of: colorMode, fontScale, fontWeightAdjustment, grammaticalGender,
+/// layoutDirection, locale, mcc, mnc, touchscreen".
+#[test]
+fn the_app_activity_is_never_re_created_for_a_configuration_change() {
+    let xml = manifest();
+    let main = elements(&xml, "activity")
+        .into_iter()
+        .find(|a| attr(a, "android:name") == Some("android.app.NativeActivity"))
+        .expect("no <activity> named android.app.NativeActivity");
+    let handled: Vec<&str> = attr(main, "android:configChanges").unwrap_or("").split('|').collect();
+    let every = [
+        "colorMode", "density", "fontScale", "fontWeightAdjustment", "grammaticalGender", "keyboard",
+        "keyboardHidden", "layoutDirection", "locale", "mcc", "mnc", "navigation", "orientation",
+        "screenLayout", "screenSize", "smallestScreenSize", "touchscreen", "uiMode",
+    ];
+    let missing: Vec<&str> = every.iter().copied().filter(|c| !handled.contains(c)).collect();
+    assert!(missing.is_empty(), "NativeActivity is re-created (and the app ended) on a change of: {}", missing.join(", "));
+}
+
+/// Staying connected comes back by itself after a restart or an update, and only for a person who
+/// turned it on (2026-12-04, BUG-462; android/java/.../Boot.java): RECEIVE_BOOT_COMPLETED, the
+/// `Boot` receiver for BOOT_COMPLETED and MY_PACKAGE_REPLACED, DISABLED in the manifest (the app
+/// enables it while Stay connected is on, `Boot.follow`) and not exported (only Android sends the
+/// two broadcasts); its Java loads the library and declares the native start src/android.rs
+/// exports. The stay-connected service keeps its specialUse type, which Android 15 still lets a
+/// BOOT_COMPLETED receiver start (Boot.java quotes the list it forbids).
+///
+/// Seen red 2026-12-04 against the manifest before the receiver: "the manifest lacks
+/// android.permission.RECEIVE_BOOT_COMPLETED".
+#[test]
+fn staying_connected_comes_back_after_a_restart_only_when_turned_on() {
+    let xml = manifest().replace("\r\n", "\n");
+    let permissions: Vec<&str> = elements(&xml, "uses-permission").iter().filter_map(|e| attr(e, "android:name")).collect();
+    assert!(permissions.contains(&"android.permission.RECEIVE_BOOT_COMPLETED"), "the manifest lacks android.permission.RECEIVE_BOOT_COMPLETED");
+    let name = format!("{PACKAGE}.Boot");
+    let receiver = elements(&xml, "receiver")
+        .into_iter()
+        .find(|r| attr(r, "android:name") == Some(name.as_str()))
+        .expect("no <receiver> named us.united_humanity.humanityos.Boot");
+    assert_eq!(attr(receiver, "android:enabled"), Some("false"), "off until the person turns Stay connected on");
+    assert_eq!(attr(receiver, "android:exported"), Some("false"), "only Android may send it the restart");
+    let start = xml.find(&format!("android:name=\"{name}\"")).expect("the Boot receiver's name");
+    let end = xml[start..].find("</receiver>").map(|e| start + e).expect("the Boot <receiver> closes");
+    let actions: Vec<&str> = elements(&xml[start..end], "action").iter().filter_map(|e| attr(e, "android:name")).collect();
+    assert_eq!(actions, ["android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED"]);
+    let chat = format!("{PACKAGE}.ChatService");
+    let service = elements(&xml, "service").into_iter().find(|s| attr(s, "android:name") == Some(chat.as_str())).expect("ChatService");
+    let forbidden_at_boot = ["dataSync", "camera", "mediaPlayback", "phoneCall", "mediaProjection", "microphone"];
+    let kind = attr(service, "android:foregroundServiceType").unwrap_or("");
+    assert!(
+        !forbidden_at_boot.iter().any(|t| kind.split('|').any(|k| k == *t)),
+        "Android 15 forbids a BOOT_COMPLETED receiver to start a {kind} service"
+    );
+    let java = fs::read_to_string(repo().join("android/java/us/united_humanity/humanityos/Boot.java")).expect("Boot.java");
+    assert!(java.contains("System.loadLibrary(\"humanity_engine\")"), "Boot.java must load the library itself: Rust is not running after a restart");
+    assert!(java.contains("private static native void reconnect(Context app, String filesDir);"), "Boot.java declares the native start");
+    assert!(java.contains("PackageManager.DONT_KILL_APP"), "turning the receiver on or off must not end the running app");
+    let rust = fs::read_to_string(repo().join("src/android.rs")).expect("src/android.rs");
+    assert!(rust.contains("fn Java_us_united_1humanity_humanityos_Boot_reconnect"), "src/android.rs must export Boot.reconnect's native start");
+    // The receiver follows the switch: at every start of the phone app whichever way it is set
+    // (before the stay-connected branch, so a switch turned off turns it off too), and wherever
+    // the person changes it.
+    let follow = rust
+        .find("stay_connected::follow_restarts(config.notifications.stay_connected)")
+        .expect("the phone's start does not keep the restart receiver in step with the switch");
+    let branch = rust.find("if config.notifications.stay_connected {").expect("the phone's stay-connected start");
+    assert!(follow < branch, "the receiver must follow the switch outside the stay-connected branch");
+    let settings = fs::read_to_string(repo().join("src/gui/pages/settings/notifications.rs")).expect("settings/notifications.rs");
+    assert!(settings.contains("stay::follow_restarts(s.stay_connected)"), "Settings' switch must turn the restart receiver on and off");
+    let first_run = fs::read_to_string(repo().join("src/gui/pages/main_menu_stay.rs")).expect("main_menu_stay.rs");
+    assert!(first_run.contains("stay_connected::follow_restarts(true)"), "the first run's Turn on must turn the restart receiver on");
+    // The windowed app takes over a connection running with no window before it reads a file.
+    let start = rust.find("fn start(app: AndroidApp) {").expect("the phone's start");
+    let hand_over = rust[start..].find("RUNNER.hand_over();").map(|h| start + h).expect("the phone's start never takes over the connection with no window");
+    let first_read = rust[start..].find("app.internal_data_path()").map(|r| start + r).expect("the phone's start reads its folder");
+    assert!(hand_over < first_read, "the window must take over before the phone's start touches a file");
 }

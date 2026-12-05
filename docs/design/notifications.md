@@ -595,6 +595,11 @@ to the right click menu a button for mute that opens to the available options."
   foreground service, and Android requires it to show a notification for as long as it runs
   (Google's rule). Android 13 and later show no notices until the person allows them; the phone's
   Settings asks when staying connected is turned on and says so when they are blocked.
+- Android (2026-12-04, BUG-462) tells an app about a restart only after the phone's first unlock
+  (BOOT_COMPLETED; Google's rule: the app's folder cannot be read before it). Staying connected
+  then comes back by itself when the identity opens without the person; with a passphrase or a
+  Quick PIN it needs the app opened once, and Settings says both under the switch
+  (`notifications.battery_restart`).
 
 ## 11. The rungs
 

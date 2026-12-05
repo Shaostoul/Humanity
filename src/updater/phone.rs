@@ -775,11 +775,17 @@ pub fn charging() -> bool {
     })
 }
 
-/// A notice that HumanityOS is updating itself and staying connected stops until it is opened again
+/// The tag of [`tell_updating`]'s notice: the restart receiver's start takes it back once staying
+/// connected is running again after the update (src/android.rs, BUG-462).
+pub const UPDATING_TAG: &str = "hos-update";
+
+/// A notice that HumanityOS is updating itself and staying connected stops while it does
 /// (2026-11-28, the batch critic: Android ends the app, and its stay-connected service with it, to
-/// replace it; restarting the service alone would keep a process with no connection in it, since the
-/// chat connection is the app's own and runs only with the app). Posted just before an install by
-/// itself is handed over, while Stay connected is on.
+/// replace it). Since 2026-12-04 (BUG-462) it comes back by itself once the new version is in, when
+/// the identity opens without the person (the restart receiver, android/java/.../Boot.java, hears
+/// MY_PACKAGE_REPLACED; engine/connection_only.rs), which the notice's words say; otherwise it comes
+/// back when the person opens the app. Posted just before an install by itself is handed over,
+/// while Stay connected is on.
 pub fn tell_updating(version: &str) {
     if let Err(e) = android::notice_updating(version) {
         log::warn!("Updater: the notice that staying connected stops was not posted: {e}");
@@ -838,7 +844,7 @@ mod android {
         let title = tf("app_update.notice_title", &[("version", &version)]);
         jni::notice_show(&jni::NoticeWords {
             channel: t("notifications.android_channel_connection"),
-            tag: "hos-update",
+            tag: super::UPDATING_TAG,
             title: &title,
             body: t("app_update.notice_body"),
             lock_screen_line: false,

@@ -165,6 +165,10 @@ pub const BATTERY_EXEMPT: JavaCall = JavaCall { class: "ChatService", method: "b
 /// Open Android's battery optimisation list (the list, which needs no permission; never the direct
 /// request): false when this phone has no such screen.
 pub const BATTERY_SETTINGS_OPEN: JavaCall = JavaCall { class: "ChatService", method: "openBatterySettings", sig: "(Landroid/app/Activity;)Z" };
+/// Turn the restart receiver on or off to match Stay connected (2026-12-04, BUG-462: `Boot` starts
+/// staying connected again after a restart or an update, only while the person has it on;
+/// src/notifications/stay_connected.rs `follow_restarts`).
+pub const BOOT_FOLLOW: JavaCall = JavaCall { class: "Boot", method: "follow", sig: "(Landroid/content/Context;Z)V" };
 
 /// A text box took the focus (2026-12-04, BUG-461, src/gui/text_input.rs): the keyboard's copy starts
 /// as its text and selection (UTF-16), a secret box asks for a password keyboard, the last int is the
@@ -183,7 +187,7 @@ pub const TEXT_INPUT_TAKE: JavaCall = JavaCall { class: "TextInput", method: "ta
 pub const TEXT_INPUT_WAIT: JavaCall = JavaCall { class: "TextInput", method: "waitForChange", sig: "()Z" };
 
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 39] = [
+pub const ALL: [JavaCall; 40] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -223,6 +227,7 @@ pub const ALL: [JavaCall; 39] = [
     TEXT_INPUT_STOP,
     TEXT_INPUT_TAKE,
     TEXT_INPUT_WAIT,
+    BOOT_FOLLOW,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).

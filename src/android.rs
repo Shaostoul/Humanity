@@ -6,7 +6,8 @@
 //! (`cargo rustc --lib --crate-type cdylib` for aarch64-linux-android, in
 //! .github/workflows/build-android.yml) and loaded by Android's NativeActivity, which calls
 //! [`android_main`] on its own thread with the activity. android-activity (through winit's
-//! `android-native-activity` feature) supplies the glue; the APK holds no Java code.
+//! `android-native-activity` feature) supplies the glue; the APK's few Java classes
+//! (android/java/) do what only Java can (the key store, the notices, the stay-connected service).
 //!
 //! WHAT RUNS BEFORE THE APP:
 //! 1. **The app's own folder.** A phone app may write only inside its private folder (removed with
@@ -21,15 +22,48 @@
 //!    app's folder).
 //! 3. **The app**, as a desktop runs it (`crate::run_android`), on an event loop built on the
 //!    activity.
+//!
+//! WHAT RUNS AFTER IT (2026-12-04, BUG-463): **the process ends.** One start per process: winit
+//! 0.30 builds one event loop per process and refuses a second, and android-activity calls
+//! `android_main` again, in the same process, for every new activity. So when the loop is over
+//! (the activity went for good, which the frame loop now notices, engine/app_lifecycle.rs; a Quit;
+//! a panic) the process ends with it, and the next open is a new process. Until that day the loop
+//! never ended on onDestroy, Android's main thread waited for it forever, and an open shortly after
+//! a swipe hung on the H logo until Android ended the process.
 
 use std::path::{Path, PathBuf};
 
 use winit::platform::android::activity::AndroidApp;
 
-/// Called by android-activity's NativeActivity glue on the app's main thread.
+/// Called by android-activity's NativeActivity glue on a thread of its own, once per activity.
+/// Never returns: the process ends with the app (the module docs, "What runs after it").
 #[no_mangle]
 fn android_main(app: AndroidApp) {
     logcat::pipe_std_streams();
+    let code = crate::engine::app_lifecycle::run_then_code(move || start(app));
+    end_process(code);
+}
+
+/// End the process once the app's loop is over: 0 when it ended, 1 after a panic (whose message
+/// the panic hook has already written to run.log and crash.log). `_exit`, not `exit`: no C++
+/// destructors of the graphics driver or Android's libraries run while their threads still do
+/// (a crash there would show "HumanityOS keeps stopping"); everything the app keeps was saved by
+/// the way out (`quit::save_before_exit`, which also flushes the settings), and run.log is written
+/// as it goes. The last line goes straight to logcat, which the pipe's thread might not reach.
+fn end_process(code: i32) -> ! {
+    let line = format!("HumanityOS: the app's loop is over (code {code}); the process ends, so the next open starts fresh");
+    log::info!("{line}");
+    logcat::write_now(&line);
+    // SAFETY: _exit ends the process at once; nothing after it runs.
+    unsafe { libc::_exit(code) }
+}
+
+/// The phone's start, from the app's folder to the end of its event loop (the module docs).
+fn start(app: AndroidApp) {
+    // The window takes over (2026-12-04, BUG-462): a connection running with no window since a
+    // restart or an update (`Java_us_united_1humanity_humanityos_Boot_reconnect` below) stops,
+    // saves and closes before anything here reads a file, and none starts after it.
+    crate::engine::connection_only::RUNNER.hand_over();
     match app.internal_data_path() {
         Some(home) => {
             let root = use_app_folder(&home);
@@ -47,7 +81,7 @@ fn android_main(app: AndroidApp) {
     }
     if let Ok(mut held) = APP.lock() {
         // SAFETY: the activity's global reference lives as long as the AndroidApp that owns it,
-        // which this static keeps until a later start replaces both.
+        // which this static keeps until the process ends (there is no later start in it).
         unsafe { humanity_core::platform::android_jni::set_activity(app.activity_as_ptr()) };
         *held = Some(app.clone());
     }
@@ -60,6 +94,10 @@ fn android_main(app: AndroidApp) {
     // now, while the app is coming onto the screen, since Android 12 and later refuse to start a
     // foreground service from the background (crate::notifications::stay_connected).
     let config = crate::config::AppConfig::load();
+    // The restart receiver follows the switch at every start, either way (2026-12-04, BUG-462):
+    // so it is on for a person who turned Stay connected on before the receiver existed, and off
+    // for one whose config.json says off whatever happened since.
+    crate::notifications::stay_connected::follow_restarts(config.notifications.stay_connected);
     if config.notifications.stay_connected {
         crate::notifications::stay_connected::apply(true);
     }
@@ -75,6 +113,92 @@ fn android_main(app: AndroidApp) {
 /// The running app, kept so the activity reference handed to humanity-core
 /// (`platform::android_jni::set_activity`, for asking to allow notices) stays valid.
 static APP: std::sync::Mutex<Option<AndroidApp>> = std::sync::Mutex::new(None);
+
+/// The restart receiver's native start (2026-12-04, BUG-462; android/java/.../Boot.java): Android
+/// delivered BOOT_COMPLETED (the phone restarted and was unlocked) or MY_PACKAGE_REPLACED (an update
+/// replaced the app) to the receiver, which the app turns on only while Stay connected is on
+/// (`stay_connected::follow_restarts`). No activity has started, so android_main has not run, and
+/// neither has anything in [`start`]. On Android's main thread, inside the receiver's onReceive:
+/// the app's folder, the log, the settings and the stay-connected service here, quickly, while
+/// Android's exemption for starting a foreground service from these two broadcasts certainly holds
+/// (Boot.java quotes it); the app's state and the connection on a thread of their own
+/// (engine/connection_only.rs) until the person opens the app and the window takes over
+/// ([`start`]). Nothing may unwind into Java, which would end the process: a panic is caught (the
+/// panic hook has written it to the log), and the app connects as before when it is opened.
+///
+/// The arguments are JNI's raw `JNIEnv*`, `jclass`, `jobject` (the Application) and `jstring` (the
+/// app's folder), read by humanity-core (`android_jni::start_without_activity`), which holds the
+/// app's JNI.
+#[no_mangle]
+pub extern "system" fn Java_us_united_1humanity_humanityos_Boot_reconnect(
+    env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    app: *mut std::ffi::c_void,
+    files_dir: *mut std::ffi::c_void,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| reconnect(env, app, files_dir)));
+}
+
+/// The work of [`Java_us_united_1humanity_humanityos_Boot_reconnect`].
+fn reconnect(env: *mut std::ffi::c_void, app: *mut std::ffi::c_void, files_dir: *mut std::ffi::c_void) {
+    use crate::engine::connection_only::{self as headless, RUNNER};
+    use crate::notifications::stay_connected as stay;
+    logcat::pipe_std_streams();
+    if !RUNNER.idle() {
+        eprintln!("HumanityOS: a restart's start, with the app already open or connected: nothing to do");
+        return;
+    }
+    // SAFETY: Java's own arguments to this native call, on its thread, during the call.
+    let home = match unsafe { humanity_core::platform::android_jni::start_without_activity(env, app, files_dir) } {
+        Ok(dir) => PathBuf::from(dir),
+        Err(e) => {
+            eprintln!("HumanityOS: a restart's start could not read what Java handed it ({e}); the app connects when it is opened");
+            return;
+        }
+    };
+    let root = use_app_folder(&home);
+    crate::start_logging();
+    log::info!("connection only: Android told the app of a restart or an update, with no window open");
+    let Some(config) = crate::config::AppConfig::load_if_exists() else {
+        stay::follow_restarts(false);
+        return;
+    };
+    if !config.notifications.stay_connected {
+        // The receiver was on while the switch is off: it follows the switch again.
+        stay::follow_restarts(false);
+        return;
+    }
+    if !headless::reconnects_alone(&config) {
+        log::info!("connection only: Stay connected is on, but the identity opens only with the person (a passphrase or a Quick PIN): it connects when the app is opened");
+        return;
+    }
+    humanity_core::i18n::set_language(&config.language);
+    if !stay::apply(true) {
+        log::warn!("connection only: Android refused the stay-connected service after the restart; the app connects when it is opened");
+        return;
+    }
+    // An update's files and the data compiled into the app, laid out as the windowed start lays
+    // them out (the page files the APK carries wait for that start: they need the activity's
+    // asset manager, and the connection needs none of them).
+    crate::updater::data_sync::commit_at_start(&root);
+    humanity_core::storage::extract_data_if_needed();
+    let started = RUNNER.start(headless::Start {
+        data_dir: crate::native_app::find_data_dir(),
+        saves_dir: humanity_systems::persistence::saves_dir(),
+        config: Some(config),
+        on_end: Box::new(|_| {
+            // The identity did not open after all (the key store refused), or the run panicked:
+            // no notification over a connection that is not there. The receiver stays on.
+            stay::apply(false);
+        }),
+    });
+    if started {
+        // An update by itself left "HumanityOS is updating itself" in the bar (updater/phone.rs).
+        let _ = humanity_core::platform::android_jni::notice_withdraw(crate::updater::phone::UPDATING_TAG);
+    } else if !RUNNER.window_here() {
+        stay::apply(false);
+    }
+}
 
 /// The page files the APK carries (android/build-apk.sh: `assets/files/<path>`, listed in
 /// `assets/files.txt`, made by scripts/lib/release-files.js --phone-list) copied into the app's
@@ -157,7 +281,9 @@ fn unpack_apk_files(app: &AndroidApp, root: &Path) {
 
 /// Point HOME, TMPDIR and the working folder at the app's private folder (the module docs), and
 /// return the app's storage root (`humanity_core::storage::os_root`, under HOME).
-/// Runs before any other thread exists, so setting the process's environment here is sound.
+/// Runs before any thread of the app's own reads the environment (from [`start`], or from the
+/// restart receiver's start before the connection's thread exists), so setting it here is sound;
+/// a second call in the process sets the same values.
 fn use_app_folder(home: &Path) -> PathBuf {
     let tmp = home.join("tmp");
     let _ = std::fs::create_dir_all(&tmp);
@@ -187,9 +313,25 @@ mod logcat {
     /// android/log.h's ANDROID_LOG_INFO.
     const INFO: c_int = 4;
 
+    /// One line straight to logcat under the tag `HumanityOS`, not through the pipe: for the last
+    /// line before the process ends (`end_process`), which the pipe's thread might never read.
+    pub fn write_now(text: &str) {
+        let (Ok(tag), Ok(text)) = (CString::new("HumanityOS"), CString::new(text.replace('\0', ""))) else { return };
+        // SAFETY: both pointers are NUL-terminated strings that outlive the call.
+        unsafe {
+            __android_log_write(INFO, tag.as_ptr(), text.as_ptr());
+        }
+    }
+
     /// Replace stdout and stderr with a pipe whose lines a thread writes to logcat. Nothing
     /// happens when the pipe cannot be made (the app runs on; its log files are still written).
+    /// Once per process: the restart receiver's start and the windowed app's both ask.
     pub fn pipe_std_streams() {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(pipe_now);
+    }
+
+    fn pipe_now() {
         let mut fds = [0 as libc::c_int; 2];
         // SAFETY: pipe fills two descriptors on success; dup2 and close take descriptors we own.
         unsafe {

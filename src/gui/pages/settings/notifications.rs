@@ -48,6 +48,8 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
             stay::ask_for_notices();
         }
         let ok = stay::apply(s.stay_connected);
+        // Back by itself after a restart or an update while it is on (BUG-462).
+        stay::follow_restarts(s.stay_connected);
         ui.ctx().data_mut(|d| d.insert_temp(refused, !ok));
     }
     if ui.ctx().data(|d| d.get_temp::<bool>(refused)).unwrap_or(false) {

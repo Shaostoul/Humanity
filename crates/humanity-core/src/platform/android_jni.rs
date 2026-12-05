@@ -10,7 +10,8 @@
 //! this works from the notices' worker thread as well as the app's main thread), and calls one
 //! static method listed in `android_java` (whose test checks every signature against the Java
 //! sources). The Java VM and the Application come from ndk-context, which android-activity fills
-//! in before `android_main` runs. A Java exception comes back as an `Err`, never a crash: the
+//! in before `android_main` runs, or, when Android started the app with no activity (the restart
+//! receiver, 2026-12-04), from [`start_without_activity`]. A Java exception comes back as an `Err`, never a crash: the
 //! whole of it, its stack trace included, goes to the log, and the `Err` carries only its class
 //! and message (2026-11-20, the review's finding 6). Nothing here is shown on the screen; Settings
 //! says a sentence of its own by key (`auto_unlock::RememberError::words_key`).
@@ -22,17 +23,31 @@ use jni::{Env, JValue, JValueOwned, JavaVM};
 
 use super::android_java::{self as java, JavaCall};
 
+/// The Java VM and a global reference to the Application, when Android started the app with no
+/// activity (2026-12-04, BUG-462: the restart receiver `Boot.java`, through
+/// [`start_without_activity`]). ndk-context is filled in only by android-activity, as an activity
+/// starts, so until then every call here uses these; after it, these still (the same VM, and the
+/// same Application android-activity hands ndk-context). Set once per process, never released.
+// reuse: not a reuse: the process's Java VM and Application handles, never data served from memory.
+static WITHOUT_ACTIVITY: std::sync::OnceLock<(usize, usize)> = std::sync::OnceLock::new();
+
 /// Run `f` with this thread attached to the app's Java VM and the Application object. `what`
 /// names the call in the log.
 fn with_app<T>(what: &str, f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<T>) -> Result<T, String> {
-    let ctx = ndk_context::android_context();
-    if ctx.vm().is_null() || ctx.context().is_null() {
+    let (vm, app) = match WITHOUT_ACTIVITY.get() {
+        Some(&(vm, app)) => (vm as *mut std::ffi::c_void, app as *mut std::ffi::c_void),
+        None => {
+            let ctx = ndk_context::android_context();
+            (ctx.vm(), ctx.context())
+        }
+    };
+    if vm.is_null() || app.is_null() {
         return Err("Android has not handed the app its Java VM yet".into());
     }
-    // SAFETY: ndk-context's pointers are the process's JavaVM and a global reference to the
-    // Application, set once by android-activity and never released.
-    let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) };
-    let raw: jni::sys::jobject = ctx.context().cast();
+    // SAFETY: the process's JavaVM and a global reference to the Application, set once (by
+    // android-activity in ndk-context, or by start_without_activity) and never released.
+    let vm = unsafe { JavaVM::from_raw(vm.cast()) };
+    let raw: jni::sys::jobject = app.cast();
     vm.attach_current_thread(|env| -> jni::errors::Result<T> {
         // SAFETY: a valid global reference (above) that outlives this call; the cast does not
         // take ownership, so it is never deleted here.
@@ -173,6 +188,55 @@ pub fn service_stop() -> Result<(), String> {
     with_app("service_stop", |env, app| call_static(env, app, &java::SERVICE_STOP, &[JValue::Object(app)])?.v())
 }
 
+/// Turn the restart receiver (`Boot.java`) on or off: on, Android starts staying connected again
+/// after a restart or an update (2026-12-04, BUG-462).
+pub fn boot_follow(on: bool) -> Result<(), String> {
+    with_app("boot_follow", |env, app| call_static(env, app, &java::BOOT_FOLLOW, &[JValue::Object(app), JValue::Bool(on.into())])?.v())
+}
+
+/// The restart receiver's start, from the arguments Java passed its native method
+/// (`Boot.reconnect(Context app, String filesDir)`, src/android.rs, 2026-12-04, BUG-462): keeps the
+/// Java VM and a global reference to the Application for every later call here
+/// ([`WITHOUT_ACTIVITY`]: no activity has started, so ndk-context holds nothing), and gives the
+/// app's own folder, the one NativeActivity hands the windowed app (`getFilesDir`).
+///
+/// # Safety
+/// `env` is the JNIEnv Java passed the native method, on this thread, and `app` and `files_dir`
+/// are its local references to the Application and a String; used only during that call.
+pub unsafe fn start_without_activity(
+    env: *mut std::ffi::c_void,
+    app: *mut std::ffi::c_void,
+    files_dir: *mut std::ffi::c_void,
+) -> Result<String, String> {
+    if env.is_null() || app.is_null() || files_dir.is_null() {
+        return Err("Java handed the restart's start a null argument".into());
+    }
+    // SAFETY: the caller's contract: a valid JNIEnv for this thread, inside the native call.
+    let mut unowned = unsafe { jni::EnvUnowned::from_raw(env.cast()) };
+    let app_raw: jni::sys::jobject = app.cast();
+    let dir_raw: jni::sys::jobject = files_dir.cast();
+    let outcome = unowned.with_env(|env| -> jni::errors::Result<String> {
+        // SAFETY: Java's own local references for this call (the caller's contract).
+        let app = unsafe { env.as_cast_raw::<JObject>(&app_raw) }?;
+        let dir = unsafe { env.as_cast_raw::<JString>(&dir_raw) }?;
+        if WITHOUT_ACTIVITY.get().is_none() {
+            let vm = env.get_java_vm()?;
+            // Never released: the handle lives as long as the process (WITHOUT_ACTIVITY).
+            let global = env.new_global_ref(app)?.into_raw();
+            let _ = WITHOUT_ACTIVITY.set((vm.get_raw() as usize, global as usize));
+        }
+        dir.try_to_string(env)
+    });
+    match outcome.into_outcome() {
+        jni::Outcome::Ok(dir) => Ok(dir),
+        jni::Outcome::Err(e) => {
+            log::warn!("android: start_without_activity: {e}");
+            Err(short(&e))
+        }
+        jni::Outcome::Panic(_) => Err("reading Java's arguments panicked".into()),
+    }
+}
+
 /// The words of one notice: what it says, and what a locked phone's screen may show instead.
 pub struct NoticeWords<'a> {
     pub channel: &'a str,
@@ -270,6 +334,30 @@ pub fn notices_ask() -> Result<(), String> {
         // SAFETY: set_activity's contract: a valid global reference until replaced.
         let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
         call_static(env, app, &java::NOTICES_ASK, &[JValue::Object(&activity)])?.v()
+    })
+}
+
+/// Whether the activity [`set_activity`] handed over is going for good (2026-12-04, BUG-463):
+/// `Activity.isFinishing()` (swiped away in the recent-apps list, or the no-GPU dialog's Close) or
+/// `Activity.isDestroyed()`. Android sets both on its main thread before it calls the activity's
+/// `onDestroy`, which is what wakes the app's loop with android-activity's Destroy, so the loop
+/// that asks right after sees them. Two of Android's own methods (API 1 and 17), called directly
+/// rather than through a Java class of the app's. src/engine/app_lifecycle.rs says why it matters:
+/// winit never ends the app's loop on onDestroy, and Android's main thread waits for that loop.
+pub fn activity_ending() -> Result<bool, String> {
+    let activity = ACTIVITY.load(std::sync::atomic::Ordering::SeqCst);
+    if activity.is_null() {
+        return Err("no activity handed over to ask".into());
+    }
+    let raw: jni::sys::jobject = activity.cast();
+    with_app("activity_ending", |env, _app| {
+        // SAFETY: set_activity's contract: a valid global reference until replaced.
+        let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
+        let finishing = env.call_method(&activity, JNIString::from("isFinishing"), RuntimeMethodSignature::from_str("()Z")?.method_signature(), &[])?.z()?;
+        if finishing {
+            return Ok(true);
+        }
+        env.call_method(&activity, JNIString::from("isDestroyed"), RuntimeMethodSignature::from_str("()Z")?.method_signature(), &[])?.z()
     })
 }
 

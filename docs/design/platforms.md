@@ -505,11 +505,13 @@ world follows with its own lighter settings.
    when a file gains a multi-line text box and is in neither that list nor its list of boxes that hold
    nothing to lose (Notes, saved as typed; a pasted code; a secret). Not now on the line means not
    now: that version neither downloads nor installs by itself until the next start. With Stay
-   connected on, a notice says just before the hand-off that staying connected stops until HumanityOS
-   is opened again (`app_update.notice_title`, `notice_body`): Android ends the app, and the
-   stay-connected service with it (rung A4), to replace it, and starting the service again from a
-   package-replaced receiver, though Android allows it, would keep a process with no connection in
-   it, since the chat connection runs only with the app (the finding, 8). The next start says
+   connected on, a notice says just before the hand-off that staying connected stops while it
+   updates (`app_update.notice_title`, `notice_body`): Android ends the app, and the stay-connected
+   service with it (rung A4), to replace it. Until 2026-12-04 it stayed stopped until HumanityOS was
+   opened again, since the chat connection ran only with the app (the finding, 8); since then
+   (BUG-462) the restart receiver hears MY_PACKAGE_REPLACED and brings it back with no window when
+   the identity opens without the person (rung A4's "Back by itself after a restart or an update"),
+   the notice says so, and it is taken back once the connection runs. The next start says
    "Updated to v0.X" once (`phone::take_updated`, a note left in the updates folder before the
    hand-off). A residue no check can close: once handed over, Android's install takes some seconds,
    and a person who comes back during them finds the app closing.
@@ -1189,7 +1191,26 @@ world follows with its own lighter settings.
    service started from the background. The service's type is `specialUse` with its reason in the
    manifest: `dataSync` stops after 6 hours a day on Android 15, and `remoteMessaging` is described
    as moving messages between a person's own devices. `stopWithTask`: swiping the app away in the
-   recent-apps list closes it, notification and all. **Notices on a phone** go through the same rule
+   recent-apps list closes it, notification and all. Until 2026-12-04 it did not (BUG-463): winit
+   0.30 never ends the app's loop on Android's onDestroy and android-activity holds Android's main
+   thread until that loop ends, so the process stayed, frozen but still connected, and an open soon
+   after hung on the H logo; now the frame loop asks Android whether the activity is going for good,
+   saves, and the process ends (`src/engine/app_lifecycle.rs`, `src/android.rs`), and the manifest
+   lists every configuration change so none re-creates the activity. **Back by itself after a
+   restart or an update** (2026-12-04, BUG-462): a broadcast receiver, `Boot`, for BOOT_COMPLETED
+   and MY_PACKAGE_REPLACED, declared disabled and turned on by the app exactly while the switch is
+   on, loads the library and starts the service and the connection with no window
+   (`src/engine/connection_only.rs`: the engine booted with no GPU, the hidden window's tick on a
+   thread), only when the identity opens without the person ("Remember on this device"); the
+   windowed app takes over in the same process when the person opens it. Android allows it: an app
+   targeting Android 12 or later may start a foreground service from the background when it
+   "receives the ACTION_BOOT_COMPLETED, ACTION_LOCKED_BOOT_COMPLETED, or ACTION_MY_PACKAGE_REPLACED
+   intent action in a broadcast receiver", and Android 15's list of types
+   a BOOT_COMPLETED receiver may not start (dataSync, camera, mediaPlayback, phoneCall,
+   mediaProjection, microphone) does not include `specialUse` (developer.android.com, the
+   background-start restrictions and the Android 15 behaviour changes, read 2026-12-04; quoted in
+   `Boot.java`). Android sends BOOT_COMPLETED only after the phone's first unlock, which Settings
+   names as Android's rule. **Notices on a phone** go through the same rule
    as a desktop's (`notifications::decide`): who a message is from by default, the message itself
    only when the person chose "Who it is from and the message". On the locked screen of a phone
    with a screen lock (a PIN, pattern or password) a notice shows NOTHING (`VISIBILITY_SECRET`;

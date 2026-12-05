@@ -2505,6 +2505,26 @@ app is not on the screen; no push service, nothing through Google. Not yet run o
 - Nothing of the app's folder leaves the phone by backup or device transfer:
   `android/res/xml/data_extraction_rules.xml` (named by the manifest beside `allowBackup="false"`).
 - Why a foreground service and not UnifiedPush or Google's push: `docs/design/platforms.md`, rung A4.
+- Back by itself after a restart or an update (2026-12-04, BUG-462), when the identity opens without
+  the person (Settings, Security, "Remember on this device"): the restart receiver
+  `android/java/.../Boot.java` (BOOT_COMPLETED and MY_PACKAGE_REPLACED, RECEIVE_BOOT_COMPLETED,
+  declared disabled and not exported; on exactly while the switch is: `Boot.follow` through
+  `stay_connected::follow_restarts`, at every start of the phone app, Settings' switch and the first
+  run's Turn on) loads the library and calls `src/android.rs`
+  `Java_us_united_1humanity_humanityos_Boot_reconnect`, which starts the service within the
+  broadcast (Android's exemption for starting a foreground service from these two) and the connection
+  with no window: `src/engine/connection_only.rs` (`EngineState` booted with no GPU and no outside
+  services, the hidden window's tick on a thread; `reconnects_alone` decides; a locked identity or a
+  panic takes the service down). The windowed app takes over in the same process
+  (`connection_only::RUNNER.hand_over`, first in `src/android.rs` `start`). The Java VM and the
+  Application come from the receiver's arguments (`platform::android_jni::start_without_activity`).
+  Settings says it under the switch (`notifications.battery_restart`, with Android's first-unlock wait
+  named as its rule, Google's), and the update notice says it comes back (`app_update.notice_body`,
+  taken back once it does). Not yet run on a phone.
+- A swipe from the recent-apps list ends the app and its connection, as the switch's hint says
+  (2026-12-04, BUG-463): the frame loop notices the activity going for good and the process ends
+  (`src/engine/app_lifecycle.rs` `activity_ended`, `src/android.rs` `end_process`), so the next open
+  starts fresh instead of hanging on the H logo.
 
 ### Reaching a closed phone: the first-run offer, a tap that opens the conversation, join links (2026-11-30)
 The village pilot's gaps C1 and C10 (`docs/design/notifications.md` section 13). Not yet run on a phone.

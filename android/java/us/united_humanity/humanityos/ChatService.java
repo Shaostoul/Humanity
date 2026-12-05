@@ -12,8 +12,10 @@
 // specialUse (the manifest says why in words): dataSync stops after 6 hours a day on Android 15,
 // and remoteMessaging is described as moving messages between a person's own devices.
 // START_NOT_STICKY: if Android ends the process anyway, the service is not restarted without the
-// app (it would hold a notification for a connection nobody runs). The manifest's
-// stopWithTask="true" ends it when the person swipes HumanityOS away in the recent-apps list.
+// app (it would hold a notification for a connection nobody runs); after a phone restart or an
+// update, Boot.java starts it again together with the connection (2026-12-04, BUG-462). The
+// manifest's stopWithTask="true" ends it when the person swipes HumanityOS away in the recent-apps
+// list, and the app's process ends with its activity (BUG-463).
 package us.united_humanity.humanityos;
 
 import android.app.Activity;

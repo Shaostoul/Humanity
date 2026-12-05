@@ -11,11 +11,15 @@
   android:hasCode is no longer false. KeyStoreBridge does the Android key store's work for
   "Remember on this device" (rung A1); ChatService keeps the app connected while it is closed and
   Notices shows its notices (rung A4); UpdateInstall hands a downloaded, checked update to
-  Android's installer (2026-11-27) and takes Android's answer (2026-11-28).
+  Android's installer (2026-11-27) and takes Android's answer (2026-11-28); Boot brings staying
+  connected back by itself after a restart or an update (2026-12-04, BUG-462).
 
-  configChanges: turning the phone, folding out the keyboard or changing the screen's density
-  must not restart the activity (which would start the app over); winit reports a new size and
-  the app lays itself out again.
+  configChanges: EVERY configuration change Android names (2026-12-04, BUG-463): turning the
+  phone, the keyboard, the density, the language, the font size and the rest. None may re-create
+  the activity, because the Rust side starts only once per process (winit 0.30 refuses a second
+  event loop) and the app ends its process when its activity goes (src/android.rs). winit reports
+  a new size and the app lays itself out again; the app keeps its own language setting.
+  tests/android_manifest_lint.rs holds the list (developer.android.com's, read 2026-12-04).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="us.united_humanity.humanityos">
@@ -30,6 +34,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Staying connected comes back by itself after a restart (2026-12-04, BUG-462;
+         android/java/.../Boot.java): Android delivers BOOT_COMPLETED only to an app that holds
+         RECEIVE_BOOT_COMPLETED (a normal permission, granted at install). The receiver below is
+         disabled until the person turns Stay connected on. tests/android_manifest_lint.rs holds it. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The app updates itself (2026-11-27, android/java/.../UpdateInstall.java, src/updater/phone.rs):
          a downloaded, checked APK is handed to Android's installer, which an app outside Google
          Play may do only with REQUEST_INSTALL_PACKAGES; the first time, Android asks the person to
@@ -81,7 +90,7 @@
             android:name="android.app.NativeActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|colorMode|fontScale|fontWeightAdjustment|grammaticalGender|layoutDirection|locale|mcc|mnc|touchscreen"
             android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.Black.NoTitleBar">
             <!-- The library NativeActivity loads: libhumanity_engine.so, this crate's lib. -->
@@ -99,7 +108,7 @@
         <activity
             android:name="us.united_humanity.humanityos.PickFiles"
             android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|colorMode|fontScale|fontWeightAdjustment|grammaticalGender|layoutDirection|locale|mcc|mnc|touchscreen"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Arrivals (2026-11-30, android/java/.../Arrive.java, src/links/mod.rs): a tap on a message
              notice comes here with its conversation, and a humanityos:// link through the alias
@@ -140,11 +149,29 @@
         <receiver
             android:name="us.united_humanity.humanityos.UpdateInstall"
             android:exported="false" />
+        <!-- Reconnecting after a restart or an update (2026-12-04, BUG-462,
+             android/java/.../Boot.java): loads the library and hands over to the Rust side, which
+             starts ChatService and the connection with no window. DISABLED here: the app enables it
+             only while the person has Stay connected on (Boot.follow), so with it off nothing of the
+             app runs at a restart. Not exported: only Android sends these two broadcasts.
+             tests/android_manifest_lint.rs holds it. -->
+        <receiver
+            android:name="us.united_humanity.humanityos.Boot"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- The stay-connected service (android/java/.../ChatService.java): it only keeps the
              process, and so the app's own chat connection, alive while the app is closed.
              specialUse: dataSync stops after 6 hours a day on Android 15, and remoteMessaging
-             is for moving messages between a person's own devices (docs/design/platforms.md).
-             stopWithTask: swiping HumanityOS away in the recent-apps list ends it. -->
+             is for moving messages between a person's own devices (docs/design/platforms.md);
+             specialUse is also not among the types Android 15 forbids a BOOT_COMPLETED receiver
+             to start (Boot.java quotes the list), so Boot may start it after a restart.
+             stopWithTask: swiping HumanityOS away in the recent-apps list ends it, and the app's
+             process ends with its activity (2026-12-04, BUG-463, src/engine/app_lifecycle.rs). -->
         <service
             android:name="us.united_humanity.humanityos.ChatService"
             android:exported="false"
