@@ -49,6 +49,8 @@ pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
 pub(crate) fn pump(gs: &mut GuiState) {
     // The caller's ring wait, first: it needs no WebRTC manager (BUG-456).
     ring_out_timeout(gs, Instant::now());
+    // A manager whose thread ended carries no call: its call ends, and a new one takes its place.
+    replace_ended_manager(gs, Instant::now());
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to
     // the WebRTC manager (only a change goes down) and to the call UI's lines.
     let mode = effective_call_connection(gs);
@@ -66,6 +68,31 @@ pub(crate) fn pump(gs: &mut GuiState) {
     let steps = gs.call_relay.update(wanted, Instant::now());
     for step in steps {
         apply(gs, step);
+    }
+}
+
+/// How long a WebRTC manager whose thread ended is left in place before a new one is started
+/// (engine/frame_net.rs starts one whenever there is none): long enough that a manager that
+/// cannot start at all (no socket to be had) is tried a few times a minute, not every frame.
+pub(crate) const MANAGER_RESTART_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The WebRTC manager's thread ended (its socket would not open, or it died): the call it
+/// carried is over and the person is told (`end_call_without_connection`, as when the chat socket
+/// drops), and after [`MANAGER_RESTART_WAIT`] the handle goes, so the frame starts a new manager
+/// and the next call, and the voice room the app is in, connect again. Until 2026-12-03 nothing
+/// looked: every call's commands went to a thread that was not there, so no call connected again
+/// until the chat socket reconnected or the app was closed and opened (BUG-458).
+pub(crate) fn replace_ended_manager(gs: &mut GuiState, now: Instant) {
+    let Some(ended) = gs.webrtc.as_ref().and_then(|w| w.ended_at()) else { return };
+    if gs.call_active.is_some() || !gs.voice_connected_peers.is_empty() {
+        log::warn!("WebRTC: the call manager's thread ended; its call is over");
+        gs.end_call_without_connection();
+    }
+    if now.saturating_duration_since(ended) >= MANAGER_RESTART_WAIT {
+        log::warn!("WebRTC: starting a new call manager in place of the one that ended");
+        gs.webrtc = None;
+        // The voice room the app is in: its people are dialled again by the new manager.
+        gs.voice_incumbents_captured = false;
     }
 }
 
@@ -368,5 +395,65 @@ mod tests {
         assert_eq!(gs.pending_notices, vec![NOT_SET_UP_LINE.to_string()]);
         pump(&mut gs); // no WebRTC manager (the socket went away)
         assert_eq!(gs.call_relay.scope(), None, "forgotten with the manager");
+    }
+
+    /// BUG-458: when the chat socket drops (or the person disconnects), the WebRTC manager goes
+    /// with it and so does the call's sound, so the call ends here and the person is told; nobody
+    /// stays "connected". Seen red 2026-12-03 before `end_call_without_connection`: "the call
+    /// ends with the connection" (the app stayed in a call with nothing behind it, busy to every
+    /// ring).
+    #[test]
+    fn a_call_ends_when_its_connection_goes() {
+        for drop_it in [GuiState::active_socket_dropped as fn(&mut GuiState), GuiState::disconnect_active] {
+            let mut gs = GuiState::default();
+            gs.call_active = Some(("ab".into(), "Ann".into()));
+            gs.call_muted = true;
+            gs.voice_connected_peers.insert("ab".into());
+            gs.ws_manually_disconnected = true; // no reconnect countdown in a test
+            drop_it(&mut gs);
+            assert_eq!(gs.call_active, None, "the call ends with the connection");
+            assert!(gs.voice_connected_peers.is_empty() && !gs.call_muted);
+            assert!(gs.webrtc.is_none(), "the manager goes with the socket");
+            assert_eq!(gs.pending_notices, vec!["The call with Ann ended: the connection was lost.".to_string()]);
+            // Idle again: the next ring rings.
+            assert!(on_ring(&mut gs, "ab".into(), "Ann".into()), "the next ring rings");
+        }
+        // A ring either way is left alone: it can still be answered on the next connection.
+        let mut gs = GuiState::default();
+        gs.call_incoming = Some(("ab".into(), "Ann".into()));
+        gs.ws_manually_disconnected = true;
+        gs.active_socket_dropped();
+        assert!(gs.call_incoming.is_some() && gs.pending_notices.is_empty());
+    }
+
+    /// BUG-458: a WebRTC manager whose thread ended is noticed: its call ends at once, and after
+    /// `MANAGER_RESTART_WAIT` the handle goes so the frame starts a new one. Seen red 2026-12-03
+    /// with `replace_ended_manager` doing nothing: "the call a dead manager carried ends".
+    #[test]
+    fn a_manager_whose_thread_ended_is_replaced() {
+        let mut gs = GuiState::default();
+        // A manager that cannot open its socket: its thread ends at once.
+        let dead = crate::net::webrtc::WebrtcManager::start_on("me".into(), String::new(), "not an address");
+        let until = Instant::now() + std::time::Duration::from_secs(5);
+        while dead.ended_at().is_none() && Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let ended = dead.ended_at().expect("the thread ended");
+        gs.webrtc = Some(dead);
+        gs.call_active = Some(("ab".into(), "Ann".into()));
+        gs.voice_connected_peers.insert("ab".into());
+        gs.voice_incumbents_captured = true;
+        replace_ended_manager(&mut gs, ended);
+        assert_eq!(gs.call_active, None, "the call a dead manager carried ends");
+        assert_eq!(gs.pending_notices.len(), 1, "and the person is told, once");
+        assert!(gs.webrtc.is_some(), "not replaced at once (a manager that cannot start is not retried every frame)");
+        replace_ended_manager(&mut gs, ended + MANAGER_RESTART_WAIT);
+        assert!(gs.webrtc.is_none(), "after the wait the handle goes, and the frame starts a new manager");
+        assert!(!gs.voice_incumbents_captured, "a voice room's people are dialled again");
+        assert_eq!(gs.pending_notices.len(), 1);
+        // A live manager is left alone.
+        gs.webrtc = Some(crate::net::webrtc::WebrtcManager::start_on("me".into(), String::new(), "127.0.0.1:0"));
+        replace_ended_manager(&mut gs, Instant::now() + MANAGER_RESTART_WAIT);
+        assert!(gs.webrtc.is_some(), "a running manager stays");
     }
 }

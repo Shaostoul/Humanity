@@ -90,7 +90,7 @@ impl Drop for Decoder {
 
 // ---- Phase A: local mic loopback (toggle: runs until stopped) ----
 
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -982,7 +982,43 @@ fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
 // pushes each WebrtcEvent::VoiceFrame into VOICE_REMOTE). Same gain / filter /
 // transmit-mode DSP as the loopback (shared atomics). native-only.
 
-static VOICE_SESSION_RUNNING: AtomicBool = AtomicBool::new(false);
+/// The number of the voice session that is wanted now, 0 while none is. Every start takes a new
+/// number ([`VOICE_SESSION_SEQ`]) and its thread runs only while the number is still its own
+/// ([`SessionLive`]). It was one true/false flag until 2026-12-03 (BUG-458), which every session's
+/// thread read and wrote: a thread still closing the last call's microphone wrote "stopped" when
+/// it finished, over the next call's session, which then stopped too (a call with no sound either
+/// way), and a thread that died without writing it left "running" for good, so no later call's
+/// session started until the app was closed.
+static VOICE_SESSION: AtomicU64 = AtomicU64::new(0);
+/// The last session number given out.
+static VOICE_SESSION_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Held by a session's thread for as long as it has the microphone and the speaker open, so the
+/// next session opens them only once the last one has closed them (a phone gives the call's
+/// microphone to one stream at a time).
+static VOICE_DEVICES: Mutex<()> = Mutex::new(());
+
+/// One voice session's hold on being the live one: its thread keeps this for as long as it runs.
+/// Dropping it, however the thread ends (stopped, failed, or a panic unwinding it), frees the
+/// session for the next call, and only if the session in hand is still this one.
+pub(crate) struct SessionLive(u64);
+
+impl SessionLive {
+    /// Is this session still the one wanted? Its loop runs while it is.
+    pub(crate) fn wanted(&self) -> bool {
+        VOICE_SESSION.load(Ordering::SeqCst) == self.0
+    }
+}
+
+impl Drop for SessionLive {
+    fn drop(&mut self) {
+        if VOICE_SESSION.compare_exchange(self.0, 0, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+            VOICE_TRANSMITTING.store(false, Ordering::Relaxed);
+            if std::thread::panicking() {
+                set_voice_status("Voice failed: the voice thread stopped unexpectedly");
+            }
+        }
+    }
+}
 static VOICE_SESSION_STATUS: Mutex<String> = Mutex::new(String::new());
 /// Encoded mic Opus frames waiting to be sent to peers (drained by lib.rs).
 static VOICE_SEND: Mutex<VecDeque<Vec<u8>>> = Mutex::new(VecDeque::new());
@@ -996,7 +1032,7 @@ fn set_voice_status(s: &str) {
 }
 /// Is a live voice session running?
 pub fn voice_session_running() -> bool {
-    VOICE_SESSION_RUNNING.load(Ordering::Relaxed)
+    VOICE_SESSION.load(Ordering::SeqCst) != 0
 }
 /// Status line for the voice session ("In voice" / "Voice failed: ...").
 pub fn voice_session_status() -> String {
@@ -1058,9 +1094,7 @@ pub fn push_remote_opus(peer: String, opus: Vec<u8>) {
 
 /// Start the live voice session on the chosen devices. Idempotent.
 pub fn start_voice_session(input_name: String, output_name: String) {
-    if VOICE_SESSION_RUNNING.swap(true, Ordering::SeqCst) {
-        return;
-    }
+    let Some(number) = begin_voice_session() else { return };
     if let Ok(mut q) = VOICE_SEND.lock() {
         q.clear();
     }
@@ -1068,23 +1102,45 @@ pub fn start_voice_session(input_name: String, output_name: String) {
         q.clear();
     }
     set_voice_status("Starting voice...");
+    spawn_voice_session(number, move |live| run_voice_session(&input_name, &output_name, live));
+}
+
+/// Take the next session number and make it the live one. `None` when a session is live already.
+fn begin_voice_session() -> Option<u64> {
+    let number = VOICE_SESSION_SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+    VOICE_SESSION.compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst).ok().map(|_| number)
+}
+
+/// Run session `number`'s `body` on its own thread (the real one is [`run_voice_session`]; a test
+/// gives its own). The thread waits for the last session's to let go of the microphone and the
+/// speaker, runs the body while the session is wanted, and frees the session when it ends.
+fn spawn_voice_session(number: u64, body: impl FnOnce(&SessionLive) -> Result<(), String> + Send + 'static) {
     std::thread::spawn(move || {
-        if let Err(e) = run_voice_session(&input_name, &output_name) {
+        let live = SessionLive(number);
+        // Dropped before `live`: the devices are let go, then the session is freed.
+        let _devices = VOICE_DEVICES.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !live.wanted() {
+            return; // stopped while it waited for the last session's devices
+        }
+        if let Err(e) = body(&live) {
             log::warn!("Voice session failed: {e}");
-            set_voice_status(&format!("Voice failed: {e}"));
+            if live.wanted() {
+                set_voice_status(&format!("Voice failed: {e}"));
+            }
             humanity_core::debug::push_debug(format!("Voice session failed: {e}"));
         }
-        VOICE_SESSION_RUNNING.store(false, Ordering::SeqCst);
-        VOICE_TRANSMITTING.store(false, Ordering::Relaxed);
     });
 }
 
 /// Stop the live voice session.
 pub fn stop_voice_session() {
-    VOICE_SESSION_RUNNING.store(false, Ordering::SeqCst);
+    if VOICE_SESSION.swap(0, Ordering::SeqCst) != 0 {
+        set_voice_status("");
+        VOICE_TRANSMITTING.store(false, Ordering::Relaxed);
+    }
 }
 
-fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> {
+fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) -> Result<(), String> {
     let input = find_device(input_name, true).ok_or("no input (microphone) device")?;
     let output = find_device(output_name, false).ok_or("no output (speaker) device")?;
     let in_def = input.default_input_config().map_err(|e| format!("microphone format: {e}"))?;
@@ -1139,7 +1195,7 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
     // The playback jitter buffer: since when the speaker's ring has been empty (None while it plays).
     let mut dry_since: Option<std::time::Instant> = None;
 
-    while VOICE_SESSION_RUNNING.load(Ordering::Relaxed) {
+    while live.wanted() {
         // ── Capture + encode + queue for the network ──
         drained.clear();
         while let Ok(s) = mic_rx.pop() {
@@ -1264,12 +1320,17 @@ fn run_voice_session(input_name: &str, output_name: &str) -> Result<(), String> 
         // of busy-spinning a core, which could starve the cpal audio callbacks.
         std::thread::sleep(Duration::from_millis(5));
     }
+    // Stopped (`stop_voice_session` cleared the status line and the transmit light): close the
+    // microphone and the speaker. Nothing is written here that a newer session may own by now.
     drop(in_stream);
     drop(out_stream);
-    set_voice_status("");
-    VOICE_TRANSMITTING.store(false, Ordering::Relaxed);
     Ok(())
 }
+
+/// The voice session's lifecycle across calls (BUG-458).
+#[cfg(test)]
+#[path = "voice_session_tests.rs"]
+mod session_tests;
 
 #[cfg(test)]
 mod tests {

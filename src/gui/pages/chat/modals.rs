@@ -1441,7 +1441,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             });
             if muted {
                 ui.label(
-                    RichText::new("Your mic is muted")
+                    RichText::new(humanity_core::i18n::t("calls.muted_line"))
                         .size(theme.font_size_small)
                         .color(theme.warning()),
                 );

@@ -25,6 +25,11 @@
   color: var(--text-muted);
   font-family: monospace;
 }
+/* "Your microphone is muted": on the bar while Mute is on (the desktop app's call bar says the same). */
+#call-bar .call-muted {
+  color: var(--warning);
+}
+#call-bar .call-muted[hidden] { display: none; }
 #call-bar .call-actions {
   display: flex;
   gap: var(--space-md);

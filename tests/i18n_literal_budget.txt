@@ -17,7 +17,7 @@
 1 src/gui/pages/chat/call_relay_bar.rs
 1 src/gui/pages/chat/key_change.rs
 25 src/gui/pages/chat/left_panel.rs
-70 src/gui/pages/chat/modals.rs
+69 src/gui/pages/chat/modals.rs
 8 src/gui/pages/chat/public_files.rs
 5 src/gui/pages/chat/reach.rs
 24 src/gui/pages/chat/report_dialog.rs

@@ -1000,7 +1000,7 @@ test("Block, Report, Unfollow, leaving, muting and every way down never need the
   noPrompt("leaving a voice room");
 
   // Muting.
-  chat.set("() => { localStream = { getAudioTracks: () => [{ enabled: true }] }; isMuted = false; }");
+  chat.set("() => { localStream = { getAudioTracks: () => [{ enabled: true }] }; isMuted = false; callState = 'in-call'; }");
   chat.fn("toggleMute")();
   assert.equal(chat.fn("isMuted"), true, "muting runs");
   noPrompt("muting");

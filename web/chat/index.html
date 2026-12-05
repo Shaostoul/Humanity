@@ -42,7 +42,7 @@
        dropped on a channel (2026-10-17, /shared/upload-window.js). -->
   <link rel="stylesheet" href="/shared/upload-window.css?v=1">
   <link rel="stylesheet" href="/chat/modals.css?v=6">
-  <link rel="stylesheet" href="/chat/voice.css?v=4">
+  <link rel="stylesheet" href="/chat/voice.css?v=5">
   <link rel="stylesheet" href="/chat/inputs.css?v=9">
   <link rel="stylesheet" href="/chat/phone.css?v=1">
   <link rel="stylesheet" href="/chat/people.css?v=1">
@@ -378,6 +378,7 @@
             <span>🔊</span>
             <span id="call-peer-name">In call</span>
             <span class="call-timer" id="call-timer">00:00</span>
+            <span class="call-muted" id="call-muted-line" role="status" data-i18n="calls.muted_line" hidden>Your microphone is muted. The other person cannot hear you.</span>
           </div>
           <div class="call-actions">
             <button class="btn-mute" id="mute-btn" data-on-click="toggleMute()">🎤 Mute</button>
@@ -873,7 +874,7 @@
   <script src="/chat/chat-notify.js?v=9"></script>
   <script src="/chat/chat-ui.js?v=2026113021"></script>
   <script src="/chat/chat-voice-rooms.js?v=11"></script>
-  <script src="/chat/chat-voice-calls.js?v=2026120142"></script>
+  <script src="/chat/chat-voice-calls.js?v=2026120301"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>
   <script src="/chat/chat-voice-streaming.js?v=2"></script>
   <!-- (The live-now list, chat-live.js, left the chat page 2026-11-23 with the native live strip:

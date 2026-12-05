@@ -397,6 +397,10 @@ impl GuiState {
             client.disconnect();
         }
         self.ws_client = None;
+        // The WebRTC manager rode this socket, as on a drop: the call it carried is over, and
+        // the next connection starts a manager with nothing left in it from this one (BUG-458).
+        self.end_call_without_connection();
+        self.webrtc = None;
         self.ws_status = "Disconnected".to_string();
         self.ws_manually_disconnected = true;
         self.chat_users.clear();
@@ -610,6 +614,25 @@ impl GuiState {
         }
     }
 
+    /// What a call's sound travelled on is gone (the chat socket closed and took the WebRTC
+    /// manager with it, or the manager's thread ended): the 1:1 call in hand is over, and the
+    /// person is told, as the website tells them ("Call ended (disconnected).",
+    /// chat-voice-calls.js). Nobody is marked connected by voice any more; a voice room is
+    /// joined again and its people dialled again by the next manager. A ring either way is left
+    /// alone: it can still be answered once the connection is back, and an outgoing one ends after
+    /// its own 30 s.
+    ///
+    /// Until 2026-12-03 nothing ended the call (BUG-458): the app stayed "in call, connected" with
+    /// nothing behind it and the microphone open, and for as long as it did every ring was turned
+    /// away as busy and Call did nothing.
+    pub fn end_call_without_connection(&mut self) {
+        self.voice_connected_peers.clear();
+        if let Some((_, name)) = self.call_active.take() {
+            self.call_muted = false;
+            self.pending_notices.push(humanity_core::i18n::tf("calls.ended_disconnected", &[("name", &name)]));
+        }
+    }
+
     /// The active socket dropped by itself (engine/frame_ws_poll.rs; the teardown moved here
     /// from there, 2026-10-05, so a test runs the one the app runs). The client goes, and with
     /// it the WebRTC manager, whose signalling rides it (it starts again lazily on reconnect);
@@ -619,6 +642,7 @@ impl GuiState {
     /// Disconnect, or an erase). An address being typed holds nothing here.
     pub fn active_socket_dropped(&mut self) {
         self.ws_client = None;
+        self.end_call_without_connection();
         self.webrtc = None;
         // The relay ended this socket's upload token with it, and the people it listed are not
         // known online until the next socket's peer_list (a file transfer dialled them on the new

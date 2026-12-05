@@ -4399,6 +4399,7 @@ window.HOS_I18N_EN = {
     "connect_first": "Connect to this server in Chat first."
   },
   "calls": {
+    "ended_disconnected": "The call with {{name}} ended: the connection was lost.",
     "gate_close": "Close",
     "gate_close_hint": "Closes this card. The call does not start.",
     "gate_title": "Calls and the microphone",
@@ -4413,6 +4414,7 @@ window.HOS_I18N_EN = {
     "mic_settings": "Open Android's settings",
     "mic_settings_hint": "Opens HumanityOS's page in Android's settings. Choose Permissions, then Microphone, then allow it while using the app.",
     "mic_why": "So the other person can hear you, HumanityOS needs this phone's microphone. Android will ask you about it next. HumanityOS uses it only while you are in a call or a voice room, and keeps no recording.",
+    "muted_line": "Your microphone is muted. The other person cannot hear you.",
     "no_answer": "{{name}} did not answer.",
     "not_online": "{{name}} is not online right now, so the call did not ring. Try again later, or send a message.",
     "voice_failed": "Your microphone could not be opened, so the other person cannot hear you ({{reason}})."

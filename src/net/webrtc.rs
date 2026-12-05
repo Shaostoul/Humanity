@@ -607,9 +607,31 @@ pub struct WebrtcHandle {
     /// The call connection last handed to the thread, so the every-frame
     /// `set_call_connection` sends only a change.
     call_connection_sent: std::sync::Mutex<Option<(CallConnection, Vec<String>)>>,
+    /// When the thread ended, if it has ([`ended_at`](Self::ended_at)).
+    ended: std::sync::Arc<std::sync::Mutex<Option<Instant>>>,
+}
+
+/// Writes down when the WebRTC thread ended, however it ended (its socket would not open, a
+/// panic unwinding it, or its handle let go).
+struct ThreadEnded(std::sync::Arc<std::sync::Mutex<Option<Instant>>>);
+
+impl Drop for ThreadEnded {
+    fn drop(&mut self) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+    }
 }
 
 impl WebrtcHandle {
+    /// When the thread behind this handle ended, if it has: its socket would not open, or it
+    /// died. Every method here only queues work for the thread, so a handle whose thread is gone
+    /// takes every call's commands and does nothing with them, and until 2026-12-03 nothing
+    /// noticed: no call or voice room connected again until the chat socket reconnected or the app
+    /// was closed and opened (BUG-458). The app looks every tick and starts a new manager
+    /// (engine/call_relay.rs `replace_ended_manager`).
+    pub fn ended_at(&self) -> Option<Instant> {
+        *self.ended.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// How this person's calls and voice rooms connect (10p): `mode`, and the
     /// public STUN servers (`host:port`) the third mode asks. Called every frame
     /// by src/engine/call_relay.rs with the setting as it stands (the protected
@@ -989,9 +1011,13 @@ impl WebrtcManager {
             rx_outbound,
             my_pubkey_hex: my_pubkey_hex.clone(),
             call_connection_sent: std::sync::Mutex::new(None),
+            ended: Default::default(),
         };
+        let ended = ThreadEnded(handle.ended.clone());
 
         thread::spawn(move || {
+            // Dropped when this thread ends, however it ends: the handle then says so.
+            let _ended = ended;
             // Bind the shared UDP socket on an ephemeral port, all interfaces.
             // This socket's address is our host ICE candidate. 0.0.0.0:0 lets
             // the OS pick the port; we read it back for the candidate.
@@ -1589,8 +1615,19 @@ impl WebrtcManager {
                 // so str0m's drain invariant is not violated.
                 if self.peers.remove(&peer).is_some() {
                     log::info!("WebRTC: closed peer {} (call hangup)", short(&peer));
-                    let _ = self.tx_event.send(WebrtcEvent::Closed { peer });
+                    let _ = self.tx_event.send(WebrtcEvent::Closed { peer: peer.clone() });
                 }
+                // The call with them is over, so everything held for it goes
+                // too: an offer still waiting for the server, the wait itself,
+                // the allocation, and candidates kept for a connection that was
+                // never made. The app's own end of the call (`EndRelay`, a tick
+                // later) only comes when it had asked for the call's
+                // credentials; a call that ended before that (accepted and hung
+                // up between two ticks) used to leave the wait behind, which
+                // turned into "cannot go through the server" after RELAY_WAIT
+                // and refused the next call's offer to the same person (BUG-458).
+                self.early_ice.remove(&peer);
+                self.cmd_end_relay(CallScope::Call(peer));
             }
             Command::Signal { from, signal_type, data, offer_reason } => {
                 self.cmd_signal(from, signal_type, data, offer_reason)
@@ -5625,6 +5662,11 @@ mod relay_only_tests {
 #[cfg(test)]
 #[path = "webrtc_call_mode_tests.rs"]
 mod call_mode_tests;
+
+/// One call after another between the same two people (BUG-458): every call connects.
+#[cfg(test)]
+#[path = "webrtc_call_cycles_tests.rs"]
+mod call_cycles_tests;
 
 #[cfg(test)]
 mod relay_only_rig_tests {
