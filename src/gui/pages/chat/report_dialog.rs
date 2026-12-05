@@ -193,12 +193,14 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
                 _ => "Anything else they should know (optional)",
             };
             widgets::subsection_label(ui, theme, note_label);
-            ui.add(
+            widgets::emoji::text_box::show(
                 egui::TextEdit::multiline(&mut d.note)
                     .desired_rows(3)
                     .desired_width(f32::INFINITY)
                     .char_limit(MAX_NOTE_CHARS)
-                    .hint_text("For example, when it started."),
+                    .hint_text("For example, when it started.")
+                    .layouter(&mut widgets::emoji::text_box::lines),
+                ui,
             );
             ui.add_space(theme.spacing_sm);
 

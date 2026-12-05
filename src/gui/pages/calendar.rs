@@ -287,11 +287,14 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
 
                     widgets::form_row(ui, theme, t("calendar.field_title"), |ui| {
-                        ui.add(
+                        widgets::emoji::text_box::show(
                             egui::TextEdit::singleline(&mut state.cal_new_title)
                                 .desired_width(220.0)
-                                .hint_text(t("calendar.title_placeholder")),
+                                .hint_text(t("calendar.title_placeholder"))
+                                .layouter(&mut widgets::emoji::text_box::one_line),
+                            ui,
                         )
+                        .response
                         .hint("calendar.title_hint");
                     });
                     widgets::form_row(ui, theme, t("calendar.start_time"), |ui| {
@@ -319,12 +322,15 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                     with_local(|local| {
                         widgets::form_row(ui, theme, t("calendar.description"), |ui| {
-                            ui.add(
+                            widgets::emoji::text_box::show(
                                 egui::TextEdit::multiline(&mut local.new_description)
                                     .desired_width(280.0)
                                     .desired_rows(2)
-                                    .hint_text(t("calendar.description_placeholder")),
+                                    .hint_text(t("calendar.description_placeholder"))
+                                    .layouter(&mut widgets::emoji::text_box::lines),
+                                ui,
                             )
+                            .response
                             .hint("calendar.details_hint");
                         });
                     });

@@ -1233,17 +1233,20 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                         // E2EE-DM / group / P2P-group identically).
                         ui.horizontal(|ui| {
                             // The characters past the line limit, red on dark red, as in the page's box.
+                            // Emoji as the pack's pictures either way (docs/design/emoji.md rung 5).
                             let mut over_limit = line_limit::limit_here(state).map(|n| widgets::over_limit::layouter(theme, n, true));
-                            let mut edit = egui::TextEdit::singleline(&mut state.chat_input)
+                            let mut plain = widgets::emoji::text_box::one_line;
+                            let edit = egui::TextEdit::singleline(&mut state.chat_input)
                                 // Stable id (v0.972): same focus-loss
                                 // protection as the main composer.
                                 .id(egui::Id::new("chat_overlay_input"))
                                 .desired_width(390.0)
                                 .hint_text("Message... (Enter to send, Esc to close)");
-                            if let Some(l) = over_limit.as_mut() {
-                                edit = edit.layouter(l);
-                            }
-                            let resp = ui.add(edit);
+                            let edit = match over_limit.as_mut() {
+                                Some(l) => edit.layouter(l),
+                                None => edit.layouter(&mut plain),
+                            };
+                            let resp = widgets::emoji::text_box::show(edit, ui).response;
                             if state.chat_input_focus_pending {
                                 resp.request_focus();
                                 state.chat_input_focus_pending = false;

@@ -12,7 +12,8 @@
 //! installs it on every egui context (`pack::install_pack`, through `gui::install_fonts`); when
 //! nothing is [`install`]ed, or when it has no picture, an emoji is drawn as before, as the system
 //! emoji font's glyph. Used by the chat's message bodies (`widgets::row::message_row`), reaction
-//! pills (`pages::chat` `paint_timestamp_pill`) and the reaction buttons (`button.rs`).
+//! pills (`pages::chat` `paint_timestamp_pill`), the reaction buttons (`button.rs`), the app's text
+//! boxes (`text_box.rs`, rung 5, 2026-12-05) and names drawn by a painter ([`text`]).
 
 use std::ops::Range;
 use std::sync::Arc;
@@ -228,4 +229,15 @@ pub fn layout(ctx: &egui::Context, job: LayoutJob) -> (Arc<Galley>, Vec<Placed>)
 /// [`layout`] for one line of text in one font and colour (as `fonts.layout_no_wrap`).
 pub fn layout_singleline(ctx: &egui::Context, text: String, font_id: egui::FontId, color: Color32) -> (Arc<Galley>, Vec<Placed>) {
     layout(ctx, LayoutJob::simple_singleline(text, font_id, color))
+}
+
+/// `painter.text(pos, anchor, text, font_id, color)` with the emoji drawn as pictures: one line,
+/// placed by `anchor` at `pos`, and the rectangle it took (2026-12-05, for names: a channel's, a
+/// conversation's, a group's, a server's, a voice room's people, a reply's quote).
+pub fn text(painter: &egui::Painter, pos: egui::Pos2, anchor: egui::Align2, text: impl ToString, font_id: egui::FontId, color: Color32) -> Rect {
+    let (galley, placed) = layout_singleline(painter.ctx(), text.to_string(), font_id, color);
+    let rect = anchor.anchor_size(pos, galley.size());
+    painter.galley(rect.min, galley.clone(), color);
+    paint(painter, rect.min, &galley, &placed);
+    rect
 }

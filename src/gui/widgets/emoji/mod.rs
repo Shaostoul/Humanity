@@ -23,13 +23,15 @@
 //! only, obeying the reuse switch). **Rung 3, pictures in a line of text**: `inline.rs`, and the
 //! reaction buttons and the pack's credit: `button.rs`. **The outline on a dark theme**: `outline.rs`
 //! (drawn into each picture from the theme's two tokens). **The reaction panel's pictures drawn
-//! ahead, gradually**: `warm.rs`.
+//! ahead, gradually**: `warm.rs`. **Rung 5, pictures in a text box** (what the keyboard types shows
+//! as the chat shows it): `text_box.rs`.
 
 mod props;
 pub mod button;
 pub mod inline;
 pub mod outline;
 pub mod pack;
+pub mod text_box;
 pub mod warm;
 
 #[cfg(test)]
@@ -39,12 +41,14 @@ mod pack_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
+mod text_box_tests;
+#[cfg(test)]
 mod warm_tests;
 
 use std::collections::HashMap;
 use std::ops::Range;
 
-pub use inline::{install, layout, layout_singleline, pack_installed, paint, picture_rects, source, with_pictures, EmojiPictures, EmojiSource, Placed};
+pub use inline::{install, layout, layout_singleline, pack_installed, paint, picture_rects, source, text, with_pictures, EmojiPictures, EmojiSource, Placed};
 pub use pack::install_pack;
 
 const ZWJ: char = '\u{200D}';

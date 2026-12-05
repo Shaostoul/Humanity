@@ -81,7 +81,6 @@ pub fn message_row(
     let bw = theme.border_width;
     let side_font = theme.name_size;
     let body_font = theme.body_size;
-    let painter = ui.painter();
 
     // Constant content offset for every sender, every line — this is the
     // alignment invariant that keeps the channel visually tidy.
@@ -211,7 +210,8 @@ pub fn message_row(
                 ..Default::default()
             },
         );
-        painter.layout_job(prefix).size().x
+        // Measured as the row draws it: a name's emoji as the pack's pictures.
+        crate::gui::widgets::emoji::layout(ui.ctx(), prefix).0.size().x
     } else {
         0.0
     };

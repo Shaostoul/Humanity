@@ -407,23 +407,28 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     widgets::card(ui, theme, |ui| {
                         // Title
                         ui.label(RichText::new(t("bugs.title_label")).color(theme.text_secondary()));
-                        let title_box = ui.add(
+                        // Emoji as the pack's pictures (docs/design/emoji.md rung 5).
+                        let title_box = widgets::emoji::text_box::show(
                             egui::TextEdit::singleline(&mut bs.title).touch(ui)
                                 .desired_width(f32::INFINITY)
-                                .hint_text(t("bugs.title_placeholder")),
-                        ).hint("bugs.title_hint");
+                                .hint_text(t("bugs.title_placeholder"))
+                                .layouter(&mut widgets::emoji::text_box::one_line),
+                            ui,
+                        ).response.hint("bugs.title_hint");
                         // Above the phone's keyboard once tapped (gui/visible_area.rs).
                         crate::gui::visible_area::keep_in_view(ui, &title_box);
                         ui.add_space(theme.spacing_xs);
 
                         // Description
                         ui.label(RichText::new(t("bugs.description")).color(theme.text_secondary()));
-                        let description_box = ui.add(
+                        let description_box = widgets::emoji::text_box::show(
                             egui::TextEdit::multiline(&mut bs.description).touch(ui)
                                 .desired_width(f32::INFINITY)
                                 .desired_rows(4)
-                                .hint_text(t("bugs.description_placeholder")),
-                        ).hint("bugs.description_hint");
+                                .hint_text(t("bugs.description_placeholder"))
+                                .layouter(&mut widgets::emoji::text_box::lines),
+                            ui,
+                        ).response.hint("bugs.description_hint");
                         crate::gui::visible_area::keep_in_view(ui, &description_box);
                         ui.add_space(theme.spacing_xs);
 

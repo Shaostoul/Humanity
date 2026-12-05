@@ -173,12 +173,17 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Toolbar
                     ui.horizontal(|ui| {
                         // Title editor
-                        let title_resp = ui.add(
+                        // Emoji as the pack's pictures (docs/design/emoji.md rung 5).
+                        let title_font = egui::FontId::proportional(theme.font_size_heading);
+                        let title_resp = widgets::emoji::text_box::show(
                             egui::TextEdit::singleline(&mut note.title)
-                                .font(egui::FontId::proportional(theme.font_size_heading))
+                                .font(title_font.clone())
                                 .desired_width(300.0)
-                                .hint_text(t("notes.title_placeholder")),
+                                .hint_text(t("notes.title_placeholder"))
+                                .layouter(&mut widgets::emoji::text_box::in_font(title_font, false)),
+                            ui,
                         )
+                        .response
                         .hint("notes.title_hint");
                         if title_resp.changed() {
                             note.modified = current_timestamp();
@@ -246,13 +251,17 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Content editor - fills available space
                     let available = ui.available_height() - 50.0;
                     let rows = (available / 18.0).max(10.0) as usize;
-                    let content_resp = ui.add(
+                    let body_font = egui::FontId::proportional(theme.font_size_body);
+                    let content_resp = widgets::emoji::text_box::show(
                         egui::TextEdit::multiline(&mut note.content)
                             .desired_width(f32::INFINITY)
                             .desired_rows(rows)
                             .hint_text(t("notes.start_writing"))
-                            .font(egui::FontId::proportional(theme.font_size_body)),
+                            .font(body_font.clone())
+                            .layouter(&mut widgets::emoji::text_box::in_font(body_font, true)),
+                        ui,
                     )
+                    .response
                     .hint("notes.content_hint");
                     if content_resp.changed() {
                         note.modified = current_timestamp();

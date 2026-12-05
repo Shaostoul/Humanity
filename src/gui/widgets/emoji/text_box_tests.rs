@@ -1,0 +1,428 @@
+//! Pictures in a text box (2026-12-05, docs/design/emoji.md rung 5): a real egui `TextEdit` drawn
+//! headless with the stand-in for the pack (one solid square texture, `tests.rs`), typed into with
+//! the events the phone's keyboard bridge sends (`gui::text_input`). Each test but the cost's was seen
+//! failing once on purpose; the break and what it said are recorded at the test. Frames carry a clock
+//! (`RawInput::time`), so two taps never read as a double tap.
+
+use std::sync::Arc;
+
+use egui::{Color32, Event, Key, Modifiers, Pos2, Rect};
+
+use super::tests::{galleys_of, placeholders, stand_in};
+use super::text_box;
+use super::{install, EmojiPictures, EmojiSource};
+
+/// Which box: a single-line one, a multi-line one, or either drawn by egui's own layouter.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    OneLine,
+    Lines,
+    PlainOneLine,
+    PlainLines,
+}
+
+/// What a drawn box said about itself.
+struct Seen {
+    galley_pos: Pos2,
+    clip: Rect,
+    galley: Arc<egui::Galley>,
+    /// The cursor's char index and its rectangle on screen, when the box has the focus.
+    cursor: Option<(usize, Rect)>,
+}
+
+const BOX_ID: &str = "emoji_text_box_test";
+
+/// A box `w` points wide, at the panel's top left, its text in `text`.
+struct Harness {
+    ctx: egui::Context,
+    text: String,
+    kind: Kind,
+    w: f32,
+    time: f64,
+    focus: bool,
+}
+
+impl Harness {
+    fn new(kind: Kind, text: &str, w: f32) -> Harness {
+        Harness { ctx: egui::Context::default(), text: text.to_string(), kind, w, time: 0.0, focus: true }
+    }
+
+    /// One frame with `events`, the clock a second on from the last frame.
+    fn frame(&mut self, events: Vec<Event>) -> (egui::FullOutput, Seen) {
+        self.time += 1.0;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0))),
+            time: Some(self.time),
+            focused: true,
+            events,
+            ..Default::default()
+        };
+        let (kind, w, focus) = (self.kind, self.w, self.focus);
+        let text = &mut self.text;
+        let mut seen = None;
+        let out = self.ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let id = egui::Id::new(BOX_ID);
+                if focus {
+                    ui.memory_mut(|m| m.request_focus(id));
+                }
+                // Named, as the box borrows them past this statement.
+                let (mut one, mut many) = (text_box::one_line, text_box::lines);
+                let edit = match kind {
+                    Kind::OneLine => egui::TextEdit::singleline(text).layouter(&mut one), // hint-exempt: a test's box
+                    Kind::Lines => egui::TextEdit::multiline(text).layouter(&mut many), // hint-exempt: a test's box
+                    Kind::PlainOneLine => egui::TextEdit::singleline(text), // hint-exempt: a test's box
+                    Kind::PlainLines => egui::TextEdit::multiline(text), // hint-exempt: a test's box
+                };
+                let out = text_box::show(edit.id(id).desired_width(w), ui);
+                let cursor = out.cursor_range.map(|r| (r.primary.ccursor.index, out.galley.pos_from_cursor(&r.primary).translate(out.galley_pos.to_vec2())));
+                seen = Some(Seen { galley_pos: out.galley_pos, clip: out.text_clip_rect, galley: out.galley.clone(), cursor });
+            });
+        });
+        (out, seen.expect("the box was drawn"))
+    }
+
+    /// Two frames (the first settles the layout and the focus), the second's output.
+    fn settle(&mut self) -> (egui::FullOutput, Seen) {
+        self.frame(Vec::new());
+        self.frame(Vec::new())
+    }
+
+    /// Press at `pos`: one frame to move there, one to press and let go.
+    fn tap(&mut self, pos: Pos2) -> (egui::FullOutput, Seen) {
+        self.frame(vec![Event::PointerMoved(pos)]);
+        let m = Modifiers::default();
+        let out = self.frame(vec![
+            Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m },
+            Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m },
+        ]);
+        self.frame(vec![Event::PointerGone]);
+        out
+    }
+}
+
+fn key(key: Key, modifiers: Modifiers) -> [Event; 2] {
+    let ev = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
+    [ev(true), ev(false)]
+}
+
+/// The pictures one frame painted with `texture`, as drawn (unclipped) with the clip each was drawn
+/// under, in paint order with the index of their shape.
+fn painted(out: &egui::FullOutput, texture: egui::TextureId) -> Vec<(usize, Rect, Rect)> {
+    let mut found = Vec::new();
+    for (i, c) in out.shapes.iter().enumerate() {
+        let mut walk = vec![&c.shape];
+        while let Some(s) = walk.pop() {
+            match s {
+                egui::Shape::Rect(r) if r.fill_texture_id() == texture => found.push((i, r.rect, c.clip_rect)),
+                egui::Shape::Mesh(m) if m.texture_id == texture => found.push((i, m.calc_bounds(), c.clip_rect)),
+                egui::Shape::Vec(v) => walk.extend(v.iter()),
+                _ => {}
+            }
+        }
+    }
+    found
+}
+
+/// The index of the shape that drew the box's text, and where.
+fn text_shape(out: &egui::FullOutput, text: &str) -> (usize, Pos2) {
+    for (i, c) in out.shapes.iter().enumerate() {
+        if let egui::Shape::Text(t) = &c.shape {
+            if t.galley.job.text == text {
+                return (i, t.pos);
+            }
+        }
+    }
+    panic!("{text:?} was drawn");
+}
+
+/// A TEXT BOX DRAWS ITS EMOJI AS THE PICTURE, INSIDE THE BOX, ON ITS PLACEHOLDER: a single-line box
+/// holding "hi 😀 there" lays the emoji out as an invisible run the picture's room wide (1.35 em),
+/// paints the stand-in over that run centred on the line, clipped to the box, and the box's text is
+/// its own (the same characters: what Copy gives).
+///
+/// Seen red 2026-12-05, each break made on purpose and then taken out: `text_box::paint` returning
+/// before it painted (placeholders with nothing over them): "one picture for the one emoji" (left:
+/// 0, right: 1). Painting at the box's clip corner on the panel's painter: "painted under the box's
+/// clip: [[0.0 0.0] - [800.0 600.0]] within [[12.0 10.0] - [312.0 24.4]]". `plain_job` in the
+/// monospace font (not the box's): "the picture is 1.2 em square". The placeholder left as wide as
+/// the glyph (`inline::placeholder` not resized): "the placeholder is the picture's room wide:
+/// 13.051273 for 16.875".
+#[test]
+fn a_text_box_draws_its_emoji_as_a_picture_inside_the_box() {
+    let mut h = Harness::new(Kind::OneLine, "hi \u{1F600} there", 300.0);
+    let (handle, source) = stand_in(&h.ctx);
+    install(&h.ctx, Some(source));
+    let (out, seen) = h.settle();
+    let pics = painted(&out, handle.id());
+    assert_eq!(pics.len(), 1, "one picture for the one emoji");
+    let (_, pic, clip) = pics[0];
+    assert_eq!(seen.galley.job.text, "hi \u{1F600} there", "the box's text is its own");
+    let holes = placeholders(seen.galley_pos, &seen.galley);
+    assert_eq!(holes.len(), 1, "one placeholder");
+    let (row, left, right) = holes[0];
+    let em = egui::FontSelection::default().resolve(&h.ctx.style()).size;
+    assert!((right - left - 1.35 * em).abs() <= 1.5, "the placeholder is the picture's room wide: {} for {}", right - left, 1.35 * em);
+    assert!((pic.width() - 1.2 * em).abs() < 0.01, "the picture is 1.2 em square: {pic:?}");
+    assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
+    let row_rect = seen.galley.rows[row].rect.translate(seen.galley_pos.to_vec2());
+    assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "centred on its line: {pic:?} in {row_rect:?}");
+    assert!(seen.clip.expand(1.0).contains_rect(pic), "the picture {pic:?} is inside the box {:?}", seen.clip);
+    assert!(seen.clip.expand(1.0).contains_rect(clip), "painted under the box's clip: {clip:?} within {:?}", seen.clip);
+    // Painted over the text (the text first, then the picture).
+    let (text_at, _) = text_shape(&out, &h.text);
+    assert!(pics[0].0 > text_at, "the picture is painted after the box's text ({} after {text_at})", pics[0].0);
+}
+
+/// THE CURSOR AFTER AN EMOJI IS AT THE SAME INDEX AS IN PLAIN TEXT, AND RIGHT AFTER THE PICTURE:
+/// typing "a😀b" as the keyboard bridge types it (`Event::Text`) and stepping back with the arrow keys
+/// gives the same cursor indices as egui's own box; the cursor after the emoji stands at the
+/// picture's right, the one before it at its left; a tap on the picture's right half puts the
+/// cursor after the emoji, on its left half before it (a tap's hit-test reads the same characters).
+///
+/// Seen red 2026-12-05 with the placeholder's font size left as the text's (a placeholder as wide
+/// as the glyph, not the picture): "the cursor after the emoji stands at the picture's right edge:
+/// 31 < 31.700848" (the cursor sat inside the picture). And with `text_box::paint` painting
+/// nothing: "the emoji is a picture" (left: 0, right: 1).
+#[test]
+fn the_cursor_after_an_emoji_is_where_plain_text_puts_it_and_right_after_the_picture() {
+    let typed = "a\u{1F600}b";
+    let mut indices = Vec::new();
+    for kind in [Kind::OneLine, Kind::PlainOneLine] {
+        let mut h = Harness::new(kind, "", 300.0);
+        let (handle, source) = stand_in(&h.ctx);
+        install(&h.ctx, Some(source));
+        h.settle();
+        h.frame(vec![Event::Text(typed.to_string())]);
+        let (_, end) = h.frame(Vec::new());
+        assert_eq!(h.text, typed, "typed into the {} box", if kind == Kind::OneLine { "picture" } else { "plain" });
+        let (out, after) = h.frame(key(Key::ArrowLeft, Modifiers::NONE).to_vec());
+        let (_, before) = h.frame(key(Key::ArrowLeft, Modifiers::NONE).to_vec());
+        indices.push((end.cursor.map(|c| c.0), after.cursor.map(|c| c.0), before.cursor.map(|c| c.0)));
+        if kind == Kind::OneLine {
+            let pics = painted(&out, handle.id());
+            assert_eq!(pics.len(), 1, "the emoji is a picture");
+            let pic = pics[0].1;
+            let (_, at_after) = after.cursor.expect("the box has the focus");
+            let (_, at_before) = before.cursor.expect("the box has the focus");
+            assert!(at_after.center().x >= pic.right() - 0.5, "the cursor after the emoji stands at the picture's right edge: {} < {}", at_after.center().x, pic.right());
+            assert!(at_after.center().x <= pic.right() + 0.1 * pic.width(), "and no further than its room: {} for {pic:?}", at_after.center().x);
+            assert!(at_before.center().x <= pic.left() + 0.5, "the cursor before the emoji stands at the picture's left: {} > {}", at_before.center().x, pic.left());
+            // A tap on the picture's right half, then on its left half.
+            let right_half = egui::pos2(pic.right() - 0.2 * pic.width(), pic.center().y);
+            let (_, tapped) = h.tap(right_half);
+            assert_eq!(tapped.cursor.map(|c| c.0), Some(2), "a tap on the picture's right half puts the cursor after the emoji");
+            let left_half = egui::pos2(pic.left() + 0.2 * pic.width(), pic.center().y);
+            let (_, tapped) = h.tap(left_half);
+            assert_eq!(tapped.cursor.map(|c| c.0), Some(1), "a tap on its left half puts it before the emoji");
+        }
+    }
+    assert_eq!(indices[0], (Some(3), Some(2), Some(1)), "the picture box's cursor indices");
+    assert_eq!(indices[0], indices[1], "the same indices as egui's own box");
+}
+
+/// A MULTI-LINE BOX WRAPS A PICTURE ONTO THE LINE ITS EMOJI WRAPS ONTO: in a narrow box the emoji
+/// falls onto a later line, and its picture is painted there, inside the box, on its placeholder.
+///
+/// Seen red 2026-12-05 with `text_box::paint` painting nothing: "one picture" (left: 0, right: 1).
+/// And with the placeholder left as wide as the glyph: "the picture [[139.7 23.5] - [154.7 38.5]]
+/// sits on its placeholder 141..154.05127" (the wrapped line's run narrower than its picture).
+#[test]
+fn a_multi_line_box_wraps_a_picture_onto_its_line() {
+    let words = "words that fill a narrow box before the picture \u{1F44D} and after it";
+    let mut h = Harness::new(Kind::Lines, words, 150.0);
+    let (handle, source) = stand_in(&h.ctx);
+    install(&h.ctx, Some(source));
+    let (out, seen) = h.settle();
+    let pics = painted(&out, handle.id());
+    assert_eq!(pics.len(), 1, "one picture");
+    let holes = placeholders(seen.galley_pos, &seen.galley);
+    assert_eq!(holes.len(), 1, "one placeholder");
+    let (row, left, right) = holes[0];
+    assert!(row >= 1, "the emoji wrapped onto a later line (row {row} of {})", seen.galley.rows.len());
+    let pic = pics[0].1;
+    let row_rect = seen.galley.rows[row].rect.translate(seen.galley_pos.to_vec2());
+    assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
+    assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "the picture is on the emoji's line: {pic:?} in {row_rect:?}");
+    assert!(seen.clip.expand(1.0).contains_rect(pic), "inside the box: {pic:?} in {:?}", seen.clip);
+    // The rows are as tall as the text's: a picture grows no line.
+    // The font first: `ctx.fonts` holds the context's lock, so `ctx.style()` inside it never returns.
+    let font = egui::FontSelection::default().resolve(&h.ctx.style());
+    let plain_row_h = h.ctx.fonts(|f| f.row_height(&font));
+    for r in &seen.galley.rows {
+        assert!((r.height() - plain_row_h).abs() < 0.5, "a row {} tall for text {plain_row_h} tall", r.height());
+    }
+}
+
+/// A SINGLE-LINE BOX SCROLLED SIDEWAYS KEEPS ITS PICTURES WITH THEIR TEXT AND INSIDE THE BOX: with
+/// the cursor at the end of a line longer than the box, egui slides the text left; the last emoji's
+/// picture moves with it and stays inside the box, and the first emoji's, slid out past the box's
+/// left edge, is painted under the box's clip, so none of it shows.
+///
+/// Seen red 2026-12-05 with `text_box::paint` painting at the box's clip corner instead of the
+/// output's `galley_pos` (the sideways scroll left out), on the panel's painter: "the last picture
+/// sits on its placeholder: [[676.2 9.5] - [691.2 24.5]] on 155.21875..171.99896". With the pictures
+/// painted on the panel's painter before the box drew: "painted under the box's clip". With nothing
+/// painted: "both pictures are painted (under the box's clip)" (left: 0, right: 2).
+#[test]
+fn a_single_line_box_scrolled_sideways_keeps_its_pictures_inside() {
+    let words = format!("\u{1F600} {} \u{1F44D}", "word ".repeat(20));
+    let mut h = Harness::new(Kind::OneLine, &words, 160.0);
+    let (handle, source) = stand_in(&h.ctx);
+    install(&h.ctx, Some(source));
+    h.settle();
+    h.frame(key(Key::End, Modifiers::NONE).to_vec());
+    let (out, seen) = h.frame(Vec::new());
+    assert!(seen.galley.size().x > 2.0 * seen.clip.width(), "the line is longer than the box");
+    assert!(seen.galley_pos.x < seen.clip.left() - 50.0, "the text slid left with the cursor at its end ({} vs {})", seen.galley_pos.x, seen.clip.left());
+    let pics = painted(&out, handle.id());
+    assert_eq!(pics.len(), 2, "both pictures are painted (under the box's clip)");
+    let holes = placeholders(seen.galley_pos, &seen.galley);
+    let (first, last) = (pics.iter().min_by(|a, b| a.1.left().total_cmp(&b.1.left())).unwrap(), pics.iter().max_by(|a, b| a.1.left().total_cmp(&b.1.left())).unwrap());
+    let (_, l, r) = holes[1];
+    assert!(last.1.left() >= l - 0.5 && last.1.right() <= r + 0.5, "the last picture sits on its placeholder: {:?} on {l}..{r}", last.1);
+    assert!(seen.clip.expand(1.0).contains_rect(last.1), "the last picture is inside the box: {:?} in {:?}", last.1, seen.clip);
+    assert!(!first.2.intersects(first.1), "the first picture is clipped away: {:?} under the clip {:?}", first.1, first.2);
+    for (_, _, clip) in &pics {
+        assert!(seen.clip.expand(1.0).contains_rect(*clip), "painted under the box's clip: {clip:?}");
+    }
+}
+
+/// A SELECTION OVER A PICTURE IS HIGHLIGHTED BENEATH IT, AND THE KEYBOARD'S PREEDIT SHOWS ITS EMOJI
+/// AS THE PICTURE: Select all draws the selection's colour across the placeholder's whole run (egui
+/// paints it into the text's own shape), the picture is painted after it (so the highlight shows
+/// round the picture and through its clear parts); an emoji the keyboard is still composing
+/// (`ImeEvent::Preedit`, which egui inserts and selects) is a picture too, and committing it leaves
+/// the cursor after it.
+///
+/// Seen red 2026-12-05 with `text_box::show` painting the pictures into a shape added BEFORE the box
+/// drew (the pictures under the text and its highlight): "the picture is painted after the highlight
+/// (1 after 3)". With nothing painted: "one picture" (left: 0, right: 1). With the placeholder left
+/// as wide as the glyph: "the picture [[23.7 9.5] - [38.7 24.5]] sits on its run".
+#[test]
+fn a_selection_is_highlighted_beneath_a_picture_and_a_preedit_emoji_is_a_picture() {
+    let words = "hi \u{1F600} there";
+    let mut h = Harness::new(Kind::OneLine, words, 300.0);
+    let (handle, source) = stand_in(&h.ctx);
+    install(&h.ctx, Some(source));
+    h.settle();
+    h.frame(key(Key::A, Modifiers::COMMAND).to_vec());
+    let (out, seen) = h.frame(Vec::new());
+    let pics = painted(&out, handle.id());
+    assert_eq!(pics.len(), 1, "one picture");
+    let (pic_at, pic, _) = pics[0];
+    let (text_at, pos) = text_shape(&out, words);
+    let selection = h.ctx.style().visuals.selection.bg_fill;
+    let (mut l, mut r) = (f32::INFINITY, f32::NEG_INFINITY);
+    let galley = galleys_of(&out).into_iter().find(|(_, g)| g.job.text == words).expect("the box's text").1;
+    for row in &galley.rows {
+        for v in row.visuals.mesh.vertices.iter().filter(|v| v.color == selection) {
+            l = l.min(pos.x + v.pos.x);
+            r = r.max(pos.x + v.pos.x);
+        }
+    }
+    let (_, hl, hr) = placeholders(seen.galley_pos, &seen.galley)[0];
+    assert!(l <= hl + 0.5 && r >= hr - 0.5, "the selection's colour spans the placeholder: {l}..{r} over {hl}..{hr}");
+    assert!(pic_at > text_at, "the picture is painted after the highlight ({pic_at} after {text_at})");
+    assert!(pic.left() >= hl - 0.5 && pic.right() <= hr + 0.5, "the picture {pic:?} sits on its run");
+
+    // The keyboard composing an emoji: egui puts the preedit in the box, selected.
+    let mut h = Harness::new(Kind::OneLine, "", 300.0);
+    let (handle, source) = stand_in(&h.ctx);
+    install(&h.ctx, Some(source));
+    h.settle();
+    h.frame(vec![Event::Ime(egui::ImeEvent::Preedit("\u{1F44D}".into()))]);
+    let (out, _) = h.frame(Vec::new());
+    assert_eq!(h.text, "\u{1F44D}", "the preedit is in the box");
+    assert_eq!(painted(&out, handle.id()).len(), 1, "the emoji being composed is a picture");
+    h.frame(vec![Event::Ime(egui::ImeEvent::Commit("\u{1F44D}".into()))]);
+    let (out, seen) = h.frame(Vec::new());
+    assert_eq!(h.text, "\u{1F44D}", "committed once");
+    assert_eq!(seen.cursor.map(|c| c.0), Some(1), "the cursor after the committed emoji");
+    let pic = painted(&out, handle.id())[0].1;
+    assert!(seen.cursor.unwrap().1.center().x >= pic.right() - 0.5, "and after its picture");
+}
+
+/// Rung 2 before it can draw anything: no picture for any emoji.
+struct NoPictures;
+impl EmojiPictures for NoPictures {
+    fn picture(&self, _set: &str, _file: &str, _px: u32, _outline: super::outline::Outline) -> Option<egui::TextureId> {
+        None
+    }
+}
+
+/// WITHOUT A PICTURE NOTHING CHANGES: with nothing installed, and with a source that has no picture
+/// for any emoji, a box given the picture layouter draws exactly the text egui's own box draws (the
+/// same job: one section, the font's glyph, no placeholder), single-line and multi-line, and paints
+/// no picture.
+///
+/// Seen red 2026-12-05 with `plain_job` laying out in the style's monospace font (a box that looks
+/// different from egui's own even with nothing to draw): "the same job as egui's own box
+/// (installed: false)", the job's font `FontId { size: 12.0, family: Monospace }` where egui's box
+/// has `FontId { size: 12.5, family: Proportional }`.
+#[test]
+fn without_a_picture_a_box_draws_what_egui_draws() {
+    let words = "hi \u{1F600} there \u{2764}";
+    for (kind, plain) in [(Kind::OneLine, Kind::PlainOneLine), (Kind::Lines, Kind::PlainLines)] {
+        let mut theirs = Harness::new(plain, words, 300.0);
+        let (_, want) = theirs.settle();
+        for installed in [false, true] {
+            let mut h = Harness::new(kind, words, 300.0);
+            if installed {
+                install(&h.ctx, Some(Arc::new(EmojiSource { index: super::tests::shipped(), pictures: Box::new(NoPictures), pack: None })));
+            }
+            let (out, seen) = h.settle();
+            assert_eq!(*seen.galley.job, *want.galley.job, "the same job as egui's own box (installed: {installed})");
+            assert_eq!(placeholders(seen.galley_pos, &seen.galley).len(), 0, "no placeholder");
+            assert!(crate::gui::pages::chat::inline_video::tests::pictures_of(&out).is_empty(), "no picture painted");
+        }
+    }
+}
+
+/// WHAT THE LAYOUTER COSTS: a composer-sized box holding 20 emoji among words, laid out the way a
+/// frame lays it out (`text_box::lines`, the matcher, a kept picture for each, egui's galley cache),
+/// against egui's own layout of the same text. Prints both; the bound is wide (a debug build on a
+/// shared machine) and only catches a cost gone out of hand.
+#[test]
+fn what_the_layouter_costs_for_twenty_emoji() {
+    let ctx = egui::Context::default();
+    let (_handle, source) = stand_in(&ctx);
+    let faces = ["\u{1F600}", "\u{1F44D}\u{1F3FD}", "\u{2764}\u{FE0F}", "\u{1F331}", "\u{1F1F3}\u{1F1FF}"]; // glyph-exempt: emoji typed with U+FE0F, as a keyboard types them; laid out as placeholders
+    let text: String = (0..20).map(|i| format!("word {i} {} ", faces[i % faces.len()])).collect();
+    // The shipped pack's own pictures (resvg; each drawn once by the first layout, then kept).
+    let pack_dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets").join("emoji");
+    let pack = Arc::new(super::pack::pack_source(&ctx, &pack_dir).expect("the shipped pack"));
+    // [stand-in, shipped pack, nothing installed, egui's own layout], ms a layout.
+    let mut costs = [0.0f64; 4];
+    let n = 200;
+    for (round, src) in [(0, Some(source)), (1, Some(pack)), (2, None)] {
+        install(&ctx, src);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let _ = text_box::lines(ui, &text, 400.0); // the first layout fills egui's cache (and draws the pack's pictures)
+                let started = std::time::Instant::now();
+                for _ in 0..n {
+                    let _ = text_box::lines(ui, &text, 400.0);
+                }
+                costs[round] = started.elapsed().as_secs_f64() * 1000.0 / n as f64;
+                if round == 2 {
+                    let job = egui::text::LayoutJob::simple(text.clone(), egui::FontSelection::default().resolve(ui.style()), Color32::WHITE, 400.0);
+                    let started = std::time::Instant::now();
+                    for _ in 0..n {
+                        let _ = ui.fonts(|f| f.layout_job(job.clone()));
+                    }
+                    costs[3] = started.elapsed().as_secs_f64() * 1000.0 / n as f64;
+                }
+            });
+        });
+    }
+    println!(
+        "emoji text box, 20 emoji in {} chars, ms a layout: {:.4} with the stand-in's pictures, {:.4} with the shipped pack's (kept), {:.4} through the same layouter with none installed, {:.4} egui's own layout",
+        text.chars().count(),
+        costs[0],
+        costs[1],
+        costs[2],
+        costs[3]
+    );
+    assert!(costs[1] < 5.0, "a layout with 20 of the pack's pictures took {:.3} ms", costs[1]);
+}

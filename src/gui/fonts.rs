@@ -26,6 +26,12 @@
 //!
 //! 3. **The user's system emoji font.** egui's bundled `NotoEmoji-Regular`
 //!    covers a small subset; many common emoji render as tofu without this.
+//!    Most emoji are drawn as the pack's pictures instead (widgets/emoji,
+//!    text boxes included since 2026-12-05); these fonts only fill the gaps.
+//!    Android has no emoji font egui can read (Noto Color Emoji is colour
+//!    bitmaps), so 74 text-look emoji still draw as boxes there; the open
+//!    font recommended to fill them, awaiting a download's yes, is in
+//!    docs/reference/findings/2026-12-05-emoji-fallback-font.md.
 //!
 //! For 2 and 3 we READ the user's installed font and redistribute nothing, so
 //! Microsoft and Apple proprietary faces stay on their own machines.

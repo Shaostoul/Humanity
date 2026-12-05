@@ -139,7 +139,9 @@ pub(super) fn draw_room_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, 
         let text_color = if spec.open || spec.unread { theme.text_primary() } else { theme.text_secondary() };
         let clip = egui::Rect::from_min_max(rect.min, egui::pos2(text_right, rect.bottom())).intersect(p.clip_rect());
         let tp = p.with_clip_rect(clip);
-        let name = tp.text(
+        // Emoji in the name as the pack's pictures (widgets/emoji/inline.rs `text`).
+        let name = crate::gui::widgets::emoji::text(
+            &tp,
             egui::pos2(rect.left() + indent, cy),
             egui::Align2::LEFT_CENTER,
             format!("# {}", spec.name),

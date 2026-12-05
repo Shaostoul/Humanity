@@ -526,15 +526,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::glossary_words(ui, theme, t_marked("governance.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
                         ui.label(RichText::new(t("governance.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        ui.add(egui::TextEdit::singleline(&mut state.governance_new_title).desired_width(420.0))
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
                             .hint("governance.title_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.label(RichText::new(t("governance.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        ui.add(
+                        widgets::emoji::text_box::show(
                             egui::TextEdit::multiline(&mut state.governance_new_body)
                                 .desired_width(420.0)
-                                .desired_rows(4),
+                                .desired_rows(4)
+                                .layouter(&mut widgets::emoji::text_box::lines),
+                            ui,
                         )
+                        .response
                         .hint("governance.body_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.horizontal(|ui| {

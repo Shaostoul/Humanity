@@ -622,10 +622,12 @@ pub(super) fn draw_add_server_modal(ctx: &egui::Context, theme: &Theme, state: &
             );
         });
         widgets::form_row(ui, theme, "Display name", |ui| {
-            ui.add(
+            widgets::emoji::text_box::show(
                 egui::TextEdit::singleline(&mut state.add_server_name_draft)
                     .desired_width(280.0)
-                    .hint_text("(optional, derived from URL if blank)"),
+                    .hint_text("(optional, derived from URL if blank)")
+                    .layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
             );
         });
 
@@ -711,10 +713,10 @@ pub(super) fn draw_edit_channel_modal(ctx: &egui::Context, theme: &Theme, state:
         ui.add_space(theme.spacing_sm);
 
         widgets::form_row(ui, theme, "Channel name", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.edit_channel_name).desired_width(220.0));
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_name).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui);
         });
         widgets::form_row(ui, theme, "Description", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut state.edit_channel_description).desired_width(220.0));
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.edit_channel_description).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line), ui);
         });
 
         // Channel flag toggles. These mutate the local ChatChannel for instant
@@ -939,10 +941,12 @@ pub(super) fn draw_create_group_modal(ctx: &egui::Context, theme: &Theme, state:
         } else {
             // Initial state: name input + Create.
             widgets::form_row(ui, theme, "Group name", |ui| {
-                ui.add(
+                widgets::emoji::text_box::show(
                     egui::TextEdit::singleline(&mut state.new_group_name)
                         .desired_width(240.0)
-                        .hint_text("e.g. My Team"),
+                        .hint_text("e.g. My Team")
+                        .layouter(&mut widgets::emoji::text_box::one_line),
+                    ui,
                 );
             });
 

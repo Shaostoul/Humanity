@@ -111,8 +111,12 @@ the pack has no picture for, or when the pack is missing.
    real emoji), each with a stand-in texture made in code. **The reaction buttons** (the quick row
    beside the Þ and the ∞ panel, `pages::chat::rows`) were egui buttons, which lay out their own
    text; since 2026-11-20 each is `widgets::emoji::button::button`, framed and coloured as egui's
-   button is, its emoji laid out through `layout`. Still to follow: names, channel names, the DM
-   list and the other surfaces the website's `hosEmoji.parse` reaches.
+   button is, its emoji laid out through `layout`. Since 2026-12-05 names drawn by a painter are
+   pictures too (rung 5's `inline::text`, the drop-in for `painter.text`): the room rows
+   (`chat/channel_row.rs`), the conversation and group rows, the server rows and voice rooms'
+   people (`chat/left_panel.rs`), a reply's quote (`chat/rows.rs`); a message's author already was,
+   in the message's own line. Still to follow: the names egui draws as labels (the member list,
+   profile headers, menus) and the other surfaces the website's `hosEmoji.parse` reaches.
 4. **Ship it (built 2026-11-20).** `assets/emoji` is in `scripts/lib/release-files.js` `ROOTS` (about
    24 MB; the phone app's files follow the release's, so its chat has them too), and the system-font
    path stays the fallback when a picture fails. **The desktop picker shows the same credit**: the
@@ -121,6 +125,117 @@ the pack has no picture for, or when the pack is missing.
    small and muted, while the pack's pictures are installed (`emoji::pack_installed`); system-font
    emoji are not OpenMoji's and owe no credit. The native chat is in the `openmoji` row's `shown_in`
    in `data/credits.ron`, and resvg, usvg and tiny-skia's notices are in `THIRD-PARTY-NOTICES.txt`.
+
+## Pictures in text boxes (rung 5, built 2026-12-05)
+
+Since v0.1588.0 the phone's keyboard types emoji into the app's text boxes (BUG-461,
+`src/gui/text_input.rs`), and egui's `TextEdit` drew them as font glyphs: one colour on the desktop,
+and on Android (whose own emoji font is Noto Color Emoji, a colour-bitmap font egui cannot read)
+grey shapes from egui's small bundled emoji font or empty boxes. A box now shows the pack's
+pictures, the same ones the messages show.
+
+**How** (`src/gui/widgets/emoji/text_box.rs`). egui lets a caller give a `TextEdit` its own
+layouter. The layouters here (`one_line`, `lines`, `in_font` for a box with its own font) make the
+job egui's own layouter makes (the box's font and text colour, wrapped or on one line) and lay it out
+through rung 3's `inline::layout`, so each emoji with a picture becomes a transparent placeholder of
+its own characters, the picture's room wide and no taller than the line. Because the placeholder is
+the same characters, everything that works on the box's text sees what it saw before: the cursor
+index, a tap's hit-test, the selection, the IME's preedit (typed text still being composed), Undo,
+Copy and Cut. Only the glyph widths change, so the cursor after an emoji sits right after its
+picture. The layouter can only return a galley, so it notes the pictures for the pass, keyed by the
+laid-out job (egui copies the galley to paint a selection into it, but the copy holds the same job);
+after the box is drawn, `paint` puts each picture on its placeholder at `TextEditOutput::galley_pos`
+(which already carries a single-line box's sideways scroll), clipped to the box's own text clip.
+Pictures are painted over the text, so a selection's highlight shows round and through each
+picture's clear parts. `show` is `ui.add(edit)` plus `paint`; `show_sized` is `ui.add_sized`. A box
+with a layouter of its own (the line limit's red, `widgets/over_limit.rs`) ends in
+`text_box::layout`, so the composer and the profile's bio keep their red past the limit and get
+pictures. Nothing is kept past the pass and nothing on disk: the pictures are rung 2's kept
+textures, under the reuse switch.
+
+**Never on a password box.** egui hides a password behind dots only inside its own layouter; a box
+given any layouter draws its text as given. So `widgets/secret_field.rs` and every password box keep
+egui's layouter (and a shown secret's picture would say nothing its text does not).
+
+**Where pictures now draw in boxes:**
+- Chat: the composer (`chat/composer.rs`, with the line limit), the in-game chat box
+  (`pages/chat.rs`), editing a message (`chat/rows.rs`), a report's note (`chat/report_dialog.rs`),
+  your name in the sidebar (`chat/left_panel.rs`), a new server's name, a channel's name and
+  description, a new group's name (`chat/modals.rs`); the server settings' name, description and
+  channel table (`pages/server_settings.rs`).
+- Names: your name at first start (`pages/main_menu.rs`) and in Settings (`pages/settings.rs`), a
+  character's name (`pages/showroom.rs`), an organisation's name, about, role names and your listing
+  name (`pages/orgs.rs`).
+- Writing: notes' title and body (`pages/notes.rs`), tasks, calendar events and proposals' titles and
+  descriptions (`tasks.rs`, `calendar.rs`, `governance.rs`), listings, reviews and offers
+  (`market.rs`, `market_publish.rs`), a trade's note (`market_trades.rs`), file titles,
+  descriptions, names and notes (`files/add.rs`, `files/edit.rs`), the profile's bio, private
+  notes, pronouns, location, website and interests (`pages/profile.rs`), a bug report's title and
+  description (`pages/bugs.rs`), the AI chat box (`gui/talk/card.rs`). Every box drawn through
+  `visible_area::add_kept` paints its pictures when it was given a layouter.
+
+**Left plain, and why:** password and secret boxes (above); web addresses, keys, codes, numbers,
+amounts, and the boxes that ask a person to type a word to confirm (an emoji there means nothing, and
+the exact characters matter; the profile's website box is the exception, drawn by the same line as
+pronouns and location, and a picture there changes nothing but the drawing); the recovery phrase; consoles, monospace and code boxes; search and
+filter boxes (short, and an emoji typed there is rare); admin and legal forms (takedown notices); the
+planet tuner and other dev boxes. A box can join with one `.layouter(...)` and `show` when a reason
+appears.
+
+**The website** keeps the browser's own emoji in its boxes: a `<textarea>` or `<input>` cannot hold
+pictures, and every browser has a colour emoji font, so no box there is empty. The parity is in
+showing a real emoji, not identical art, while typing; once sent, both apps show the pack's picture.
+
+**Names drawn by a painter** (rung 3's "still to follow", in part): `inline::text` is `painter.text`
+with pictures, used for the room rows, conversation and group rows, server rows, voice rooms'
+people and a reply's quote. The server row's shortening measures with the pictures too, and so
+does the message row's reaction pill offset (`widgets/row.rs`), so a name with an emoji no longer
+puts the pill in the wrong place.
+
+**Cost** (measured 2026-12-05, `text_box_tests.rs` `what_the_layouter_costs_for_twenty_emoji`, a
+debug test build, a composer-sized box 400 points wide holding 20 emoji among words, 202
+characters, 200 layouts averaged after a first that fills egui's galley cache): 0.27 ms a layout
+with the stand-in's pictures and 0.38 ms with the shipped pack's (every picture already kept), against
+0.0056 ms through the same layouter with nothing installed and 0.0050 ms for egui's own layout. The
+difference is the matcher and the kept pictures' look-ups, run on every layout; egui's galley cache
+still serves the laid-out text. A box lays out once a frame, twice on the frame its text changes, so
+a 20-emoji draft costs about 0.4 to 0.8 ms of a debug frame and a box with no emoji nothing
+measurable. Nothing is reused across frames for it (the no-caches rule): if a release build ever
+shows it in a frame's cost, the fix is a reuse keyed by the text and the pack's version, obeying the
+reuse switch.
+
+**Tests** (each seen failing once on purpose, the break recorded at the test):
+`widgets/emoji/text_box_tests.rs` (a box draws its emoji as a picture on the placeholder inside the
+box; the cursor index after an emoji matches egui's plain box and a tap on either half of the
+picture lands on the right side of it; a multi-line box wraps a picture onto its line; a single-line
+box scrolled sideways keeps its pictures inside; a selection's highlight lies under a picture and a
+preedit emoji is a picture; without a picture installed the box lays out exactly egui's job; and,
+a measurement rather than a check, the cost for 20 emoji), `pages/chat/emoji_tests.rs` `the_composer_draws_typed_emoji_as_pictures` (the
+real chat page: a draft's emoji are pictures in the composer, and a phone keyboard's typed emoji
+joins them), and the GPU snapshot `just snapshot chat_emoji`, whose composer now holds a draft
+with two emoji.
+
+**Emoji with no picture: the fallback font (recommended, awaiting the download's yes).** Measured
+2026-12-05 against Unicode 17.0: with the pack installed every emoji whose standard look is a picture
+has one, but 74 characters whose standard look is text (U+23EF, U+2697, U+26F0, U+270D, U+1F321 and
+more), typed without U+FE0F, have no glyph in any font the app bundles, so Android draws them as
+empty boxes; without the pack it is 504. The comparison and the licences, quoted:
+`docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
+
+| Option | File, size | Licence, publisher | Coverage | Verdict |
+|---|---|---|---|---|
+| egui's bundled `NotoEmoji-Regular` (today) | in the exe, 418,804 B | OFL 1.1 | 848 of 1,426 emoji code points | leaves 74 boxes with the pack, 504 without |
+| Full Noto Emoji | `NotoEmoji[wght].ttf`, 1,982,596 B | OFL 1.1, Google | very likely Unicode 15.1 (released 2024-06-05) | runner-up: without the pack the newest emoji stay boxes; a variable font; a second style |
+| **OpenMoji Black 17.0.0** | **`OpenMoji-black-glyf.ttf`, 1,475,052 B** | **CC BY-SA 4.0, HfG Schwäbisch Gmünd** | **all 1,426 (Unicode 17.0), plus U+FE0F, U+200D, U+20E3, flag tags** | **recommended**: the pack's own drawings in one colour, credit already shown |
+
+The file: <https://github.com/hfg-gmuend/openmoji/tree/17.0.0/font/OpenMoji-black-glyf> (the one
+TTF, not the 56.8 MB all-formats zip). Once approved: into `data/fonts/` with a licence file,
+compiled in with `include_bytes!` as Noto Sans is, inserted in `src/gui/fonts.rs` after egui's own
+faces and before the system CJK and emoji fonts (every glyph drawn today stays; the phone and the
+desktop draw the same glyph for every gap), and added to the `openmoji` row of `data/credits.ron`.
+**Left after it:** U+FE0E (asks for the text look) is in no font the app has (Windows' Segoe UI
+Emoji maps it, which is why only the phone shows it): a box after a text-look character until our
+own layout draws it as nothing, a later step.
 
 ## The outline on a dark theme (built 2026-11-20)
 

@@ -207,3 +207,44 @@ fn the_panels_first_opening_draws_no_picture_on_the_frame() {
     assert_eq!(drawn_while_ahead, 0, "nothing was drawn on a frame while the worker worked");
     eprintln!("HALO-AHEAD first opening frames ms {:?}, worst {:.1} ms", opening.iter().map(|t| (t * 10.0).round() / 10.0).collect::<Vec<_>>(), opening.iter().cloned().fold(0.0, f64::max));
 }
+
+/// THE COMPOSER SHOWS WHAT IS TYPED AS THE PICTURES THE MESSAGES SHOW (2026-12-05, rung 5): a draft
+/// holding a face and a hand with a skin tone draws both as pictures, each on its placeholder in the
+/// composer's own line and inside the input bar, and an emoji the keyboard types into the focused
+/// box (`Event::Text`, as the phone's keyboard bridge sends it) joins them; the draft stays the exact
+/// characters typed, so Send sends them.
+///
+/// Seen red 2026-12-05 with the composer's text box drawn by egui's own layouter (rung 5 not wired):
+/// "the draft's two emoji are pictures in the composer" (left: 0, right: 2). And with the
+/// placeholder left as wide as the glyph: "the picture [[281.7 770.5] - [296.7 785.5]] sits on its
+/// placeholder 283..296.05127".
+#[test]
+fn the_composer_draws_typed_emoji_as_pictures() {
+    let typed = "hello \u{1F600} and \u{1F44D}\u{1F3FD} too";
+    let mut chat = Chat::new("chat_emoji_composer", &[], 1280.0, 800.0);
+    chat.state.chat_input = typed.into();
+    let (handle, source) = stand_in(&chat.ctx);
+    emoji::install(&chat.ctx, Some(source));
+    for _ in 0..3 {
+        chat.frame(Vec::new()); // the bar measures itself over the first frames
+    }
+    let out = chat.frame(Vec::new());
+    let pics: Vec<egui::Rect> = pictures_of(&out).into_iter().filter(|(t, _)| *t == handle.id()).map(|(_, r)| r).collect();
+    assert_eq!(pics.len(), 2, "the draft's two emoji are pictures in the composer");
+    let (pos, galley) = galleys_of(&out).into_iter().find(|(_, g)| g.job.text == typed).expect("the draft is drawn");
+    let holes = placeholders(pos, &galley);
+    assert_eq!(holes.len(), 2, "two placeholders in the composer's line");
+    for (pic, (_, left, right)) in pics.iter().zip(&holes) {
+        assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
+    }
+    let bar = chat.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(super::phone::INPUT_BAR_RECT_ID))).expect("the input bar was drawn");
+    assert!(pics.iter().all(|p| bar.contains_rect(*p)), "the pictures are inside the input bar {bar:?}: {pics:?}");
+
+    // The keyboard types one more into the focused box.
+    chat.ctx.memory_mut(|m| m.request_focus(egui::Id::new(super::composer::INPUT_ID)));
+    chat.frame(Vec::new());
+    chat.frame(vec![egui::Event::Text(" \u{1F331}".into())]);
+    let out = chat.frame(Vec::new());
+    assert_eq!(chat.state.chat_input, format!("{typed} \u{1F331}"), "the draft holds exactly what was typed");
+    assert_eq!(pictures_of(&out).into_iter().filter(|(t, _)| *t == handle.id()).count(), 3, "the typed emoji is a picture too");
+}

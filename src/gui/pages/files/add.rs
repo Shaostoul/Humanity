@@ -344,7 +344,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
         ui.add_space(theme.spacing_sm);
         tint_section::show(ui, theme, Tint::Red, super::edit::ABOUT_IT, |ui| {
             widgets::form_row(ui, theme, "Title (optional)", |ui| {
-                ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(300.0).char_limit(120));
+                widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(300.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui);
             });
             widgets::form_row(ui, theme, "Category", |ui| {
                 let (shown_id, shown) = shown_category(&form, &categories);
@@ -357,7 +357,7 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 });
             });
             ui.label(RichText::new("Description (optional)").size(theme.font_size_small).color(theme.text_secondary()));
-            ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(480.0).char_limit(2000));
+            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(3).desired_width(480.0).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui);
             if !labels.is_empty() {
                 ui.add_space(theme.spacing_xs);
                 ui.label(RichText::new("Content labels: a labelled item stays hidden until someone clicks it.").size(theme.font_size_small).color(theme.text_secondary()));
@@ -673,10 +673,10 @@ fn draw_suggest(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     widgets::dialog(ctx, theme, "media_suggest", "Suggest a category", &mut open, |ui| {
         widgets::body_hint(ui, theme, "This server's admins choose its categories. Suggest one, and you will be told when they decide.");
         widgets::form_row(ui, theme, "Name", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut name).desired_width(260.0).char_limit(60));
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut name).desired_width(260.0).char_limit(60).layouter(&mut widgets::emoji::text_box::one_line), ui);
         });
         ui.label(RichText::new("Note (optional)").size(theme.font_size_small).color(theme.text_secondary()));
-        ui.add(egui::TextEdit::multiline(&mut note).desired_rows(2).desired_width(360.0).char_limit(500));
+        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut note).desired_rows(2).desired_width(360.0).char_limit(500).layouter(&mut widgets::emoji::text_box::lines), ui);
         ui.horizontal(|ui| {
             ui.add_enabled_ui(!name.trim().is_empty(), |ui| {
                 send = widgets::Button::primary("Send to the admins").show(ui, theme);

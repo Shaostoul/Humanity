@@ -292,7 +292,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     let box_want = composer_text_h(ui.ctx(), place, composer_cap);
                     // The characters past the server's limit on a line, in red on dark red
                     // (operator, 2026-10-24; chat/line_limit.rs). Only where a limit applies.
+                    // Either way emoji show as the pack's pictures, as in messages (emoji.md rung 5).
                     let mut over_limit = line_limit::limit_here(state).map(|n| widgets::over_limit::layouter(theme, n, false));
+                    let mut plain = widgets::emoji::text_box::lines;
                     // Its own space in the row, exactly that tall: the row beside the buttons offers
                     // only a few lines on its own.
                     let composer_alloc = ui
@@ -311,10 +313,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                     egui::Key::Enter,
                                 )))
                                 .hint_text(hint);
-                            if let Some(l) = over_limit.as_mut() {
-                                edit = edit.layouter(l);
-                            }
-                            edit.show(ui)
+                            edit = match over_limit.as_mut() { Some(l) => edit.layouter(l), None => edit.layouter(&mut plain) };
+                            widgets::emoji::text_box::show(edit, ui)
                         })
                         });
                     let composer = composer_alloc.inner;

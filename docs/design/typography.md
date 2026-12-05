@@ -288,7 +288,9 @@ epaint 0.31.1 rasterises through a single outline_glyph call
 (epaint-0.31.1/src/text/font.rs:275) into a one-channel coverage atlas. Not a
 font choice, an engine constraint. Emoji in the app are line art tinted with
 the text colour while the website shows the OS colour set. Plan around it
-rather than for it.
+rather than for it. (Planned around since 2026-11-20: emoji are drawn as the
+pack's pictures beside the glyphs, in messages and, since 2026-12-05, in text
+boxes; fonts only fill the gaps. See docs/design/emoji.md.)
 
 ## The four proposed stacks
 

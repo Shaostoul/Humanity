@@ -322,7 +322,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             let preview = reply::cut(&reply.preview, reply::QUOTE_CHARS); // never inside a character
             // A reply to someone we blocked shows neither their name nor their words (step C).
             let quoted = if crate::engine::block::is_blocked(state, &reply.sender_key) { "↩ a reply to someone you blocked".to_string() } else { format!("↩ {}: {}", reply.sender_name, preview) };
-            ui.painter().text(
+            widgets::emoji::text(ui.painter(), // its emoji as the pack's pictures
                 egui::pos2(row_rect.left() + 40.0, row_rect.center().y),
                 egui::Align2::LEFT_CENTER,
                 &quoted,
@@ -356,7 +356,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             if let Some((_, ref mut draft)) = state.chat_edit_target {
                 ui.horizontal(|ui| {
                     ui.add_space(40.0);
-                    let resp = ui.add(
+                    // Emoji as the pack's pictures, as in the message itself (emoji.md rung 5).
+                    let resp = widgets::emoji::text_box::show(
                         egui::TextEdit::multiline(draft)
                             // Stable id (v0.972): the edit row
                             // lives inside the scrolling message
@@ -366,8 +367,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             // dropped focus mid-edit.
                             .id(egui::Id::new("chat_edit_input"))
                             .desired_width(ui.available_width() - 130.0)
-                            .desired_rows(2),
-                    );
+                            .desired_rows(2).layouter(&mut widgets::emoji::text_box::lines), ui).response;
                     ui.add_space(theme.spacing_xs);
                     if widgets::Button::primary(humanity_core::i18n::t("common.save")).show(ui, theme)
                         || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))

@@ -301,7 +301,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                 // what it is, who can see it, its files.
                 tint_section::show(ui, theme, Tint::Red, ABOUT_IT, |ui| {
                     widgets::form_row(ui, theme, "Title", |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(320.0).char_limit(120));
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut form.title).desired_width(320.0).char_limit(120).layouter(&mut widgets::emoji::text_box::one_line), ui);
                     });
                     widgets::form_row(ui, theme, "Category", |ui| {
                         let shown = categories.iter().find(|c| c.id == form.category).map(|c| c.name.clone()).unwrap_or_else(|| item.category_name.clone());
@@ -317,7 +317,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         widgets::body_hint(ui, theme, &about);
                     }
                     ui.label(RichText::new("Description").size(theme.font_size_small).color(theme.text_secondary()));
-                    ui.add(egui::TextEdit::multiline(&mut form.description).desired_rows(4).desired_width(ui.available_width()).char_limit(2000));
+                    widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut form.description).desired_rows(4).desired_width(ui.available_width()).char_limit(2000).layouter(&mut widgets::emoji::text_box::lines), ui);
                     if !labels.is_empty() {
                         ui.label(RichText::new("Content labels: a labelled item stays hidden until someone clicks it.").size(theme.font_size_small).color(theme.text_secondary()));
                         ui.horizontal_wrapped(|ui| {

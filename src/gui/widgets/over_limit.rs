@@ -42,14 +42,16 @@ pub fn layout_job(text: &str, limit: usize, font_id: FontId, color: Color32, the
 
 /// A `TextEdit` layouter that shows the characters past `limit` (`layout_job`), with the font and
 /// colour the box would use by itself. `one_line`: a single-line box, which never wraps, as egui's
-/// own single-line layout does not.
+/// own single-line layout does not. Emoji are laid out as the pack's pictures
+/// (`emoji::text_box::layout`, docs/design/emoji.md rung 5): draw the box with
+/// `emoji::text_box::show` so they are painted.
 pub fn layouter(theme: &Theme, limit: usize, one_line: bool) -> impl FnMut(&egui::Ui, &str, f32) -> Arc<egui::Galley> + '_ {
     move |ui: &egui::Ui, text: &str, wrap_width: f32| {
         let font_id = egui::FontSelection::default().resolve(ui.style());
         let color = ui.visuals().override_text_color.unwrap_or_else(|| ui.visuals().widgets.inactive.text_color());
         let mut job = layout_job(text, limit, font_id, color, theme, if one_line { f32::INFINITY } else { wrap_width });
         job.break_on_newline = !one_line;
-        ui.fonts(|f| f.layout_job(job))
+        crate::gui::widgets::emoji::text_box::layout(ui, job)
     }
 }
 

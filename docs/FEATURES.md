@@ -412,6 +412,19 @@ applies the same three steps as an SVG filter (`emoji.js` `applyOutline`, `web/c
 one at a time with a rest after each, and each frame uploads at most a few, so the ∞ panel's first
 opening draws nothing on the frame (`src/gui/widgets/emoji/warm.rs`, called from
 `engine::frame_ui_run`; budget and measurements in `docs/design/emoji.md`).
+**Pictures in text boxes (2026-12-05, rung 5):** emoji typed into the desktop and phone app's text
+boxes (the phone keyboard's included) show as the same pictures while typing: the chat composer, the
+in-game chat, editing a message, names (yours, a character's, a channel's, a server's, an
+organisation's), notes, tasks, events, proposals, listings, reviews, trade notes, file titles and
+descriptions, the profile's fields, bug reports and the AI chat. The box's text, cursor, selection,
+typing, Undo, Copy and Cut are unchanged; password boxes never use it. Names drawn in the chat's
+sidebar (rooms, conversations, groups, servers, voice rooms' people) and a reply's quote show
+pictures too. `src/gui/widgets/emoji/text_box.rs` (`one_line`, `lines`, `in_font`, `layout`, `show`,
+`show_sized`, `paint`) and `inline::text` (`painter.text` with pictures); the list of boxes and why
+the others are left plain in `docs/design/emoji.md` rung 5. Recommended font for emoji with no
+picture (awaiting the download's yes): `docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
+Tests: `src/gui/widgets/emoji/text_box_tests.rs`, `pages/chat/emoji_tests.rs`
+`the_composer_draws_typed_emoji_as_pictures`, the `chat_emoji` snapshot's draft.
 - Web: `web/shared/emoji.js` (`window.hosEmoji.parse`, `applyOutline`), loaded by `web/chat/index.html`
 - Native (2026-11-20): `src/gui/widgets/emoji/mod.rs` (the matcher, `pieces`, `EmojiIndex`),
   `src/gui/widgets/emoji/inline.rs` (placeholders and pictures: `EmojiPictures`, `install`, `layout`,

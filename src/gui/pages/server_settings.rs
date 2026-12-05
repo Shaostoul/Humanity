@@ -1656,14 +1656,18 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // so columns line up across header + every data row, AND
             // CHANNEL_ROW_H so vertical alignment is identical from cell
             // to cell.
-            if ui.add_sized(
+            // Emoji in a channel's name or blurb draw as the pack's pictures
+            // (docs/design/emoji.md rung 5); show_sized is add_sized for such a box.
+            if widgets::emoji::text_box::show_sized(
+                egui::TextEdit::singleline(&mut draft.name).layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
                 Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
-                egui::TextEdit::singleline(&mut draft.name),
-            ).changed() { row_changed = true; }
-            if ui.add_sized(
+            ).response.changed() { row_changed = true; }
+            if widgets::emoji::text_box::show_sized(
+                egui::TextEdit::singleline(&mut draft.description).layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
                 Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
-                egui::TextEdit::singleline(&mut draft.description),
-            ).changed() { row_changed = true; }
+            ).response.changed() { row_changed = true; }
             // Who can read and who can post (chat/access.rs, the same pickers as the channel's editor).
             row_changed |= crate::gui::pages::chat::access::read_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[2] - 8.0, &mut draft.read_level);
             row_changed |= crate::gui::pages::chat::access::post_picker(ui, &ch.id, CHANNEL_COL_WIDTHS[3] - 8.0, &mut draft.post_level);
@@ -1743,13 +1747,17 @@ fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut _row_changed_unused = false;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        ui.add_sized(
+        widgets::emoji::text_box::show_sized(
+            egui::TextEdit::singleline(&mut new_draft.name).hint_text("channel-name")
+                .layouter(&mut widgets::emoji::text_box::one_line),
+            ui,
             Vec2::new(CHANNEL_COL_WIDTHS[0], CHANNEL_ROW_H),
-            egui::TextEdit::singleline(&mut new_draft.name).hint_text("channel-name"),
         );
-        ui.add_sized(
+        widgets::emoji::text_box::show_sized(
+            egui::TextEdit::singleline(&mut new_draft.description).hint_text("Description")
+                .layouter(&mut widgets::emoji::text_box::one_line),
+            ui,
             Vec2::new(CHANNEL_COL_WIDTHS[1], CHANNEL_ROW_H),
-            egui::TextEdit::singleline(&mut new_draft.description).hint_text("Description"),
         );
         // Create button spans the Save+Delete columns since there's only
         // one action on the new-channel row.
@@ -1924,10 +1932,13 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             "The display name for this server. Blank keeps the configured default.",
         );
         widgets::form_row(ui, theme, "Name", |ui| {
-            ui.add(
+            // The name and blurb may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
+            widgets::emoji::text_box::show(
                 egui::TextEdit::singleline(&mut draft.server_name)
                     .desired_width(280.0)
-                    .hint_text("My Server"),
+                    .hint_text("My Server")
+                    .layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
             );
         });
         ui.add_space(theme.spacing_md);
@@ -1938,11 +1949,13 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             "A short blurb shown to anyone who views this server in the launcher's server \
              list. Plain text. Saves with the other policy changes below.",
         );
-        ui.add(
+        widgets::emoji::text_box::show(
             egui::TextEdit::multiline(&mut draft.server_description)
                 .desired_rows(3)
                 .desired_width(360.0)
-                .hint_text("Describe your server in a sentence or two."),
+                .hint_text("Describe your server in a sentence or two.")
+                .layouter(&mut widgets::emoji::text_box::lines),
+            ui,
         );
         ui.add_space(theme.spacing_md);
 

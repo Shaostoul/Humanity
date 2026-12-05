@@ -150,10 +150,13 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 }
                 ui.add_space(2.0);
                 ui.label(RichText::new("Name:").size(theme.font_size_small).color(theme.text_muted()));
-                ui.add(
+                // A name may hold emoji: drawn as the pack's pictures (emoji.md rung 5).
+                widgets::emoji::text_box::show(
                     egui::TextEdit::singleline(&mut state.user_name)
                         .desired_width(ui.available_width() - 24.0)
-                        .font(egui::TextStyle::Small),
+                        .font(egui::TextStyle::Small)
+                        .layouter(&mut widgets::emoji::text_box::in_font(egui::TextStyle::Small, false)),
+                    ui,
                 );
                 ui.add_space(4.0);
 
@@ -531,7 +534,9 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
                         // DM icon prefix + user name (like "@ username")
                         let name_color = if is_active || dm.unread { theme.text_primary() } else { theme.text_secondary() };
-                        ui.painter().text(
+                        // Emoji in the name as the pack's pictures (widgets/emoji/inline.rs `text`).
+                        widgets::emoji::text(
+                            ui.painter(),
                             egui::pos2(cursor_x, cy),
                             egui::Align2::LEFT_CENTER,
                             &format!("@ {}", dm.user_name),
@@ -745,8 +750,9 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         } else {
                             row_rect.left() + 12.0
                         };
-                        // Group name
-                        let name_rect = ui.painter().text(
+                        // Group name, its emoji as the pack's pictures.
+                        let name_rect = widgets::emoji::text(
+                            ui.painter(),
                             egui::pos2(name_x, cy),
                             egui::Align2::LEFT_CENTER,
                             &p.name,
@@ -1406,8 +1412,10 @@ fn draw_server_row(
         .size()
         .x;
     let max_name_w = (tag_right - tag_reserve - 8.0 - cx).max(24.0);
+    // Measured as drawn: its emoji as the pack's pictures (widgets/emoji/inline.rs `text`).
     let measure = |ui: &egui::Ui, s: &str| {
-        ui.fonts(|f| f.layout_no_wrap(s.to_string(), name_font.clone(), name_color))
+        widgets::emoji::layout_singleline(ui.ctx(), s.to_string(), name_font.clone(), name_color)
+            .0
             .size()
             .x
     };
@@ -1418,7 +1426,8 @@ fn draw_server_row(
         }
         shown = format!("{}...", shown.trim_end());
     }
-    ui.painter().text(
+    widgets::emoji::text(
+        ui.painter(),
         egui::pos2(cx, cy),
         egui::Align2::LEFT_CENTER,
         &shown,
@@ -1766,7 +1775,8 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                                 if is_me {
                                     dn.push_str("  (you)");
                                 }
-                                ui.painter().text(
+                                widgets::emoji::text(
+                                    ui.painter(),
                                     egui::pos2(pix + isz + 6.0, pcy),
                                     egui::Align2::LEFT_CENTER,
                                     &dn,

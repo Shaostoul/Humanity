@@ -512,10 +512,11 @@ fn draw_found(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut Org
     ui.label(RichText::new(t("orgs.found_title")).size(theme.font_size_heading).color(theme.accent()));
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("orgs.name"), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut page.found_name).desired_width(320.0).char_limit(org::NAME_MAX).hint_text(t("orgs.name_placeholder"))).hint("orgs.name_hint");
+            // Names and abouts may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut page.found_name).desired_width(320.0).char_limit(org::NAME_MAX).hint_text(t("orgs.name_placeholder")).layouter(&mut widgets::emoji::text_box::one_line), ui).response.hint("orgs.name_hint");
         });
         widgets::form_row(ui, theme, t("orgs.about"), |ui| {
-            ui.add(egui::TextEdit::multiline(&mut page.found_about).desired_width(320.0).desired_rows(3).char_limit(org::ABOUT_MAX)).hint("orgs.about_hint");
+            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut page.found_about).desired_width(320.0).desired_rows(3).char_limit(org::ABOUT_MAX).layouter(&mut widgets::emoji::text_box::lines), ui).response.hint("orgs.about_hint");
         });
         directory_choice(ui, theme, &mut page.found_directory);
     });
@@ -825,7 +826,7 @@ fn draw_roles(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page: 
     let my_perms: Vec<String> = st.member(me).and_then(|m| st.role(&m.role)).map(|r| r.perms.clone()).unwrap_or_default();
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("orgs.role_name"), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut page.role_name).desired_width(240.0).char_limit(org::ROLE_NAME_MAX)).hint("orgs.role_name_hint");
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut page.role_name).desired_width(240.0).char_limit(org::ROLE_NAME_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.hint("orgs.role_name_hint");
         });
         widgets::form_row(ui, theme, t("orgs.role_rank"), |ui| {
             ui.add(egui::DragValue::new(&mut page.role_rank).range(0..=my_rank.saturating_sub(1))).hint("orgs.role_rank_hint");
@@ -882,10 +883,10 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], pag
     }
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("orgs.name"), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut page.set_name).desired_width(320.0).char_limit(org::NAME_MAX)).hint("orgs.name_hint");
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut page.set_name).desired_width(320.0).char_limit(org::NAME_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.hint("orgs.name_hint");
         });
         widgets::form_row(ui, theme, t("orgs.about"), |ui| {
-            ui.add(egui::TextEdit::multiline(&mut page.set_about).desired_width(320.0).desired_rows(3).char_limit(org::ABOUT_MAX)).hint("orgs.about_hint");
+            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut page.set_about).desired_width(320.0).desired_rows(3).char_limit(org::ABOUT_MAX).layouter(&mut widgets::emoji::text_box::lines), ui).response.hint("orgs.about_hint");
         });
         directory_choice(ui, theme, &mut page.set_directory);
     });
@@ -911,7 +912,7 @@ fn draw_me(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page: &mu
     };
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, t("orgs.me_name"), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut page.my_name).desired_width(240.0).char_limit(org::LISTING_NAME_MAX)).hint("orgs.me_name_hint");
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut page.my_name).desired_width(240.0).char_limit(org::LISTING_NAME_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.hint("orgs.me_name_hint");
         });
         widgets::form_row(ui, theme, t("orgs.me_level"), |ui| {
             ui.vertical(|ui| {

@@ -434,11 +434,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     }
                                 });
                                 ui.horizontal(|ui| {
-                                    ui.add(
+                                    widgets::emoji::text_box::show(
                                         egui::TextEdit::singleline(&mut state.review_comment_draft)
                                             .hint_text(t("market.review_comment"))
-                                            .desired_width(220.0),
+                                            .desired_width(220.0)
+                                            .layouter(&mut widgets::emoji::text_box::one_line),
+                                        ui,
                                     )
+                                    .response
                                     .hint("market.review_comment_hint");
                                     if widgets::Button::secondary(t("market.submit_review"))
                                         .hint("market.submit_review_hint")
@@ -644,13 +647,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if state.listing_show_new_form {
                     widgets::card_with_header(ui, theme, t("market.create_listing"), |ui| {
                         widgets::form_row(ui, theme, t("market.form_title"), |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut state.listing_new_title).desired_width(280.0))
+                            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.listing_new_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
                                 .hint("market.form_title_hint");
                         });
                         widgets::form_row(ui, theme, t("market.description"), |ui| {
-                            ui.add(egui::TextEdit::multiline(&mut state.listing_new_description)
+                            widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.listing_new_description)
                                 .desired_width(280.0)
-                                .desired_rows(2))
+                                .desired_rows(2)
+                                .layouter(&mut widgets::emoji::text_box::lines), ui).response
                                 .hint("market.form_description_hint");
                         });
                         widgets::form_row(ui, theme, t("market.form_price"), |ui| {

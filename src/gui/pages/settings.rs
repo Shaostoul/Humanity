@@ -795,7 +795,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     widgets::subsection_header(ui, theme, accent, "Identity", "");
     widgets::card(ui, theme, |ui| {
         widgets::form_row(ui, theme, "Display name", |ui| {
-            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0));
+            // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
+            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line));
             // Commit on Enter or the Save button. WITHOUT this the name was
             // session-only: it never saved to config (so a restart bounced to a
             // DesktopUser_NNNN default) and never re-registered with the relay, so

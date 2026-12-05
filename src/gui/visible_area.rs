@@ -177,7 +177,10 @@ pub fn keep_in_view(ui: &egui::Ui, response: &egui::Response) {
 /// (docs/design/phone-tester-path.md); on a desktop it is `ui.add(text_box)`.
 pub fn add_kept(ui: &mut egui::Ui, text_box: egui::TextEdit<'_>) -> egui::Response {
     use crate::gui::widgets::TouchField;
-    let response = ui.add(text_box.touch(ui));
+    // Drawn through the emoji helper, so a box given an emoji layouter (`.layouter(&mut
+    // emoji::text_box::one_line)`, docs/design/emoji.md rung 5) paints its pictures; any other box
+    // is drawn exactly as `ui.add` drew it.
+    let response = crate::gui::widgets::emoji::text_box::show(text_box.touch(ui), ui).response;
     keep_in_view(ui, &response);
     response
 }

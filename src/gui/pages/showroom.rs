@@ -448,7 +448,9 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .size(theme.font_size_small)
             .color(theme.text_secondary()),
     );
-    ui.add(egui::TextEdit::singleline(&mut state.character_name).desired_width(f32::INFINITY))
+    // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
+    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.character_name).desired_width(f32::INFINITY).layouter(&mut widgets::emoji::text_box::one_line), ui)
+        .response
         .hint("characters.name_hint");
     ui.add_space(theme.spacing_xs);
     if widgets::Button::secondary(t("characters.edit_look"))

@@ -578,7 +578,7 @@ pub fn draw(
         widgets::card_with_header(ui, theme, shop_title, |ui| {
             with_pub(|ps| {
                 widgets::form_row(ui, theme, t("market.publish.name"), |ui| {
-                    ui.add(egui::TextEdit::singleline(&mut ps.p_display_name).desired_width(280.0))
+                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.p_display_name).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
                         .hint("market.publish.name_hint");
                 });
                 combo(
@@ -591,11 +591,14 @@ pub fn draw(
                     &mut ps.p_kind_idx,
                 );
                 widgets::form_row(ui, theme, t("market.description"), |ui| {
-                    ui.add(
+                    widgets::emoji::text_box::show(
                         egui::TextEdit::multiline(&mut ps.p_description)
                             .desired_width(280.0)
-                            .desired_rows(2),
+                            .desired_rows(2)
+                            .layouter(&mut widgets::emoji::text_box::lines),
+                        ui,
                     )
+                    .response
                     .hint("market.publish.shop_description_hint");
                 });
                 combo(
@@ -712,15 +715,18 @@ pub fn draw(
                     }
                 });
                 widgets::form_row(ui, theme, t("market.form_title"), |ui| {
-                    ui.add(egui::TextEdit::singleline(&mut ps.o_title).desired_width(280.0))
+                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.o_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
                         .hint("market.publish.offering_title_hint");
                 });
                 widgets::form_row(ui, theme, t("market.description"), |ui| {
-                    ui.add(
+                    widgets::emoji::text_box::show(
                         egui::TextEdit::multiline(&mut ps.o_description)
                             .desired_width(280.0)
-                            .desired_rows(2),
+                            .desired_rows(2)
+                            .layouter(&mut widgets::emoji::text_box::lines),
+                        ui,
                     )
+                    .response
                     .hint("market.publish.offering_description_hint");
                 });
                 widgets::form_row(ui, theme, t("market.form_category"), |ui| {

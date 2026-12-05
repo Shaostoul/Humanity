@@ -841,15 +841,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.title_label")).color(theme.text_secondary()));
-                        ui.add(egui::TextEdit::singleline(&mut state.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX))
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response
                             .hint("tasks.new_title_hint");
                     });
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.description_label")).color(theme.text_secondary()));
-                        ui.add(egui::TextEdit::multiline(&mut state.task_new_description)
+                        widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.task_new_description)
                             .desired_width(300.0)
                             .desired_rows(2)
-                            .char_limit(crate::gui::mine_tasks::DESCRIPTION_MAX))
+                            .char_limit(crate::gui::mine_tasks::DESCRIPTION_MAX)
+                            .layouter(&mut widgets::emoji::text_box::lines), ui).response
                             .hint("tasks.new_description_hint");
                     });
                     ui.horizontal(|ui| {

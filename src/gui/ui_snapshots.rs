@@ -1599,13 +1599,15 @@ fn snapshot_chat_click_to_load() {
 /// heart, and reactions on it, each emoji rasterised by resvg into a texture of the page's own
 /// context. The check refuses a frame that painted no emoji picture, so the PNG cannot stand in for
 /// glyphs. Seen red 2026-11-20 on the GPU with `install_pack` left out: "chat_emoji: the frame to be
-/// captured fails its check, so no picture is written: 0 pictures painted; ...".
+/// captured fails its check, so no picture is written: 0 pictures painted; ...". Since 2026-12-05
+/// (rung 5, `widgets/emoji/text_box.rs`) the composer holds a draft with two emoji, drawn as pictures
+/// in the box, so the frame paints at least 10.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_emoji() {
     let check = |_: &egui::Context, out: &egui::FullOutput| {
         let n = crate::gui::pages::chat::inline_video::tests::pictures_of(out).len();
-        if n >= 8 { Ok(()) } else { Err(format!("{n} pictures painted; the message's six emoji and its reactions draw at least 8")) }
+        if n >= 10 { Ok(()) } else { Err(format!("{n} pictures painted; the message's six emoji, its reactions and the draft's two draw at least 10")) }
     };
     render_page_png_checked("chat_emoji", 1280, 600, crate::gui::font_size::DEFAULT_PERCENT, |ctx, theme, state| {
         if !crate::gui::widgets::emoji::pack_installed(ctx) {
@@ -1626,6 +1628,8 @@ fn snapshot_chat_emoji() {
             msg.reactions.insert("\u{1F44D}".into(), vec!["bob0".into()]);
             state.chat_messages.push(msg);
             state.chat_active_channel = "global".into();
+            // A draft in the composer: its emoji are pictures in the box (rung 5).
+            state.chat_input = "Me too \u{1F64C}\u{1F3FE} see you at the \u{1F33D}".into(); // glyph-exempt: a draft with emoji, drawn as pictures
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     }, check);

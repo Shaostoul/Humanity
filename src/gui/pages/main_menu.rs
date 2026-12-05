@@ -644,11 +644,15 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        let name = ui.add_sized(
-            Vec2::new(field_width(ui), 30.0),
+        // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
+        let size = Vec2::new(field_width(ui), 30.0);
+        let name = widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut state.user_name).touch(ui)
-                .hint_text("Enter your name"),
-        );
+                .hint_text("Enter your name")
+                .layouter(&mut widgets::emoji::text_box::one_line),
+            ui,
+            size,
+        ).response;
         crate::gui::visible_area::keep_in_view(ui, &name);
     });
 

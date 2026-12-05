@@ -248,10 +248,12 @@ fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Kept on this device, encrypted with the identity's key (BUG-427: until 2026-11-28 the line here
     // said "stored locally" while nothing stored them, and every note was gone at the next start).
     private_section(ui, theme, state, |ui, _theme, state| {
+        // Emoji as the pack's pictures (docs/design/emoji.md rung 5; add_kept paints them).
         crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile_private_notes)
             .desired_width(ui.available_width().min(600.0))
             .desired_rows(16)
-            .hint_text("Write private notes here..."));
+            .hint_text("Write private notes here...")
+            .layouter(&mut widgets::emoji::text_box::lines));
     });
 }
 
@@ -318,7 +320,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         for (i, (field, label, value)) in fields.into_iter().enumerate() {
             widgets::form_row(ui, theme, humanity_core::i18n::t(label), |ui| {
                 use crate::gui::widgets::Hint;
-                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut *value).desired_width(220.0))
+                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut *value).desired_width(220.0).layouter(&mut widgets::emoji::text_box::one_line))
                     .hint("profile.public_field_hint");
                 ui.checkbox(&mut state.own_profile.friends_only.0[i], humanity_core::i18n::t("profile.friends_only"))
                     .hint("profile.friends_only_hint");
@@ -438,7 +440,8 @@ fn interests_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::form_row(ui, theme, "New interest", |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile_interest_input)
                 .desired_width(200.0)
-                .hint_text("Add interest..."));
+                .hint_text("Add interest...")
+                .layouter(&mut widgets::emoji::text_box::one_line));
             ui.add_space(theme.spacing_sm);
             if widgets::Button::primary("Add").show(ui, theme)
                 && !state.profile_interest_input.trim().is_empty()
