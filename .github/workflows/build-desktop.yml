@@ -163,11 +163,18 @@ jobs:
             dist/HumanityOS-${{ matrix.label }}.zip
             dist/${{ matrix.asset_name }}
 
+      # `draft: true` on EVERY upload step (2026-12-04, BUG-460): the release stays a draft until the
+      # publish job below finds every file on it. softprops/action-gh-release v2.6.2 (src/github.ts, read
+      # 2026-12-04) uploads to the tag's draft (a draft is not found by tag, so it makes one, finds the
+      # older draft among the recent releases, keeps that and deletes its own empty one) and then
+      # publishes it at the end of the step unless the step says `draft: true`; a release already
+      # published stays published. With `draft: false` here a release was listed at its first upload,
+      # half an hour before the phone app's files and the data manifest were on it.
       - name: Publish to Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          draft: false
+          draft: true
           generate_release_notes: false
           files: |
             dist/HumanityOS-${{ matrix.label }}.tar.gz
@@ -282,7 +289,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          draft: false
+          draft: true
           generate_release_notes: false
           files: |
             dist/HumanityOS-relay-${{ matrix.label }}
@@ -304,10 +311,11 @@ jobs:
   # one at a time, v0.1553.0 measured about 1 MB/s per connection and ran out of the 50 minutes at
   # 11 of 14 files (5.3 GB). If it fails, rerun the job or run
   # `ssh humanity-vps "humanity-mirror-release <tag>"` (docs/ai/release.md, "The server's copy of
-  # each release"); a rerun resumes and never re-fetches a verified file.
+  # each release"); a rerun resumes and never re-fetches a verified file. Since 2026-12-04 it runs
+  # after `publish`: the script reads the release through GitHub's public API, which shows no draft.
   mirror-to-vps:
     name: Mirror binaries to VPS + regen manifest
-    needs: [build, bundle-data]
+    needs: publish
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -369,6 +377,7 @@ jobs:
       - name: Upload data bundle + manifest to GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           files: |
             HumanityOS-data-${{ github.ref_name }}.tar.gz
             data-manifest-${{ github.ref_name }}.json
@@ -376,16 +385,45 @@ jobs:
       # (No workflow artifact of these two any more: the mirror job used to carry them to the VPS
       # with the platform builds, and the server now fetches them from the release itself, BUG-288.)
 
+  # PUBLISH THE RELEASE ONCE IT IS WHOLE (2026-12-04, BUG-460). `just tag --release` makes the
+  # release a draft (and the first upload makes one when it did not) and every upload step above keeps
+  # it one (`draft: true`); this publishes it, once every file is on it, the
+  # phone app's from build-android.yml included (scripts/publish-release.js names them all and waits
+  # for them: that workflow usually finishes long before this one). Until then GitHub listed a release
+  # at its first upload, so a phone that looked in the next half hour found no smaller update and
+  # downloaded the whole APK, and a relay following releases could meet one without its binary. The
+  # mirror and the announcement wait for this. A failed build leaves the release a draft, on purpose:
+  # re-run it (docs/ai/release.md).
+  publish:
+    name: Publish the release once every file is on it
+    needs: [build, relay, bundle-data]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Publish the draft once the phone app's files are on it too
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/publish-release.js "$TAG" --wait-minutes=90
+
   # Notify chat
   # THE one post per release in #announcements (operator, 2026-10-09: "a single announcement
   # that covers all the things that relate to it"). It names the release by its own title
   # (the tag commit's subject, "v0.1464.0: build on your own plot...") and links its notes.
   # Only after a successful build: it used to run on always() and say "binaries ready" after
-  # a failed build too. The VPS deploy workflow no longer posts at all.
+  # a failed build too. The VPS deploy workflow no longer posts at all. Since 2026-12-04 only once
+  # the release is published (the publish job), so its link opens a release with every file on it.
   notify:
     name: Notify chat
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success'
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/') && needs.publish.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

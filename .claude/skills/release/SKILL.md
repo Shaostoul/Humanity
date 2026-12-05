@@ -81,7 +81,7 @@ git add -A -- app/web                              # scoped: only the bundle
 git commit -F <msg-file>                           # never -m; ends with the Co-Authored-By line
 git push origin main
 node scripts/tag-release.js --release <notes-file> # reads the version from the committed Cargo.toml
-gh release list --limit 3                          # the new tag is Latest, nothing stray
+gh release list --limit 3                          # the new tag is a Draft (published once every file is on it, docs/ai/release.md), nothing stray
 ```
 
 ## 5. Deliver to the operator, record it

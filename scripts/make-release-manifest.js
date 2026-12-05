@@ -27,9 +27,11 @@
 // one an app fetches and checks against this manifest, so a manifest without it is worse than none for
 // that file: a desktop finds its program not listed and refuses the release for good, and a phone
 // installs by asking. So it exits with an error naming the missing files instead of warning and
-// writing a manifest anyway. The one exception is the phone's update APK (the program alone): a release
-// may ship without it, and phones then download the whole APK. A release known to lack another (an
-// Android build that failed, say) is made with --allow-missing=<name>, which says what that costs.
+// writing a manifest anyway. A release known to lack one (an Android build that failed, say) is made
+// with --allow-missing=<name>, which says what that costs. Until 2026-12-04 the phone's update APK was
+// optional; every release has carried it since 2026-11-28, and a release is published only once every
+// file is on it (scripts/publish-release.js, BUG-460), so a release without it is one whose Android
+// build failed, and says so like any other.
 
 const fs = require('fs');
 const path = require('path');
@@ -51,7 +53,7 @@ const version = versionArg.replace(/^v/, '');
 // (2026-11-28, build-android.yml): the phone installs an update WITHOUT asking
 // only when this signed manifest lists the APK's hash (src/updater/phone.rs
 // `vet`); a release whose manifest lacks it installs by asking. Then the
-// smaller update's two files (above). Every one must be there (above), but OPTIONAL's.
+// smaller update's two files (above). Every one must be there (above).
 const WANTED = [
   'HumanityOS-windows-x64.exe',
   'HumanityOS-linux-x64',
@@ -65,11 +67,8 @@ const WANTED = [
   // changes nothing the app shows.
   'release-notes.md',
 ];
-// A release may ship without these: phones then download the whole APK.
-const OPTIONAL = new Set(['HumanityOS-android-arm64-update.apk']);
-
 const missing = WANTED.filter(name => !fs.existsSync(path.join(dir, name)));
-const refused = missing.filter(name => !OPTIONAL.has(name) && !allowMissing.has(name));
+const refused = missing.filter(name => !allowMissing.has(name));
 if (refused.length > 0) {
   console.error(`Missing from ${dir}: ${refused.join(', ')}.`);
   console.error('Every app fetches these and checks them against this manifest, so no manifest is written without them.');
@@ -77,7 +76,7 @@ if (refused.length > 0) {
   process.exit(1);
 }
 for (const name of missing) {
-  console.warn(`  skip (missing${OPTIONAL.has(name) ? ', optional' : ', allowed by --allow-missing'}): ${name}`);
+  console.warn(`  skip (missing, allowed by --allow-missing): ${name}`);
 }
 
 const artifacts = [];

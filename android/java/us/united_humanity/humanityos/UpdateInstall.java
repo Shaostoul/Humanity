@@ -40,6 +40,11 @@
 // (Android 10 and later let no app open its window from the background), so the next start says
 // "Updated to" instead (src/updater/phone.rs `take_updated`).
 //
+// THE UPDATE APK'S CERTIFICATE (2026-12-04, BUG-460): before a smaller update fetches the files the
+// update APK's own data manifest lists, inspect() has Android's APK verifier confirm the update APK is
+// signed with the installed app's certificate, and reads that manifest out of it (its comment says why
+// that is no more trust than the whole APK already gets).
+//
 // Two questions for the updater ride here too: whether the network is metered (mobile data: an
 // install by itself downloads on its own only on an unmetered one unless the person allowed mobile
 // data) and whether the screen is on (with it off, an install by itself need not wait).
@@ -55,19 +60,28 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.ConnectivityManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
 import android.util.Log;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 public final class UpdateInstall extends BroadcastReceiver {
     // The folder inside the app's own files folder (getFilesDir(), the HOME src/android.rs sets)
@@ -81,6 +95,14 @@ public final class UpdateInstall extends BroadcastReceiver {
     // stage()'s answer when the bytes are not the ones the release's signed manifest names, then what
     // they are: a refusal (src/updater/phone.rs deletes the file and offers nothing to install).
     static final String NOT_SIGNED = "refused:not-signed:";
+    // inspect()'s answers (src/updater/phone.rs reads these words): the update APK is signed with the
+    // installed app's certificate (then its version name and the data manifest it carries), or not.
+    static final String SAME_KEY = "same-key";
+    static final String OTHER_KEY = "other-key";
+    // Where the update APK carries the release's data manifest (android/build-apk.sh step 3c,
+    // src/updater/data_sync.rs DATA_MANIFEST_IN_APK), and the most of it that is read.
+    static final String MANIFEST_ENTRY = "assets/data-manifest.json";
+    private static final int MANIFEST_MAX_BYTES = 16 * 1024 * 1024;
     // The extra on our own status intent saying the session was by itself.
     private static final String BY_ITSELF = "us.united_humanity.humanityos.BY_ITSELF";
     private static final String TAG = "HumanityOS";
@@ -101,7 +123,8 @@ public final class UpdateInstall extends BroadcastReceiver {
     // where Android allows it) or asking the person. `sha256` is the hash the release's signed
     // manifest names whenever such a manifest lists the APK, in either mode, and other bytes are
     // refused (NOT_SIGNED); it is empty only when asking for a release with no signed manifest
-    // listing the APK, and an install by itself never goes without it. Returns "" once staged,
+    // listing the APK (or, since 2026-12-04, the update APK, whose certificate inspect() checked when it
+    // was downloaded), and an install by itself never goes without it. Returns "" once staged,
     // NEEDS_ALLOW or NEEDS_NEWER_ANDROID when an install by itself needs the person, NOT_SIGNED,
     // otherwise why not. Called on a thread of the app's own (src/updater.rs), never Android's UI
     // thread: it streams the APK, about 170 MB, into the session.
@@ -179,6 +202,120 @@ public final class UpdateInstall extends BroadcastReceiver {
                 }
             }
         }
+    }
+
+    // INSPECT A DOWNLOADED UPDATE APK before any of the smaller update's files are fetched on its word
+    // (2026-12-04, BUG-460; src/updater/data_sync.rs `Vouch`, src/updater/phone.rs `inspect`). The update
+    // APK carries the release's data manifest (MANIFEST_ENTRY), the list of every file with its SHA-256;
+    // this reads it out only when the update APK is signed with the very certificate the installed app
+    // is signed with, and is this app. Answers {SAME_KEY, its version name, the manifest}, {OTHER_KEY,
+    // why}, or {"failed", why}. The Rust side checks the version and that the manifest reads.
+    //
+    // WHY THE CERTIFICATE IS ENOUGH (said in full in data_sync.rs): a release with no signed manifest is
+    // installed whole on the strength of this same certificate alone (Android's installer refuses an
+    // update signed with another key), and the whole APK carries these very files; so a manifest inside
+    // an APK signed with it is vouched for exactly as the whole APK's own files are, and grants nothing
+    // the whole-APK route does not. And every data file is still checked against its SHA-256 in that
+    // manifest before the app keeps it (src/updater/data_sync.rs `stage`).
+    //
+    // HOW ANDROID CHECKS IT: getPackageArchiveInfo with GET_SIGNING_CERTIFICATES (GET_SIGNATURES before
+    // Android 9) collects the archive's certificates through Android's own APK verifier with verification
+    // not skipped (AOSP's PackageManager.getPackageArchiveInfo calls collectCertificates(pkg, false /*
+    // skipVerify */); read 2026-12-04 at android14-release), and APK Signature Scheme v2 and later cover
+    // every byte of the zip, so an APK changed after signing, the manifest inside included, gives no
+    // certificates. Its current signers must equal the installed app's exactly: a key rotated through a
+    // signing lineage is not followed here, so such an update is refused and the whole APK, which Android
+    // checks itself, comes instead. From this check until Android is handed it, the file stays in the
+    // app's own folder, which nothing but the app writes, and Android checks the certificate again then.
+    @SuppressWarnings("deprecation")
+    public static String[] inspect(final Context context, final String name) {
+        if (!safeName(name)) {
+            return new String[] { "failed", "not an update file: " + name };
+        }
+        File apk = new File(new File(context.getFilesDir(), FOLDER), name);
+        if (!apk.isFile()) {
+            return new String[] { "failed", "missing: " + apk };
+        }
+        PackageManager pm = context.getPackageManager();
+        int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo update;
+        PackageInfo installed;
+        try {
+            update = pm.getPackageArchiveInfo(apk.getPath(), flags);
+            installed = pm.getPackageInfo(context.getPackageName(), flags);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return new String[] { "failed", String.valueOf(e) };
+        }
+        if (update == null) {
+            return new String[] { OTHER_KEY, "Android's APK verifier found no valid signature on it" };
+        }
+        if (!context.getPackageName().equals(update.packageName)) {
+            return new String[] { OTHER_KEY, "it is the app " + update.packageName + ", not " + context.getPackageName() };
+        }
+        Signature[] theirs = signers(update);
+        Signature[] mine = signers(installed);
+        if (theirs.length == 0 || !new HashSet<Signature>(Arrays.asList(theirs)).equals(new HashSet<Signature>(Arrays.asList(mine)))) {
+            return new String[] { OTHER_KEY, "signed by " + fingerprints(theirs) + ", the app installed by " + fingerprints(mine) };
+        }
+        try (ZipFile zip = new ZipFile(apk)) {
+            ZipEntry entry = zip.getEntry(MANIFEST_ENTRY);
+            if (entry == null) {
+                return new String[] { "failed", "it carries no " + MANIFEST_ENTRY };
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (InputStream in = zip.getInputStream(entry)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    bytes.write(buf, 0, n);
+                    if (bytes.size() > MANIFEST_MAX_BYTES) {
+                        return new String[] { "failed", MANIFEST_ENTRY + " is larger than " + MANIFEST_MAX_BYTES + " bytes" };
+                    }
+                }
+            }
+            String version = update.versionName == null ? "" : update.versionName;
+            return new String[] { SAME_KEY, version, new String(bytes.toByteArray(), StandardCharsets.UTF_8) };
+        } catch (IOException | RuntimeException e) {
+            return new String[] { "failed", String.valueOf(e) };
+        }
+    }
+
+    // The certificates an APK's contents are signed with now (Android 9 and later
+    // SigningInfo.getApkContentsSigners, not the past keys of a lineage; before, PackageInfo.signatures).
+    @SuppressWarnings("deprecation")
+    private static Signature[] signers(PackageInfo info) {
+        Signature[] sigs;
+        if (Build.VERSION.SDK_INT >= 28) {
+            sigs = info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
+        } else {
+            sigs = info.signatures;
+        }
+        return sigs == null ? new Signature[0] : sigs;
+    }
+
+    // Each certificate's SHA-256, for the log and the small line: which keys were compared.
+    private static String fingerprints(Signature[] sigs) {
+        StringBuilder out = new StringBuilder("[");
+        for (Signature sig : sigs) {
+            if (out.length() > 1) {
+                out.append(", ");
+            }
+            try {
+                out.append(hex(MessageDigest.getInstance("SHA-256").digest(sig.toByteArray())));
+            } catch (NoSuchAlgorithmException e) {
+                out.append("?");
+            }
+        }
+        return out.append("]").toString();
+    }
+
+    // Bytes as lowercase hex.
+    private static String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) {
+            out.append(String.format("%02x", b));
+        }
+        return out.toString();
     }
 
     // Hand the staged session to Android. Returns "" once committed, otherwise why not. Quick: the
@@ -283,11 +420,7 @@ public final class UpdateInstall extends BroadcastReceiver {
             }
             session.fsync(out);
         }
-        StringBuilder hex = new StringBuilder();
-        for (byte b : digest.digest()) {
-            hex.append(String.format("%02x", b));
-        }
-        return hex.toString();
+        return hex(digest.digest());
     }
 
     // Android's answer waiting, taken (null when none waits).

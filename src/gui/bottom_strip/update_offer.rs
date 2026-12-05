@@ -180,9 +180,12 @@ pub(crate) fn sentence(u: &Updater) -> String {
             // release check (both name the size, so a person paying for data sees it first). The
             // size is what the download really is: only what changed, when the release offers that
             // (2026-11-28, src/updater/data_sync.rs), else the whole APK.
+            // Before a download plans the smaller update, the size is the most it can be: "up to" the
+            // whole APK's (2026-12-04, BUG-460).
             let plain = if u.offer_is_smaller() { "app_update.offer_smaller" } else { "app_update.offer" };
             let key = u.note_shown().map_or(plain, |(key, _)| key);
             let size = widgets::file_browser::human_size(u.offer_size());
+            let size = if u.offer_up_to() { fill(t("app_update.size_up_to"), &[("size", &size)]) } else { size };
             fill(t_marked(key), &[("version", version), ("size", &size)])
         }
         UpdateState::Downloading { version, progress } => {
@@ -217,10 +220,13 @@ pub(crate) fn detail(u: &Updater) -> Option<&str> {
     match &u.state {
         UpdateState::Error(e) => Some(e.as_str()),
         UpdateState::Failed { detail, .. } if !detail.is_empty() => Some(detail.as_str()),
-        UpdateState::Ready { .. } | UpdateState::Available { .. } => u.note_shown().map(|(_, d)| d).filter(|d| !d.is_empty()),
+        UpdateState::Ready { .. } => u.note_shown().map(|(_, d)| d).filter(|d| !d.is_empty()),
+        // On a phone taking the whole APK, why, in plain words (2026-12-04, BUG-460).
+        UpdateState::Available { .. } => u.note_shown().map(|(_, d)| d).filter(|d| !d.is_empty()).or_else(|| u.whole_reason().map(t)),
         // The smaller route could not be fetched from this network: the whole version is downloading
         // instead, and the line says so (2026-11-29, src/updater.rs `SmallerFailed`).
         UpdateState::Downloading { version, .. } if u.smaller_fell_back.as_ref().is_some_and(|(v, _)| v == version) => Some(t("app_update.smaller_fell_back")),
+        UpdateState::Downloading { .. } => u.whole_reason().map(t),
         _ => None,
     }
 }

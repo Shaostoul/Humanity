@@ -216,6 +216,7 @@ fn test_android() -> super::super::phone::Android {
         vet: |_, _, _| super::super::phone::Vetted::NoManifest,
         plan: |_| Ok(None),
         waiting: |_| None,
+        inspect: |_, _| Err(super::super::phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
     }
 }
 

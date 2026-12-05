@@ -129,13 +129,18 @@ test('the happy path tags HEAD v<version> and pushes only that tag', () => {
   });
 });
 
-test('--release runs gh release create with the version as title and the notes file', () => {
+// The release is made as a DRAFT (2026-12-04, BUG-460): the tag's workflows publish it once every
+// file is on it (scripts/publish-release.js), so nothing reading the release list meets a release with
+// files missing. Seen red 2026-12-04 against the published release: "gh release create v1.2.3 --title
+// v1.2.3 --notes-file ..." without --draft.
+test('--release runs gh release create as a draft with the version as title and the notes file', () => {
   withRepo('1.2.3', (r) => {
     fs.writeFileSync(path.join(r.dir, 'notes.md'), 'What changed.\n');
     const res = attempt(r, {}, ['--release', 'notes.md']);
     assert.strictEqual(res.code, 0, res.out);
     const notes = path.resolve(r.dir, 'notes.md');
-    assert.ok(res.calls.includes(`gh release create v1.2.3 --title v1.2.3 --notes-file ${notes}`), res.calls.join(' | '));
+    assert.ok(res.calls.includes(`gh release create v1.2.3 --draft --title v1.2.3 --notes-file ${notes}`), res.calls.join(' | '));
+    assert.match(res.out, /draft/i, 'the output does not say the release waits as a draft');
     // The tag is pushed before the release is made.
     assert.ok(res.calls.indexOf('git push origin refs/tags/v1.2.3') < res.calls.findIndex((c) => c.startsWith('gh release')));
   });

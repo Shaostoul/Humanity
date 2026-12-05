@@ -4,8 +4,15 @@
  * way that has gone wrong before. This is `just tag`.
  *
  *   node scripts/tag-release.js                       tag HEAD v<version>, push the tag
- *   node scripts/tag-release.js --release notes.md    ... then gh release create v<version>
+ *   node scripts/tag-release.js --release notes.md    ... then gh release create v<version> --draft
  *                                                     --title v<version> --notes-file notes.md
+ *
+ * THE RELEASE IS A DRAFT UNTIL IT IS WHOLE (2026-12-04, BUG-460): the tag's workflows upload their
+ * files to it and publish it once every one is there (scripts/publish-release.js). Until then GitHub
+ * listed each release the moment its first file arrived, and a phone that looked in the next half hour
+ * found no smaller update and downloaded the whole APK. The draft is made right after the tag push,
+ * minutes before the first build uploads anything; every upload step says `draft: true`, which keeps
+ * it a draft (softprops/action-gh-release publishes a draft at the end of a step otherwise).
  *   node scripts/tag-release.js --dry-run [...]       every check, then say what it would run
  *
  * WHY (CLAUDE.md "Sharing this checkout" and "git commit -F, never -m"):
@@ -204,7 +211,8 @@ function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {} }) {
       ['git', ['tag', tag]],
       ['git', ['push', 'origin', `refs/tags/${tag}`]],
     ];
-    if (notes) steps.push(['gh', ['release', 'create', tag, '--title', tag, '--notes-file', notes]]);
+    const create = ['release', 'create', tag, '--draft', '--title', tag, '--notes-file'];
+    if (notes) steps.push(['gh', [...create, notes]]);
 
     if (opts.dryRun) {
       say(`dry run: every check passed for ${tag} at ${sha}. Would run:`);
@@ -228,16 +236,16 @@ function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {} }) {
     }
     say(`pushed ${tag} to origin`);
     if (notes) {
-      r = run('gh', ['release', 'create', tag, '--title', tag, '--notes-file', notes], { cwd });
+      r = run('gh', [...create, notes], { cwd });
       if (r.status !== 0) {
         throw new Refusal(
           `${tag} is tagged and pushed, but gh release create failed: ${r.stderr.trim()}\n` +
-            `  Retry with: gh release create ${tag} --title ${tag} --notes-file ${opts.release}`,
+            `  Retry with: gh release create ${tag} --draft --title ${tag} --notes-file ${opts.release}`,
         );
       }
-      say(`released ${tag}`);
+      say(`released ${tag} as a draft: its workflows publish it once every file is on it (scripts/publish-release.js)`);
     }
-    say('Next: gh release list --limit 3  (check that Latest points at the release you meant)');
+    say('Next: gh release list --limit 3  (the new release is a Draft until its builds finish; nothing stray, and Latest is the release before it until then)');
     return { code: 0, lines, tag };
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;

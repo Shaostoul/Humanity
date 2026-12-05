@@ -95,13 +95,13 @@ fn the_plan_fetches_only_what_changed_then_the_program_alone() {
     let job = |own_dir: &str, data_sha: &str| data_sync::PlanJob {
         tag: "v0.1581.0".into(),
         running: "0.1580.0".into(),
-        signed: phone::Signed {
+        vouch: data_sync::Vouch::Signed(phone::Signed {
             apk: "aa".into(),
             update_apk: Some(("bb".repeat(32), 43_000_000)),
             data_manifest: Some(("data-manifest-v0.1581.0.json".into(), data_sha.into(), data.len() as u64)),
             program: Some("p1".into()),
             notes: None,
-        },
+        }),
         data_manifest_url: Some(format!("{}/v0.1581.0/data-manifest-v0.1581.0.json", server.base)),
         update_apk_url: Some(format!("{}/v0.1581.0/{}", server.base, data_sync::UPDATE_APK_NAME)),
         own_manifest_url: Some(format!("{}/{own_dir}/release-manifest.json", server.base)),
@@ -121,7 +121,9 @@ fn the_plan_fetches_only_what_changed_then_the_program_alone() {
     assert_eq!(files_only.program, "0.1580.0", "a release of files only is for the running program");
     assert!(data_sync::make_plan(&job("own-other", &sha256_hex(b"another"))).is_err(), "a data manifest the signed manifest does not vouch for was used");
     let mut no_parts = job("own-other", &sha256_hex(&data));
-    no_parts.signed.update_apk = None;
+    if let data_sync::Vouch::Signed(signed) = &mut no_parts.vouch {
+        signed.update_apk = None;
+    }
     assert_eq!(data_sync::make_plan(&no_parts), Ok(None), "a release without the update APK in its signed manifest offers no smaller update");
     // Nearly the whole APK anyway (the critic, 2026-11-29): the whole APK, one file from the
     // release-asset host. Seen red with the threshold left out: "a smaller update as large as the whole
@@ -153,7 +155,7 @@ fn the_smaller_download_stages_the_files_then_the_program_alone() {
     let plan = |sha: String| Plan {
         files: vec![listed("data/words.txt", &words)],
         file_bytes: words.len() as u64,
-        apk: Some(data_sync::ApkPart { url: format!("{}/update.apk", server.base), sha256: sha, size: apk.len() as u64 }),
+        apk: Some(data_sync::ApkPart { url: format!("{}/update.apk", server.base), sha256: sha, size: apk.len() as u64, in_apk: None }),
         program: "0.1581.0".into(),
     };
     // A plain update APK file, with no staged files beside it, is not an update waiting.
@@ -161,7 +163,7 @@ fn the_smaller_download_stages_the_files_then_the_program_alone() {
     assert_eq!(phone::waiting_in(&updates, tag, "0.1580.0"), None, "an update APK whose files were not all fetched was offered to install");
     std::fs::remove_file(updates.join(phone::update_file_name(tag))).unwrap();
 
-    let bad = data_sync::download_with(&plan(sha256_hex(b"other")), tag, &updates, &[&server.base], &mut |_| true);
+    let bad = data_sync::download_with(&plan(sha256_hex(b"other")), tag, &updates, &[&server.base], no_inspect, &mut |_| true);
     // Refused as a file of the smaller update, so Try again takes the whole APK (seen red 2026-11-29
     // against the NotSigned refusal of the first version, which Try again answered with the same
     // smaller route: "an update APK that is not the signed one was kept: Err(NotSigned(...))").
@@ -169,7 +171,7 @@ fn the_smaller_download_stages_the_files_then_the_program_alone() {
     assert!(!updates.join(phone::update_file_name(tag)).exists());
 
     let mut last = 0.0f32;
-    data_sync::download_with(&plan(sha256_hex(&apk)), tag, &updates, &[&server.base], &mut |p| {
+    data_sync::download_with(&plan(sha256_hex(&apk)), tag, &updates, &[&server.base], no_inspect, &mut |p| {
         last = p;
         true
     })
@@ -185,6 +187,11 @@ fn the_smaller_download_stages_the_files_then_the_program_alone() {
     std::fs::write(staging.join(data_sync::READY_NAME), serde_json::to_vec(&Ready { version: "0.1582.0".into(), program: "0.1580.0".into(), files: vec![], keep_edits: Vec::new(), planned_against: None }).unwrap()).unwrap();
     assert_eq!(phone::waiting_in(&updates, files_only_tag, "0.1580.0"), Some(phone::Waiting::FilesOnly));
     assert_eq!(phone::waiting_in(&updates, files_only_tag, "0.1581.0"), None, "files for another program are not waiting for this one");
+}
+
+/// The signed route inspects no update APK.
+fn no_inspect(_: &std::path::Path, _: &str) -> Result<Vec<u8>, phone::Refusal> {
+    Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into()))
 }
 
 fn waits_update(_: &str) -> Option<phone::Waiting> {
@@ -240,7 +247,7 @@ fn the_offer_names_what_the_download_really_is() {
     u.target = UpdateTarget::Phone;
     u.state = UpdateState::Available { version: v.into(), download_url: String::new(), release_notes: String::new(), asset_size: 169_035_979 };
     assert_eq!(u.offer_size(), 169_035_979);
-    u.plan = PlanState::Done(v.into(), Some(Plan { files: vec![], file_bytes: 2_000_000, apk: Some(data_sync::ApkPart { url: String::new(), sha256: String::new(), size: 43_000_000 }), program: "0.1596.1".into() }));
+    u.plan = PlanState::Done(v.into(), Some(Plan { files: vec![], file_bytes: 2_000_000, apk: Some(data_sync::ApkPart { url: String::new(), sha256: String::new(), size: 43_000_000, in_apk: None }), program: "0.1596.1".into() }));
     assert_eq!(u.offer_size(), 45_000_000);
     let words = crate::gui::bottom_strip::update_offer::sentence(&u);
     assert!(words.contains("42.9 MB") && words.contains("only what changed"), "the offer named 161.2 MB, not the smaller update's size: {words}");
@@ -260,6 +267,7 @@ fn parts_release(tag: &str) -> ReleaseInfo {
             asset(phone::APK_NAME, 169_035_979),
             asset(phone::APK_SUM_NAME, 95),
             asset(data_sync::UPDATE_APK_NAME, 43_000_000),
+            asset(data_sync::UPDATE_APK_SUM_NAME, 103),
             asset(&format!("data-manifest-{tag}.json"), 1_000_000),
         ],
         prerelease: false,
@@ -277,17 +285,19 @@ fn signed_parts(tag: &str) -> phone::Signed {
     }
 }
 
-/// A RELEASE WHOSE SIGNED MANIFEST LISTS NO SMALLER UPDATE HAS NOTHING TO PLAN: the whole APK, as
-/// before; one that lists both parts, and carries them, has a plan to make.
+/// A RELEASE THAT DOES NOT CARRY THE SMALLER UPDATE'S PARTS HAS NOTHING TO PLAN: the whole APK, as
+/// before; one that carries them has a plan to make (vouched for by its signed manifest when that lists
+/// both, else by the update APK's certificate: update_apk_tests.rs).
 #[test]
 fn a_release_without_the_parts_is_the_whole_apk() {
     let v = "v0.1596.2";
     let mut u = Updater::new("0.1578.0");
     u.target = UpdateTarget::Phone;
     u.available_releases = vec![parts_release(v)];
-    u.release_check = ReleaseCheck::Done(v.into(), phone::Vetted::Signed("aa".into()));
-    assert!(u.plan_job(v).is_none(), "a release whose signed manifest lists no parts was planned");
+    u.available_releases[0].assets.retain(|a| a.name != format!("data-manifest-{v}.json"));
     u.release_check = ReleaseCheck::Done(v.into(), phone::Vetted::Signed(signed_parts(v)));
+    assert!(u.plan_job(v).is_none(), "a release that carries no data manifest was planned");
+    u.available_releases = vec![parts_release(v)];
     let job = u.plan_job(v).expect("a release with both parts is planned");
     assert_eq!(job.whole_apk_size, 169_035_979);
     u.smaller_refused = Some(v.into());
@@ -326,27 +336,6 @@ fn nothing_is_planned_when_nothing_is_going_to_download() {
     assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.offer_metered"));
 }
 
-/// AN UPDATE APK WITHOUT ITS SIGNED HASH IS REFUSED, NEVER HANDED OVER UNCHECKED (2026-11-29, the
-/// critic): the update APK waits, but this run's signed record does not list it; Install deletes it and
-/// says the version is not the one signed for release, instead of handing it to Android with no hash.
-///
-/// Seen red 2026-11-29 against the hand-off that sent an empty hash: "an update APK with no signed hash
-/// was handed to Android".
-#[test]
-fn an_update_apk_without_its_signed_hash_is_refused() {
-    let v = "v0.1596.4";
-    let mut u = Updater::new("0.1578.0");
-    u.target = UpdateTarget::Phone;
-    u.feed = no_releases_here;
-    u.android = test_android_here();
-    u.android.waiting = waits_update;
-    u.state = UpdateState::Ready { version: v.into() };
-    u.release_check = ReleaseCheck::Done(v.into(), phone::Vetted::Signed("5ab1".repeat(16).as_str().into()));
-    u.install_downloaded();
-    assert!(!u.handing, "an update APK with no signed hash was handed to Android");
-    assert!(matches!(&u.state, UpdateState::Failed { key: "app_update.not_signed_release", .. }), "{:?}", u.state);
-}
-
 /// A SMALLER ROUTE THAT CANNOT BE FETCHED FALLS BACK TO THE WHOLE APK (2026-11-29, the critic: a
 /// network that refuses GitHub's raw file host, a school's or a country's filter, never updated, and
 /// asked every minute): the changed files' host refuses the connection, so the download takes the whole
@@ -375,10 +364,11 @@ fn a_smaller_route_that_cannot_be_fetched_falls_back_to_the_whole_apk() {
         sum_url: format!("{}/apk.sha256", server.base),
         whole_size: apk.len() as u64,
         folder: dir.path().to_path_buf(),
-        planned: Some(Plan { files: vec![listed("data/a.txt", b"new words")], file_bytes: 9, apk: Some(data_sync::ApkPart { url: refused.clone(), sha256: UPDATE_SHA.into(), size: 10 }), program: "0.1596.5".into() }),
+        planned: Some(Plan { files: vec![listed("data/a.txt", b"new words")], file_bytes: 9, apk: Some(data_sync::ApkPart { url: refused.clone(), sha256: UPDATE_SHA.into(), size: 10, in_apk: None }), program: "0.1596.5".into() }),
         job: None,
         sources: vec![refused],
         plan_fn: counting_plan,
+        inspect_fn: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
         gate_fn: |_| hold::Read::NoHold,
         metered: || false,
         watch_network: false,
@@ -441,10 +431,11 @@ fn a_network_drop_is_retried_not_sent_to_the_whole_apk() {
         sum_url: format!("{down}/apk.sha256"),
         whole_size: 80_000,
         folder: dir.path().to_path_buf(),
-        planned: Some(Plan { files: vec![listed("data/a.txt", b"new words")], file_bytes: 9, apk: Some(data_sync::ApkPart { url: down.clone(), sha256: UPDATE_SHA.into(), size: 10 }), program: "0.1596.7".into() }),
+        planned: Some(Plan { files: vec![listed("data/a.txt", b"new words")], file_bytes: 9, apk: Some(data_sync::ApkPart { url: down.clone(), sha256: UPDATE_SHA.into(), size: 10, in_apk: None }), program: "0.1596.7".into() }),
         job: None,
         sources: vec![down.clone()],
         plan_fn: counting_plan,
+        inspect_fn: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
         gate_fn: |_| hold::Read::NoHold,
         metered: || false,
         watch_network: false,
@@ -476,6 +467,7 @@ fn a_release_of_files_only_is_marked_as_read_for_its_hold() {
             job: None,
             sources: vec![server.base.clone()],
             plan_fn: counting_plan,
+            inspect_fn: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
             gate_fn: gate,
             metered: || false,
             watch_network: false,
@@ -551,5 +543,6 @@ fn test_android_here() -> phone::Android {
         vet: |_, _, _| phone::Vetted::NoManifest,
         plan: |_| Ok(None),
         waiting: |_| None,
+        inspect: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
     }
 }

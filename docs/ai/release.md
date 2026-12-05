@@ -52,6 +52,32 @@ step 4's hand-typed chain. It reads the version from the committed `Cargo.toml` 
 section) and takes the notes from a file (inline `--notes` is what the `-F`, never `-m` rule
 below forbids). The `release` skill does exactly that.
 
+## A release is a draft until every file is on it (2026-12-04, BUG-460)
+
+`just tag --release` makes the release a DRAFT (`gh release create --draft`). Every one of the tag's
+upload steps (softprops/action-gh-release) says `draft: true`, which keeps it one: v2.6.2, read
+2026-12-04, publishes the tag's draft at the end of any step that does not say so, and leaves a
+release already published as it is. It is published by
+`scripts/publish-release.js` once every file a complete release carries is on it: the Build Desktop
+App run's `publish` job (after `build`, `relay` and `bundle-data`, waiting up to 90 minutes for the
+phone app's four files from Build Android App), or Build Android App's last step when that run
+finishes last. The mirror job and the #announcements post wait for `publish`. The script's EXPECTED
+list is kept equal to the workflows' upload lists by `scripts/tests/publish-release.test.js`: a file
+added to a workflow goes in that list too, or the test fails.
+
+- WHY: GitHub listed each release at its first upload, so for half an hour a release was listed with
+  files missing (the APKs came about 12 minutes later, the data manifest about 35), and a phone that
+  looked then downloaded the whole 162.6 MiB APK instead of the 42.1 MiB update APK and the changed
+  files. Anything reading the release list (the apps, the website, a relay following releases, the
+  mirror) now sees a release whole or not at all.
+- Until it is published, `gh release list` shows the new release as a Draft, and Latest is still the
+  release before it: that is normal for the first 35 to 40 minutes.
+- A build that failed leaves the release a draft, on purpose. Re-run the failed job (its upload, the
+  `publish` job and the jobs after it follow), or, when what it lacks is known and acceptable, publish
+  it as it is: `gh release edit vX.Y.Z --draft=false` (then rerun the mirror job, which reads only
+  published releases). A tag pushed WITHOUT `--release` gets its draft from the first upload (with
+  no notes), and is published the same way.
+
 **Session end:** never leave a session with local ahead of GitHub (`docs/ai/orchestrator.md`,
 section 2).
 
@@ -87,7 +113,7 @@ section 2).
 
 ## Commit messages and tags: `-F`, never `-m`
 
-- **Commit anything beyond one trivial line with `git commit -F <file>` (release notes: `gh release create --notes-file <file>`); NEVER `-m`, not even a `@'...'@` here-string.** PS 5.1 re-quoting splits the message: the commit silently FAILS while the `git tag` / `gh release create` after it still run, on the WRONG commit (`v0.415.0`, `v0.421.1`; content-dependent, so "it worked earlier" proves nothing). Every pushed tag auto-publishes a release, so after any tag push check `gh release list` for a stolen Latest or a mislabeled release. Never delete or re-tag a stray: mark its release PRE-RELEASE with a warning and increment past it (`v0.415.0` stays exactly as it is). Tag with `just tag` (`--release <notes-file>` creates the release): it reads the version from the committed Cargo.toml and refuses an empty version, an existing tag, an uncommitted bump, or a HEAD not yet on origin/main.
+- **Commit anything beyond one trivial line with `git commit -F <file>` (release notes: `gh release create --notes-file <file>`); NEVER `-m`, not even a `@'...'@` here-string.** PS 5.1 re-quoting splits the message: the commit silently FAILS while the `git tag` / `gh release create` after it still run, on the WRONG commit (`v0.415.0`, `v0.421.1`; content-dependent, so "it worked earlier" proves nothing). Every pushed tag ends in a published release (a draft until every file is on it, the section above), so after any tag push check `gh release list` for a stolen Latest or a mislabeled release. Never delete or re-tag a stray: mark its release PRE-RELEASE with a warning and increment past it (`v0.415.0` stays exactly as it is). Tag with `just tag` (`--release <notes-file>` creates the release): it reads the version from the committed Cargo.toml and refuses an empty version, an existing tag, an uncommitted bump, or a HEAD not yet on origin/main.
 
 ## Deliver the exe to the operator
 
@@ -170,8 +196,8 @@ of what its folder holds, `updates/data-held.json`, lets the next update catch t
 signed manifest does not list, or a manifest that does not check out, refuses the release on every
 desktop for good (not retried), so `make-release-manifest.js`
 now stops with an error naming any missing file the apps fetch (each desktop program, the APK, the data
-manifest, the notes) instead of warning and writing a manifest without it; only the update APK may be
-absent. A release known to lack one (an Android build that failed) is made with
+manifest, the notes) instead of warning and writing a manifest without it; since 2026-12-04 the update
+APK too (it was optional until then; every release carries it). A release known to lack one (an Android build that failed) is made with
 `--allow-missing=<name>`, passed by hand. A desktop keeps the exe a swap replaced
 (`HumanityOS.exe.old`), and the copies its files replaced, until the next update replaces them, so a
 hold published after a desktop swapped, however long after, still puts the version before it back,

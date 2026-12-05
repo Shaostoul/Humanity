@@ -15,6 +15,11 @@ fn write(root: &Path, rel: &str, bytes: &[u8]) {
 }
 
 /// Nothing held, the time now: a start with no hold kept.
+/// The signed route inspects no update APK (the update APK's own route: update_apk_tests.rs).
+fn no_inspect(_: &Path, _: &str) -> Result<Vec<u8>, super::super::phone::Refusal> {
+    Err(super::super::phone::Refusal::UpdateApkRefused("this test inspects no update APK".into()))
+}
+
 fn nothing_held(_: &str) -> bool {
     false
 }
@@ -242,7 +247,7 @@ fn an_older_releases_files_are_dropped_when_a_newer_one_is_staged() {
     std::fs::create_dir_all(&older).unwrap();
     write_whole(&older.join(READY_NAME), &serde_json::to_vec(&Ready { version: "0.1580.0".into(), program: "0.1579.0".into(), files: vec![], keep_edits: Vec::new(), planned_against: None }).unwrap()).unwrap();
     let plan = Plan { files: vec![], file_bytes: 0, apk: None, program: "0.1579.0".into() };
-    download_with(&plan, "v0.1581.0", &updates, &[], &mut |_| true).expect("an empty plan stages");
+    download_with(&plan, "v0.1581.0", &updates, &[], no_inspect, &mut |_| true).expect("an empty plan stages");
     assert!(!older.exists(), "v0.1580.0's files, superseded, still wait");
     assert!(ready_of(&staging_dir(&updates, "0.1581.0")).is_some());
 }
@@ -1623,11 +1628,11 @@ fn two_stagings_at_once_leave_one_whole_folder() {
     let base = server.base.clone();
     let (done_tx, done_rx) = std::sync::mpsc::channel();
     let mut second = None;
-    let first = download_with(&plan(older), older, &updates, &[&base], &mut |_| {
+    let first = download_with(&plan(older), older, &updates, &[&base], no_inspect, &mut |_| {
         if second.is_none() {
             let (u, p, s, tx) = (updates.clone(), plan(newer), base.clone(), done_tx.clone());
             second = Some(std::thread::spawn(move || {
-                let got = download_with(&p, newer, &u, &[&s], &mut |_| true);
+                let got = download_with(&p, newer, &u, &[&s], no_inspect, &mut |_| true);
                 let _ = tx.send(());
                 got
             }));

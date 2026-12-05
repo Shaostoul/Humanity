@@ -19,6 +19,12 @@ name: Build Android App
 # readiness check, so its manifest lists it and the download page shows the install steps
 # (web/pages/download-app.js). This workflow finishes in about ten minutes; the mirror runs after the
 # desktop builds, about thirty-five, so the APK is there when the mirror looks.
+#
+# THE RELEASE STAYS A DRAFT UNTIL IT IS WHOLE (2026-12-04, BUG-460): `just tag --release` makes it a
+# draft, the upload below keeps it one (`draft: true`: softprops publishes a draft at the end of a step
+# otherwise, build-desktop.yml says how), and build-desktop.yml's publish job
+# publishes it once every file is on it, these four included (scripts/publish-release.js). When this
+# workflow finishes last, its own last step publishes it.
 
 on:
   push:
@@ -132,13 +138,24 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') != ''
         uses: softprops/action-gh-release@v2
         with:
-          draft: false
+          draft: true
           generate_release_notes: false
           files: |
             dist/HumanityOS-android-arm64.apk
             dist/HumanityOS-android-arm64.apk.sha256
             dist/HumanityOS-android-arm64-update.apk
             dist/HumanityOS-android-arm64-update.apk.sha256
+
+      # The release is published once every file is on it (scripts/publish-release.js): normally by
+      # build-desktop.yml's publish job, about twenty minutes after this; by this step when this
+      # workflow finished last. Files still missing are not an error here.
+      - name: Publish the release if every file is on it now
+        if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/publish-release.js "$TAG" --if-complete
 
       - name: Say why a release has no APK
         if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/HumanityOS-android-arm64.apk') == ''

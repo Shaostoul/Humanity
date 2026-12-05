@@ -87,6 +87,7 @@ fn the_phones_whole_apk_comes_from_the_server_when_github_fails() {
                 job: None,
                 sources: Vec::new(),
                 plan_fn: |_| Ok(None),
+                inspect_fn: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
                 gate_fn: |_| hold::Read::NoHold,
                 metered: || false,
                 watch_network: false,

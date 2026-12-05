@@ -2875,7 +2875,7 @@
     "fallback_android": "This phone's Android is older than 12, which cannot install an update without asking (Android's rule, Google's, the platform holder's): tap Install and confirm {{version}}.",
     "fallback_confirm": "Android asked for your confirmation for {{version}} (Android's rule, Google's, the platform holder's), so it did not install by itself: tap Install and confirm.",
     "fallback_unverified": "{{version}} is downloaded and matches its checksum, but its release has no signed record listing the phone app (see below), so nothing proves it is the file the project released: only Android's same-key check protects you (Android refuses an update signed with a different key than the app you have). So Android asks you: tap Install and confirm if you expected this update.",
-    "file_mismatch": "A file of the new version did not match the signed record of its release, so it was deleted and nothing was installed. Try again downloads the whole new version instead, which is checked on its own; if it happens again, tell us on the Bugs page.",
+    "file_mismatch": "A file of the new version did not match the list of files published with it, so it was deleted and nothing was installed. Try again downloads the whole new version instead, which is checked on its own; if it happens again, tell us on the Bugs page.",
     "files_kept": "The update replaced {{count}} files that were not as this app had put them (changed by you, or left from an older download). Copies of them are kept in {{folder}}.",
     "files_kept_close_hint": "Hides this line. It shows only once.",
     "files_left_alone": "This computer's data or assets folder (or a folder inside one) is reached through a link (moved to another drive, say), so an update brings the program but leaves the files in those folders as they are. To bring them up to date, install the new version from the website's Download page.",
@@ -2951,6 +2951,7 @@
     "restart": "Restart to apply",
     "restart_back_hint": "Closes HumanityOS and opens the version you had before. Your files stay.",
     "restart_hint": "Closes HumanityOS and opens the new version. Your files stay.",
+    "size_up_to": "up to {{size}}",
     "smaller_fell_back": "The parts that changed could not be fetched from GitHub's file host from this network, so the whole new version is downloading instead.",
     "status_check_failed": "Could not look for a new version just now. It looks again within the hour.",
     "status_checking": "Looking for a new version...",
@@ -2962,6 +2963,7 @@
     "toast": "New version {{version}} ready",
     "try_again": "Try again",
     "try_again_hint": "Downloads the new version again, continuing where the last download stopped, and checks it as before.",
+    "update_apk_refused": "The new version's update file is not signed with the same key as the app you have, so it was deleted and nothing was installed. Try again downloads the whole new version instead, which Android also refuses unless it carries that same key; if it happens again, tell us on the Bugs page.",
     "updated": "Updated to v{{version}}.",
     "updated_close_hint": "Hides this line. It shows only once, after an update.",
     "versions": "Available versions",
@@ -2976,7 +2978,11 @@
     "whats_new_hint": "Shows what changed in this version, in the release's own words.",
     "whats_new_signed": "These notes are signed with the project's release key, the same key that vouches for the program itself.",
     "whats_new_title": "What's new in {{version}}",
-    "whats_new_unsigned": "These notes come from the release's page on GitHub. They are not signed the way the program is, so take them as the release page's words."
+    "whats_new_unsigned": "These notes come from the release's page on GitHub. They are not signed the way the program is, so take them as the release page's words.",
+    "whole_most_changed": "So much changed in this version that only the changes would be nearly as big as the whole app, so the whole app downloads.",
+    "whole_no_parts": "This version has no smaller download for phones, so the whole app downloads.",
+    "whole_refused": "Part of the smaller download did not check out, so the whole app downloads this time. It is checked on its own.",
+    "whole_unplanned": "What changed in this version could not be worked out, so the whole app downloads instead."
   },
   "attach_shrink": {
     "details_gone": "At phone size a new picture is made, so none of its hidden details go with it.",

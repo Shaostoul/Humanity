@@ -13,7 +13,6 @@
     "src/net/dm_store.rs::forget_permits_from": "out of scope (DM store in src/net); kiss-pass",
     "src/net/files_policy.rs::NOT_SENT_PUBLIC": "out of scope (src/net); kiss-pass: a sentence written in code, not data/i18n/en.json",
     "src/net/sync.rs::set_player_id": "out of scope (src/net); kiss-pass",
-    "src/net/voice.rs::voice_session_status": "out of scope (src/net); kiss-pass",
     "src/relay/audience.rs::on_tailnet": "out of scope (the relay's tailnet and Tor setup are another session's area); kiss-pass",
     "src/relay/storage/private_files.rs::is_private_file": "out of scope (private conversations' files); kiss-pass",
 

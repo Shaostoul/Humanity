@@ -107,6 +107,16 @@ pub const UPDATE_STAGE: JavaCall = JavaCall {
     method: "stage",
     sig: "(Landroid/app/Activity;Ljava/lang/String;ZLjava/lang/String;)Ljava/lang/String;",
 };
+/// Inspect a downloaded update APK (its file name in the app's `updates` folder) before any of the
+/// smaller update's files are fetched on its word (2026-12-04, BUG-460; UpdateInstall.java,
+/// src/updater/phone.rs `inspect`): {"same-key", its version name, the data manifest it carries} when
+/// Android's APK verifier finds it signed with the installed app's certificate and it is this app,
+/// {"other-key", why} when not, {"failed", why} when it cannot be read.
+pub const UPDATE_INSPECT: JavaCall = JavaCall {
+    class: "UpdateInstall",
+    method: "inspect",
+    sig: "(Landroid/content/Context;Ljava/lang/String;)[Ljava/lang/String;",
+};
 /// Hand the staged session to Android: "" once committed, otherwise why not.
 pub const UPDATE_COMMIT: JavaCall = JavaCall { class: "UpdateInstall", method: "commit", sig: "(Landroid/app/Activity;)Ljava/lang/String;" };
 /// Drop the staged session (the person came back before it was handed over).
@@ -156,7 +166,7 @@ pub const BATTERY_EXEMPT: JavaCall = JavaCall { class: "ChatService", method: "b
 pub const BATTERY_SETTINGS_OPEN: JavaCall = JavaCall { class: "ChatService", method: "openBatterySettings", sig: "(Landroid/app/Activity;)Z" };
 
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 32] = [
+pub const ALL: [JavaCall; 33] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -174,6 +184,7 @@ pub const ALL: [JavaCall; 32] = [
     PICK_FILES_DESCRIBE,
     PICK_FILES_COPY,
     UPDATE_STAGE,
+    UPDATE_INSPECT,
     UPDATE_COMMIT,
     UPDATE_ABANDON,
     UPDATE_CLEAR,

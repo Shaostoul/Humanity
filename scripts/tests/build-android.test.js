@@ -119,6 +119,27 @@ test("the VPS mirror takes the APK as an optional file, never as a platform", ()
   }
 });
 
+// THE UPDATE APK CARRIES THE RELEASE'S DATA MANIFEST (2026-12-04, BUG-460): a release with no signed
+// release manifest still updates a phone with only what changed, the manifest inside the update APK
+// (signed with the app's key, checked by the phone against the installed app's certificate) vouching
+// for each file (src/updater/data_sync.rs `Vouch::UpdateApk`). It goes in after the page files come out
+// (or it would come out with them) and before the update APK is aligned and signed (or the signature
+// would not cover it). Seen red 2026-12-04 against the build before: "build-apk.sh does not make the
+// data manifest for the update APK".
+test("the update APK carries the release's data manifest, and no page files", () => {
+  const script = read("android/build-apk.sh");
+  const step = script.split("\n# 3c.")[1].split("\n# 4.")[0];
+  const strip = step.indexOf("zip -q -d \"$WORK/unaligned-update.apk\" 'assets/*'");
+  const make = step.indexOf('node scripts/gen-data-manifest.js "v$VERSION" --out="$WORK/update-assets/assets/data-manifest.json"');
+  const add = step.indexOf("zip -q ../unaligned-update.apk assets/data-manifest.json");
+  const align = step.indexOf('zipalign" -p -f 4 "$WORK/unaligned-update.apk"');
+  assert.ok(strip >= 0, "build-apk.sh no longer takes the page files out of the update APK");
+  assert.ok(make >= 0, "build-apk.sh does not make the data manifest for the update APK");
+  assert.ok(add >= 0, "build-apk.sh does not add assets/data-manifest.json to the update APK");
+  assert.ok(strip < make && make < add && add < align, "the data manifest is not added between taking the page files out and aligning the update APK");
+  assert.ok(step.includes("grep -q ' assets/data-manifest\\.json$'"), "build-apk.sh does not check the manifest is in the update APK");
+});
+
 // A test-signed APK is never a release asset: the release step publishes only the name the
 // project's key gives. Broken by publishing dist/*.apk: "the release step publishes ... -test-signed".
 test("only an APK signed with the project's key goes on a release", () => {

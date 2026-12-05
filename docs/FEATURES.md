@@ -2421,7 +2421,7 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   a start keeps a newer part (`phone::stale`, `Updater::cleanup_old_versions`); a download by itself
   whose connection stays down continues in a minute (`app_update.offer_interrupted`).
 - Only what changed: `src/updater/data_sync.rs` (`plan`, `stage`, `commit_at_start` called first in
-  `src/android.rs`, `make_plan`, `download`): the files whose size or SHA-256 differ from the data
+  `src/android.rs`, `make_plan`, `download_with`): the files whose size or SHA-256 differ from the data
   manifest (`scripts/gen-data-manifest.js`, now with `world` and `compiled_in`, no per-file address),
   staged in `updates/data-<version>/` and moved in by rename at the program's next start; then the
   update APK (`HumanityOS-android-arm64-update.apk`, `android/build-apk.sh` step 3c, the program alone)
@@ -2435,6 +2435,16 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   or one of over 2,000 files takes the whole APK, the move at start is all or nothing
   (`app_update.files_unfinished`), older staged files are dropped, and a download by itself that keeps
   failing waits longer each time, up to an hour.
+- With no signed release manifest (2026-12-04, BUG-460): the update APK carries the release's data
+  manifest (`assets/data-manifest.json`, `android/build-apk.sh` step 3c), and the phone checks the
+  update APK's signing certificate is the installed app's before it reads it
+  (`UpdateInstall.java` `inspect`, `phone::inspect`, `data_sync::Vouch::UpdateApk`); every file is still
+  checked against that manifest's hash, a certificate that differs is refused
+  (`app_update.update_apk_refused`). A "no signed manifest" answer is asked again once the release
+  carries one (`Updater::recheck_unsigned`); the line says "up to" the whole size before the plan
+  (`app_update.size_up_to`) and why the whole APK when it is chosen (`app_update.whole_*`). A release
+  is published only once every file is on it (`scripts/publish-release.js`, the draft `just tag
+  --release` makes).
 - Holding back a bad release: `crates/humanity-protocol/src/release_hold.rs` (the signed statement and
   its check), `src/updater/hold.rs` (read from the release, remembered in config.json `update_holds`,
   obeyed: never offered, downloaded or installed, a phone's download deleted, the line says why,
@@ -2444,9 +2454,10 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   (`src/gui/pages/settings/release_hold.rs`, passphrase typed each time, never kept), `HumanityOS
   --hold-release`, `just hold-release` / `just lift-hold`; the step: `docs/ai/release.md`, "When a bad
   release ships".
-- Checks: `src/updater/fetch_tests.rs`, `data_sync_tests.rs`, `smaller_tests.rs`, `hold_tests.rs`,
-  `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`, `src/release_update.rs`
-  tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`, `build-android.test.js`.
+- Checks: `src/updater/fetch_tests.rs`, `data_sync_tests.rs`, `smaller_tests.rs`, `update_apk_tests.rs`,
+  `hold_tests.rs`, `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`,
+  `src/release_update.rs` tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`,
+  `build-android.test.js`, `publish-release.test.js`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the

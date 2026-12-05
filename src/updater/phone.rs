@@ -40,6 +40,15 @@
 //!   only when it is signed with the same key as the app installed. The key is kept as two of the
 //!   repository's secrets, which the Android workflow signs with, so someone who takes over the
 //!   account that publishes releases could build a signed APK through the workflow.
+//! - **The update APK's certificate, for a smaller update's files** (2026-12-04, BUG-460;
+//!   super::data_sync `Vouch`): a release with no signed manifest still updates by the smaller route.
+//!   The update APK carries the data manifest, and before a single file is fetched on its word,
+//!   [`inspect`] (UpdateInstall.java) has Android's own APK verifier confirm it is signed with the
+//!   installed app's certificate, is this app and is this version. That is the same rule, by the same
+//!   key, that the whole APK of such a release rests on, and the whole APK carries those very files;
+//!   so it adds no trust the whole-APK route did not already have, and each file is checked against
+//!   the manifest's hash before it is kept. Android still asks the person before installing such a
+//!   release, and only the signed manifest below lets an update install without asking.
 //! - **The signed release manifest** ([`vet`], 2026-11-28): read before any install, asked or not,
 //!   and before downloading one on its own. When the release's manifest, signed off GitHub with the
 //!   project's release keys (Ed25519 and Dilithium3, both must verify; the desktop updater's own
@@ -87,6 +96,11 @@ pub const NEEDS_NEWER_ANDROID: &str = "needs-person:android";
 /// manifest names (in either mode, whenever such a manifest lists the APK), followed by the SHA-256
 /// they have: a refusal ([`Refusal::NotSigned`]), never a reason to ask instead.
 pub const NOT_SIGNED: &str = "refused:not-signed:";
+/// UpdateInstall.java's answers to `inspect` (2026-12-04, BUG-460; a test checks the Java writes the same
+/// words): the update APK is signed with the installed app's certificate (then its version and the data
+/// manifest it carries follow), or with another key; anything else is "failed" and why.
+pub const SAME_KEY: &str = "same-key";
+pub const OTHER_KEY: &str = "other-key";
 
 /// The APK and its checksum in a release's assets, by their exact names; `None` when either is
 /// missing: a desktop-only release, an asset release (instrument packs, model packs), or one whose
@@ -101,13 +115,19 @@ pub fn apk_assets(assets: &[ReleaseAsset]) -> Option<(&ReleaseAsset, &ReleaseAss
 /// "<64 hex digits>  <file name>" (a `*` before the name in binary mode); a name other than the
 /// APK's, a short or non-hex digest, or more than that one line is not this APK's checksum.
 pub fn parse_checksum(text: &str) -> Option<String> {
+    parse_checksum_of(text, APK_NAME)
+}
+
+/// [`parse_checksum`] for the file `name` (the update APK's checksum names the update APK,
+/// super::data_sync::UPDATE_APK_SUM_NAME).
+pub fn parse_checksum_of(text: &str, name: &str) -> Option<String> {
     let mut words = text.split_whitespace();
     let hex = words.next()?.to_ascii_lowercase();
     if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
-    if let Some(name) = words.next() {
-        if name.trim_start_matches('*') != APK_NAME {
+    if let Some(named) = words.next() {
+        if named.trim_start_matches('*') != name {
             return None;
         }
     }
@@ -270,6 +290,11 @@ pub enum Refusal {
     /// whole fetch), or the data manifest is not the one the signed manifest names: deleted, nothing
     /// installed, and the next try downloads the whole APK instead (super::data_sync).
     FileMismatch(String),
+    /// The update APK of the smaller update's own route (super::data_sync `Vouch::UpdateApk`) is not
+    /// signed with the installed app's certificate, is another app or another version, or carries no data
+    /// manifest that reads (2026-12-04, BUG-460): deleted, nothing fetched on its word, and the next try
+    /// downloads the whole APK instead, which Android checks on its own.
+    UpdateApkRefused(String),
     /// The release was found held back by the project as it was about to be handed over or
     /// downloaded (super::hold `gate`): nothing is installed.
     Held,
@@ -286,6 +311,10 @@ pub const PAUSED_KEY: &str = "app_update.paused_mobile_data";
 /// charging" on (2026-11-29): the updater turns it back into an offer waiting for the charger.
 pub const UNPLUGGED_KEY: &str = "app_update.paused_unplugged";
 
+/// The sentence of an update APK refused ([`Refusal::UpdateApkRefused`]): like a file mismatch, the
+/// updater then takes the whole APK at the next try.
+pub const UPDATE_APK_REFUSED_KEY: &str = "app_update.update_apk_refused";
+
 impl Refusal {
     /// The sentence the person reads (data/i18n/en.json `app_update.*`).
     pub fn words_key(&self) -> &'static str {
@@ -300,6 +329,7 @@ impl Refusal {
             Refusal::RecordInvalid(_) => "app_update.release_record_invalid",
             Refusal::OnMobileData => PAUSED_KEY,
             Refusal::FileMismatch(_) => "app_update.file_mismatch",
+            Refusal::UpdateApkRefused(_) => UPDATE_APK_REFUSED_KEY,
             Refusal::Held => "app_update.held_no_reason",
             Refusal::HoldUnreadable(_) => "app_update.hold_unreadable",
         }
@@ -315,6 +345,7 @@ impl Refusal {
             | Refusal::NotSigned(d)
             | Refusal::RecordInvalid(d)
             | Refusal::FileMismatch(d)
+            | Refusal::UpdateApkRefused(d)
             | Refusal::HoldUnreadable(d) => {
                 d.clone()
             }
@@ -506,7 +537,7 @@ pub fn vet_with(manifest: &[u8], signature: &[u8], version: &str, keys: &humanit
     }
     // The smaller update's parts, when this signed manifest lists them (2026-11-28).
     let entry = |name: &str| listed.artifacts.iter().find(|a| a.name == name).map(|a| (a.sha256.to_ascii_lowercase(), a.size));
-    let data_name = format!("data-manifest-v{}.json", version.trim_start_matches('v'));
+    let data_name = super::data_sync::data_manifest_name(version);
     Vetted::Signed(Signed {
         apk: sha256,
         update_apk: entry(super::data_sync::UPDATE_APK_NAME),
@@ -531,6 +562,35 @@ pub fn vet(version: &str, manifest_url: Option<&str>, sig_url: Option<&str>) -> 
         Err(e) => return Vetted::Unreachable(format!("the release signature: {e}")),
     };
     vet_bytes(&manifest, &signature, version)
+}
+
+/// The data manifest inside the update APK at `path` of the release `version` (2026-12-04, BUG-460;
+/// super::data_sync `Vouch::UpdateApk`), read by UpdateInstall.java `inspect` only once Android's own APK
+/// verifier found it signed with the installed app's certificate and it is this app: the bytes, when it
+/// is also `version` ([`parse_inspect`]). Off a phone there is no Java, and it is refused.
+pub fn inspect(path: &Path, version: &str) -> Result<Vec<u8>, Refusal> {
+    let name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| Refusal::UpdateApkRefused(format!("{} is not an update file", path.display())))?;
+    let answer = android::inspect(name).map_err(Refusal::UpdateApkRefused)?;
+    parse_inspect(&answer.unwrap_or_default(), version)
+}
+
+/// Read UpdateInstall.java's answer to `inspect` for the update APK of `version`: [`SAME_KEY`], its
+/// version name and the data manifest, gives the manifest's bytes when the version is `version` and the
+/// manifest is there; [`OTHER_KEY`] and why, "failed" and why, or anything else is a refusal
+/// ([`Refusal::UpdateApkRefused`]: nothing is fetched on its word).
+pub fn parse_inspect(parts: &[String], version: &str) -> Result<Vec<u8>, Refusal> {
+    let refuse = |why: String| Err(Refusal::UpdateApkRefused(why));
+    let part = |i: usize| parts.get(i).map(String::as_str).unwrap_or("");
+    match part(0) {
+        SAME_KEY if part(1).trim_start_matches('v') != version.trim_start_matches('v') => {
+            refuse(format!("the update APK is version {:?}, not {version}", part(1)))
+        }
+        SAME_KEY if part(2).is_empty() => refuse(format!("the update APK carries no {}", super::data_sync::DATA_MANIFEST_IN_APK)),
+        SAME_KEY => Ok(part(2).as_bytes().to_vec()),
+        OTHER_KEY => refuse(format!("the update APK is not signed with the key of the app installed: {}", part(1))),
+        "failed" => refuse(format!("the update APK could not be inspected: {}", part(1))),
+        other => refuse(format!("an answer about the update APK the app does not know: {other:?}")),
+    }
 }
 
 /// What became of streaming an update into Android's session ([`stage`]).
@@ -632,11 +692,13 @@ pub struct Android {
     pub plan: fn(&super::data_sync::PlanJob) -> Result<Option<super::data_sync::Plan>, String>,
     /// What waits in the updates folder for a version ([`waiting`]).
     pub waiting: fn(&str) -> Option<Waiting>,
+    /// Check a downloaded update APK's certificate and read the data manifest out of it ([`inspect`]).
+    pub inspect: super::data_sync::Inspect,
 }
 
 /// The real calls into the app's Java (and the phone's own folder and network).
 pub const ANDROID: Android =
-    Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear, vet, plan: super::data_sync::make_plan, waiting };
+    Android { stage, commit, abandon, answer: take_answer, metered, screen_on, tell_updating, clear, vet, plan: super::data_sync::make_plan, waiting, inspect };
 
 /// Stream the checked download of `version` into Android's session (UpdateInstall.java), without
 /// committing it: `by_itself` without a question, where Android allows it, taking only the bytes
@@ -745,6 +807,10 @@ mod android {
         jni::update_clear()
     }
 
+    pub fn inspect(name: &str) -> Result<Option<Vec<String>>, String> {
+        jni::update_inspect(name)
+    }
+
     pub fn take() -> Option<Vec<String>> {
         match jni::update_take() {
             Ok(answer) => answer,
@@ -805,6 +871,10 @@ mod android {
 
     pub fn take() -> Option<Vec<String>> {
         None
+    }
+
+    pub fn inspect(_name: &str) -> Result<Option<Vec<String>>, String> {
+        Err(NOT_A_PHONE.into())
     }
 
     pub fn metered() -> Result<bool, String> {

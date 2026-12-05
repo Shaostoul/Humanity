@@ -58,6 +58,12 @@ use super::fetch;
 pub const SOURCE: &str = "https://raw.githubusercontent.com/Shaostoul/Humanity";
 /// The update APK: the program alone, the APK without its page files (android/build-apk.sh).
 pub const UPDATE_APK_NAME: &str = "HumanityOS-android-arm64-update.apk";
+
+/// The release asset name of `version`'s data manifest (`data-manifest-v<version>.json`, written by
+/// the build-desktop workflow's bundle-data job); `version` with or without its leading `v`.
+pub fn data_manifest_name(version: &str) -> String {
+    format!("data-manifest-v{}.json", version.trim_start_matches('v'))
+}
 /// The start of a staging folder's name in the updates folder: `data-<version>`.
 pub const STAGING_PREFIX: &str = "data-";
 /// The mark of a staging folder whose files have all arrived and been checked.
@@ -119,6 +125,15 @@ pub fn parse_manifest(bytes: &[u8], signed_sha256: &str, version: &str) -> Resul
     if !got.eq_ignore_ascii_case(signed_sha256) {
         return Err(format!("the data manifest's SHA-256 is {got}, not the {signed_sha256} the signed release manifest names"));
     }
+    read_manifest(bytes, version)
+}
+
+/// The data manifest's bytes as a manifest of `version` whose every path stays inside the app's folder,
+/// with nothing vouching for the bytes themselves: the caller has done that ([`parse_manifest`] by the
+/// signed hash; [`download_with`] by reading them out of an update APK whose certificate is the installed
+/// app's), or uses them only to plan, never to check a file (the release's published data manifest on
+/// the update APK's route, [`make_plan`]).
+pub fn read_manifest(bytes: &[u8], version: &str) -> Result<DataManifest, String> {
     let manifest: DataManifest = serde_json::from_slice(bytes).map_err(|e| format!("the data manifest does not read: {e}"))?;
     if manifest.version.trim_start_matches('v') != version.trim_start_matches('v') {
         return Err(format!("the data manifest is of {}, not {version}", manifest.version));
@@ -1498,12 +1513,25 @@ pub fn discard_staging(updates: &Path, version: &str) {
     }
 }
 
-/// The update APK's part of a plan: where it is, and the size and SHA-256 the signed manifest names.
+/// The update APK's part of a plan: where it is, its size, and the SHA-256 it is checked against as it
+/// arrives (the signed manifest's, or on the update APK's own route its published checksum's).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApkPart {
     pub url: String,
     pub sha256: String,
     pub size: u64,
+    /// On the update APK's own route ([`Vouch::UpdateApk`]): the files are planned again from the data
+    /// manifest the update APK carries, once it is in and its certificate checked out ([`download_with`]).
+    /// `None` when the signed manifest vouches for the plan's files as they are.
+    pub in_apk: Option<InApk>,
+}
+
+/// What planning again from the data manifest inside the update APK needs ([`ApkPart::in_apk`]): the
+/// app's own folder (the files' places) and whether the 3D world's files are skipped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InApk {
+    pub root: PathBuf,
+    pub skip_world: bool,
 }
 
 /// A smaller update, planned ([`make_plan`]): the files to fetch, then the update APK (none when the
@@ -1524,16 +1552,61 @@ impl Plan {
     }
 }
 
-/// What planning a smaller update needs: the release, what its signed manifest vouches for, where
-/// its files are, and the running version's own signed manifest (to compare programs).
+/// WHAT VOUCHES FOR A SMALLER UPDATE'S FILES (2026-12-04, BUG-460).
+///
+/// Until that day only the release's signed manifest could, and a release carries one only once it is
+/// signed, on the operator's own schedule (of the releases up to v0.1587.0, only v0.1578.0 had one). So
+/// nearly every phone update was the whole APK, 162.6 MiB, against the update APK's 42.1 MiB and the
+/// few files that changed. Now the update APK carries the release's data manifest itself
+/// (android/build-apk.sh, `assets/data-manifest.json`, [`DATA_MANIFEST_IN_APK`]), and it is trusted
+/// through the certificate it is signed with, which must be the installed app's own
+/// (UpdateInstall.java `inspect`, super::phone::inspect).
+///
+/// WHY THAT GRANTS NOTHING THE WHOLE APK DOES NOT: without a signed manifest the whole APK is trusted
+/// through exactly that certificate (Android's installer refuses an update signed with another key, and
+/// nothing else vouches for it), and the whole APK carries every one of these files inside it, under the
+/// same signature. A data manifest read out of an APK signed with that certificate is therefore vouched
+/// for by the same key as the whole APK's own files; anyone who could forge it could forge the whole APK.
+/// Every file is still checked against the manifest's SHA-256 before it is kept, and without a signed
+/// manifest Android still asks the person before it installs (an install by itself needs the signed
+/// manifest's hash, super::phone `vet`, on either route).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Vouch {
+    /// The release's signed manifest: the data manifest's SHA-256, the update APK's, and the program
+    /// fingerprint ([`super::phone::Signed`]).
+    Signed(super::phone::Signed),
+    /// The update APK itself. `sum_url` is its published checksum (`<UPDATE_APK_NAME>.sha256`: the bytes
+    /// on the way, not who made them), `size` its size on the release. The release's published data
+    /// manifest only plans the download (which files, how many bytes, whether the whole APK is the
+    /// smaller download, so the line can name the size before anything large is fetched); the files
+    /// fetched are those of the data manifest read out of the update APK after its certificate checked
+    /// out ([`download_with`]).
+    UpdateApk { sum_url: String, size: u64 },
+}
+
+/// Where the update APK carries the release's data manifest (android/build-apk.sh step 3c;
+/// UpdateInstall.java `MANIFEST_ENTRY`, which a test checks agrees).
+pub const DATA_MANIFEST_IN_APK: &str = "assets/data-manifest.json";
+
+/// The update APK's published checksum (android/build-apk.sh: `sha256sum`'s line).
+pub const UPDATE_APK_SUM_NAME: &str = "HumanityOS-android-arm64-update.apk.sha256";
+
+/// How a downloaded update APK is inspected before its files are fetched (super::phone::inspect on a
+/// phone; a test hands in its own): given its path and the release's version, the bytes of the data
+/// manifest it carries, only when its certificate is the installed app's, it is this app and it is that
+/// version; otherwise why not ([`super::phone::Refusal::UpdateApkRefused`]).
+pub type Inspect = fn(&Path, &str) -> Result<Vec<u8>, super::phone::Refusal>;
+
+/// What planning a smaller update needs: the release, what vouches for its files ([`Vouch`]), where its
+/// files are, and the running version's own signed manifest (to compare programs).
 #[derive(Debug, Clone)]
 pub struct PlanJob {
     /// The release's tag (`v0.1580.0`).
     pub tag: String,
     /// The version running (`0.1579.0`).
     pub running: String,
-    /// The release's signed manifest's word on the extras ([`super::phone::Signed`]).
-    pub signed: super::phone::Signed,
+    /// What vouches for the files: the signed manifest, or the update APK itself.
+    pub vouch: Vouch,
     /// The data manifest's address on the release, and the update APK's.
     pub data_manifest_url: Option<String>,
     pub update_apk_url: Option<String>,
@@ -1574,84 +1647,176 @@ pub(crate) fn get_capped(url: &str) -> Result<Vec<u8>, String> {
 
 /// Plan the smaller update of a release (on a thread: a data manifest of about a megabyte, and every
 /// file the app holds hashed, about 150 MB on a phone). `Ok(None)`: the release offers no smaller
-/// update (its signed manifest does not list the data manifest and the update APK, or the release does
-/// not carry them), so the whole APK is downloaded, as before. `Err`: the data manifest could not be
-/// read or is not the one the signed manifest names; the whole APK then too.
+/// update (the release does not carry the data manifest and the update APK, or a signed manifest named
+/// as the voucher does not list them), or it would download nearly the whole APK anyway, so the whole
+/// APK is downloaded. `Err`: the data manifest (or on the update APK's route its checksum) could not be
+/// read, or is not the one the signed manifest names; the whole APK then too.
 pub fn make_plan(job: &PlanJob) -> Result<Option<Plan>, String> {
-    let (Some((_, dm_sha, _)), Some((apk_sha, apk_size))) = (&job.signed.data_manifest, &job.signed.update_apk) else { return Ok(None) };
     let (Some(dm_url), Some(apk_url)) = (&job.data_manifest_url, &job.update_apk_url) else { return Ok(None) };
-    // A release of files only: its program is the running version's, by both signed manifests.
-    let files_only = job.signed.program.is_some() && own_program(job) == job.signed.program;
-    let manifest = parse_manifest(&get_capped(dm_url)?, dm_sha, &job.tag)?;
+    let (manifest, apk_sha, apk_size, files_only, in_apk) = match &job.vouch {
+        Vouch::Signed(signed) => {
+            let (Some((_, dm_sha, _)), Some((apk_sha, apk_size))) = (&signed.data_manifest, &signed.update_apk) else { return Ok(None) };
+            // A release of files only: its program is the running version's, by both signed manifests.
+            let files_only = signed.program.is_some() && own_program(job) == signed.program;
+            (parse_manifest(&get_capped(dm_url)?, dm_sha, &job.tag)?, apk_sha.clone(), *apk_size, files_only, None)
+        }
+        Vouch::UpdateApk { sum_url, size } => {
+            // The update APK's checksum, for its bytes on the way (its certificate decides whether it is
+            // trusted, download_with). A release of files only needs the program fingerprint, which only
+            // a signed manifest carries, so without one every release brings the update APK.
+            let text = String::from_utf8_lossy(&get_capped(sum_url)?).into_owned();
+            let sha = super::phone::parse_checksum_of(&text, UPDATE_APK_NAME).ok_or_else(|| format!("{UPDATE_APK_SUM_NAME} does not hold the update APK's SHA-256"))?;
+            // The release's published data manifest, vouched for by nothing: it only plans. The files
+            // fetched are those of the one inside the update APK (download_with).
+            (read_manifest(&get_capped(dm_url)?, &job.tag)?, sha, *size, false, Some(InApk { root: job.root.clone(), skip_world: job.skip_world }))
+        }
+    };
     let wanted = plan(&manifest, &job.root, job.skip_world);
     // Not worth it when it is nearly the whole APK anyway, or thousands of requests (the critic,
     // 2026-11-29): a program release whose changed files and update APK come to most of the whole
     // APK, or that changes more than MAX_FILES files, downloads the whole APK (one file, from the
     // release-asset host). A release of files only keeps its files: the whole APK would mean an install.
-    let update_size = *apk_size;
-    if !files_only && job.whole_apk_size > 0 && (wanted.files.len() > MAX_FILES || (wanted.bytes + update_size) * 10 >= job.whole_apk_size * 8) {
-        log::info!("Updater: {}'s smaller update would be {} files, {} bytes, against a whole APK of {}: the whole APK it is", job.tag, wanted.files.len(), wanted.bytes + update_size, job.whole_apk_size);
+    if !files_only && job.whole_apk_size > 0 && (wanted.files.len() > MAX_FILES || (wanted.bytes + apk_size) * 10 >= job.whole_apk_size * 8) {
+        log::info!("Updater: {}'s smaller update would be {} files, {} bytes, against a whole APK of {}: the whole APK it is", job.tag, wanted.files.len(), wanted.bytes + apk_size, job.whole_apk_size);
         return Ok(None);
     }
     let running = job.running.trim_start_matches('v').to_string();
     Ok(Some(Plan {
         files: wanted.files,
         file_bytes: wanted.bytes,
-        apk: (!files_only).then(|| ApkPart { url: apk_url.clone(), sha256: apk_sha.clone(), size: *apk_size }),
+        apk: (!files_only).then(|| ApkPart { url: apk_url.clone(), sha256: apk_sha, size: apk_size, in_apk }),
         program: if files_only { running } else { job.tag.trim_start_matches('v').to_string() },
     }))
 }
 
-/// Download a planned smaller update into the updates folder `updates` (on the download thread): the
-/// files into the release's staging folder ([`stage`]), then the update APK beside the others as
-/// `HumanityOS-<version>.update.apk` (super::phone::update_file_name), continued where it stopped and
-/// checked against the signed manifest's hash (a continued one that does not match fetched whole once).
-/// `progress` is told the share done of everything and answers whether to go on.
-pub fn download(plan: &Plan, tag: &str, updates: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
-    download_with(plan, tag, updates, &[SOURCE], progress)
-}
-
-/// [`download`] with the files fetched from `sources` (a test's loopback server; the project's own
-/// servers, the next approved improvement).
-pub fn download_with(plan: &Plan, tag: &str, updates: &Path, sources: &[&str], progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
+/// Download a planned smaller update into the updates folder `updates` (on the download thread), its
+/// files fetched from the first of `sources` ([`SOURCE`]; a test's loopback server). `progress` is told
+/// the share done of everything and answers whether to go on.
+///
+/// With the signed manifest vouching for the plan: the files into the release's staging folder
+/// ([`stage`]), then the update APK beside the others as `HumanityOS-<version>.update.apk`
+/// (super::phone::update_file_name), continued where it stopped and checked against the signed hash.
+///
+/// On the update APK's own route ([`ApkPart::in_apk`], [`Vouch::UpdateApk`]) the other way round, so no
+/// file is staged on the word of an unsigned list: the update APK first, checked against its checksum;
+/// then `inspect` (its certificate the installed app's, it is this app and this version, the data
+/// manifest read out of it), which deletes it on any other answer; then the files THAT manifest lists and
+/// the app's folder does not hold, each checked against its hash there, and only then the ready mark.
+pub fn download_with(planned: &Plan, tag: &str, updates: &Path, sources: &[&str], inspect: Inspect, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
     use super::phone::Refusal;
-    let total = plan.bytes().max(1) as f64;
+    if let Some(apk) = &planned.apk {
+        if let Some(in_apk) = &apk.in_apk {
+            return download_in_apk(planned, apk, in_apk, tag, updates, sources, inspect, progress);
+        }
+    }
+    let total = planned.bytes().max(1) as f64;
     let staging = staging_dir(updates, tag);
     {
         // From making room to the ready mark, one staging at a time (StageLock).
         let _lock = StageLock::take(updates).map_err(Refusal::Download)?;
         make_room(updates, tag).map_err(Refusal::Download)?;
         let mut files_progress = |done: u64| progress((done as f64 / total) as f32);
-        match stage(tag, &plan.program, &plan.files, &staging, sources, &mut files_progress) {
-            Ok(()) => {}
-            Err(StageError::Stopped) => return Err(Refusal::OnMobileData),
-            Err(StageError::Failed(e)) => return Err(Refusal::Download(e)),
-            Err(StageError::Mismatch { path, expected, got }) => {
-                discard_staging(updates, tag);
-                return Err(Refusal::FileMismatch(format!("{path}: listed {expected}, got {got}")));
-            }
+        staged(stage(tag, &planned.program, &planned.files, &staging, sources, &mut files_progress), updates, tag)?;
+    }
+    let Some(apk) = &planned.apk else { return Ok(()) };
+    let base = planned.file_bytes as f64;
+    let mut apk_progress = |share: f32| progress(((base + share.clamp(0.0, 1.0) as f64 * apk.size as f64) / total) as f32);
+    fetch_update_apk(apk, tag, updates, &mut apk_progress).map(|_| ())
+}
+
+/// A staging's outcome as the download's: a file whose bytes are not the listed ones drops the staging
+/// folder and is refused as a file of the smaller update ([`super::phone::Refusal::FileMismatch`]: Try
+/// again then takes the whole APK).
+fn staged(result: Result<(), StageError>, updates: &Path, tag: &str) -> Result<(), super::phone::Refusal> {
+    use super::phone::Refusal;
+    match result {
+        Ok(()) => Ok(()),
+        Err(StageError::Stopped) => Err(Refusal::OnMobileData),
+        Err(StageError::Failed(e)) => Err(Refusal::Download(e)),
+        Err(StageError::Mismatch { path, expected, got }) => {
+            discard_staging(updates, tag);
+            Err(Refusal::FileMismatch(format!("{path}: listed {expected}, got {got}")))
         }
     }
-    let Some(apk) = &plan.apk else { return Ok(()) };
+}
+
+/// Fetch the update APK of `tag` beside the other updates (`HumanityOS-<version>.update.apk`), continued
+/// where it stopped and checked against `apk.sha256` (a continued one that does not match is fetched
+/// whole once); one already there with those bytes is kept as it is (the update APK's route fetches it
+/// first, so a download stopped in its files finds it there). Refused as a file of the smaller update
+/// ([`super::phone::Refusal::FileMismatch`]), so Try again takes the whole APK, which is checked on its
+/// own.
+fn fetch_update_apk(apk: &ApkPart, tag: &str, updates: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<PathBuf, super::phone::Refusal> {
+    use super::phone::Refusal;
     let name = super::phone::update_file_name(tag);
     let (done, part) = (updates.join(&name), updates.join(format!("{name}.part")));
-    let base = plan.file_bytes as f64;
-    let mut apk_progress = |share: f32| progress(((base + share.clamp(0.0, 1.0) as f64 * apk.size as f64) / total) as f32);
+    if file_sha256(&done).is_some_and(|h| h.eq_ignore_ascii_case(&apk.sha256)) {
+        return Ok(done);
+    }
     let mut whole_again = false;
     loop {
-        let fetched = fetch::to_part(&apk.url, &part, apk.size, &mut apk_progress).map_err(|e| if e == fetch::STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) })?;
+        let fetched = fetch::to_part(&apk.url, &part, apk.size, progress).map_err(|e| if e == fetch::STOPPED { Refusal::OnMobileData } else { Refusal::Download(e) })?;
         if fetched.sha256.eq_ignore_ascii_case(&apk.sha256) {
-            return std::fs::rename(&part, &done).map_err(|e| Refusal::Download(format!("{}: {e}", done.display())));
+            std::fs::rename(&part, &done).map_err(|e| Refusal::Download(format!("{}: {e}", done.display())))?;
+            return Ok(done);
         }
         let _ = std::fs::remove_file(&part);
         if fetched.resumed && !whole_again {
             whole_again = true;
             continue;
         }
-        // Part of the smaller update, so refused as one of its files: Try again then takes the whole
-        // APK, which is checked on its own (Updater: `smaller_refused`).
-        return Err(Refusal::FileMismatch(format!("{UPDATE_APK_NAME}: the signed release manifest names {}, got {}", apk.sha256, fetched.sha256)));
+        return Err(Refusal::FileMismatch(format!("{UPDATE_APK_NAME}: listed {}, got {}", apk.sha256, fetched.sha256)));
     }
+}
+
+/// [`download_with`] on the update APK's own route ([`ApkPart::in_apk`]).
+#[allow(clippy::too_many_arguments)]
+fn download_in_apk(planned: &Plan, apk: &ApkPart, in_apk: &InApk, tag: &str, updates: &Path, sources: &[&str], inspect: Inspect, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), super::phone::Refusal> {
+    use super::phone::Refusal;
+    let source = sources.first().copied().unwrap_or(SOURCE);
+    // The changed files' host first, when files are to come from it: a network that filters GitHub's raw
+    // file host (a school's, an office's, a country's) is found before the update APK's 42 MB are fetched
+    // for nothing, and the caller takes the whole APK instead (src/updater.rs `phone_download`).
+    if let Some(first) = planned.files.first() {
+        let url = file_url(source, tag, &first.path);
+        if !super::reaches(&url) {
+            return Err(Refusal::Download(format!("{url} did not answer")));
+        }
+    }
+    std::fs::create_dir_all(updates).map_err(|e| Refusal::Download(format!("{}: {e}", updates.display())))?;
+    let apk_share = apk.size as f64 / planned.bytes().max(1) as f64;
+    let done = fetch_update_apk(apk, tag, updates, &mut |share| progress((share.clamp(0.0, 1.0) as f64 * apk_share) as f32))?;
+    // Its certificate, its version and the data manifest inside it (UpdateInstall.java `inspect`). Any
+    // other answer deletes it, and Try again takes the whole APK (Updater: `smaller_refused`).
+    let refused = |r: Refusal| {
+        let _ = std::fs::remove_file(&done);
+        log::warn!("Updater: {tag}'s update APK was refused and deleted: {}", r.detail());
+        Err(r)
+    };
+    let manifest = match inspect(&done, tag) {
+        Ok(bytes) => match read_manifest(&bytes, tag) {
+            Ok(m) => m,
+            Err(e) => return refused(Refusal::UpdateApkRefused(format!("the data manifest inside {UPDATE_APK_NAME}: {e}"))),
+        },
+        Err(r) => return refused(r),
+    };
+    // Planned again from the manifest the update APK vouches for: what is fetched, and checked, is what it
+    // lists, whatever the release's published copy said.
+    let wanted = plan(&manifest, &in_apk.root, in_apk.skip_world);
+    if wanted.files != planned.files {
+        log::info!("Updater: {tag}'s update APK lists {} changed files ({} bytes), its published data manifest {}: the update APK's are fetched", wanted.files.len(), wanted.bytes, planned.files.len());
+    }
+    let staging = staging_dir(updates, tag);
+    let _lock = StageLock::take(updates).map_err(Refusal::Download)?;
+    make_room(updates, tag).map_err(Refusal::Download)?;
+    let (base, total) = (apk.size as f64, (apk.size + wanted.bytes).max(1) as f64);
+    let mut files_progress = |done: u64| progress(((base + done as f64) / total) as f32);
+    let result = staged(stage(tag, &planned.program, &wanted.files, &staging, sources, &mut files_progress), updates, tag);
+    if matches!(result, Err(Refusal::FileMismatch(_))) {
+        // Try again takes the whole APK: this one is not kept.
+        let _ = std::fs::remove_file(&done);
+    }
+    result
 }
 
 /// At a phone's start, before anything reads the app's files (src/android.rs): move in the files of

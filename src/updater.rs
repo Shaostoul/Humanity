@@ -258,6 +258,8 @@ enum UpdateMsg {
     Planned(String, Result<Option<data_sync::Plan>, String>),
     /// What reading the holds the release list shows came to ([`hold::fetch`]).
     Holds(Vec<(String, hold::Read)>),
+    /// The release list the hourly read of the holds fetched ([`Updater::listed`]).
+    Listed(Vec<ReleaseInfo>),
     /// The smaller route of a version could not be fetched; the whole APK is downloading instead.
     SmallerFailed(String, String),
     /// A download found its release held back as it started (hold.rs `gate`).
@@ -478,6 +480,9 @@ pub struct Updater {
     /// The version whose smaller update was refused (a file or the data manifest not the signed one,
     /// data_sync.rs): it downloads the whole APK instead, which is checked on its own.
     smaller_refused: Option<String>,
+    /// Why planning a version's smaller update chose the whole APK, for the line's small print
+    /// ([`Updater::whole_reason`]): (version, the sentence's key).
+    whole_why: Option<(String, &'static str)>,
     /// The size of the download under way, in bytes, for its line.
     download_size: u64,
     /// The signed statements holding releases back that this app has read (hold.rs), remembered
@@ -621,6 +626,7 @@ impl Updater {
             release_check: ReleaseCheck::None,
             plan: PlanState::None,
             smaller_refused: None,
+            whole_why: None,
             download_size: 0,
             holds: Vec::new(),
             holds_pending: Vec::new(),
@@ -840,6 +846,7 @@ impl Updater {
             job,
             sources: vec![data_sync::SOURCE.to_string()],
             plan_fn: self.android.plan,
+            inspect_fn: self.android.inspect,
             gate_fn: self.hold_gate,
             metered: self.android.metered,
             watch_network,
@@ -995,16 +1002,15 @@ impl Updater {
         // protection against a file swapped after the manifest was made. Empty only for a release
         // with no signed manifest listing the APK, which only ever installs by asking.
         let sha256 = self.signed_hash(version).unwrap_or_default().to_string();
-        // The update APK (the program alone) is only ever downloaded against its signed hash, so one
-        // waiting while this run's release check names none for it (no longer listed, or no signed
-        // manifest at all) is refused, never handed over with no hash for Android to ask about
-        // (2026-11-29, the critic: it went out unchecked).
+        // An update APK (the program alone) waiting with no signed hash came by the certificate route
+        // (2026-12-04, BUG-460; data_sync.rs `Vouch::UpdateApk`): it matched its checksum and its
+        // certificate was found to be the installed app's before a single file was staged, and only then
+        // was its ready mark written. Like a whole APK with no signed manifest, it is handed over only by
+        // asking (by_itself needs the signed hash, `installs_without_asking`), and Android refuses it
+        // unless its certificate is the installed app's. Until that day one was refused here (2026-11-29,
+        // the critic: it went out unchecked, when only the signed route could have downloaded it).
         if sha256.is_empty() && (self.android.waiting)(version) == Some(phone::Waiting::Update) {
-            let r = phone::Refusal::NotSigned(format!("the update APK waiting for {version} is not listed in this release's signed manifest"));
-            log::warn!("Updater: {}; deleted, not installed", r.detail());
-            phone::discard(version);
-            self.state = UpdateState::Failed { version: version.to_string(), key: r.words_key(), detail: r.detail() };
-            return;
+            log::info!("Updater: the update APK waiting for {version} was checked by its certificate; Android asks before installing it");
         }
         self.handing = true;
         let (reply, stage, ver, gate) = (self.reply(), self.android.stage, version.to_string(), self.hold_gate);
@@ -1291,14 +1297,35 @@ impl Updater {
         }
     }
 
-    /// What planning the smaller update of `version` needs, when its signed manifest lists the smaller
-    /// update's parts, the release carries them and the smaller route was not refused this run
-    /// (data_sync.rs `make_plan`, run on the download's own thread). `None`: the whole APK.
-    fn plan_job(&self, version: &str) -> Option<data_sync::PlanJob> {
-        let ReleaseCheck::Done(v, phone::Vetted::Signed(signed)) = &self.release_check else { return None };
-        if v != version || signed.data_manifest.is_none() || signed.update_apk.is_none() || self.smaller_refused.as_deref() == Some(version) {
+    /// The smaller update's parts on the release `version`, when it carries them all and the smaller
+    /// route was not refused this run: the data manifest, the update APK (and its size) and the update
+    /// APK's checksum. Cheap (a look through the release's asset list), so the line asks it every frame.
+    fn smaller_parts(&self, version: &str) -> Option<(String, &ReleaseAsset, String)> {
+        if self.target != UpdateTarget::Phone || self.smaller_refused.as_deref() == Some(version) {
             return None;
         }
+        let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
+        let data_manifest = find_asset_url(&release.assets, &data_sync::data_manifest_name(version))?;
+        let update = release.assets.iter().find(|a| a.name == data_sync::UPDATE_APK_NAME)?;
+        let sum = find_asset_url(&release.assets, data_sync::UPDATE_APK_SUM_NAME)?;
+        Some((data_manifest, update, sum))
+    }
+
+    /// What planning the smaller update of `version` needs, when the release carries the smaller
+    /// update's parts and the smaller route was not refused this run (data_sync.rs `make_plan`, run on the
+    /// download's own thread). `None`: the whole APK.
+    ///
+    /// WHAT VOUCHES FOR ITS FILES (2026-12-04, BUG-460; data_sync.rs `Vouch` says why each is enough):
+    /// the release's signed manifest when this run's release check found one listing the data manifest
+    /// and the update APK; otherwise the update APK itself, through its certificate. Until that day a
+    /// release with no signed manifest (most of them, for hours or days after they came out) took the
+    /// whole APK, 162.6 MiB instead of 42.1 MiB and the few files that changed.
+    fn plan_job(&self, version: &str) -> Option<data_sync::PlanJob> {
+        let (data_manifest_url, update, sum_url) = self.smaller_parts(version)?;
+        let vouch = match &self.release_check {
+            ReleaseCheck::Done(v, phone::Vetted::Signed(signed)) if v == version && signed.data_manifest.is_some() && signed.update_apk.is_some() => data_sync::Vouch::Signed(signed.clone()),
+            _ => data_sync::Vouch::UpdateApk { sum_url, size: update.size },
+        };
         let release = self.available_releases.iter().find(|r| r.tag_name == version)?;
         let own_tag = format!("v{}", self.current_version.trim_start_matches('v'));
         let own = self.available_releases.iter().find(|r| r.tag_name == own_tag);
@@ -1306,9 +1333,9 @@ impl Updater {
         let job = data_sync::PlanJob {
             tag: version.to_string(),
             running: self.current_version.clone(),
-            signed: signed.clone(),
-            data_manifest_url: signed.data_manifest.as_ref().and_then(|(name, _, _)| find_asset_url(&release.assets, name)),
-            update_apk_url: find_asset_url(&release.assets, data_sync::UPDATE_APK_NAME),
+            vouch,
+            data_manifest_url: Some(data_manifest_url),
+            update_apk_url: Some(update.browser_download_url.clone()),
             // The running version's own signed manifest, to compare programs: from the list when it is
             // there, else at its fixed address on the release.
             own_manifest_url: Some(own.and_then(|r| find_asset_url(&r.assets, MANIFEST_NAME)).unwrap_or_else(|| release_file(MANIFEST_NAME))),
@@ -1342,6 +1369,42 @@ impl Updater {
     /// Whether the version offered downloads only what changed ([`Self::offer_size`]).
     pub fn offer_is_smaller(&self) -> bool {
         matches!(&self.state, UpdateState::Available { version, .. } if self.plan_of(version).is_some())
+    }
+
+    /// Whether the size named for the version offered is the most it downloads rather than what it
+    /// will (2026-12-04, BUG-460): on a phone whose release carries the smaller update's parts, before a
+    /// download plans it (planning fetches the data manifest and reads the app's files, so it waits for
+    /// a download that is really going to happen). The line then says "up to" the whole APK's size.
+    pub fn offer_up_to(&self) -> bool {
+        match &self.state {
+            UpdateState::Available { version, .. } => self.plan_of(version).is_none() && !self.whole_why.as_ref().is_some_and(|(v, _)| v == version) && self.smaller_parts(version).is_some(),
+            _ => false,
+        }
+    }
+
+    /// Why the version offered or downloading on a phone takes the whole APK, when it does: the key of
+    /// a plain sentence for the line's small print (2026-12-04, BUG-460: until then the line named the
+    /// whole size and never said why). `None` when it takes only what changed or may still (planned when
+    /// its download starts), and when the line already says why (the smaller route could not be fetched
+    /// from this network, `smaller_fell_back`).
+    pub fn whole_reason(&self) -> Option<&'static str> {
+        if self.target != UpdateTarget::Phone {
+            return None;
+        }
+        let version = match &self.state {
+            UpdateState::Available { version, .. } | UpdateState::Downloading { version, .. } => version,
+            _ => return None,
+        };
+        if self.smaller_fell_back.as_ref().is_some_and(|(v, _)| v == version) || self.plan_of(version).is_some() {
+            return None;
+        }
+        if self.smaller_refused.as_deref() == Some(version.as_str()) {
+            return Some("app_update.whole_refused");
+        }
+        if let Some((_, key)) = self.whole_why.as_ref().filter(|(v, _)| v == version) {
+            return Some(key);
+        }
+        self.smaller_parts(version).is_none().then_some("app_update.whole_no_parts")
     }
 
     /// Whether the version waiting is a release of files only: nothing to install, its files moved in
@@ -1819,8 +1882,51 @@ impl Updater {
                 if !listed.is_empty() {
                     reply.send(UpdateMsg::Holds(reader(listed)));
                 }
+                reply.send(UpdateMsg::Listed(releases));
             }
         });
+    }
+
+    /// The release list the hourly read of the holds fetched ([`Self::refresh_holds`]), kept as the
+    /// list while it still names the version at hand, so that version sees what its release carries
+    /// now (the smaller update's parts, a signed manifest added since); then a version found with no
+    /// signed manifest is checked again if its release carries one now ([`Self::recheck_unsigned`]).
+    /// The updater's step is left as it is.
+    fn listed(&mut self, releases: Vec<ReleaseInfo>) {
+        let at_hand = match &self.state {
+            UpdateState::Available { version, .. } | UpdateState::Downloading { version, .. } | UpdateState::Ready { version } | UpdateState::Failed { version, .. } => Some(version.clone()),
+            _ => None,
+        };
+        if at_hand.is_some_and(|v| !releases.iter().any(|r| r.tag_name == v)) {
+            return;
+        }
+        self.available_releases = releases;
+        self.recheck_unsigned();
+    }
+
+    /// A version whose release check found no signed manifest ([`phone::Vetted::NoManifest`]) is
+    /// checked again once the release list shows its release carrying one (2026-12-04, BUG-460): until
+    /// then that first answer stood for the whole run, so a manifest added after the release came out
+    /// went unseen by a phone that had already looked. What that answer put on the line (installs by
+    /// asking, and why) goes with it; the new check says its own. Nothing installs by itself meanwhile:
+    /// that needs the signed hash, which only a finished check can give ([`Self::signed_hash`]).
+    fn recheck_unsigned(&mut self) {
+        let ReleaseCheck::Done(v, phone::Vetted::NoManifest) = &self.release_check else { return };
+        let release = self.available_releases.iter().find(|r| r.tag_name == *v);
+        if !release.is_some_and(|r| find_asset_url(&r.assets, MANIFEST_NAME).is_some() && find_asset_url(&r.assets, MANIFEST_SIG_NAME).is_some()) {
+            return;
+        }
+        let v = v.clone();
+        log::info!("Updater: {v}'s release carries a signed manifest now; checking it again");
+        self.release_check = ReleaseCheck::None;
+        self.next_release_check = None;
+        const UNSIGNED_NOTES: [&str; 4] = ["app_update.offer_unverified", "app_update.fallback_unverified", "app_update.suspect_offer", "app_update.suspect_unsigned"];
+        if self.note.as_ref().is_some_and(|(nv, key, _)| *nv == v && UNSIGNED_NOTES.contains(key)) {
+            self.note = None;
+            if self.ask_this_time.as_deref() == Some(v.as_str()) {
+                self.ask_this_time = None;
+            }
+        }
     }
 
     /// What reading the listed holds came to: a statement that checks out is remembered (and saved
@@ -1950,6 +2056,7 @@ impl Updater {
             match msg {
                 UpdateMsg::Releases(releases) => {
                     self.available_releases = releases;
+                    self.recheck_unsigned();
                     self.read_holds();
                     let was_available = matches!(&self.state, UpdateState::Available { .. });
                     self.evaluate_update();
@@ -2045,7 +2152,9 @@ impl Updater {
                         continue;
                     }
                     log::warn!("Updater: the download of {version} stopped: {detail}");
-                    if key == "app_update.file_mismatch" {
+                    // A changed file that did not match, or an update APK whose certificate is not the
+                    // installed app's (BUG-460): Try again takes the whole APK this run.
+                    if key == "app_update.file_mismatch" || key == phone::UPDATE_APK_REFUSED_KEY {
                         self.smaller_refused = Some(version.clone());
                     }
                     self.state = UpdateState::Failed { version, key, detail };
@@ -2064,13 +2173,20 @@ impl Updater {
                 }
                 UpdateMsg::Handed(ver, by_itself, result) => self.handed(ver, by_itself, result),
                 UpdateMsg::Holds(reads) => self.holds_read(reads),
+                UpdateMsg::Listed(releases) => self.listed(releases),
                 UpdateMsg::Planned(ver, planned) => {
                     if self.plan == PlanState::Running(ver.clone()) {
                         let plan = match planned {
-                            Ok(plan) => plan,
+                            Ok(plan) => {
+                                if plan.is_none() {
+                                    self.whole_why = Some((ver.clone(), "app_update.whole_most_changed"));
+                                }
+                                plan
+                            }
                             Err(why) => {
                                 // The whole APK then, as before: it is checked on its own.
                                 log::warn!("Updater: {ver}'s smaller update could not be planned ({why}); the whole APK it is");
+                                self.whole_why = Some((ver.clone(), "app_update.whole_unplanned"));
                                 None
                             }
                         };
@@ -2271,6 +2387,9 @@ struct PhoneDownload {
     /// Where the changed files are fetched ([`data_sync::SOURCE`]; a test's loopback server).
     sources: Vec<String>,
     plan_fn: fn(&data_sync::PlanJob) -> Result<Option<data_sync::Plan>, String>,
+    /// Reads an update APK's certificate and the data manifest inside it ([`phone::inspect`]; a test's
+    /// stand-in), for a smaller update vouched for by the update APK itself (`Vouch::UpdateApk`).
+    inspect_fn: data_sync::Inspect,
     gate_fn: HoldGate,
     metered: fn() -> bool,
     /// A download by itself with mobile data not allowed: Android is asked every few megabytes
@@ -2292,7 +2411,7 @@ struct PhoneDownload {
 /// Every answer goes back through `reply`.
 #[cfg(feature = "native")]
 fn phone_download(d: PhoneDownload, reply: &Reply) {
-    let PhoneDownload { ver, apk_urls, sum_url, whole_size, folder, planned, job, sources, plan_fn, gate_fn, metered, watch_network, charging, notes, notes_sha } = d;
+    let PhoneDownload { ver, apk_urls, sum_url, whole_size, folder, planned, job, sources, plan_fn, inspect_fn, gate_fn, metered, watch_network, charging, notes, notes_sha } = d;
     // The release's hold, read afresh before anything downloads (hold.rs `gate`).
     match gate_on_thread(gate_fn, &ver, reply) {
         hold::Gate::Go => {}
@@ -2327,7 +2446,7 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
         true
     };
     let done = match &smaller {
-        Some(plan) => match data_sync::download_with(plan, &ver, &folder, &sources.iter().map(String::as_str).collect::<Vec<_>>(), &mut |p| progress(p, size)) {
+        Some(plan) => match data_sync::download_with(plan, &ver, &folder, &sources.iter().map(String::as_str).collect::<Vec<_>>(), inspect_fn, &mut |p| progress(p, size)) {
             // The smaller route could not be fetched (GitHub's raw file host refused or
             // unreachable from this network, a school or work filter, a country's): the whole
             // APK, from the release-asset host, checked on its own, right away (the critic,
@@ -3354,6 +3473,7 @@ mod tests {
             vet: vet_signed,
             plan: no_plan,
             waiting: nothing_waits,
+            inspect: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
         }
     }
 
@@ -4040,6 +4160,11 @@ mod tests {
 #[cfg(all(test, feature = "native"))]
 #[path = "updater/smaller_tests.rs"]
 mod smaller_tests;
+
+/// The smaller update vouched for by the update APK's certificate (2026-12-04, BUG-460).
+#[cfg(all(test, feature = "native"))]
+#[path = "updater/update_apk_tests.rs"]
+mod update_apk_tests;
 
 #[cfg(all(test, feature = "native"))]
 #[path = "updater/charging_tests.rs"]

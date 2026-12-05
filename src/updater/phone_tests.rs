@@ -332,6 +332,39 @@ fn the_java_answers_in_the_words_the_rust_reads() {
     assert!(matches!(parse_handoff("java.lang.SecurityException: no"), Err(Refusal::Installer(_))));
 }
 
+/// UpdateInstall.java CHECKS THE UPDATE APK'S CERTIFICATE BEFORE ITS MANIFEST IS READ, IN THE WORDS
+/// THE RUST READS (2026-12-04, BUG-460; data_sync.rs `Vouch::UpdateApk`): `inspect` asks Android's own
+/// APK verifier for the update APK's signing certificates (`getPackageArchiveInfo`, which verifies the
+/// signature it reads), compares them with the installed app's (`getPackageInfo` of its own package)
+/// and the package names, and only then reads the data manifest out of it, from the entry the build puts
+/// it in. javac checks none of this against the Rust.
+///
+/// Seen red 2026-12-04 before `inspect` existed: "UpdateInstall.java has no method \"public static
+/// String[] inspect(\"".
+#[test]
+fn the_java_checks_the_update_apks_certificate_before_reading_its_manifest() {
+    let java = update_install_java();
+    assert!(java.contains(&format!("SAME_KEY = \"{SAME_KEY}\";")), "UpdateInstall.java does not answer {SAME_KEY:?}");
+    assert!(java.contains(&format!("OTHER_KEY = \"{OTHER_KEY}\";")), "UpdateInstall.java does not answer {OTHER_KEY:?}");
+    let entry = crate::updater::data_sync::DATA_MANIFEST_IN_APK;
+    assert!(java.contains(&format!("MANIFEST_ENTRY = \"{entry}\";")), "UpdateInstall.java reads the data manifest from another entry than {entry:?}");
+    let inspect = java_method(&java, "public static String[] inspect(");
+    let at = |what: &str| inspect.find(what).unwrap_or_else(|| panic!("inspect does not call {what}:\n{inspect}"));
+    let (archive, installed, signing) = (at("getPackageArchiveInfo("), at("getPackageInfo(context.getPackageName()"), at("GET_SIGNING_CERTIFICATES"));
+    let (compare, package, read) = (at(".equals(new HashSet<Signature>"), at("context.getPackageName().equals(update.packageName)"), at("zip.getEntry(MANIFEST_ENTRY)"));
+    assert!(signing < archive && archive < compare && installed < compare, "inspect compares certificates before it has both:\n{inspect}");
+    assert!(compare < read && package < read, "inspect reads the manifest before the certificate and the package are checked:\n{inspect}");
+    assert!(java.contains("getApkContentsSigners()"), "the certificates compared are not the APK's current signers");
+    // Every answer `inspect` gives is one the Rust reads.
+    assert!(inspect.contains("new String[] { SAME_KEY, version,") && inspect.contains("new String[] { OTHER_KEY,") && inspect.contains("new String[] { \"failed\","));
+    assert!(matches!(parse_inspect(&[OTHER_KEY.into(), "AB".into()], "0.1.0"), Err(Refusal::UpdateApkRefused(_))));
+    assert!(humanity_core::i18n::has(UPDATE_APK_REFUSED_KEY), "{UPDATE_APK_REFUSED_KEY} is missing from data/i18n/en.json");
+    // The build puts the data manifest into the update APK, from the same generator as the release's.
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
+    let build = std::fs::read_to_string(root.join("android/build-apk.sh")).expect("build-apk.sh");
+    assert!(build.contains("gen-data-manifest.js") && build.contains(entry), "android/build-apk.sh does not put {entry} into the update APK");
+}
+
 /// ONLY AN INSTALL BY ITSELF ASKS ANDROID FOR NO QUESTION, AND IT NEVER POPS ANDROID'S WINDOW UP OVER
 /// THE PERSON (2026-11-28; docs/reference/findings/2026-11-28-android-self-update.md): `stage`
 /// asks for USER_ACTION_NOT_REQUIRED only when by itself, and before that answers "needs the person"

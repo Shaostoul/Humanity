@@ -416,6 +416,17 @@ pub fn update_stage(name: &str, by_itself: bool, sha256: &str) -> Result<String,
     })
 }
 
+/// Inspect the downloaded update APK `name` in the app's `updates` folder (UpdateInstall.java `inspect`,
+/// 2026-12-04): its answer, `None` when the Java answered null. Needs no activity on screen: the
+/// download thread asks it, the app open or not.
+pub fn update_inspect(name: &str) -> Result<Option<Vec<String>>, String> {
+    with_app("update_inspect", |env, app| {
+        let name = env.new_string(name)?;
+        let out = call_static(env, app, &java::UPDATE_INSPECT, &[JValue::Object(app), JValue::Object(&name)])?.l()?;
+        strings_of(env, out)
+    })
+}
+
 /// Hand the staged session to Android: "" once committed, otherwise why not.
 pub fn update_commit() -> Result<String, String> {
     let raw = update_activity()?;

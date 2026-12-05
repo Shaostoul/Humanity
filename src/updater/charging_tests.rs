@@ -39,6 +39,7 @@ fn test_android() -> phone::Android {
         vet: |_, _, _| phone::Vetted::NoManifest,
         plan: |_| Ok(None),
         waiting: |_| None,
+        inspect: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
     }
 }
 
@@ -223,6 +224,7 @@ fn the_download_stops_cleanly_when_the_charger_comes_out() {
             job: None,
             sources: vec![server.base.clone()],
             plan_fn: |_| Ok(None),
+            inspect_fn: |_, _| Err(phone::Refusal::UpdateApkRefused("this test inspects no update APK".into())),
             gate_fn: |_| hold::Read::NoHold,
             metered: || false,
             watch_network: false,

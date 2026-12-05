@@ -594,6 +594,10 @@ world follows with its own lighter settings.
      and Android is handed only those bytes. Never a hash from an unsigned place alone; a mismatch is
      refused and said (`app_update.file_mismatch`). The same limit as the APK's: what was on the
      release when the manifest was signed is what it vouches for.
+   - **The update APK's certificate** (2026-12-04, BUG-460, S3a below): with no signed manifest, the
+     data manifest inside the update APK vouches for the files, once Android's APK verifier has found
+     the update APK signed with the installed app's own certificate; the same certificate the whole
+     APK's install already rests on then, so it vouches for nothing more than Android would install.
    - **HTTPS** to GitHub carries the feed, the checksum, the manifest, the APK and the files.
    - **The person's confirmation**: with **Ask me first**, Android asks before every install by an
      app outside Google Play. With **Install by itself**, the default, nobody confirms a release that
@@ -743,6 +747,33 @@ world follows with its own lighter settings.
      move notes the release (`updates/data-version.json`, naming the program too) so it is not offered
      again. A wrong "equal" could only keep the program a person already has, and the definition errs
      towards "different".
+   - **S3a, the update APK vouches for the files when the release has no signed manifest. BUILT
+     2026-12-04 (BUG-460).** Until then S2 and S3 ran only for a release whose signed release manifest
+     listed the data manifest and the update APK, and a release carries that manifest only from the
+     moment it is added, often hours or days after the release came out: every other update downloaded
+     the whole 162.6 MiB APK instead of the 42.1 MiB update APK and the changed files (median 1 to 11
+     MB), and a "no signed manifest" answer was kept for the whole run, so a manifest added later went
+     unseen. Now `android/build-apk.sh` puts the release's data manifest INSIDE the update APK
+     (`assets/data-manifest.json`, the same generator from the same tag as the release asset), and
+     with no signed manifest the phone (data_sync.rs `Vouch::UpdateApk`) fetches the update APK FIRST,
+     checked against its published checksum; asks Android's own APK verifier for its signing
+     certificate and compares it, and the package name, with the installed app's
+     (UpdateInstall.java `inspect`: `getPackageArchiveInfo`, which verifies the signature it reads);
+     only then reads the manifest out of it, plans again from that manifest, and fetches each changed
+     file checked against its hash THERE (the release's published copy only sized the offer). Any other
+     answer deletes the update APK, stages nothing, says why (`app_update.update_apk_refused`), and Try
+     again takes the whole APK. **Why this grants nothing new:** the whole-APK route of a release with
+     no signed manifest already trusts exactly this certificate (Android installs only an APK signed
+     with the installed app's key), and every file is still checked against a hash that certificate
+     vouches for; an update APK of this route still installs only by asking (installing by itself
+     needs the signed hash). The raw file host is probed before the update APK is fetched, so a network
+     that filters it falls back to the whole APK without the 42 MB wasted. A "no signed manifest"
+     answer is now asked again when the hourly release list shows the release carrying one
+     (`recheck_unsigned`). The line says "up to" the whole size before the download plans the smaller
+     update, and when the whole APK is chosen it says why (`app_update.whole_*`). And a release is
+     published only once every file is on it (scripts/publish-release.js; docs/ai/release.md), so no
+     phone meets a release whose update APK or data manifest has not arrived yet. Held by
+     src/updater/update_apk_tests.rs and the Java and build checks in phone_tests.rs.
    - **S5, the same on the desktop. BUILT 2026-11-29** (BUG-430; "The desktop" under the approved
      list below). Found while measuring: the desktop's update replaced only the exe, so an installed
      desktop's `assets/` (icons, shaders, sounds, models, textures) and its data files not compiled in

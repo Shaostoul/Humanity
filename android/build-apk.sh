@@ -120,9 +120,21 @@ unzip -l "$WORK/unaligned.apk" | grep -q ' classes\.dex$' || { echo "classes.dex
 #     the full APK stays the first install's (it works at a first start with no connection). Same
 #     package, same version code, signed with the same key: Android installs either over the other.
 #     Nothing indexes assets/, so taking them out leaves a whole APK.
+#     THE DATA MANIFEST INSIDE IT (2026-12-04, BUG-460): the release's data manifest, made by the same
+#     generator from the same tag as the data-manifest-v<version>.json asset, as
+#     assets/data-manifest.json. Signed inside the update APK with the app's own key, it vouches for
+#     every file the phone fetches when the release has no signed release manifest: the phone checks
+#     the update APK's certificate is the installed app's before it reads the manifest
+#     (UpdateInstall.java `inspect`, src/updater/data_sync.rs `Vouch::UpdateApk`). The app's start
+#     reads only assets/files.txt, which the update APK does not carry, so this file changes nothing
+#     there.
 cp "$WORK/unaligned.apk" "$WORK/unaligned-update.apk"
 zip -q -d "$WORK/unaligned-update.apk" 'assets/*'
-if unzip -l "$WORK/unaligned-update.apk" | grep -q ' assets/'; then echo "the update APK still carries assets/" >&2; exit 1; fi
+mkdir -p "$WORK/update-assets/assets"
+node scripts/gen-data-manifest.js "v$VERSION" --out="$WORK/update-assets/assets/data-manifest.json"
+(cd "$WORK/update-assets" && zip -q ../unaligned-update.apk assets/data-manifest.json)
+if unzip -l "$WORK/unaligned-update.apk" | grep ' assets/' | grep -qv ' assets/data-manifest\.json$'; then echo "the update APK still carries page files under assets/" >&2; exit 1; fi
+unzip -l "$WORK/unaligned-update.apk" | grep -q ' assets/data-manifest\.json$' || { echo "the update APK does not carry assets/data-manifest.json" >&2; exit 1; }
 "$BT/zipalign" -p -f 4 "$WORK/unaligned-update.apk" "$WORK/aligned-update.apk"
 
 # 4. Signed: the project's key when the secrets are there, else a key for this build only.
