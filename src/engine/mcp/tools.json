@@ -118,7 +118,7 @@
     {
       "name": "game_logs",
       "title": "Recent log lines and panics",
-      "description": "The tail of the game's run.log (this launch), optionally only lines containing some text. panics=true returns every PANIC block from run.log and the end of crash.log (kept across launches) instead.",
+      "description": "The tail of the game's run.log (this launch), optionally only lines containing some text. panics=true returns every PANIC block from run.log and the end of crash.log (kept across launches) instead. The launch before this one is run.prev.log in the same logs folder (each start moves run.log there).",
       "inputSchema": {
         "type": "object",
         "properties": {

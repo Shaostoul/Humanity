@@ -3403,33 +3403,51 @@ Resources directory in native UI.
 Bug reporting/tracking.
 - Native: `src/gui/pages/bugs.rs`
 
-### Send my log (native, desktop and phone, 2026-12-03)
-A person sends a cleaned copy of the app's own log (`<logs>/run.log`, the same file on Android inside
-the app's folder) to someone who is helping them, from inside the app, with no cable and no terminal.
-Before this the only way to get a phone's log was a USB cable and Android's developer tools.
+### Send my log (native, desktop and phone, 2026-12-03; the run before and the crash record, 2026-12-05)
+A person sends a cleaned copy of the app's own logs (the logs folder, `src/log_files.rs`; on Android
+inside the app's folder) to someone who is helping them, from inside the app, with no cable and no
+terminal. Before this the only way to get a phone's log was a USB cable and Android's developer tools.
+- What can go, each a box with its size and how much of it goes: "Since you opened the app"
+  (`run.log`, on), "The time before this one" (`run.prev.log`, on when it is there) and "Crash record"
+  (the end of `crash.log`, on when it holds any). Each start moves the last run's `run.log` to
+  `run.prev.log` (one generation, replaced at the next start) before it begins a new one, so after a
+  crash and a relaunch the crashed run, its panic at its end, goes without the person having to know
+  to choose it. Until 2026-12-05 every start emptied `run.log` and `crash.log` was never sent, so the
+  log of a crash was gone by the time the app was open to send it.
+- Sent as ONE file: a first line saying what it is, then each chosen part under a line of = signs
+  naming it and its file (`===== Crash record (crash.log) =====`), with a line where its earlier lines
+  were left out. 256 KB at most in all, the crash record at most 64 KB of it; the parts share the room
+  (a short part leaves the rest to the others), each scrubbed first and then cut at the start of a
+  line, so the copy never passes the cap.
 - Where: one block, "Send my log", at the top of Settings > Data and on the Bugs page under the
-  report form. Its button opens a panel in place: what the log is in plain words, its size and how
-  much of it goes (the last 256 KB at most, from the start of a line), "Look at it first" (the exact
-  text that will be sent), "Read the log again", and "Send to..." (the person's direct-message
-  conversations; choose one, then "Send the log to NAME").
-- Scrubbed on the device before it leaves (`send_log/scrub.rs`, a pure function): `token=` and
+  report form. Its button opens a panel in place: what the log is in plain words, the parts to tick,
+  how big the copy is, "Look at it first" (the exact text that will be sent), "Read the logs again",
+  and "Send to..." (the person's direct-message conversations; choose one, then "Send the log to
+  NAME").
+- Every part is scrubbed on the device before it leaves, the crash record included
+  (`send_log/scrub.rs`, a pure function): `token=` and
   `ticket=` values, what follows "Bearer", a passphrase / password / PIN / Authorization / Cookie to
   the end of its line, any other named secret's value (`upload_token`, `api_key`, `secret`,
   `private_key`, `seed`, `credential`), eight or more BIP39 words in a row, the person's folder name
   in a path, network card addresses, IPv4 and IPv6 addresses (a placeholder; loopback stays),
   random-looking text of 20 characters or more (base64, base58, a UUID), and any run of 13 or more
   hex characters, cut to its first 12 (the most of a public key the copy shows).
-- The copy is made once and that very text is both shown and sent; the send is also held to the
-  recovery-phrase guard on the text (the person's own phrase).
+- The copy is made when the panel opens, when a part is ticked or unticked, and on "Read the logs
+  again", and that very text is both shown and sent; the send is also held to the recovery-phrase
+  guard on the text (the person's own phrase).
 - Sent as a file, `run-log-<date>.txt`, through the chat's attach path (`attach_send.rs`
   `send_bytes_to_dm`): encrypted on the device, uploaded as ciphertext, its marker sealed inside the
   direct message, like any file sent there. The conversation opens once it is on its way.
 - Tests: `send_log/scrub_tests.rs` (a line per kind of secret, none survives; what a helper needs is
-  kept), `send_log/tests.rs`, `chat/attach_send_tests.rs`
-  `bytes_for_a_dm_go_sealed_under_their_name`, and the phone sweep's held scene `send_log_panel`.
-- Native: `src/gui/pages/send_log.rs`, `src/gui/pages/send_log/scrub.rs`
-- Web: none, on purpose. The website has no run.log (a browser tab writes no log file, and its
-  console is the browser's own), so there is nothing there to send.
+  kept), `send_log/tests.rs` (each chosen part under its own line, the crash record scrubbed, the
+  cap held with long logs, the room shared), `log_files.rs` (a start keeps the last run and only
+  the last), `chat/attach_send_tests.rs` `bytes_for_a_dm_go_sealed_under_their_name`, and the phone
+  sweep's held scene `send_log_panel`.
+- Native: `src/gui/pages/send_log.rs`, `src/gui/pages/send_log/scrub.rs`, `src/log_files.rs` (the
+  file names, the folder, and the move to `run.prev.log` at each start, called by lib.rs
+  `init_logging`)
+- Web: none, on purpose. The website has no log files (a browser tab writes none, and its console
+  is the browser's own), so there is nothing there to send.
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info

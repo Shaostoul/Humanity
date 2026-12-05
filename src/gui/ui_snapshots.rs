@@ -7415,6 +7415,39 @@ fn snapshot_phone_settings() {
     phone_snapshot("phone_settings", crate::gui::GuiPage::Settings);
 }
 
+/// "Send my log" open on a phone (2026-12-05, pages/send_log.rs): the three logs that can go, each
+/// with its box and how much of it goes, the copy's size, the text under "Look at it first" (the
+/// scratch logs of send_log/tests.rs `sample_logs`, never this machine's) and the people under
+/// "Send to...".
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_phone_send_log() {
+    struct PreviewOff;
+    impl Drop for PreviewOff {
+        fn drop(&mut self) {
+            humanity_core::platform::device::set_phone_preview(false);
+        }
+    }
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = PreviewOff;
+    render_page_png_at("phone_send_log", 824, 1830, 200.0, |ctx, theme, state| {
+        state.server_url = "https://chat.example".into();
+        state.upload_token = Some(("https://chat.example".into(), "tok".into()));
+        if state.chat_dms.is_empty() {
+            for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third")] {
+                state.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
+            }
+        }
+        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                crate::gui::pages::send_log::open_for_test(true);
+                crate::gui::widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
+                crate::gui::pages::send_log::open_for_test(false);
+            });
+        });
+    });
+}
+
 /// One organisation for the Organisations snapshots (docs/design/organisations.md): founded by the
 /// signed-in owner, with an admin, a driver, a member who keeps their name to organisers (then
 /// removed by someone who may not), a custom role and an open invitation, so the members, the

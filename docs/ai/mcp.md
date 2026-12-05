@@ -70,7 +70,7 @@ state, and closes the game.
 | `game_map` | The Maps page's verbs, returning its report | showcase `map*`, `debug/map_done.json` |
 | `game_home_state` | The home's power, water and air as the HUD shows them, the storey and elevators, the room GI table | the recorder's `home_systems`, `debug/room_gi.json` |
 | `game_frame_costs` | Frame time, GPU ms per pass, CPU ms per stage, VRAM and RAM | the Performance page's store |
-| `game_logs` | The tail of run.log (optionally filtered), or every PANIC block and the end of crash.log | the log files |
+| `game_logs` | The tail of run.log (optionally filtered), or every PANIC block and the end of crash.log. This launch only: the launch before it is `run.prev.log` in the same logs folder (each start moves run.log there, src/log_files.rs) | the log files |
 | `game_wait` | Wait for frames, seconds, the world being loaded, or a log line | frame counter, recorder, log |
 | `game_request` | The other read-only dumps: remote_players recordings, door_points, cloudmap, cloud_profile_dump | those requests |
 

@@ -271,8 +271,9 @@ The stored-data classes removed or bounded after the sealed-sender cutover:
       2026-10-04 these lines carried the first 12 hex characters of the key,
       enough to pick it out of a list of known keys, and the figure's and the
       socket's lines carried the whole key until the second review the same
-      day). journald on the VPS, or run.log on a Host Node, keeps them
-      on its own schedule, which has nothing to do with the window.
+      day). journald on the VPS, or run.log on a Host Node (and run.prev.log,
+      the run before, until the next start replaces it; since 2026-12-05),
+      keeps them on its own schedule, which has nothing to do with the window.
     - **The secret file.** If `data/erased-accounts.key` is lost (a server
       moved without it), the old fingerprints simply never match again and are
       culled on schedule, at the cost of the old behaviour (another device may

@@ -285,7 +285,8 @@ broadcast copy (`stream_capture.rs`) and the one-time billboard bake.
 
 Logs land in `%APPDATA%/HumanityOS/logs/run.log` (portable: `logs/` next to
 the exe). The panic hook always writes the cause to run.log/crash.log, read
-them FIRST on any boot failure.
+them FIRST on any boot failure. The launch before this one is `run.prev.log`
+beside them (each start moves run.log there first, `src/log_files.rs`).
 
 - **`[ChunkDiag]`** (`src/lib.rs`) - the terrain streaming heartbeat: draw
   count, max depth, budget saturation, build requests, cache size, resident

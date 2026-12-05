@@ -112,6 +112,11 @@ pub mod notifications;
 #[cfg(feature = "native")]
 pub mod links;
 
+// The log files (2026-12-05): run.log, the run before it (run.prev.log) and crash.log, and their
+// folder. lib.rs `init_logging` writes them; "Send my log" (gui/pages/send_log.rs) reads them.
+#[cfg(feature = "native")]
+pub(crate) mod log_files;
+
 // The Apps page's game readers (2026-10-18): the stores' install records, read only, and the one
 // launcher. Native-only: the relay never reads a computer's games. See
 // docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md.
@@ -306,42 +311,33 @@ mod native_app {
         }
     }
 
-    /// The logs directory: `%APPDATA%/HumanityOS/logs` on Windows (stable, always writable, findable
-    /// no matter where the exe runs from), `~/.local/share/...` on unix, else the temp dir. (v0.601)
-    /// "Send my log" reads run.log from here (gui/pages/send_log.rs).
-    pub(crate) fn log_dir() -> std::path::PathBuf {
-        // Portable mode (v0.707): logs travel beside the exe too.
-        if let Some(p) = humanity_core::storage::portable_logs_dir() {
-            return p;
-        }
-        if let Ok(appdata) = std::env::var("APPDATA") {
-            std::path::PathBuf::from(appdata).join("HumanityOS").join("logs")
-        } else if let Ok(home) = std::env::var("HOME") {
-            std::path::PathBuf::from(home).join(".local").join("share").join("HumanityOS").join("logs")
-        } else {
-            std::env::temp_dir().join("HumanityOS-logs")
-        }
-    }
-
-    /// Crash-safe logging (v0.601): a file logger at `<logs>/run.log` (truncated each launch, tee'd to
-    /// stderr) PLUS a panic hook that writes the panic message + location + backtrace to the log AND a
-    /// persistent `crash.log` (appended across launches). So when the windowed exe crashes there is NO
-    /// console to read -- the cause is already on disk. The operator says "it crashed"; I read run.log.
+    /// Crash-safe logging (v0.601): a file logger at `<logs>/run.log` (tee'd to stderr) PLUS a panic
+    /// hook that writes the panic message + location + backtrace to the log AND a persistent
+    /// `crash.log` (appended across launches). So when the windowed exe crashes there is NO console
+    /// to read -- the cause is already on disk. The operator says "it crashed"; I read run.log.
+    ///
+    /// The run before this one is kept (2026-12-05): each start first moves the last run's run.log
+    /// to `run.prev.log` (one generation, replaced at the next start), then begins an empty run.log
+    /// (log_files.rs `start_run_log`; the folder is log_files.rs `log_dir`). So after a crash and a
+    /// relaunch the crashed run is run.prev.log, its panic at its end, and "Send my log" offers it
+    /// (gui/pages/send_log.rs). Until then every start emptied run.log, and the log of a crash was
+    /// gone the moment the app was opened again to send it.
     ///
     /// Once per process (2026-12-04, BUG-462): on a phone the connection can start with no window
     /// after a restart (engine/connection_only.rs), and the windowed app that takes over later in
-    /// the same process keeps its log, so run.log holds both, in order.
+    /// the same process keeps its log, so run.log holds both, in order. The move to run.prev.log
+    /// happens here too, so only a new process moves the log aside, never the takeover.
     pub(crate) fn init_logging() {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(init_logging_now);
     }
 
     fn init_logging_now() {
-        let dir = log_dir();
+        let dir = crate::log_files::log_dir();
         let _ = std::fs::create_dir_all(&dir);
-        let run_path = dir.join("run.log");
-        let crash_path = dir.join("crash.log");
-        let Ok(file) = std::fs::File::create(&run_path) else {
+        let run_path = dir.join(crate::log_files::RUN);
+        let crash_path = dir.join(crate::log_files::CRASH);
+        let Ok(file) = crate::log_files::start_run_log(&dir) else {
             env_logger::init(); // fall back to plain stderr if the file can't be opened
             return;
         };
@@ -386,6 +382,7 @@ mod native_app {
         log::info!("===== HumanityOS v{} starting =====", env!("CARGO_PKG_VERSION"));
         log::info!("log file:  {}", run_path.display());
         log::info!("crash log: {}", crash_path.display());
+        log::info!("last run:  {}", dir.join(crate::log_files::PREVIOUS).display());
         log::info!("os: {} arch: {}", std::env::consts::OS, std::env::consts::ARCH);
     }
 
