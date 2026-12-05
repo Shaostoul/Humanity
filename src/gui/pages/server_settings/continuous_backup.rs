@@ -384,7 +384,11 @@ fn human(n: u64) -> String {
 fn field(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String, hint: &str, password: bool) {
     ui.horizontal(|ui| {
         ui.add_sized([150.0, 20.0], egui::Label::new(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary())));
-        ui.add(egui::TextEdit::singleline(value).desired_width(300.0).hint_text(hint).password(password));
+        let resp = ui.add(egui::TextEdit::singleline(value).desired_width(300.0).hint_text(hint).password(password));
+        if password {
+            // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
+            crate::gui::text_input::mark_private(ui.ctx(), resp.id);
+        }
     });
 }
 

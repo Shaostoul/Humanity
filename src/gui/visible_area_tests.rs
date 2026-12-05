@@ -89,8 +89,8 @@ fn the_frame_loop_gives_egui_only_the_visible_area() {
 /// A TAP ON THE TEXT BOX THAT HAS THE FOCUS ASKS FOR THE KEYBOARD AGAIN (BUG-451): the tap that gives
 /// a box the focus, a second tap on the same box (the one after Android's Back hid the keyboard),
 /// and nothing else: not a frame without a tap, not a tap beside the box, not a finger dragged
-/// across it. Only the phone can show that Android then puts its keyboard up (winit's
-/// `set_ime_allowed(true)` is `show_soft_input` there); this holds the half the app decides.
+/// across it. Only the phone can show that Android then puts its keyboard up (`TextInput.show`,
+/// gui/text_input.rs); this holds the half the app decides.
 ///
 /// Seen red 2026-12-01 with the function answering false: "the tap that gives the box the focus asks
 /// for the keyboard" (the first of its checks).

@@ -127,6 +127,8 @@ impl<'t> SecretField<'t> {
                     edit = edit.char_limit(n);
                 }
                 let resp = ui.add(edit).hint("secret_field.box_hint");
+                // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
+                crate::gui::text_input::mark_private(ui.ctx(), resp.id);
                 // Above a phone's keyboard once it opens (gui/visible_area.rs).
                 crate::gui::visible_area::keep_in_view(ui, &resp);
                 let toggled = eye_button(ui, theme, toggle_id(id), shown, side).clicked();

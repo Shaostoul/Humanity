@@ -1841,6 +1841,8 @@ pub fn lockable_gate(
                 .hint_text("passphrase")
                 .desired_width(ui.available_width()),
         );
+        // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
+        crate::gui::text_input::mark_private(ui.ctx(), resp.id);
         let submit = unlock_clicked
             || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
         if submit {

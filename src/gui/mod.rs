@@ -54,6 +54,9 @@ pub mod font_size;
 /// The window less a phone's bars and keyboard, given to egui before every pass (2026-11-22).
 #[cfg(feature = "native")]
 pub mod visible_area;
+/// The phone's keyboard through a real text connection: composing, swipe words, whole emoji (BUG-461).
+#[cfg(feature = "native")]
+pub mod text_input;
 /// Settings > Graphics > Furniture detail's levels, memory and hardware notice (2026-11-09).
 #[cfg(feature = "native")]
 pub mod furniture_detail;

@@ -287,13 +287,12 @@ static LAST: std::sync::Mutex<Option<CoveredPx>> = std::sync::Mutex::new(None);
 /// A TAP ON THE TEXT BOX THAT HAS THE FOCUS ASKS FOR THE KEYBOARD AGAIN (BUG-451, 2026-12-01). The
 /// operator, on his phone: after Android's Back hid the keyboard while the chat's text box had the
 /// focus, tapping the box did not bring the keyboard back; he had to tap away and tap it again.
-/// The keyboard is asked for by egui-winit, which calls winit's `set_ime_allowed(true)` (on Android
-/// `show_soft_input`) only when a text box GAINS the focus (it remembers that it asked, `allow_ime`).
-/// Back hides the keyboard without egui knowing, the box keeps the focus, and a tap on it changes
-/// nothing egui-winit watches. True when this frame's tap (a press and release that did not drag)
-/// landed on the text box that has the focus, whichever box it is: egui says where that box is in
-/// the frame's IME output. The frame then forgets that egui-winit asked (engine/frame_ui_paint.rs,
-/// Android only), so the same call asks again.
+/// The keyboard was asked for only when a text box GAINED the focus (egui-winit's `set_ime_allowed`,
+/// until 2026-12-04; since then the keyboard bridge, gui/text_input.rs, BUG-461). Back hides the
+/// keyboard without egui knowing, the box keeps the focus, and a tap on it changed nothing that was
+/// watched. True when this frame's tap (a press and release that did not drag) landed on the text
+/// box that has the focus, whichever box it is: egui says where that box is in the frame's IME
+/// output. The bridge then asks `TextInput.java` to show the keyboard again (`Ask::Show`).
 pub fn tapped_focused_text_box(ctx: &egui::Context, out: &egui::PlatformOutput) -> bool {
     let Some(ime) = &out.ime else { return false };
     ctx.input(|i| {

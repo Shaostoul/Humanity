@@ -110,7 +110,7 @@ on 2026-11-14):
 |---|---|---|---|---|
 | Windowing | winit 0.30 | yes, through `android-activity`; the app must be a `cdylib` with an `android_main` entry | yes | Built 2026-11-14: the engine's lib is the `cdylib` on Android with `android_main` in `src/android.rs`, and `suspended` / a later `resumed` drop and rebuild the surface (`src/engine/app_lifecycle.rs`) |
 | GPU | wgpu 24 | Vulkan (wgpu's README: "First Class Support") | Metal ("First Class Support") | The renderer already picks Vulkan or Metal off Windows (`src/renderer/mod.rs`) |
-| GUI | egui 0.31 through egui-winit and egui-wgpu (no eframe) | eframe lists Android; egui-winit is the same layer | through winit | Touch input needs testing on a phone. The on-screen keyboard and the system bars: BUILT 2026-11-22, the pages laid out only in the part of the window nothing covers (`src/gui/visible_area.rs`; Android's insets through `android/java/.../VisibleArea.java`, since winit 0.30 drops NativeActivity's content-rect event) |
+| GUI | egui 0.31 through egui-winit and egui-wgpu (no eframe) | eframe lists Android; egui-winit is the same layer | through winit | Touch input needs testing on a phone. The on-screen keyboard and the system bars: BUILT 2026-11-22, the pages laid out only in the part of the window nothing covers (`src/gui/visible_area.rs`; Android's insets through `android/java/.../VisibleArea.java`, since winit 0.30 drops NativeActivity's content-rect event). Typing: BUILT 2026-12-04, a real text connection for swipe typing, suggestions and emoji (`src/gui/text_input.rs`, `android/java/.../TextInput.java`, BUG-461) |
 | Audio | kira 0.12 on cpal 0.18 | AAudio, Android 8.0 (API 26) and later | CoreAudio | Microphone needs a permission prompt on both |
 | Key storage | keyring 3 | **no backend** (Linux, BSD, macOS, iOS, Windows only) | Keychain | **Android: BUILT 2026-11-20** through Android's own key store (rung A1 below): keyring stays out of the phone build (its in-memory mock would forget the key) |
 | Clipboard | arboard 3 | **no** (its platform code excludes Android) | **no** | Needs the platform's clipboard through JNI or UIKit. The phone build leaves arboard out; words still copy and paste inside egui |
@@ -386,9 +386,19 @@ world follows with its own lighter settings.
      already), a TCP transport in the app's own TURN client (`mod turn` in `src/net/webrtc.rs`), and
      a line that names the network as a possible cause. Medium, not built in this wave.
 
-   **Still to do in A1:** the
-   on-screen keyboard is NativeActivity's (basic key events: GameActivity's full text input needs
-   Java code and Gradle, a later step); the network wakes a waiting phone by a four-times-a-second
+   **The keyboard (BUILT 2026-12-04, BUG-461):** NativeActivity hands the app key presses only, so
+   swipe typing, picked suggestions, voice typing and the keyboard's emoji (committed text, which no
+   key press carries) typed nothing. `android/java/.../TextInput.java` gives the keyboard a real
+   editor: an invisible view whose `onCreateInputConnection` is Android's own `BaseInputConnection`
+   over a copy of the box, reporting each change; `src/gui/text_input.rs` turns each step into egui
+   events (the word being composed as egui's preedit, committed words and whole emoji, Backspace per
+   character the keyboard removed, Enter) and keeps the copy in step with the box (focus, a tap, Send
+   emptying it). Secret boxes ask for a password keyboard with no suggestions and no learning.
+   GameActivity was compared and rejected: its AAR extends AppCompatActivity (androidx.appcompat
+   1.7.0 lists 17 libraries, Kotlin's among them, merged by hand without Gradle), and winit 0.30.13
+   drops its text events anyway. Only a phone shows each keyboard's own behaviour.
+
+   **Still to do in A1:** the network wakes a waiting phone by a four-times-a-second
    tick rather than by the socket itself (a socket thread waking the loop would let it sleep longer);
    the file browser still starts outside the app's folder; launching programs is
    noticed on the Apps page only, not yet on the other screens whose buttons start a program

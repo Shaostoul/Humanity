@@ -1106,6 +1106,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 .desired_width(ui.available_width())
                 .desired_rows(3)
                 .hint_text("word1 word2 word3 ... (24 words)"));
+            // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
+            crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
             // Above a phone's keyboard, and the words numbered under it (2026-11-22).
             crate::gui::visible_area::keep_in_view(ui, &phrase_box);
             widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.settings.seed_phrase_input);

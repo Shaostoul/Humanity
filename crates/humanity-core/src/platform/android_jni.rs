@@ -578,3 +578,58 @@ pub fn battery_settings_open() -> Result<bool, String> {
         call_static(env, app, &java::BATTERY_SETTINGS_OPEN, &[JValue::Object(&activity)])?.z()
     })
 }
+
+// ── The keyboard's text connection (2026-12-04, BUG-461) ─────────────────────
+
+/// A text box took the focus (`TextInput.start`, src/gui/text_input.rs): the keyboard's copy starts
+/// as `text` with the selection `sel` (UTF-16), as copy number `generation`, and the keyboard opens,
+/// as a password keyboard with no suggestions and no learning when `secret`.
+pub fn text_input_start(text: &str, sel: (i32, i32), secret: bool, generation: i32) -> Result<(), String> {
+    with_activity("text_input_start", |env, app, activity| {
+        let text = env.new_string(text)?;
+        let args = [
+            JValue::Object(activity),
+            JValue::Object(&text),
+            JValue::Int(sel.0),
+            JValue::Int(sel.1),
+            JValue::Bool(secret.into()),
+            JValue::Int(generation),
+        ];
+        call_static(env, app, &java::TEXT_INPUT_START, &args)?.v()
+    })
+}
+
+/// The box changed by itself (`TextInput.sync`): the copy becomes `text` with the selection `sel`
+/// (UTF-16), nothing composed, as copy number `generation`.
+pub fn text_input_sync(text: &str, sel: (i32, i32), generation: i32) -> Result<(), String> {
+    with_activity("text_input_sync", |env, app, activity| {
+        let text = env.new_string(text)?;
+        let args = [JValue::Object(activity), JValue::Object(&text), JValue::Int(sel.0), JValue::Int(sel.1), JValue::Int(generation)];
+        call_static(env, app, &java::TEXT_INPUT_SYNC, &args)?.v()
+    })
+}
+
+/// The focused box was tapped (`TextInput.show`): the keyboard opens again (BUG-451).
+pub fn text_input_show() -> Result<(), String> {
+    with_activity("text_input_show", |env, app, activity| call_static(env, app, &java::TEXT_INPUT_SHOW, &[JValue::Object(activity)])?.v())
+}
+
+/// No box has the focus (`TextInput.stop`): the keyboard closes.
+pub fn text_input_stop() -> Result<(), String> {
+    with_activity("text_input_stop", |env, app, activity| call_static(env, app, &java::TEXT_INPUT_STOP, &[JValue::Object(activity)])?.v())
+}
+
+/// The keyboard's reports since the last call (`TextInput.take`: seven strings each, read by
+/// src/gui/text_input.rs `parse_reports`), taken; `None` when there are none.
+pub fn text_input_take() -> Result<Option<Vec<String>>, String> {
+    with_app("text_input_take", |env, app| {
+        let out = call_static(env, app, &java::TEXT_INPUT_TAKE, &[])?.l()?;
+        strings_of(env, out)
+    })
+}
+
+/// Wait (up to 30 s) until the keyboard changes its copy (`TextInput.waitForChange`): true when it
+/// did. The app's "keyboard" thread calls it in a loop and asks egui for a frame on true.
+pub fn text_input_wait() -> Result<bool, String> {
+    with_app("text_input_wait", |env, app| call_static(env, app, &java::TEXT_INPUT_WAIT, &[])?.z())
+}

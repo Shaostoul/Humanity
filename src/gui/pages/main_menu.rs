@@ -758,6 +758,8 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .desired_width(field_width(ui))
                     .desired_rows(2)
                     .hint_text("Enter your 24-word recovery phrase"));
+                // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
+                crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
                 // On a phone, kept above the keyboard with the line being typed showing, and the
                 // words numbered under it to check against the paper (2026-11-22).
                 crate::gui::visible_area::keep_in_view(ui, &phrase_box);

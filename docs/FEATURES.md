@@ -2233,6 +2233,16 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   bar, navigation bar, a cutout and the on-screen keyboard; a focused text box scrolled into view when
   the keyboard comes up. `src/gui/visible_area.rs` (`before_frame`, `keep_in_view`), Android's insets
   through `android/java/.../VisibleArea.java` and NativeActivity's content rect.
+- The keyboard through a real text connection (2026-12-04, BUG-461): swipe typing, picked
+  suggestions, voice typing and the keyboard's emoji (skin tones, flags, joined families) type into
+  the app's boxes, the word being composed shows selected as it is typed, Backspace deletes a whole
+  emoji, a tap on the focused box opens the keyboard again and secret boxes (passphrases, PINs, the
+  recovery phrase; `text_input::mark_private`) get a password keyboard with no suggestions and no
+  learning. `android/java/.../TextInput.java` gives the keyboard an editor (an invisible view whose
+  `onCreateInputConnection` is Android's own `BaseInputConnection` over a copy of the box) and reports
+  each change; `src/gui/text_input.rs` (`events_between`, `Bridge`) turns each step into egui events
+  and keeps the copy in step with the box. No library: GameActivity was compared and rejected (the
+  module's notes). Tests: `src/gui/text_input_tests.rs`, `android_java::tests::the_keyboard_connection_reports_every_change_and_keeps_secrets`.
 - What a phone lacks, said on screen: `crates/humanity-core/src/platform/device.rs` (`Capability`,
   `has`, `notice_key`; words `device.*`): no 3D world (Play's notice, every way in lands on Play), no
   launching programs (Apps page). tray-icon, arboard and keyring left out of the phone build; the chat

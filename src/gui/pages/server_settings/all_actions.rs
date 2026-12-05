@@ -174,7 +174,11 @@ fn draw_form(
                     if let Some(h) = &i.hint {
                         edit = edit.hint_text(h.as_str());
                     }
-                    ui.add(edit);
+                    let resp = ui.add(edit);
+                    if kind == "secret" {
+                        // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
+                        crate::gui::text_input::mark_private(ui.ctx(), resp.id);
+                    }
                 }
             }
             ui.end_row();

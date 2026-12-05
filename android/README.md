@@ -155,7 +155,7 @@ which runs [build-apk.sh](build-apk.sh). Nothing is installed on anyone's PC.
 
 ### The Java in the APK
 
-Seven small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
+Ten small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
 `build-apk.sh` with the runner's `javac` against the platform's `android.jar` and turned into
 `classes.dex` by the SDK's `d8`; no Gradle, no libraries:
 
@@ -190,6 +190,18 @@ Seven small classes under [java/](java/us/united_humanity/humanityos/) (since 20
   (`onNewIntent`). A notice's extras are read only through its private door, never through the
   link alias (docs/design/notifications.md section 13). `ChatService` also answers whether
   Android's battery optimisation leaves the app alone and opens Android's battery list.
+- `Microphone` (2026-11-30): asks for the microphone at the moment a call starts or is answered,
+  and says whether it is allowed.
+- `NoGpu` (2026-11-30): Android's own dialog with the app's words when no graphics adapter can draw
+  the pages.
+- `TextInput` (2026-12-04, BUG-461): the keyboard's text connection. NativeActivity hands the app
+  key presses only, so swipe typing, picked suggestions, voice typing and emoji (committed text)
+  typed nothing. An invisible 1x1 view laid over NativeActivity's gives the keyboard a real editor
+  (`onCreateInputConnection`: Android's own `BaseInputConnection` over a copy of the box) and
+  reports each change; [src/gui/text_input.rs](../src/gui/text_input.rs) turns each step into egui
+  events and keeps the copy in step with the box. Secret boxes get a password keyboard with no
+  suggestions and no learning. Nothing typed is written to the log; `adb logcat -s HumanityOS`
+  shows "text input:" lines when the keyboard opens and closes.
 
 Why Java and not a chain of JNI calls from Rust: `javac` checks every Android class, method and
 argument when the APK is built, where a JNI call names its method in a string that fails only on a

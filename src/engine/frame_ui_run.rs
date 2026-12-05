@@ -40,6 +40,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     let window_px: (u32, u32) = gpu.window.inner_size().into();
     let covered = crate::gui::visible_area::platform_covered(&gpu.window);
     crate::gui::visible_area::before_frame(&state.egui_ctx, &mut raw_input, covered, window_px);
+    // On a phone, what the keyboard typed since the last frame (a composed word, a swiped word, an
+    // emoji, a deletion) as egui's events (gui/text_input.rs, BUG-461); nothing on a desktop.
+    crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
     let full_output = state.egui_ctx.run(raw_input, |ctx| {

@@ -5,7 +5,8 @@
 //! a foreground service (rung A4, "stay connected while closed") is a Java class Android
 //! instantiates itself, and Android's key store is a Java interface (since then the window's
 //! insets, `VisibleArea`, and Attach's document picker, `PickFiles`, an activity of its own because
-//! only an activity receives a picker's answer, 2026-11-23). The Java is a few small
+//! only an activity receives a picker's answer, 2026-11-23; and since 2026-12-04 the keyboard's text
+//! connection, `TextInput`, src/gui/text_input.rs, BUG-461). The Java is a few small
 //! classes under `android/java/`, compiled by android/build-apk.sh with `javac` against the
 //! platform's android.jar and turned into `classes.dex` with `d8`, both from the SDK on GitHub's
 //! runner (no Gradle). The key store's work is done in Java (`KeyStoreBridge`) rather than as a
@@ -165,8 +166,24 @@ pub const BATTERY_EXEMPT: JavaCall = JavaCall { class: "ChatService", method: "b
 /// request): false when this phone has no such screen.
 pub const BATTERY_SETTINGS_OPEN: JavaCall = JavaCall { class: "ChatService", method: "openBatterySettings", sig: "(Landroid/app/Activity;)Z" };
 
+/// A text box took the focus (2026-12-04, BUG-461, src/gui/text_input.rs): the keyboard's copy starts
+/// as its text and selection (UTF-16), a secret box asks for a password keyboard, the last int is the
+/// copy's number.
+pub const TEXT_INPUT_START: JavaCall =
+    JavaCall { class: "TextInput", method: "start", sig: "(Landroid/app/Activity;Ljava/lang/String;IIZI)V" };
+/// The box changed by itself: the copy is put right (text, selection, the copy's number).
+pub const TEXT_INPUT_SYNC: JavaCall = JavaCall { class: "TextInput", method: "sync", sig: "(Landroid/app/Activity;Ljava/lang/String;III)V" };
+/// The focused box was tapped: the keyboard opens again (BUG-451).
+pub const TEXT_INPUT_SHOW: JavaCall = JavaCall { class: "TextInput", method: "show", sig: "(Landroid/app/Activity;)V" };
+/// No box has the focus: the keyboard closes.
+pub const TEXT_INPUT_STOP: JavaCall = JavaCall { class: "TextInput", method: "stop", sig: "(Landroid/app/Activity;)V" };
+/// The keyboard's reports since the last call (seven strings each), taken; null when none.
+pub const TEXT_INPUT_TAKE: JavaCall = JavaCall { class: "TextInput", method: "take", sig: "()[Ljava/lang/String;" };
+/// Wait (up to 30 s) until the keyboard changes its copy: true when it did.
+pub const TEXT_INPUT_WAIT: JavaCall = JavaCall { class: "TextInput", method: "waitForChange", sig: "()Z" };
+
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 33] = [
+pub const ALL: [JavaCall; 39] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -200,6 +217,12 @@ pub const ALL: [JavaCall; 33] = [
     ARRIVE_TAKE,
     BATTERY_EXEMPT,
     BATTERY_SETTINGS_OPEN,
+    TEXT_INPUT_START,
+    TEXT_INPUT_SYNC,
+    TEXT_INPUT_SHOW,
+    TEXT_INPUT_STOP,
+    TEXT_INPUT_TAKE,
+    TEXT_INPUT_WAIT,
 ];
 
 /// The JNI descriptor of a Java type as the sources write it (the few the calls use).
@@ -480,5 +503,33 @@ mod tests {
         }
         elements.push_str(rest);
         assert!(!elements.contains("REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), "the manifest must not ask for REQUEST_IGNORE_BATTERY_OPTIMIZATIONS");
+    }
+
+    /// THE KEYBOARD'S TEXT CONNECTION (2026-12-04, BUG-461): the copy is reported when the
+    /// keyboard's outermost batch ends (BaseInputConnection batches each of its own edits, so every
+    /// commit, composing step and deletion reaches the app); a key is never handed to
+    /// BaseInputConnection's own sendKeyEvent (it sends the key through the window, whose input
+    /// NativeActivity takes, so the box would change and the copy would not); a secret box asks for a
+    /// password keyboard with no suggestions and no learning; no box opens the keyboard's full-screen
+    /// editing view; and nothing typed is written to the log. Seen red 2026-12-04 with
+    /// `super.sendKeyEvent(event)` put back at the end of TextInput.Connection.sendKeyEvent: "a key
+    /// must never go through the window NativeActivity reads".
+    #[test]
+    fn the_keyboard_connection_reports_every_change_and_keeps_secrets() {
+        let src = java("TextInput");
+        let end = method(&src, "public boolean endBatchEdit(");
+        assert!(end.contains("report(view)"), "the copy is reported when the outermost batch ends:\n{end}");
+        let keys = method(&src, "public boolean sendKeyEvent(");
+        assert!(!keys.contains("super.sendKeyEvent"), "a key must never go through the window NativeActivity reads:\n{keys}");
+        let editor = method(&src, "public InputConnection onCreateInputConnection(");
+        assert!(editor.contains("IME_FLAG_NO_EXTRACT_UI") && editor.contains("IME_FLAG_NO_FULLSCREEN"), "no full-screen editing view:\n{editor}");
+        let secret = editor.split("if (secret) {").nth(1).and_then(|r| r.split("} else {").next()).unwrap_or_else(|| panic!("no secret branch:\n{editor}"));
+        for flag in ["TYPE_TEXT_VARIATION_PASSWORD", "TYPE_TEXT_FLAG_NO_SUGGESTIONS", "IME_FLAG_NO_PERSONALIZED_LEARNING"] {
+            assert!(secret.contains(flag), "a secret box asks for {flag}:\n{secret}");
+        }
+        assert!(editor.contains("!secret && Build.VERSION.SDK_INT >= 30"), "a secret box's text is not handed over as surrounding text:\n{editor}");
+        for line in src.lines().filter(|l| l.contains("Log.")) {
+            assert!(!line.contains("copy") && !line.contains("+ text"), "nothing typed is written to the log: {line}");
+        }
     }
 }
