@@ -3435,7 +3435,7 @@ terminal. Before this the only way to get a phone's log was a USB cable and Andr
 - The copy is made when the panel opens, when a part is ticked or unticked, and on "Read the logs
   again", and that very text is both shown and sent; the send is also held to the recovery-phrase
   guard on the text (the person's own phrase).
-- Sent as a file, `run-log-<date>.txt`, through the chat's attach path (`attach_send.rs`
+- Sent as a file, `humanityos-logs-<date>.txt`, through the chat's attach path (`attach_send.rs`
   `send_bytes_to_dm`): encrypted on the device, uploaded as ciphertext, its marker sealed inside the
   direct message, like any file sent there. The conversation opens once it is on its way.
 - Tests: `send_log/scrub_tests.rs` (a line per kind of secret, none survives; what a helper needs is

@@ -107,7 +107,7 @@ fn the_copy_holds_no_secret_and_says_what_it_is() {
     // What a helper reads it for is still there, and a key keeps its first twelve characters.
     assert!(copy.text.contains("call: microphone opened at 48000 Hz"), "{}", copy.text);
     assert!(copy.text.contains("identified as a1b2c3d4e5f6(hidden)"), "{}", copy.text);
-    assert_eq!(file_name("2026-12-03"), "run-log-2026-12-03.txt");
+    assert_eq!(file_name("2026-12-03"), "humanityos-logs-2026-12-03.txt");
 }
 
 /// The panel the phone sweep and a person see: opened on the logs there are, every one of them

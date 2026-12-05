@@ -38,7 +38,7 @@
 //!   cannot carry the copy past the cap.
 //! - The send is held to the recovery-phrase guard on the text itself (`guard_stops`, the person's
 //!   own phrase, four words in order), behind the scrubber's own rule.
-//! - It goes as a file (`run-log-<date>.txt`) through the chat's own attach path
+//! - It goes as a file (`humanityos-logs-<date>.txt`) through the chat's own attach path
 //!   (chat/attach_send.rs `send_bytes_to_dm`): encrypted on this device with a fresh key, uploaded
 //!   as ciphertext, its marker sealed inside the direct message, like any file sent there. The
 //!   person's conversation with them opens, where the upload lands (the chat page drains it).
@@ -360,7 +360,7 @@ fn today() -> String {
 
 /// The name the file is sent under.
 pub(crate) fn file_name(date: &str) -> String {
-    format!("run-log-{date}.txt")
+    format!("humanityos-logs-{date}.txt")
 }
 
 /// What a press in the panel asked for (acted on after drawing, when the app state is free).
