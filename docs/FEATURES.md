@@ -268,7 +268,18 @@ crate, built in, never the default); then mic gain 0–200% (clip-protected,
 applied after the cleaner); TRANSMIT modes Open mic / Push-to-talk /
 Voice-activated / Push-to-mute (bindable push key via raw winit input + VAD
 threshold). Defaults: Standard noise removal (Light on Android) + echo
-cancelling + Push-to-talk on CapsLock. Plan and measurements:
+cancelling + Push-to-talk on CapsLock. LOSS REPAIR (call audio rung 2,
+2026-12-03, no AI, no new crate): the encoder sends Opus in-band FEC with an
+expected loss of 10 % (`EXPECTED_LOSS_PERCENT`; DTX off); `VoiceFrame` carries
+each packet's RTP sequence number and media time; per peer a `PeerReceiver`
+follows the numbering (wrap-safe) and fills a lost packet from the next packet's
+FEC copy, a longer hole or a packet not arriving in time with Opus concealment
+(at most 5 frames, about 100 ms; a longer hole stays silent and the decoder
+restarts), and drops late or repeated packets. Browsers send FEC by default, so
+web-to-app calls are repaired too. One log line per session counts what was
+repaired. The Opus crate is built from `vendor/unsafe-libopus/` (the published
+0.2.0 concealed SILK and hybrid frames at full scale; `vendor/README.md`). Plan
+and measurements:
 `docs/reference/research/2026-12-02-call-audio-quality/README.md`. WebRTC audio
 is strictly opt-in (a connection only negotiates an audio m-line when asked), so
 the P2P data mesh is unchanged. The voice-room JOIN registers with the relay

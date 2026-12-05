@@ -14,7 +14,7 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: c50167b4422470e4bee22dd116d12b473c9d53d2a75054caf74d12d2711abd7b
+Fingerprint: 0447fc697ddb3c6b7ff366941826dfdc3dc3a946604f4c86444c9f5e99f580ee
 Body checksum: 670c450cccdbf6dfb846547ca66653a68218ff8af91011d78a3a3189ce00dd5a
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (760)

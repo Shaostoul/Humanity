@@ -74,8 +74,8 @@ impl Rig {
             if eb.iter().any(|e| matches!(e, WebrtcEvent::VoiceConnected { .. })) {
                 self.b.send_voice("aa".into(), payload.clone());
             }
-            a_heard = ea.iter().any(|e| matches!(e, WebrtcEvent::VoiceFrame { peer, opus } if peer == "bb" && *opus == payload));
-            b_heard = eb.iter().any(|e| matches!(e, WebrtcEvent::VoiceFrame { peer, opus } if peer == "aa" && *opus == payload));
+            a_heard = ea.iter().any(|e| matches!(e, WebrtcEvent::VoiceFrame { peer, opus, .. } if peer == "bb" && *opus == payload));
+            b_heard = eb.iter().any(|e| matches!(e, WebrtcEvent::VoiceFrame { peer, opus, .. } if peer == "aa" && *opus == payload));
             thread::sleep(Duration::from_millis(10));
         }
         let brief = |events: &[WebrtcEvent]| -> Vec<String> {

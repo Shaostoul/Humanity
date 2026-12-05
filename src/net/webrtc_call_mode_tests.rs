@@ -217,7 +217,7 @@ fn candidate_lines(signals: &[Value]) -> Vec<String> {
 
 fn frame_from(events: &[WebrtcEvent], peer: &str) -> Option<Vec<u8>> {
     events.iter().find_map(|e| match e {
-        WebrtcEvent::VoiceFrame { peer: p, opus } if p == peer => Some(opus.clone()),
+        WebrtcEvent::VoiceFrame { peer: p, opus, .. } if p == peer => Some(opus.clone()),
         _ => None,
     })
 }

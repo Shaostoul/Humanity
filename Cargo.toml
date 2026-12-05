@@ -619,6 +619,10 @@ opt-level = 3
 rav1d = { path = "vendor/rav1d" }
 # Android audio: microphone streams ask for the voice-call preset (echo cancelling), vendor/README.md.
 ndk = { path = "vendor/ndk" }
+# Opus: the published 0.2.0 with one translation fix. Its concealment of a lost SILK or hybrid frame
+# came out at full scale (a blast instead of a patch), which call audio rung 2 would have played on
+# every lost packet. vendor/README.md.
+unsafe-libopus = { path = "vendor/unsafe-libopus" }
 
 # NOTE: a UI-snapshot harness (render egui pages to PNGs for review/regression,
 # v0.495) lives in src/gui/ui_snapshots.rs. It uses the app's OWN egui + egui-wgpu

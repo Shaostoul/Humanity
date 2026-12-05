@@ -92,3 +92,57 @@ Android 8 (API 26); there the stream keeps the default preset.
 
 **Going back.** When cpal (or ndk) offers an input preset itself, set it there,
 delete `vendor/ndk/` and its line in `[patch.crates-io]`.
+
+## unsafe-libopus 0.2.0 (`vendor/unsafe-libopus/`)
+
+**What it is.** libopus 1.3.1 translated from C to Rust by c2rust
+(<https://github.com/DCNick3/unsafe-libopus>), BSD-3-Clause
+(`unsafe-libopus/LICENSE`). Every voice call encodes and decodes Opus with it
+(`src/net/voice.rs`). Copied from the crates.io 0.2.0 package on 2026-12-04.
+
+**What was left out.** The package's top-level `tests/` folder and its three
+test-only dependencies (`insta`, `libc`, `libc-stdhandle`), the
+`[profile.release]` section of its manifest (cargo ignores a dependency's
+profiles and says so in every build), and upstream's CI files. `src/` is the
+published crate's except for the patch and one added line at the top of
+`src/lib.rs` that allows the crate's own warnings: from crates.io cargo never
+shows them, as a path dependency it would print 56 into every build of ours.
+
+**The patch (six literals: three in `src/silk/PLC.rs`, three in
+`src/silk/CNG.rs`, each file marked "HumanityOS patch" at its top).** SILK's
+packet-loss concealment and its comfort noise write each output sample through
+`silk_SAT16(silk_SAT16(x))`, a clamp to 16 bits. C's lower bound is
+`((opus_int16)0x8000)`, which is -32768. The translation kept the outer clamp's
+bound as the named constant but wrote the inner one as the bare literal
+`0x8000`, which in Rust is +32768. So the inner clamp read "if x < 32768 then
+32768", true for every sample, and the outer clamp turned that into +32767:
+**every concealed SILK or hybrid frame came out as constant full scale**, and
+because SILK keeps its own output as history, the real frames after it were
+wrong too. CELT's concealment is separate code and was fine. The patch writes
+`-0x8000` in both places of each of the six sites.
+
+Nothing of ours called concealment before call audio rung 2 (2026-12-04), which
+is how it went unseen; libopus itself calls it for a 5 ms cross-fade whenever a
+stream switches from SILK or hybrid to CELT, so that switch has carried a short
+full-scale burst all along.
+
+**Measured, 2026-12-04** (a scratch program outside the repo: one second of
+speech-like sound, 20 ms packets, one packet replaced by concealment; root mean
+square of the 16-bit output, full scale 32767). Published crate: the concealed
+frame 32,034 where the lost frame was about 5,400, and the next real frame
+12,553 where it should be about 5,400, in every SILK and hybrid configuration
+tried (wideband SILK, super-wideband and fullband hybrid), debug and release.
+This copy: 4,661 then 3,335. On a held vowel with six packets lost in a row,
+this copy holds 3,596, 3,157, 2,604, 2,577, 2,665, 2,863 against a clean level
+near 3,180. CELT-only streams measured the same with both. In the repo,
+`net::voice::tests::three_lost_packets_are_concealed_not_silent` fails on the
+published crate (it bounds the concealed frames' energy from above as well as
+from below).
+
+**Upstream.** Not checked and not reported: reading upstream's repository for a
+later fix needs the network, and a report is a public post, which is the
+operator's call. A newer release may already have it.
+
+**Going back to crates.io.** When a release has `-0x8000` (or the named
+constant) at those six sites: delete `vendor/unsafe-libopus/`, delete its line
+under `[patch.crates-io]` in `Cargo.toml`, and run `just test-lib net::voice`.

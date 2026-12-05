@@ -253,7 +253,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         ));
                         state.gui_state.voice_connected_peers.insert(peer);
                     }
-                    crate::net::webrtc::WebrtcEvent::VoiceFrame { peer, opus } => {
+                    crate::net::webrtc::WebrtcEvent::VoiceFrame { peer, seq, rtp_time, opus } => {
                         // Phase D: inbound Opus from a voice peer -> the voice
                         // session decodes, mixes, and plays it. Count frames
                         // for the debug log (~50 frames ~= 1s of speech).
@@ -263,7 +263,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         if !crate::gui::pages::chat::voice_wanted(&state.gui_state) {
                             continue;
                         }
-                        crate::net::voice::push_remote_opus(peer.clone(), opus.clone());
+                        crate::net::voice::push_remote_opus(peer.clone(), seq, rtp_time, opus.clone());
                         state.gui_state.voice_rx_frames = state.gui_state.voice_rx_frames.wrapping_add(1);
                         if state.gui_state.voice_rx_frames % 100 == 1 {
                             humanity_core::debug::push_debug(format!(

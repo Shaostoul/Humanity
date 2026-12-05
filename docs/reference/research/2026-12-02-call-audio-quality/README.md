@@ -221,3 +221,65 @@ TV's HDMI delay) needs a test call on the operator's setup; the session's delay 
 is the first thing to read after it. The plan's two-second self-test in Settings (cost on this
 computer shown beside each choice), the call bar's status line and the Dev page's per-stage
 numbers are not built.
+
+## Rung 2 built (2026-12-04)
+
+**What was built** (`src/net/voice.rs`, `PeerReceiver`; `src/net/webrtc.rs`, `VoiceFrame`):
+- `WebrtcEvent::VoiceFrame` carries each packet's RTP sequence number (16 bits) and media time
+  (32 bits, 48 kHz), from str0m's `MediaData.seq_range` and `.time`, through to the voice thread.
+- The encoder turns on Opus in-band FEC with an expected loss of **10 %**
+  (`EXPECTED_LOSS_PERCENT`). At 0 libopus sends no copy; at a few percent the copy is coarse or
+  left out; 10 % is a home Wi-Fi or mobile link on a bad minute; well above it the copy takes
+  bits from every call's main voice. It is a fixed figure: following the loss the other side
+  reports (RTCP) is not built. DTX stays off.
+- Per peer, a `PeerReceiver` follows the numbering (wrapping arithmetic, so 65535 to 0 is one
+  step). A hole of up to 5 packets is filled before the arriving packet plays: the last missing
+  frame from that packet's FEC copy (`decode_fec`), any before it by Opus concealment. A longer
+  hole stays silent and the decoder starts clean. A packet behind the expected number is dropped
+  (late, or sent twice) unless it is more than a second behind or carries a newer media time,
+  which is the same person back with new numbering.
+- Nothing arriving in time: while the speaker is playing but holds under 30 ms and a peer has
+  nothing queued, that peer gets one concealed frame, at most 5 between two real packets. A frame
+  concealed that way is not filled again when the hole is found, and a packet that was only late
+  still plays (nothing real is thrown away; rung 3's buffer is what will trade delay properly).
+- One line in the log and the debug console per session: frames rebuilt, concealed, late packets
+  dropped, restarts.
+
+**What differed from the plan.**
+1. *The Opus crate's concealment was broken, and is now patched.* unsafe-libopus 0.2.0 conceals
+   a lost SILK or hybrid frame as constant full scale (a translation slip in a 16-bit clamp;
+   `vendor/README.md` has the account). With FEC on, our own streams are SILK or hybrid (FEC
+   exists only there), so as published, every concealed frame would have been a blast at the
+   listener. The crate is now built from `vendor/unsafe-libopus/` with six literals fixed, under
+   `[patch.crates-io]`, the same way as rav1d. So "no new crate" held, but "no change to the
+   crates" did not. libopus runs the same concealment itself for a 5 ms cross-fade when a stream
+   switches from SILK or hybrid to CELT; without FEC our encoder made that switch 0.22 s into
+   the test's speech, so the fault was reachable before this rung too.
+2. *A hole of two to five packets* uses the FEC copy for its last frame as well, not concealment
+   for all of them.
+3. *The bitrate did not rise.* With FEC on the test's speech is hybrid at about 35 kbit/s,
+   against about 37 kbit/s CELT without it: the copy is paid for out of the main voice's bits.
+
+**Measured** (tests in `src/net/voice.rs`; error is the energy of the difference from what a
+listener hears with nothing lost, over that frame's energy: 0 identical, 1 silence):
+- One packet lost in the loudest part of a syllable: the frame rebuilt from the next packet's
+  copy scores **0.023**; concealment alone 0.183; silence 1.000. From three packets later on the
+  sound is the clean sound again (0.0000). The test's ceiling for the rebuilt frame is 0.35.
+- Three packets lost in a row in a held vowel: the three filled frames carry 0.72, 0.33 and 0.42
+  of the clean frames' energy (the test wants between 0.25 and 2.5: sound, at the voice's level).
+- 65535 to 0 is not a gap and gives the same samples as no wrap; a repeated packet, a late one
+  already patched and a swapped pair each play once.
+
+**Red first.** With the filling and the encoder's FEC switched off, five tests failed: the lost
+frame's time was not filled (47,040 samples for 48,000; 45,120 for the three-packet hole), and
+the late-packet, wraparound and nothing-in-time tests failed at their filling steps. The
+numbering and the late-packet rule were already in that first version, so "65535 to 0 is the
+next packet" and "a repeated packet adds nothing" were never seen failing on their own. The
+first green run then showed the concealed frames at 51 and 33 times the clean energy, which is
+how the crate's fault was found; the test's upper bound is there for it.
+
+**Still open from rung 2.** No call over a lossy link has been made: the figures are from tests,
+not from ears. The loss percentage does not follow what the far side reports. Settings shows
+nothing about loss repair, and the Dev page has no counters (the log line is all). Packets are
+taken to be 20 ms, the browsers' default; a sender using another frame length would get its
+holes filled with 20 ms frames.

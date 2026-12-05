@@ -22,6 +22,17 @@ pub const SR: u32 = 48_000;
 pub const FRAME: usize = 960;
 const OPUS_APPLICATION_VOIP: i32 = 2048; // OPUS_APPLICATION_VOIP
 
+/// The share of packets the encoder is told to expect lost (call audio rung 2, 2026-12-03). With
+/// in-band FEC on, every Opus packet also carries a smaller copy of the frame BEFORE it, so a
+/// listener who loses one packet rebuilds it from the next. libopus only spends bits on that copy
+/// when this figure says loss is likely, and it sizes the copy by it. 10 % because: at 0 no copy
+/// is sent at all; at a few percent libopus keeps the copy coarse or leaves it out; 10 % is a home
+/// Wi-Fi or mobile link on a bad minute, which is exactly the call this repair is for; and well
+/// above it the copy takes so many bits from the main voice that every call sounds worse to
+/// protect the few bad ones. It is fixed for now: following the loss the other side actually
+/// reports (RTCP) is a later rung's job.
+pub const EXPECTED_LOSS_PERCENT: i32 = 10;
+
 // ---- Safe Opus wrappers (the only unsafe in the voice path) ----
 
 /// A mono 48 kHz Opus encoder. One instance per sender; not shared across
@@ -39,7 +50,16 @@ impl Encoder {
         if err != 0 || st.is_null() {
             return Err(format!("opus_encoder_create failed (err {err})"));
         }
-        Ok(Self { st })
+        let enc = Self { st };
+        // Loss repair (rung 2): in-band FEC and the expected loss. DTX stays off (a later rung).
+        let fec = unsafe { unsafe_libopus::opus_encoder_ctl!(enc.st, unsafe_libopus::OPUS_SET_INBAND_FEC_REQUEST, 1) };
+        let loss = unsafe {
+            unsafe_libopus::opus_encoder_ctl!(enc.st, unsafe_libopus::OPUS_SET_PACKET_LOSS_PERC_REQUEST, EXPECTED_LOSS_PERCENT)
+        };
+        if fec != 0 || loss != 0 {
+            return Err(format!("opus encoder refused loss repair (FEC {fec}, loss {loss})"));
+        }
+        Ok(enc)
     }
     /// Encode exactly one 960-sample mono frame into `out`; returns the byte len.
     pub fn encode(&mut self, pcm: &[i16], out: &mut [u8]) -> Option<usize> {
@@ -73,11 +93,31 @@ impl Decoder {
         Ok(Self { st })
     }
     /// Decode one Opus packet into up to `FRAME` mono samples; returns count.
-    /// Pass an empty slice with `fec=false` to invoke packet-loss concealment.
     pub fn decode(&mut self, data: &[u8], out: &mut [i16]) -> Option<usize> {
+        self.run(data, out, false)
+    }
+    /// Rebuild the frame BEFORE `next_packet` from the smaller copy of it that packet carries
+    /// (Opus in-band FEC), for when that earlier packet never arrived. Call it first, then
+    /// [`Decoder::decode`] on the same packet. When the packet carries no copy, libopus conceals
+    /// instead, so one 20 ms frame comes out either way.
+    pub fn decode_fec(&mut self, next_packet: &[u8], out: &mut [i16]) -> Option<usize> {
+        self.run(next_packet, out, true)
+    }
+    /// Packet-loss concealment: one 20 ms frame that carries on from the sound so far (and fades
+    /// when called many times in a row), for a frame nothing can rebuild.
+    pub fn conceal(&mut self, out: &mut [i16]) -> Option<usize> {
+        self.run(&[], out, false)
+    }
+    /// `opus_decode`: no data means "this frame was lost"; `fec` asks for the copy of the previous
+    /// frame instead of the packet's own. For both, libopus wants the frame size to be exactly the
+    /// missing time, which is our 960 samples.
+    fn run(&mut self, data: &[u8], out: &mut [i16], fec: bool) -> Option<usize> {
+        if out.len() < FRAME {
+            return None;
+        }
         let (ptr, len) = if data.is_empty() { (std::ptr::null(), 0) } else { (data.as_ptr(), data.len() as i32) };
         let n = unsafe {
-            unsafe_libopus::opus_decode(self.st, ptr, len, out.as_mut_ptr(), FRAME as i32, 0)
+            unsafe_libopus::opus_decode(self.st, ptr, len, out.as_mut_ptr(), FRAME as i32, fec as i32)
         };
         if n < 0 { None } else { Some(n as usize) }
     }
@@ -85,6 +125,119 @@ impl Decoder {
 impl Drop for Decoder {
     fn drop(&mut self) {
         unsafe { unsafe_libopus::opus_decoder_destroy(self.st) };
+    }
+}
+
+// ---- Loss repair (call audio rung 2, 2026-12-03) ----
+
+/// The most 20 ms frames in a row that are made up for one hole (about 100 ms). Opus concealment
+/// repeats and fades the last sound; past this it is a drone or nothing, so a longer hole stays
+/// silent and the decoder starts clean on the next packet.
+pub(crate) const MAX_CONCEAL_FRAMES: u16 = 5;
+/// How far behind the expected sequence number a packet may be and still be "late" (one second).
+/// Further behind than that, it is a new stream from the same person (they left and came back,
+/// and sequence numbers start anywhere), not an old packet.
+const LATE_WINDOW: i16 = 50;
+
+/// What one peer's receiver did about loss, counted for the session's line in the log.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RepairCounts {
+    /// Frames rebuilt from the next packet's FEC copy.
+    pub rebuilt: u32,
+    /// Frames made up by concealment (a hole of several packets, or nothing arriving in time).
+    pub concealed: u32,
+    /// Packets dropped because they came late or twice: their time had already been played.
+    pub late: u32,
+    /// Holes too long to patch, and streams that started over.
+    pub restarts: u32,
+}
+
+/// One remote person's voice: their Opus decoder and where their packet numbering stands, so a
+/// lost packet becomes a short patch instead of a hole. Packets are RTP: each carries a 16-bit
+/// sequence number that goes up by one per packet and wraps from 65535 to 0, and a 32-bit media
+/// time. All arithmetic on them is wrapping. (Rung 3's adaptive buffer takes these calls over.)
+pub(crate) struct PeerReceiver {
+    dec: Decoder,
+    /// The sequence number the next packet should carry; None before the first packet.
+    next_seq: Option<u16>,
+    /// The RTP media time of the newest packet played.
+    last_time: u32,
+    /// Frames concealed because nothing arrived in time, since the last packet that did. They
+    /// filled time already, so a hole found afterwards is filled that much less.
+    starved: u16,
+    pcm: [i16; FRAME],
+    pub(crate) counts: RepairCounts,
+}
+impl PeerReceiver {
+    pub(crate) fn new() -> Result<Self, String> {
+        Ok(Self { dec: Decoder::new()?, next_seq: None, last_time: 0, starved: 0, pcm: [0; FRAME], counts: RepairCounts::default() })
+    }
+
+    /// One packet arrived: append what should be heard to `out`. In order: just its frame. After
+    /// a hole: the missing frames first (the last of them rebuilt from this packet's FEC copy, any
+    /// before it concealed), then its frame. Late or twice: nothing.
+    pub(crate) fn packet(&mut self, seq: u16, rtp_time: u32, opus: &[u8], out: &mut VecDeque<f32>) {
+        if let Some(next) = self.next_seq {
+            // How many packets ahead of the expected one this is. The wrapping subtraction read as
+            // signed makes 65535 -> 0 a step of one, and anything "behind" negative.
+            let ahead = seq.wrapping_sub(next) as i16;
+            if ahead < 0 {
+                let newer_time = (rtp_time.wrapping_sub(self.last_time) as i32) > 0;
+                if ahead > -LATE_WINDOW && !newer_time {
+                    // Already played (or patched): playing it now would repeat or reorder sound.
+                    self.counts.late += 1;
+                    return;
+                }
+                self.restart();
+            } else if ahead as u16 > MAX_CONCEAL_FRAMES {
+                self.restart();
+            } else if ahead > 0 {
+                let fill = (ahead as u16).saturating_sub(self.starved);
+                for i in 0..fill {
+                    let last = i + 1 == fill;
+                    let n = if last { self.dec.decode_fec(opus, &mut self.pcm) } else { self.dec.conceal(&mut self.pcm) };
+                    if let Some(n) = n {
+                        if last { self.counts.rebuilt += 1 } else { self.counts.concealed += 1 }
+                        out.extend(self.pcm[..n].iter().map(|&s| s as f32 / 32768.0));
+                    }
+                }
+            }
+        }
+        if let Some(n) = self.dec.decode(opus, &mut self.pcm) {
+            out.extend(self.pcm[..n].iter().map(|&s| s as f32 / 32768.0));
+        }
+        self.next_seq = Some(seq.wrapping_add(1));
+        self.last_time = rtp_time;
+        self.starved = 0;
+    }
+
+    /// The speaker is about to run out and this person's next packet has not come: append one
+    /// concealed frame, so a late packet costs a soft patch instead of a hole and a restart. At
+    /// most [`MAX_CONCEAL_FRAMES`] between two real packets (which is also what ends it when they
+    /// simply stopped talking). Returns whether a frame was added.
+    pub(crate) fn starve(&mut self, out: &mut VecDeque<f32>) -> bool {
+        if self.next_seq.is_none() || self.starved >= MAX_CONCEAL_FRAMES {
+            return false;
+        }
+        self.starved += 1;
+        match self.dec.conceal(&mut self.pcm) {
+            Some(n) => {
+                self.counts.concealed += 1;
+                out.extend(self.pcm[..n].iter().map(|&s| s as f32 / 32768.0));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// A hole too long to patch, or the stream started over: nothing is made up, and the decoder
+    /// forgets the old sound so the next packet does not start from a stale state.
+    fn restart(&mut self) {
+        self.counts.restarts += 1;
+        self.starved = 0;
+        if let Ok(d) = Decoder::new() {
+            self.dec = d;
+        }
     }
 }
 
@@ -1022,8 +1175,16 @@ impl Drop for SessionLive {
 static VOICE_SESSION_STATUS: Mutex<String> = Mutex::new(String::new());
 /// Encoded mic Opus frames waiting to be sent to peers (drained by lib.rs).
 static VOICE_SEND: Mutex<VecDeque<Vec<u8>>> = Mutex::new(VecDeque::new());
-/// Inbound Opus frames (peer_key, opus) waiting to be decoded + played.
-static VOICE_REMOTE: Mutex<VecDeque<(String, Vec<u8>)>> = Mutex::new(VecDeque::new());
+/// One inbound voice packet: who sent it, its RTP sequence number and media time (what loss repair
+/// goes by), and the Opus payload.
+struct RemotePacket {
+    peer: String,
+    seq: u16,
+    rtp_time: u32,
+    opus: Vec<u8>,
+}
+/// Inbound Opus packets waiting to be decoded + played.
+static VOICE_REMOTE: Mutex<VecDeque<RemotePacket>> = Mutex::new(VecDeque::new());
 
 fn set_voice_status(s: &str) {
     if let Ok(mut g) = VOICE_SESSION_STATUS.lock() {
@@ -1082,12 +1243,18 @@ fn queue_mic_frame(opus: &[u8]) {
     }
 }
 
-/// Queue one inbound Opus frame from `peer` for decode + playback.
-pub fn push_remote_opus(peer: String, opus: Vec<u8>) {
+/// The speaker holding less than this (ms) while it plays means the next packet is late or lost:
+/// a peer with nothing queued gets a concealed frame. 30 ms is one 20 ms packet plus the loop's
+/// worst sleep (5 ms asked, up to about 15 ms on Windows), so the frame lands before the ring is dry.
+const STARVE_MS: usize = 30;
+
+/// Queue one inbound Opus packet from `peer` for decode + playback, with the RTP sequence number
+/// and media time it arrived under.
+pub fn push_remote_opus(peer: String, seq: u16, rtp_time: u32, opus: Vec<u8>) {
     if let Ok(mut q) = VOICE_REMOTE.lock() {
         // Bound the queue so a stalled playback thread can't grow it unbounded.
         if q.len() < 512 {
-            q.push_back((peer, opus));
+            q.push_back(RemotePacket { peer, seq, rtp_time, opus });
         }
     }
 }
@@ -1187,10 +1354,9 @@ fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) ->
     // Playback chain (per-peer Opus decode -> per-peer sample queue -> mix across
     // peers at 48 kHz -> out rate -> speaker). The per-peer QUEUE is the key fix:
     // consecutive frames from one peer must play in sequence, never be summed.
-    let mut decoders: HashMap<String, Decoder> = HashMap::new();
+    let mut receivers: HashMap<String, PeerReceiver> = HashMap::new();
     let mut pcmq: HashMap<String, VecDeque<f32>> = HashMap::new();
     let mut down = Resampler::new(SR, out_rate);
-    let mut dec_out = [0i16; FRAME];
     let mut resampled: Vec<f32> = Vec::with_capacity(FRAME * 2);
     // The playback jitter buffer: since when the speaker's ring has been empty (None while it plays).
     let mut dry_since: Option<std::time::Instant> = None;
@@ -1253,29 +1419,39 @@ fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) ->
         // Decode each arriving packet and APPEND it to that peer's sample queue,
         // so consecutive frames play in SEQUENCE. (Summing them, as before, both
         // garbled the audio and dropped time, which produced the periodic static.)
-        let remote: Vec<(String, Vec<u8>)> =
+        // Loss repair (rung 2): each peer's receiver follows the packets' sequence numbers and
+        // patches a hole (the next packet's FEC copy, or concealment) before the packet's own frame.
+        let remote: Vec<RemotePacket> =
             VOICE_REMOTE.lock().map(|mut q| q.drain(..).collect()).unwrap_or_default();
-        for (peer, opus) in remote {
-            if !decoders.contains_key(&peer) {
-                match Decoder::new() {
-                    Ok(d) => {
-                        decoders.insert(peer.clone(), d);
+        for RemotePacket { peer, seq, rtp_time, opus } in remote {
+            if !receivers.contains_key(&peer) {
+                match PeerReceiver::new() {
+                    Ok(r) => {
+                        receivers.insert(peer.clone(), r);
                     }
                     Err(_) => continue,
                 }
             }
-            if let Some(dec) = decoders.get_mut(&peer) {
-                if let Some(n) = dec.decode(&opus, &mut dec_out) {
-                    let q = pcmq.entry(peer).or_default();
-                    // Bound latency: if a peer backs up past ~0.5 s (clock drift /
-                    // a stall), drop the oldest audio back to ~0.25 s.
-                    if q.len() > SR as usize / 2 {
-                        let drop_n = q.len() - SR as usize / 4;
-                        q.drain(0..drop_n);
-                    }
-                    for &s in dec_out.iter().take(n) {
-                        q.push_back(s as f32 / 32768.0);
-                    }
+            if let Some(rx) = receivers.get_mut(&peer) {
+                let q = pcmq.entry(peer).or_default();
+                // Bound latency: if a peer backs up past ~0.5 s (clock drift /
+                // a stall), drop the oldest audio back to ~0.25 s.
+                if q.len() > SR as usize / 2 {
+                    let drop_n = q.len() - SR as usize / 4;
+                    q.drain(0..drop_n);
+                }
+                rx.packet(seq, rtp_time, &opus, q);
+            }
+        }
+        // Nothing in time: the speaker is playing but holds less than STARVE_MS and a peer has
+        // nothing queued, so their next packet is late or lost. One concealed frame each (capped
+        // per peer) keeps the sound going; a ring already dry is the jitter buffer's case below.
+        let ring_fill = (SR as usize).saturating_sub(spk_tx.slots());
+        if ring_fill > 0 && ring_fill < out_rate as usize * STARVE_MS / 1000 {
+            for (peer, rx) in receivers.iter_mut() {
+                let q = pcmq.entry(peer.clone()).or_default();
+                if q.is_empty() {
+                    rx.starve(q);
                 }
             }
         }
@@ -1324,6 +1500,23 @@ fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) ->
     // microphone and the speaker. Nothing is written here that a newer session may own by now.
     drop(in_stream);
     drop(out_stream);
+    // One line for the session: what loss repair did (read it after a call that sounded rough).
+    let total = receivers.values().fold(RepairCounts::default(), |mut t, r| {
+        t.rebuilt += r.counts.rebuilt;
+        t.concealed += r.counts.concealed;
+        t.late += r.counts.late;
+        t.restarts += r.counts.restarts;
+        t
+    });
+    if total != RepairCounts::default() {
+        let line = format!(
+            "Voice: loss repair this session: {} frames rebuilt from the next packet (FEC), {} concealed, \
+             {} late or repeated packets dropped, {} long gaps or restarts.",
+            total.rebuilt, total.concealed, total.late, total.restarts
+        );
+        log::info!("{line}");
+        humanity_core::debug::push_debug(line);
+    }
     Ok(())
 }
 
@@ -1463,6 +1656,209 @@ mod tests {
                 syllable * (0.2 * buzz + 0.15 * breath)
             })
             .collect()
+    }
+
+    // ── Loss repair (call audio rung 2) ──
+
+    /// One second of the speech-like sound as 50 Opus packets from our encoder (FEC on, as sent).
+    fn one_second_of_packets() -> Vec<Vec<u8>> {
+        packets_of(&speech_like(SR as usize))
+    }
+    /// One second of a held vowel (the speech-like sound's buzz and breath, with no gaps between
+    /// syllables), as packets: what concealment has to carry on from in the middle of a word.
+    fn one_second_of_held_vowel() -> Vec<Vec<u8>> {
+        let mut seed: u32 = 0x9E37_79B9;
+        let mut breath = 0.0f32;
+        let pcm: Vec<f32> = (0..SR as usize)
+            .map(|i| {
+                let phase = std::f32::consts::TAU * 120.0 * i as f32 / SR as f32;
+                let buzz: f32 = (1..=10).map(|k| (phase * k as f32).sin() / k as f32).sum();
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let white = (seed >> 8) as f32 / (1u32 << 23) as f32 - 1.0;
+                breath = 0.7 * breath + 0.3 * white;
+                0.6 * (0.2 * buzz + 0.15 * breath)
+            })
+            .collect();
+        packets_of(&pcm)
+    }
+    fn packets_of(pcm: &[f32]) -> Vec<Vec<u8>> {
+        let mut enc = Encoder::new().unwrap();
+        let mut pkt = [0u8; 4000];
+        pcm.chunks(FRAME)
+            .map(|c| {
+                let frame: Vec<i16> = c.iter().map(|v| (v.clamp(-1.0, 1.0) * 32767.0) as i16).collect();
+                let n = enc.encode(&frame, &mut pkt).unwrap();
+                pkt[..n].to_vec()
+            })
+            .collect()
+    }
+
+    /// Play `packets` through a fresh receiver, numbered from `first_seq`, leaving out the indices
+    /// in `lost`. Returns what would be heard and what the receiver counted.
+    fn play(packets: &[Vec<u8>], first_seq: u16, lost: &[usize]) -> (Vec<f32>, RepairCounts) {
+        let mut rx = PeerReceiver::new().unwrap();
+        let mut out = VecDeque::new();
+        for (i, p) in packets.iter().enumerate() {
+            if !lost.contains(&i) {
+                rx.packet(first_seq.wrapping_add(i as u16), (i * FRAME) as u32, p, &mut out);
+            }
+        }
+        (out.into_iter().collect(), rx.counts)
+    }
+
+    fn energy(x: &[f32]) -> f32 {
+        x.iter().map(|v| v * v).sum()
+    }
+    /// How wrong `got` is against `want`: the energy of the difference over the energy of `want`.
+    /// 0 is identical; 1 is what silence scores.
+    fn error_ratio(want: &[f32], got: &[f32]) -> f32 {
+        let diff: f32 = want.iter().zip(got).map(|(a, b)| (a - b) * (a - b)).sum();
+        diff / energy(want).max(1e-12)
+    }
+
+    /// The frame the tests lose: 560 to 580 ms, the loudest part of the third syllable.
+    const LOST: usize = 28;
+
+    #[test]
+    fn one_lost_packet_is_rebuilt_from_the_next_packets_copy() {
+        let packets = one_second_of_packets();
+        // The reference is what the listener hears with nothing lost (the codec's own output, so
+        // the comparison measures the repair and not Opus).
+        let (clean, none) = play(&packets, 1000, &[]);
+        assert_eq!(clean.len(), 50 * FRAME);
+        assert_eq!(none, RepairCounts::default(), "nothing lost, nothing repaired");
+
+        let (repaired, counts) = play(&packets, 1000, &[LOST]);
+        assert_eq!(repaired.len(), 50 * FRAME, "the lost frame's 20 ms is filled, so later sound is not early");
+        assert_eq!(counts.rebuilt, 1);
+        assert_eq!(counts.concealed, 0);
+
+        let at = LOST * FRAME..(LOST + 1) * FRAME;
+        let fec = error_ratio(&clean[at.clone()], &repaired[at.clone()]);
+        // What the old receiver's hole amounts to, placed where it belongs: 20 ms of zeros.
+        let mut zeroed = clean.clone();
+        zeroed[at.clone()].fill(0.0);
+        let hole = error_ratio(&clean[at.clone()], &zeroed[at.clone()]);
+        // Concealment alone (guessing from the past), for comparison: the copy must beat a guess.
+        let mut guess = PeerReceiver::new().unwrap();
+        let mut guessed = VecDeque::new();
+        for (i, p) in packets.iter().enumerate().take(LOST) {
+            guess.packet(i as u16, (i * FRAME) as u32, p, &mut guessed);
+        }
+        let before = guessed.len();
+        guess.dec.conceal(&mut guess.pcm).unwrap();
+        let plc: Vec<f32> = guess.pcm.iter().map(|&s| s as f32 / 32768.0).collect();
+        assert_eq!(before, LOST * FRAME);
+        let plc = error_ratio(&clean[at.clone()], &plc);
+        // The frames after the repair settle back onto the clean sound.
+        let after = (LOST + 3) * FRAME..50 * FRAME;
+        let tail = error_ratio(&clean[after.clone()], &repaired[after]);
+        println!("loss repair: rebuilt-frame error {fec:.3} (FEC copy), {plc:.3} (concealment alone), {hole:.3} (silence); later frames {tail:.4}");
+        assert!(hole > 0.99, "silence is as wrong as it gets: {hole}");
+        assert!(fec < 0.35, "the rebuilt frame is close to the lost one: error {fec} (silence is {hole})");
+        assert!(fec < plc, "the sender's copy beats a guess: {fec} vs {plc}");
+        assert!(plc < 4.0, "a guess is still at the voice's level, never a blast: {plc}");
+        assert!(tail < 0.05, "the sound after the repair is the clean sound again: {tail}");
+    }
+
+    #[test]
+    fn three_lost_packets_are_concealed_not_silent() {
+        let packets = one_second_of_held_vowel();
+        let (clean, _) = play(&packets, 7, &[]);
+        let lost = [LOST - 1, LOST, LOST + 1];
+        let (repaired, counts) = play(&packets, 7, &lost);
+        assert_eq!(repaired.len(), 50 * FRAME, "all three frames' time is filled");
+        assert_eq!((counts.concealed, counts.rebuilt), (2, 1), "two concealed, the last rebuilt from the next packet");
+        for f in lost {
+            let at = f * FRAME..(f + 1) * FRAME;
+            let share = energy(&repaired[at.clone()]) / energy(&clean[at.clone()]);
+            let peak = repaired[at].iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            println!("loss repair: frame {f} of a 3-packet hole carries {share:.2} of the clean frame's energy, peak {peak:.2}");
+            // Sound, and at the voice's own level: not a hole, and not a blast either (the Opus
+            // crate as published concealed SILK frames at full scale; vendor/README.md).
+            assert!(share > 0.25, "frame {f} is sound, not a hole: {share} of the clean energy");
+            assert!(share < 2.5, "frame {f} is concealed at the voice's level, not louder: {share}");
+        }
+        // Past the cap nothing is made up: a 6-packet hole stays a hole and the decoder restarts.
+        let long: Vec<usize> = (20..26).collect();
+        let (gapped, counts) = play(&packets, 7, &long);
+        assert_eq!(gapped.len(), 44 * FRAME);
+        assert_eq!((counts.concealed, counts.rebuilt, counts.restarts), (0, 0, 1));
+    }
+
+    #[test]
+    fn the_sequence_number_wrapping_to_zero_is_not_a_gap() {
+        let packets = one_second_of_packets();
+        // Packet 10 carries 65535 and packet 11 carries 0.
+        let (wrapped, counts) = play(&packets, 65_525, &[]);
+        let (plain, _) = play(&packets, 100, &[]);
+        assert_eq!(counts, RepairCounts::default(), "65535 -> 0 is the next packet: {counts:?}");
+        assert_eq!(wrapped, plain, "the same sound as with no wrap");
+        // And a real loss right at the wrap (the packet numbered 0) is still repaired.
+        let (repaired, counts) = play(&packets, 65_525, &[11]);
+        assert_eq!(repaired.len(), 50 * FRAME);
+        assert_eq!(counts.rebuilt, 1);
+    }
+
+    #[test]
+    fn a_late_or_repeated_packet_is_not_played_twice() {
+        let packets = one_second_of_packets();
+        let mut rx = PeerReceiver::new().unwrap();
+        let mut out = VecDeque::new();
+        let feed = |rx: &mut PeerReceiver, i: usize, out: &mut VecDeque<f32>| {
+            rx.packet(65_530u16.wrapping_add(i as u16), (i * FRAME) as u32, &packets[i], out)
+        };
+        for i in 0..5 {
+            feed(&mut rx, i, &mut out);
+        }
+        feed(&mut rx, 4, &mut out); // the same packet again
+        assert_eq!(out.len(), 5 * FRAME, "a repeated packet adds no sound");
+        // 5 is lost, 6 arrives (5 is rebuilt), then 5 turns up late: its time is already played.
+        feed(&mut rx, 6, &mut out);
+        assert_eq!(out.len(), 7 * FRAME);
+        feed(&mut rx, 5, &mut out);
+        assert_eq!(out.len(), 7 * FRAME, "a late packet already patched adds no sound");
+        // Swapped on the way (8 before 7, across the wrap to 0 and 1): 7 is patched, then dropped.
+        feed(&mut rx, 8, &mut out);
+        feed(&mut rx, 7, &mut out);
+        feed(&mut rx, 9, &mut out);
+        assert_eq!(out.len(), 10 * FRAME, "ten packets' time, each heard once");
+        assert_eq!(rx.counts.late, 3);
+        assert_eq!(rx.counts.rebuilt, 2);
+        // Far behind (40000 against an expected 4) is not "late": the person left and came back with new numbering. It plays.
+        rx.packet(40_000, 5_000_000, &packets[10], &mut out);
+        assert_eq!(out.len(), 11 * FRAME, "a new stream is heard, not dropped as old");
+        assert_eq!(rx.counts.restarts, 1);
+    }
+
+    #[test]
+    fn nothing_arriving_in_time_is_concealed_up_to_the_cap() {
+        let packets = one_second_of_packets();
+        let mut rx = PeerReceiver::new().unwrap();
+        let mut out = VecDeque::new();
+        assert!(!rx.starve(&mut out), "nobody has spoken yet: nothing to carry on from");
+        for i in 0..=LOST {
+            rx.packet(i as u16, (i * FRAME) as u32, &packets[i], &mut out);
+        }
+        let before = out.len();
+        let mut made = 0;
+        while rx.starve(&mut out) {
+            made += 1;
+            assert!(made <= 10);
+        }
+        assert_eq!(made, MAX_CONCEAL_FRAMES as usize, "capped: about 100 ms, then silence");
+        let first: Vec<f32> = out.iter().skip(before).take(FRAME).copied().collect();
+        assert!(energy(&first) > 0.0, "the first concealed frame is sound");
+        // The next packet in order plays (they had only paused, or it was late): never dropped.
+        let n = out.len();
+        rx.packet((LOST + 1) as u16, ((LOST + 1) * FRAME) as u32, &packets[LOST + 1], &mut out);
+        assert_eq!(out.len(), n + FRAME);
+        // A packet lost AND noticed late: one frame was concealed on the timeout, so the hole found
+        // when the following packet arrives is not filled a second time.
+        assert!(rx.starve(&mut out));
+        let n = out.len();
+        rx.packet((LOST + 3) as u16, ((LOST + 3) * FRAME) as u32, &packets[LOST + 3], &mut out);
+        assert_eq!(out.len(), n + FRAME, "the hole was already filled once");
     }
 
     /// The echo the far end would hear, with and without the canceller. Twelve seconds of far-end

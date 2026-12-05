@@ -83,7 +83,7 @@ untouched (a regression test asserts the data-only offer has no audio m-line).
   opus)`. The Opus payload type is discovered from `writer.payload_params()`
   (str0m may reassign it; never hardcode 111). A per-peer 48 kHz RTP clock
   advances 960 per 20 ms frame.
-- **Receive:** `Event::MediaData` → `WebrtcEvent::VoiceFrame{peer, opus}`.
+- **Receive:** `Event::MediaData` → `WebrtcEvent::VoiceFrame{peer, seq, rtp_time, opus}` (the RTP sequence number and media time feed loss repair: the next packet's FEC copy or Opus concealment fills a lost packet, `PeerReceiver` in `src/net/voice.rs`).
 - **Connect:** `Event::IceConnectionStateChange(Connected)` →
   `WebrtcEvent::VoiceConnected{peer}`.
 

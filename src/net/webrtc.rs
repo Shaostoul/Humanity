@@ -518,8 +518,9 @@ pub enum WebrtcEvent {
     /// show it and the audio pump can begin sending Opus to this peer.
     VoiceConnected { peer: String },
     /// One depayloaded Opus frame arrived from `peer` over its voice m-line
-    /// (Phase B). Decode + playback is wired in a later phase.
-    VoiceFrame { peer: String, opus: Vec<u8> },
+    /// (Phase B), with the RTP sequence number and media time (48 kHz) of its packet: the voice
+    /// thread's loss repair goes by them (call audio rung 2).
+    VoiceFrame { peer: String, seq: u16, rtp_time: u32, opus: Vec<u8> },
     /// The connection / channel to `peer` closed (ICE disconnect or SCTP close).
     Closed { peer: String },
     /// The server's forwarder gave this device a relayed address for this call
@@ -1553,10 +1554,13 @@ impl WebrtcManager {
             }
             Event::MediaData(data) => {
                 // Voice (Phase B): one depayloaded Opus frame arrived. Surface it
-                // to the GUI/voice engine, tagged with the source peer. (Decode +
-                // playback is wired in a later phase; for now consumers may drop it.)
+                // to the GUI/voice engine, tagged with the source peer and with its
+                // packet's RTP sequence number and media time as they were on the wire
+                // (16 and 32 bits, wrapping; str0m's own values are widened to 64).
                 let _ = self.tx_event.send(WebrtcEvent::VoiceFrame {
                     peer: key.to_string(),
+                    seq: **data.seq_range.start() as u16,
+                    rtp_time: data.time.numer() as u32,
                     opus: data.data.to_vec(),
                 });
             }
@@ -5727,7 +5731,7 @@ mod relay_only_rig_tests {
                 a.send_voice("bb".into(), payload.clone());
             }
             got = eb.iter().find_map(|e| match e {
-                WebrtcEvent::VoiceFrame { peer, opus } => Some((peer.clone(), opus.clone())),
+                WebrtcEvent::VoiceFrame { peer, opus, .. } => Some((peer.clone(), opus.clone())),
                 _ => None,
             });
             thread::sleep(Duration::from_millis(10));
