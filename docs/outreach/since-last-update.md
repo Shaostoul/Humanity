@@ -172,6 +172,14 @@ Each line is written the way a player would hear it; the release notes and
 
 - The desktop app cancels echo in calls and voice rooms, on by default with a switch in Settings, and its default noise filter (WebRTC noise suppression) uses no AI; RNNoise stays as a choice, and every filter says whether it uses AI.
 
+### v0.1588.0 (5 December 2026)
+
+- A second or third call works like the first; lost voice packets are repaired from the next packet's spare copy or smoothed over; the website keeps you muted when a call connects and shows it.
+- Phone updates download only what changed again, checked against the same publisher before they are used.
+- Swipe typing, suggestions and emoji type into the phone app's boxes; password and recovery phrase boxes tell the keyboard not to learn them.
+- Reopening the phone app soon after closing it starts fresh instead of hanging on the logo, and Stay connected comes back by itself after a restart or an update.
+- Send my log: a copy of the app's log, with personal details taken out, sent to a helper in a direct message.
+
 ### Next release
 
 

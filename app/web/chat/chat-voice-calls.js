@@ -28,7 +28,13 @@ let remoteDescriptionSet = false; // Track whether remote description has been s
 let localStream = null;
 let callTimerInterval = null;
 let callStartTime = null;
+// The person's Mute for this call: theirs from the moment the call bar shows, the microphone open
+// or not yet (BUG-459), and back to off when the call ends.
 let isMuted = false;
+// The outgoing ring's 30 s wait, and which ring it belongs to (BUG-458): a wait is cleared when its
+// ring is answered or ends, and one that fires late does nothing to a later ring.
+let ringTimer = null;
+let ringSeq = 0;
 // This call's credentials request: { peer, promise }. Asked once per call, by
 // the callee as it accepts and by the caller as the accept arrives.
 let callCredentials = null;
@@ -68,13 +74,25 @@ function startCall(targetKey, targetName) {
   document.getElementById('ringing-status').innerHTML = `${hosIcon('phone-call', 16)} Calling ${esc(targetName)}…`;
   document.getElementById('ringing-status').classList.add('active');
 
-  // Auto-cancel after 30s
-  setTimeout(() => {
-    if (callState === 'ringing-out') {
+  // Auto-cancel after 30s: this ring only. Before 2026-12-03 nothing cleared the wait and it asked
+  // only "is a ring going out?", so the wait of a call made 30 s ago ended whichever ring was going
+  // out now (BUG-458).
+  stopRingWait();
+  const thisRing = ++ringSeq;
+  ringTimer = setTimeout(() => {
+    if (thisRing !== ringSeq) return; // an earlier ring's wait
+    ringTimer = null;
+    if (callState === 'ringing-out' && callPeerKey === targetKey) {
       hangupCall();
       addSystemMessage(`${shownName(targetName)} didn't answer.`);
     }
   }, 30000);
+}
+
+/** The outgoing ring was answered or ended: its 30 s wait goes with it. */
+function stopRingWait() {
+  ringSeq++;
+  if (ringTimer) { clearTimeout(ringTimer); ringTimer = null; }
 }
 
 function acceptIncomingCall() {
@@ -143,6 +161,7 @@ function cleanupCall() {
 function resetCallState() {
   // However the ring ended (declined, the caller's hang-up, a disconnect): its notice goes.
   if (window.HosChatNotify) HosChatNotify.ringEnded();
+  stopRingWait();
   callState = 'idle';
   callPeerKey = null;
   callPeerName = '';
@@ -157,9 +176,7 @@ function resetCallState() {
   document.getElementById('call-bar').classList.remove('active');
   document.getElementById('ringing-status').classList.remove('active');
   document.getElementById('incoming-call-overlay').classList.remove('open');
-  const muteBtn = document.getElementById('mute-btn');
-  muteBtn.classList.remove('muted');
-  muteBtn.innerHTML = hosIcon('mic', 16) + ' Mute';
+  showCallMute();
 }
 
 function showCallBar() {
@@ -178,13 +195,50 @@ function updateCallTimer() {
   document.getElementById('call-timer').textContent = `${m}:${s}`;
 }
 
+/**
+ * The call bar's Mute. It is the person's choice for this call from the moment the bar shows:
+ * pressed before the microphone is open (the bar shows when a call is accepted, before the
+ * caller's offer has come), it is kept and the microphone opens muted. Before 2026-12-03 it
+ * returned without doing or showing anything until the microphone was open (BUG-459).
+ */
 function toggleMute() {
-  if (!localStream) return;
+  if (callState !== 'in-call') return;
   isMuted = !isMuted;
-  localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+  applyCallMute();
+}
+
+/**
+ * The audio tracks this call sends: the ones on the call's own peer connection (what the other
+ * person hears, whatever `localStream` holds) and the microphone stream's.
+ */
+function callAudioTracks() {
+  const tracks = new Set();
+  if (peerConnection && typeof peerConnection.getSenders === 'function') {
+    peerConnection.getSenders().forEach(s => { if (s.track && s.track.kind === 'audio') tracks.add(s.track); });
+  }
+  if (localStream) localStream.getAudioTracks().forEach(t => tracks.add(t));
+  return Array.from(tracks);
+}
+
+/** Make the call's microphone match the person's Mute, and show it. */
+function applyCallMute() {
+  callAudioTracks().forEach(t => { t.enabled = !isMuted; });
+  showCallMute();
+}
+
+/** The Mute button and the bar's "Your microphone is muted" line (the desktop app's call bar has the same line). */
+function showCallMute() {
   const btn = document.getElementById('mute-btn');
-  btn.classList.toggle('muted', isMuted);
-  btn.innerHTML = isMuted ? hosIcon('mic', 16) + ' Unmute' : hosIcon('mic', 16) + ' Mute';
+  if (btn) {
+    btn.classList.toggle('muted', isMuted);
+    btn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+    btn.innerHTML = isMuted ? hosIcon('mic', 16) + ' Unmute' : hosIcon('mic', 16) + ' Mute';
+  }
+  const line = document.getElementById('call-muted-line');
+  if (line) {
+    if (isMuted && window.i18n && typeof i18n.t === 'function') line.textContent = i18n.t('calls.muted_line');
+    line.hidden = !isMuted;
+  }
 }
 
 async function setupPeerConnection(isCaller) {
@@ -206,22 +260,28 @@ async function setupPeerConnection(isCaller) {
   // connection can form; in a Direct one it may still, device to device.
   let relayAddresses = 0;
 
-  // Get microphone
+  // Get microphone. It becomes the call's (`localStream`) only once it is known that this call
+  // is still the one going: a microphone that opened late, for a call that had ended, used to be
+  // written over the NEXT call's and then cleared, after which Mute found nothing to mute and
+  // hanging up left the microphone on (BUG-459).
+  let stream = null;
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
   } catch (e) {
+    if (peerConnection !== pc) return false; // that call ended meanwhile: nothing of this one's to end
     addSystemMessage('⚠️ Microphone access denied. Cannot make voice call.');
     hangupCall();
     return false;
   }
   if (peerConnection !== pc) {
     // The call ended while the microphone was being asked for.
-    localStream.getTracks().forEach(t => t.stop());
-    localStream = null;
+    stream.getTracks().forEach(t => t.stop());
     return false;
   }
-
-  localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+  localStream = stream;
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  // Muted before the microphone opened: it opens muted.
+  applyCallMute();
 
   // Play remote audio
   peerConnection.ontrack = (event) => {
@@ -412,6 +472,7 @@ function handleVoiceCallMessage(msg) {
     case 'accept':
       if (callState === 'ringing-out' && msg.from === callPeerKey) {
         callState = 'in-call';
+        stopRingWait(); // answered: the 30 s wait is over
         // Caller creates the offer
         createAndSendOffer();
       }
