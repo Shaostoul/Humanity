@@ -49,11 +49,15 @@ same day: "Let's not worry about a release until the work is done").
    his phone on USB with `adb logcat` running: echo cancelling on the phone (AudioRecord input
    source should be 7) and the desktop (the session's delay log line), the chirp, repeated calls,
    mute. Plan: docs/reference/research/2026-12-02-call-audio-quality.
+   STATUS 2026-12-04: all four MERGED (03a56b6c1 Send my log, e8bbc277e calls, c16eed41c updates,
+   9d4f36062 rung 2 with a vendored Opus fix). The test session needs a release, so it follows item 2.
 2. **Fix what would stop real people on phones,** in this order: (a) every phone update downloads
    the whole 162 MB app (the data manifest goes inside the update APK; journal 2026-12-02);
    (b) reopening the app shortly after closing it hangs on the H logo and closes (NativeActivity
    re-created in a process kept alive by the stay-connected service); (c) swipe typing and emoji
    (GameActivity text input); (d) notifications need the app opened once after a phone restart.
+   STATUS 2026-12-04: (a) MERGED (c16eed41c, BUG-460; releases are drafts until whole). (b)+(d) and
+   (c) dispatched to two agents (c compares GameActivity against our own InputConnection first).
 3. Then, in the operator's order: organize and vote (the orgvote redesign's written plan, with
    vote timers), the village server (federation between servers run by different people,
    cross-server direct messages), marketplace polish, money.
