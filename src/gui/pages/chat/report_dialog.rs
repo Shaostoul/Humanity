@@ -101,7 +101,7 @@ pub(crate) fn draw_report_dialog(ctx: &egui::Context, theme: &Theme, state: &mut
         ui.set_min_width(440.0);
         ui.set_max_width(520.0);
         ui.vertical(|ui| {
-            ui.label(RichText::new(format!("Report {name}")).size(theme.font_size_heading).color(theme.text_primary()).strong());
+            crate::gui::widgets::emoji::label(ui, RichText::new(format!("Report {name}")).size(theme.font_size_heading).color(theme.text_primary()).strong());
             // Who reads it: the admins (step D's line), or for a group message the group's
             // creator too, as chosen under "Send this report to" (10j).
             let lead = gr::lead_line(destination(&d, &me), &name).unwrap_or_else(|| {

@@ -257,7 +257,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
                     |ui| {
                         ui.set_min_width(name_w);
                         ui.set_max_width(name_w);
-                        ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_body).color(theme.text_primary())).truncate());
+                        ui.add(crate::gui::widgets::emoji::Label::new(RichText::new(name).size(theme.font_size_body).color(theme.text_primary())).truncate());
                     },
                 );
                 for kind in ReachKind::ALL {
@@ -306,7 +306,7 @@ pub(crate) fn draw_requests_list(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         // request claimed (10c).
         let (name, on_list) = crate::engine::reach::request_name(state, req);
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
+            crate::gui::widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
             if !on_list {
                 ui.label(RichText::new("(not on this server's member list right now)").size(theme.font_size_small).color(theme.text_muted()));
             }
@@ -362,7 +362,7 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         for (key, at) in &entries {
             let (name, on_list) = crate::engine::reach::member_name(state, key);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
+                crate::gui::widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
                 if !on_list {
                     ui.label(RichText::new("(not on this server's member list right now)").size(theme.font_size_small).color(theme.text_muted()));
                 }

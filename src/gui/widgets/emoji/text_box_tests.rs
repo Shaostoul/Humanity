@@ -343,6 +343,54 @@ fn a_selection_is_highlighted_beneath_a_picture_and_a_preedit_emoji_is_a_picture
     assert!(seen.cursor.unwrap().1.center().x >= pic.right() - 0.5, "and after its picture");
 }
 
+/// A VARIATION SELECTOR IN A BOX TAKES NO ROOM AND DRAWS NOTHING, AND THE CURSOR COUNTS IT: typing
+/// "a", U+FE0E, "b" (as a keyboard sends a character with its text look asked for) leaves exactly
+/// those three characters in the box, the cursor after "b" at index 3 and where it stands after "ab"
+/// typed alone; the selector's glyph is no wider than nothing and draws nothing; stepping back, the
+/// cursor at index 2 and at index 1 both stand right after "a". With nothing installed (Android
+/// without the pack) and with the pictures.
+///
+/// Seen red 2026-12-05 with `inline::drawn_as_nothing` answering false for every character (the
+/// selector laid out as before, egui's replacement box): "the cursor after b stands where it does
+/// after \"ab\" (nothing installed: true): 38.28125 for 25.28125".
+#[test]
+fn a_selector_in_a_box_draws_nothing_and_the_cursor_counts_it() {
+    for installed in [false, true] {
+        let mut plain = Harness::new(Kind::OneLine, "", 300.0);
+        let mut h = Harness::new(Kind::OneLine, "", 300.0);
+        let _keep = installed.then(|| {
+            let (handle, source) = stand_in(&h.ctx);
+            install(&h.ctx, Some(source));
+            handle
+        });
+        let what = format!("(nothing installed: {})", !installed);
+        plain.settle();
+        plain.frame(vec![Event::Text("ab".into())]);
+        let (_, after_ab) = plain.frame(Vec::new());
+        let (_, after_a) = plain.frame(key(Key::ArrowLeft, Modifiers::NONE).to_vec());
+        let (end_x, a_x) = (after_ab.cursor.expect("focused").1.center().x, after_a.cursor.expect("focused").1.center().x);
+
+        h.settle();
+        h.frame(vec![Event::Text("a\u{FE0E}b".into())]);
+        let (_, end) = h.frame(Vec::new());
+        assert_eq!(h.text, "a\u{FE0E}b", "the box keeps the selector {what}");
+        let (index, at) = end.cursor.expect("the box has the focus");
+        assert_eq!(index, 3, "the cursor after b is at index 3 {what}");
+        assert!((at.center().x - end_x).abs() < 0.01, "the cursor after b stands where it does after \"ab\" {what}: {} for {end_x}", at.center().x);
+        let mark = end.galley.rows[0].glyphs[1];
+        assert_eq!(mark.chr, '\u{FE0E}', "the selector is the box's second glyph");
+        assert_eq!(mark.advance_width, 0.0, "the selector takes no room {what}");
+        assert_eq!(end.galley.job.sections[mark.section_index as usize].format.color, Color32::TRANSPARENT, "the selector draws nothing {what}");
+        assert!(mark.uv_rect.is_nothing(), "no glyph is drawn for the selector {what}");
+        for want in [2, 1] {
+            let (_, back) = h.frame(key(Key::ArrowLeft, Modifiers::NONE).to_vec());
+            let (index, at) = back.cursor.expect("the box has the focus");
+            assert_eq!(index, want, "stepping back {what}");
+            assert!((at.center().x - a_x).abs() < 0.01, "the cursor at index {want} stands right after \"a\" {what}: {} for {a_x}", at.center().x);
+        }
+    }
+}
+
 /// Rung 2 before it can draw anything: no picture for any emoji.
 struct NoPictures;
 impl EmojiPictures for NoPictures {

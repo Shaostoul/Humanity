@@ -134,7 +134,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     .find(|g| g.group_id == gid)
                     .map(|g| g.name.clone())
                     .unwrap_or_else(|| gid.to_string());
-                ui.label(
+                crate::gui::widgets::emoji::label(ui,
                     RichText::new(&gname)
                         .size(theme.font_size_title)
                         .color(theme.text_primary()),

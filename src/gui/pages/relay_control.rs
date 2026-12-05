@@ -249,7 +249,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             status_dot(ui, if r.connected { theme.success() } else { theme.text_muted() });
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(&r.name)
+                                crate::gui::widgets::emoji::label(ui, RichText::new(&r.name)
                                     .size(theme.font_size_body)
                                     .color(theme.text_primary()));
                                 ui.label(RichText::new(r.url.trim_start_matches("https://").trim_start_matches("http://"))

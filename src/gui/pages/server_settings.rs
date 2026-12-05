@@ -1239,7 +1239,7 @@ fn draw_banned_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             };
             ui.add_sized(
                 [180.0, 22.0],
-                egui::Label::new(
+                crate::gui::widgets::emoji::Label::new(
                     egui::RichText::new(shown_name)
                         .color(theme.text_primary())
                         .size(theme.body_size),
@@ -1497,7 +1497,7 @@ fn draw_muted_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             };
             ui.add_sized(
                 [180.0, 22.0],
-                egui::Label::new(
+                crate::gui::widgets::emoji::Label::new(
                     egui::RichText::new(shown_name)
                         .color(theme.text_primary())
                         .size(theme.body_size),
@@ -2908,7 +2908,7 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                         ui.spacing_mut().item_spacing.x = 4.0;
                         ui.add_sized(
                             Vec2::new(160.0, CHANNEL_ROW_H),
-                            egui::Label::new(RichText::new(name).color(theme.text_primary())),
+                            crate::gui::widgets::emoji::Label::new(RichText::new(name).color(theme.text_primary())),
                         );
                         // Cut between characters: a key is hex, but a row must never panic on one that is not.
                         let chars: Vec<char> = key.chars().collect();

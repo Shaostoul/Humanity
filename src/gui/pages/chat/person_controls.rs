@@ -52,7 +52,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
     ui.add_space(theme.spacing_md);
     ui.separator();
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new(tf("person.heading", &[("name", &name)])).size(theme.font_size_small).color(theme.text_secondary()).strong())
+    crate::gui::widgets::emoji::label(ui, RichText::new(tf("person.heading", &[("name", &name)])).size(theme.font_size_small).color(theme.text_secondary()).strong())
         .hint("person.heading_hint");
     ui.add_space(theme.spacing_xs);
 

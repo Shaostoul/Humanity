@@ -81,7 +81,7 @@ pub(super) fn draw_pins_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             for (pi, p) in pins.iter().enumerate() {
                 widgets::card(ui, theme, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(
+                        crate::gui::widgets::emoji::label(ui,
                             RichText::new(&p.from_name)
                                 .size(theme.font_size_body)
                                 .color(theme.text_primary())
@@ -186,7 +186,7 @@ pub(super) fn draw_search_modal(ctx: &egui::Context, theme: &Theme, state: &mut 
                 for r in &results {
                     widgets::card(ui, theme, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(
+                            crate::gui::widgets::emoji::label(ui,
                                 RichText::new(&r.sender_name)
                                     .size(theme.font_size_body)
                                     .color(theme.text_primary())
@@ -317,7 +317,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
 
             // Name + role badge
             ui.horizontal(|ui| {
-                ui.label(
+                crate::gui::widgets::emoji::label(ui,
                     RichText::new(&name)
                         .size(theme.font_size_heading)
                         .color(theme.text_primary())
@@ -1037,7 +1037,7 @@ pub(super) fn draw_join_group_modal(ctx: &egui::Context, theme: &Theme, state: &
         // confirmation so the user gets clear feedback (instead of the modal
         // closing silently — operator feedback 2026-05-28).
         if let Some(joined_name) = state.join_group_result.clone() {
-            ui.label(RichText::new(format!("✅ Joined group \"{}\"", joined_name)).strong());
+            crate::gui::widgets::emoji::label(ui, RichText::new(format!("✅ Joined group \"{}\"", joined_name)).strong());
             ui.add_space(theme.spacing_xs);
             ui.label(
                 RichText::new("You're now an active member. The group will appear in your Groups list.")
@@ -1338,7 +1338,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
         .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.add_space(theme.spacing_sm);
-            ui.label(
+            crate::gui::widgets::emoji::label(ui,
                 RichText::new(&peer_name)
                     .size(theme.font_size_heading)
                     .color(theme.text_primary())
@@ -1385,7 +1385,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
             .show_fitted(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
+                    crate::gui::widgets::emoji::label(ui,
                         RichText::new(format!("Calling {}...", peer_name))
                             .size(theme.font_size_body)
                             .color(theme.text_primary())
@@ -1421,7 +1421,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(
+                crate::gui::widgets::emoji::label(ui,
                     RichText::new(format!("In call with {}", peer_name))
                         .size(theme.font_size_body)
                         .color(theme.text_primary())

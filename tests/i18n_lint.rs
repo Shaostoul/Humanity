@@ -1066,6 +1066,8 @@ const QUALIFIED_CONTROLS: &[(&str, &str)] = &[
     // The phone's touch helpers (src/gui/widgets/touch.rs): egui's small button and a clickable
     // label, a finger's size on a phone.
     ("touch", "small_button"), ("touch", "link"),
+    // egui's selectable label with its emoji drawn as pictures (src/gui/widgets/emoji/label.rs).
+    ("emoji", "selectable_label"),
 ];
 const FN_CONTROLS: &[&str] = &[
     "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger", "btn_icon",

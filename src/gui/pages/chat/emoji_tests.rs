@@ -248,3 +248,49 @@ fn the_composer_draws_typed_emoji_as_pictures() {
     assert_eq!(chat.state.chat_input, format!("{typed} \u{1F331}"), "the draft holds exactly what was typed");
     assert_eq!(pictures_of(&out).into_iter().filter(|(t, _)| *t == handle.id()).count(), 3, "the typed emoji is a picture too");
 }
+
+/// THE MEMBER LIST DRAWS NAMES' EMOJI AS PICTURES, AND WHAT 50 OF THEM COST A FRAME (2026-12-05,
+/// docs/design/emoji.md "Names in labels"): the chat's right rail (`draw_right_panel`) with 50
+/// members whose names each hold an emoji, drawn with the shipped pack's pictures (each drawn on the
+/// first frame, then kept), paints a picture for every name; and the frame's cost against the same
+/// names with nothing installed (the fonts' glyphs) and 50 names with no emoji. Prints the three, the
+/// numbers in emoji.md; the bound is wide (a debug build on a shared machine).
+///
+/// Seen red 2026-12-05 with `draw_user_row` drawing the name by egui's `painter.text` (not wired):
+/// "a picture for every member's name" (left: 0, right: 50).
+#[test]
+fn the_member_list_draws_pictures_and_what_fifty_cost() {
+    let faces = ["\u{1F600}", "\u{1F44D}\u{1F3FD}", "\u{1F331}", "\u{1F1F3}\u{1F1FF}", "\u{1F525}"];
+    let user = |name: String, i: usize| crate::gui::ChatUser { name, public_key: format!("key{i:02}"), role: String::new(), status: "online".into() };
+    let with_emoji: Vec<_> = (0..50).map(|i| user(format!("Member {i:02} {}", faces[i % faces.len()]), i)).collect();
+    let plain: Vec<_> = (0..50).map(|i| user(format!("Member {i:02} plain"), i)).collect();
+    let mut chat = Chat::new("chat_emoji_members", &[], 320.0, 1600.0);
+    let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets").join("emoji");
+    let pack = std::sync::Arc::new(emoji::pack::pack_source(&chat.ctx, &dir).expect("the shipped pack installs"));
+    let n = 100;
+    let (mut ms, mut textured) = ([0.0f64; 3], [0usize; 3]);
+    for (k, (users, src)) in [(&with_emoji, Some(pack.clone())), (&with_emoji, None), (&plain, Some(pack.clone()))].into_iter().enumerate() {
+        chat.state.chat_users = users.clone();
+        emoji::install(&chat.ctx, src);
+        let frame = |chat: &mut Chat| {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, chat.screen)), ..Default::default() };
+            let (ctx, theme, state) = (&chat.ctx, &chat.theme, &mut chat.state);
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| draw_right_panel(ui, theme, state));
+            })
+        };
+        frame(&mut chat);
+        let out = frame(&mut chat);
+        textured[k] = pictures_of(&out).len();
+        let started = std::time::Instant::now();
+        for _ in 0..n {
+            frame(&mut chat);
+        }
+        ms[k] = started.elapsed().as_secs_f64() * 1000.0 / n as f64;
+    }
+    // Any other texture the rail paints is in every run; the difference is the names' pictures.
+    assert_eq!(textured[0] as i64 - textured[1] as i64, 50,"a picture for every member's name");
+    assert_eq!(textured[2], textured[1], "names with no emoji paint no picture");
+    eprintln!("EMOJI-MEMBERS 50 members, ms a frame of the right rail: {:.3} names with emoji as the pack's pictures, {:.3} the same names with nothing installed, {:.3} names with no emoji", ms[0], ms[1], ms[2]);
+    assert!(ms[0] < 100.0, "the member list with 50 pictures took {:.3} ms a frame", ms[0]);
+}

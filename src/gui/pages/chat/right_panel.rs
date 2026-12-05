@@ -99,19 +99,17 @@ fn draw_user_row(
         // Name (muted for someone offline, or someone we blocked, step C)
         let blocked = crate::engine::block::is_blocked(state, public_key);
         let nc = if status == "offline" || blocked { theme.text_muted() } else { theme.text_primary() };
-        let name_galley = ui.painter().layout_no_wrap(
-            name.to_string(),
+        // Its emoji drawn as the pack's pictures (docs/design/emoji.md, "Names in labels"), laid out
+        // once: the rectangle it took moves the role badges past it.
+        let name_rect = crate::gui::widgets::emoji::text(
+            ui.painter(),
+            egui::pos2(cx, cy),
+            egui::Align2::LEFT_CENTER,
+            name,
             egui::FontId::proportional(theme.body_size),
             nc,
         );
-        ui.painter().galley(egui::pos2(cx, cy - name_galley.size().y / 2.0), name_galley, nc);
-        // Advance past name for role badges
-        let name_w = ui.painter().layout_no_wrap(
-            name.to_string(),
-            egui::FontId::proportional(theme.body_size),
-            nc,
-        ).size().x;
-        cx += name_w + 4.0;
+        cx += name_rect.width() + 4.0;
 
         // Role badge (single letter pill)
         if !role.is_empty() && role != "member" {

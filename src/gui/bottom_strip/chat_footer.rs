@@ -286,7 +286,7 @@ fn line(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, unfolded: bool) 
             let (icon, _) = ui.allocate_exact_size(egui::vec2(size, size), Sense::hover());
             crate::gui::widgets::icons::paint_chat(ui.painter(), icon, theme.text_muted());
             let name = crate::gui::pages::chat::video_dock::conversation_name(state, &state.chat_active_channel);
-            ui.label(RichText::new(name).size(size).strong().color(theme.text_primary()));
+            crate::gui::widgets::emoji::label(ui, RichText::new(name).size(size).strong().color(theme.text_primary()));
             if !unfolded {
                 ui.add_space(theme.spacing_sm);
                 let words = match rows::newest(state, &state.chat_active_channel) {

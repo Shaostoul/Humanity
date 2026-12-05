@@ -109,21 +109,53 @@ pub struct Placed {
     pub side: f32,
 }
 
+/// A character drawn as NOTHING when it is not part of a picture (2026-12-05, emoji.md "Marks drawn
+/// as nothing"): U+FE0E (asks for the text look; the matcher has read it, and no font the app has
+/// draws it), a U+FE0F left over outside a picture (an emoji with no picture, or a stray one), and
+/// the tag letters of a subdivision flag (U+E0020 to U+E007F) when the flag is no picture. Each is a
+/// format character a browser draws as nothing; egui draws its replacement box for any character no
+/// font has, and on Android no font has these.
+pub fn drawn_as_nothing(c: char) -> bool {
+    matches!(c, '\u{FE0E}' | '\u{FE0F}' | '\u{E0020}'..='\u{E007F}') // glyph-exempt: the selectors and tags as code points, never drawn
+}
+
+/// One cut in a job: an emoji's placeholder with its picture, or a mark drawn as nothing.
+enum Cut {
+    Picture { texture: TextureId, side: f32 },
+    Nothing,
+}
+
 /// `job` with a transparent placeholder in place of each emoji the installed pictures can draw, and
 /// the pictures to paint once it is laid out, each drawn with `outline` (the theme's, in pixels at
-/// this scale). A job with no such emoji comes back unchanged.
+/// this scale); every mark [`drawn_as_nothing`] outside a picture takes no room and draws nothing. A
+/// job with no such emoji and no such mark comes back unchanged.
 pub fn with_pictures(fonts: &Fonts, job: LayoutJob, source: &EmojiSource, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
-    // The emoji that have a picture, with the section each starts in.
-    let mut cuts: Vec<(Range<usize>, usize, TextureId, f32)> = Vec::new();
-    for piece in pieces(&job.text, &source.index) {
+    prepare(fonts, job, Some(source), pixels_per_point, outline)
+}
+
+/// [`with_pictures`], with no pictures when there is no `source` (the marks are still drawn as nothing).
+fn prepare(fonts: &Fonts, job: LayoutJob, source: Option<&EmojiSource>, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
+    // The emoji that have a picture, in order.
+    let mut cuts: Vec<(Range<usize>, Cut)> = Vec::new();
+    for piece in source.map(|s| pieces(&job.text, &s.index)).unwrap_or_default() {
         let Piece::Picture { range, set, file } = piece else { continue };
         let Some(sec) = job.sections.iter().position(|s| s.byte_range.contains(&range.start)) else { continue };
         let size = job.sections[sec].format.font_id.size;
-        let side = SIDE_EM * size;
         let px = picture_px(size, pixels_per_point);
-        if let Some(texture) = source.pictures.picture(&set, &file, px, outline) {
-            cuts.push((range, sec, texture, side));
+        if let Some(texture) = source.and_then(|s| s.pictures.picture(&set, &file, px, outline)) {
+            cuts.push((range, Cut::Picture { texture, side: SIDE_EM * size }));
         }
+    }
+    // The marks outside those pictures (a U+FE0F inside one is part of its placeholder).
+    if job.text.chars().any(drawn_as_nothing) {
+        let pictures = cuts.len();
+        for (b, c) in job.text.char_indices().filter(|&(_, c)| drawn_as_nothing(c)) {
+            let after = cuts[..pictures].partition_point(|(r, _)| r.end <= b);
+            if after == pictures || !cuts[after].0.contains(&b) {
+                cuts.push((b..b + c.len_utf8(), Cut::Nothing));
+            }
+        }
+        cuts.sort_by_key(|(r, _)| r.start);
     }
     if cuts.is_empty() {
         return (job, Vec::new());
@@ -138,13 +170,19 @@ pub fn with_pictures(fonts: &Fonts, job: LayoutJob, source: &EmojiSource, pixels
         while s < sec.byte_range.end {
             let leading_space = if s == sec.byte_range.start { sec.leading_space } else { 0.0 };
             match next.peek().copied() {
-                Some((range, _, texture, side)) if range.start < sec.byte_range.end => {
+                Some((range, cut)) if range.start < sec.byte_range.end => {
                     if range.start > s {
                         sections.push(LayoutSection { leading_space, byte_range: s..range.start, format: sec.format.clone() });
                     }
                     let leading_space = if range.start == sec.byte_range.start { sec.leading_space } else { 0.0 };
-                    placed.push(Placed { section: sections.len(), range: range.clone(), texture: *texture, side: *side });
-                    sections.push(LayoutSection { leading_space, byte_range: range.clone(), format: placeholder(fonts, &job.text[range.clone()], &sec.format) });
+                    let format = match cut {
+                        Cut::Picture { texture, side } => {
+                            placed.push(Placed { section: sections.len(), range: range.clone(), texture: *texture, side: *side });
+                            placeholder(fonts, &job.text[range.clone()], &sec.format)
+                        }
+                        Cut::Nothing => nothing(fonts, &sec.format),
+                    };
+                    sections.push(LayoutSection { leading_space, byte_range: range.clone(), format });
                     s = range.end;
                     pos = range.end;
                     next.next();
@@ -181,6 +219,22 @@ fn placeholder(fonts: &Fonts, text: &str, base: &egui::TextFormat) -> egui::Text
     f
 }
 
+/// The format of a mark drawn as nothing: transparent, at epaint's smallest font size (0.1 point,
+/// whose glyphs round to zero pixels wide up to about 3.5 pixels a point, and to one pixel above
+/// that), and no taller than the text around it. The character stays in the text, so a text box's
+/// cursor index, its selection and Copy still count it.
+fn nothing(fonts: &Fonts, base: &egui::TextFormat) -> egui::TextFormat {
+    let mut f = base.clone();
+    f.font_id.size = 0.1;
+    f.line_height = Some(base.line_height.unwrap_or_else(|| fonts.row_height(&base.font_id)));
+    f.color = Color32::TRANSPARENT;
+    f.background = Color32::TRANSPARENT;
+    f.extra_letter_spacing = 0.0;
+    f.underline = Stroke::NONE;
+    f.strikethrough = Stroke::NONE;
+    f
+}
+
 /// Where each picture goes, relative to the galley's origin: on its placeholder's run (in the row
 /// that holds the run's first glyph), placed in that room as the website places it, centred on the
 /// row's height.
@@ -209,21 +263,21 @@ pub fn paint(painter: &egui::Painter, origin: egui::Pos2, galley: &Galley, place
     }
 }
 
-/// Lay out `job` with the installed pictures in its emoji (see the top of this file); with none
-/// installed, exactly as `painter.layout_job(job)` would. Paint the galley, then [`paint`] the pictures.
+/// Lay out `job` with the installed pictures in its emoji (see the top of this file) and its marks
+/// [`drawn_as_nothing`] taking no room; with no pictures installed and no such mark, exactly as
+/// `painter.layout_job(job)` would. Paint the galley, then [`paint`] the pictures.
 pub fn layout(ctx: &egui::Context, job: LayoutJob) -> (Arc<Galley>, Vec<Placed>) {
-    match source(ctx) {
-        None => (ctx.fonts(|f| f.layout_job(job)), Vec::new()),
-        Some(src) => {
-            let ppp = ctx.pixels_per_point();
-            // The theme's outline (`Theme::apply_to_egui`), read here: never inside `ctx.fonts`.
-            let outline = outline::tokens(ctx).at(ppp);
-            ctx.fonts(|f| {
-                let (job, placed) = with_pictures(f, job, &src, ppp, outline);
-                (f.layout_job(job), placed)
-            })
-        }
+    let src = source(ctx);
+    if src.is_none() && !job.text.chars().any(drawn_as_nothing) {
+        return (ctx.fonts(|f| f.layout_job(job)), Vec::new());
     }
+    let ppp = ctx.pixels_per_point();
+    // The theme's outline (`Theme::apply_to_egui`), read here: never inside `ctx.fonts`.
+    let outline = if src.is_some() { outline::tokens(ctx).at(ppp) } else { Outline::NONE };
+    ctx.fonts(|f| {
+        let (job, placed) = prepare(f, job, src.as_deref(), ppp, outline);
+        (f.layout_job(job), placed)
+    })
 }
 
 /// [`layout`] for one line of text in one font and colour (as `fonts.layout_no_wrap`).

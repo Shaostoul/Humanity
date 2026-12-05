@@ -1012,7 +1012,7 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .show_ui(ui, |ui| {
                     for ch in &state.chat_channels {
                         let sel = ch.id == current;
-                        if ui.selectable_label(sel, format!("#{}", ch.name.trim_start_matches('#'))).clicked() {
+                        if crate::gui::widgets::emoji::selectable_label(ui, sel, format!("#{}", ch.name.trim_start_matches('#'))).clicked() {
                             picked = Some(ch.id.clone());
                         }
                     }
@@ -1062,7 +1062,7 @@ fn draw_studio_chat(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             for msg in &state.chat_messages[start..] {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
-                    ui.label(
+                    crate::gui::widgets::emoji::label(ui,
                         RichText::new(&msg.sender_name)
                             .size(theme.font_size_small)
                             .color(crate::gui::pages::chat::name_color(&msg.sender_name))

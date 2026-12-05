@@ -235,7 +235,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     let Some((key, name)) = state.reports.owner.picked.clone() else { return };
     let name = crate::net::owner::shown_name(&name);
-    ui.label(RichText::new(tf("owner.chosen", &[("name", &name)])).color(theme.text_primary()).strong());
+    crate::gui::widgets::emoji::label(ui, RichText::new(tf("owner.chosen", &[("name", &name)])).color(theme.text_primary()).strong());
     if crate::engine::owner::is_refused(state, &key) {
         // The groups typed for this key did not match: the warning, and no field to try again.
         widgets::alert(ui, theme, widgets::AlertKind::Warning, &crate::engine::owner::mismatch_words(&name));
@@ -267,7 +267,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // The listed key's whole fingerprint, only now the groups typed matched it.
         if state.reports.owner.fp_ok.as_deref() == Some(key.as_str()) {
             let fp = humanity_protocol::key_card::fingerprint(&key);
-            ui.label(RichText::new(tf("owner.fp_matched", &[("name", &name), ("fp", &fp)])).size(theme.font_size_small).color(theme.success()));
+            crate::gui::widgets::emoji::label(ui, RichText::new(tf("owner.fp_matched", &[("name", &name), ("fp", &fp)])).size(theme.font_size_small).color(theme.success()));
         }
     }
     let (words, color) = match state.reports.owner.card.as_ref() {

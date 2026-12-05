@@ -582,7 +582,7 @@ fn draw_invitation(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mu
         let words = tf("orgs.invited", &[("inviter", &inviter), ("org", &st.name), ("role", &role_word(st, &inv.role))]);
         let until = tf("orgs.invited_until", &[("when", &when(inv.until))]);
         widgets::card(ui, theme, |ui| {
-            ui.label(RichText::new(words).color(theme.text_primary()));
+            crate::gui::widgets::emoji::label(ui, RichText::new(words).color(theme.text_primary()));
             ui.label(RichText::new(until).size(theme.font_size_small).color(theme.text_muted()));
             ui.horizontal(|ui| {
                 if widgets::Button::primary(t("orgs.accept")).hint("orgs.accept_hint").show(ui, theme) {
@@ -614,7 +614,7 @@ fn draw_org(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsP
     let Some(org_id) = page.selected.clone() else { return };
     let me = my_key(state);
     let Some(st) = page.state_of(&org_id).cloned() else { return };
-    ui.label(RichText::new(&st.name).size(theme.font_size_heading).color(theme.accent()));
+    crate::gui::widgets::emoji::label(ui, RichText::new(&st.name).size(theme.font_size_heading).color(theme.accent()));
     if !st.about.is_empty() {
         widgets::body_hint(ui, theme, &st.about);
     }
@@ -710,7 +710,7 @@ fn draw_members(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], todo
             ui.horizontal_wrapped(|ui| {
                 let shown = name.clone().unwrap_or_else(|| t("orgs.no_name").to_string());
                 let you = if m.key == me { format!("  ({})", t("orgs.you")) } else { String::new() };
-                ui.label(RichText::new(format!("{shown}{you}")).color(theme.text_primary()).strong());
+                crate::gui::widgets::emoji::label(ui, RichText::new(format!("{shown}{you}")).color(theme.text_primary()).strong());
                 ui.label(RichText::new(role.as_deref().map(|r| role_word(st, r)).unwrap_or_default()).color(theme.text_secondary()));
                 ui.label(RichText::new(short_did(did)).size(theme.font_size_small).color(theme.text_muted()));
             });
@@ -967,7 +967,7 @@ fn draw_handover(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], pag
     let name_of = |key: &[u8]| shown_word(&Shown::Named { did: humanity_protocol::did::did_for_pubkey(key), name: st.member(key).and_then(|m| m.name.clone()), role: None });
     if let Some(tr) = open.as_ref().filter(|tr| tr.who == me) {
         widgets::card(ui, theme, |ui| {
-            ui.label(RichText::new(tf("orgs.handover.offered_you", &[("who", &name_of(&tr.by)), ("when", &when(tr.until))])).color(theme.text_primary()));
+            crate::gui::widgets::emoji::label(ui, RichText::new(tf("orgs.handover.offered_you", &[("who", &name_of(&tr.by)), ("when", &when(tr.until))])).color(theme.text_primary()));
             if widgets::Button::primary(t("orgs.handover.take")).hint("orgs.handover.take_hint").show(ui, theme) {
                 *todo = Some(Act::AcceptTransfer { transfer: tr.id.clone() });
             }
@@ -980,7 +980,7 @@ fn draw_handover(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], pag
     ui.label(RichText::new(t("orgs.handover.title")).size(theme.font_size_heading).color(theme.accent()));
     widgets::body_hint(ui, theme, t("orgs.handover.intro"));
     if let Some(tr) = open {
-        ui.label(RichText::new(tf("orgs.handover.offered", &[("who", &name_of(&tr.who)), ("when", &when(tr.until))])).color(theme.text_secondary()));
+        crate::gui::widgets::emoji::label(ui, RichText::new(tf("orgs.handover.offered", &[("who", &name_of(&tr.who)), ("when", &when(tr.until))])).color(theme.text_secondary()));
         if widgets::Button::secondary(t("orgs.handover.withdraw")).hint("orgs.handover.withdraw_hint").show(ui, theme) {
             *todo = Some(Act::Withdraw { invite: tr.id });
         }

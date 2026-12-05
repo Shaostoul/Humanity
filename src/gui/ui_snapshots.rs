@@ -1601,13 +1601,14 @@ fn snapshot_chat_click_to_load() {
 /// glyphs. Seen red 2026-11-20 on the GPU with `install_pack` left out: "chat_emoji: the frame to be
 /// captured fails its check, so no picture is written: 0 pictures painted; ...". Since 2026-12-05
 /// (rung 5, `widgets/emoji/text_box.rs`) the composer holds a draft with two emoji, drawn as pictures
-/// in the box, so the frame paints at least 10.
+/// in the box, so the frame paints at least 10; and since 2026-12-05 ("Names in labels") a member
+/// named with a sunflower is a picture in the member list, at least 11.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_chat_emoji() {
     let check = |_: &egui::Context, out: &egui::FullOutput| {
         let n = crate::gui::pages::chat::inline_video::tests::pictures_of(out).len();
-        if n >= 10 { Ok(()) } else { Err(format!("{n} pictures painted; the message's six emoji, its reactions and the draft's two draw at least 10")) }
+        if n >= 11 { Ok(()) } else { Err(format!("{n} pictures painted; the message's six emoji, its reactions, the draft's two and a member's name draw at least 11")) }
     };
     render_page_png_checked("chat_emoji", 1280, 600, crate::gui::font_size::DEFAULT_PERCENT, |ctx, theme, state| {
         if !crate::gui::widgets::emoji::pack_installed(ctx) {
@@ -1630,6 +1631,8 @@ fn snapshot_chat_emoji() {
             state.chat_active_channel = "global".into();
             // A draft in the composer: its emoji are pictures in the box (rung 5).
             state.chat_input = "Me too \u{1F64C}\u{1F3FE} see you at the \u{1F33D}".into(); // glyph-exempt: a draft with emoji, drawn as pictures
+            // A member whose name holds an emoji: a picture in the member list ("Names in labels").
+            state.chat_users.push(crate::gui::ChatUser { name: "Bea \u{1F33B}".into(), public_key: "bea0".into(), role: String::new(), status: "online".into() });
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     }, check);

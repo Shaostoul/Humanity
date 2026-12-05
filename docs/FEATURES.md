@@ -425,6 +425,19 @@ the others are left plain in `docs/design/emoji.md` rung 5. Recommended font for
 picture (awaiting the download's yes): `docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
 Tests: `src/gui/widgets/emoji/text_box_tests.rs`, `pages/chat/emoji_tests.rs`
 `the_composer_draws_typed_emoji_as_pictures`, the `chat_emoji` snapshot's draft.
+**Names in labels, and marks drawn as nothing (2026-12-05):** names the app draws as labels show
+their emoji as the same pictures: the chat's member and friends lists, a person's profile card,
+call and report dialogs, group and server menus, the in-game chat's room switcher and names, the
+bottom strip's conversation, organisations and their members, blocked and reported people, banned
+and muted people, the market directory's providers, the stream chat. `src/gui/widgets/emoji/label.rs`
+(`Label`, `label`, `selectable_label`: egui's label and selectable label, same options and sense;
+a shortened name cuts before a whole emoji and keeps its "…"). U+FE0E, a U+FE0F outside a picture
+and stray flag tags take no room and draw nothing wherever text goes through `inline::layout`
+(`inline::drawn_as_nothing`), with or without the pack, so the phone shows no empty box after a
+character typed with its text look; the text keeps them (cursor, Copy). What is wired and what is
+left plain: `docs/design/emoji.md` "Names in labels". Tests: `src/gui/widgets/emoji/label_tests.rs`,
+`text_box_tests.rs` `a_selector_in_a_box_draws_nothing_and_the_cursor_counts_it`,
+`pages/chat/emoji_tests.rs` `the_member_list_draws_pictures_and_what_fifty_cost`.
 - Web: `web/shared/emoji.js` (`window.hosEmoji.parse`, `applyOutline`), loaded by `web/chat/index.html`
 - Native (2026-11-20): `src/gui/widgets/emoji/mod.rs` (the matcher, `pieces`, `EmojiIndex`),
   `src/gui/widgets/emoji/inline.rs` (placeholders and pictures: `EmojiPictures`, `install`, `layout`,

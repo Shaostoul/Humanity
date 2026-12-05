@@ -94,7 +94,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add(egui::Label::new(egui::RichText::new(text).size(size).color(color)).wrap());
             };
             ui.vertical_centered(|ui| {
-                ui.label(egui::RichText::new(&name).size(theme.font_size_heading).strong().color(theme.text_primary()));
+                crate::gui::widgets::emoji::label(ui, egui::RichText::new(&name).size(theme.font_size_heading).strong().color(theme.text_primary()));
             });
             if let Some((link, public)) = mine.clone() {
                 words(ui, t("chat.my_code.how"), theme.font_size_body, theme.text_secondary());

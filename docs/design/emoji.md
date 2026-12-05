@@ -115,8 +115,9 @@ the pack has no picture for, or when the pack is missing.
    pictures too (rung 5's `inline::text`, the drop-in for `painter.text`): the room rows
    (`chat/channel_row.rs`), the conversation and group rows, the server rows and voice rooms'
    people (`chat/left_panel.rs`), a reply's quote (`chat/rows.rs`); a message's author already was,
-   in the message's own line. Still to follow: the names egui draws as labels (the member list,
-   profile headers, menus) and the other surfaces the website's `hosEmoji.parse` reaches.
+   in the message's own line. The names egui draws as labels (the member list, profile headers,
+   menus) followed the same day ("Names in labels" below). Still to follow: the other surfaces the
+   website's `hosEmoji.parse` reaches (words inside buttons, combo boxes and hover texts).
 4. **Ship it (built 2026-11-20).** `assets/emoji` is in `scripts/lib/release-files.js` `ROOTS` (about
    24 MB; the phone app's files follow the release's, so its chat has them too), and the system-font
    path stays the fallback when a picture fails. **The desktop picker shows the same credit**: the
@@ -196,7 +197,8 @@ puts the pill in the wrong place.
 debug test build, a composer-sized box 400 points wide holding 20 emoji among words, 202
 characters, 200 layouts averaged after a first that fills egui's galley cache): 0.27 ms a layout
 with the stand-in's pictures and 0.38 ms with the shipped pack's (every picture already kept), against
-0.0056 ms through the same layouter with nothing installed and 0.0050 ms for egui's own layout. The
+0.0056 ms through the same layouter with nothing installed (0.029 ms since its four U+FE0F are
+drawn as nothing, "Names in labels" below) and 0.0050 ms for egui's own layout. The
 difference is the matcher and the kept pictures' look-ups, run on every layout; egui's galley cache
 still serves the laid-out text. A box lays out once a frame, twice on the frame its text changes, so
 a 20-emoji draft costs about 0.4 to 0.8 ms of a debug frame and a box with no emoji nothing
@@ -234,8 +236,102 @@ compiled in with `include_bytes!` as Noto Sans is, inserted in `src/gui/fonts.rs
 faces and before the system CJK and emoji fonts (every glyph drawn today stays; the phone and the
 desktop draw the same glyph for every gap), and added to the `openmoji` row of `data/credits.ron`.
 **Left after it:** U+FE0E (asks for the text look) is in no font the app has (Windows' Segoe UI
-Emoji maps it, which is why only the phone shows it): a box after a text-look character until our
-own layout draws it as nothing, a later step.
+Emoji maps it, which is why only the phone showed it). Since 2026-12-05 our own layout draws it as
+nothing, and a U+FE0F left outside a picture too ("Marks drawn as nothing" below), wherever text goes
+through `inline::layout`; no font change was needed for that.
+
+## Names in labels, and marks drawn as nothing (built 2026-12-05)
+
+Rung 3 and rung 5 left the names egui draws as labels: the member list, a person's profile card,
+menus, the in-game chat's room and conversation switcher. egui's `Label` and `SelectableLabel` lay
+their text out inside themselves, where `inline::layout` cannot reach, so a name with an emoji showed
+the fonts' one-colour glyph there (on Android a grey shape or an empty box) while the same name in a
+message's line showed the picture.
+
+**How** (`src/gui/widgets/emoji/label.rs`). `emoji::Label` is egui's `Label` with the same options
+(`wrap`, `truncate`, `extend`, `sense`, `selectable`, `halign`); `emoji::label(ui, text)` is
+`ui.label(text)` and `emoji::selectable_label(ui, selected, text)` is `ui.selectable_label`. A text
+with no emoji and no mark drawn as nothing (`label::changes`: all-ASCII text never has one) goes to
+egui's own widget untouched, so most labels are exactly what they were, and with no pictures
+installed every label without a variation selector is. Otherwise the widget does what egui's does,
+line for line (its sense, so a clickable name still clicks; text selection; the hover text of a
+shortened label; the words a screen reader is given), with the layout through `inline::layout` and
+the pictures painted over the text. Two differences, both deliberate:
+- **Shortened with "…".** egui puts its "…" in the format of the glyph before the cut. When that
+  glyph is a picture's invisible placeholder, the "…" was invisible and the picture painted over its
+  place; when it is a mark drawn as nothing, the "…" was invisible and a hair wide. So when egui's
+  cut lands there (`cut_shows`), `cut_before_a_whole_emoji` cuts again before a whole emoji, the "…"
+  in the name's own colour and size. The drawn text is then the start and the "…" (what a selection
+  of it copies); the hover text and the screen reader still get the whole name.
+- **In a grid** egui left-aligns a label by asking `Ui::is_grid`, which only egui itself may call. A
+  grid's cells run left to right, which places a label left the same way.
+
+**Marks drawn as nothing** (`inline::drawn_as_nothing`). U+FE0E (asks for the text look), a U+FE0F
+left over outside a picture (an emoji with no picture, or a stray one) and the tag letters of a
+subdivision flag (U+E0020 to U+E007F) when the flag is no picture are format characters a browser
+draws as nothing; egui draws its replacement box for any character no font has, and on Android no
+font the app has holds these (the finding above). `inline::layout` now gives each such mark its own
+section: transparent, at epaint's smallest font size (0.1 point, whose glyphs round to zero pixels
+wide up to about 3.5 pixels a point, one pixel above that), no taller than the line. The character
+stays in the text, so a text box's cursor counts it, a selection holds it and Copy gives it; only
+its drawing goes. A U+FE0F inside a picture stays part of that picture's placeholder. It works with
+no pictures installed as well (the phone without the pack), and everywhere `inline::layout` lays
+text out: message lines, reaction pills and buttons, text boxes, names drawn by a painter and the
+labels here. Text drawn by egui's own widgets still shows the box, which is why
+`tests/icon_glyph_lint.rs` keeps refusing U+FE0F in the app's own words.
+
+**Where names now draw pictures:**
+- Chat: the member and friends lists (`chat/right_panel.rs` `draw_user_row`, through `inline::text`,
+  laid out once where it was laid out twice), a person's profile card (`chat/modals.rs`), "Your
+  settings for" a person (`chat/person_controls.rs`), "Report" a person (`chat/report_dialog.rs`),
+  your name on My code (`chat/people/my_code.rs`), pinned messages' and search results' names, the
+  incoming, outgoing and current call's name and "Joined group" (`chat/modals.rs`), a group's and a
+  server's menu heading (`chat/left_panel.rs`), a group's heading (`chat/rows.rs`), a conversation's
+  and a group's heading, the in-game chat's room, conversation and group switcher
+  (`emoji::selectable_label`) and its lines' names (`pages/chat.rs`), the conversation's name in
+  the bottom strip (`bottom_strip/chat_footer.rs`).
+- Elsewhere: an organisation's name, its members' names, an invitation's and a handover's words
+  (`pages/orgs.rs`); your name on the profile (`pages/profile.rs`); the people you blocked or
+  reported (`pages/safety.rs`); banned and muted people, the member search and the owner's name
+  (`pages/server_settings.rs`, `server_settings/owner.rs`); the market directory's providers
+  (`pages/market_directory.rs`); the stream chat's names and its room picker (`pages/studio.rs`);
+  the servers' names in Relay control (`pages/relay_control.rs`).
+
+**Left plain, and why:** names inside BUTTONS (the organisations list, `widgets::Button`, and the
+composer's @mention list, `egui::Button`): a button lays its words out inside itself, as egui's label
+did, and needs a picture-aware button of its own (the reaction button, `button.rs`, is the pattern);
+a combo box's chosen text (egui draws it inside the box; its menu's rows are wired); hover texts;
+file names (attachments, the Files pages: a file's name, not a person's, and the exact characters
+matter); the trades page's partners (shown as a shortened key, not a name); places in Where you live; dev
+pages. A label joins with one call
+(`ui.label` to `emoji::label`, `egui::Label` to `emoji::Label`) when a reason appears.
+
+**Cost** (measured 2026-12-05 in a debug test build on a shared machine, 100 frames averaged after
+the first, two runs): the chat page's real member list (`pages/chat/emoji_tests.rs`
+`the_member_list_draws_pictures_and_what_fifty_cost`, 50 members whose names each hold an emoji,
+the shipped pack) costs 3.6 to 3.9 ms a frame of the whole right rail with the names' pictures,
+against 1.3 to 1.8 ms for the same names with nothing installed and 2.0 to 2.2 ms for 50 names with
+no emoji. Fifty `emoji::label`s on their own (`label_tests.rs` `what_fifty_labels_cost`, the
+stand-in): 2.0 to 3.2 ms a frame, against 0.5 to 0.9 ms for egui's own labels, and the same 0.5 to
+0.9 ms for names with no emoji through `emoji::label` (they go to egui's label untouched). The
+difference, 30 to 45 microseconds a name in this debug build, is the matcher and the pictures'
+look-ups run every frame (nothing is kept across frames, the no-caches rule); egui's galley cache
+still serves the laid-out text. Marks drawn as nothing take the same path: with nothing installed,
+the text box above (four of its 20 emoji are hearts typed with U+FE0F) now lays out in 0.029 ms
+where it took 0.006 ms, each selector cut into its own section.
+
+**Tests** (each seen failing once on purpose, the break recorded at the test):
+`widgets/emoji/label_tests.rs` (a label with an emoji paints its picture on the placeholder, as
+`label` and shortened; with nothing installed, and with a source that has no pictures, a label lays
+out exactly as egui's (wrapped, shortened, with a sense); a label's click still registers on its
+picture and on its words, and `selectable_label`'s too; a shortened label cuts before a whole emoji
+and shows its "…" in the name's colour at every width from 40 to 260 points, and its hover shows
+the whole name; marks draw nothing, with and without the pictures; and, a measurement, 50 labels),
+`widgets/emoji/text_box_tests.rs` `a_selector_in_a_box_draws_nothing_and_the_cursor_counts_it`
+("a", U+FE0E, "b" typed: the cursor after "b" at index 3 where "ab" puts it, the selector no glyph),
+`pages/chat/emoji_tests.rs` `the_member_list_draws_pictures_and_what_fifty_cost` (the real right
+rail: a picture for each of 50 names, and the frame's cost), and the GPU snapshot `just snapshot
+chat_emoji`, whose member list now holds a member named with a sunflower.
 
 ## The outline on a dark theme (built 2026-11-20)
 

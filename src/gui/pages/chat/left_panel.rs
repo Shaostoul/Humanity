@@ -811,7 +811,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // Each item closes the menu it is in (a right-click menu stays open until told).
                     let mut group_menu = |ui: &mut egui::Ui| {
                         ui.set_min_width(180.0);
-                        ui.label(
+                        crate::gui::widgets::emoji::label(ui,
                             RichText::new(&p.name)
                                 .size(theme.font_size_body)
                                 .color(theme.text_primary())
@@ -1542,7 +1542,7 @@ fn draw_server_row(
 fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, svr_name: &str, is_server_admin: bool) -> bool {
     let mut disconnect = false;
     ui.set_min_width(160.0);
-    ui.label(RichText::new(svr_name).size(theme.font_size_body).color(theme.text_primary()).strong());
+    crate::gui::widgets::emoji::label(ui, RichText::new(svr_name).size(theme.font_size_body).color(theme.text_primary()).strong());
     ui.separator();
     // This server's own chat address (chat/channel_link.rs, BUG-245: it was
     // https://united-humanity.us/chat for every server).

@@ -212,7 +212,7 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         let name = if state.user_name.trim().is_empty() { state.profile_name.clone() } else { state.user_name.clone() };
         widgets::form_row(ui, theme, humanity_core::i18n::t("profile.name_label"), |ui| {
-            ui.label(RichText::new(&name).color(theme.text_primary()));
+            crate::gui::widgets::emoji::label(ui, RichText::new(&name).color(theme.text_primary()));
             ui.add_space(theme.spacing_sm);
             if widgets::Button::secondary(humanity_core::i18n::t("profile.change_name")).hint("profile.change_name_hint").show(ui, theme) {
                 let account = crate::gui::SettingsCategory::Account;

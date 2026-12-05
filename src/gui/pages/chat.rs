@@ -488,7 +488,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .find(|d| d.user_key == partner_key)
                         .map(|d| d.user_name.clone())
                         .unwrap_or_else(|| crate::engine::dm::dm_display_name(state, partner_key)); // e.g. blocked: not in the list
-                    ui.label(
+                    crate::gui::widgets::emoji::label(ui,
                         RichText::new(format!("DM: {}", partner_name))
                             .size(theme.font_size_heading)
                             .color(theme.dm_accent())
@@ -510,7 +510,7 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         .find(|g| g.group_id == gid)
                         .map(|g| g.name.clone())
                         .unwrap_or_else(|| gid.clone());
-                    ui.label(
+                    crate::gui::widgets::emoji::label(ui,
                         RichText::new(&group_name)
                             .size(theme.font_size_heading)
                             .color(theme.group_accent())
@@ -964,7 +964,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             ui.horizontal_wrapped(|ui| {
                                 for (id, name, unread) in &chans {
                                     let is_active = active == *id;
-                                    let resp = ui.selectable_label(is_active, format!("#{name}"));
+                                    let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("#{name}"));
                                     if *unread && !is_active {
                                         ui.painter().circle_filled(
                                             resp.rect.right_top() + egui::vec2(-2.0, 4.0),
@@ -1014,7 +1014,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                         let (key, name, unread, _) = &dms[i];
                                         let is_active = active == format!("dm:{key}");
                                         let resp =
-                                            ui.selectable_label(is_active, format!("@ {name}"));
+                                            crate::gui::widgets::emoji::selectable_label(ui, is_active, format!("@ {name}"));
                                         if *unread && !is_active {
                                             ui.painter().circle_filled(
                                                 resp.rect.right_top() + egui::vec2(-2.0, 4.0),
@@ -1095,7 +1095,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 ui.horizontal_wrapped(|ui| {
                                     for (gid, name) in &p2p {
                                         let is_active = active == format!("p2pgroup:{gid}");
-                                        let resp = ui.selectable_label(is_active, name);
+                                        let resp = crate::gui::widgets::emoji::selectable_label(ui, is_active, name);
                                         if resp.clicked() && !is_active {
                                             open_p2p_group = Some(gid.clone());
                                         }
@@ -1205,7 +1205,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                 for (name, content, warn, status) in msgs.iter().rev().take(40).rev() {
                                     ui.horizontal_wrapped(|ui| {
                                         if let Some(name) = name {
-                                            ui.label(
+                                            crate::gui::widgets::emoji::label(ui,
                                                 RichText::new(format!("{name}:"))
                                                     .strong()
                                                     .color(theme.text_primary())

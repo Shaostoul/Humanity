@@ -875,7 +875,7 @@ fn draw_providers(ui: &mut egui::Ui, theme: &Theme) {
         for (p, n_offerings) in &rows {
             let resp = widgets::card_clickable(ui, theme, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
+                    crate::gui::widgets::emoji::label(ui,
                         RichText::new(&p.display_name)
                             .size(theme.font_size_body)
                             .color(theme.text_primary())
@@ -1013,7 +1013,7 @@ fn draw_detail(
             match provider {
                 Some(p) => {
                     ui.horizontal(|ui| {
-                        ui.label(
+                        crate::gui::widgets::emoji::label(ui,
                             RichText::new(&p.display_name)
                                 .color(theme.text_primary())
                                 .strong(),
