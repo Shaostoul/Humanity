@@ -27,7 +27,7 @@
 > means **TIER 0** below: that section was renamed on 2026-09-20 when the dated
 > status blocks were retired.
 >
-> Current at **v0.1547.0, 2026-10-25** (the TIER 0 NOW list; the dated blocks below it keep their own dates). Retired blocks live in
+> Current at **v0.1587.0, 2026-12-04** (the TIER 0 NOW list, the communication app first; the game list under it is paused and dated v0.1547.0, 2026-10-25; the dated blocks below it keep their own dates). Retired blocks live in
 > `docs/history/priorities-archive-2026-09-20-to-27.md`,
 > `docs/history/priorities-archive-2026-08-to-09.md` and
 > `docs/history/priorities-archive-2026-05-to-08.md`.
@@ -35,6 +35,31 @@
 ---
 
 ## TIER 0: the next thing to work on
+
+### NOW (2026-12-04, operator): the communication app first
+
+Operator, 2026-12-04: "Let's focus on the communication app side of things for now. Since this
+will be the most appealing to most people." This list outranks everything below it, the game
+items included, until the operator changes it. No release until items 1 and 2 are done (operator,
+same day: "Let's not worry about a release until the work is done").
+
+1. **Close the call work.** Merge the four agents' work: calls stopping after one or two plus the
+   website's mute (BUG-458, BUG-459), lost-audio repair (call-audio rung 2, Opus FEC and
+   concealment), Send my log, and item 2's update fix. Then ONE test session with the operator,
+   his phone on USB with `adb logcat` running: echo cancelling on the phone (AudioRecord input
+   source should be 7) and the desktop (the session's delay log line), the chirp, repeated calls,
+   mute. Plan: docs/reference/research/2026-12-02-call-audio-quality.
+2. **Fix what would stop real people on phones,** in this order: (a) every phone update downloads
+   the whole 162 MB app (the data manifest goes inside the update APK; journal 2026-12-02);
+   (b) reopening the app shortly after closing it hangs on the H logo and closes (NativeActivity
+   re-created in a process kept alive by the stay-connected service); (c) swipe typing and emoji
+   (GameActivity text input); (d) notifications need the app opened once after a phone restart.
+3. Then, in the operator's order: organize and vote (the orgvote redesign's written plan, with
+   vote timers), the village server (federation between servers run by different people,
+   cross-server direct messages), marketplace polish, money.
+
+The game items below are PAUSED, not dropped.
+
 
 Strict rank. Take the top item that is not marked CLAIMED. Everything below
 TIER 0 is real work that has not been ranked against these; do not promote
