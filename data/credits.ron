@@ -343,10 +343,14 @@
         // licence link opens LICENSING.md, whose "Other people's work" row names OpenMoji and
         // links LICENSES.md (CC BY-SA 4.0 section 3(a)(2) allows "a URI or hyperlink to a resource
         // that includes" the notice). Finding: docs/reference/findings/2026-11-20-openmoji.md.
+        // Since 2026-12-05 the row covers OpenMoji's one-colour font too (data/fonts/, the
+        // operator's yes: "Let's download the pack. I'd rather have a full set instead of seeing
+        // boxes everywhere."): the same drawings, the same licence and credit, compiled into the
+        // app by src/gui/fonts.rs. Finding: docs/reference/findings/2026-12-05-emoji-fallback-font.md.
         (
             id: "openmoji",
             name: "OpenMoji",
-            used_for: "The emoji pictures in the chat, on the website and in the desktop app: every emoji in a message or a reaction (on the website in a name too) is drawn from our own copy of OpenMoji's 4,495 colour pictures (release 17.0.0), never fetched from another site.",
+            used_for: "The emoji pictures in the chat, on the website and in the desktop app: every emoji in a message or a reaction (on the website in a name too) is drawn from our own copy of OpenMoji's 4,495 colour pictures (release 17.0.0), never fetched from another site. In the desktop and phone app, OpenMoji's one-colour emoji font (OpenMoji Black, the same release) draws any emoji that is not shown as a picture, so none is ever an empty box.",
             licence: "CC BY-SA 4.0",
             notice: "All emojis designed by OpenMoji – the open-source emoji and icon project. License: CC BY-SA 4.0",
             url: "https://openmoji.org/",
@@ -355,7 +359,7 @@
             // 2026-11-20): web/chat/view/pillPopup.js, and its desktop twin `credit` in
             // src/gui/widgets/emoji/button.rs (drawn by pages/chat/rows.rs while the pack's pictures
             // are installed), words emoji.credit in en.json.
-            shown_in: ["Credits", "The website chat's reaction picker (the foot of its ∞ panel)", "The desktop chat's reaction picker (the foot of its ∞ panel)","The website's footer (its licence link opens LICENSING.md, which names OpenMoji and links LICENSES.md)", "assets/emoji/openmoji/LICENSE.md, beside the pictures"],
+            shown_in: ["Credits", "The website chat's reaction picker (the foot of its ∞ panel)", "The desktop chat's reaction picker (the foot of its ∞ panel)","The website's footer (its licence link opens LICENSING.md, which names OpenMoji and links LICENSES.md)", "assets/emoji/openmoji/LICENSE.md, beside the pictures", "data/fonts/OpenMoji-LICENSE.md, beside the font"],
         ),
         // Simple Icons (2026-11-29), the drawings of other sites' logos beside a person's profile
         // links: the operator chose real logos ("Let's use their real icons. It'll be better for the

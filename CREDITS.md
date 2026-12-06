@@ -167,7 +167,9 @@ The letters you are reading right now, in the app and on this site.
   designed by OpenMoji – the open-source emoji and icon project. License: CC BY-SA 4.0
   (https://creativecommons.org/licenses/by-sa/4.0/). Release 17.0.0, kept in `assets/emoji/openmoji/`
   and served from our own server (the desktop download carries the same copy beside the program);
-  not public domain: see `LICENSES.md`.
+  not public domain: see `LICENSES.md`. The desktop and phone app also carry OpenMoji's one-colour
+  font, OpenMoji Black (the same release and licence, `data/fonts/OpenMoji-black-glyf.ttf`), which
+  draws any emoji that is not shown as a picture.
 - **Simple Icons** (https://simpleicons.org) - the drawings of other sites' logos beside a person's
   profile links (release 16.39.0, CC0 1.0, kept in `assets/icons/brands/`). Each logo is a trademark
   of its owner, shown only to say where a link goes and implying no endorsement: see `LICENSES.md`

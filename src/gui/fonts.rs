@@ -6,7 +6,7 @@
 //! faces to the tail of a chain to fill in what the primary face lacks, and
 //! we never have to ship a font that covers everything.
 //!
-//! Three fallbacks are installed, in order of how much they matter:
+//! Four fallbacks are installed:
 //!
 //! 1. **Hack into the Proportional chain.** epaint's default Proportional
 //!    chain is `[Ubuntu-Light, NotoEmoji-Regular, emoji-icon-font]`, and
@@ -18,22 +18,24 @@
 //!    so putting it SECOND in Proportional (after Ubuntu-Light, so Latin is
 //!    untouched) fixes all of them for zero bytes and zero licence work.
 //!
-//! 2. **The user's system CJK font.** `data/i18n/` ships ja.json and zh.json,
+//! 2. **OpenMoji Black after egui's own faces (2026-12-05).** The pack's emoji drawings in one
+//!    colour, compiled in, so every emoji that is not drawn as a picture (one typed in its text
+//!    look, or any while the pack is missing) has a glyph on every platform, Android included,
+//!    whose own emoji font egui cannot read. Before it, 74 text-look emoji were boxes on a phone
+//!    even with the pack. Why this font: docs/reference/findings/2026-12-05-emoji-fallback-font.md.
+//!
+//! 3. **The user's system CJK font.** `data/i18n/` ships ja.json and zh.json,
 //!    and not one of the four faces epaint bundles contains a single CJK
 //!    codepoint, so Japanese and Chinese render as tofu in the app today. A
 //!    real CJK face is 4 to 16 MB per weight, far too much for the release
 //!    archive, so we read the one already installed on the user's machine.
 //!
-//! 3. **The user's system emoji font.** egui's bundled `NotoEmoji-Regular`
-//!    covers a small subset; many common emoji render as tofu without this.
-//!    Most emoji are drawn as the pack's pictures instead (widgets/emoji,
-//!    text boxes included since 2026-12-05); these fonts only fill the gaps.
-//!    Android has no emoji font egui can read (Noto Color Emoji is colour
-//!    bitmaps), so 74 text-look emoji still draw as boxes there; the open
-//!    font recommended to fill them, awaiting a download's yes, is in
-//!    docs/reference/findings/2026-12-05-emoji-fallback-font.md.
+//! 4. **The user's system emoji font.** Since OpenMoji Black (2) covers every
+//!    emoji, this only supplies a non-emoji symbol no face above has. Most
+//!    emoji are drawn as the pack's pictures anyway (widgets/emoji, text
+//!    boxes included since 2026-12-05); the fonts only fill the gaps.
 //!
-//! For 2 and 3 we READ the user's installed font and redistribute nothing, so
+//! For 3 and 4 we READ the user's installed font and redistribute nothing, so
 //! Microsoft and Apple proprietary faces stay on their own machines.
 //!
 //! **`set_fonts` is called unconditionally.** It used to be called inside the
@@ -170,7 +172,27 @@ fn build_font_definitions() -> egui::FontDefinitions {
         }
     }
 
-    // ── 2. System CJK font ──
+    // ── 2. OpenMoji Black after every face egui bundles ──
+    // OpenMoji's one-colour emoji font, the same drawings as the pack's pictures (operator's yes,
+    // 2026-12-05: "I'd rather have a full set instead of seeing boxes everywhere."). It covers all
+    // of Unicode 17.0's emoji and every picture the pack has; egui's NotoEmoji-Regular covers 848
+    // of 1,426, and Android's own emoji font is colour bitmaps egui cannot read, so before this a
+    // text-look emoji (U+26F0, U+270D, 72 more) was an empty box on a phone, and 504 were without
+    // the pack. Pushed here, while the chains hold only egui's faces, so it comes after all of them
+    // (every glyph they drew is drawn the same) and before the system fonts pushed below (the phone
+    // and the desktop draw the same glyph for a gap). Compiled in, borrowed, never copied: about
+    // 1.5 MB in the exe. CC BY-SA 4.0, credited in the `openmoji` row of data/credits.ron; licence
+    // and checksums in data/fonts/OpenMoji-LICENSE.md. Finding:
+    // docs/reference/findings/2026-12-05-emoji-fallback-font.md.
+    fonts.font_data.insert(
+        "OpenMojiBlack".to_owned(),
+        std::sync::Arc::new(egui::FontData::from_static(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/fonts/OpenMoji-black-glyf.ttf")))),
+    );
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        fonts.families.entry(family).or_default().push("OpenMojiBlack".to_owned());
+    }
+
+    // ── 3. System CJK font ──
     if let Some((name, bytes, path)) = read_first_font(&platform_cjk_paths(), "system_cjk") {
         fonts
             .font_data
@@ -188,7 +210,7 @@ fn build_font_definitions() -> egui::FontDefinitions {
         );
     }
 
-    // ── 3. System emoji font ──
+    // ── 4. System emoji font ──
     if let Some((name, bytes, path)) = read_first_font(&platform_emoji_paths(), "system_emoji") {
         fonts
             .font_data
@@ -199,7 +221,7 @@ fn build_font_definitions() -> egui::FontDefinitions {
         log::info!("fonts: emoji fallback from {:?}", path);
     } else {
         log::warn!(
-            "fonts: no system emoji font found, the full emoji set may render as tofu. \
+            "fonts: no system emoji font found (OpenMoji Black still draws every emoji). \
              Tried Windows Segoe UI Emoji / macOS Apple Color Emoji / Linux Noto Color Emoji."
         );
     }
@@ -410,6 +432,83 @@ mod tests {
             let shared = &a.font_data[name];
             assert!(*data.font == *shared.font, "{name}: the same bytes");
             assert_eq!((data.index, data.tweak), (shared.index, shared.tweak), "{name}: the same face and tweak");
+        }
+    }
+
+    /// EVERY EMOJI HAS A GLYPH IN THE FONTS THE APP SHIPS (2026-12-05). Android's own emoji font is
+    /// colour bitmaps egui cannot read, so on a phone the system fonts add nothing, and an emoji the
+    /// bundled faces lack draws as an empty box wherever it is not a picture (a character typed in
+    /// its text look, or any emoji while the pack is missing). So every character that starts one of
+    /// the pack's pictures (all of Unicode 17.0's emoji, and OpenMoji's extras) must have a glyph in
+    /// both chains with the system fonts taken out. A real egui `Fonts`, not a reading of the cmaps,
+    /// so the check is what egui itself resolves.
+    ///
+    /// Seen red 2026-12-05 before OpenMoji Black was installed: "Proportional: 896 of the pack's
+    /// 1872 first characters have no glyph in the bundled fonts".
+    #[test]
+    fn bundled_fonts_draw_every_emoji_the_pack_has() {
+        let mut defs = build_font_definitions();
+        for chain in defs.families.values_mut() {
+            chain.retain(|name| !name.starts_with("system_"));
+        }
+        let ctx = egui::Context::default();
+        ctx.set_fonts(defs);
+        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/emoji/openmoji");
+        let mut firsts: Vec<char> = std::fs::read_dir(dir)
+            .expect("the pack's pictures are in the repo")
+            .filter_map(|entry| {
+                let name = entry.ok()?.file_name().into_string().ok()?;
+                let first = name.strip_suffix(".svg")?.split('-').next()?.to_owned();
+                char::from_u32(u32::from_str_radix(&first, 16).ok()?)
+            })
+            .collect();
+        firsts.sort_unstable();
+        firsts.dedup();
+        // U+25FB (white medium square) is egui's own replacement glyph, and `has_glyph` compares
+        // against that glyph, so it answers false for U+25FB whatever the fonts hold (epaint
+        // 0.31.1 text/font.rs, its own TODO). A bundled face does draw it: egui found it there
+        // to use as the replacement.
+        firsts.retain(|c| *c != '\u{25FB}');
+        assert!(firsts.len() > 1_000, "the pack's names were read ({} first characters)", firsts.len());
+        for font_id in [egui::FontId::proportional(14.0), egui::FontId::monospace(14.0)] {
+            let missing: Vec<String> = ctx.fonts(|f| {
+                firsts.iter().filter(|c| !f.has_glyph(&font_id, **c)).map(|c| format!("U+{:04X}", *c as u32)).collect()
+            });
+            assert!(
+                missing.is_empty(),
+                "{:?}: {} of the pack's {} first characters have no glyph in the bundled fonts, e.g. {:?}",
+                font_id.family,
+                missing.len(),
+                firsts.len(),
+                &missing[..missing.len().min(12)]
+            );
+        }
+    }
+
+    /// OpenMoji Black only fills gaps: in both chains it comes after every face egui bundles (so
+    /// every glyph drawn before it arrived is drawn the same) and before the system fonts (so the
+    /// phone and the desktop draw the same glyph for a gap, instead of the desktop using Segoe UI
+    /// Emoji).
+    #[test]
+    fn openmoji_black_comes_after_eguis_faces_and_before_the_system_fonts() {
+        let fonts = build_font_definitions();
+        let stock = egui::FontDefinitions::default();
+        for family in [FontFamily::Proportional, FontFamily::Monospace] {
+            let chain = &fonts.families[&family];
+            let at = chain
+                .iter()
+                .position(|f| f == "OpenMojiBlack")
+                .unwrap_or_else(|| panic!("{family:?} has no OpenMoji Black"));
+            for face in &stock.families[&family] {
+                let i = chain.iter().position(|f| f == face).unwrap_or_else(|| panic!("{family:?} lost egui's {face}"));
+                assert!(i < at, "{family:?}: egui's {face} must come before OpenMoji Black");
+            }
+            for (i, name) in chain.iter().enumerate() {
+                if name.starts_with("system_") {
+                    assert!(i > at, "{family:?}: {name} must come after OpenMoji Black");
+                }
+            }
         }
     }
 }

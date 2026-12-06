@@ -1,7 +1,7 @@
 # Which one-colour emoji font should fill the gaps the pack's pictures leave?
 
 **Researched: 2026-12-05.** Not legal advice: this was written by developers reading primary
-sources, not by lawyers. Nothing was downloaded: each font's size, licence and coverage was read
+sources, not by lawyers. Nothing was downloaded for the research: each font's size, licence and coverage was read
 from its publisher's repository pages and from files already on this machine.
 
 **The question.** When an emoji has no picture (the pack lacks it, or a person typed a character
@@ -15,7 +15,9 @@ that fallback so no person, above all on Android, sees an empty box?
   CC BY-SA 4.0** like the pack's pictures, by the same publisher (HfG Schwäbisch Gmünd). It is the
   same drawings as the pictures in one colour, it covers all of Unicode 17.0's emoji, and the
   credit it needs is already shown wherever the pack's pictures are (finding
-  `2026-11-20-openmoji.md`). **Awaiting the operator's permission to download.**
+  `2026-11-20-openmoji.md`). **Approved and downloaded 2026-12-05** (the operator: "Let's download
+  the pack. I'd rather have a full set instead of seeing boxes everywhere."); what the file proved
+  once here is in "After the download" below.
 - **Full Noto Emoji** (Google, SIL OFL 1.1, `NotoEmoji[wght].ttf`, 1,982,596 bytes) is the
   runner-up: a freer licence, but larger, a variable font (egui draws only its default weight), and
   its last release in Google Fonts (2024-06-05) predates Unicode 16 and 17, so without the pack
@@ -80,11 +82,26 @@ that fallback so no person, above all on Android, sees an empty box?
   release predates Unicode 16.0 (September 2024), so the Unicode 16 and 17 emoji are very likely
   missing. Not measured: that needs the file.
 
+## After the download (2026-12-05)
+
+- **The file is the one the publisher lists:** 1,475,052 bytes, and `git hash-object` gives
+  `cbc207c13c71709ba704a29da9c8288783e30932`, the blob GitHub names for it at the tag (SHA-256
+  `bfa18b01a9038fe06f0fe72c72bb6ad38e9de4d6ec99951e170f8e5cb776159a`).
+- **Coverage, measured from its cmap:** 14,956 glyphs, 1,898 code points. With it, every one of
+  Unicode 17.0's 1,426 non-ASCII `Emoji` code points has a bundled glyph (0 left, against 504
+  without it), and so does every character that starts one of the pack's 4,495 pictures (1,872,
+  OpenMoji's private-use extras included; 894 of them had none before).
+- **U+FE0F, U+200D and the flag tags map to empty glyphs** (glyph 25 for U+FE0F, 0 bytes of
+  outline), so a leftover one draws nothing. U+FE0E and U+E0020 are still unmapped, as the CSS
+  said; our own layout draws them as nothing (`docs/design/emoji.md`).
+- **It adds 61 non-emoji, non-private code points** no bundled face had: U+FE0F and the 23 flag
+  tags above, and 37 visible symbols (the power symbols U+23FB to U+23FE, 15 geometric shapes in
+  U+2B20 to U+2BEB, the Creative Commons symbols U+1F10D to U+1F10F, U+1F12F and U+1F16D to
+  U+1F16F, U+1F260 to U+1F265, U+1FBC5 to U+1FBC9). None of the 37 appears in the app's interface
+  text (`src/`, `crates/`, `data/i18n/`, `data/gui/`).
+
 ## What is still unknown, and what would settle it
 
-- **Whether OpenMoji Black maps U+FE0F to an empty glyph** (so a leftover U+FE0F vanishes instead of
-  drawing a box). The CSS lists it; reading the font's cmap and the glyph's outline after the
-  download settles it in a minute.
 - **Full Noto Emoji's exact coverage.** Reading its cmap after a download (2 MB) would settle it;
   only worth doing if OpenMoji Black is declined.
 - **U+FE0E** (asks for the text look) stays a box after a text-look character on Android with
@@ -106,7 +123,8 @@ that fallback so no person, above all on Android, sees an empty box?
 - OpenMoji Black needs no new credit: the line already shown for the pack's pictures names
   OpenMoji and CC BY-SA 4.0; the font joins that row of `data/credits.ron` and gets a licence file
   beside it, as `assets/emoji/openmoji/LICENSE.md` does for the pictures.
-- Neither is downloaded until the operator says yes (CLAUDE.md, every download is asked first).
+- Neither was downloaded until the operator said yes (CLAUDE.md, every download is asked first);
+  OpenMoji Black was, on 2026-12-05.
 
 **Judgement calls:**
 - OpenMoji Black over full Noto Emoji: the same drawings as the pictures, the same Unicode version

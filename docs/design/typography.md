@@ -290,7 +290,10 @@ font choice, an engine constraint. Emoji in the app are line art tinted with
 the text colour while the website shows the OS colour set. Plan around it
 rather than for it. (Planned around since 2026-11-20: emoji are drawn as the
 pack's pictures beside the glyphs, in messages and, since 2026-12-05, in text
-boxes; fonts only fill the gaps. See docs/design/emoji.md.)
+boxes; fonts only fill the gaps. Since 2026-12-05 the gap filler is bundled:
+OpenMoji Black, the pack's drawings in one colour, after egui's own faces and
+ahead of the system fonts, so every emoji has the same line-art glyph on every
+platform, Android included. See docs/design/emoji.md.)
 
 ## The four proposed stacks
 

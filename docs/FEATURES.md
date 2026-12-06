@@ -400,8 +400,8 @@ since 2026-11-20 in chat message bodies, reaction pills and the reaction buttons
 the ∞ panel, whose foot carries OpenMoji's credit as the website's does): the matcher (rung 1),
 resvg rasterising each SVG at the line's pixel size into a texture kept in memory only and obeying
 the "Turn off all reuse" switch (rung 2), pictures in a line of text (rung 3), and the pack shipped in
-every download (rung 4). An emoji with no picture, or a build without the pack, stays the system
-font's glyph. **The outline on a dark theme (2026-11-20):** a faint light edge round every emoji
+every download (rung 4). An emoji with no picture, or a build without the pack, is drawn by a font
+(since 2026-12-05 the bundled OpenMoji Black, below). **The outline on a dark theme (2026-11-20):** a faint light edge round every emoji
 picture so OpenMoji's black lines still show on dark grounds, a theme setting in both apps from one
 source (`emoji_outline` and `emoji_outline_width` in `data/gui/theme.ron`, editable in Settings >
 Appearance > Theme colors, "Emoji outline"; the website's `--emoji-outline` and
@@ -421,8 +421,13 @@ typing, Undo, Copy and Cut are unchanged; password boxes never use it. Names dra
 sidebar (rooms, conversations, groups, servers, voice rooms' people) and a reply's quote show
 pictures too. `src/gui/widgets/emoji/text_box.rs` (`one_line`, `lines`, `in_font`, `layout`, `show`,
 `show_sized`, `paint`) and `inline::text` (`painter.text` with pictures); the list of boxes and why
-the others are left plain in `docs/design/emoji.md` rung 5. Recommended font for emoji with no
-picture (awaiting the download's yes): `docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
+the others are left plain in `docs/design/emoji.md` rung 5.
+**No emoji is a box (2026-12-05):** the desktop and phone app compile in OpenMoji Black, OpenMoji's
+one-colour font of the same drawings (`data/fonts/OpenMoji-black-glyf.ttf`, its licence file beside
+it), after egui's own faces and before the system fonts (`src/gui/fonts.rs`). An emoji typed in its
+text look (U+26F0, U+270D and 72 more), or any emoji while the pictures are missing, draws as its
+line drawing instead of an empty box, on Android too, whose own emoji font egui cannot read.
+`docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
 Tests: `src/gui/widgets/emoji/text_box_tests.rs`, `pages/chat/emoji_tests.rs`
 `the_composer_draws_typed_emoji_as_pictures`, the `chat_emoji` snapshot's draft.
 **Names in labels, and marks drawn as nothing (2026-12-05):** names the app draws as labels show

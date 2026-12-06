@@ -330,6 +330,9 @@ That is OpenMoji's own requested attribution, word for word. `assets/emoji/openm
 every emoji from them (`web/shared/emoji.js`), so no visitor's browser asks another site for one. The
 desktop app's chat draws the same pictures (since 2026-11-20, `docs/design/emoji.md`), from the copy
 every download carries in `assets/emoji/`, with the same credit at the foot of its reaction picker.
+Since 2026-12-05 the app also compiles in OpenMoji's one-colour font, OpenMoji Black from the same
+release (`data/fonts/OpenMoji-black-glyf.ttf`, unchanged, with `data/fonts/OpenMoji-LICENSE.md`
+beside it giving its source and checksums), which draws any emoji that is not shown as a picture.
 They stay OpenMoji's, under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/legalcode>): not public domain,
 unlike the project's own media.

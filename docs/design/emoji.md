@@ -217,24 +217,35 @@ real chat page: a draft's emoji are pictures in the composer, and a phone keyboa
 joins them), and the GPU snapshot `just snapshot chat_emoji`, whose composer now holds a draft
 with two emoji.
 
-**Emoji with no picture: the fallback font (recommended, awaiting the download's yes).** Measured
-2026-12-05 against Unicode 17.0: with the pack installed every emoji whose standard look is a picture
-has one, but 74 characters whose standard look is text (U+23EF, U+2697, U+26F0, U+270D, U+1F321 and
-more), typed without U+FE0F, have no glyph in any font the app bundles, so Android draws them as
-empty boxes; without the pack it is 504. The comparison and the licences, quoted:
-`docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
+**Emoji with no picture: the fallback font (built 2026-12-05).** Measured 2026-12-05 against
+Unicode 17.0: with the pack installed every emoji whose standard look is a picture has one, but 74
+characters whose standard look is text (U+23EF, U+2697, U+26F0, U+270D, U+1F321 and more), typed
+without U+FE0F, had no glyph in any font the app bundled, so Android drew them as empty boxes;
+without the pack it was 504. The comparison and the licences, quoted:
+`docs/reference/findings/2026-12-05-emoji-fallback-font.md`. The operator said yes to OpenMoji
+Black the same day ("Let's download the pack. I'd rather have a full set instead of seeing boxes
+everywhere."), and it is installed as described below the table.
 
 | Option | File, size | Licence, publisher | Coverage | Verdict |
 |---|---|---|---|---|
 | egui's bundled `NotoEmoji-Regular` (today) | in the exe, 418,804 B | OFL 1.1 | 848 of 1,426 emoji code points | leaves 74 boxes with the pack, 504 without |
 | Full Noto Emoji | `NotoEmoji[wght].ttf`, 1,982,596 B | OFL 1.1, Google | very likely Unicode 15.1 (released 2024-06-05) | runner-up: without the pack the newest emoji stay boxes; a variable font; a second style |
-| **OpenMoji Black 17.0.0** | **`OpenMoji-black-glyf.ttf`, 1,475,052 B** | **CC BY-SA 4.0, HfG Schwäbisch Gmünd** | **all 1,426 (Unicode 17.0), plus U+FE0F, U+200D, U+20E3, flag tags** | **recommended**: the pack's own drawings in one colour, credit already shown |
+| **OpenMoji Black 17.0.0** | **`OpenMoji-black-glyf.ttf`, 1,475,052 B** | **CC BY-SA 4.0, HfG Schwäbisch Gmünd** | **all 1,426 (Unicode 17.0), plus U+FE0F, U+200D, U+20E3, flag tags** | **chosen**: the pack's own drawings in one colour, credit already shown |
 
 The file: <https://github.com/hfg-gmuend/openmoji/tree/17.0.0/font/OpenMoji-black-glyf> (the one
-TTF, not the 56.8 MB all-formats zip). Once approved: into `data/fonts/` with a licence file,
-compiled in with `include_bytes!` as Noto Sans is, inserted in `src/gui/fonts.rs` after egui's own
-faces and before the system CJK and emoji fonts (every glyph drawn today stays; the phone and the
-desktop draw the same glyph for every gap), and added to the `openmoji` row of `data/credits.ron`.
+TTF, not the 56.8 MB all-formats zip), now `data/fonts/OpenMoji-black-glyf.ttf` with
+`data/fonts/OpenMoji-LICENSE.md` beside it (its source, size, git blob and SHA-256). It is compiled
+in with `include_bytes!` as Noto Sans is (the phone app needs no separate file), placed in
+`src/gui/fonts.rs` after egui's own faces and before the system CJK and emoji fonts in both chains
+(every glyph drawn before stays the same; the phone and the desktop draw the same glyph for every
+gap), and named in the `openmoji` row of `data/credits.ron`. Measured after the download: every
+character that starts one of the pack's 4,495 pictures (1,872 of them, OpenMoji's extras included)
+now has a glyph with no system font at all, and U+FE0F, U+200D and the flag tags map to empty
+glyphs, so a leftover one draws nothing. Held by `fonts.rs`
+`bundled_fonts_draw_every_emoji_the_pack_has` (a real egui `Fonts` with the system fonts taken out;
+896 missing by egui's own count before the font) and `openmoji_black_comes_after_eguis_faces_and_before_the_system_fonts`.
+The website needs no font: a browser draws an emoji that is not a picture with the device's own
+colour emoji font, which it can read and egui cannot.
 **Left after it:** U+FE0E (asks for the text look) is in no font the app has (Windows' Segoe UI
 Emoji maps it, which is why only the phone showed it). Since 2026-12-05 our own layout draws it as
 nothing, and a U+FE0F left outside a picture too ("Marks drawn as nothing" below), wherever text goes
