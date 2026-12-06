@@ -47,6 +47,7 @@ use std::path::Path;
 ///   data/reactions.json,
 ///   data/performance/budget_systems.ron   the same: embedded-only registries
 ///   data/fonts/NotoSans-Regular.ttf       the UI font
+///   data/fonts/OpenMoji-black-glyf.ttf    the emoji fallback font (2026-12-05, src/gui/fonts.rs)
 ///   data/release/signing_pubkeys.json     the keys updates and local hand-offs
 ///                                         are verified against
 ///   docs/accord/humanity_accord.md        the Accord the Humanity page shows
@@ -94,6 +95,7 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/reactions.json",
     "data/performance/budget_systems.ron",
     "data/fonts/NotoSans-Regular.ttf",
+    "data/fonts/OpenMoji-black-glyf.ttf",
     "data/release/signing_pubkeys.json",
     "docs/accord/humanity_accord.md",
     // The admin action registry (src/relay/admin/mod.rs): built in on purpose, so the actions a
