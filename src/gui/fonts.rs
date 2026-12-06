@@ -24,11 +24,12 @@
 //!    whose own emoji font egui cannot read. Before it, 74 text-look emoji were boxes on a phone
 //!    even with the pack. Why this font: docs/reference/findings/2026-12-05-emoji-fallback-font.md.
 //!
-//! 3. **The user's system CJK font.** `data/i18n/` ships ja.json and zh.json,
-//!    and not one of the four faces epaint bundles contains a single CJK
-//!    codepoint, so Japanese and Chinese render as tofu in the app today. A
-//!    real CJK face is 4 to 16 MB per weight, far too much for the release
-//!    archive, so we read the one already installed on the user's machine.
+//! 3. **The user's system CJK fonts.** `data/i18n/` ships ja.json and zh.json,
+//!    and not one of the faces bundled above contains a single CJK
+//!    codepoint, so we read the ones already installed on the user's machine:
+//!    one per need on Windows (Japanese, simplified Chinese, Korean; since
+//!    2026-12-06, when the Chinese translation was found drawing 26 of its
+//!    characters as boxes there), one Noto Sans CJK on Linux and Android.
 //!
 //! 4. **The user's system emoji font.** Since OpenMoji Black (2) covers every
 //!    emoji, this only supplies a non-emoji symbol no face above has. Most
@@ -192,22 +193,20 @@ fn build_font_definitions() -> egui::FontDefinitions {
         fonts.families.entry(family).or_default().push("OpenMojiBlack".to_owned());
     }
 
-    // ── 3. System CJK font ──
-    if let Some((name, bytes, path)) = read_first_font(&platform_cjk_paths(), "system_cjk") {
-        fonts
-            .font_data
-            .insert(name.clone(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
-        // Append to the TAIL of both chains so it never competes for Latin.
-        for family in [FontFamily::Proportional, FontFamily::Monospace] {
-            fonts.families.entry(family).or_default().push(name.clone());
+    // ── 3. System CJK fonts, one per need (`platform_cjk_groups`) ──
+    for (group, candidates) in platform_cjk_groups() {
+        if let Some((name, bytes, path)) = read_first_font(&candidates, group) {
+            fonts
+                .font_data
+                .insert(name.clone(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+            // Append to the TAIL of both chains so it never competes for Latin.
+            for family in [FontFamily::Proportional, FontFamily::Monospace] {
+                fonts.families.entry(family).or_default().push(name.clone());
+            }
+            log::info!("fonts: CJK fallback {group} from {:?}", path);
+        } else {
+            log::warn!("fonts: no system font for {group}; its characters will draw as boxes. Tried {:?}", candidates);
         }
-        log::info!("fonts: CJK fallback from {:?}", path);
-    } else {
-        log::warn!(
-            "fonts: no system CJK font found, Japanese and Chinese will render as tofu. \
-             Tried Windows Yu Gothic / MS Gothic / SimSun, macOS Hiragino / PingFang, \
-             and the usual Linux Noto CJK paths."
-        );
     }
 
     // ── 4. System emoji font ──
@@ -265,30 +264,51 @@ fn platform_emoji_paths() -> Vec<std::path::PathBuf> {
     out
 }
 
-/// Platform-specific candidate paths for a font with CJK coverage.
+/// Platform-specific CJK faces: one group per need, each the candidates for that need in order.
+/// The first readable file of EVERY group is installed, in group order.
 ///
-/// Ordered by how broad the coverage is: a face covering both Japanese kana
-/// and Chinese hanzi is preferred over a Japanese-only or Chinese-only one,
-/// because a single fallback entry has to serve both `ja` and `zh`.
-fn platform_cjk_paths() -> Vec<std::path::PathBuf> {
+/// Several groups because no single Windows face covers all three (2026-12-06, measured from the
+/// cmaps): Yu Gothic has kana and the Japanese kanji but not 26 of the 76 distinct characters in
+/// data/i18n/zh.json (simplified forms such as 简, 设, 编, 问, 题) and no Hangul at all. The old
+/// code took only the first readable file, so the Chinese translation drew those characters as
+/// boxes on Windows and every Korean letter was a box. Microsoft YaHei fills the simplified
+/// Chinese and Malgun Gothic the Hangul, both installed with every Windows 10 and 11.
+///
+/// Japanese first, then Chinese, then Korean: a character two faces share (most kanji/hanzi) is
+/// drawn as it was before, and the later faces only fill gaps. egui 0.31 picks a glyph by
+/// character, not by language, so a Chinese sentence may mix Yu Gothic's forms for shared hanzi
+/// with YaHei's for the simplified ones; choosing the face by the reader's language needs a text
+/// engine that knows languages (docs/reference/research/2026-12-06-all-scripts/).
+///
+/// Linux and Android need one group: Noto Sans CJK covers Japanese, Chinese and Korean in one
+/// file. On Windows this reads about 33 MB more than before (YaHei 19.7 MB, Malgun 13.5 MB), held
+/// once for the whole run (`share_font_bytes`).
+fn platform_cjk_groups() -> Vec<(&'static str, Vec<std::path::PathBuf>)> {
     use std::path::PathBuf;
-    let mut out = Vec::new();
     if cfg!(target_os = "windows") {
         let windir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".to_owned());
-        // Yu Gothic covers kana + a large hanzi set; MS Gothic and SimSun are
-        // the older fallbacks that exist on almost every install.
-        for f in ["YuGothR.ttc", "YuGothM.ttc", "msgothic.ttc", "simsun.ttc", "msyh.ttc"] {
-            out.push(PathBuf::from(format!("{}\\Fonts\\{}", windir, f)));
-        }
+        let at = |files: &[&str]| files.iter().map(|f| PathBuf::from(format!("{}\\Fonts\\{}", windir, f))).collect::<Vec<_>>();
+        vec![
+            // Kana and Japanese kanji; MS Gothic is the older fallback on almost every install.
+            ("system_cjk_ja", at(&["YuGothR.ttc", "YuGothM.ttc", "msgothic.ttc"])),
+            // Simplified Chinese.
+            ("system_cjk_zh", at(&["msyh.ttc", "simsun.ttc"])),
+            // Hangul.
+            ("system_cjk_ko", at(&["malgun.ttf", "gulim.ttc"])),
+        ]
     } else if cfg!(target_os = "macos") {
-        out.push(PathBuf::from("/System/Library/Fonts/PingFang.ttc"));
-        out.push(PathBuf::from("/System/Library/Fonts/Hiragino Sans GB.ttc"));
-        out.push(PathBuf::from("/Library/Fonts/Arial Unicode.ttf"));
+        vec![
+            ("system_cjk_zh", vec![
+                PathBuf::from("/System/Library/Fonts/PingFang.ttc"),
+                PathBuf::from("/System/Library/Fonts/Hiragino Sans GB.ttc"),
+                PathBuf::from("/Library/Fonts/Arial Unicode.ttf"),
+            ]),
+            ("system_cjk_ko", vec![PathBuf::from("/System/Library/Fonts/AppleSDGothicNeo.ttc")]),
+        ]
     } else {
-        // Linux and Android. Noto CJK is the near-universal answer; the
-        // Android path is included because a future Android build reads the
-        // same list.
-        for p in [
+        // Linux and Android: Noto CJK is the near-universal answer, and Android ships it in
+        // /system/fonts.
+        let paths = [
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf",
             "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
@@ -296,11 +316,9 @@ fn platform_cjk_paths() -> Vec<std::path::PathBuf> {
             "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
             "/system/fonts/NotoSansCJK-Regular.ttc",
             "/system/fonts/DroidSansFallback.ttf",
-        ] {
-            out.push(PathBuf::from(p));
-        }
+        ];
+        vec![("system_cjk", paths.iter().map(PathBuf::from).collect())]
     }
-    out
 }
 
 #[cfg(test)]
@@ -406,7 +424,43 @@ mod tests {
     #[test]
     fn both_probes_offer_candidates_on_this_platform() {
         assert!(!platform_emoji_paths().is_empty(), "no emoji candidates for this platform");
-        assert!(!platform_cjk_paths().is_empty(), "no CJK candidates for this platform");
+        let groups = platform_cjk_groups();
+        assert!(!groups.is_empty(), "no CJK candidates for this platform");
+        for (group, candidates) in &groups {
+            assert!(group.starts_with("system_"), "{group}: system faces are named system_* (the bundled-only test drops them by that)");
+            assert!(!candidates.is_empty(), "{group} has no candidates");
+        }
+    }
+
+    /// EVERY WORD THE APP SHIPS DRAWS ON WINDOWS (2026-12-06). The real chains this PC builds draw
+    /// every character of every translation in data/i18n/: Yu Gothic alone left 26 of zh.json's 76
+    /// distinct hanzi as boxes (简, 设, 编, 问, 题 ...), so Windows installs a face per need
+    /// (`platform_cjk_groups`). Windows only: the faces are the machine's own, and Linux CI has no
+    /// CJK font to read.
+    ///
+    /// Seen red 2026-12-06 with the old single-face reading.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn every_translation_draws_with_this_windows_pcs_fonts() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(build_font_definitions());
+        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n");
+        let mut checked = 0;
+        for entry in std::fs::read_dir(dir).expect("data/i18n is in the repo") {
+            let path = entry.expect("a readable entry").path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("a translation reads");
+            let mut chars: Vec<char> = text.chars().filter(|c| !c.is_control() && *c != '\u{25FB}').collect();
+            chars.sort_unstable();
+            chars.dedup();
+            let missing: String = ctx.fonts(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
+            assert!(missing.is_empty(), "{}: {} characters have no glyph on this PC: {missing}", path.display(), missing.chars().count());
+            checked += 1;
+        }
+        assert!(checked >= 2, "the translations were read ({checked})");
     }
 
     /// EVERY CONTEXT BORROWS ONE COPY OF THE FONT FILES (stutter survey 2, 2026-10-31). Each wall

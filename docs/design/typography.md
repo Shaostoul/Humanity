@@ -342,7 +342,11 @@ platform, Android included. See docs/design/emoji.md.)
   general platform_fallback_paths that also probes, per OS, the machine's
   CJK face (Windows YuGothR.ttc, msgothic.ttc, simsun.ttc; macOS Hiragino
   and PingFang; Linux the distro Noto CJK paths), registers it as
-  "system_cjk" and appends it to the tail of both families. On web the
+  "system_cjk" and appends it to the tail of both families. (Built that
+  way; since 2026-12-06 Windows reads one face per need, `system_cjk_ja`,
+  `system_cjk_zh` and `system_cjk_ko` (Yu Gothic, Microsoft YaHei, Malgun
+  Gothic), because Yu Gothic alone left 26 of zh.json's characters as boxes
+  and has no Hangul. src/gui/fonts.rs `platform_cjk_groups`.) On web the
   existing generic sans-serif tail already does this, so the CSS stack
   becomes 'Atkinson Hyperlegible Next', then the current system stack, then
   the emoji names. Bundling CJK is refused deliberately: a single pan-CJK
