@@ -407,11 +407,14 @@ impl Http {
         // No timeout on a whole request: the last piece's answer waits while the server hashes and
         // stores the whole file (nginx allows it 15 minutes). Only a connection that will not
         // open, or goes quiet that long, gives up, and the upload then carries on from the status.
-        let agent = ureq::AgentBuilder::new()
-            .timeout_connect(Duration::from_secs(30))
-            .timeout_write(Duration::from_secs(120))
-            .timeout_read(Duration::from_secs(20 * 60))
-            .build();
+        let agent = crate::net::http::config()
+            .timeout_connect(Some(Duration::from_secs(30)))
+            .timeout_per_write(Some(Duration::from_secs(120)))
+            .timeout_per_read(Some(Duration::from_secs(20 * 60)))
+            // Every answer is read, a refusal's too: its status and words go to the upload's logic.
+            .http_status_as_error(false)
+            .build()
+            .new_agent();
         Http { base: base.trim_end_matches('/').to_string(), agent }
     }
 
@@ -420,17 +423,18 @@ impl Http {
         format!("{}/api/upload/resumable{tail}", self.base)
     }
 
-    fn with_token(req: ureq::Request, token: &str) -> ureq::Request {
-        req.set(super::api::TOKEN_HEADER, token)
+    fn with_token<B>(req: ureq::RequestBuilder<B>, token: &str) -> ureq::RequestBuilder<B> {
+        req.header(super::api::TOKEN_HEADER, token)
     }
 
-    fn answer(result: Result<ureq::Response, ureq::Error>) -> Result<Reply, String> {
+    /// Every answer, a refusal's too (the agent keeps them: `http_status_as_error(false)`), as its
+    /// status and body; no answer at all is the error.
+    fn answer(result: Result<crate::net::http::Response, ureq::Error>) -> Result<Reply, String> {
         match result {
             Ok(r) => {
-                let status = r.status();
-                Ok(Reply { status, body: r.into_string().unwrap_or_default() })
+                let status = r.status().as_u16();
+                Ok(Reply { status, body: crate::net::http::text(r).unwrap_or_default() })
             }
-            Err(ureq::Error::Status(status, r)) => Ok(Reply { status, body: r.into_string().unwrap_or_default() }),
             Err(other) => Err(hide_token(&format!("The server could not be reached ({other})."))),
         }
     }
@@ -439,14 +443,14 @@ impl Http {
 impl Transport for Http {
     fn start(&self, token: &str, body: &Value) -> Result<Reply, String> {
         let req = Self::with_token(self.agent.post(&self.url("")), token);
-        Self::answer(req.set("Content-Type", "application/json").send_string(&body.to_string()))
+        Self::answer(req.header("Content-Type", "application/json").send(&body.to_string()))
     }
     fn status(&self, token: &str, id: &str) -> Result<Reply, String> {
         Self::answer(Self::with_token(self.agent.get(&self.url(&format!("/{id}"))), token).call())
     }
     fn piece(&self, token: &str, id: &str, offset: u64, bytes: &[u8]) -> Result<Reply, String> {
-        let req = Self::with_token(self.agent.request("PATCH", &self.url(&format!("/{id}?offset={offset}"))), token);
-        Self::answer(req.set("Content-Type", "application/octet-stream").send_bytes(bytes))
+        let req = Self::with_token(self.agent.patch(&self.url(&format!("/{id}?offset={offset}"))), token);
+        Self::answer(req.header("Content-Type", "application/octet-stream").send(bytes))
     }
     fn cancel(&self, token: &str, id: &str) -> Result<Reply, String> {
         Self::answer(Self::with_token(self.agent.delete(&self.url(&format!("/{id}"))), token).call())

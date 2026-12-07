@@ -15,7 +15,7 @@
 //! Stupid Simple pass (docs/design/kiss-pass.md); crowd walking lives in `humanity_ship::crowd_nav`.
 
 use glam::Vec3;
-use rand::Rng;
+use rand::RngExt;
 
 use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, Transform, Velocity};
 use humanity_core::ecs::systems::System;

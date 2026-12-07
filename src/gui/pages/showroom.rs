@@ -1026,8 +1026,8 @@ fn fetch_server_info(state: &mut GuiState, server_id: &str, url: &str) {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let result = (|| -> Result<crate::gui::ServerInfo, String> {
-            let resp = ureq::get(&api).call().map_err(|e| e.to_string())?;
-            let body = resp.into_string().map_err(|e| e.to_string())?;
+            let resp = crate::net::http::get(&api).call().map_err(|e| e.to_string())?;
+            let body = resp.into_body().read_to_string().map_err(|e| e.to_string())?;
             serde_json::from_str::<crate::gui::ServerInfo>(&body).map_err(|e| e.to_string())
         })();
         let _ = tx.send(result);

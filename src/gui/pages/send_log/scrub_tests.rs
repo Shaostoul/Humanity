@@ -28,7 +28,7 @@ fn gone(line: &str, secrets: &[&str]) -> String {
 
 #[test]
 fn server_tokens_are_gone() {
-    // attach_send.rs `upload_error_words`: ureq writes the whole address into its error words.
+    // attach_send.rs `upload_error_words`: ureq 2 wrote the whole address into its error words.
     let out = gone("GET http://h/api/upload?token=s3cr3tTOKENvalue99&share=1: refused", &["s3cr3tTOKENvalue99"]);
     assert!(out.contains("token=(hidden)&share=1"), "{out}");
     gone("media ticket=abcDEF123456 expired", &["abcDEF123456"]);

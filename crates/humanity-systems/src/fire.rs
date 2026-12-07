@@ -29,7 +29,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use rand::Rng;
+use rand::RngExt;
 use serde::Deserialize;
 
 use humanity_core::ecs::components::{Fire, FireSuppressor, Flammable, Health, StatusEffects, Transform};

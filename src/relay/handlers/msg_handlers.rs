@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 
 use crate::relay::relay::*;
 // The handler test modules below reach it through `use super::*`.
@@ -3762,7 +3762,7 @@ pub async fn handle_game_interact(
         .and_then(|v| v.as_array())
         .filter(|arr| !arr.is_empty())
         .map(|arr| {
-            use rand::Rng;
+            use rand::RngExt;
             let idx = rand::rng().random_range(0..arr.len());
             arr[idx].as_str().unwrap_or("").to_string()
         })

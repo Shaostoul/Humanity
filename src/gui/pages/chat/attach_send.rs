@@ -22,6 +22,7 @@
 //!
 //! Takes `use super::*` like the page's other children.
 
+use crate::net::http::RequestExt;
 use super::*;
 use super::attach_body::{self, Body};
 
@@ -749,15 +750,18 @@ pub(crate) fn upload_with_poster_keep(server_url: &str, token: &str, filename: &
     if let Some(k) = keep {
         body = body.with_text_part_first(crate::relay::upload_rules::KEEP_FIELD, k);
     }
-    let resp = ureq::post(&upload_url)
-        .set("Content-Type", &format!("multipart/form-data; boundary={}", body.boundary))
-        .set("Content-Length", &body.len().to_string())
-        .send(body.reader())
-        .map_err(|e| {
-            let status = if let ureq::Error::Status(code, _) = &e { Some(*code) } else { None };
-            (status, upload_error_words(e))
-        })?;
-    let body_str = resp.into_string().map_err(|e| (None, format!("read response: {e}")))?;
+    let resp = crate::net::http::refusal(
+        crate::net::http::post(&upload_url)
+            .keep_refusals()
+            .header("Content-Type", &format!("multipart/form-data; boundary={}", body.boundary))
+            .header("Content-Length", &body.len().to_string())
+            .send(ureq::SendBody::from_owned_reader(body.reader())),
+    )
+    .map_err(|e| {
+        let status = if let crate::net::http::Failed::Refused(code, _) = &e { Some(*code) } else { None };
+        (status, upload_error_words(e))
+    })?;
+    let body_str = resp.into_body().read_to_string().map_err(|e| (None, format!("read response: {e}")))?;
     let val: serde_json::Value = serde_json::from_str(&body_str).map_err(|e| (None, format!("parse JSON: {e}; body={body_str}")))?;
     val.get("url")
         .and_then(|v| v.as_str())
@@ -767,12 +771,13 @@ pub(crate) fn upload_with_poster_keep(server_url: &str, token: &str, filename: &
 
 /// What a failed upload says to the person: the server's own words when it refused (its body:
 /// "File too large ... your limit on this server is N MB", "Your role isn't allowed ..."), or that
-/// the server could not be reached. Never the upload token: ureq's error text holds the whole
-/// address, `?token=` and all, and these words reach the screen and run.log (`hide_token`).
-pub(crate) fn upload_error_words(e: ureq::Error) -> String {
+/// the server could not be reached. Never the upload token: ureq 2's error text held the whole
+/// address, `?token=` and all, and these words reach the screen and run.log (`hide_token`); ureq 3's
+/// does not, and the words are still cleaned of any.
+pub(crate) fn upload_error_words(e: crate::net::http::Failed) -> String {
     let words = match e {
-        ureq::Error::Status(code, resp) => {
-            let text = resp.into_string().unwrap_or_default();
+        crate::net::http::Failed::Refused(code, resp) => {
+            let text = crate::net::http::text(resp).unwrap_or_default();
             let text = text.trim();
             if text.is_empty() || text.starts_with('<') {
                 format!("the server refused it ({code}).")

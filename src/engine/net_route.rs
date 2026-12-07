@@ -1018,10 +1018,11 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
         let (tx, rx) = std::sync::mpsc::channel();
         state.gui_state.history_rx = Some(rx);
         std::thread::spawn(move || {
-            let agent = ureq::AgentBuilder::new()
-                .timeout_connect(std::time::Duration::from_secs(4))
-                .timeout(std::time::Duration::from_secs(8))
-                .build();
+            let agent = crate::net::http::config()
+                .timeout_connect(Some(std::time::Duration::from_secs(4)))
+                .timeout_global(Some(std::time::Duration::from_secs(8)))
+                .build()
+                .new_agent();
             let result = crate::net::chat_read::fetch_history(&agent, &base_url, seed.as_deref(), &key, &channel, 50);
             let _ = tx.send((channel, result));
         });

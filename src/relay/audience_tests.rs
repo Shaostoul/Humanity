@@ -78,7 +78,7 @@ fn member(r: &Relay, key: &str, name: &str) {
 
 /// POST `body` to `path` on `r`, its Host header naming `host` when given: the status and words.
 async fn post(r: &Relay, host: Option<&str>, path: &str, body: &Value) -> (u16, String) {
-    let mut req = reqwest::Client::new().post(format!("{}{path}", r.base())).json(body);
+    let mut req = humanity_protocol::http_client::client().post(format!("{}{path}", r.base())).json(body);
     if let Some(h) = host {
         req = req.header(reqwest::header::HOST, h);
     }
@@ -272,7 +272,7 @@ fn names_from(pairs: &'static [(&'static str, &'static str)]) -> impl FnOnce(std
 /// header, which the edge takes as the connection's own address; a written `X-Real-IP` never makes
 /// a client local since H1): the status and words.
 async fn post_as(r: &Relay, host: &str, from: Option<&str>, path: &str, body: &Value) -> (u16, String) {
-    let mut req = reqwest::Client::new().post(format!("{}{path}", r.base())).json(body).header(reqwest::header::HOST, host);
+    let mut req = humanity_protocol::http_client::client().post(format!("{}{path}", r.base())).json(body).header(reqwest::header::HOST, host);
     if let Some(ip) = from {
         req = req.header(crate::relay::client_addr::TEST_RAW_PEER, ip);
     }
@@ -434,7 +434,7 @@ fn a_slow_clock_is_told_so_and_a_server_clock_set_back_says_so() {
 /// POST `body` to `path` on `r` from this computer (127.0.0.1) with the Host `host` and the extra
 /// headers `extra`, written as the client pleases: the status and words.
 async fn post_with(r: &Relay, host: &str, extra: &[(&str, &str)], path: &str, body: &Value) -> (u16, String) {
-    let mut req = reqwest::Client::new().post(format!("{}{path}", r.base())).json(body).header(reqwest::header::HOST, host);
+    let mut req = humanity_protocol::http_client::client().post(format!("{}{path}", r.base())).json(body).header(reqwest::header::HOST, host);
     for (k, v) in extra {
         req = req.header(*k, *v);
     }
@@ -874,7 +874,7 @@ fn the_owners_door_takes_its_own_names_for_the_owners_key_alone() {
         // A signed request through the door, by the owner.
         let ts = crate::relay::signed_request::next_test_timestamp();
         let body = json!({ "key": owner, "timestamp": ts, "sig": test_request_sig(&owner_kp, &opened, "account_export", ts) });
-        let res = reqwest::Client::new().post(format!("http://{door_name}/api/account/export")).json(&body).send().await.unwrap();
+        let res = humanity_protocol::http_client::client().post(format!("http://{door_name}/api/account/export")).json(&body).send().await.unwrap();
         assert_eq!(res.status().as_u16(), 200, "the owner's signed request through the door: {}", res.text().await.unwrap_or_default());
         // A visitor through a forwarder on this computer (127.0.0.1 on the main port) has spent this
         // computer's sign-in allowance (30 a minute; set here, as thirty sign-ins would have), and

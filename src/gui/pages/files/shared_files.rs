@@ -16,6 +16,7 @@
 //! and the switch that removes it: shared_upload_step.rs), and goes up on a worker, never on the
 //! frame.
 
+use crate::net::http::RequestExt;
 use egui::RichText;
 
 use crate::gui::theme::Theme;
@@ -108,10 +109,10 @@ pub(crate) fn forget_other_server(fs: &mut SharedFiles, here: &str) {
 fn fetch_shared_blocking(server_url: &str) -> ListResult {
     let base = server_url.trim_end_matches('/');
     let url = format!("{base}/api/uploads?limit=500");
-    let resp = ureq::get(&url)
+    let resp = crate::net::http::get(&url)
         .call()
         .map_err(|e| format!("list failed: {e}"))?;
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let val: serde_json::Value =
         serde_json::from_str(&body).map_err(|e| format!("parse: {e}"))?;
     // The handler returns { files: [...] } or a bare array; accept both.
@@ -151,13 +152,16 @@ fn delete_shared_blocking(
         "timestamp": ts,
         "sig": sig,
     });
-    let resp = ureq::post(&format!("{base}/api/uploads/delete"))
-        .set("Content-Type", "application/json")
-        .send_string(&body.to_string());
+    let resp = crate::net::http::refusal(
+        crate::net::http::post(&format!("{base}/api/uploads/delete"))
+            .keep_refusals()
+            .header("Content-Type", "application/json")
+            .send(&body.to_string()),
+    );
     match resp {
         Ok(_) => Ok(filename.to_string()),
-        Err(ureq::Error::Status(code, r)) => {
-            let msg = r.into_string().unwrap_or_default();
+        Err(crate::net::http::Failed::Refused(code, r)) => {
+            let msg = crate::net::http::text(r).unwrap_or_default();
             Err(format!("remove failed ({code}): {msg}"))
         }
         Err(e) => Err(format!("remove failed: {e}")),

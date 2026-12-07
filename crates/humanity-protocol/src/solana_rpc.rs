@@ -77,7 +77,7 @@ impl SolanaRpcClient {
             params: vec![serde_json::Value::String(address.to_string())],
         };
 
-        let client = reqwest::Client::builder()
+        let client = crate::http_client::client_builder()
             .timeout(std::time::Duration::from_millis(self.timeout_ms))
             .build()
             .map_err(|e| Error::InvalidField {

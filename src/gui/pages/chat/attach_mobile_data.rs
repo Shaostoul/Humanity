@@ -17,6 +17,7 @@
 //! with one HEAD request, a few hundred bytes, on a worker; a direct message's picture carries
 //! its size in its marker.
 
+use crate::net::http::RequestExt;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -117,12 +118,12 @@ pub(crate) fn room_picture_size(m: &mut MobileData, url: &str) -> Option<Option<
 /// The size the server gives for `url` in answer to a HEAD request (its Content-Length), with the
 /// session's file token for a members-only room's file (BUG-282), as a picture's fetch carries.
 fn head_size(url: &str) -> Option<u64> {
-    let mut req = ureq::head(url).timeout(Duration::from_secs(15));
+    let mut req = crate::net::http::head(url).within(Duration::from_secs(15));
     if let Some(token) = crate::net::upload_auth::token_for(url) {
-        req = req.set(crate::net::upload_auth::HEADER, &token);
+        req = req.header(crate::net::upload_auth::HEADER, &token);
     }
     let resp = req.call().ok()?;
-    resp.header("Content-Length")?.trim().parse().ok()
+    crate::net::http::header(&resp, "Content-Length")?.trim().parse().ok()
 }
 
 /// What a picture waiting on mobile data says: its name and size (or that its size is not known

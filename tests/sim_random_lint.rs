@@ -10,9 +10,10 @@
 //! simulation files:
 //! - no draw from the thread's generator: each system draws through its own
 //!   `humanity_systems::sim_seed::Stream`, salted per system;
-//! - a generator started from the operating system's entropy (`from_os_rng`) only in a file that
-//!   restarts it from the run's seed (`sim_seed::for_system`), as WeatherSystem and DisasterSystem
-//!   do, or in sim_seed.rs itself (the windowed game's start, which sets no seed).
+//! - a generator started from the operating system's entropy (`rand::make_rng`, rand 0.10's
+//!   replacement for `from_os_rng`, 2026-12-06) only in a file that restarts it from the run's seed
+//!   (`sim_seed::for_system`), as WeatherSystem and DisasterSystem do, or in sim_seed.rs itself (the
+//!   windowed game's start, which sets no seed).
 //!
 //! Test modules are left out: a file's code is read up to its `#[cfg(test)]` module (these files
 //! keep it at the end), and files named `*tests.rs` are skipped.
@@ -42,8 +43,10 @@ const ENGINE_SIM_FILES: &[&str] = &[
 /// Draws from the thread's shared generator, which no seed reaches.
 const THREAD_DRAWS: &[&str] = &["rand::random", "rand::rng(", "thread_rng", "ThreadRng", "from_entropy"];
 
-/// A generator started from the operating system's entropy.
-const ENTROPY_START: &str = "from_os_rng";
+/// A generator started from the operating system's entropy: `rand::make_rng` since rand 0.10, which
+/// removed `SeedableRng::from_os_rng` (`from_rng`, seeding from another generator, is that too
+/// when the other is the thread's: THREAD_DRAWS catches `rand::rng(`).
+const ENTROPY_START: &str = "make_rng";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

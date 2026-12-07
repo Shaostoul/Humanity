@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use rand::Rng;
+use rand::RngExt;
 use serde::Deserialize;
 
 use humanity_core::ecs::components::Genome;
@@ -107,7 +107,7 @@ impl GeneticsSystem {
     /// of parent traits contributes one allele picked at random; a small
     /// `DEFAULT_MUTATION_RATE` chance per allele swaps it for a random one
     /// from the trait's allele pool (if known).
-    pub fn breed<R: Rng + ?Sized>(
+    pub fn breed<R: RngExt + ?Sized>(
         &self,
         parent_a: &Genome,
         parent_b: &Genome,
@@ -142,7 +142,7 @@ impl GeneticsSystem {
         Genome { alleles }
     }
 
-    fn maybe_mutate<R: Rng + ?Sized>(
+    fn maybe_mutate<R: RngExt + ?Sized>(
         &self,
         allele: String,
         pool: Option<&Vec<String>>,

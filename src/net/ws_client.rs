@@ -493,7 +493,7 @@ fn run_connection(
     // Send identify (matches the relay's RelayMessage::Identify).
     let identify_json = identify_frame(&pubkey, &name, &key_card_json, sign_up_again).to_string();
     humanity_core::debug::push_debug(format!("WS >>> {}", identify_json));
-    if let Err(e) = socket.send(tungstenite::Message::Text(identify_json)) {
+    if let Err(e) = socket.send(tungstenite::Message::Text(identify_json.into())) {
         log::error!("WsClient: failed to send identify: {}", e);
         humanity_core::debug::push_debug(format!("WS identify FAILED: {}", e));
         let _ = tx_to_game.send("__DISCONNECTED__".to_string());
@@ -526,7 +526,7 @@ fn run_connection(
                     return;
                 }
             };
-            match socket.send(tungstenite::Message::Text(msg)) {
+            match socket.send(tungstenite::Message::Text(msg.into())) {
                 Ok(_) => {
                     // Flush to ensure TLS actually sends the data
                     match socket.flush() {
@@ -557,7 +557,7 @@ fn run_connection(
         // ── Receive inbound messages ──
         match socket.read() {
             Ok(tungstenite::Message::Text(text)) => {
-                if tx_to_game.send(text).is_err() {
+                if tx_to_game.send(text.to_string()).is_err() {
                     return; // game thread dropped the receiver
                 }
             }

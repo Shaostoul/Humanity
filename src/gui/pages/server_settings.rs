@@ -563,17 +563,17 @@ fn spawn_system_health_fetch(state: &mut GuiState) {
     state.system_health_status = "Loading...".to_string();
     std::thread::spawn(move || {
         let fetch = || -> Result<crate::gui::SystemHealth, String> {
-            let h_body = ureq::get(&format!("{base}/health"))
+            let h_body = crate::net::http::get(&format!("{base}/health"))
                 .call()
                 .map_err(|e| format!("/health failed: {e}"))?
-                .into_string()
+                .into_body().read_to_string()
                 .map_err(|e| format!("/health read: {e}"))?;
             let h: serde_json::Value = serde_json::from_str(&h_body)
                 .map_err(|e| format!("/health parse: {e}"))?;
-            let s_body = ureq::get(&format!("{base}/api/stats"))
+            let s_body = crate::net::http::get(&format!("{base}/api/stats"))
                 .call()
                 .map_err(|e| format!("/api/stats failed: {e}"))?
-                .into_string()
+                .into_body().read_to_string()
                 .map_err(|e| format!("/api/stats read: {e}"))?;
             let s: serde_json::Value = serde_json::from_str(&s_body)
                 .map_err(|e| format!("/api/stats parse: {e}"))?;

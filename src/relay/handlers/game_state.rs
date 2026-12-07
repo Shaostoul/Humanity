@@ -925,7 +925,7 @@ impl GameWorld {
             .to_string();
         let lines = npc.components.get("greetings")?.as_array()?;
         if lines.is_empty() { return None; }
-        use rand::Rng;
+        use rand::RngExt;
         let idx = rand::rng().random_range(0..lines.len());
         let line = lines[idx].as_str()?.to_string();
         Some((speaker, line))
@@ -1368,7 +1368,7 @@ impl GameWorld {
 
         // Random number generator scoped to this tick (wander fallback only;
         // the chore loop is fully deterministic).
-        use rand::Rng;
+        use rand::RngExt;
         let mut rng = rand::rng();
         let dt_f = dt as f32;
 

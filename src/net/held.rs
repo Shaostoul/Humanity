@@ -23,6 +23,7 @@
 //! writes it straight into the .zip file the owner chose ([`export_with`]), Restore streams it
 //! straight back up ([`held_seal::restore_with`] with [`upload_part`]).
 
+use crate::net::http::RequestExt;
 use std::io::{Read, Seek, SeekFrom, Write};
 
 use humanity_protocol::held_seal::{self, open_manifest, send_in_pieces, Opener};
@@ -512,8 +513,8 @@ pub fn export_with(kyber: &KyberKeypair, chosen: &held_seal::Chosen, path: &std:
 // `held_seal::restore_with`, which engine/held.rs runs with this file's fetch, upload and finish.
 
 /// An answer's body as JSON (Null when it is not JSON).
-fn json_of(r: ureq::Response) -> Value {
-    r.into_string().ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null)
+fn json_of(r: crate::net::http::Response) -> Value {
+    crate::net::http::text(r).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null)
 }
 
 /// Who asks the held part routes (the owner review's finding 1): this app's key, and the seed that
@@ -548,10 +549,12 @@ impl Caller {
         [(CALLER_KEY, self.key.clone()), (CALLER_TIME, ts.to_string()), (CALLER_SIG, crate::net::identity::pq_sign_request(&self.seed, opened, purpose, ts))]
     }
 
-    /// `req` signed for `purpose`, at the server its URL names.
-    pub fn sign(&self, req: ureq::Request, purpose: &str) -> ureq::Request {
-        let opened = req.url().to_string();
-        self.headers(&opened, purpose).iter().fold(req, |r, (k, v)| r.set(k, v))
+    /// `req` signed for `purpose`, at the server its URL names: read as the request will be sent
+    /// (`http::Uri`, ureq 3), so the signature names the server the request goes to (an address
+    /// that does not read gives no audience, and the request then fails on its own).
+    pub fn sign<B>(&self, req: ureq::RequestBuilder<B>, purpose: &str) -> ureq::RequestBuilder<B> {
+        let opened = req.uri_ref().map(|u| u.to_string()).unwrap_or_default();
+        self.headers(&opened, purpose).iter().fold(req, |r, (k, v)| r.header(*k, v))
     }
 }
 
@@ -573,9 +576,9 @@ fn next_ms() -> u64 {
 /// A sealed part from the server, under `grant`, asked by `caller`: a reader over the answer's body.
 pub fn fetch_part(base: &str, id: i64, part: usize, grant: &str, caller: &Caller) -> Result<Box<dyn Read>, String> {
     let purpose = humanity_protocol::held_seal::caller_purpose("part", grant, id, part as i64, 0);
-    match caller.sign(ureq::get(&part_url(base, id, part, grant)), &purpose).call() {
-        Ok(r) => Ok(Box::new(r.into_reader())),
-        Err(ureq::Error::Status(_, _)) => Err("the server did not grant this (its answer is in the chat)".into()),
+    match caller.sign(crate::net::http::get(&part_url(base, id, part, grant)), &purpose).call() {
+        Ok(r) => Ok(Box::new(r.into_body().into_reader())),
+        Err(ureq::Error::StatusCode(_)) => Err("the server did not grant this (its answer is in the chat)".into()),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }
@@ -588,9 +591,9 @@ pub const RESTORE_PIECE: usize = 768 * 1024;
 pub fn upload_part(base: &str, id: i64, part: usize, grant: &str, key: &str, caller: &Caller, src: &mut dyn Read) -> Result<(), String> {
     let url = part_url(base, id, part, grant);
     let purpose = |offset| humanity_protocol::held_seal::caller_purpose("restore", grant, id, part as i64, offset);
-    send_in_pieces(src, RESTORE_PIECE, |offset, piece| match caller.sign(ureq::put(&format!("{url}&offset={offset}")), &purpose(offset)).set(RESTORE_KEY_HEADER, key).send_bytes(piece) {
+    send_in_pieces(src, RESTORE_PIECE, |offset, piece| match crate::net::http::refusal(caller.sign(crate::net::http::put(&format!("{url}&offset={offset}")), &purpose(offset)).keep_refusals().header(RESTORE_KEY_HEADER, key).send(piece)) {
         Ok(_) => Ok(()),
-        Err(ureq::Error::Status(_, r)) => Err(json_of(r).get("error").and_then(Value::as_str).unwrap_or_default().to_string()),
+        Err(crate::net::http::Failed::Refused(_, r)) => Err(json_of(r).get("error").and_then(Value::as_str).unwrap_or_default().to_string()),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     })
 }
@@ -599,9 +602,9 @@ pub fn upload_part(base: &str, id: i64, part: usize, grant: &str, key: &str, cal
 pub fn finish_restore(base: &str, id: i64, grant: &str, key: &str, caller: &Caller) -> Result<String, String> {
     let words = |v: Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let purpose = humanity_protocol::held_seal::caller_purpose("finish", grant, id, 0, 0);
-    match caller.sign(ureq::post(&restore_url(base, id, grant)), &purpose).set(RESTORE_KEY_HEADER, key).call() {
+    match crate::net::http::refusal(caller.sign(crate::net::http::post(&restore_url(base, id, grant)), &purpose).keep_refusals().header(RESTORE_KEY_HEADER, key).send_empty()) {
         Ok(r) => Ok(words(json_of(r), "words")),
-        Err(ureq::Error::Status(_, r)) => Err(words(json_of(r), "error")),
+        Err(crate::net::http::Failed::Refused(_, r)) => Err(words(json_of(r), "error")),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }

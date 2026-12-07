@@ -13,6 +13,7 @@
 //! Enum dropdowns read the SAME pub consts the validator enforces
 //! (market_payloads), so a vocabulary change reaches both at once.
 
+use crate::net::http::RequestExt;
 use egui::{RichText, ScrollArea};
 use std::cell::RefCell;
 use std::sync::mpsc::{channel, Receiver};
@@ -425,16 +426,19 @@ fn sign_and_submit(
         "payload_b64": b64.encode(&object.payload),
         "signature_b64": b64.encode(&object.signature),
     });
-    let resp = ureq::post(&format!("{base}/api/v2/objects"))
-        .timeout(std::time::Duration::from_secs(15))
-        // axum's Json extractor answers 415 without an explicit JSON content
-        // type (ureq::send_string alone sends text/plain; the end-to-end
-        // test caught this).
-        .set("Content-Type", "application/json")
-        .send_string(&submission.to_string());
+    let resp = crate::net::http::refusal(
+        crate::net::http::post(&format!("{base}/api/v2/objects"))
+            .keep_refusals()
+            .within(std::time::Duration::from_secs(15))
+            // axum's Json extractor answers 415 without an explicit JSON content
+            // type (a text body alone is sent as text/plain; the end-to-end
+            // test caught this).
+            .header("Content-Type", "application/json")
+            .send(&submission.to_string()),
+    );
     match resp {
         Ok(r) => {
-            let body = r.into_string().unwrap_or_default();
+            let body = crate::net::http::text(r).unwrap_or_default();
             let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
             let id = v
                 .get("object_id")
@@ -443,8 +447,8 @@ fn sign_and_submit(
                 .to_string();
             Ok(PublishOk { object_id: id, was_provider })
         }
-        Err(ureq::Error::Status(code, r)) => {
-            let body = r.into_string().unwrap_or_default();
+        Err(crate::net::http::Failed::Refused(code, r)) => {
+            let body = crate::net::http::text(r).unwrap_or_default();
             let msg = serde_json::from_str::<serde_json::Value>(&body)
                 .ok()
                 .and_then(|v| {

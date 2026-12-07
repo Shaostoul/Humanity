@@ -162,7 +162,9 @@ fn refresh(_state: &mut EngineState) {}
 /// Once for the run: the handlers that queue the tray's events, and clicks on notices turned on.
 #[cfg(not(target_os = "android"))]
 fn start() {
-    tray_icon::menu::MenuEvent::set_event_handler(Some(|e: tray_icon::menu::MenuEvent| queue(Event::Menu(e.id.0))));
+    // muda 0.22 (under tray-icon 0.28) takes the menu's handler shared, and hands back the one it
+    // replaced: there was none.
+    let _ = tray_icon::menu::MenuEvent::set_event_handler(Some(std::sync::Arc::new(|e: tray_icon::menu::MenuEvent| queue(Event::Menu(e.id.0)))));
     tray_icon::TrayIconEvent::set_event_handler(Some(|e: tray_icon::TrayIconEvent| {
         use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent as E};
         // Only a click opens the window; the pointer passing over the icon is not an event of ours.

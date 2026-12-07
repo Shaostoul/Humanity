@@ -554,7 +554,7 @@ async fn another_humanityos_server_keeps_the_backups_and_lets_only_the_sender_in
     // request past the space given: all refused.
     let stranger = Destination::from_config(&DestinationConfig::Server { url: url.clone() }, Some(&[7u8; 32])).unwrap();
     assert!(stranger.list().await.is_err());
-    let client = reqwest::Client::new();
+    let client = humanity_protocol::http_client::client();
     let ms = capture::now_ms();
     let kp = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&cfg.sender_seed_bytes().unwrap()));
     let sig = hex::encode(kp.sign(peer::preimage("put", "replayed", b"abc", ms).as_bytes()));

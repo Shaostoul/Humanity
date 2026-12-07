@@ -41,6 +41,7 @@
 //! `held_seal::rewrap_package`) and sends the new header (`PUT` the same route). No body is fetched,
 //! opened or sent, nothing is drawn, and the finish carries no key.
 
+use crate::net::http::RequestExt;
 use humanity_core::i18n::{t, tf};
 use humanity_protocol::held_seal;
 use humanity_protocol::key_card;
@@ -622,23 +623,23 @@ pub fn rewrapped_url(base: &str, id: i64, part: usize, grant: &str) -> String {
 
 /// A header's bytes from the relay's answer: at most a header for the most recipients, so a relay
 /// that sends a body gets nothing past it read.
-fn header_of(r: ureq::Response) -> Result<Vec<u8>, String> {
+fn header_of(r: crate::net::http::Response) -> Result<Vec<u8>, String> {
     use std::io::Read;
     let mut out = Vec::new();
-    r.into_reader().take(held_seal::header_len(held_seal::MAX_RECIPIENTS) as u64 + 1).read_to_end(&mut out).map_err(|e| format!("the server could not be read ({e})"))?;
+    r.into_body().into_reader().take(held_seal::header_len(held_seal::MAX_RECIPIENTS) as u64 + 1).read_to_end(&mut out).map_err(|e| format!("the server could not be read ({e})"))?;
     Ok(out)
 }
 
-fn error_of(r: ureq::Response) -> String {
-    r.into_string().ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()).and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_string)).unwrap_or_default()
+fn error_of(r: crate::net::http::Response) -> String {
+    crate::net::http::text(r).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()).and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_string)).unwrap_or_default()
 }
 
 /// The owner's device: part `part`'s current header under `grant`.
 pub fn fetch_header(base: &str, id: i64, part: usize, grant: &str, caller: &Caller) -> Result<Vec<u8>, String> {
     let purpose = held_seal::caller_purpose("header", grant, id, part as i64, 0);
-    match caller.sign(ureq::get(&header_url(base, id, part, grant)), &purpose).call() {
+    match caller.sign(crate::net::http::get(&header_url(base, id, part, grant)), &purpose).call() {
         Ok(r) => header_of(r),
-        Err(ureq::Error::Status(_, _)) => Err("the server did not give this device the copy's header (the change may have been cancelled or run out of time)".into()),
+        Err(ureq::Error::StatusCode(_)) => Err("the server did not give this device the copy's header (the change may have been cancelled or run out of time)".into()),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }
@@ -646,9 +647,9 @@ pub fn fetch_header(base: &str, id: i64, part: usize, grant: &str, caller: &Call
 /// The owner's device: send part `part`'s new header under `grant`.
 pub fn upload_header(base: &str, id: i64, part: usize, grant: &str, caller: &Caller, header: &[u8]) -> Result<(), String> {
     let purpose = held_seal::caller_purpose("rewrap", grant, id, part as i64, 0);
-    match caller.sign(ureq::put(&header_url(base, id, part, grant)), &purpose).send_bytes(header) {
+    match crate::net::http::refusal(caller.sign(crate::net::http::put(&header_url(base, id, part, grant)), &purpose).keep_refusals().send(header)) {
         Ok(_) => Ok(()),
-        Err(ureq::Error::Status(_, r)) => Err(error_of(r)),
+        Err(crate::net::http::Failed::Refused(_, r)) => Err(error_of(r)),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }
@@ -656,19 +657,19 @@ pub fn upload_header(base: &str, id: i64, part: usize, grant: &str, caller: &Cal
 /// A recipient's device: part `part`'s new header under `grant`, to check.
 pub fn fetch_rewrapped(base: &str, id: i64, part: usize, grant: &str, caller: &Caller) -> Result<Vec<u8>, String> {
     let purpose = held_seal::caller_purpose("rewrapped", grant, id, part as i64, 0);
-    match caller.sign(ureq::get(&rewrapped_url(base, id, part, grant)), &purpose).call() {
+    match caller.sign(crate::net::http::get(&rewrapped_url(base, id, part, grant)), &purpose).call() {
         Ok(r) => header_of(r),
-        Err(ureq::Error::Status(_, _)) => Err("the server did not give this device the new header (the change may have been cancelled or run out of time)".into()),
+        Err(ureq::Error::StatusCode(_)) => Err("the server did not give this device the new header (the change may have been cancelled or run out of time)".into()),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }
 
 /// `key`'s key card as the server holds it (None: it holds none). Checked by the caller.
 pub fn fetch_card(base: &str, key: &str) -> Result<Option<Value>, String> {
-    match ureq::get(&card_url(base, key)).call() {
-        Ok(r) => r.into_string().map_err(|e| e.to_string()).and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string())).map(Some),
-        Err(ureq::Error::Status(404, _)) => Ok(None),
-        Err(ureq::Error::Status(code, r)) => Err(format!("{code}: {}", error_of(r))),
+    match crate::net::http::refusal(crate::net::http::get(&card_url(base, key)).keep_refusals().call()) {
+        Ok(r) => crate::net::http::text(r).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string())).map(Some),
+        Err(crate::net::http::Failed::Refused(404, _)) => Ok(None),
+        Err(crate::net::http::Failed::Refused(code, r)) => Err(format!("{code}: {}", error_of(r))),
         Err(e) => Err(e.to_string()),
     }
 }

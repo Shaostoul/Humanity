@@ -32,6 +32,7 @@
 //! open, the question, the name being asked for) lives in egui's memory for its context, so no
 //! field was added to `GuiState` for it.
 
+use crate::net::http::RequestExt;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
@@ -252,8 +253,8 @@ fn learn_name(ctx: &egui::Context, state: &mut GuiState, server: &str) {
             let result = (|| -> Result<crate::gui::ServerInfo, String> {
                 // A time limit, so a server that never answers does not hold up the ask for the
                 // next one for the rest of the run.
-                let answer = ureq::get(&api).timeout(std::time::Duration::from_secs(15)).call().map_err(|e| e.to_string())?;
-                let body = answer.into_string().map_err(|e| e.to_string())?;
+                let answer = crate::net::http::get(&api).within(std::time::Duration::from_secs(15)).call().map_err(|e| e.to_string())?;
+                let body = answer.into_body().read_to_string().map_err(|e| e.to_string())?;
                 serde_json::from_str::<crate::gui::ServerInfo>(&body).map_err(|e| e.to_string())
             })();
             let _ = tx.send(result);

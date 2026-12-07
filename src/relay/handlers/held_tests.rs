@@ -152,10 +152,13 @@ pub(crate) fn told(all: &[RelayMessage], who: &str) -> String {
         .join(" | ")
 }
 
-/// What `GET /uploads/<name>` answers: the public folder served as relay/mod.rs serves it.
+/// What `GET /uploads/<name>` answers: the public folder served as relay/mod.rs serves it, through
+/// the service's own `call` (tower-http 0.7's `try_call` hands a missing file back as an error,
+/// which the mounted service answers 404).
 pub(crate) fn public_status(d: &Dirs, name: &str) -> u16 {
+    use tower::ServiceExt;
     let req = axum::http::Request::builder().uri(format!("/{name}")).body(axum::body::Body::empty()).unwrap();
-    block(async { tower_http::services::ServeDir::new(&d.uploads).try_call(req).await.unwrap().status().as_u16() })
+    block(async { tower_http::services::ServeDir::new(&d.uploads).oneshot(req).await.unwrap().status().as_u16() })
 }
 
 pub(crate) fn upload_rows(st: &RelayState) -> i64 {

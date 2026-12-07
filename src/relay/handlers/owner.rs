@@ -405,7 +405,7 @@ pub fn mint_claim_code_at(state: &mut RelayState, file: &std::path::Path) -> Opt
         *state.claim_code.get_mut() = None;
         return None;
     }
-    use rand::Rng;
+    use rand::RngExt;
     // 64 bits from the CSPRNG as 16 hex digits: unguessable (the module's header), short enough to
     // type from the log.
     let code = format!("{:016X}", rand::rng().random::<u64>());

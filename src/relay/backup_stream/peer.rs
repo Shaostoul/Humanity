@@ -62,7 +62,7 @@ impl ServerDest {
     pub fn new(url: &str, seed: &[u8; 32]) -> Result<Self, String> {
         let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(seed));
         let fp = fingerprint(&kp.public_key());
-        let client = reqwest::Client::builder()
+        let client = humanity_protocol::http_client::client_builder()
             .connect_timeout(std::time::Duration::from_secs(15))
             .timeout(std::time::Duration::from_secs(180))
             .build()

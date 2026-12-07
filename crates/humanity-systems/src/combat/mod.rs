@@ -14,7 +14,7 @@
 pub mod damage;
 pub mod effects;
 
-use rand::Rng;
+use rand::RngExt;
 
 use humanity_core::ecs::components::{Armor, Creature, Dead, Health, LootTable, Transform};
 use humanity_core::ecs::systems::System;

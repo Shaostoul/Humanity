@@ -84,7 +84,7 @@ async fn relay(tag: &str) -> Relay {
     let port = listener.local_addr().unwrap().port();
     let state = crate::relay::serve_relay(Storage::open_temp(tag), listener).await;
     crate::relay::default_channels::make_missing(&state.db, true);
-    Relay { state, base: format!("http://127.0.0.1:{port}"), aud: format!("127.0.0.1:{port}"), http: reqwest::Client::new() }
+    Relay { state, base: format!("http://127.0.0.1:{port}"), aud: format!("127.0.0.1:{port}"), http: humanity_protocol::http_client::client() }
 }
 
 impl Relay {

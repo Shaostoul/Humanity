@@ -590,7 +590,7 @@ impl CraftingSystem {
     /// that skill's max level, plus manufacturing.ron's random spread, drawn from `rng` (the
     /// system's stream, from the run's seed when it set one: BUG-333).
     fn craft_quality(world: &hecs::World, data: &DataStore, recipe: &Recipe, crafter: hecs::Entity, rng: &mut rand::rngs::StdRng) -> u8 {
-        use rand::Rng;
+        use rand::RngExt;
         let Some(levels) = data.get::<quality::QualityLevels>("quality_levels") else { return 0 };
         if levels.levels.is_empty() {
             return 0;

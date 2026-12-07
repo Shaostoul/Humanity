@@ -11,6 +11,7 @@
 //! edit's text is written once and both hashed and sent as it is ([`edit_request`]), the categories
 //! request's pattern, so the relay hashes exactly the same characters.
 
+use crate::net::http::RequestExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -310,27 +311,27 @@ pub fn item_link(base: &str, id: i64) -> String {
 /// worker thread.
 pub fn send_with_header(base: &str, req: &Request, header: Option<(&str, &str)>) -> Result<Value, Refusal> {
     let url = format!("{}{}", base.trim_end_matches('/'), req.path);
-    let mut call = match req.method {
-        Method::Get => ureq::get(&url),
-        Method::Post => ureq::post(&url),
-    }
-    .timeout(std::time::Duration::from_secs(30));
-    if let Some((name, value)) = header {
-        call = call.set(name, value);
+    // A GET and a POST are two request types in ureq 3 (one carries a body): each is begun alike.
+    fn begun<B>(call: ureq::RequestBuilder<B>, header: Option<(&str, &str)>) -> ureq::RequestBuilder<B> {
+        let call = call.keep_refusals().within(std::time::Duration::from_secs(30));
+        match header {
+            Some((name, value)) => call.header(name, value),
+            None => call,
+        }
     }
     let result = match (req.method, req.body.as_deref()) {
-        (Method::Get, _) => call.call(),
-        (Method::Post, body) => call.set("Content-Type", "application/json").send_string(body.unwrap_or("{}")),
+        (Method::Get, _) => begun(crate::net::http::get(&url), header).call(),
+        (Method::Post, body) => begun(crate::net::http::post(&url), header).header("Content-Type", "application/json").send(body.unwrap_or("{}")),
     };
-    let resp = result.map_err(|e| match e {
-        ureq::Error::Status(code, r) => {
-            let text = r.into_string().unwrap_or_default();
+    let resp = crate::net::http::refusal(result).map_err(|e| match e {
+        crate::net::http::Failed::Refused(code, r) => {
+            let text = crate::net::http::text(r).unwrap_or_default();
             let text = text.trim();
             Refusal::new(code, if text.is_empty() || text.starts_with('<') { format!("The server refused it ({code}).") } else { text.to_string() })
         }
         other => Refusal::new(0, format!("The server could not be reached ({other}).")),
     })?;
-    let text = resp.into_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
+    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
     serde_json::from_str(&text).map_err(|e| Refusal::new(0, format!("The answer was not understood ({e}).")))
 }
 

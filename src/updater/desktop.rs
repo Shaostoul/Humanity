@@ -221,13 +221,13 @@ enum Base {
 fn base_manifest(job: &Job, version: &str) -> Result<DataManifest, Base> {
     let version = version.trim_start_matches('v');
     let url = format!("{}/v{version}/data-manifest-v{version}.json", job.releases.trim_end_matches('/'));
-    let response = match fetch::agent().get(&url).set("User-Agent", "HumanityOS-Updater").call() {
+    let response = match fetch::agent().get(&url).header("User-Agent", "HumanityOS-Updater").call() {
         Ok(r) => r,
-        Err(ureq::Error::Status(404 | 410, _)) => return Err(Base::Missing(format!("{url} is not there"))),
+        Err(ureq::Error::StatusCode(404 | 410)) => return Err(Base::Missing(format!("{url} is not there"))),
         Err(e) => return Err(Base::Failed(format!("{url}: {e}"))),
     };
     let mut bytes = Vec::new();
-    response.into_reader().take(data_sync::MANIFEST_MAX_BYTES + 1).read_to_end(&mut bytes).map_err(|e| Base::Failed(format!("{url}: {e}")))?;
+    response.into_body().into_reader().take(data_sync::MANIFEST_MAX_BYTES + 1).read_to_end(&mut bytes).map_err(|e| Base::Failed(format!("{url}: {e}")))?;
     if bytes.len() as u64 > data_sync::MANIFEST_MAX_BYTES {
         return Err(Base::Missing(format!("{url} is larger than any data manifest")));
     }
@@ -449,10 +449,10 @@ impl<R: Read> Read for Counted<'_, R> {
 /// One address's data archive, gzip then tar, read once from start to end ([`stage_from_archive`]).
 fn read_archive(url: &str, size: u64, files: &[DataFile], staging: &Path, progress: &mut dyn FnMut(f32) -> bool) -> Result<(), ArchiveError> {
     let failed = |e: String| ArchiveError::Failed(e);
-    let response = fetch::agent().get(url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| failed(format!("{url}: {e}")))?;
+    let response = fetch::agent().get(url).header("User-Agent", "HumanityOS-Updater").call().map_err(|e| failed(format!("{url}: {e}")))?;
     let cap = if size > 0 { size } else { u64::MAX };
     let stopped = Cell::new(false);
-    let counted = Counted { inner: response.into_reader().take(cap), read: 0, asked_at: 0, total: size, progress, stopped: &stopped };
+    let counted = Counted { inner: response.into_body().into_reader().take(cap), read: 0, asked_at: 0, total: size, progress, stopped: &stopped };
     let mut gz = flate2::read::GzDecoder::new(counted);
     let mut left: std::collections::HashMap<&str, &DataFile> = files.iter().map(|f| (f.path.as_str(), f)).collect();
     let base = staging.join(data_sync::FILES_DIR);

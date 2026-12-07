@@ -6,6 +6,7 @@
 //! the newest one here to upload as an egui texture and paint. Mirrors the web
 //! `/watch` page so a viewer gets the same thing in the native app.
 
+use crate::net::http::RequestExt;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
@@ -231,11 +232,11 @@ pub(crate) fn poll_directory(ctx: &egui::Context, state: &mut GuiState) {
 
 /// Fetch and parse `GET /api/live` into (id, title, viewers) rows.
 fn fetch_directory(base: &str) -> Option<Vec<(String, String, u64, String)>> {
-    let body = ureq::get(&format!("{base}/api/live"))
-        .timeout(std::time::Duration::from_secs(4))
+    let body = crate::net::http::get(&format!("{base}/api/live"))
+        .within(std::time::Duration::from_secs(4))
         .call()
         .ok()?
-        .into_string()
+        .into_body().read_to_string()
         .ok()?;
     let v: serde_json::Value = serde_json::from_str(&body).ok()?;
     let arr = v.get("streams")?.as_array()?;

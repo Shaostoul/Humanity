@@ -23,18 +23,19 @@ pub fn signed_body(base: &str, seed: &[u8], key: &str, channel: &str, limit: usi
 /// when a seed is given, as a visitor otherwise. The answer's body, or why there is none.
 /// Blocking: call it on a background thread.
 pub fn fetch_history(agent: &ureq::Agent, base: &str, seed: Option<&[u8]>, key: &str, channel: &str, limit: usize) -> Result<String, String> {
+    use crate::net::http::RequestExt;
     let url = format!("{base}/api/messages");
     let answer = match seed {
         Some(seed) if !key.is_empty() => {
             let ts = crate::net::identity::next_request_timestamp();
-            agent.post(&url).set("Content-Type", "application/json").send_string(&signed_body(base, seed, key, channel, limit, ts))
+            agent.post(&url).keep_refusals().header("Content-Type", "application/json").send(&signed_body(base, seed, key, channel, limit, ts))
         }
-        _ => agent.get(&url).query("limit", &limit.to_string()).query("channel", channel).call(),
+        _ => agent.get(&url).keep_refusals().query("limit", limit.to_string()).query("channel", channel).call(),
     };
-    match answer {
-        Ok(resp) => resp.into_string().map_err(|e| e.to_string()),
-        Err(ureq::Error::Status(code, resp)) => {
-            let why = resp.into_string().ok().and_then(|b| serde_json::from_str::<serde_json::Value>(&b).ok()).and_then(|v| v["error"].as_str().map(str::to_string));
+    match crate::net::http::refusal(answer) {
+        Ok(resp) => crate::net::http::text(resp).map_err(|e| e.to_string()),
+        Err(crate::net::http::Failed::Refused(code, resp)) => {
+            let why = crate::net::http::text(resp).ok().and_then(|b| serde_json::from_str::<serde_json::Value>(&b).ok()).and_then(|v| v["error"].as_str().map(str::to_string));
             Err(match why {
                 Some(words) => format!("HTTP {code}: {words}"),
                 None => format!("HTTP {code}"),

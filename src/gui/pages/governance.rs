@@ -15,6 +15,7 @@
 //! (proposal, voter DID), so a second vote by the same voter is dropped
 //! server-side. The UI says so before the user commits.
 
+use crate::net::http::RequestExt;
 use egui::{RichText, ScrollArea};
 use humanity_core::i18n::{t, t_marked, tf, tn};
 use crate::gui::theme::Theme;
@@ -186,11 +187,11 @@ fn fetch_proposals_blocking(base: &str) -> Result<Vec<ProposalView>, String> {
         passing: Option<bool>,
     }
     let get = |url: &str| -> Result<String, String> {
-        ureq::get(url)
-            .timeout(std::time::Duration::from_secs(6))
+        crate::net::http::get(url)
+            .within(std::time::Duration::from_secs(6))
             .call()
             .map_err(|e| e.to_string())?
-            .into_string()
+            .into_body().read_to_string()
             .map_err(|e| e.to_string())
     };
     let rows: Vec<IndexRow> = serde_json::from_str(&get(&format!("{base}/api/v2/proposals?limit=50"))?)
@@ -327,14 +328,16 @@ fn submission_json(obj: &humanity_protocol::object::Object) -> serde_json::Value
 /// Blocking: POST a signed object to the relay as a SignedObjectSubmission.
 fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Result<(), String> {
     let submission = submission_json(obj);
-    match ureq::post(&format!("{base}/api/v2/objects"))
-        .timeout(std::time::Duration::from_secs(10))
-        .set("Content-Type", "application/json")
-        .send_string(&submission.to_string())
-    {
+    match crate::net::http::refusal(
+        crate::net::http::post(&format!("{base}/api/v2/objects"))
+            .keep_refusals()
+            .within(std::time::Duration::from_secs(10))
+            .header("Content-Type", "application/json")
+            .send(&submission.to_string()),
+    ) {
         Ok(_) => Ok(()),
-        Err(ureq::Error::Status(code, resp)) => {
-            let body: String = resp.into_string().unwrap_or_default().chars().take(200).collect();
+        Err(crate::net::http::Failed::Refused(code, resp)) => {
+            let body: String = crate::net::http::text(resp).unwrap_or_default().chars().take(200).collect();
             Err(format!("server rejected ({code}): {body}"))
         }
         Err(e) => Err(format!("network: {e}")),

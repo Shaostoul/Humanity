@@ -355,7 +355,7 @@ impl OutboundGuard {
             Schemes::HttpOrHttps => (&self.web_client, false),
         };
         cell.get_or_init(|| {
-            let built = reqwest::Client::builder()
+            let built = humanity_protocol::http_client::client_builder()
                 .dns_resolver(Arc::new(PublicOnly(self.lookup.clone())))
                 .redirect(reqwest::redirect::Policy::none())
                 .no_proxy()

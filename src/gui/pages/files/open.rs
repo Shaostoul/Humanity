@@ -37,6 +37,7 @@
 //! start of the next ([`sweep_temp_once`]). The app's player opens a file, so Play here fetches the
 //! whole video before it plays.
 
+use crate::net::http::RequestExt;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
@@ -187,7 +188,7 @@ pub(crate) fn open_item(state: &mut GuiState, item: &Item) {
 /// A client for whole files: no limit on a whole transfer's time (a big file on a slow line
 /// takes as long as it takes), only on a connection that will not open or goes quiet for `idle`.
 pub(crate) fn transfer_agent(idle: Duration) -> ureq::Agent {
-    ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(30)).timeout_read(idle).timeout_write(idle).build()
+    crate::net::http::idle_agent(Duration::from_secs(30), idle)
 }
 
 /// Write what `url` serves into a file named `name` in `dir`, streamed, refusing more than `max`
@@ -198,15 +199,15 @@ pub(crate) fn transfer_agent(idle: Duration) -> ureq::Agent {
 pub(crate) fn fetch_to(agent: &ureq::Agent, url: &str, header: Option<(&str, &str)>, dir: &Path, name: &str, max: u64) -> Result<PathBuf, String> {
     let mut req = agent.get(url);
     if let Some((h, value)) = header {
-        req = req.set(h, value);
+        req = req.header(h, value);
     } else if let Some(token) = crate::net::upload_auth::token_for(url) {
         // A members-only room's file answers its readers alone (BUG-282).
-        req = req.set(crate::net::upload_auth::HEADER, &token);
+        req = req.header(crate::net::upload_auth::HEADER, &token);
     }
-    let resp = req.call().map_err(|e| {
+    let resp = crate::net::http::refusal(req.keep_refusals().call()).map_err(|e| {
         let words = match e {
-            ureq::Error::Status(code, r) => {
-                let text = r.into_string().unwrap_or_default();
+            crate::net::http::Failed::Refused(code, r) => {
+                let text = crate::net::http::text(r).unwrap_or_default();
                 if text.trim().is_empty() || text.trim_start().starts_with('<') { format!("The server refused it ({code}).") } else { text.trim().to_string() }
             }
             other => format!("The server could not be reached ({other})."),
@@ -214,7 +215,7 @@ pub(crate) fn fetch_to(agent: &ureq::Agent, url: &str, header: Option<(&str, &st
         crate::gui::widgets::image_cache::hide_token(&words)
     })?;
     let mut part = Part::create(dir)?;
-    let mut reader = resp.into_reader().take(max + 1);
+    let mut reader = resp.into_body().into_reader().take(max + 1);
     let n = std::io::copy(&mut reader, part.file()).map_err(|e| crate::gui::widgets::image_cache::hide_token(&format!("The download stopped ({e}).")))?;
     part.file().flush().map_err(|e| format!("The file could not be written ({e})."))?;
     if n > max {

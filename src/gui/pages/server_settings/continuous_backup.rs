@@ -15,6 +15,7 @@
 //! Every request is signed by the admin's own identity over the action and a hash of its
 //! settings, on a worker thread, so the page never waits on the network.
 
+use crate::net::http::RequestExt;
 use std::cell::RefCell;
 use std::sync::mpsc;
 
@@ -117,10 +118,10 @@ fn send(p: &mut Panel, state: &GuiState, action: &str, params: String, busy: &st
             // The relay's own function for the words, so the two can never differ.
             let sig = crate::net::identity::pq_sign_request(&seed, &base, &crate::relay::backup_stream::api::purpose(&action, &params), ts);
             let body = serde_json::json!({ "key": key, "timestamp": ts, "sig": sig, "action": action, "params": params }).to_string();
-            let text = match ureq::post(&format!("{base}/api/admin/backups")).set("Content-Type", "application/json").send_string(&body) {
-                Ok(r) => r.into_string().map_err(|e| format!("read: {e}"))?,
-                Err(ureq::Error::Status(code, r)) => {
-                    let t = r.into_string().unwrap_or_default();
+            let text = match crate::net::http::refusal(crate::net::http::post(&format!("{base}/api/admin/backups")).keep_refusals().header("Content-Type", "application/json").send(&body)) {
+                Ok(r) => crate::net::http::text(r).map_err(|e| format!("read: {e}"))?,
+                Err(crate::net::http::Failed::Refused(code, r)) => {
+                    let t = crate::net::http::text(r).unwrap_or_default();
                     if serde_json::from_str::<serde_json::Value>(&t).is_err() {
                         return Err(match code {
                             404 => "This server does not have continuous backup yet (it needs an update).".into(),

@@ -118,10 +118,10 @@ fn spawn_reviews_fetch(state: &mut GuiState, listing_id: &str) {
     state.listing_reviews_count = 0;
     std::thread::spawn(move || {
         let fetch = || -> Result<(Vec<crate::gui::GuiReview>, f32, i64), String> {
-            let body = ureq::get(&format!("{base}/api/listings/{id}/reviews"))
+            let body = crate::net::http::get(&format!("{base}/api/listings/{id}/reviews"))
                 .call()
                 .map_err(|e| format!("reviews: {e}"))?
-                .into_string()
+                .into_body().read_to_string()
                 .map_err(|e| format!("read: {e}"))?;
             let val: serde_json::Value =
                 serde_json::from_str(&body).map_err(|e| format!("parse: {e}"))?;

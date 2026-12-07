@@ -348,12 +348,12 @@ impl El {
     }
 }
 
-/// The element names of a tag without a namespace prefix (`mei:note` is `note`).
-fn local(name: &[u8]) -> String {
-    let s = String::from_utf8_lossy(name);
-    match s.rsplit_once(':') {
+/// The element names of a tag without a namespace prefix (`mei:note` is `note`). Names are text
+/// since quick-xml 0.42 (2026-12-06), its reader having checked the file is UTF-8.
+fn local(name: &str) -> String {
+    match name.rsplit_once(':') {
         Some((_, l)) => l.to_string(),
-        None => s.to_string(),
+        None => name.to_string(),
     }
 }
 
@@ -385,7 +385,7 @@ fn parse_tree(text: &str) -> Result<El, String> {
         let mut attrs = Vec::new();
         for a in e.attributes() {
             let a = a.map_err(|x| format!("line {line}: {x}"))?;
-            let key = String::from_utf8_lossy(a.key.as_ref()).to_string();
+            let key = a.key.as_ref().to_string();
             let val = a.normalized_value(XmlVersion::Implicit1_0).map_err(|x| format!("line {line}: {x}"))?;
             attrs.push((key, val.to_string()));
         }
@@ -419,20 +419,20 @@ fn parse_tree(text: &str) -> Result<El, String> {
                 }
             }
             Event::Text(t) => {
-                let s = t.xml10_content().map_err(|e| format!("line {ln}: {e}"))?;
+                let s = t.xml10_content();
                 // White space between tags is kept as one space (it may part two words of a title).
                 push_text(&mut stack, if s.trim().is_empty() { " " } else { &s });
             }
             Event::CData(c) => {
-                let s = c.decode().map_err(|e| format!("line {ln}: {e}"))?;
-                push_text(&mut stack, &s);
+                // The section's text as written (0.41's `decode()`; 0.42 hands it over as text).
+                push_text(&mut stack, &c);
             }
             Event::GeneralRef(g) => {
                 if let Some(ch) = g.resolve_char_ref().map_err(|e| format!("line {ln}: {e}"))? {
                     push_text(&mut stack, ch.encode_utf8(&mut [0u8; 4]));
                 } else {
-                    let name = g.decode().map_err(|e| format!("line {ln}: {e}"))?;
-                    match quick_xml::escape::resolve_predefined_entity(&name) {
+                    let name: &str = &g;
+                    match quick_xml::escape::resolve_predefined_entity(name) {
                         Some(s) => push_text(&mut stack, s),
                         None => return Err(format!("line {ln}: the entity &{name}; is not one XML defines")),
                     }

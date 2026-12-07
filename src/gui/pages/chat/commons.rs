@@ -13,6 +13,7 @@
 //! servers from `commons_carriers`, so they cannot disagree. The sidebar section itself, which has
 //! words, stays in chat.rs.
 
+use crate::net::http::RequestExt;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -337,11 +338,11 @@ pub(crate) fn pump_federation_links(state: &mut GuiState) {
         let (tx, rx) = std::sync::mpsc::channel();
         let api = format!("{key}/api/federation/servers");
         std::thread::spawn(move || {
-            let answer = ureq::get(&api)
-                .timeout(Duration::from_secs(8))
+            let answer = crate::net::http::get(&api)
+                .within(Duration::from_secs(8))
                 .call()
                 .map_err(|e| e.to_string())
-                .and_then(|r| r.into_string().map_err(|e| e.to_string()))
+                .and_then(|r| r.into_body().read_to_string().map_err(|e| e.to_string()))
                 .and_then(|body| parse_links(&body));
             let _ = tx.send(answer);
         });

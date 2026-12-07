@@ -1149,7 +1149,7 @@ pub async fn run_relay() {
 
                 if candidates.is_empty() { continue; }
 
-                use rand::Rng;
+                use rand::RngExt;
                 // The random picks in a block of their own: the generator may not be held over
                 // the await below.
                 let (pick, line_at) = {

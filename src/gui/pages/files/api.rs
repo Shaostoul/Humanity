@@ -27,6 +27,7 @@
 //! Nothing here runs on the frame: [`Request`] is built on the frame (cheap, and what the tests
 //! read), and [`send`] runs it on a worker thread.
 
+use crate::net::http::RequestExt;
 use serde_json::{json, Value};
 
 // ── What the server sends back ──────────────────────────────────────────────────────────────
@@ -993,15 +994,16 @@ impl std::fmt::Display for Refusal {
 pub fn send(base: &str, req: &Request) -> Result<Value, Refusal> {
     let url = format!("{}{}", base.trim_end_matches('/'), req.path);
     let result = match (req.method, req.body.as_deref()) {
-        (Method::Get, _) => ureq::get(&url).timeout(std::time::Duration::from_secs(30)).call(),
-        (Method::Post, body) => ureq::post(&url)
-            .timeout(std::time::Duration::from_secs(60))
-            .set("Content-Type", "application/json")
-            .send_string(body.unwrap_or("{}")),
+        (Method::Get, _) => crate::net::http::get(&url).keep_refusals().within(std::time::Duration::from_secs(30)).call(),
+        (Method::Post, body) => crate::net::http::post(&url)
+            .keep_refusals()
+            .within(std::time::Duration::from_secs(60))
+            .header("Content-Type", "application/json")
+            .send(body.unwrap_or("{}")),
     };
-    let resp = result.map_err(|e| match e {
-        ureq::Error::Status(code, r) => {
-            let text = r.into_string().unwrap_or_default();
+    let resp = crate::net::http::refusal(result).map_err(|e| match e {
+        crate::net::http::Failed::Refused(code, r) => {
+            let text = crate::net::http::text(r).unwrap_or_default();
             let text = text.trim();
             if text.is_empty() || text.starts_with('<') {
                 Refusal::new(code, format!("The server refused it ({code})."))
@@ -1011,7 +1013,7 @@ pub fn send(base: &str, req: &Request) -> Result<Value, Refusal> {
         }
         other => Refusal::new(0, format!("The server could not be reached ({other}).")),
     })?;
-    let text = resp.into_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
+    let text = resp.into_body().read_to_string().map_err(|e| Refusal::new(0, format!("The answer could not be read ({e}).")))?;
     serde_json::from_str(&text).map_err(|e| Refusal::new(0, format!("The answer was not understood ({e}).")))
 }
 

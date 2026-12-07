@@ -64,6 +64,7 @@ fn variant_name(r: &tiff::decoder::DecodingResult) -> &'static str {
         U16(_) => "U16",
         U32(_) => "U32",
         U64(_) => "U64",
+        F16(_) => "F16", // tiff 0.11 reads half floats too (2026-12-06)
         I8(_) => "I8",
         I16(_) => "I16",
         I32(_) => "I32",

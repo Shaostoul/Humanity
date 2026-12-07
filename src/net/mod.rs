@@ -5,6 +5,10 @@
 
 #[cfg(feature = "native")]
 pub mod protocol;
+/// The desktop's HTTP client: ureq 3 with this project's TLS, and the one way a request is begun
+/// (2026-12-06; tests/http_client_lint.rs holds every ureq request to it).
+#[cfg(feature = "native")]
+pub mod http;
 /// Files written a piece at a time get their real name only when complete (files-showcase round 3):
 /// a download, a transfer, a private file's Save. Here since the crate split's rung 0 (it was
 /// `gui::widgets::part_file`), so the file transfer does not reach up into the GUI.

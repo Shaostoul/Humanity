@@ -535,8 +535,9 @@ mod tests {
         assert!(identify_response(&seed, "not a url at all", &nonce, &key).is_err(), "no address, no sign-in");
     }
 
-    /// C3 (2026-11-21, signed requests round 3): a URL the hand reading and the sender (ureq, by
-    /// the WHATWG URL parser) read as two servers signs nothing. Red evidence (2026-11-21, before
+    /// C3 (2026-11-21, signed requests round 3): a URL the hand reading and the sender (ureq 2
+    /// then, by the WHATWG URL parser; ureq 3 reads by `http::Uri`, src/net/http.rs's tests) read
+    /// as two servers signs nothing. Red evidence (2026-11-21, before
     /// `audience_of` read the URL with `url::Url` too): "the backslash URL is refused" failed, the
     /// request signed for victim.example while ureq sent it to evil.example.
     #[test]

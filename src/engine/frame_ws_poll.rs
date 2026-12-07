@@ -32,6 +32,7 @@
 // Who may open a direct connection, and which voice-room offers count (2026-10-09).
 #[path = "frame_ws_poll_offers.rs"]
 mod offers;
+use crate::net::http::RequestExt;
 use offers::{dc_offer_reason, voice_signal_wanted};
 
 use crate::engine::state::EngineState;
@@ -369,11 +370,11 @@ pub(crate) fn on_frame(
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
                         let result = (|| -> Result<crate::gui::ServerInfo, String> {
-                            let resp = ureq::get(&api)
-                                .timeout(std::time::Duration::from_secs(10))
+                            let resp = crate::net::http::get(&api)
+                                .within(std::time::Duration::from_secs(10))
                                 .call()
                                 .map_err(|e| e.to_string())?;
-                            let body = resp.into_string().map_err(|e| e.to_string())?;
+                            let body = resp.into_body().read_to_string().map_err(|e| e.to_string())?;
                             serde_json::from_str::<crate::gui::ServerInfo>(&body).map_err(|e| e.to_string())
                         })();
                         let _ = tx.send(result);

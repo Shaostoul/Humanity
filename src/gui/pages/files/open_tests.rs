@@ -59,7 +59,7 @@ fn names_in(dir: &Path) -> Vec<String> {
 }
 
 /// A MEMBERS-ONLY FILE IS ASKED FOR WITH THE TOKEN IN A HEADER, NEVER IN THE ADDRESS, by both the
-/// card's transfers and the tiles' pictures (the review's finding: ureq's error words hold the
+/// card's transfers and the tiles' pictures (the review's finding: ureq 2's error words held the
 /// whole address, and image_cache's `download_bytes` wrote it into its message).
 ///
 /// Seen red 2026-10-11 with `download_bytes_with` leaving its header unset: "the picture's
@@ -85,7 +85,8 @@ fn the_token_rides_in_a_header() {
 
 /// A BIG FILE IS NOT CUT OFF BY A CLOCK: a transfer that keeps arriving is never stopped for
 /// taking long, only a connection that goes quiet (the review: Download and Play failed past 10
-/// minutes, because ureq's `timeout` covers the whole body).
+/// minutes, because ureq's whole-request limit, `timeout` then and `timeout_global` since ureq 3,
+/// covers the whole body).
 ///
 /// Seen red 2026-10-11 with `transfer_agent` setting ureq's whole-request `timeout` to the idle
 /// time: "a transfer longer than the idle limit finishes: Err(\"The download stopped (A connection

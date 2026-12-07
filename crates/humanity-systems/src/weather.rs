@@ -6,7 +6,7 @@
 
 use glam::Vec3;
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use serde::{Deserialize, Serialize};
 
 use humanity_core::ecs::systems::System;
@@ -311,7 +311,7 @@ impl WeatherSystem {
             event_roll_timer: EVENT_ROLL_INTERVAL_S,
             active_gust_mps: 0.0,
             env: BodyEnvironment::default(),
-            rng: StdRng::from_os_rng(),
+            rng: rand::make_rng::<StdRng>(),
             seed_checked: false,
         }
     }

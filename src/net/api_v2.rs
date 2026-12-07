@@ -61,12 +61,12 @@ pub fn submit_signed_object(
     if let Some(t) = obj.created_at { submission["created_at"] = serde_json::Value::from(t); }
 
     let url = format!("{}/api/v2/objects", server_url.trim_end_matches('/'));
-    let resp = ureq::post(&url)
-        .set("Content-Type", "application/json")
-        .send_string(&submission.to_string())
+    let resp = crate::net::http::post(&url)
+        .header("Content-Type", "application/json")
+        .send(&submission.to_string())
         .map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        let body = resp.into_string().unwrap_or_default();
+        let body = resp.into_body().read_to_string().unwrap_or_default();
         return Err(format!("POST {url}: HTTP non-200 — {body}"));
     }
     Ok(object_id)
@@ -256,7 +256,7 @@ pub fn create_group_and_first_invite(
     submit_group_epoch_key_v1(server_url, seed, &group_id, 1, &initial_epoch_key, &initial_members)?;
 
     let mut secret = vec![0u8; 32];
-    use rand::RngCore;
+    use rand::Rng;
     rand::rng().fill_bytes(&mut secret);
     let secret_hash = blake3::hash(&secret).as_bytes().to_vec();
     let expires_at = now_millis() + 7 * 24 * 3600 * 1000;
@@ -347,12 +347,12 @@ pub fn build_group_msg_submission(
 /// signature before storing.
 pub fn post_submission_json(server_url: &str, submission_json: &str) -> Result<(), String> {
     let url = format!("{}/api/v2/objects", server_url.trim_end_matches('/'));
-    let resp = ureq::post(&url)
-        .set("Content-Type", "application/json")
-        .send_string(submission_json)
+    let resp = crate::net::http::post(&url)
+        .header("Content-Type", "application/json")
+        .send(submission_json)
         .map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        let body = resp.into_string().unwrap_or_default();
+        let body = resp.into_body().read_to_string().unwrap_or_default();
         return Err(format!("POST {url}: HTTP non-200 — {body}"));
     }
     Ok(())
@@ -483,7 +483,7 @@ pub const GROUP_READ_PURPOSE: &str = "p2p_group_read";
 /// an address would pass nginx's 8 KB limit on a request line).
 /// `target` is the group or object read, or "mine" for one's own groups (the relay's
 /// `group_read_purpose`, 2026-11-21: a signature to read one group reads no other).
-fn group_read(url: &str, target: &str, seed: &[u8]) -> Result<ureq::Response, ureq::Error> {
+fn group_read(url: &str, target: &str, seed: &[u8]) -> Result<crate::net::http::Response, ureq::Error> {
     let key = derive_pq_identity(seed).map(|i| i.dilithium_hex).unwrap_or_default();
     let ts = crate::net::identity::next_request_timestamp();
     let body = serde_json::json!({
@@ -491,7 +491,7 @@ fn group_read(url: &str, target: &str, seed: &[u8]) -> Result<ureq::Response, ur
         "timestamp": ts,
         "sig": crate::net::identity::pq_sign_request(seed, url, &format!("{GROUP_READ_PURPOSE}\n{target}"), ts),
     });
-    ureq::post(url).set("Content-Type", "application/json").send_string(&body.to_string())
+    crate::net::http::post(url).header("Content-Type", "application/json").send(&body.to_string())
 }
 
 /// POST /api/v2/objects/{id}, a member's signed read (a group's object answers only its members,
@@ -509,14 +509,14 @@ pub fn fetch_signed_object(
     match group_read(&url, object_id, seed) {
         Ok(resp) => {
             if resp.status() != 200 {
-                return Err(format!("GET {url}: HTTP {}", resp.status()));
+                return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
             }
-            let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+            let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
             let v: serde_json::Value =
                 serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
             Ok(Some(v))
         }
-        Err(ureq::Error::Status(404, _)) => Ok(None),
+        Err(ureq::Error::StatusCode(404)) => Ok(None),
         Err(e) => Err(format!("GET {url}: {e}")),
     }
 }
@@ -535,13 +535,13 @@ pub fn fetch_group_epoch_payload(
     );
     let resp = match group_read(&url, group_id, seed) {
         Ok(r) => r,
-        Err(ureq::Error::Status(404, _)) => return Ok(None),
+        Err(ureq::Error::StatusCode(404)) => return Ok(None),
         Err(e) => return Err(format!("GET {url}: {e}")),
     };
     if resp.status() != 200 {
-        return Err(format!("GET {url}: HTTP {}", resp.status()));
+        return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value =
         serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     let payload_b64 = v
@@ -589,9 +589,9 @@ fn fetch_group_messages_raw(server_url: &str, seed: &[u8], group_id: &str) -> Re
     );
     let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        return Err(format!("GET {url}: HTTP {}", resp.status()));
+        return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value =
         serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     let msgs = v
@@ -625,7 +625,7 @@ fn fetch_group_messages_raw(server_url: &str, seed: &[u8], group_id: &str) -> Re
 pub fn fetch_group_message_objects(server_url: &str, seed: &[u8], group_id: &str) -> Result<Vec<serde_json::Value>, String> {
     let url = format!("{}/api/v2/groups/{}/messages", server_url.trim_end_matches('/'), urlencoded(group_id));
     let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     Ok(v.get("messages").and_then(|x| x.as_array()).cloned().unwrap_or_default())
 }
@@ -798,9 +798,9 @@ pub fn fetch_group_members(
     );
     let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        return Err(format!("GET {url}: HTTP {}", resp.status()));
+        return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     let members = v
         .get("members")
@@ -1006,9 +1006,9 @@ pub fn fetch_all_epoch_keys(
     );
     let resp = group_read(&url, group_id, seed).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        return Err(format!("GET {url}: HTTP {}", resp.status()));
+        return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
-    let body = resp.into_string().map_err(|e| format!("read: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read: {e}"))?;
     let v: serde_json::Value =
         serde_json::from_str(&body).map_err(|e| format!("json: {e}"))?;
     let epochs = v
@@ -1065,9 +1065,9 @@ pub fn fetch_p2p_groups(server_url: &str, seed: &[u8]) -> Result<Vec<P2pGroupInf
     let url = format!("{}/api/v2/groups", server_url.trim_end_matches('/'));
     let resp = group_read(&url, "mine", seed).map_err(|e| format!("POST {url}: {e}"))?;
     if resp.status() != 200 {
-        return Err(format!("GET {url}: HTTP {}", resp.status()));
+        return Err(format!("GET {url}: HTTP {}", resp.status().as_u16()));
     }
-    let body = resp.into_string().map_err(|e| format!("read response: {e}"))?;
+    let body = resp.into_body().read_to_string().map_err(|e| format!("read response: {e}"))?;
     let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| format!("parse JSON: {e}"))?;
     let arr = json
         .get("groups")

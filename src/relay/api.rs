@@ -19,7 +19,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-use rand::Rng;
+use rand::RngExt;
 use sha2::{Sha256, Digest};
 use crate::relay::relay::{RelayMessage, RelayState, Peer, PeerInfo, SearchResultData};
 // The owner counts as an admin, and "moderator" as "mod", in every role check (BUG-332).

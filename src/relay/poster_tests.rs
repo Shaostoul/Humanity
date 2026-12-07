@@ -433,7 +433,7 @@ async fn fetch_public(d: &Dirs, path: &str) -> (u16, String) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let res = reqwest::get(format!("http://{addr}{path}")).await.unwrap();
+    let res = humanity_protocol::http_client::client().get(format!("http://{addr}{path}")).send().await.unwrap();
     let ty = res.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let status = res.status().as_u16();
     server.abort();

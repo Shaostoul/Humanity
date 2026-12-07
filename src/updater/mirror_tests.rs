@@ -116,8 +116,8 @@ fn the_phones_whole_apk_comes_from_the_server_when_github_fails() {
 /// A SERVER ON THIS COMPUTER OR A PRIVATE NETWORK IS REFUSED (2026-11-29, the critic's third look): a
 /// mirrors.json edited to point inside a network would turn every app into a prober of it, so loopback,
 /// private, link-local and shared addresses, IPv6 ones and IPv4 ones written as IPv6 included, and names
-/// only a local network resolves, are refused, judged by the address the URL parser reads (the one
-/// ureq uses), not by its spelling; a public name or address is taken. (Where a name leads in DNS is
+/// only a local network resolves, are refused, judged by the address the WHATWG URL parser reads
+/// (ureq 3's `http::Uri` reads no other server, src/net/http.rs's tests), not by its spelling; a public name or address is taken. (Where a name leads in DNS is
 /// not checked: choices.rs says why.)
 ///
 /// Seen red 2026-11-29 with any https host taken: "https://127.0.0.1/{name} was taken"; with the

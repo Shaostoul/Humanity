@@ -15,6 +15,7 @@
 //! is why it survives a restart). Fetch/submit run on worker threads with the
 //! mpsc + `try_recv` pattern the Files page uses, so the UI never blocks.
 
+use crate::net::http::RequestExt;
 use egui::{Color32, Frame, RichText, ScrollArea};
 use crate::gui::widgets::TouchField;
 use crate::gui::GuiState;
@@ -119,15 +120,15 @@ fn fetch_bugs_blocking(server_url: &str, staff: Option<serde_json::Value>) -> Li
     let resp = match staff {
         Some(mut auth) => {
             auth["limit"] = serde_json::json!(50);
-            ureq::post(&format!("{base}/api/bugs/details"))
-                .set("Content-Type", "application/json")
-                .send_string(&auth.to_string())
+            crate::net::http::post(&format!("{base}/api/bugs/details"))
+                .header("Content-Type", "application/json")
+                .send(&auth.to_string())
         }
-        None => ureq::get(&format!("{base}/api/bugs?limit=50")).call(),
+        None => crate::net::http::get(&format!("{base}/api/bugs?limit=50")).call(),
     };
     let body = match resp {
-        Ok(r) => r.into_string().map_err(|e| format!("read: {e}"))?,
-        Err(ureq::Error::Status(403, _)) => return Err(t("bugs.details_staff_only").to_string()),
+        Ok(r) => r.into_body().read_to_string().map_err(|e| format!("read: {e}"))?,
+        Err(ureq::Error::StatusCode(403)) => return Err(t("bugs.details_staff_only").to_string()),
         Err(e) => return Err(tf("bugs.load_failed", &[("error", &e)])),
     };
     let val: serde_json::Value =
@@ -205,17 +206,20 @@ fn submit_bug_blocking(
         "page_url": "native/bugs",
         "version": env!("CARGO_PKG_VERSION"),
     });
-    let resp = ureq::post(&format!("{base}/api/bugs"))
-        .set("Content-Type", "application/json")
-        .send_string(&body.to_string());
+    let resp = crate::net::http::refusal(
+        crate::net::http::post(&format!("{base}/api/bugs"))
+            .keep_refusals()
+            .header("Content-Type", "application/json")
+            .send(&body.to_string()),
+    );
     match resp {
         Ok(r) => {
-            let text = r.into_string().unwrap_or_default();
+            let text = crate::net::http::text(r).unwrap_or_default();
             let val: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
             Ok(val.get("id").and_then(|v| v.as_i64()).unwrap_or(0))
         }
-        Err(ureq::Error::Status(code, r)) => {
-            let msg = r.into_string().unwrap_or_default();
+        Err(crate::net::http::Failed::Refused(code, r)) => {
+            let msg = crate::net::http::text(r).unwrap_or_default();
             Err(tf("bugs.submit_failed_code", &[("code", &code), ("message", &msg)]))
         }
         Err(e) => Err(tf("bugs.submit_failed", &[("error", &e)])),

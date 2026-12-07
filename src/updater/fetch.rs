@@ -27,14 +27,17 @@
 //! the part is started over too; 416 (nothing past the end) means the part already holds the whole
 //! file, which is then judged by its hash as it is.
 //!
-//! COMPRESSION: with no Range header ureq asks for gzip and unpacks it (GitHub's raw file host sends
-//! text files gzipped), so the part holds the file's own bytes either way; a ranged request goes
-//! without gzip (ureq sends no Accept-Encoding with a Range), so the rest arrives as the file's own
-//! bytes too and appends to them.
+//! COMPRESSION: a fresh fetch asks for gzip and ureq unpacks it (GitHub's raw file host sends
+//! text files gzipped), so the part holds the file's own bytes either way; a ranged request asks for
+//! the file's own bytes (`Accept-Encoding: identity`, crate::net::http's `from_byte`: ureq 3 asks
+//! for gzip on a ranged request too, where ureq 2 did not), so the rest arrives as the file's own
+//! bytes and appends to them. An unpacked answer carries no Content-Length (ureq 3 drops it), so its
+//! total is the size the release names.
 //!
 //! ONE AT A TIME: the callers run one download at a time (src/updater.rs refuses a second while one
 //! is under way, the batch critic's race fixed on 2026-11-28), so a part file has one writer.
 
+use crate::net::http::RequestExt;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
@@ -121,7 +124,7 @@ pub fn to_part(url: &str, part: &Path, expected_size: u64, progress: &mut dyn Fn
 /// project's or one edited into data/updater/mirrors.json, hung the download, and with it every other
 /// download and the charger and mobile-data stops).
 pub fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new().timeout_connect(CONNECT_TIMEOUT).timeout_read(READ_TIMEOUT).timeout_write(READ_TIMEOUT).build()
+    crate::net::http::idle_agent(CONNECT_TIMEOUT, READ_TIMEOUT)
 }
 
 /// How long a connection may take to open ([`agent`]).
@@ -189,23 +192,26 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
     if have > 0 && expected_size > 0 && have >= expected_size {
         return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
     }
-    let mut request = agent.get(url).set("User-Agent", "HumanityOS-Updater");
+    let mut request = agent.get(url).header("User-Agent", "HumanityOS-Updater");
     if have > 0 {
-        request = request.set("Range", &format!("bytes={have}-"));
+        request = request.from_byte(have);
     }
     let response = match request.call() {
         Ok(r) => r,
         // Nothing past the end: the part holds the whole file (or more, which its hash then refuses).
-        Err(ureq::Error::Status(416, _)) if have > 0 => {
+        Err(ureq::Error::StatusCode(416)) if have > 0 => {
             return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
         }
-        Err(ureq::Error::Status(code, r)) => return Attempt::Over(format!("Download error: {url}: status code {code} {}", r.status_text())),
+        Err(ureq::Error::StatusCode(code)) => {
+            let reason = ureq::http::StatusCode::from_u16(code).ok().and_then(|s| s.canonical_reason()).unwrap_or("");
+            return Attempt::Over(format!("Download error: {url}: status code {code} {reason}"));
+        }
         Err(e) => return Attempt::Again(format!("Download error: {e}")),
     };
-    let length = response.header("Content-Length").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+    let length = crate::net::http::header(&response, "Content-Length").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
     let continued = have > 0 && response.status() == 206;
     let (start, total) = if continued {
-        match response.header("Content-Range").and_then(content_range) {
+        match crate::net::http::header(&response, "Content-Range").and_then(content_range) {
             Some((start, total)) if start == have => (have, if total > 0 { total } else { have + length }),
             // Another start than the one asked for: not appended to the part. It is started over.
             other => {
@@ -228,7 +234,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         Ok(f) => f,
         Err(e) => return Attempt::Over(format!("File create error ({}): {e}", part.display())),
     };
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     let mut done = start;
     let mut buf = vec![0u8; 64 * 1024];
     loop {

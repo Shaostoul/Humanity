@@ -203,6 +203,7 @@
 
 #![cfg(feature = "native")]
 
+use crate::net::http::RequestExt;
 use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
@@ -2978,8 +2979,8 @@ impl WebrtcManager {
 fn fetch_own_stun_servers(base: &str) -> Vec<SocketAddr> {
     let url = format!("{}/api/turn-credentials", base.trim_end_matches('/'));
     // ureq has no `json` feature here, so read the body and parse it ourselves.
-    let Ok(resp) = ureq::get(&url).timeout(Duration::from_secs(4)).call() else { return Vec::new() };
-    let Ok(body) = resp.into_string() else { return Vec::new() };
+    let Ok(resp) = crate::net::http::get(&url).within(Duration::from_secs(4)).call() else { return Vec::new() };
+    let Ok(body) = resp.into_body().read_to_string() else { return Vec::new() };
     own_stun_hosts(&body, host_of(base))
         .iter()
         .filter_map(|hp| hp.to_socket_addrs().ok()?.find(|a| a.is_ipv4()))
@@ -3094,7 +3095,7 @@ mod stun {
     /// unguessable enough that a response is matched to its request — it's not
     /// cryptographically load-bearing.
     pub fn random_transaction_id() -> [u8; 12] {
-        use rand::RngCore;
+        use rand::Rng;
         let mut id = [0u8; 12];
         rand::rng().fill_bytes(&mut id);
         id
@@ -3478,7 +3479,7 @@ pub(crate) mod turn {
     /// Generate a random 96-bit TURN/STUN transaction id (reuses the same RNG
     /// idiom as `mod stun`).
     fn random_txid() -> [u8; 12] {
-        use rand::RngCore;
+        use rand::Rng;
         let mut id = [0u8; 12];
         rand::rng().fill_bytes(&mut id);
         id

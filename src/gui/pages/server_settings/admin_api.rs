@@ -5,6 +5,7 @@
 //! each frame. Every request runs on a worker thread, so the page never waits on the network; the
 //! answers come back over `AdminConsoleState::tx`.
 
+use crate::net::http::RequestExt;
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -38,10 +39,10 @@ pub(crate) fn fetch_registry(state: &mut GuiState) {
     state.admin_console.registry_status = "Loading...".into();
     std::thread::spawn(move || {
         let result = (|| -> Result<crate::relay::admin::Registry, String> {
-            let body = match ureq::get(&format!("{base}/api/admin/actions")).call() {
-                Ok(r) => r.into_string().map_err(|e| format!("The list could not be read: {e}"))?,
-                Err(ureq::Error::Status(404, _)) => return Err("This server is older than its list of admin actions: update it to see them here.".into()),
-                Err(ureq::Error::Status(code, _)) => return Err(format!("The server answered {code}.")),
+            let body = match crate::net::http::get(&format!("{base}/api/admin/actions")).call() {
+                Ok(r) => r.into_body().read_to_string().map_err(|e| format!("The list could not be read: {e}"))?,
+                Err(ureq::Error::StatusCode(404)) => return Err("This server is older than its list of admin actions: update it to see them here.".into()),
+                Err(ureq::Error::StatusCode(code)) => return Err(format!("The server answered {code}.")),
                 Err(e) => return Err(format!("Could not reach the server: {e}")),
             };
             serde_json::from_str(&body).map_err(|e| format!("The server's list could not be read ({e})."))
@@ -74,11 +75,11 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
             // The Dilithium3 signature is CPU work: it is made here, on the worker, not the UI.
             let sig = crate::net::identity::pq_sign_request(&seed, &base, &crate::relay::admin::run_purpose(&action, &inputs_text), ts);
             let body = json!({ "key": key, "timestamp": ts, "sig": sig, "action": action, "inputs": inputs_text, "confirm": confirm }).to_string();
-            match ureq::post(&format!("{base}/api/admin/actions/run")).set("Content-Type", "application/json").send_string(&body) {
-                Ok(r) => serde_json::from_str(&r.into_string().map_err(|e| format!("The answer could not be read: {e}"))?)
+            match crate::net::http::refusal(crate::net::http::post(&format!("{base}/api/admin/actions/run")).keep_refusals().header("Content-Type", "application/json").send(&body)) {
+                Ok(r) => serde_json::from_str(&crate::net::http::text(r).map_err(|e| format!("The answer could not be read: {e}"))?)
                     .map_err(|e| format!("The answer could not be read: {e}")),
-                Err(ureq::Error::Status(code, r)) => {
-                    let v: Value = serde_json::from_str(&r.into_string().unwrap_or_default()).unwrap_or(Value::Null);
+                Err(crate::net::http::Failed::Refused(code, r)) => {
+                    let v: Value = serde_json::from_str(&crate::net::http::text(r).unwrap_or_default()).unwrap_or(Value::Null);
                     Err(v["error"].as_str().map(str::to_string).unwrap_or_else(|| {
                         if code == 404 { "This server is older than the admin actions: update it first.".to_string() } else { format!("The server answered {code}.") }
                     }))

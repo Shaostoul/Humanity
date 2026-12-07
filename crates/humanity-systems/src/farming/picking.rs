@@ -56,7 +56,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use rand::Rng;
+use rand::RngExt;
 use serde::Deserialize;
 
 use humanity_core::ecs::components::{CropInstance, CropPicking, STAGE_DEAD};

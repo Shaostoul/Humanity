@@ -155,10 +155,10 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, String> {
     }
     #[cfg(not(test))]
     {
-        let agent = ureq::AgentBuilder::new().timeout_connect(std::time::Duration::from_secs(20)).timeout_read(std::time::Duration::from_secs(30)).redirects(0).build();
+        let agent = crate::net::http::config().timeout_connect(Some(std::time::Duration::from_secs(20))).timeout_per_read(Some(std::time::Duration::from_secs(30))).max_redirects(0).build().new_agent();
         let resp = agent.get(url).call().map_err(|e| format!("Epic's server did not send it ({e})"))?;
         let mut bytes = Vec::new();
-        std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_reader(), MAX_BYTES as u64 + 1), &mut bytes).map_err(|e| format!("it did not arrive whole ({e})"))?;
+        std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), MAX_BYTES as u64 + 1), &mut bytes).map_err(|e| format!("it did not arrive whole ({e})"))?;
         if bytes.len() > MAX_BYTES {
             return Err("it is larger than a cover could be".to_string());
         }

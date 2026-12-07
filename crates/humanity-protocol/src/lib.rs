@@ -28,6 +28,10 @@ pub mod did;
 pub mod encoding;
 pub mod error;
 pub mod hash;
+/// The one way a reqwest client is built, and the TLS every one of them speaks: rustls with ring
+/// and the Mozilla roots compiled in (2026-12-06, reqwest 0.13). The desktop's ureq agents take the
+/// same provider (src/net/http.rs).
+pub mod http_client;
 pub mod kdf;
 /// Key cards (2026-10-22): a person's Kyber768 key signed by their own Dilithium3 identity, so
 /// any app can check the key it seals to really is theirs whatever server delivered it. Shared by

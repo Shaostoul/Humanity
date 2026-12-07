@@ -38,6 +38,15 @@ ml-dsa = { workspace = true }
 ml-kem = { workspace = true }
 pbkdf2 = { workspace = true, optional = true }
 reqwest = { workspace = true }
+# The TLS every reqwest client speaks (http_client.rs, 2026-12-06): rustls with ring as its one
+# provider and the Mozilla roots compiled in, handed to reqwest 0.13 finished. The same rustls 0.23
+# reqwest builds on (a configuration from another rustls version would not be one reqwest knows).
+# Below 0.23.48, which deprecates the ring provider ("no support for post-quantum algorithms"):
+# whether TLS moves to aws-lc-rs (hybrid X25519MLKEM768, a C library in the server build) or stays
+# on ring with the reason written is the cryptography owner's call (docs/reference/cryptography.md);
+# until then this bound keeps the build at zero warnings and ureq at 3.5 (3.6 needs 0.23.48).
+rustls = { version = ">=0.23.46, <0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
 serde = { workspace = true }
 serde_json = { workspace = true }
 # SHA-256: the desktop vault's PBKDF2 and the release manifest's hash (release_signature.rs), which
@@ -45,8 +54,9 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
-# The WHATWG URL parser, the one the desktop's HTTP clients (ureq, reqwest) and the browser send by:
-# signed_request::audience_of refuses a URL whose host it reads differently (2026-11-21, round 3, C3).
+# The WHATWG URL parser, the one reqwest and the browser send by (the desktop's ureq 3 sends by
+# http::Uri, held to the same server by src/net/http.rs's tests): signed_request::audience_of
+# refuses a URL whose host it reads differently (2026-11-21, round 3, C3).
 url = "2"
 
 [dev-dependencies]

@@ -198,7 +198,7 @@ async fn send(client: &reqwest::Client, base: &str, real_ip: Option<&str>) -> (u
 #[tokio::test]
 async fn api_send_is_limited_per_address_and_a_spoofed_header_is_ignored() {
     let (state, base) = relay().await;
-    let client = reqwest::Client::new();
+    let client = humanity_protocol::http_client::client();
     for i in 0..20 {
         assert_ne!(send(&client, &base, Some("203.0.113.7")).await.0, 429, "request {i} reaches the handler");
     }
@@ -226,7 +226,7 @@ async fn api_send_is_limited_per_address_and_a_spoofed_header_is_ignored() {
 #[tokio::test]
 async fn the_edge_charges_the_address_the_last_proxy_wrote() {
     let (state, base) = relay().await;
-    let client = reqwest::Client::new();
+    let client = humanity_protocol::http_client::client();
     // Any route will do to reach the edge; /health answers 200.
     let res = client.get(format!("{base}/health")).header("x-forwarded-for", "6.6.6.6, 203.0.113.7").send().await.unwrap();
     assert_eq!(res.status().as_u16(), 200);

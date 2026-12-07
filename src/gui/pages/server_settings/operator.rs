@@ -17,6 +17,7 @@
 //! The website's twin of the form is the admin page's "Every admin action" (operator.set, drawn
 //! from the registry by web/pages/admin-console.js).
 
+use crate::net::http::RequestExt;
 use std::sync::mpsc::Receiver;
 
 use egui::RichText;
@@ -96,9 +97,9 @@ fn fetch(panel: &mut OperatorPanel, base: String) {
     panel.server = base.clone();
     std::thread::spawn(move || {
         let result = (|| -> Result<Served, String> {
-            let body = match ureq::get(&format!("{base}/api/server-operator")).timeout(std::time::Duration::from_secs(15)).call() {
-                Ok(r) => r.into_string().map_err(|e| e.to_string())?,
-                Err(ureq::Error::Status(404, _)) => return Err(t("server_operator.old_server").to_string()),
+            let body = match crate::net::http::get(&format!("{base}/api/server-operator")).within(std::time::Duration::from_secs(15)).call() {
+                Ok(r) => r.into_body().read_to_string().map_err(|e| e.to_string())?,
+                Err(ureq::Error::StatusCode(404)) => return Err(t("server_operator.old_server").to_string()),
                 Err(_) => return Err(t("server_operator.no_answer").to_string()),
             };
             serde_json::from_str(&body).map_err(|_| t("server_operator.no_answer").to_string())

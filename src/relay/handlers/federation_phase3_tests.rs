@@ -395,7 +395,7 @@ async fn a_pause_and_a_flood() {
     let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
     let base = format!("http://127.0.0.1:{}", b.port);
     let sig = crate::relay::audience::test_request_sig(&admin_kp, &base, &crate::relay::admin::run_purpose("federation.list", "{}"), ts);
-    let answer: Value = reqwest::Client::new()
+    let answer: Value = humanity_protocol::http_client::client()
         .post(format!("{base}/api/admin/actions/run"))
         .json(&json!({ "key": admin, "timestamp": ts, "sig": sig, "action": "federation.list", "inputs": "{}" }))
         .send()

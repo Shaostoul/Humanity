@@ -158,7 +158,7 @@ async fn owners_connection() {
     // A signed channel read through it, the app's own.
     let read = |base: String, seed: [u8; 32], key: String| {
         tokio::task::spawn_blocking(move || {
-            let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(10)).build();
+            let agent = crate::net::http::agent_within(std::time::Duration::from_secs(10));
             crate::net::chat_read::fetch_history(&agent, &base, Some(&seed), &key, humanity_protocol::chat_access::MAIN_CHANNEL, 5)
         })
     };

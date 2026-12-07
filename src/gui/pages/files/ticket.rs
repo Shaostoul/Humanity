@@ -14,6 +14,7 @@
 //! Pictures shown in place keep being fetched with the token in the header (tiles.rs): they are at
 //! most 16 MB and fetched once.
 
+use crate::net::http::RequestExt;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -55,15 +56,16 @@ pub fn ask(base: &str, token: &str, item: &ItemRef) -> Result<String, String> {
 /// or the cover), through the counted download route when `download`.
 pub fn ask_for(base: &str, token: &str, item: &ItemRef, file: i64, download: bool) -> Result<String, String> {
     let url = format!("{}{TICKET_PATH}", base.trim_end_matches('/'));
-    let result = ureq::post(&url)
-        .timeout(Duration::from_secs(30))
-        .set(api::TOKEN_HEADER, token)
-        .set("Content-Type", "application/json")
-        .send_string(&super::api_items::ticket_request(item, file, download).to_string());
-    let resp = result.map_err(|e| {
+    let result = crate::net::http::post(&url)
+        .keep_refusals()
+        .within(Duration::from_secs(30))
+        .header(api::TOKEN_HEADER, token)
+        .header("Content-Type", "application/json")
+        .send(&super::api_items::ticket_request(item, file, download).to_string());
+    let resp = crate::net::http::refusal(result).map_err(|e| {
         let words = match e {
-            ureq::Error::Status(code, r) => {
-                let text = r.into_string().unwrap_or_default();
+            crate::net::http::Failed::Refused(code, r) => {
+                let text = crate::net::http::text(r).unwrap_or_default();
                 let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
                 match v.get("error").and_then(Value::as_str) {
                     Some(err) => err.to_string(),
@@ -75,7 +77,7 @@ pub fn ask_for(base: &str, token: &str, item: &ItemRef, file: i64, download: boo
         };
         hide_token(&words)
     })?;
-    let v: Value = serde_json::from_str(&resp.into_string().map_err(|e| format!("The answer could not be read ({e})."))?).unwrap_or(Value::Null);
+    let v: Value = serde_json::from_str(&resp.into_body().read_to_string().map_err(|e| format!("The answer could not be read ({e})."))?).unwrap_or(Value::Null);
     ticket_address_for(base, item.id, download, &v)
 }
 

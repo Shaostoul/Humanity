@@ -25,6 +25,7 @@
 //!   when something changed (engine/redraw.rs), so a picture that arrives while nobody touches the
 //!   screen must say so itself, or it would wait for the next touch.
 
+use crate::net::http::RequestExt;
 use egui::{ColorImage, Context, TextureHandle};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc;
@@ -300,19 +301,20 @@ impl ImageCache {
         thread::Builder::new()
             .name("file-size".to_string())
             .spawn(move || {
-                let agent = ureq::AgentBuilder::new()
-                    .timeout_connect(std::time::Duration::from_secs(15))
-                    .timeout_read(std::time::Duration::from_secs(30))
-                    .build();
+                let agent = crate::net::http::config()
+                    .timeout_connect(Some(std::time::Duration::from_secs(15)))
+                    .timeout_per_read(Some(std::time::Duration::from_secs(30)))
+                    .build()
+                    .new_agent();
                 // A members-only room's file answers its readers alone (BUG-282).
                 let mut head = agent.head(&url_owned);
                 if let Some(token) = crate::net::upload_auth::token_for(&url_owned) {
-                    head = head.set(crate::net::upload_auth::HEADER, &token);
+                    head = head.header(crate::net::upload_auth::HEADER, &token);
                 }
                 let size = head
                     .call()
                     .ok()
-                    .and_then(|r| r.header("Content-Length").and_then(|v| v.trim().parse::<u64>().ok()));
+                    .and_then(|r| crate::net::http::header(&r, "Content-Length").and_then(|v| v.trim().parse::<u64>().ok()));
                 let _ = tx.send(BgResult::Sized { url: url_owned, size });
             })
             .ok();
@@ -496,23 +498,23 @@ pub(crate) fn download_bytes(url: &str, max_bytes: usize) -> Result<Vec<u8>, Str
 
 /// [`download_bytes`] with one request header (`header`: its name and value), which is how a
 /// members-only Media picture is fetched: the session's upload token rides in a header, never in
-/// the address. Every error is said without any upload token in it ([`hide_token`]): ureq's own
-/// error text holds the whole address, and these words reach the screen and run.log.
+/// the address. Every error is said without any upload token in it ([`hide_token`]): ureq 2's own
+/// error text held the whole address, and these words reach the screen and run.log.
 pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
     let shown = hide_token(url);
-    let mut req = ureq::get(url).timeout(std::time::Duration::from_secs(20));
+    let mut req = crate::net::http::get(url).within(std::time::Duration::from_secs(20));
     if let Some((name, value)) = header {
-        req = req.set(name, value);
+        req = req.header(name, value);
     } else if let Some(token) = crate::net::upload_auth::token_for(url) {
         // A members-only room's file answers its readers alone (BUG-282).
-        req = req.set(crate::net::upload_auth::HEADER, &token);
+        req = req.header(crate::net::upload_auth::HEADER, &token);
     }
     let resp = req.call().map_err(|e| hide_token(&format!("GET {shown}: {e}")))?;
     if resp.status() != 200 {
-        return Err(format!("GET {shown}: HTTP {}", resp.status()));
+        return Err(format!("GET {shown}: HTTP {}", resp.status().as_u16()));
     }
     // Check 1: an honest server tells us up front.
-    if let Some(declared) = resp.header("Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
+    if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max_bytes {
             return Err(format!(
                 "GET {shown}: image is {declared} bytes, over the {} MB limit",
@@ -521,7 +523,7 @@ pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&
         }
     }
     // Check 2: the bytes themselves, whatever the header said.
-    let mut reader = std::io::Read::take(resp.into_reader(), max_bytes as u64 + 1);
+    let mut reader = std::io::Read::take(resp.into_body().into_reader(), max_bytes as u64 + 1);
     let mut bytes = Vec::with_capacity(64 * 1024);
     std::io::Read::read_to_end(&mut reader, &mut bytes).map_err(|e| format!("read body: {e}"))?;
     if bytes.len() > max_bytes {
@@ -537,21 +539,22 @@ pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&
 /// goes quiet for a minute. Returns how many bytes came. The words never hold an upload token.
 pub(crate) fn download_to(url: &str, max_bytes: u64, out: &mut dyn std::io::Write) -> Result<u64, String> {
     let shown = hide_token(url);
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(30))
-        .timeout_read(std::time::Duration::from_secs(60))
-        .build();
+    let agent = crate::net::http::config()
+        .timeout_connect(Some(std::time::Duration::from_secs(30)))
+        .timeout_per_read(Some(std::time::Duration::from_secs(60)))
+        .build()
+        .new_agent();
     let mut req = agent.get(url);
     if let Some(token) = crate::net::upload_auth::token_for(url) {
-        req = req.set(crate::net::upload_auth::HEADER, &token); // BUG-282
+        req = req.header(crate::net::upload_auth::HEADER, &token); // BUG-282
     }
     let resp = req.call().map_err(|e| hide_token(&format!("GET {shown}: {e}")))?;
-    if let Some(declared) = resp.header("Content-Length").and_then(|v| v.trim().parse::<u64>().ok()) {
+    if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<u64>().ok()) {
         if declared > max_bytes {
             return Err(format!("GET {shown}: the file is {declared} bytes, over the {} MB limit", max_bytes / (1024 * 1024)));
         }
     }
-    let mut reader = std::io::Read::take(resp.into_reader(), max_bytes + 1);
+    let mut reader = std::io::Read::take(resp.into_body().into_reader(), max_bytes + 1);
     let n = std::io::copy(&mut reader, out).map_err(|e| format!("read body: {e}"))?;
     if n > max_bytes {
         return Err(format!("GET {shown}: the file exceeds the {} MB limit", max_bytes / (1024 * 1024)));
@@ -562,8 +565,8 @@ pub(crate) fn download_to(url: &str, max_bytes: u64, out: &mut dyn std::io::Writ
 /// `text` with every upload token taken out: whatever follows `token=` (up to the next `&`,
 /// space, quote or bracket) becomes "(hidden)". The second guard behind sending the token in a
 /// header (the 2026-10-11 review of the Media page): an upload still carries it in its address
-/// (`/api/upload?token=`), and ureq writes the whole address into its error words, which reach
-/// the screen and run.log. A token is this session's key to upload as this person. A Media
+/// (`/api/upload?token=`), and ureq 2 wrote the whole address into its error words, which reach
+/// the screen and run.log (ureq 3 does not; the address is still shown in words of our own). A token is this session's key to upload as this person. A Media
 /// ticket (`ticket=`, round 3's R3-8: ten minutes' access to one members-only file) is hidden the
 /// same way, since its address is all anyone needs to fetch that file.
 pub(crate) fn hide_token(text: &str) -> String {

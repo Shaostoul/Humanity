@@ -145,7 +145,7 @@ async fn signed_read(r: &Relay, seed: u8, what: &str, channel: &str) -> (u16, Va
     let (kp, key) = keypair(seed);
     let ts = now_ms();
     let sig = crate::relay::audience::test_request_sig(&kp, &r.base(), &read_purpose(what, channel), ts);
-    let res = reqwest::Client::new()
+    let res = humanity_protocol::http_client::client()
         .post(format!("{}/api/{what}", r.base()))
         .json(&json!({ "key": key, "timestamp": ts, "sig": sig, "channel": channel }))
         .send()
@@ -156,7 +156,7 @@ async fn signed_read(r: &Relay, seed: u8, what: &str, channel: &str) -> (u16, Va
 }
 
 async fn visitor_read(r: &Relay, what: &str, channel: &str) -> (u16, Value) {
-    let res = reqwest::get(format!("{}/api/{what}?channel={channel}", r.base())).await.unwrap();
+    let res = humanity_protocol::http_client::client().get(format!("{}/api/{what}?channel={channel}", r.base())).send().await.unwrap();
     let status = res.status().as_u16();
     (status, res.json().await.unwrap_or(Value::Null))
 }
@@ -236,7 +236,7 @@ fn a_members_channel_is_read_only_by_members_and_a_verified_one_only_by_the_veri
         let (kp, key) = keypair(1);
         let ts = now_ms();
         let sig = crate::relay::audience::test_request_sig(&kp, &r.base(), &read_purpose("messages", "lounge"), ts);
-        let res = reqwest::Client::new()
+        let res = humanity_protocol::http_client::client()
             .post(format!("{}/api/messages", r.base()))
             .json(&json!({ "key": key, "timestamp": ts, "sig": sig, "channel": "global" }))
             .send()
@@ -275,7 +275,7 @@ fn a_visitor_reads_an_anyone_channel_since_it_opened_without_keys() {
         assert_eq!(body["messages"][0]["from"].as_str(), Some(ann.as_str()));
         assert!(body["messages"][0]["signature"].is_string(), "a member is given the signature to check");
 
-        let listed = reqwest::get(format!("{}/api/channels", r.base())).await.unwrap().json::<Value>().await.unwrap();
+        let listed = humanity_protocol::http_client::client().get(format!("{}/api/channels", r.base())).send().await.unwrap().json::<Value>().await.unwrap();
         let ids: Vec<&str> = listed["channels"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect();
         assert_eq!(ids, vec!["announcements", "global", "feedback"], "only the Anyone channels, in the sidebar's order");
     });
@@ -329,7 +329,7 @@ fn a_visitor_holding_a_link_is_told_whether_the_channel_is_for_members_or_not_th
             assert!(body["error"].is_string() && body.get("read_level").is_none(), "{what}: said in words, with no level: {body}");
         }
 
-        let info = reqwest::get(format!("{}/api/server-info", r.base())).await.unwrap().json::<Value>().await.unwrap();
+        let info = humanity_protocol::http_client::client().get(format!("{}/api/server-info", r.base())).send().await.unwrap().json::<Value>().await.unwrap();
         let ids: Vec<&str> = info["channels"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
         assert_eq!(ids, vec!["announcements", "global", "feedback", "garden"], "server-info names no members' channel");
     });

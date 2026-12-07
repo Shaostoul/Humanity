@@ -106,7 +106,7 @@ impl CallKeys {
     /// Fresh keys from the operating system's random numbers (rand's thread RNG, a CSPRNG seeded
     /// from the OS).
     pub fn generate() -> CallKeys {
-        use rand::RngCore;
+        use rand::Rng;
         let mut secret = [0u8; 32];
         rand::rng().fill_bytes(&mut secret);
         CallKeys {
@@ -211,7 +211,7 @@ impl CallKeys {
 
 /// 8 random bytes as 16 hex characters: what keeps two usernames for one scope apart.
 fn random_nonce() -> String {
-    use rand::RngCore;
+    use rand::Rng;
     let mut nonce = [0u8; 8];
     rand::rng().fill_bytes(&mut nonce);
     hex::encode(nonce)

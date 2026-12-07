@@ -23,6 +23,7 @@
 //! a viewer wants the present, not a backlog. Dropped frames show up honestly in
 //! `LiveStats::dropped` rather than as creeping latency.
 
+use crate::net::http::RequestExt;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
@@ -312,8 +313,8 @@ fn worker(
             thread::spawn(move || {
                 let url = format!("{}/api/live", poll_server.trim_end_matches('/'));
                 while !poll_stop.load(Ordering::Relaxed) {
-                    if let Ok(resp) = ureq::get(&url).timeout(Duration::from_secs(2)).call() {
-                        if let Ok(body) = resp.into_string() {
+                    if let Ok(resp) = crate::net::http::get(&url).within(Duration::from_secs(2)).call() {
+                        if let Ok(body) = resp.into_body().read_to_string() {
                             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                                 let n = v["streams"]
                                     .as_array()

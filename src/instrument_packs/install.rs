@@ -13,6 +13,7 @@
 //! A pack is never half-installed where the music reads: either `<id>/` is the old pack, the new
 //! one, or absent.
 
+use crate::net::http::RequestExt;
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -164,11 +165,11 @@ fn hash_prefix(path: &Path, n: u64, hasher: &mut Sha256) -> std::io::Result<()> 
 
 /// The size of the whole file the server holds, from its answer: a 206's `Content-Range` ("bytes
 /// N-M/TOTAL") or a 200's `Content-Length`. None when it does not say.
-fn server_total(resp: &ureq::Response) -> Option<u64> {
+fn server_total(resp: &crate::net::http::Response) -> Option<u64> {
     if resp.status() == 206 {
-        return resp.header("Content-Range").and_then(|r| r.rsplit('/').next()).and_then(|t| t.trim().parse::<u64>().ok());
+        return crate::net::http::header(resp, "Content-Range").and_then(|r| r.rsplit('/').next()).and_then(|t| t.trim().parse::<u64>().ok());
     }
-    resp.header("Content-Length").and_then(|v| v.parse::<u64>().ok())
+    crate::net::http::header(resp, "Content-Length").and_then(|v| v.parse::<u64>().ok())
 }
 
 /// Download `entry` from `url` into `packs_dir` and install it, reporting into `progress`. Ends in
@@ -206,9 +207,9 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
             hasher = Sha256::new();
         }
         if have < entry.bytes {
-            let mut req = ureq::get(url).set("User-Agent", "HumanityOS");
+            let mut req = crate::net::http::get(url).header("User-Agent", "HumanityOS");
             if have > 0 {
-                req = req.set("Range", &format!("bytes={have}-"));
+                req = req.from_byte(have);
             }
             let resp = req.call().map_err(|e| Failure::Network(e.to_string()))?;
             if let Some(total) = server_total(&resp) {
@@ -217,7 +218,7 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
                     return Err(Failure::Damaged(format!("the server's file is {total} bytes, the published pack is {} bytes", entry.bytes)));
                 }
             }
-            let resumed = resp.status() == 206 && resp.header("Content-Range").is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
+            let resumed = resp.status() == 206 && crate::net::http::header(&resp, "Content-Range").is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
                 .write(true)
@@ -238,7 +239,7 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
                 p.done = have;
                 p.stage = Stage::Downloading;
             });
-            let mut reader = resp.into_reader();
+            let mut reader = resp.into_body().into_reader();
             let mut buf = vec![0u8; 1 << 16];
             loop {
                 let n = match reader.read(&mut buf) {

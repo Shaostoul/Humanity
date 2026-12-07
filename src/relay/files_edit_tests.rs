@@ -62,10 +62,13 @@ impl Dirs {
     }
 }
 
-/// What `GET /uploads/<name>` answers: the public folder served as relay/mod.rs serves it.
+/// What `GET /uploads/<name>` answers: the public folder served as relay/mod.rs serves it, through
+/// the service's own `call` (tower-http 0.7's `try_call` hands a missing file back as an error,
+/// which the mounted service answers 404).
 async fn public_status(d: &Dirs, name: &str) -> u16 {
+    use tower::ServiceExt;
     let req = axum::http::Request::builder().uri(format!("/{name}")).body(axum::body::Body::empty()).unwrap();
-    tower_http::services::ServeDir::new(d.uploads.path()).try_call(req).await.unwrap().status().as_u16()
+    tower_http::services::ServeDir::new(d.uploads.path()).oneshot(req).await.unwrap().status().as_u16()
 }
 
 /// `key` uploads `file` for Media: it waits in the waiting folder, with its row on the Media shelf.

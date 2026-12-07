@@ -89,7 +89,8 @@ pub fn is_identify_nonce(nonce: &str) -> bool {
 /// A URL with no scheme is read as `host[:port]` and keeps any port it names.
 ///
 /// ONE READING (2026-11-21, round 3, C3): the URL is read twice, by this strict hand reading and by
-/// the WHATWG URL parser (`url::Url`) that the desktop's HTTP clients and the browser SEND by, and
+/// the WHATWG URL parser (`url::Url`) that reqwest and the browser SEND by (the desktop's ureq 3
+/// sends by `http::Uri`, which reads the same server wherever this answers: src/net/http.rs), and
 /// `None` unless both name the same host and port. The two differ exactly where a signature could
 /// name one server while the request goes to another: `https://evil.example\@victim.example/` is
 /// victim.example by hand (the `@`) and evil.example to the sender (a backslash ends a special

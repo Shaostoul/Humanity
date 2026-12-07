@@ -9,6 +9,7 @@
 //! id, newest `updated_at` wins. Settlement is directory-only by design:
 //! this page lists and introduces, it never moves money.
 
+use crate::net::http::RequestExt;
 use egui::{RichText, ScrollArea};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -232,11 +233,11 @@ type FetchResult = Result<(Vec<DirProvider>, Vec<DirOffering>), String>;
 fn fetch_directory(base: &str) -> FetchResult {
     let rows = |object_type: &str| -> Result<Vec<serde_json::Value>, String> {
         let url = format!("{base}/api/v2/objects?object_type={object_type}&limit=500");
-        let body = ureq::get(&url)
-            .timeout(std::time::Duration::from_secs(10))
+        let body = crate::net::http::get(&url)
+            .within(std::time::Duration::from_secs(10))
             .call()
             .map_err(|e| format!("{object_type}: {e}"))?
-            .into_string()
+            .into_body().read_to_string()
             .map_err(|e| format!("{object_type} read: {e}"))?;
         serde_json::from_str::<Vec<serde_json::Value>>(&body)
             .map_err(|e| format!("{object_type} parse: {e}"))

@@ -398,13 +398,15 @@ pub fn download_apk(apk_urls: &[String], sum_url: &str, folder: &Path, version: 
     // A connection that fails is a network drop, retried like any download (2026-11-29, the critic's
     // second look: it read as "no checksum", which nothing retried); an answer that is not the
     // checksum (a 404, a page) is no checksum.
-    let response = super::fetch::agent().get(sum_url).set("User-Agent", "HumanityOS-Updater").call().map_err(|e| match e {
-        ureq::Error::Transport(t) => Refusal::Download(format!("{sum_url}: {t}")),
-        other => Refusal::NoChecksum(format!("{sum_url}: {other}")),
+    let response = super::fetch::agent().get(sum_url).header("User-Agent", "HumanityOS-Updater").call().map_err(|e| match e {
+        // An answer that is not the file (a 404) is no checksum; no answer at all is a download
+        // that did not happen.
+        ureq::Error::StatusCode(_) => Refusal::NoChecksum(format!("{sum_url}: {e}")),
+        other => Refusal::Download(format!("{sum_url}: {other}")),
     })?;
     let mut text = String::new();
     response
-        .into_reader()
+        .into_body().into_reader()
         .take(SUM_MAX_BYTES)
         .read_to_string(&mut text)
         .map_err(|e| Refusal::NoChecksum(format!("{sum_url}: {e}")))?;

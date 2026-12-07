@@ -35,6 +35,7 @@
 //!    reported as Running once `GET /health` on the loopback address actually
 //!    answers. Started-but-never-answered is a failure, not a success.
 
+use crate::net::http::RequestExt;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -818,8 +819,8 @@ fn start_with(
             let deadline = Instant::now() + READY_TIMEOUT;
             while Instant::now() < deadline {
                 std::thread::sleep(READY_POLL);
-                if ureq::get(&url)
-                    .timeout(Duration::from_millis(1000))
+                if crate::net::http::get(&url)
+                    .within(Duration::from_millis(1000))
                     .call()
                     .is_ok()
                 {
@@ -828,13 +829,13 @@ fn start_with(
                     // already on a background thread: it is what another
                     // relay's operator pins with /server-add-key, so the
                     // page shows it copyable the moment the node is up.
-                    if let Ok(resp) = ureq::get(&format!(
+                    if let Ok(resp) = crate::net::http::get(&format!(
                         "http://127.0.0.1:{port}/api/server-info"
                     ))
-                    .timeout(Duration::from_secs(3))
+                    .within(Duration::from_secs(3))
                     .call()
                     {
-                        if let Ok(body) = resp.into_string() {
+                        if let Ok(body) = resp.into_body().read_to_string() {
                             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                                 if let Some(k) = v.get("public_key").and_then(|k| k.as_str()) {
                                     let _ = health_tx.send(NodeEvent::ServerKey(k.to_string()));

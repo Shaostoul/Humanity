@@ -362,7 +362,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 CHECKS_STARTED.with(|checks| checks.borrow_mut().push(health_url.clone()));
                 if !cfg!(test) {
                     std::thread::spawn(move || {
-                        let result = ureq::get(&health_url)
+                        let result = crate::net::http::get(&health_url)
                             .call()
                             .map(|_| ())
                             .map_err(|e| format!("Could not reach {health_url}: {e}"));

@@ -719,7 +719,7 @@ mod tests {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
 
-        let client = reqwest::Client::new();
+        let client = humanity_protocol::http_client::client();
         let base = format!("http://127.0.0.1:{port}");
 
         // 1. The disabled feature REFUSES, with a body that says why.
@@ -5631,7 +5631,7 @@ mod tests {
     #[tokio::test]
     async fn only_an_admin_with_a_signature_may_write_a_data_file() {
         let (state, port) = spawn_relay("datawrite", Features::all_enabled()).await;
-        let client = reqwest::Client::new();
+        let client = humanity_protocol::http_client::client();
         let url = format!("http://127.0.0.1:{port}/api/data-files/write");
         // A scratch file of this test's own under the working folder's data/, removed at the end.
         let rel = format!("data/_test_data_write_{}.txt", std::process::id());
@@ -5690,7 +5690,7 @@ mod tests {
             }
         }
         let (state, port) = spawn_relay("dataread", Features::all_enabled()).await;
-        let client = reqwest::Client::new();
+        let client = humanity_protocol::http_client::client();
         let list_url = format!("http://127.0.0.1:{port}/api/data-files");
         let read_url = format!("http://127.0.0.1:{port}/api/data-files/read");
         // A scratch file of this test's own under the working folder's data/, removed at the end.

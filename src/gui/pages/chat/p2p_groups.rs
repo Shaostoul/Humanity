@@ -380,7 +380,7 @@ pub(crate) fn invite_to_group(state: &mut GuiState, group_id: &str, group_name: 
         }
     };
     let mut secret = vec![0u8; 32];
-    use rand::RngCore;
+    use rand::Rng;
     rand::rng().fill_bytes(&mut secret);
     let secret_hash = blake3::hash(&secret).as_bytes().to_vec();
     let now = std::time::SystemTime::now()

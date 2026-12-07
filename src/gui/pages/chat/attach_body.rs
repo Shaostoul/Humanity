@@ -101,7 +101,7 @@ impl Multipart {
         (self.before.len() + self.file.get_ref().len() + self.after.len()) as u64
     }
 
-    /// The body as one stream, for `ureq::Request::send`.
+    /// The body as one stream, for `ureq::SendBody::from_owned_reader`.
     pub(crate) fn reader(self) -> impl Read {
         std::io::Cursor::new(self.before).chain(self.file).chain(std::io::Cursor::new(self.after))
     }

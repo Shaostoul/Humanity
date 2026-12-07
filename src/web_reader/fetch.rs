@@ -59,30 +59,30 @@ pub fn fetch_page(raw_url: &str, rules: &ReadRules) -> Result<Page, WebError> {
     // The gate runs before the agent is even built.
     let mut url = check_url(raw_url)?;
 
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(5))
-        .timeout(Duration::from_secs(TIMEOUT_SECS))
-        // Followed by hand below so every hop passes `check_url`.
-        .redirects(0)
-        .user_agent(&super::user_agent())
-        .build();
+    let agent = crate::net::http::config()
+        .timeout_connect(Some(Duration::from_secs(5)))
+        .timeout_global(Some(Duration::from_secs(TIMEOUT_SECS)))
+        // Followed by hand below so every hop passes `check_url`: ureq answers the redirect itself.
+        .max_redirects(0)
+        .user_agent(super::user_agent())
+        .build()
+        .new_agent();
 
     // hops = redirects followed so far; the first request is hop 0.
     for _hop in 0..=MAX_REDIRECTS {
         let resp = match agent
             .get(url.as_str())
-            .set("Accept", "text/html,application/xhtml+xml;q=0.9,text/plain;q=0.8,*/*;q=0.1")
+            .header("Accept", "text/html,application/xhtml+xml;q=0.9,text/plain;q=0.8,*/*;q=0.1")
             .call()
         {
             Ok(r) => r,
-            Err(ureq::Error::Status(code, _)) => return Err(WebError::Http { status: code }),
+            Err(ureq::Error::StatusCode(code)) => return Err(WebError::Http { status: code }),
             Err(e) => return Err(WebError::Network(e.to_string())),
         };
 
-        let status = resp.status();
+        let status = resp.status().as_u16();
         if (300..400).contains(&status) {
-            let location = resp
-                .header("Location")
+            let location = crate::net::http::header(&resp, "Location")
                 .ok_or_else(|| WebError::Network(format!("HTTP {status} redirect without a Location header")))?;
             let next = url
                 .join(location)
@@ -94,13 +94,13 @@ pub fn fetch_page(raw_url: &str, rules: &ReadRules) -> Result<Page, WebError> {
         }
 
         // Content-Length is a fast refusal; the take() below is the real cap.
-        if let Some(len) = resp.header("Content-Length").and_then(|s| s.trim().parse::<usize>().ok()) {
+        if let Some(len) = crate::net::http::header(&resp, "Content-Length").and_then(|s| s.trim().parse::<usize>().ok()) {
             if len > MAX_BYTES {
                 return Err(WebError::TooLarge { limit: MAX_BYTES });
             }
         }
 
-        let ctype = resp.header("Content-Type").unwrap_or("").trim().to_ascii_lowercase();
+        let ctype = crate::net::http::header(&resp, "Content-Type").unwrap_or("").trim().to_ascii_lowercase();
         let is_html = ctype.starts_with("text/html") || ctype.starts_with("application/xhtml");
         let is_text = ctype.starts_with("text/plain");
         // An absent Content-Type is treated as HTML (the parser is tolerant);
@@ -111,7 +111,7 @@ pub fn fetch_page(raw_url: &str, rules: &ReadRules) -> Result<Page, WebError> {
         }
 
         let mut bytes = Vec::with_capacity(64 * 1024);
-        resp.into_reader()
+        resp.into_body().into_reader()
             .take(MAX_BYTES as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| WebError::Network(format!("reading the page: {e}")))?;

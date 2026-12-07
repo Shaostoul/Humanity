@@ -928,7 +928,7 @@ impl FoodSystem {
             // cooked/preserved food (risk 0) is safe.
             // Illness and injury Off (2026-11-11): spoiled or raw food never makes anyone ill.
             // The roll is the system's own stream, from the run's seed when it set one (BUG-333).
-            if fx.illness_mode != crate::illness::Mode::Off && (is_spoiled || (risk > 0.0 && rand::Rng::random::<f32>(self.draws.rng(data)) < risk)) {
+            if fx.illness_mode != crate::illness::Mode::Off && (is_spoiled || (risk > 0.0 && rand::RngExt::random::<f32>(self.draws.rng(data)) < risk)) {
                 let already = effects.has("food_poisoning");
                 log::info!(
                     "[Food] {item_id} consumed {} -> food poisoning{}",
@@ -968,7 +968,7 @@ impl FoodSystem {
             if botulism_jar
                 && fx.illness_mode != crate::illness::Mode::Off
                 && !effects.has("botulism")
-                && rand::Rng::random::<f32>(self.draws.rng(data)) < self.preserving.data.botulism_risk
+                && rand::RngExt::random::<f32>(self.draws.rng(data)) < self.preserving.data.botulism_risk
             {
                 log::info!("[Food] {item_id} consumed from a jar with a botulism risk -> botulism");
                 effects.apply("botulism", fx.botulism_s);
@@ -988,7 +988,7 @@ impl FoodSystem {
             if let Some(level) = dish.and_then(|d| self.cooking.meals.get(usize::from(d.meal))) {
                 for id in &level.status_effects {
                     let lasts = fx.meal_fx_s.iter().find(|(e, _)| e == id).map_or(0.0, |(_, s)| *s);
-                    if lasts > 0.0 && rand::Rng::random::<f32>(self.draws.rng(data)) < level.status_effect_chance {
+                    if lasts > 0.0 && rand::RngExt::random::<f32>(self.draws.rng(data)) < level.status_effect_chance {
                         effects.apply(id, lasts);
                     }
                 }
@@ -1621,7 +1621,7 @@ impl System for FoodSystem {
             // the care kept as long as the wounds it covers (systems::wounds).
             let step_s = |id: &str| f64::from(step(id));
             let draws = &mut self.draws;
-            self.wounds.going_bad(effects, registry, illness_mode, step_s, || rand::Rng::random::<f32>(draws.rng(data)), &mut wound_tick);
+            self.wounds.going_bad(effects, registry, illness_mode, step_s, || rand::RngExt::random::<f32>(draws.rng(data)), &mut wound_tick);
             if ctrl.is_some() {
                 passed.append(&mut wound_tick.notices);
                 passed.extend(self.wounds.healed(effects, step_s));

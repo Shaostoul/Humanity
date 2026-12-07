@@ -22,7 +22,7 @@ use aes_gcm::{
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use ciborium::Value;
-use rand::RngCore;
+use rand::Rng;
 
 use crate::net::dm_pq::{self, DmPqKeypair};
 use humanity_protocol::encoding::{cbor_bytes, cbor_int, cbor_map, from_canonical_bytes};

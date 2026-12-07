@@ -89,6 +89,11 @@ And 98 more items, 196 references (`node scripts/crate-cards.js --interface huma
   with, and every desktop app would refuse every update. Never regenerate the fixtures; add a newer
   real pair beside them with `gh release download vX.Y.Z --pattern 'release-manifest.json*'`.
   Source: [cryptography.md](../reference/cryptography.md), Release signing.
+- **Every reqwest client starts from `http_client`** (`client()` or `client_builder()`, 2026-12-06):
+  reqwest 0.13 is built with no TLS provider of its own, and `http_client` hands it rustls with
+  ring, TLS 1.2 and 1.3 and the Mozilla roots compiled in; the desktop's ureq agents take the same
+  provider (`src/net/http.rs`). A client from `reqwest::Client::new()`, `Client::builder()` or
+  `reqwest::get` panics; `tests/http_client_lint.rs` (in `just lints`) refuses them.
 
 ## How to test it
 

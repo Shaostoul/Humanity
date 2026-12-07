@@ -330,7 +330,7 @@ async fn copy_on(state: &Arc<RelayState>, key: &str, fail: &str, check: impl Fn(
 
 /// `GET /api/profile/{key}` on the relay at `port`: the HTTP status.
 async fn lookup(port: u16, key: &str) -> u16 {
-    reqwest::get(format!("http://127.0.0.1:{port}/api/profile/{key}")).await.expect("the lookup answers").status().as_u16()
+    humanity_protocol::http_client::client().get(format!("http://127.0.0.1:{port}/api/profile/{key}")).send().await.expect("the lookup answers").status().as_u16()
 }
 
 /// A SAVED PROFILE REACHES THE OTHER SERVER WITH ONLY WHAT ANYONE MAY SEE (BUG-191 Wave 2A), on

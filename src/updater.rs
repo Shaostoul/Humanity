@@ -2503,9 +2503,11 @@ fn download_urls(tag: &str, name: &str, first: &str) -> Vec<String> {
 /// the probe that tells a filtered host from a network that is down ([`phone_download`]).
 #[cfg(feature = "native")]
 fn reaches(url: &str) -> bool {
-    match ureq::get(url).set("User-Agent", "HumanityOS-Updater").timeout(std::time::Duration::from_secs(20)).call() {
-        Ok(_) | Err(ureq::Error::Status(..)) => true,
-        Err(ureq::Error::Transport(_)) => false,
+    use crate::net::http::RequestExt;
+    match crate::net::http::get(url).header("User-Agent", "HumanityOS-Updater").within(std::time::Duration::from_secs(20)).call() {
+        // An answer of any kind: the host is reached. No answer: it is not.
+        Ok(_) | Err(ureq::Error::StatusCode(_)) => true,
+        Err(_) => false,
     }
 }
 
@@ -2515,13 +2517,13 @@ fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
     let url = "https://api.github.com/repos/Shaostoul/Humanity/releases?per_page=20";
 
     let response = fetch::agent().get(url)
-        .set("User-Agent", "HumanityOS-Updater")
-        .set("Accept", "application/vnd.github.v3+json")
+        .header("User-Agent", "HumanityOS-Updater")
+        .header("Accept", "application/vnd.github.v3+json")
         .call()
         .map_err(|e| format!("HTTP error: {}", e))?;
 
     let body = response
-        .into_string()
+        .into_body().read_to_string()
         .map_err(|e| format!("Read error: {}", e))?;
 
     parse_feed(&body)
@@ -2592,14 +2594,14 @@ fn find_asset_url(assets: &[ReleaseAsset], exact_name: &str) -> Option<String> {
 #[cfg(feature = "native")]
 fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     let resp = fetch::agent().get(url)
-        .set("User-Agent", "HumanityOS-Updater")
+        .header("User-Agent", "HumanityOS-Updater")
         .call()
         .map_err(|e| format!("HTTP error: {e}"))?;
     // At most a mebibyte, one byte more to tell (the batch critic's third look, 2026-11-28): a
     // manifest or its signature is a few kilobytes, and an answer of any size was read whole into
     // memory, as the phone's checksum read is capped (phone.rs `SUM_MAX_BYTES`).
     let mut buf = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_reader(), SMALL_ASSET_MAX_BYTES + 1), &mut buf)
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), SMALL_ASSET_MAX_BYTES + 1), &mut buf)
         .map_err(|e| format!("read error: {e}"))?;
     if buf.len() as u64 > SMALL_ASSET_MAX_BYTES {
         return Err(format!("{url} is larger than {SMALL_ASSET_MAX_BYTES} bytes, too large for a release manifest or its signature"));

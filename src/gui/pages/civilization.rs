@@ -23,10 +23,10 @@ fn spawn_civ_fetch(state: &mut GuiState) {
     state.civ_stats_loaded = true;
     std::thread::spawn(move || {
         let fetch = || -> Result<GuiCivStats, String> {
-            let body = ureq::get(&format!("{base}/api/civilization"))
+            let body = crate::net::http::get(&format!("{base}/api/civilization"))
                 .call()
                 .map_err(|e| format!("stats: {e}"))?
-                .into_string()
+                .into_body().read_to_string()
                 .map_err(|e| format!("read: {e}"))?;
             let val: serde_json::Value =
                 serde_json::from_str(&body).map_err(|e| format!("parse: {e}"))?;

@@ -2449,7 +2449,7 @@ pub fn derive_ws_url(url: &str) -> String {
 
 /// Generate a random 64-char hex string to use as a placeholder public key.
 pub fn generate_random_hex_key() -> String {
-    use rand::Rng;
+    use rand::RngExt;
     let mut rng = rand::rng();
     let bytes: Vec<u8> = (0..32).map(|_| rng.random()).collect();
     bytes.iter().map(|b| format!("{:02x}", b)).collect()

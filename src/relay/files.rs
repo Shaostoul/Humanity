@@ -1583,10 +1583,12 @@ pub(crate) async fn serve_item_file(
 ) -> Result<Response, Refused> {
     let name = item.file_name(file_no).ok_or_else(|| (StatusCode::NOT_FOUND, "That item has no file with that number.".to_string()))?;
     let path = folders.find(name).ok_or_else(|| (StatusCode::NOT_FOUND, "That item's file is missing.".to_string()))?;
-    let res = tower_http::services::ServeFile::new(path)
-        .try_call(req)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("The file could not be read: {e}")))?;
+    // A file gone between `find` and the read is missing, as tower-http 0.6 answered it (0.7 hands
+    // the not-found back as an error); anything else is the server's fault.
+    let res = tower_http::services::ServeFile::new(path).try_call(req).await.map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::PermissionDenied => (StatusCode::NOT_FOUND, "That item's file is missing.".to_string()),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, format!("The file could not be read: {e}")),
+    })?;
     let mut res = res.map(axum::body::Body::new);
     res.headers_mut().insert(header::CONTENT_DISPOSITION, disposition);
     res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));

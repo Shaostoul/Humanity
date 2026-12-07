@@ -33,7 +33,7 @@ impl S3Dest {
             return Err("not an S3 destination".into());
         };
         let endpoint = url::Url::parse(endpoint.trim()).map_err(|_| "the endpoint is not an address".to_string())?;
-        let client = reqwest::Client::builder()
+        let client = humanity_protocol::http_client::client_builder()
             .connect_timeout(std::time::Duration::from_secs(15))
             .timeout(std::time::Duration::from_secs(180))
             .build()

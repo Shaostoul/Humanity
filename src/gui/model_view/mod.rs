@@ -38,26 +38,27 @@ pub fn view_tip(size: &str) -> String {
 /// slow line takes as long as it needs while bytes keep coming: only a connection that will not
 /// open, or a minute of silence, ends it.
 pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(30))
-        .timeout_read(std::time::Duration::from_secs(60))
-        .build();
+    let agent = crate::net::http::config()
+        .timeout_connect(Some(std::time::Duration::from_secs(30)))
+        .timeout_per_read(Some(std::time::Duration::from_secs(60)))
+        .build()
+        .new_agent();
     let mut req = agent.get(url);
     if let Some((name, value)) = header {
-        req = req.set(name, value);
+        req = req.header(name, value);
     } else if let Some(token) = crate::net::upload_auth::token_for(url) {
         // A members-only room's file answers its readers alone (BUG-282).
-        req = req.set(crate::net::upload_auth::HEADER, &token);
+        req = req.header(crate::net::upload_auth::HEADER, &token);
     }
     let resp = req.call().map_err(|e| fetch_failed(e))?;
     let max = load::MAX_MODEL_BYTES;
-    if let Some(declared) = resp.header("Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
+    if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max {
             return Err(load::too_large_words(declared as i64));
         }
     }
     let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_reader(), max as u64 + 1), &mut bytes).map_err(|e| fetch_failed(e))?;
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| fetch_failed(e))?;
     if bytes.len() > max {
         return Err(load::too_large_words(bytes.len() as i64));
     }

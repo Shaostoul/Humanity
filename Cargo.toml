@@ -28,7 +28,10 @@ license = "AGPL-3.0-or-later"
 bytemuck = { version = "1", features = ["derive"] }
 hecs = "0.10"
 noise = "0.9"
-rand = "0.9"
+# 0.10 (2026-12-06, the dependency pass): the extension trait (`random`, `random_range`) is
+# `RngExt`, the core trait (`fill_bytes`, `next_u32`) is `Rng`, and `SeedableRng::from_os_rng`
+# is gone (`rand::make_rng` seeds a generator from the thread's, which the OS seeds).
+rand = "0.10"
 # enhanced-determinism (2026-11-28, BUG-426): rapier computes the same bits on every platform (its
 # maths through the libm crate, its sets in insertion order), so a server and a desktop stepping the
 # same bodies agree. Needs nothing new: libm and indexmap were already in the build.
@@ -58,11 +61,16 @@ thiserror = "2"
 # (`getrandom::getrandom` became `getrandom::fill`; the web build's feature is `wasm_js`). 0.2 stays
 # in the tree for ring and rand 0.8.
 getrandom = "0.4"
-notify = { version = "7" }
+notify = { version = "9" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "signal"] }
 egui = { version = "0.31" }
 memory-stats = { version = "1" }
-keyring = { version = "3", default-features = false, features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
+# 4 (2026-12-06, the dependency pass), its `v1` default: the same stores keyring 3 wrote to, under
+# the same names and in the same form, so a key remembered before the update is still found
+# (Windows Credential Manager, the macOS keychain, the Secret Service on Linux; on Windows checked
+# by writing a scratch entry with 3.6.3 and reading it back with 4.2.0). On Linux the Secret Service
+# is now reached through zbus, in Rust, instead of the vendored libdbus C library.
+keyring = { version = "4" }
 # Ed25519's two roles only: the Solana wallet key and one half of the hybrid release signature
 # (docs/reference/cryptography.md). 2 -> 3.0.0 (2026-11-29, RUSTSEC-2026-0620): curve25519-dalek
 # below 5.1.0 has a scalar multiplication bug in its AVX-512 backend, and 2.x sat on 4.1.3 (no 4.x
@@ -78,7 +86,7 @@ hex = { version = "0.4" }
 aes-gcm = { version = "0.11" }
 pbkdf2 = { version = "0.13" }
 sha2 = { version = "0.11" }
-base64 = { version = "0.22" }
+base64 = { version = "0.23" }
 bs58 = { version = "0.5" }
 web-sys = { version = "0.3", features = [
     "Document", "Window", "Element", "HtmlCanvasElement",
@@ -99,7 +107,13 @@ wasm-bindgen-futures = { version = "0.4" }
 # 0.43 (2026-11-20, BUG-334): libsqlite3-sys 0.40, bundled SQLite 3.54.1, which clears
 # RUSTSEC-2026-0459 (libsqlite3-sys 0.32 and SQLite 3.49.1 before it).
 rusqlite = { version = "0.43", features = ["bundled", "backup", "hooks", "fallible_uint"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+# 0.13 (2026-12-06, the dependency pass): `rustls-no-provider`, and every client handed a finished
+# rustls configuration by humanity_protocol::http_client (ring, TLS 1.2 and 1.3, the Mozilla roots
+# compiled in: what 0.12's `rustls-tls` chose). 0.13's own `rustls` feature is aws-lc-rs (a C
+# library in the server build, and a second rustls provider beside ring) with the operating system's
+# certificate checker, which needs Java classes a phone's APK does not carry.
+# tests/http_client_lint.rs refuses a client built any other way (it would panic: no provider).
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
 ciborium = { version = "0.2" }
 blake3 = { version = "1" }
 ml-dsa = { version = "=0.1.2", features = ["zeroize"] }
@@ -202,7 +216,7 @@ getrandom = { workspace = true }
 # === Platform: Native ===
 winit = { version = "0.30", optional = true }
 notify = { workspace = true, optional = true }
-pollster = { version = "0.4", optional = true }
+pollster = { version = "1", optional = true }
 env_logger = { version = "0.11", optional = true }
 tokio = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
@@ -214,7 +228,11 @@ egui-winit = { version = "0.31", optional = true }
 # tiny-skia BSD-3-Clause); the operator approved the download on 2026-11-20. No default features:
 # they bring text shaping, raster images inside SVGs and svgz, and the pack uses none of them.
 resvg = { version = "0.50", default-features = false, optional = true }
-ureq = { version = "2", optional = true }
+# The desktop's blocking HTTP client. 3 (2026-12-06, the dependency pass): built with no TLS provider
+# of its own (3's default is aws-lc-rs), every agent from src/net/http.rs, which hands it ring and
+# the Mozilla roots (the one provider of humanity_protocol::http_client) with ureq 2's connect limit
+# and redirect count; gzip as before. tests/http_client_lint.rs refuses a request begun elsewhere.
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 # The desktop update's data archive (src/updater/desktop.rs, 2026-11-29): gzip read as it downloads.
 # Already in the build through the image crates (MIT OR Apache-2.0), so nothing new is downloaded; the
 # tar inside is walked by desktop.rs itself, which refuses links and every entry kind an update never
@@ -237,7 +255,7 @@ bip39 = { version = "3", optional = true }
 # the same 64-char-key backup JSON the web importer accepts, so a phone camera can
 # scan a native identity. Matrix-only (no image/svg renderers) to stay lean;
 # native feature only. We paint the modules into an egui texture ourselves.
-qrcode = { version = "0.14", optional = true, default-features = false }
+qrcode = { version = "0.15", optional = true, default-features = false }
 ed25519-dalek = { workspace = true, optional = true }
 hex = { workspace = true, optional = true }
 aes-gcm = { workspace = true, optional = true }
@@ -287,7 +305,12 @@ hkdf = { version = "0.13", optional = true }
 # elliptic-curve 0.13, whose crypto-bigint 0.5 has RUSTSEC-2026-0387 (timing variability in its
 # constant-time operations); 0.25's dimpl 0.9 is on p256 0.14 / crypto-bigint 0.7. Our call code
 # compiled against it unchanged.
-str0m = { version = "0.25", optional = true, default-features = false, features = ["rust-crypto"] }
+#
+# 0.25 -> 0.26 (2026-12-06, the dependency pass): fixes in its congestion feedback (TWCC runs that
+# overflowed or panicked), ICE after a NAT rebinding, SDP mappings that panicked, and port-0
+# candidates ignored; the same DTLS (dimpl 0.9, str0m-rust-crypto 0.7) as 0.25. Our call code
+# compiled against it unchanged.
+str0m = { version = "0.26", optional = true, default-features = false, features = ["rust-crypto"] }
 # === TURN relay client crypto (RFC 5766 long-term credential auth) ===
 # The native WebRTC TURN client (src/net/webrtc.rs, inc-3b) authenticates to the
 # operator's TURN server with the long-term-credential mechanism: a per-message
@@ -348,8 +371,10 @@ sonora = { version = "0.3", optional = true }
 #     decoded to a type, reading only the bytes really present; the sample list is ours
 #     (src/media/mp4.rs), every count checked against the file's length. Default features only
 #     (none). The licensing finding: docs/reference/findings/2026-11-03-mp4-container.md.
+#     =0.17.1 (2026-12-06, the dependency pass): its two parser fixes, a repeated zero-size iloc
+#     extent and an sgpd entry count past its box, are now refused; the licence is unchanged.
 matroska-demuxer = { version = "=0.8.1", optional = true }
-mp4-atom = { version = "=0.17.0", optional = true }
+mp4-atom = { version = "=0.17.1", optional = true }
 rav1d = { version = "=1.1.0", optional = true, default-features = false, features = ["bitdepth_8", "bitdepth_16"] }
 libc = { version = "0.2", optional = true }
 
@@ -359,11 +384,14 @@ js-sys = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
 console_error_panic_hook = { version = "0.1", optional = true }
-console_log = { version = "0.2", optional = true }
+console_log = { version = "1", optional = true }
 
 # === Platform: Relay (server mode) ===
 axum = { version = "0.8", optional = true, features = ["ws", "multipart"] }
-tower-http = { version = "0.6", optional = true, features = ["cors", "fs"] }
+# 0.7 (2026-12-06): ServeDir answers strong ETags and If-None-Match with 304, a file path with a
+# trailing slash is 404, and `try_call` hands a missing file back as the I/O error (the mounted
+# service still answers it 404). reqwest 0.13 keeps a 0.6 for its redirects until it moves.
+tower-http = { version = "0.7", optional = true, features = ["cors", "fs"] }
 # `backup`: SQLite's online backup API, the continuous backup's snapshots (2026-10-22,
 # src/relay/backup_stream/capture.rs). A compile switch inside rusqlite, no new crate.
 rusqlite = { workspace = true, optional = true }
@@ -391,7 +419,11 @@ futures = { version = "0.3", optional = true }
 regex = { version = "1", optional = true }
 url = { version = "2", optional = true }
 uuid = { version = "1", optional = true, features = ["v4"] }
-tokio-tungstenite = { version = "0.26", optional = true, features = ["rustls-tls-webpki-roots"] }
+# 0.29, axum's (2026-12-06): axum 0.8.9's WebSocket server is built on tokio-tungstenite 0.29, so
+# the relay's federation client and the desktop's socket (tungstenite below) share its one copy.
+# 0.30 changes only the server's handshake check (which our server gets from axum) and dependency
+# versions: it comes with the axum that moves to it.
+tokio-tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
 ciborium = { workspace = true, optional = true }
 blake3 = { workspace = true, optional = true }
 # Deflate for the continuous backup's objects, compressed before they are sealed (2026-10-22,
@@ -458,7 +490,10 @@ serialport = { version = "4.9", optional = true }
 # same way and says on screen what the phone lacks (humanity_core::platform::device).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The chat socket's TLS on a desktop: the system's own (SChannel, Security framework, OpenSSL).
-tungstenite = { version = "0.24", optional = true, features = ["native-tls"] }
+# 0.29 (2026-12-06): the one copy axum's tokio-tungstenite already brings (the relay's entry above).
+# Its rustls feature, on through the relay's tokio-tungstenite, is compiled in too; native-tls stays
+# the one a desktop connection uses (tungstenite prefers it when both are there).
+tungstenite = { version = "0.29", optional = true, features = ["native-tls"] }
 # Cross-platform clipboard access for image paste (Ctrl+V from print-screen
 # captures) — v0.232. Already a transitive dep via egui; declaring directly
 # so we can call get_image() on the clipboard. native feature only.
@@ -470,17 +505,19 @@ arboard = { version = "3", optional = true, default-features = false, features =
 # only — relay/wasm builds don't carry an interactive identity.
 keyring = { workspace = true, optional = true }
 # The notification-area (tray) icon and its right-click menu (notifications rung 2, part 2,
-# 2026-10-31, docs/design/notifications.md "The tray"): tauri-apps tray-icon 0.26 (MIT OR
+# 2026-10-31, docs/design/notifications.md "The tray"): tauri-apps tray-icon 0.28 (MIT OR
 # Apache-2.0; its menus are its sibling muda, same licence). Default features off: on Linux the
 # default is libappindicator, which needs GTK 3 and the ayatana libraries on the release runner;
 # the `ksni` feature is a StatusNotifierItem over D-Bus in pure Rust instead. On Windows it uses
 # windows-sys and on macOS objc2, both already here through winit.
-tray-icon = { version = "0.26", optional = true, default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.28", optional = true, default-features = false, features = ["ksni"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-# On a phone the chat socket uses rustls (ring is already its provider through reqwest), with the
-# Mozilla roots compiled in: native-tls there means cross-compiling OpenSSL for Android.
-tungstenite = { version = "0.24", optional = true, features = ["rustls-tls-webpki-roots"] }
+# On a phone the chat socket uses rustls with the Mozilla roots compiled in: native-tls there means
+# cross-compiling OpenSSL for Android. ring is rustls's one provider in the whole build
+# (humanity_protocol::http_client names it; reqwest and ureq bring none of their own since
+# 2026-12-06), so tungstenite's `ClientConfig::builder()` finds exactly one.
+tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
 # winit's Android backend: NativeActivity, so the APK needs no Java code and no Gradle (the
 # GameActivity backend's better on-screen keyboard is a later rung, android/README.md).
 winit = { version = "0.30", optional = true, features = ["android-native-activity"] }
@@ -651,7 +688,11 @@ humanity-terrain = { path = "crates/humanity-terrain", default-features = false,
 humanity-systems = { path = "crates/humanity-systems", default-features = false, features = ["test-support"] }
 # GeoTIFF reading for the terrain data build tools (examples/ only, never in
 # the shipped binary): decodes the NOAA ETOPO 2022 float32 elevation tiles.
-tiff = "0.9"
+tiff = "0.11"
+# tower's `oneshot`, so a test asks the relay's file services (tower-http's ServeDir and ServeFile)
+# the way the router does, through `Service::call` (tower-http 0.7's `try_call` hands a missing
+# file back as an error the mounted service answers 404). Already compiled through axum.
+tower = { version = "0.5", default-features = false, features = ["util"] }
 # Async runtime for the two-relay federation integration test (the crate's
 # own tokio is an optional prod dependency, invisible to tests/).
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"] }

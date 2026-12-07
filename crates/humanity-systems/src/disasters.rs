@@ -6,7 +6,7 @@
 
 use glam::Vec3;
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use serde::{Deserialize, Serialize};
 
 use humanity_core::ecs::components::{Health, Transform};
@@ -154,7 +154,7 @@ impl DisasterSystem {
             tick_interval: 5.0,
             elapsed: 0.0,
             active_disasters: Vec::new(),
-            rng: StdRng::from_os_rng(),
+            rng: rand::make_rng::<StdRng>(),
             seed_checked: false,
             pending_chains: Vec::new(),
         }

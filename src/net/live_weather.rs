@@ -19,6 +19,7 @@
 //! mostly a resilience loop. Settings > Graphics > Planets carries the "Live
 //! weather" toggle (default on); turning it off never spawns the thread.
 
+use crate::net::http::RequestExt;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 
@@ -424,12 +425,12 @@ fn fetch_once() -> Option<Vec<u8>> {
     for days_ago in 1..=2 {
         let (y, m, d) = utc_date_days_ago(days_ago);
         let url = format!("{WMS_URL}&TIME={y:04}-{m:02}-{d:02}");
-        let Ok(resp) = ureq::get(&url).timeout(std::time::Duration::from_secs(30)).call() else {
+        let Ok(resp) = crate::net::http::get(&url).within(std::time::Duration::from_secs(30)).call() else {
             continue;
         };
         let mut bytes = Vec::new();
         use std::io::Read as _;
-        if resp.into_reader().take(16 * 1024 * 1024).read_to_end(&mut bytes).is_err() {
+        if resp.into_body().into_reader().take(16 * 1024 * 1024).read_to_end(&mut bytes).is_err() {
             continue;
         }
         if let Some(grid) = decode(&bytes) {

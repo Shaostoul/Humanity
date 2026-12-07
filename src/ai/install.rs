@@ -24,6 +24,7 @@
 //! Nothing here is a cache: an installed file is what the person chose to install, checked against the
 //! signed catalog, and removing it changes what the app can do.
 
+use crate::net::http::RequestExt;
 use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -249,13 +250,13 @@ fn fetch(base: &str, f: &Fetch, downloads: &Path, job: &Job, done_before: u64) -
     if have < f.bytes {
         let url = super::catalog::url(base, &f.file);
         job.set(|p| p.stage = Stage::Connecting);
-        let mut req = ureq::get(&url).set("User-Agent", "HumanityOS");
+        let mut req = crate::net::http::get(&url).header("User-Agent", "HumanityOS");
         if have > 0 {
-            req = req.set("Range", &format!("bytes={have}-"));
+            req = req.from_byte(have);
         }
         let resp = req.call().map_err(|e| Failure::Network(e.to_string()))?;
         let mut file = std::fs::OpenOptions::new().create(true).write(true).truncate(false).open(&part).map_err(|e| Failure::Disk(format!("{}: {e}", part.display())))?;
-        let resumed = resp.status() == 206 && resp.header("Content-Range").is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
+        let resumed = resp.status() == 206 && crate::net::http::header(&resp, "Content-Range").is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
         if resumed {
             file.seek(SeekFrom::Start(have)).map_err(|e| Failure::Disk(e.to_string()))?;
         } else {
@@ -269,7 +270,7 @@ fn fetch(base: &str, f: &Fetch, downloads: &Path, job: &Job, done_before: u64) -
             p.stage = Stage::Downloading { file: f.file.clone(), resumed_from: have };
             p.done = done_before + have;
         });
-        let mut reader = resp.into_reader();
+        let mut reader = resp.into_body().into_reader();
         let mut buf = vec![0u8; 1 << 16];
         loop {
             if job.stop.load(Ordering::Relaxed) {

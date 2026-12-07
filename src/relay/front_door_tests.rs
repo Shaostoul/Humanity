@@ -113,7 +113,7 @@ fn store(state: &RelayState, from: &str, content: &str, timestamp: u64) {
 }
 
 async fn front_door(base: &str) -> (reqwest::header::HeaderMap, serde_json::Value) {
-    let res = reqwest::get(format!("{base}/api/front-door")).await.unwrap();
+    let res = humanity_protocol::http_client::client().get(format!("{base}/api/front-door")).send().await.unwrap();
     assert_eq!(res.status().as_u16(), 200);
     let headers = res.headers().clone();
     (headers, res.json().await.unwrap())
@@ -185,7 +185,7 @@ fn real_pair(version: &str) -> (String, String) {
 }
 
 async fn send_pair(base: &str, manifest: &str, signature: &str) -> (u16, serde_json::Value) {
-    let res = reqwest::Client::new()
+    let res = humanity_protocol::http_client::client()
         .post(format!("{base}/api/release-signature"))
         .json(&serde_json::json!({ "manifest": manifest, "signature": signature }))
         .send()
@@ -256,7 +256,7 @@ async fn the_release_list_comes_a_page_at_a_time() {
             Some(b) => format!("{base}/api/releases?limit=12&before={b}"),
             None => format!("{base}/api/releases?limit=12"),
         };
-        let page: serde_json::Value = reqwest::get(url).await.unwrap().json().await.unwrap();
+        let page: serde_json::Value = humanity_protocol::http_client::client().get(url).send().await.unwrap().json().await.unwrap();
         let got = versions(&page["releases"]);
         sizes.push(got.len());
         seen.extend(got);
@@ -270,7 +270,7 @@ async fn the_release_list_comes_a_page_at_a_time() {
     assert_eq!(seen, want, "every release once, newest first (pages {sizes:?})");
     assert_eq!(&sizes[..3], [12, 12, 6], "{sizes:?}");
 
-    let all: serde_json::Value = reqwest::get(format!("{base}/api/releases?limit=500")).await.unwrap().json().await.unwrap();
+    let all: serde_json::Value = humanity_protocol::http_client::client().get(format!("{base}/api/releases?limit=500")).send().await.unwrap().json().await.unwrap();
     assert_eq!(all["releases"].as_array().unwrap().len(), RELEASES_PAGE_MAX.min(30), "a limit past the most is held to it");
 }
 
@@ -287,12 +287,12 @@ async fn every_api_answer_is_kept_out_of_search_indexes() {
     let tag = |h: &reqwest::header::HeaderMap| h.get("x-robots-tag").and_then(|v| v.to_str().ok()).map(str::to_string);
     let (headers, _) = front_door(&base).await;
     assert_eq!(tag(&headers).as_deref(), Some("noindex"), "the front door's answer carries noindex");
-    let refused = reqwest::Client::new().post(format!("{base}/api/release-signature")).json(&serde_json::json!({ "manifest": "{}", "signature": "{}" })).send().await.unwrap();
+    let refused = humanity_protocol::http_client::client().post(format!("{base}/api/release-signature")).json(&serde_json::json!({ "manifest": "{}", "signature": "{}" })).send().await.unwrap();
     assert_eq!(refused.status().as_u16(), 400);
     assert_eq!(tag(refused.headers()).as_deref(), Some("noindex"), "a refusal carries it too");
-    let messages = reqwest::get(format!("{base}/api/messages?channel=global")).await.unwrap();
+    let messages = humanity_protocol::http_client::client().get(format!("{base}/api/messages?channel=global")).send().await.unwrap();
     assert_eq!(tag(messages.headers()).as_deref(), Some("noindex"), "people's posts");
-    let health = reqwest::get(format!("{base}/health")).await.unwrap();
+    let health = humanity_protocol::http_client::client().get(format!("{base}/health")).send().await.unwrap();
     assert_eq!(tag(health.headers()), None, "/health is not an /api/ answer");
     for (path, want) in [("/api/front-door", true), ("/api", true), ("/uploads/a.png", true), ("/files/12", true), ("/files", false), ("/", false), ("/library", false), ("/apiary", false)] {
         assert_eq!(crate::relay::keep_out_of_search(path), want, "{path}");

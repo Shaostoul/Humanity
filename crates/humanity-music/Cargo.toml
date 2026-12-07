@@ -40,7 +40,7 @@ symphonia = { version = "0.6", optional = true, default-features = false, featur
 # Reading written music stored as MEI (mei.rs, docs/design/score-player.md section 6, 2026-11-20): a pull
 # reader over the file's text, MIT, already in Cargo.lock (wayland-scanner's), no default features. Read
 # on the music's build thread only, never the audio thread.
-quick-xml = { version = "0.41", default-features = false }
+quick-xml = { version = "0.42", default-features = false }
 # Reading and writing Standard MIDI Files (smf.rs, docs/design/music-page.md sections 12 and 15a, rung 2):
 # midly, released into the public domain under the Unlicense, pure Rust. The operator, 2026-11-20: "Yes.
 # Let's download it." Without its `parallel` feature, so its one optional dependency (rayon) stays out:

@@ -1133,8 +1133,9 @@ world follows with its own lighter settings.
      - **A server is trusted for nothing.** Every download stops at the size the signed record (or the
        release's list) names; every request gives up on a host that does not connect within 30 s or
        goes silent for 60 s (ureq has no read timeout of its own); a server in data/updates/mirrors.json
-       on this computer or a private network is refused, judged by the address the URL parser ureq uses
-       reads (`127.1` is loopback to it), with the special-purpose ranges besides (benchmarking,
+       on this computer or a private network is refused, judged by the address the WHATWG URL parser
+       reads (`127.1` is loopback to it; ureq 3 sends by `http::Uri`, which reads no other server:
+       src/net/http.rs's tests), with the special-purpose ranges besides (benchmarking,
        reserved, multicast, documentation, and the IPv6 prefixes that lead to IPv4: NAT64, 6to4, Teredo,
        IPv4-compatible), and How often cannot be set under an hour. Where a NAME leads
        is not checked: a public-looking name whose DNS answer is this computer passes. That is no hole

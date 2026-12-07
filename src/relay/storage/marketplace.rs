@@ -343,7 +343,7 @@ impl Storage {
             // Generate 8-char code from safe alphabet.
             let mut code = String::with_capacity(8);
             let chars = Self::FRIEND_CODE_CHARS;
-            use rand::Rng;
+            use rand::RngExt;
             let mut rng = rand::rng();
             for _ in 0..8 {
                 let idx = rng.random_range(0..chars.len());

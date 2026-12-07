@@ -292,7 +292,7 @@ fn socket_loop(listener: TcpListener, tx: Sender<Value>, rx: Receiver<String>) {
                 match rx.try_recv() {
                     Ok(text) => {
                         moved = true;
-                        let _ = ws.write(Message::Text(text));
+                        let _ = ws.write(Message::Text(text.into()));
                     }
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => return,

@@ -761,14 +761,14 @@ pub fn read_worktrees(checkout: &Path, running: Option<&HashSet<u32>>) -> Readin
 /// GitHub's newest release. One request; the panel asks every ten minutes while it is open.
 pub fn fetch_latest_release() -> Reading<Release> {
     const URL: &str = "https://api.github.com/repos/Shaostoul/Humanity/releases/latest";
-    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(12)).build();
+    let agent = crate::net::http::agent_within(std::time::Duration::from_secs(12));
     let body = agent
         .get(URL)
-        .set("User-Agent", "HumanityOS-DevPanel")
-        .set("Accept", "application/vnd.github+json")
+        .header("User-Agent", "HumanityOS-DevPanel")
+        .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| format!("GitHub did not answer: {e}"))
-        .and_then(|r| r.into_string().map_err(|e| format!("GitHub's answer could not be read: {e}")));
+        .and_then(|r| r.into_body().read_to_string().map_err(|e| format!("GitHub's answer could not be read: {e}")));
     match body {
         Ok(b) => Reading::Found(b).then(|b| parse_release(&b)),
         Err(e) => Reading::Unreadable(e),

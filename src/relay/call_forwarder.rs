@@ -267,7 +267,7 @@ fn reason(code: u16) -> &'static str {
 }
 
 fn random_txid() -> [u8; 12] {
-    use rand::RngCore;
+    use rand::Rng;
     let mut t = [0u8; 12];
     rand::rng().fill_bytes(&mut t);
     t
@@ -458,7 +458,7 @@ impl Forwarder {
 
     /// A free virtual port: random first, then the first free one.
     fn free_port(&self) -> Option<u16> {
-        use rand::Rng;
+        use rand::RngExt;
         let free = |p: u16| p != self.own_port && !self.by_port.contains_key(&p);
         let mut rng = rand::rng();
         (0..64).map(|_| rng.random_range(VIRTUAL_PORTS)).find(|p| free(*p)).or_else(|| VIRTUAL_PORTS.into_iter().find(|p| free(*p)))

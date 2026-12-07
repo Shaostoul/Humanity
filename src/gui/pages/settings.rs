@@ -3,6 +3,7 @@
 //! Categories: Account, Appearance, Notifications, Wallet, Audio,
 //! Graphics, Controls, Privacy, Data, Updates.
 
+use crate::net::http::RequestExt;
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
 use crate::gui::widgets::TouchField;
 use crate::gui::{GuiState, SettingsCategory, WalletNetwork};
@@ -5016,13 +5017,15 @@ fn fetch_account_export_blocking(
     let ts = crate::net::identity::next_request_timestamp();
     let body = account_export_request(base, public_key, seed, ts);
 
-    let text = match ureq::post(&format!("{base}/api/account/export"))
-        .set("Content-Type", "application/json")
-        .send_string(&body.to_string())
-    {
-        Ok(resp) => resp.into_string().map_err(|e| format!("read failed: {e}"))?,
-        Err(ureq::Error::Status(code, r)) => {
-            let msg = r.into_string().unwrap_or_default();
+    let text = match crate::net::http::refusal(
+        crate::net::http::post(&format!("{base}/api/account/export"))
+            .keep_refusals()
+            .header("Content-Type", "application/json")
+            .send(&body.to_string()),
+    ) {
+        Ok(resp) => crate::net::http::text(resp).map_err(|e| format!("read failed: {e}"))?,
+        Err(crate::net::http::Failed::Refused(code, r)) => {
+            let msg = crate::net::http::text(r).unwrap_or_default();
             return Err(format!("({code}) {msg}"));
         }
         Err(e) => return Err(format!("{e}")),

@@ -127,16 +127,16 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 "sig": sig,
             })
             .to_string();
-            let resp = ureq::post(&format!("{base}/api/admin/stats"))
-                .set("Content-Type", "application/json")
-                .send_string(&body);
+            let resp = crate::net::http::post(&format!("{base}/api/admin/stats"))
+                .header("Content-Type", "application/json")
+                .send(&body);
             let body = match resp {
-                Ok(r) => r.into_string().map_err(|e| format!("read: {e}"))?,
-                Err(ureq::Error::Status(403, _)) =>
+                Ok(r) => r.into_body().read_to_string().map_err(|e| format!("read: {e}"))?,
+                Err(ureq::Error::StatusCode(403)) =>
                     return Err("You are not an admin on this relay.".to_string()),
-                Err(ureq::Error::Status(401, _)) =>
+                Err(ureq::Error::StatusCode(401)) =>
                     return Err("Signature rejected - is your identity registered on this relay?".to_string()),
-                Err(ureq::Error::Status(code, _)) =>
+                Err(ureq::Error::StatusCode(code)) =>
                     return Err(format!("Relay returned HTTP {code}.")),
                 Err(e) => return Err(format!("Unreachable: {e}")),
             };

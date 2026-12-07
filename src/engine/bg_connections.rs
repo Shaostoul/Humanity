@@ -119,7 +119,7 @@ fn pump_carrier_history(state: &mut EngineState) {
                 let (tx, rx) = std::sync::mpsc::channel();
                 conn.history_rx = Some(rx);
                 std::thread::spawn(move || {
-                    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(8)).build();
+                    let agent = crate::net::http::agent_within(std::time::Duration::from_secs(8));
                     let result = crate::net::chat_read::fetch_history(&agent, &base, seed.as_deref(), &key, &channel, 50);
                     let _ = tx.send((channel, result));
                 });

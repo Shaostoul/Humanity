@@ -171,10 +171,10 @@ pub(crate) fn open_code(ctx: &egui::Context, state: &mut GuiState, code: &str) {
 /// Ask the server at `base` whose `did` this is: its key (`/api/v2/did/<did>`), then the name it
 /// holds for that key (`/api/members/<key>`; a member with no name shows the key's start).
 fn resolve(base: &str, did: &str) -> Result<(String, String), String> {
-    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(15)).build();
+    let agent = crate::net::http::agent_within(std::time::Duration::from_secs(15));
     let body = match agent.get(&format!("{base}/api/v2/did/{did}")).call() {
-        Ok(r) => r.into_string().map_err(|_| t("chat.add_link.failed").to_string())?,
-        Err(ureq::Error::Status(404, _)) => return Err(t("chat.add_link.not_here").to_string()),
+        Ok(r) => r.into_body().read_to_string().map_err(|_| t("chat.add_link.failed").to_string())?,
+        Err(ureq::Error::StatusCode(404)) => return Err(t("chat.add_link.not_here").to_string()),
         Err(_) => return Err(t("chat.add_link.failed").to_string()),
     };
     let v: serde_json::Value = serde_json::from_str(&body).map_err(|_| t("chat.add_link.failed").to_string())?;
@@ -183,7 +183,7 @@ fn resolve(base: &str, did: &str) -> Result<(String, String), String> {
         .get(&format!("{base}/api/members/{key}"))
         .call()
         .ok()
-        .and_then(|r| r.into_string().ok())
+        .and_then(|r| r.into_body().read_to_string().ok())
         .and_then(|b| serde_json::from_str::<serde_json::Value>(&b).ok())
         .and_then(|m| m["name"].as_str().map(str::to_string))
         .unwrap_or_default();

@@ -99,7 +99,8 @@ pub fn parse_mirrors(text: &str) -> Result<Vec<Mirror>, String> {
 /// or a name with no dot). A mirror is trusted for nothing byte-wise, but one edited to point inside a
 /// network would turn every app into a prober of it.
 ///
-/// The host is the one the URL parser reads, the WHATWG one ureq itself uses (the `url` crate), never
+/// The host is the one the WHATWG URL parser reads (the `url` crate; ureq 3 sends by `http::Uri`,
+/// which refuses the spellings the two would read as different servers, src/net/http.rs's tests), never
 /// the address as it is spelled (the critic's fourth look, 2026-11-29: `127.1`, `0x7f.1`, `0177.0.0.1`,
 /// `10.1` and `192.168.1` are loopback and private addresses to that parser, and passed a check of the
 /// spelling); a name's trailing dot (`localhost.`) is dropped before the names are checked.

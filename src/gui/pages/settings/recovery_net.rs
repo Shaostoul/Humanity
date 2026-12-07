@@ -6,6 +6,7 @@
 //! Each function takes what it needs by value (the server's web address, the 32 bytes the
 //! recovery phrase writes down, names) and answers with words a person can read on failure.
 
+use crate::net::http::RequestExt;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -96,26 +97,26 @@ pub enum Poll {
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-fn read(resp: ureq::Response) -> Result<(u16, serde_json::Value), String> {
-    let code = resp.status();
-    let text = resp.into_string().map_err(|e| format!("the server's answer could not be read ({e})"))?;
+fn read(resp: crate::net::http::Response) -> Result<(u16, serde_json::Value), String> {
+    let code = resp.status().as_u16();
+    let text = crate::net::http::text(resp).map_err(|e| format!("the server's answer could not be read ({e})"))?;
     Ok((code, serde_json::from_str(&text).unwrap_or(serde_json::Value::Null)))
 }
 
-fn answer(r: Result<ureq::Response, ureq::Error>) -> Result<(u16, serde_json::Value), String> {
+/// Every answer, a refusal's too (its words are read), or why there was none.
+fn answer(r: Result<crate::net::http::Response, ureq::Error>) -> Result<(u16, serde_json::Value), String> {
     match r {
         Ok(resp) => read(resp),
-        Err(ureq::Error::Status(_, resp)) => read(resp),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }
 
 fn get(url: &str) -> Result<(u16, serde_json::Value), String> {
-    answer(ureq::get(url).timeout(TIMEOUT).call())
+    answer(crate::net::http::get(url).keep_refusals().within(TIMEOUT).call())
 }
 
 fn post(url: &str, body: &serde_json::Value) -> Result<(u16, serde_json::Value), String> {
-    answer(ureq::post(url).timeout(TIMEOUT).set("Content-Type", "application/json").send_string(&body.to_string()))
+    answer(crate::net::http::post(url).keep_refusals().within(TIMEOUT).header("Content-Type", "application/json").send(&body.to_string()))
 }
 
 fn said(v: &serde_json::Value, code: u16) -> String {

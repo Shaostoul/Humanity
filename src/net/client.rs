@@ -74,7 +74,7 @@ impl NetClient {
                                 Ok(j) => j,
                                 Err(_) => continue,
                             };
-                            if socket.send(tungstenite::Message::Text(json)).is_err() {
+                            if socket.send(tungstenite::Message::Text(json.into())).is_err() {
                                 return;
                             }
                         }

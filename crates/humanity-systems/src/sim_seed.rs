@@ -44,8 +44,9 @@ pub const FIRE: u64 = 0x4649_5245_5350_5244;
 /// entropy when it set none (the windowed game). Which of the two is decided at each `rng`, so a
 /// seed put in the DataStore after the system was made (the soak puts it there after the world
 /// entry) still starts the stream from it, and a stream once started is never started again while
-/// the seed stays the same.
-#[derive(Debug, Clone)]
+/// the seed stays the same. Not `Clone`: rand 0.10's StdRng is not, and a copied stream would draw
+/// the same numbers twice.
+#[derive(Debug)]
 pub struct Stream {
     salt: u64,
     /// The stream, and the run seed it started from (None: the entropy). None before the first draw.
@@ -63,7 +64,7 @@ impl Stream {
     pub fn rng(&mut self, data: &DataStore) -> &mut StdRng {
         let seed = for_system(data, self.salt);
         if self.rng.as_ref().is_none_or(|(from, _)| *from != seed) {
-            self.rng = Some((seed, seed.map_or_else(StdRng::from_os_rng, StdRng::seed_from_u64)));
+            self.rng = Some((seed, seed.map_or_else(rand::make_rng::<StdRng>, StdRng::seed_from_u64)));
         }
         &mut self.rng.as_mut().expect("the stream was started above").1
     }
@@ -77,7 +78,7 @@ impl Stream {
     /// The generator as `prime` left it; never primed, it starts from the entropy (a draw outside
     /// any tick, which no run's seed reaches).
     pub fn primed(&mut self) -> &mut StdRng {
-        &mut self.rng.get_or_insert_with(|| (None, StdRng::from_os_rng())).1
+        &mut self.rng.get_or_insert_with(|| (None, rand::make_rng::<StdRng>())).1
     }
 }
 
@@ -117,7 +118,7 @@ mod tests {
     /// it (the soak sets its seed after the world entry), and with no seed two streams differ.
     #[test]
     fn a_stream_repeats_with_its_seed_and_keeps_the_entropy_without_one() {
-        use rand::Rng;
+        use rand::RngExt;
         let draws = |s: &mut Stream, data: &DataStore| (0..8).map(|_| s.rng(data).random::<u64>()).collect::<Vec<_>>();
         let mut data = DataStore::new();
         let (mut free_a, mut free_b) = (Stream::new(FOOD), Stream::new(FOOD));

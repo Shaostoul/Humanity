@@ -3,7 +3,7 @@
 //! Also the link preview cache and the server's own Dilithium3 identity
 //! (`get_or_create_server_keypair`, `server_did`).
 use super::Storage;
-use rand::Rng;
+use rand::RngExt;
 use rusqlite::params;
 
 impl Storage {

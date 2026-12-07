@@ -197,12 +197,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             let url = tier.url();
             std::thread::spawn(move || {
                 let result = (|| -> Result<(), String> {
-                    let resp = ureq::get(url)
-                        .set("User-Agent", "HumanityOS")
+                    let resp = crate::net::http::get(url)
+                        .header("User-Agent", "HumanityOS")
                         .call()
                         .map_err(|e| format!("HTTP error: {e}"))?;
-                    let total = resp
-                        .header("Content-Length")
+                    let total = crate::net::http::header(&resp, "Content-Length")
                         .and_then(|v| v.parse::<u64>().ok())
                         .unwrap_or(0);
                     if let Ok(mut g) = prog.lock() {
@@ -214,7 +213,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     // dropped connection can't leave a corrupt catalog
                     // where the loader will find it.
                     let tmp = dest.with_extension("bin.tmp");
-                    let mut reader = resp.into_reader();
+                    let mut reader = resp.into_body().into_reader();
                     let mut file = std::fs::File::create(&tmp)
                         .map_err(|e| format!("create failed: {e}"))?;
                     let mut buf = [0u8; 65536];
@@ -326,12 +325,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             let url = crate::renderer::stars::GALAXY_GLOW_ULTRA_URL;
             std::thread::spawn(move || {
                 let result = (|| -> Result<(), String> {
-                    let resp = ureq::get(url)
-                        .set("User-Agent", "HumanityOS")
+                    let resp = crate::net::http::get(url)
+                        .header("User-Agent", "HumanityOS")
                         .call()
                         .map_err(|e| format!("HTTP error: {e}"))?;
-                    let total = resp
-                        .header("Content-Length")
+                    let total = crate::net::http::header(&resp, "Content-Length")
                         .and_then(|v| v.parse::<u64>().ok())
                         .unwrap_or(0);
                     if let Ok(mut g) = prog.lock() {
@@ -339,7 +337,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                         g.2 = "Downloading".to_string();
                     }
                     let tmp = dest.with_extension("png.tmp");
-                    let mut reader = resp.into_reader();
+                    let mut reader = resp.into_body().into_reader();
                     let mut file = std::fs::File::create(&tmp)
                         .map_err(|e| format!("create failed: {e}"))?;
                     let mut buf = [0u8; 65536];

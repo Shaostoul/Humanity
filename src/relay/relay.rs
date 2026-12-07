@@ -2,7 +2,7 @@
 
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, StreamExt};
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -460,7 +460,7 @@ impl RelayState {
             db,
             start_time: std::time::Instant::now(),
             webhook,
-            http_client: reqwest::Client::new(),
+            http_client: humanity_protocol::http_client::client(),
             outbound: Default::default(),
             rate_limits: RwLock::new(HashMap::new()),
             dm_rate: Default::default(),
