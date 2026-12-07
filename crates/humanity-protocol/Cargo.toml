@@ -20,6 +20,10 @@ native = ["dep:pbkdf2"]
 # The fixtures other crates' tests share (the profile copy's cases, the HEIF test pictures, a key by
 # seed byte). A crate's #[cfg(test)] items are never compiled into another crate's tests, so a
 # dependent turns this on in its [dev-dependencies] only; no product build carries it.
+# Since 2026-12-06 also the loopback TLS server that proves which key exchange a client offers
+# (http_client::test_server). It brings no dependency: each caller makes the server's certificate
+# with rcgen from its own [dev-dependencies] (an optional dependency here would be counted as built
+# into the programs by scripts/gen-third-party-notices.js).
 test-support = []
 
 [dependencies]
@@ -38,14 +42,19 @@ ml-dsa = { workspace = true }
 ml-kem = { workspace = true }
 pbkdf2 = { workspace = true, optional = true }
 reqwest = { workspace = true }
-# The TLS every reqwest client speaks (http_client.rs, 2026-12-06): rustls with ring as its one
-# provider and the Mozilla roots compiled in, handed to reqwest 0.13 finished. The same rustls 0.23
-# reqwest builds on (a configuration from another rustls version would not be one reqwest knows).
-# Below 0.23.48, which deprecates the ring provider ("no support for post-quantum algorithms"):
-# whether TLS moves to aws-lc-rs (hybrid X25519MLKEM768, a C library in the server build) or stays
-# on ring with the reason written is the cryptography owner's call (docs/reference/cryptography.md);
-# until then this bound keeps the build at zero warnings and ureq at 3.5 (3.6 needs 0.23.48).
-rustls = { version = ">=0.23.46, <0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# The TLS every Rust connection speaks (http_client.rs): rustls with aws-lc-rs as its ONE provider in
+# every build (desktop, relay, phone) and the Mozilla roots compiled in, handed finished to reqwest
+# 0.13 and the desktop's ureq; tungstenite and tokio-tungstenite take the same provider through
+# `ClientConfig::builder()`, because it is the only one compiled. aws-lc-rs since 2026-12-06
+# (docs/reference/research/2026-12-06-pq-tls/, docs/reference/cryptography.md, the Transport row):
+# it offers the hybrid post-quantum key exchange X25519MLKEM768 first, with an X25519 share beside
+# it for a server without ML-KEM. ring, the provider until then, has no ML-KEM and no plan for it,
+# and rustls 0.23.48 deprecates it for that reason. AWS-LC was already compiled into the desktop and
+# the phone app (str0m's DTLS certificate through dimpl and rcgen), so there this removed a C library
+# rather than adding one. 0.23.48 is the floor: the first release whose aws-lc-rs provider puts the
+# hybrid first without the `prefer-post-quantum` feature. The same rustls 0.23 reqwest and ureq build
+# on (a configuration from another rustls version would not be one they know).
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
 webpki-roots = "1"
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -62,3 +71,7 @@ url = "2"
 [dev-dependencies]
 # The core's test helpers (test_temp) and the permit ceiling its plot-permit test pins.
 humanity-core = { path = "../humanity-core", default-features = false, features = ["test-support"] }
+# The self-signed certificate of http_client::test_server in this crate's own tests. rcgen on
+# aws-lc-rs and nothing else: its default features would bring ring back. Already in the desktop
+# build, through str0m's dimpl, so nothing new is compiled for the app.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }

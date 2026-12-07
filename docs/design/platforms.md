@@ -115,7 +115,7 @@ on 2026-11-14):
 | Key storage | keyring 3 | **no backend** (Linux, BSD, macOS, iOS, Windows only) | Keychain | **Android: BUILT 2026-11-20** through Android's own key store (rung A1 below): keyring stays out of the phone build (its in-memory mock would forget the key) |
 | Clipboard | arboard 3 | **no** (its platform code excludes Android) | **no** | Needs the platform's clipboard through JNI or UIKit. The phone build leaves arboard out; words still copy and paste inside egui |
 | Tray icon | tray-icon 0.26 | **no** (Windows, macOS, Linux, FreeBSD) | **no** | Left out of the Android build (2026-11-14); the tray makes no icon there |
-| TLS for the chat socket | tungstenite with `native-tls` | OpenSSL, which must be cross-compiled | Security framework | Done for Android (2026-11-14): rustls with the compiled-in roots there, native-tls kept on the desktop |
+| TLS for the chat socket | tungstenite on rustls (aws-lc-rs, the compiled-in Mozilla roots) | yes, the same | yes, the same | **Done on every platform (2026-12-06)**: one TLS for every Rust connection, offering the hybrid post-quantum key exchange first (`docs/reference/cryptography.md`, the Transport row). Android left `native-tls` on 2026-11-14 (OpenSSL would have had to be cross-compiled), the desktop on 2026-12-06 (Windows 10's SChannel has no TLS 1.3, nor has macOS's Secure Transport) |
 | Database | rusqlite, bundled SQLite | yes | yes | Bundled C source compiles with the NDK and Xcode |
 | Starting other programs | `std::process::Command` in 23 files (Tools page, Games library, launchers) | restricted | not allowed | The Apps page says why on a phone (2026-11-14); the other screens that start a program still need their notice |
 | Files | `data/` and `assets/` as loose folders beside the exe (`crates/humanity-core/src/storage.rs`), about 0.94 GB together | files inside an APK are not a normal folder | the app bundle is readable | Built 2026-11-14: the APK carries the pages' files (about 135 MiB, the release's 772 MiB less the 3D world's) and the first start of each version copies them into the app's folder. The 3D world's files are a later download (rung A5) |
@@ -253,8 +253,10 @@ world follows with its own lighter settings.
      and the SDK's `d8` into `classes.dex`; still no Gradle and no libraries. Every call Rust makes
      into them is checked against their source by `platform::android_java`'s test, and the manifest
      by `tests/android_manifest_lint.rs`.
-   - **TLS**: the chat socket uses rustls with the compiled-in Mozilla roots on Android (ring is
-     already rustls's provider there through reqwest); the desktop keeps native-tls.
+   - **TLS**: the chat socket uses rustls with the compiled-in Mozilla roots, on Android since
+     2026-11-14 and on the desktop too since 2026-12-06; rustls's one provider is aws-lc-rs in every
+     build (the hybrid post-quantum key exchange first), which the APK already carried through
+     str0m's DTLS certificate (`docs/reference/research/2026-12-06-pq-tls/`).
    - **Touch**: egui lays the pages out at the phone's own scale (about 412 points wide on the
      operator's phone), and on a phone every control is at least the theme's new `touch_target` high
      (44 points, Settings > Widgets). `HUMANITY_PHONE_PREVIEW=1` shows a desktop the phone's view.

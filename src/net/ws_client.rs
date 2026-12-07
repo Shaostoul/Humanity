@@ -488,6 +488,16 @@ fn run_connection(
 
     log::info!("WsClient: connected to {}", url);
     humanity_core::debug::push_debug(format!("WS connected to {}", url));
+    // Which TLS the connection agreed, in run.log (2026-12-06, docs/reference/cryptography.md, the
+    // Transport row): `Some(X25519MLKEM768)` is the hybrid post-quantum key exchange, which both
+    // project servers accept; `Some(X25519)` is a server without ML-KEM.
+    if let tungstenite::stream::MaybeTlsStream::Rustls(s) = socket.get_ref() {
+        log::info!(
+            "WsClient: {:?}, key exchange {:?}",
+            s.conn.protocol_version(),
+            s.conn.negotiated_key_exchange_group().map(|g| g.name())
+        );
+    }
     let _ = tx_to_game.send("__CONNECTED__".to_string());
 
     // Send identify (matches the relay's RelayMessage::Identify).
@@ -620,15 +630,10 @@ fn set_nonblocking(
         tungstenite::stream::MaybeTlsStream::Plain(s) => {
             let _ = s.set_nonblocking(true);
         }
-        // The desktop's TLS is the system's (native-tls); a phone's is rustls (Cargo.toml, Android
-        // rung A1), whose stream keeps the socket in its `sock` field. Without the phone's arm its
-        // socket stayed blocking and a read waited on the frame (the first Android build,
-        // 2026-11-15, failed to compile on the desktop-only arm alone).
-        #[cfg(not(target_os = "android"))]
-        tungstenite::stream::MaybeTlsStream::NativeTls(tls_stream) => {
-            let _ = tls_stream.get_mut().set_nonblocking(true);
-        }
-        #[cfg(target_os = "android")]
+        // Every platform's TLS is rustls on aws-lc-rs (2026-12-06, docs/reference/cryptography.md,
+        // the Transport row; the desktop used the system's native-tls until then), whose stream
+        // keeps the socket in its `sock` field. Without this arm the socket stays blocking and a
+        // read waits on the next frame.
         tungstenite::stream::MaybeTlsStream::Rustls(tls_stream) => {
             let _ = tls_stream.sock.set_nonblocking(true);
         }
@@ -831,5 +836,24 @@ mod tests {
         c.disconnect();
         let next = closed.recv_timeout(Duration::from_secs(5)).expect("the socket stayed open after Disconnect");
         assert!(!next.contains("Text"), "after Disconnect the client sent more: {next}");
+    }
+
+    /// The chat socket offers the hybrid post-quantum key exchange (2026-12-06,
+    /// docs/reference/research/2026-12-06-pq-tls/). `tungstenite::connect`, the call
+    /// `run_connection` makes, builds its own rustls set-up with `ClientConfig::builder()`, which
+    /// takes the one provider compiled in. A loopback server that accepts ONLY X25519MLKEM768 agrees
+    /// that group. The connection then fails, as it must, on the server's self-signed certificate,
+    /// which the Mozilla roots do not hold: the group is chosen from the client's first message,
+    /// before the certificate is checked. This fails on the system's TLS (native-tls: Windows 10's
+    /// SChannel has no TLS 1.3), on ring, and with two rustls providers compiled in (`builder()`
+    /// panics).
+    #[test]
+    fn the_chat_socket_offers_the_hybrid_post_quantum_key_exchange() {
+        use humanity_protocol::http_client::test_server::{NamedGroup, OneGroupServer};
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).expect("a test certificate");
+        let server = OneGroupServer::hybrid_only(cert.cert.der().to_vec(), cert.signing_key.serialize_der());
+        let result = tungstenite::connect(format!("wss://127.0.0.1:{}/ws", server.addr.port()));
+        assert!(result.is_err(), "the test server's self-signed certificate must be refused");
+        assert_eq!(server.agreed(), Some(NamedGroup::X25519MLKEM768), "the group the server agreed with the chat socket");
     }
 }

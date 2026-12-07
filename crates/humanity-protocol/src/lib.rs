@@ -28,9 +28,10 @@ pub mod did;
 pub mod encoding;
 pub mod error;
 pub mod hash;
-/// The one way a reqwest client is built, and the TLS every one of them speaks: rustls with ring
-/// and the Mozilla roots compiled in (2026-12-06, reqwest 0.13). The desktop's ureq agents take the
-/// same provider (src/net/http.rs).
+/// The one way a reqwest client is built, and the TLS every Rust connection speaks: rustls with
+/// aws-lc-rs, the hybrid post-quantum key exchange X25519MLKEM768 first, and the Mozilla roots
+/// compiled in (2026-12-06). The desktop's ureq agents take the same provider (src/net/http.rs), and
+/// tungstenite's sockets take it as the only one compiled.
 pub mod http_client;
 pub mod kdf;
 /// Key cards (2026-10-22): a person's Kyber768 key signed by their own Dilithium3 identity, so

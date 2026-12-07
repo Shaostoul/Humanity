@@ -84,9 +84,15 @@ test("the desktop-only crates are left out of the phone build", () => {
     assert.ok(deps.length > 0, "no [dependencies] table in Cargo.toml");
     assert.ok(!new RegExp(`^${name} = `, "m").test(deps), `${name} is still in [dependencies], for every target`);
   }
-  assert.ok(/^tungstenite = \{[^}]*"native-tls"/m.test(notAndroid), "the desktop's chat socket lost native-tls");
+  // The chat socket is on rustls (aws-lc-rs, the hybrid post-quantum key exchange) on EVERY platform
+  // since 2026-12-06: one declaration for every target, and the system's TLS (native-tls) nowhere.
+  // Broken by putting native-tls back on the desktop: "native-tls is back in Cargo.toml".
+  const allTargets = (cargo.split("\n[dependencies]\n")[1] || "").split("\n[")[0];
+  assert.ok(/^tungstenite = \{[^}]*"rustls-tls-webpki-roots"/m.test(allTargets), "the chat socket is not on rustls in [dependencies], for every target");
+  assert.ok(!/^tungstenite = /m.test(notAndroid), "tungstenite is declared again for the desktop alone");
   const android = (cargo.split("[target.'cfg(target_os = \"android\")'.dependencies]")[1] || "").split("\n[")[0];
-  assert.ok(/^tungstenite = \{[^}]*"rustls-tls-webpki-roots"/m.test(android), "the phone's chat socket is not on rustls");
+  assert.ok(!/^tungstenite = /m.test(android), "tungstenite is declared again for the phone alone");
+  assert.ok(!/"native-tls/.test(cargo), "native-tls is back in Cargo.toml");
   const core = read("crates/humanity-core/Cargo.toml");
   const coreNotAndroid = (core.split("[target.'cfg(not(target_os = \"android\"))'.dependencies]")[1] || "").split("\n[")[0];
   assert.ok(/^keyring = /m.test(coreNotAndroid), "humanity-core declares keyring for Android, whose mock store forgets the key");

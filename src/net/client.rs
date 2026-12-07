@@ -61,10 +61,18 @@ impl NetClient {
                     // Signal connected
                     let _ = tx_in.send(NetMessage::Pong { timestamp: 0.0 });
 
-                    // Set non-blocking for read so we can also check outbound
-                    let stream = socket.get_mut();
-                    if let tungstenite::stream::MaybeTlsStream::Plain(ref s) = stream {
-                        let _ = s.set_nonblocking(true);
+                    // Set non-blocking for read so we can also check outbound. A wss:// link is
+                    // rustls on every platform since 2026-12-06 (its stream keeps the socket in
+                    // `sock`); before that this matched only plain ws://, so a secure link stayed
+                    // blocking and an outbound message waited for the next inbound frame.
+                    match socket.get_mut() {
+                        tungstenite::stream::MaybeTlsStream::Plain(s) => {
+                            let _ = s.set_nonblocking(true);
+                        }
+                        tungstenite::stream::MaybeTlsStream::Rustls(s) => {
+                            let _ = s.sock.set_nonblocking(true);
+                        }
+                        _ => {}
                     }
 
                     loop {

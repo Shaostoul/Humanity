@@ -127,3 +127,29 @@ test("the notices ship beside the program in every download", () => {
   assert.ok(release.FILES.includes(gen.OUT), `scripts/lib/release-files.js's FILES carries ${gen.OUT}`);
   assert.ok(release.releaseFiles(ROOT).includes(gen.OUT), `the release list carries ${gen.OUT}`);
 });
+
+// An optional dependency counts as built in only when an enabled feature turns it on (2026-12-06):
+// cargo metadata also lists one that only a weak feature names (`ring?/alloc`), which listed ring as
+// built into every program after the move to aws-lc-rs had taken it out of all of them. The shape
+// below is rustls-webpki 0.103's own (features and dependencies as cargo metadata gives them).
+test("an optional dependency named only by a weak feature is not counted as built in", () => {
+  const webpki = {
+    features: { alloc: ["ring?/alloc", "pki-types/alloc"], "aws-lc-rs": ["dep:aws-lc-rs"], ring: ["dep:ring"], std: ["alloc"] },
+    dependencies: [
+      { name: "ring", rename: null, optional: true, kind: null },
+      { name: "aws-lc-rs", rename: null, optional: true, kind: null },
+      { name: "rustls-pki-types", rename: "pki-types", optional: false, kind: null },
+      { name: "rcgen", rename: null, optional: false, kind: "dev" },
+    ],
+  };
+  const on = (features) => ({ features });
+  assert.strictEqual(gen.optionalDepActive(webpki, on(["alloc", "aws-lc-rs", "std"]), { name: "ring" }), false, "ring?/alloc alone must not count ring");
+  assert.strictEqual(gen.optionalDepActive(webpki, on(["alloc", "aws-lc-rs", "std"]), { name: "aws-lc-rs" }), true);
+  assert.strictEqual(gen.optionalDepActive(webpki, on(["alloc", "ring", "std"]), { name: "ring" }), true, "the ring feature turns ring on");
+  assert.strictEqual(gen.optionalDepActive(webpki, on([]), { name: "rustls-pki-types" }), true, "a non-optional dependency is always built");
+  // An implicit feature: a package that never writes dep:<name> gets a feature named after it.
+  const implicit = { features: { extra: ["serde/derive"] }, dependencies: [{ name: "serde", rename: null, optional: true, kind: null }, { name: "log", rename: null, optional: true, kind: null }] };
+  assert.strictEqual(gen.optionalDepActive(implicit, on(["extra"]), { name: "serde" }), true, "serde/derive (no ?) turns serde on");
+  assert.strictEqual(gen.optionalDepActive(implicit, on(["log"]), { name: "log" }), true, "the implicit feature log turns log on");
+  assert.strictEqual(gen.optionalDepActive(implicit, on([]), { name: "log" }), false);
+});

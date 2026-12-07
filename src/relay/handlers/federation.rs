@@ -1177,6 +1177,25 @@ mod tests {
         assert_eq!((wire["type"].as_str(), wire["public_key"].as_str(), wire["location"].as_str()), (Some("profile_gossip"), Some("k"), Some("Lisbon")));
         assert_eq!((wire["socials"].as_str(), wire["timestamp"].as_u64(), wire["signature"].as_str()), (Some(r#"{"links":[{"url":"https://github.com/alice"}]}"#), Some(TS), Some("sig")));
     }
+
+    /// The federation socket offers the hybrid post-quantum key exchange (2026-12-06,
+    /// docs/reference/research/2026-12-06-pq-tls/). `tokio_tungstenite::connect_async`, the call the
+    /// link above makes, builds its own rustls set-up with `ClientConfig::builder()`, which takes the
+    /// one provider compiled in, in the server build as in the desktop's. A loopback server that
+    /// accepts ONLY X25519MLKEM768 agrees that group; the connection then fails, as it must, on the
+    /// server's self-signed certificate (the group is chosen from the client's first message, before
+    /// the certificate is checked). On ring, the provider until that day, this fails: ring has no
+    /// ML-KEM.
+    #[tokio::test]
+    async fn the_federation_socket_offers_the_hybrid_post_quantum_key_exchange() {
+        use humanity_protocol::http_client::test_server::{NamedGroup, OneGroupServer};
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).expect("a test certificate");
+        let server = OneGroupServer::hybrid_only(cert.cert.der().to_vec(), cert.signing_key.serialize_der());
+        let result = tokio_tungstenite::connect_async(format!("wss://127.0.0.1:{}/ws", server.addr.port())).await;
+        assert!(result.is_err(), "the test server's self-signed certificate must be refused");
+        let agreed = tokio::task::spawn_blocking(move || server.agreed()).await.unwrap();
+        assert_eq!(agreed, Some(NamedGroup::X25519MLKEM768), "the group the server agreed with the federation socket");
+    }
 }
 
 /// BUG-191 Wave 1B: what a server keeps of the profile copies its links send, what it passes on,

@@ -27,6 +27,10 @@
 //     are not in the program.
 //   - cargo metadata resolves the whole workspace at once, so a feature another workspace member
 //     turns on counts here too: the list can be a little larger than a program, never smaller.
+//   - An OPTIONAL dependency is followed only when an enabled feature turns it on (2026-12-06,
+//     `optionalDepActive`): cargo metadata also lists one that only a weak feature (`ring?/alloc`)
+//     names, which no build compiles. That listed ring as built into every program after the move
+//     to aws-lc-rs had taken it out of all of them.
 //   - Our own workspace members are left out (they are HumanityOS, under LICENSE); a vendored path
 //     dependency (vendor/rav1d) is counted like any other package.
 //   - The union of every program's packages, each entry saying which programs carry it.
@@ -186,11 +190,35 @@ function linkedPackages(meta) {
     seen.add(id);
     const p = pkgs.get(id);
     if (id !== root.id && p.targets.some((t) => t.kind.includes("proc-macro"))) continue;
-    for (const d of nodes.get(id).deps) {
-      if (d.dep_kinds.some((k) => k.kind === null)) stack.push(d.pkg);
+    const node = nodes.get(id);
+    for (const d of node.deps) {
+      if (d.dep_kinds.some((k) => k.kind === null) && optionalDepActive(p, node, pkgs.get(d.pkg))) stack.push(d.pkg);
     }
   }
   return [...seen].filter((id) => !members.has(id)).map((id) => pkgs.get(id));
+}
+
+/**
+ * Whether the dependency `dep` of package `p` (resolved as `node`) is really built in. cargo metadata's
+ * resolve keeps an OPTIONAL dependency that only a weak feature names (`ring?/alloc`, which turns on
+ * ring's `alloc` only if something else turns ring on): on 2026-12-06 it listed ring under
+ * rustls-webpki, and so as "built into every program", when no build compiled ring at all (cargo
+ * check's compiled packages and `cargo tree -i ring` both had none). A non-optional dependency is
+ * always built; an optional one only when an enabled feature of `p` names it as `dep:<name>` or as
+ * `<name>/<feature>` (no `?`), or turns on its implicit feature `<name>` (a package that never writes
+ * `dep:<name>` gets one feature per optional dependency, named after it).
+ */
+function optionalDepActive(p, node, dep) {
+  const entries = p.dependencies.filter((e) => e.name === dep.name && e.kind === null);
+  if (entries.length === 0 || entries.some((e) => !e.optional)) return true;
+  const defs = Object.values(p.features || {}).flat();
+  return entries.some((e) => {
+    const key = e.rename || e.name;
+    const implicit = !defs.includes(`dep:${key}`);
+    return node.features.some(
+      (f) => (implicit && f === key) || (p.features[f] || []).some((s) => s === `dep:${key}` || s.startsWith(`${key}/`)),
+    );
+  });
 }
 
 /** Every licence or notice file under `dir`, relative and POSIX, sorted; top-level ones flagged. */
@@ -567,7 +595,7 @@ function entriesOf(text) {
   return out;
 }
 
-module.exports = { OUT, fingerprint, lockLines, memberNames, readHeader, entriesOf, parseSpdx, satisfiable, normaliseText, render };
+module.exports = { OUT, fingerprint, lockLines, memberNames, readHeader, entriesOf, parseSpdx, satisfiable, normaliseText, render, optionalDepActive, linkedPackages, cargoMetadata };
 
 // ---------------------------------------------------------------------------------------------------
 

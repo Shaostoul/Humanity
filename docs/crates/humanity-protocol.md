@@ -91,8 +91,15 @@ And 98 more items, 196 references (`node scripts/crate-cards.js --interface huma
   Source: [cryptography.md](../reference/cryptography.md), Release signing.
 - **Every reqwest client starts from `http_client`** (`client()` or `client_builder()`, 2026-12-06):
   reqwest 0.13 is built with no TLS provider of its own, and `http_client` hands it rustls with
-  ring, TLS 1.2 and 1.3 and the Mozilla roots compiled in; the desktop's ureq agents take the same
-  provider (`src/net/http.rs`). A client from `reqwest::Client::new()`, `Client::builder()` or
+  aws-lc-rs (the hybrid post-quantum key exchange X25519MLKEM768 first, since 2026-12-06; ring
+  before), TLS 1.2 and 1.3 and the Mozilla roots compiled in; the desktop's ureq agents take the
+  same provider (`src/net/http.rs`), and tungstenite's sockets take it as the only one compiled (a
+  second provider makes their `ClientConfig::builder()` panic). Never turn on rustls's `ring`
+  feature, or rcgen's default features (which include it). `http_client::test_server` (behind
+  `test-support`) is a loopback TLS server that accepts one key exchange, for the tests that prove
+  each client offers the hybrid; the caller hands it a certificate made by rcgen from its own
+  dev-dependencies (an optional dependency behind `test-support` would be counted as built into the
+  programs in THIRD-PARTY-NOTICES.txt). A client from `reqwest::Client::new()`, `Client::builder()` or
   `reqwest::get` panics; `tests/http_client_lint.rs` (in `just lints`) refuses them.
 
 ## How to test it

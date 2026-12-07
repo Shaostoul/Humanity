@@ -108,9 +108,9 @@ wasm-bindgen-futures = { version = "0.4" }
 # RUSTSEC-2026-0459 (libsqlite3-sys 0.32 and SQLite 3.49.1 before it).
 rusqlite = { version = "0.43", features = ["bundled", "backup", "hooks", "fallible_uint"] }
 # 0.13 (2026-12-06, the dependency pass): `rustls-no-provider`, and every client handed a finished
-# rustls configuration by humanity_protocol::http_client (ring, TLS 1.2 and 1.3, the Mozilla roots
-# compiled in: what 0.12's `rustls-tls` chose). 0.13's own `rustls` feature is aws-lc-rs (a C
-# library in the server build, and a second rustls provider beside ring) with the operating system's
+# rustls configuration by humanity_protocol::http_client (aws-lc-rs since the same day, the hybrid
+# post-quantum key exchange first; TLS 1.2 and 1.3; the Mozilla roots compiled in). Not 0.13's own
+# `rustls` feature: its provider is the same aws-lc-rs, but it brings the operating system's
 # certificate checker, which needs Java classes a phone's APK does not carry.
 # tests/http_client_lint.rs refuses a client built any other way (it would panic: no provider).
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
@@ -229,10 +229,12 @@ egui-winit = { version = "0.31", optional = true }
 # they bring text shaping, raster images inside SVGs and svgz, and the pack uses none of them.
 resvg = { version = "0.50", default-features = false, optional = true }
 # The desktop's blocking HTTP client. 3 (2026-12-06, the dependency pass): built with no TLS provider
-# of its own (3's default is aws-lc-rs), every agent from src/net/http.rs, which hands it ring and
-# the Mozilla roots (the one provider of humanity_protocol::http_client) with ureq 2's connect limit
-# and redirect count; gzip as before. tests/http_client_lint.rs refuses a request begun elsewhere.
-ureq = { version = "3", optional = true, default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+# of its own, every agent from src/net/http.rs, which hands it the one provider of
+# humanity_protocol::http_client (aws-lc-rs, the hybrid post-quantum key exchange first) and the
+# Mozilla roots, with ureq 2's connect limit and redirect count; gzip as before.
+# tests/http_client_lint.rs refuses a request begun elsewhere. 3.6 (the same day): needs rustls
+# 0.23.48, the floor the move to aws-lc-rs set (3.5 was held back while rustls stayed on ring).
+ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 # The desktop update's data archive (src/updater/desktop.rs, 2026-11-29): gzip read as it downloads.
 # Already in the build through the image crates (MIT OR Apache-2.0), so nothing new is downloaded; the
 # tar inside is walked by desktop.rs itself, which refuses links and every entry kind an update never
@@ -289,15 +291,17 @@ hkdf = { version = "0.13", optional = true }
 # native feature only (relay/wasm never open peer DataChannels).
 #
 # CRYPTO BACKEND: we disable str0m's default features and select `rust-crypto`
-# (the pure-Rust DTLS/SRTP provider). The default backend is `aws-lc-rs`, which
-# compiles the `aws-lc-sys` C library and therefore needs cmake + a C toolchain
-# + NASM at build time — a heavy, fragile native dependency that would break the
-# Windows desktop build and CI. `rust-crypto` keeps the handshake and SRTP on
+# (the RustCrypto DTLS/SRTP provider), which keeps the handshake and SRTP on
 # RustCrypto, matching the rest of this project's crypto stack (aes-gcm, p256,
 # ml-dsa, ml-kem). NOT wholly pure Rust, though (found 2026-11-07, and so since
 # str0m arrived): str0m-rust-crypto turns on dimpl's `rcgen` feature, which pulls
 # aws-lc-rs and so aws-lc-sys (with its prebuilt NASM) into the desktop build to
-# make the DTLS certificate (docs/reference/cryptography.md). We
+# make the DTLS certificate (docs/reference/cryptography.md). The worry this
+# choice was first made for, that aws-lc-sys needs cmake and NASM and would break
+# the Windows build and CI, did not come true: it has built on every CI target
+# since str0m arrived (a C compiler only; prebuilt NASM objects on Windows), and
+# since 2026-12-06 it is rustls's one provider in every build too
+# (humanity_protocol::http_client). We
 # also drop the `examples` default feature (it pulls in rouille/rustls for the
 # bundled demo server, which we don't use).
 #
@@ -325,8 +329,8 @@ md-5 = { version = "0.11", optional = true }
 # Real-time mic capture + speaker playback (cpal, WASAPI on Windows, pure Rust)
 # and Opus codec for WebRTC voice. We use `unsafe-libopus` (libopus transpiled to
 # Rust by c2rust) rather than the `opus`/`audiopus`/`magnum-opus` crates because
-# those wrap libopus via a *-sys C build (cmake + a C toolchain), exactly the
-# aws-lc-sys fragility we engineered str0m around with `rust-crypto`. This keeps
+# those wrap libopus via a *-sys C build (cmake + a C toolchain), the kind of
+# native build str0m's `rust-crypto` choice was made to avoid. This keeps
 # the voice path 100% pure-Rust + browser-interoperable. `rtrb` is a wait-free
 # SPSC ring buffer for the realtime audio-callback boundary (no Mutex on the
 # audio thread). native feature only; the relay never captures audio.
@@ -424,6 +428,16 @@ uuid = { version = "1", optional = true, features = ["v4"] }
 # 0.30 changes only the server's handshake check (which our server gets from axum) and dependency
 # versions: it comes with the axum that moves to it.
 tokio-tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
+# The desktop's and the phone's sockets (the chat socket src/net/ws_client.rs, multiplayer, live
+# publish and the live viewer): the one copy of 0.29 axum's tokio-tungstenite already brings, on
+# rustls with the Mozilla roots compiled in on EVERY platform (2026-12-06). Its
+# `ClientConfig::builder()` takes rustls's one provider, aws-lc-rs (humanity_protocol::http_client),
+# so the socket offers the hybrid post-quantum key exchange X25519MLKEM768 first
+# (docs/reference/research/2026-12-06-pq-tls/). Until then a desktop's socket used native-tls, the
+# operating system's TLS: on Windows 10 SChannel has no TLS 1.3 at all (so no hybrid), Windows 11
+# ships the hybrid switched off, and macOS's Secure Transport has no TLS 1.3. The phone left
+# native-tls on 2026-11-14 (OpenSSL would have had to be cross-compiled for Android).
+tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
 ciborium = { workspace = true, optional = true }
 blake3 = { workspace = true, optional = true }
 # Deflate for the continuous backup's objects, compressed before they are sealed (2026-10-22,
@@ -489,11 +503,6 @@ serialport = { version = "4.9", optional = true }
 # code, so they are declared for every target but Android; the code that uses them is gated the
 # same way and says on screen what the phone lacks (humanity_core::platform::device).
 [target.'cfg(not(target_os = "android"))'.dependencies]
-# The chat socket's TLS on a desktop: the system's own (SChannel, Security framework, OpenSSL).
-# 0.29 (2026-12-06): the one copy axum's tokio-tungstenite already brings (the relay's entry above).
-# Its rustls feature, on through the relay's tokio-tungstenite, is compiled in too; native-tls stays
-# the one a desktop connection uses (tungstenite prefers it when both are there).
-tungstenite = { version = "0.29", optional = true, features = ["native-tls"] }
 # Cross-platform clipboard access for image paste (Ctrl+V from print-screen
 # captures) — v0.232. Already a transitive dep via egui; declaring directly
 # so we can call get_image() on the clipboard. native feature only.
@@ -513,11 +522,6 @@ keyring = { workspace = true, optional = true }
 tray-icon = { version = "0.28", optional = true, default-features = false, features = ["ksni"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-# On a phone the chat socket uses rustls with the Mozilla roots compiled in: native-tls there means
-# cross-compiling OpenSSL for Android. ring is rustls's one provider in the whole build
-# (humanity_protocol::http_client names it; reqwest and ureq bring none of their own since
-# 2026-12-06), so tungstenite's `ClientConfig::builder()` finds exactly one.
-tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
 # winit's Android backend: NativeActivity, so the APK needs no Java code and no Gradle (the
 # GameActivity backend's better on-screen keyboard is a later rung, android/README.md).
 winit = { version = "0.30", optional = true, features = ["android-native-activity"] }
@@ -693,6 +697,12 @@ tiff = "0.11"
 # the way the router does, through `Service::call` (tower-http 0.7's `try_call` hands a missing
 # file back as an error the mounted service answers 404). Already compiled through axum.
 tower = { version = "0.5", default-features = false, features = ["util"] }
+# The self-signed certificate of humanity_protocol::http_client::test_server, the loopback TLS server
+# the tests that prove each connection offers the hybrid post-quantum key exchange open their
+# clients to (2026-12-06: the chat socket, the desktop's requests, the federation socket). rcgen on
+# aws-lc-rs and nothing else (its default features would bring ring back); already in the desktop
+# build through str0m's dimpl.
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
 # Async runtime for the two-relay federation integration test (the crate's
 # own tokio is an optional prod dependency, invisible to tests/).
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"] }

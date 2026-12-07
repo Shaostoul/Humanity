@@ -960,6 +960,22 @@ sudo certbot --nginx -d your-domain.com
 sudo nginx -t && sudo systemctl restart nginx
 ```
 
+**Post-quantum TLS for visitors (checked 2026-12-06).** On Debian 13, whose OpenSSL is 3.5, nginx
+offers browsers the hybrid post-quantum key exchange X25519MLKEM768 with no setting at all: leave
+`ssl_ecdh_curve` unset, as the config above does (its default, `auto`, takes OpenSSL's own list,
+which puts the hybrid first). Debian 12's OpenSSL 3.0 has no ML-KEM, so its visitors get the
+classical X25519 instead; do not name `X25519MLKEM768` in `ssl_ecdh_curve` there, because an
+OpenSSL that does not know the name stops nginx starting. To see which you have, from any computer
+with Node 24 (put your domain in both places):
+
+```bash
+node -e "require('tls').connect({host:'your-domain.com',port:443,servername:'your-domain.com',ecdhCurve:'X25519MLKEM768'},function(){console.log('hybrid accepted',this.getProtocol());this.end()}).on('error',e=>console.log('refused',e.message))"
+```
+
+The relay's own outbound connections (federation, backups to another server, link previews) and
+the desktop and phone apps offer the hybrid whatever your server's OpenSSL is: they use the TLS
+built into HumanityOS ([cryptography.md](../reference/cryptography.md), the Transport row).
+
 **A server set up before 2026-10-19** has this location for `^/media/[0-9]+$`: the Files page
 was the Media page at `/media` until then, and its item pages moved to `/files/<number>` with
 it. Change the pattern in that location to `^/files/[0-9]+$` (the block is otherwise the same),

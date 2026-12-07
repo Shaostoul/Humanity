@@ -1,10 +1,11 @@
 //! HTTP CLIENT lint (2026-12-06, the dependency pass that moved reqwest to 0.13 and ureq to 3).
 //!
-//! Both HTTP clients are built without a TLS provider of their own (`rustls-no-provider`): reqwest
-//! 0.13 and ureq 3 would otherwise each pick aws-lc-rs, a second rustls provider beside the ring
-//! every other TLS connection here uses, a C library in the server build, and the operating
-//! system's certificate checker that a phone's APK cannot run. So each client is begun ONE way, from
-//! the one file that names ring and the compiled-in Mozilla roots:
+//! Both HTTP clients are built without a TLS provider of their own (`rustls-no-provider`): left to
+//! themselves, reqwest 0.13 and ureq 3 each choose their own provider and certificate roots
+//! (reqwest's the operating system's certificate checker, which a phone's APK cannot run). So each
+//! client is begun ONE way, from the one file that names rustls's one provider (aws-lc-rs since
+//! 2026-12-06, the hybrid post-quantum key exchange X25519MLKEM768 first; ring before) and the
+//! compiled-in Mozilla roots:
 //!
 //! - reqwest (the server, and the tests that talk to it): `humanity_protocol::http_client::client()`
 //!   or `client_builder()`, in crates/humanity-protocol/src/http_client.rs. A client from

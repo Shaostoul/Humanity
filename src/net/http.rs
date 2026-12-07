@@ -1,11 +1,13 @@
 //! The desktop's HTTP client: ureq 3 with this project's TLS, and the one way a request is begun
-//! (2026-12-06, the dependency pass that moved ureq from 2.12 to 3.5).
+//! (2026-12-06, the dependency pass that moved ureq from 2.12 to 3, now 3.6).
 //!
-//! ureq 3 picks aws-lc-rs as rustls's cryptography unless told otherwise, reads a proxy from the
-//! environment (`HTTP_PROXY` and the like), sets no limit on opening a connection and follows ten
-//! redirects. None of that is what this app did: its TLS is rustls with one provider, ring, and the
+//! ureq 3 picks its own rustls provider and certificate roots unless told otherwise, reads a proxy
+//! from the environment (`HTTP_PROXY` and the like), sets no limit on opening a connection and
+//! follows ten redirects. None of that is what this app did: its TLS is rustls with one provider,
+//! aws-lc-rs, which offers the hybrid post-quantum key exchange X25519MLKEM768 first, and the
 //! Mozilla roots compiled in (the same choice every reqwest client of the server makes,
-//! `humanity_protocol::http_client`), and ureq 2 as built here read no proxy from the environment,
+//! `humanity_protocol::http_client`, docs/reference/cryptography.md, the Transport row), and ureq 2
+//! as built here read no proxy from the environment,
 //! gave a connection 30 s to open and followed five redirects. So ureq is built with
 //! `rustls-no-provider` and every agent starts from [`config`], which says all of that. A request on
 //! ureq's own default agent (`ureq::get`) would find no provider and fail on its first https address,
@@ -46,7 +48,8 @@ use std::time::Duration;
 /// An answer from a server: its status, headers and body.
 pub type Response = ureq::http::Response<ureq::Body>;
 
-/// The TLS every desktop request speaks: rustls with ring, the Mozilla roots compiled in.
+/// The TLS every desktop request speaks: rustls with aws-lc-rs (the hybrid X25519MLKEM768 first), the
+/// Mozilla roots compiled in.
 fn tls() -> ureq::tls::TlsConfig {
     ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
@@ -317,5 +320,20 @@ mod tests {
         // Nothing listens on a port just closed: no answer at all.
         let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         assert!(matches!(refusal(get(&format!("http://127.0.0.1:{closed}/x")).keep_refusals().within(Duration::from_secs(10)).call()), Err(Failed::Unreached(_))));
+    }
+
+    /// Every desktop request offers the hybrid post-quantum key exchange (2026-12-06,
+    /// docs/reference/research/2026-12-06-pq-tls/): a loopback server that accepts ONLY
+    /// X25519MLKEM768 agrees that group with the shared agent. The request then fails, as it must, on
+    /// the server's self-signed certificate (the group is chosen from the client's first message,
+    /// before the certificate is checked). On ring, the provider until that day, this fails.
+    #[test]
+    fn a_request_offers_the_hybrid_post_quantum_key_exchange() {
+        use humanity_protocol::http_client::test_server::{NamedGroup, OneGroupServer};
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).expect("a test certificate");
+        let server = OneGroupServer::hybrid_only(cert.cert.der().to_vec(), cert.signing_key.serialize_der());
+        let result = get(&format!("https://127.0.0.1:{}/x", server.addr.port())).within(Duration::from_secs(10)).call();
+        assert!(result.is_err(), "the test server's self-signed certificate must be refused");
+        assert_eq!(server.agreed(), Some(NamedGroup::X25519MLKEM768), "the group the server agreed with the desktop's agent");
     }
 }
