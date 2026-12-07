@@ -102,8 +102,8 @@ rusqlite = { version = "0.43", features = ["bundled", "backup", "hooks", "fallib
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 ciborium = { version = "0.2" }
 blake3 = { version = "1" }
-ml-dsa = { version = "=0.1.2" }
-ml-kem = { version = "=0.3.4", features = ["getrandom"] }
+ml-dsa = { version = "=0.1.2", features = ["zeroize"] }
+ml-kem = { version = "=0.3.4", features = ["getrandom", "zeroize"] }
 argon2 = { version = "0.6.0-rc.8" }
 blahaj = { version = "0.7" }
 windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
@@ -412,8 +412,10 @@ miniz_oxide = { version = "0.8", optional = true }
 # JS libraries must produce the same bytes, so moving them (and the family) is always its own
 # piece of work with those tests and docs/reference/cryptography.md, never a side effect of a
 # routine crate update (docs/SOP.md "Keeping components up to date"). 0.1.1 -> 0.1.2 and 0.3.3 ->
-# 0.3.4 on 2026-12-06 the same way: upstream's constant-time and zeroization hardening, with every
-# known-answer test, the ACVP vectors and the cross fixtures unchanged (the cryptography page).
+# 0.3.4 on 2026-12-06 the same way: upstream's constant-time hardening, with every known-answer
+# test, the ACVP vectors and the cross fixtures unchanged (the cryptography page). Their `zeroize`
+# feature is on since the same day (the workspace lines): a secret key either crate holds is wiped
+# from memory when it is dropped, which changes no byte either crate makes.
 ml-dsa = { workspace = true, optional = true }
 ml-kem = { workspace = true, optional = true }
 argon2 = { workspace = true, optional = true }
