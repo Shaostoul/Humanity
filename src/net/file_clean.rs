@@ -162,7 +162,7 @@ pub fn cleaned_dir() -> PathBuf {
 fn fresh_path(dir: &Path) -> PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mut salt = [0u8; 8];
-    getrandom::getrandom(&mut salt).ok();
+    getrandom::fill(&mut salt).ok();
     let salt: String = salt.iter().map(|b| format!("{b:02x}")).collect();
     dir.join(format!("{nanos:x}-{salt}.clean"))
 }

@@ -245,7 +245,8 @@ during this pass. "Evidence" is how it was found to be unused; "risk" is what re
   `data/audio/sfx/*.ogg`, files that do not exist (the shipped sounds are under `assets/audio/`),
   so the fallback can never play. Proposal: drop the fallback argument and read the catalogue only.
 - **The root `Cargo.toml` declares dependencies only the crates use since the split**:
-  `thiserror`, `rand_core_06`, `ml-dsa`, `ml-kem`, `blahaj` (no root source names them). Check
+  `thiserror`, `rand_core_06` (removed 2026-12-06 with the cryptography libraries' upgrade:
+  nothing turned on a feature through it), `ml-dsa`, `ml-kem`, `blahaj` (no root source names them). Check
   with `cargo tree -e features` before removing: the root may be what turns on a feature a crate
   relies on (`ml-kem`'s `getrandom`). `humanity-animation` declares `log` and never uses it.
 - **`docs/contributor/ENGINE_REFERENCE.md`** is dated 2026-04-01 (engine v0.88, "32,361 LOC

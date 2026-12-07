@@ -18,8 +18,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce},
+    Aes256Gcm,
 };
 use serde::{Deserialize, Serialize};
 
@@ -344,10 +344,9 @@ impl DmStore {
             seen: HashSet::new(),
         };
         if let Ok(raw) = std::fs::read(&store.path) {
-            if raw.len() > 12 {
-                let (nonce_bytes, ct) = raw.split_at(12);
-                let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&store.key));
-                if let Ok(plain) = cipher.decrypt(Nonce::from_slice(nonce_bytes), ct) {
+            if let Some((nonce_bytes, ct)) = raw.split_first_chunk::<12>() {
+                let cipher = Aes256Gcm::new((&store.key).into());
+                if let Ok(plain) = cipher.decrypt(nonce_bytes.into(), ct) {
                     if let Ok(body) = serde_json::from_slice::<StoreBody>(&plain) {
                         store.body = body;
                     }
@@ -368,8 +367,8 @@ impl DmStore {
     /// Persist to disk (encrypt-then-write, atomic via temp rename).
     pub fn save(&self) {
         let Ok(json) = serde_json::to_vec(&self.body) else { return };
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.key));
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
+        let cipher = Aes256Gcm::new((&self.key).into());
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
         let mut out = Vec::with_capacity(12 + ct.len());
         out.extend_from_slice(nonce.as_slice());
@@ -1184,13 +1183,35 @@ mod tests {
     /// Write `json` as the store's body, encrypted as `save` does (to stand in for a store an
     /// older version of the app wrote).
     fn write_body(store: &DmStore, json: &serde_json::Value) {
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&store.key));
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
+        let cipher = Aes256Gcm::new((&store.key).into());
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let ct = cipher.encrypt(&nonce, json.to_string().as_bytes()).unwrap();
         let mut out = nonce.as_slice().to_vec();
         out.extend_from_slice(&ct);
         std::fs::create_dir_all(store.path.parent().unwrap()).unwrap();
         std::fs::write(&store.path, out).unwrap();
+    }
+
+    /// A HISTORY WRITTEN BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06, before aes-gcm
+    /// 0.10 moved to 0.11): a frozen store file for the frozen identity ([7;32]), nonce 10..1b ||
+    /// AES-256-GCM under BLAKE3 `derive_key("hum/dm-store/v1", seed)`, made independently with
+    /// Node's crypto (OpenSSL's AES-256-GCM, the key from the vendored noble BLAKE3), loads with its
+    /// message. A person's message history lives only here.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_store_file_opens_with_its_history() {
+        let seed = [7u8; 32];
+        let server = temp_server();
+        let empty = DmStore::load(&seed, "me", &server);
+        std::fs::create_dir_all(empty.path.parent().unwrap()).unwrap();
+        std::fs::write(&empty.path, hex::decode("101112131415161718191a1b4df9a84e3ebc2d75bb38357bbb64e9563332eab480c00f149a305b6c8bd7a7fa56134718104973a4214e18ef934eb79d846c45b7e560da042984d982db6f4df2f534d2bff01a8ff0a31f47f47e56b655c618b8afe70662cb8efde64bd386a9bf9cb8dd6d4727a7240122c635c8f972f58f3951eefcba90996591dc53f88a8c351a28ef19f0d771e154f471057a03dadf7d04b02e95cc53e9f290cdfe").unwrap()).unwrap();
+        let store = DmStore::load(&seed, "me", &server);
+        assert_eq!(store.high_water(), 9);
+        let msgs = store.conversation("bob");
+        assert_eq!(msgs.len(), 1, "the frozen history opens");
+        assert_eq!((msgs[0].from.as_str(), msgs[0].ts, msgs[0].text.as_str()), ("bob", 100, "sealed before the upgrade"));
+        let _ = std::fs::remove_file(&store.path);
     }
 
     /// FRIENDSHIP PASSES v2 (2026-10-09). A store written in the v1 days loads with its history

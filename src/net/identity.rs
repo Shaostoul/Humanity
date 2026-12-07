@@ -215,7 +215,7 @@ pub fn pq_sign_raw(seed32: &[u8], message: &[u8]) -> Vec<u8> {
 /// 24-word phrase via `mnemonic_from_seed`.
 pub fn generate_new_seed() -> Vec<u8> {
     let mut entropy = [0u8; 32];
-    getrandom::getrandom(&mut entropy).expect("OS RNG failed");
+    getrandom::fill(&mut entropy).expect("OS RNG failed");
     entropy.to_vec()
 }
 
@@ -559,7 +559,7 @@ mod tests {
         // A random phrase restores its own 32 bytes, and the same wallet each time.
         // bip39 0.7+ requires explicit entropy: 32 bytes = 256 bits = 24 words.
         let mut entropy = [0u8; 32];
-        getrandom::getrandom(&mut entropy).expect("OS RNG failed");
+        getrandom::fill(&mut entropy).expect("OS RNG failed");
         let mnemonic = bip39::Mnemonic::from_entropy(&entropy)
             .expect("Failed to generate mnemonic");
         let phrase = mnemonic.to_string();

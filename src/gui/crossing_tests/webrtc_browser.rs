@@ -498,7 +498,7 @@ impl World {
 
         // The desktop's identity: a real Dilithium3 key from a seed, as the app derives it.
         let mut seed = [0u8; 32];
-        getrandom::getrandom(&mut seed).expect("random bytes");
+        getrandom::fill(&mut seed).expect("random bytes");
         let kp = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&seed));
         let desktop = hex::encode(kp.public_key());
         let app = WebrtcManager::start_on(desktop.clone(), String::new(), "127.0.0.1:0");

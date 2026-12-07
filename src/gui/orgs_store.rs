@@ -18,8 +18,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use aes_gcm::aead::{Aead, AeadCore, KeyInit, OsRng as AesOsRng};
-use aes_gcm::{Aes256Gcm, Key, Nonce};
+use aes_gcm::aead::{Aead, Generate, KeyInit, Nonce};
+use aes_gcm::Aes256Gcm;
 use humanity_protocol::object::Object;
 use humanity_protocol::org;
 
@@ -121,7 +121,7 @@ impl OrgStore {
         let opened = (raw.len() > 12)
             .then(|| {
                 let (nonce, ct) = raw.split_at(12);
-                Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&s.key)).decrypt(Nonce::from_slice(nonce), ct).ok()
+                Aes256Gcm::new((&s.key).into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()
             })
             .flatten()
             .and_then(|plain| String::from_utf8(plain).ok())
@@ -212,8 +212,8 @@ impl OrgStore {
         if matches!(self.problem, Some(StoreProblem::Unreadable(_))) {
             return;
         }
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
-        let Ok(ct) = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.key)).encrypt(&nonce, body_text(&self.logs, &self.outbox).as_bytes()) else {
+        let nonce = Nonce::<Aes256Gcm>::generate();
+        let Ok(ct) = Aes256Gcm::new((&self.key).into()).encrypt(&nonce, body_text(&self.logs, &self.outbox).as_bytes()) else {
             return;
         };
         let mut bytes = nonce.as_slice().to_vec();
@@ -265,6 +265,24 @@ mod tests {
         let back = OrgStore::load_at(&seed, Some(path.clone()));
         assert_eq!(back.problem(), None);
         assert_eq!(back.objects(&id).len(), objs.len());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// A FILE SEALED BEFORE A LIBRARY UPGRADE STILL OPENS (2026-12-06, the cryptography upgrade):
+    /// nonce(12) || AES-256-GCM under BLAKE3 derive_key("hum/orgs/v1", seed), made by Node's own
+    /// AES-GCM and the vendored BLAKE3, not by this crate, so a changed key derivation or cipher
+    /// shows here as the file being set aside.
+    #[test]
+    fn a_frozen_orgs_file_opens() {
+        let path = temp_path("frozen");
+        let raw = hex::decode("505152535455565758595a5b6c89a31accf7709f4d93c82b2bc732409de185b25e52dacbcc9f2e5848524e1ac86439ebe3846616e288d1d101").unwrap();
+        std::fs::write(&path, &raw).unwrap();
+        let s = OrgStore::load_at(&[7u8; 32], Some(path.clone()));
+        assert_eq!(s.problem(), None, "the frozen file opens");
+        assert!(s.ids().is_empty() && s.outbox().is_empty());
+        let other = OrgStore::load_at(&[8u8; 32], Some(path.clone()));
+        let Some(StoreProblem::KeptAside(aside)) = other.problem().cloned() else { panic!("another seed does not open it") };
+        let _ = std::fs::remove_file(aside);
         let _ = std::fs::remove_file(&path);
     }
 

@@ -30,7 +30,7 @@ pub const ANSWER_WAIT: Duration = Duration::from_secs(30);
 /// could match to a later withdrawal would tell it which put carried which pass.
 pub fn new_ref() -> Option<String> {
     let mut bytes = [0u8; 16];
-    getrandom::getrandom(&mut bytes).ok()?;
+    getrandom::fill(&mut bytes).ok()?;
     Some(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 

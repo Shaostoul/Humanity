@@ -180,7 +180,7 @@ impl Limits {
         let mut today = self.today.lock().unwrap_or_else(|p| p.into_inner());
         if today.as_ref().is_none_or(|d| d.day != day) {
             let mut secret = [0u8; 32];
-            if getrandom::getrandom(&mut secret).is_err() {
+            if getrandom::fill(&mut secret).is_err() {
                 // No secret, no count: refuse rather than keep counts anyone could work back to an address.
                 tracing::error!("Copyright reports: no random secret for the day; none is taken in");
                 return Err(Over::Server);

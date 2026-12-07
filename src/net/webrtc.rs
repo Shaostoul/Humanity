@@ -4352,7 +4352,7 @@ pub(crate) mod turn {
     ///     all prior attributes), NOT including the M-I TLV itself.
     ///   * Append attr type 0x0008, length 20, then the 20-byte HMAC value.
     pub fn append_message_integrity(msg: &mut Vec<u8>, key: &[u8]) {
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         use sha1::Sha1;
 
         let pre_len = msg.len();
@@ -4377,7 +4377,7 @@ pub(crate) mod turn {
     /// back: everything before the attribute, with the length field as it would
     /// be if the message ended right after it (a FINGERPRINT may follow).
     pub fn check_message_integrity(msg: &[u8], key: &[u8]) -> Option<bool> {
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         use sha1::Sha1;
 
         let (off, len) = iter_attrs_with_offsets(msg)
@@ -4509,7 +4509,7 @@ pub(crate) mod turn {
         /// the header length pre-patched to include the 24-byte M-I attribute.
         #[test]
         fn message_integrity_byte_ranges() {
-            use hmac::{Hmac, Mac};
+            use hmac::{Hmac, KeyInit, Mac};
             use sha1::Sha1;
 
             let key = long_term_key("humanity", "united-humanity.us", "turnRelay2026!secure");
@@ -5126,7 +5126,7 @@ pub(crate) mod test_forwarder {
     /// The forwarder's own MESSAGE-INTEGRITY check, written apart from the client's
     /// `check_message_integrity` so one cannot hide a mistake in the other.
     fn integrity_ok(msg: &[u8], key: &[u8]) -> bool {
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         use sha1::Sha1;
         let end = (20 + u16::from_be_bytes([msg[2], msg[3]]) as usize).min(msg.len());
         let mut off = 20;

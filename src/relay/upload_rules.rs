@@ -280,7 +280,7 @@ pub(crate) fn stored_name(filename: &str, stored_ext: &str) -> String {
         .unwrap_or_default()
         .as_millis();
     let mut random = [0u8; 16];
-    getrandom::getrandom(&mut random).expect("the operating system's random source");
+    getrandom::fill(&mut random).expect("the operating system's random source");
     format!("{}_{}_{}.{}", ts, hex::encode(random), safe_stem(filename), stored_ext)
 }
 

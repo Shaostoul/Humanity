@@ -21,8 +21,8 @@
 use std::path::{Path, PathBuf};
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce},
+    Aes256Gcm, Key,
 };
 
 /// Key file name, created on demand beside the live database.
@@ -73,12 +73,9 @@ pub fn load_named_key(dir: &Path, file: &str) -> (Option<[u8; 32]>, KeyFile) {
     if let Some(found) = read_key_file(&path, file) {
         return found;
     }
-    // Generate. AeadCore::generate_nonce is the vetted entropy path this
-    // crate already links; two nonces + a bit of key stretching would be
-    // silly when OsRng fills arbitrary buffers directly.
-    use aes_gcm::aead::rand_core::RngCore;
-    let mut k = [0u8; 32];
-    OsRng.fill_bytes(&mut k);
+    // Generate: an AES-256 key straight from the operating system's random source, through
+    // aes-gcm's own `Generate` (the entropy path the nonces already use).
+    let k: [u8; 32] = Key::<Aes256Gcm>::generate().into();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -202,8 +199,8 @@ fn write_key_in_place(
 /// Encrypt `plain_path` into `enc_path` (nonce ‖ ciphertext).
 pub fn encrypt_file(key: &[u8; 32], plain_path: &Path, enc_path: &Path) -> std::io::Result<()> {
     let plain = std::fs::read(plain_path)?;
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
-    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+    let cipher = Aes256Gcm::new(key.into());
+    let nonce = Nonce::<Aes256Gcm>::generate();
     let ct = cipher
         .encrypt(&nonce, plain.as_slice())
         .map_err(|e| std::io::Error::other(format!("backup seal: {e}")))?;
@@ -221,10 +218,10 @@ pub fn decrypt_file(key: &[u8; 32], enc_path: &Path, out_path: &Path) -> std::io
     if raw.len() < 13 {
         return Err(std::io::Error::other("encrypted backup too short"));
     }
-    let (nonce, ct) = raw.split_at(12);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let (nonce, ct) = raw.split_first_chunk::<12>().ok_or_else(|| std::io::Error::other("encrypted backup too short"))?;
+    let cipher = Aes256Gcm::new(key.into());
     let plain = cipher
-        .decrypt(Nonce::from_slice(nonce), ct)
+        .decrypt(nonce.into(), ct)
         .map_err(|e| std::io::Error::other(format!("backup open (wrong key / tampered): {e}")))?;
     // The plain database: private from its first byte (BUG-285).
     crate::relay::owner_only::write(out_path, &plain)
@@ -393,5 +390,22 @@ mod tests {
         raw[last] ^= 0xFF;
         std::fs::write(&enc, raw).unwrap();
         assert!(decrypt_file(&ka, &enc, &dir_a.join("out2.db")).is_err());
+    }
+
+    /// A BACKUP SEALED BEFORE A LIBRARY UPGRADE STILL RESTORES AFTER IT (2026-12-06, before aes-gcm
+    /// 0.10 moved to 0.11): a frozen `.db.enc` (nonce || AES-256-GCM, key [0x55;32], nonce
+    /// [0x66;12]) made independently with Node's crypto (OpenSSL's AES-256-GCM) decrypts to its
+    /// bytes. The relay's own self-repair rests on these files.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_sealed_backup_restores() {
+        let dir = tmp_dir("frozen");
+        let enc = dir.join("frozen.db.enc");
+        std::fs::write(&enc, hex::decode("6666666666666666666666666cecf23b0179092faf1b7d64d388cd620f554b39531bd62647eaf11757aa0d9a4a105160cfb426a857c4d41cfb0bfb").unwrap()).unwrap();
+        let out = dir.join("restored.db");
+        decrypt_file(&[0x55; 32], &enc, &out).expect("the frozen backup opens");
+        assert_eq!(std::fs::read(&out).unwrap(), b"SQLite format 3\0 a known answer");
+        assert!(decrypt_file(&[0x56; 32], &enc, &dir.join("other.db")).is_err(), "another key");
     }
 }

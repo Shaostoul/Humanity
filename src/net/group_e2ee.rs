@@ -16,8 +16,8 @@
 //! cannot decrypt anything (Phase 2 backend in v0.295.0).
 
 use aes_gcm::{
-    AeadCore, Aes256Gcm, Key, Nonce,
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
+    Aes256Gcm,
+    aead::{Aead, Generate, KeyInit, Nonce},
 };
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
@@ -187,13 +187,12 @@ pub fn aes_gcm_encrypt(epoch_key: &[u8], plaintext: &str) -> Result<(Vec<u8>, Ve
     if epoch_key.len() != 32 {
         return Err(format!("epoch key must be 32 bytes, got {}", epoch_key.len()));
     }
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(epoch_key));
-    let nonce_bytes = Aes256Gcm::generate_nonce(&mut AesOsRng);
-    let nonce = Nonce::from_slice(nonce_bytes.as_slice());
+    let cipher = Aes256Gcm::new_from_slice(epoch_key).map_err(|e| format!("aes key: {e}"))?;
+    let nonce = Nonce::<Aes256Gcm>::generate();
     let ct = cipher
-        .encrypt(nonce, plaintext.as_bytes())
+        .encrypt(&nonce, plaintext.as_bytes())
         .map_err(|e| format!("aes encrypt: {e}"))?;
-    Ok((nonce_bytes.to_vec(), ct))
+    Ok((nonce.to_vec(), ct))
 }
 
 /// AES-256-GCM decrypt. Returns the plaintext UTF-8 string or an error if the
@@ -205,9 +204,10 @@ pub fn aes_gcm_decrypt(epoch_key: &[u8], nonce: &[u8], ct: &[u8]) -> Result<Stri
     if nonce.len() != 12 {
         return Err(format!("nonce must be 12 bytes, got {}", nonce.len()));
     }
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(epoch_key));
+    let cipher = Aes256Gcm::new_from_slice(epoch_key).map_err(|e| format!("aes key: {e}"))?;
+    let nonce = Nonce::<Aes256Gcm>::try_from(nonce).map_err(|_| format!("nonce must be 12 bytes, got {}", nonce.len()))?;
     let plain = cipher
-        .decrypt(Nonce::from_slice(nonce), ct)
+        .decrypt(&nonce, ct)
         .map_err(|e| format!("aes decrypt: {e}"))?;
     String::from_utf8(plain).map_err(|e| format!("utf8: {e}"))
 }
@@ -428,6 +428,22 @@ mod tests {
         ]))
         .unwrap();
         assert!(!payload_shares_history(&zero), "share_history:0 → private");
+    }
+
+    /// A GROUP MESSAGE SEALED BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06, before
+    /// aes-gcm 0.10 moved to 0.11): epoch key [0x33;32], nonce [0x44;12], "hello, group", the
+    /// ciphertext made independently with Node's crypto (OpenSSL's AES-256-GCM). Another key or a
+    /// changed byte does not open.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_group_message_opens() {
+        let ct = hex::decode("58f4a8fea52aaf0cd2edd1e2ba1624b3d9bb94cbad5e6334e8e5dc08").unwrap();
+        assert_eq!(aes_gcm_decrypt(&[0x33; 32], &[0x44; 12], &ct), Ok("hello, group".to_string()));
+        assert!(aes_gcm_decrypt(&[0x34; 32], &[0x44; 12], &ct).is_err(), "another key");
+        let mut bad = ct.clone();
+        bad[0] ^= 1;
+        assert!(aes_gcm_decrypt(&[0x33; 32], &[0x44; 12], &bad).is_err(), "a changed byte");
     }
 
     #[test]

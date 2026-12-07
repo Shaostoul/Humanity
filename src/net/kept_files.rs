@@ -225,7 +225,7 @@ impl KeptFiles {
         let to = self.path_of(url, k, n);
         let tmp = to.with_extension("tmp");
         let mut iv = [0u8; 16];
-        getrandom::getrandom(&mut iv).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+        getrandom::fill(&mut iv).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
         let mut ctr = Ctr::new(&self.key.into(), &iv.into());
         let written = (|| -> std::io::Result<()> {
             let mut out = File::create(&tmp)?;

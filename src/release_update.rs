@@ -171,7 +171,7 @@ fn derive_vault_key(passphrase: &str, salt: &[u8]) -> Result<[u8; 32], String> {
 }
 
 fn os_rand(buf: &mut [u8]) -> Result<(), String> {
-    getrandom::getrandom(buf).map_err(|e| format!("OS RNG failed: {e}"))
+    getrandom::fill(buf).map_err(|e| format!("OS RNG failed: {e}"))
 }
 
 /// `--gen-release-key`: generate a fresh hybrid keypair, write the public keys
@@ -203,10 +203,10 @@ pub fn gen_release_key(pubkeys_path: &str, vault_path: &str) -> Result<(), Strin
     plaintext.extend_from_slice(&dil_seed);
     let ct = {
         use aes_gcm::aead::{Aead, KeyInit};
-        use aes_gcm::{Aes256Gcm, Key, Nonce};
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
+        use aes_gcm::Aes256Gcm;
+        let cipher = Aes256Gcm::new((&key).into());
         cipher
-            .encrypt(Nonce::from_slice(&nonce), plaintext.as_ref())
+            .encrypt((&nonce).into(), plaintext.as_ref())
             .map_err(|_| "vault encryption failed".to_string())?
     };
 
@@ -263,11 +263,12 @@ fn load_seeds_with(vault_path: &str, passphrase: &str) -> Result<([u8; 32], [u8;
         .map_err(|e| format!("vault ct b64: {e}"))?;
     let key = derive_vault_key(passphrase, &salt)?;
     let plaintext = {
-        use aes_gcm::aead::{Aead, KeyInit};
-        use aes_gcm::{Aes256Gcm, Key, Nonce};
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
+        use aes_gcm::aead::{Aead, KeyInit, Nonce};
+        use aes_gcm::Aes256Gcm;
+        let cipher = Aes256Gcm::new((&key).into());
+        let nonce = Nonce::<Aes256Gcm>::try_from(nonce.as_slice()).map_err(|_| "vault nonce is not 12 bytes".to_string())?;
         cipher
-            .decrypt(Nonce::from_slice(&nonce), ct.as_ref())
+            .decrypt(&nonce, ct.as_ref())
             .map_err(|_| "vault decryption failed (wrong passphrase?)".to_string())?
     };
     if plaintext.len() != 64 {
@@ -503,12 +504,12 @@ mod tests {
     /// the public keys those seeds make.
     fn test_vault(dir: &std::path::Path, passphrase: &str) -> (std::path::PathBuf, SigningPubkeys) {
         use aes_gcm::aead::{Aead, KeyInit};
-        use aes_gcm::{Aes256Gcm, Key, Nonce};
+        use aes_gcm::Aes256Gcm;
         use base64::Engine;
         let (ed_seed, dil_seed) = ([3u8; 32], [5u8; 32]);
         let (salt, nonce) = ([1u8; 16], [2u8; 12]);
         let key = derive_vault_key(passphrase, &salt).unwrap();
-        let ct = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key)).encrypt(Nonce::from_slice(&nonce), [ed_seed, dil_seed].concat().as_ref()).unwrap();
+        let ct = Aes256Gcm::new((&key).into()).encrypt((&nonce).into(), [ed_seed, dil_seed].concat().as_ref()).unwrap();
         let vault = KeyVault { v: 1, salt: b64().encode(salt), nonce: b64().encode(nonce), ct: b64().encode(ct) };
         let path = dir.join("release-signing-key.enc");
         std::fs::write(&path, serde_json::to_string(&vault).unwrap()).unwrap();
@@ -567,6 +568,41 @@ mod tests {
             dilithium: hex::encode(humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&[9u8; 32]).public_key()),
         };
         assert!(verify_manifest_bytes_with(&manifest, &sig, &pubs).is_ok(), "the signer's pair does not pass the release check");
+    }
+
+    /// THE RELEASE KEY'S VAULT AND THE SIGNER'S DILITHIUM3 HALF ARE KNOWN ANSWERS (2026-12-06, before
+    /// aes-gcm 0.10 moved to 0.11 and ml-dsa 0.1.1 to 0.1.2). The vault `--gen-release-key` writes
+    /// (Argon2id with the argon2 crate's default parameters, m 19,456 KiB, t 2, p 1, then
+    /// AES-256-GCM) for fixed seeds, salt and nonce is exactly the ciphertext Node's crypto makes
+    /// (OpenSSL's Argon2id and AES-256-GCM), and a vault frozen as that ciphertext opens to its seeds:
+    /// a changed byte would lock the operator out of the release key. The Dilithium3 / ML-DSA-65 half
+    /// the signer makes from the seed [9;32] over the verbatim v0.1547.0 manifest is FIPS 204's
+    /// deterministic signature, the same bytes the vendored noble bundle makes with `extraEntropy:
+    /// false`: its length, first 32 bytes and BLAKE3 are pinned from noble.
+    ///
+    /// Seen green on aes-gcm 0.10.3 and ml-dsa 0.1.1 before the upgrade.
+    #[test]
+    fn the_release_key_vault_and_the_dilithium_half_are_known_answers() {
+        use base64::Engine;
+        const VAULT_CT: &str = "OazNGzdYdhkJcjhryCtlC0lazeiOx6BoaQ4zH/tSRRVcxun7J6YpvkfedeCiayb4Z71sZeGp1s9NvOt3As5EkHuzVqOsXI4i+Ki3c1+q1w0=";
+        let dir = humanity_core::test_temp::dir("release_vault_kat");
+        let (written, _) = test_vault(dir.path(), "a long enough passphrase");
+        let vault: KeyVault = serde_json::from_str(&std::fs::read_to_string(&written).unwrap()).unwrap();
+        assert_eq!(vault.ct, VAULT_CT, "the release key's vault is not the bytes OpenSSL makes");
+        assert_eq!(hex::encode(derive_vault_key("a long enough passphrase", &[1u8; 16]).unwrap()), "71bce5df9118381892f218372547ac6695e17580ae00d72695195ae2381ea80c", "Argon2id");
+
+        let frozen = dir.path().join("frozen-release-signing-key.enc");
+        let json = serde_json::json!({ "v": 1, "salt": b64().encode([1u8; 16]), "nonce": b64().encode([2u8; 12]), "ct": VAULT_CT });
+        std::fs::write(&frozen, json.to_string()).unwrap();
+        assert_eq!(load_seeds_with(frozen.to_str().unwrap(), "a long enough passphrase"), Ok(([3u8; 32], [5u8; 32])), "the frozen vault opens to its seeds");
+        assert!(load_seeds_with(frozen.to_str().unwrap(), "not the passphrase at all").is_err(), "a wrong passphrase");
+
+        let manifest = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/release/v0.1547.0/release-manifest.json"))
+            .expect("the manifest fixture");
+        let dil = b64().decode(sign_with_seeds(&manifest, ([7u8; 32], [9u8; 32])).expect("signs").dilithium.as_bytes()).unwrap();
+        assert_eq!(dil.len(), 3309, "an ML-DSA-65 signature");
+        assert_eq!(hex::encode(&dil[..32]), "4604808a9b479b38c7e7f214bf3ead66e70036b8a086f2f569ef7c4bdf0c319d", "the Dilithium3 half's first bytes");
+        assert_eq!(blake3::hash(&dil).to_hex().as_str(), "d34313c0a07c7ec99c11a800d3e752dbabd4739aa08529394ed0dfd6b7fba6e5", "the Dilithium3 half drifted from noble's deterministic signature");
     }
 
     #[test]

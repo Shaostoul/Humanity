@@ -695,7 +695,7 @@ pub async fn github_webhook(
     }
 
     // Compute HMAC-SHA256.
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
     type HmacSha256 = Hmac<Sha256>;
 

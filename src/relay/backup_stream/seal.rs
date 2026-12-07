@@ -13,8 +13,8 @@
 //! mark) are this module's own little-endian layouts, versioned by an 8-byte tag.
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng, Payload},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce, Payload},
+    Aes256Gcm,
 };
 
 const MAGIC: &[u8; 4] = b"HOSB";
@@ -64,8 +64,8 @@ pub fn seal(key: &[u8; 32], name: &str, kind: Kind, plain: &[u8]) -> Vec<u8> {
     let packed = miniz_oxide::deflate::compress_to_vec(plain, 3);
     let (flags, body) = if packed.len() < plain.len() { (FLAG_DEFLATE, packed) } else { (0, plain.to_vec()) };
     let header = [MAGIC[0], MAGIC[1], MAGIC[2], MAGIC[3], VERSION, kind as u8, flags, 0];
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
-    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+    let cipher = Aes256Gcm::new(key.into());
+    let nonce = Nonce::<Aes256Gcm>::generate();
     let ct = cipher
         .encrypt(&nonce, Payload { msg: &body, aad: &aad(name, &header) })
         .expect("AES-GCM encryption of an in-memory buffer cannot fail");
@@ -93,10 +93,10 @@ pub fn open(key: &[u8; 32], name: &str, kind: Kind, sealed: &[u8]) -> Result<Vec
     if header[5] != kind as u8 {
         return Err(format!("{name}: holds something else than its name says"));
     }
-    let nonce = Nonce::from_slice(&sealed[HEADER_LEN..HEADER_LEN + NONCE_LEN]);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let nonce = Nonce::<Aes256Gcm>::try_from(&sealed[HEADER_LEN..HEADER_LEN + NONCE_LEN]).map_err(|_| format!("{name}: too short to be a backup object"))?;
+    let cipher = Aes256Gcm::new(key.into());
     let body = cipher
-        .decrypt(nonce, Payload { msg: &sealed[HEADER_LEN + NONCE_LEN..], aad: &aad(name, header) })
+        .decrypt(&nonce, Payload { msg: &sealed[HEADER_LEN + NONCE_LEN..], aad: &aad(name, header) })
         .map_err(|_| format!("{name}: does not open with this backup key (another key, or the copy is damaged)"))?;
     if header[6] & FLAG_DEFLATE != 0 {
         miniz_oxide::inflate::decompress_to_vec_with_limit(&body, MAX_PLAIN)
@@ -386,6 +386,21 @@ mod tests {
         let s = seal(&k, "x", Kind::Probe, &noise);
         assert_eq!(s[6] & FLAG_DEFLATE, 0);
         assert_eq!(open(&k, "x", Kind::Probe, &s).unwrap(), noise);
+    }
+
+    /// AN OBJECT SEALED BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06, before aes-gcm
+    /// 0.10 moved to 0.11): a frozen segment object (header `HOSB`, version 1, Segment, not
+    /// deflated; nonce [0x88;12]; AES-256-GCM under [0x77;32] with the name and header as associated
+    /// data) made independently with Node's crypto (OpenSSL's AES-256-GCM) opens to its 16 bytes,
+    /// and not under another name. A restore reads objects written months before.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_object_opens() {
+        let sealed = hex::decode("484f534201010000888888888888888888888888bf5f28b55be59bc10b34b7bbb283c4a603ec2e2b238610785944dd9b2b551a99").unwrap();
+        let want: Vec<u8> = (0xf0..=0xffu8).collect();
+        assert_eq!(open(&[0x77; 32], "segments/00000001", Kind::Segment, &sealed), Ok(want));
+        assert!(open(&[0x77; 32], "segments/00000002", Kind::Segment, &sealed).is_err(), "another name");
     }
 
     #[test]

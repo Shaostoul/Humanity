@@ -28,8 +28,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce},
+    Aes256Gcm,
 };
 use serde::{Deserialize, Serialize};
 
@@ -142,12 +142,11 @@ impl BlockList {
     fn load_at(seed: &[u8], identity_hex: &str, path: PathBuf) -> Self {
         let mut list = Self { path, key: blake3::derive_key(LIST_KEY_DOMAIN, seed), me: identity_hex.to_string(), body: ListBody::default() };
         if let Ok(raw) = std::fs::read(&list.path) {
-            if raw.len() > 12 {
-                let (nonce, ct) = raw.split_at(12);
-                let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&list.key));
+            if let Some((nonce, ct)) = raw.split_first_chunk::<12>() {
+                let cipher = Aes256Gcm::new((&list.key).into());
                 // A file that does not open (damaged, or another seed's) starts an empty list
                 // rather than stopping the chat page; it is replaced on the next save.
-                if let Ok(plain) = cipher.decrypt(Nonce::from_slice(nonce), ct) {
+                if let Ok(plain) = cipher.decrypt(nonce.into(), ct) {
                     if let Ok(body) = serde_json::from_slice::<ListBody>(&plain) {
                         list.body = body;
                     }
@@ -172,8 +171,8 @@ impl BlockList {
     /// Persist (encrypt, write to a temp file, rename over the old one).
     pub fn save(&self) {
         let Ok(json) = serde_json::to_vec(&self.body) else { return };
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.key));
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
+        let cipher = Aes256Gcm::new((&self.key).into());
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
         let mut out = Vec::with_capacity(12 + ct.len());
         out.extend_from_slice(nonce.as_slice());
@@ -349,6 +348,22 @@ mod tests {
         assert!(!raw.windows(3).any(|w| w == b"dee"), "the file names nobody in the clear");
         let other = BlockList::load_at(&[62u8; 32], "me", list.path.clone());
         assert!(other.is_empty(), "another seed reads nothing");
+        list.remove_file_for_test();
+    }
+
+    /// A BLOCK LIST WRITTEN BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06, before
+    /// aes-gcm 0.10 moved to 0.11): a frozen list file for the frozen identity ([7;32]), nonce
+    /// 30..3b || AES-256-GCM under BLAKE3 `derive_key("hum/block-list/v1", seed)`, made
+    /// independently with Node's crypto (OpenSSL's AES-256-GCM, the key from the vendored noble
+    /// BLAKE3), loads with its block. A list that did not open would let a blocked person back in.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_block_list_opens() {
+        let list = BlockList::in_temp(&[7u8; 32], "me", "frozen");
+        std::fs::write(&list.path, hex::decode("303132333435363738393a3bb2a269adc66e7610ca11e4223662c29581029ad406b4cea1cdc5687600a25e3cea3a53093a2f93f610fd270cafcbc886924245877694f2a6180daf032cc87e20a4753e8d").unwrap()).unwrap();
+        let again = BlockList::load_at(&[7u8; 32], "me", list.path.clone());
+        assert_eq!(again.blocked_at("ann"), Some(100), "the frozen list opens");
         list.remove_file_for_test();
     }
 }

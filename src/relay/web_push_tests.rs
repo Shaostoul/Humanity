@@ -81,7 +81,7 @@ fn browser_decrypt(body: &[u8], ua_secret: &SecretKey, auth: &[u8]) -> Result<Ve
     let (cek, nonce) = record_keys(shared.raw_secret_bytes().as_slice(), auth, &ua_public, &as_public, &salt)?;
     let plain = aes_gcm::Aes128Gcm::new_from_slice(&cek)
         .unwrap()
-        .decrypt(aes_gcm::Nonce::from_slice(&nonce), sealed)
+        .decrypt((&nonce).into(), sealed)
         .map_err(|_| "the record does not open (wrong key, or altered)")?;
     // Padding: trailing zero octets, then the last record's delimiter 0x02.
     let end = plain.iter().rposition(|&b| b != 0).ok_or("no padding delimiter")?;
@@ -159,7 +159,7 @@ fn a_browser_opens_what_we_send_and_nothing_else() {
     let ua_secret = random_secret().unwrap();
     let ua_public = ua_secret.public_key().to_sec1_point(false).as_bytes().to_vec();
     let mut auth = [0u8; 16];
-    getrandom::getrandom(&mut auth).unwrap();
+    getrandom::fill(&mut auth).unwrap();
     let message = br#"{"title":"New message","body":"You have a new message","tag":"dm","url":"/chat"}"#;
 
     let a = encrypt(message, &ua_public, &auth).unwrap();
@@ -322,7 +322,7 @@ fn a_push_reaches_the_push_service_end_to_end() {
         // A browser's subscription: its own key pair and auth secret, an endpoint at the service.
         let ua_secret = random_secret().unwrap();
         let mut auth = [0u8; 16];
-        getrandom::getrandom(&mut auth).unwrap();
+        getrandom::fill(&mut auth).unwrap();
         let endpoint = format!("http://127.0.0.1:{port}/wpush/v2/abc");
         state
             .db

@@ -159,6 +159,19 @@ fn malformed_requests_no_forwarder_and_too_many_are_refused() {
     assert_eq!(ask(&quiet, "alice_key", room("lounge")), Err(NOT_SET_UP.to_string()));
 }
 
+/// THE CREDENTIAL IS coturn's `use-auth-secret` PASSWORD, BYTE FOR BYTE (2026-12-06, before hmac
+/// 0.12 / sha1 0.10 moved to hmac 0.13 / sha1 0.11): base64(HMAC-SHA1(secret, username)) for the
+/// secret [0x42;32], made independently with Node's crypto (OpenSSL's HMAC-SHA1). Every TURN client
+/// that speaks the scheme, a browser's included, computes the same password from the same words.
+///
+/// Seen green on hmac 0.12.1 and sha1 0.10.7 before the upgrade.
+#[test]
+fn the_credential_is_hmac_sha1_of_the_username_byte_for_byte() {
+    let secret = [0x42u8; 32];
+    let keys = CallKeys { secret, scope_key: [0; 32], nonce_key: [0; 32], tag_key: [0; 32] };
+    assert_eq!(keys.credential_for("1700003600:0123456789abcdef0123456789abcdef-00112233"), "Tg06xpFLNqNEyzR4c+GZYJc0vEI=");
+}
+
 /// Credentials stop working when the relay restarts, even on the same database: the secret is
 /// made at start and kept nowhere. A forwarder of the new run refuses an Allocate made with the
 /// old run's credential (401); the old run's own forwarder accepted it.

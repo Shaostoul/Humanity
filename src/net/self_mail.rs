@@ -55,7 +55,7 @@ pub fn is_self_put(frame: &str, me: &str) -> bool {
 /// there is none: waiting too long only delays my other devices).
 pub fn random_delay() -> Duration {
     let mut b = [0u8; 8];
-    let r = if getrandom::getrandom(&mut b).is_ok() { u64::from_le_bytes(b) } else { u64::MAX };
+    let r = if getrandom::fill(&mut b).is_ok() { u64::from_le_bytes(b) } else { u64::MAX };
     delay_for(r)
 }
 

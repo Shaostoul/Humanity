@@ -53,7 +53,7 @@ pub const DOMAIN_KYBER: &str = "hum/kyber768/v1";
 
 /// Fill a buffer with cryptographically-secure OS randomness.
 fn os_random(buf: &mut [u8]) -> Result<()> {
-    getrandom::getrandom(buf).map_err(|e| Error::InvalidField {
+    getrandom::fill(buf).map_err(|e| Error::InvalidField {
         field: "os_rng".into(),
         reason: e.to_string(),
     })

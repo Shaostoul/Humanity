@@ -108,7 +108,7 @@ fn kem_pair(seed: &[u8; 64]) -> KemPair {
 }
 
 /// ML-KEM-768 encapsulation from fixed randomness `m` (FIPS 203 ML-KEM.Encaps_internal, which
-/// humanity-protocol's ACVP tests hold to NIST's vectors). Public in ml-kem 0.3.3, documented only
+/// humanity-protocol's ACVP tests hold to NIST's vectors). Public in ml-kem 0.3.4, documented only
 /// under its `hazmat` feature (off): used in tests and nowhere else.
 fn encapsulate_from(ek: &[u8], m: &[u8; 32]) -> (Vec<u8>, [u8; 32]) {
     let key_arr: Key<EncapsulationKey<MlKem768>> = Array::try_from(ek).expect("a 1184-byte key");

@@ -121,7 +121,7 @@ impl CallKeys {
     /// `use-auth-secret`, so any TURN client that speaks it can use ours.
     pub fn credential_for(&self, username: &str) -> String {
         use base64::Engine;
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         let mut mac = Hmac::<sha1::Sha1>::new_from_slice(&self.secret).expect("HMAC accepts any key length");
         mac.update(username.as_bytes());
         base64::engine::general_purpose::STANDARD.encode(mac.finalize().into_bytes())

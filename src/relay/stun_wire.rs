@@ -236,7 +236,7 @@ impl<'a> Message<'a> {
     /// 15.4): computed over the message up to the attribute, with the header's length field set as
     /// though the message ended right after it. False when there is none. Constant time.
     pub fn integrity_ok(&self, key: &[u8]) -> bool {
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         let Some(mi) = self.visible().find(|a| a.kind == ATTR_MESSAGE_INTEGRITY).copied() else {
             return false;
         };
@@ -308,7 +308,7 @@ impl MessageBuilder {
     /// Append MESSAGE-INTEGRITY: HMAC-SHA1 under `key` over everything so far, with the length
     /// field already counting the 24 bytes this attribute adds (RFC 5389 section 15.4).
     pub fn integrity(&mut self, key: &[u8]) -> &mut MessageBuilder {
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         self.set_len(24);
         let mut mac = Hmac::<sha1::Sha1>::new_from_slice(key).expect("HMAC accepts any key length");
         mac.update(&self.buf);

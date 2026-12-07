@@ -523,7 +523,6 @@ pub const PIN_PBKDF2_ITERS: u32 = 600_000;
 /// `AppConfig.pin_encrypted_seed` + `pin_salt`.
 pub fn encrypt_seed_with_pin(seed: &[u8; 32], pin: &str, device_key: &[u8; 32]) -> Result<(String, String), String> {
     use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-    use aes_gcm::aead::generic_array::GenericArray;
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD as B64;
 
@@ -532,7 +531,7 @@ pub fn encrypt_seed_with_pin(seed: &[u8; 32], pin: &str, device_key: &[u8; 32]) 
     }
 
     let mut salt = [0u8; 16];
-    getrandom::getrandom(&mut salt).map_err(|e| format!("RNG failed: {}", e))?;
+    getrandom::fill(&mut salt).map_err(|e| format!("RNG failed: {}", e))?;
 
     // Key material: PIN bytes ‖ device_key. The device_key half is
     // adversary-unknown without keychain access, so even a cracked PIN
@@ -547,12 +546,11 @@ pub fn encrypt_seed_with_pin(seed: &[u8; 32], pin: &str, device_key: &[u8; 32]) 
     crate::platform::key_wrap::wipe(&mut key_input);
 
     let mut iv = [0u8; 12];
-    getrandom::getrandom(&mut iv).map_err(|e| format!("RNG failed: {}", e))?;
+    getrandom::fill(&mut iv).map_err(|e| format!("RNG failed: {}", e))?;
 
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(&derived_key));
+    let cipher = Aes256Gcm::new((&derived_key).into());
     crate::platform::key_wrap::wipe(&mut derived_key);
-    let nonce = GenericArray::from_slice(&iv);
-    let ciphertext = cipher.encrypt(nonce, seed.as_slice())
+    let ciphertext = cipher.encrypt((&iv).into(), seed.as_slice())
         .map_err(|e| format!("PIN encrypt failed: {}", e))?;
 
     let mut combined = Vec::with_capacity(12 + ciphertext.len());
@@ -567,8 +565,7 @@ pub fn encrypt_seed_with_pin(seed: &[u8; 32], pin: &str, device_key: &[u8; 32]) 
 /// error — AES-GCM auth failure is the only signal and it's deliberately
 /// ambiguous to avoid leaking which input was bad.
 pub fn decrypt_seed_with_pin(encrypted: &str, salt: &str, pin: &str, device_key: &[u8; 32]) -> Result<[u8; 32], String> {
-    use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-    use aes_gcm::aead::generic_array::GenericArray;
+    use aes_gcm::{Aes256Gcm, KeyInit, aead::{Aead, Nonce}};
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD as B64;
 
@@ -590,10 +587,10 @@ pub fn decrypt_seed_with_pin(encrypted: &str, salt: &str, pin: &str, device_key:
     pbkdf2::pbkdf2_hmac::<sha2::Sha256>(&key_input, &salt_bytes, PIN_PBKDF2_ITERS, &mut derived_key);
     crate::platform::key_wrap::wipe(&mut key_input);
 
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(&derived_key));
+    let cipher = Aes256Gcm::new((&derived_key).into());
     crate::platform::key_wrap::wipe(&mut derived_key);
-    let nonce = GenericArray::from_slice(iv);
-    let mut plaintext = cipher.decrypt(nonce, ciphertext)
+    let nonce = Nonce::<Aes256Gcm>::try_from(iv).map_err(|_| "PIN blob too short".to_string())?;
+    let mut plaintext = cipher.decrypt(&nonce, ciphertext)
         .map_err(|_| "Wrong PIN or corrupted data".to_string())?;
 
     let out = <[u8; 32]>::try_from(plaintext.as_slice())
@@ -606,7 +603,7 @@ pub fn decrypt_seed_with_pin(encrypted: &str, salt: &str, pin: &str, device_key:
 /// once per identity when the user first sets up a PIN.
 pub fn generate_device_key() -> Result<[u8; 32], String> {
     let mut k = [0u8; 32];
-    getrandom::getrandom(&mut k).map_err(|e| format!("RNG failed: {}", e))?;
+    getrandom::fill(&mut k).map_err(|e| format!("RNG failed: {}", e))?;
     Ok(k)
 }
 
@@ -651,6 +648,23 @@ mod tests {
         let (enc, salt) = encrypt_seed_with_pin(&seed, "1234", &dk).unwrap();
         let decrypted = decrypt_seed_with_pin(&enc, &salt, "1234", &dk).unwrap();
         assert_eq!(decrypted, seed);
+    }
+
+    /// A QUICK-UNLOCK PIN BLOB WRITTEN BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06,
+    /// before aes-gcm 0.10 / pbkdf2 0.12 moved to 0.11 / 0.13): the frozen identity's 32 bytes
+    /// ([7;32]) locked with PIN "246810" and device key [0x5a;32], salt c0..cf, nonce d0..db, in the
+    /// layout `encrypt_seed_with_pin` writes (base64 of nonce || AES-256-GCM, the key PBKDF2-SHA-256
+    /// of the PIN and the device key at 600,000 rounds). Made independently with Node's crypto
+    /// (OpenSSL). Another PIN or device key opens nothing.
+    ///
+    /// Seen green on aes-gcm 0.10.3 and pbkdf2 0.12.2 before the upgrade.
+    #[test]
+    fn a_frozen_pin_blob_opens_with_its_pin_and_device_key() {
+        const SALT: &str = "wMHCw8TFxsfIycrLzM3Ozw==";
+        const BLOB: &str = "0NHS09TV1tfY2drbPpiSlfEEEInXr6Ynd0eiBJFXoeOd37n0tHnFikeeju35cg1IFGnqI4r3rWsJ7IVw";
+        assert_eq!(decrypt_seed_with_pin(BLOB, SALT, "246810", &[0x5a; 32]), Ok([7u8; 32]));
+        assert!(decrypt_seed_with_pin(BLOB, SALT, "246811", &[0x5a; 32]).is_err(), "another PIN");
+        assert!(decrypt_seed_with_pin(BLOB, SALT, "246810", &[0x5b; 32]).is_err(), "another device key");
     }
 
     #[test]

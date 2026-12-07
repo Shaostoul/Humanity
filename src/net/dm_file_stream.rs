@@ -21,7 +21,7 @@
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use aes_gcm::aes::cipher::BlockEncrypt;
+use aes_gcm::aes::cipher::BlockCipherEncrypt;
 use aes_gcm::aes::Aes256;
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ctr::cipher::{KeyIvInit, StreamCipher};
@@ -60,7 +60,7 @@ pub fn decrypt_file(src: &Path, out: &mut dyn Write, key_b64: &str, nonce_b64: &
     let mut j0 = [0u8; 16];
     j0[..12].copy_from_slice(&nonce);
     j0[15] = 1;
-    let mut ek_j0 = aes_gcm::aes::Block::clone_from_slice(&j0);
+    let mut ek_j0 = aes_gcm::aes::Block::from(j0);
     aes.encrypt_block(&mut ek_j0);
 
     // 1. The tag, over the whole ciphertext.
@@ -149,5 +149,44 @@ mod tests {
         let (_, other_key, _) = encrypt_attachment(b"x").unwrap();
         let mut out = Vec::new();
         assert!(decrypt_file(&path, &mut out, &other_key, &n).is_err() && out.is_empty(), "another key is refused");
+    }
+
+    /// A PRIVATE FILE SEALED BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT, BOTH WAYS (2026-12-06,
+    /// before aes-gcm 0.10 / ctr 0.9 / ghash 0.5 moved to 0.11 / 0.10 / 0.6). Key [0x11;32], nonce
+    /// [0x22;12], the layout both apps write (no associated data, the tag after the ciphertext),
+    /// every expected value made independently with Node's crypto (OpenSSL's AES-256-GCM): a small
+    /// file frozen whole opens through `decrypt_attachment` and through this module's own
+    /// two-pass decrypt (GHASH, then CTR from J0 + 1, both hand-assembled here from the aes, ghash
+    /// and ctr crates); and a file of three pieces and 37 bytes sealed through aes-gcm with the same
+    /// key and nonce is OpenSSL's ciphertext (its BLAKE3 and its tag), and opens to itself both ways.
+    ///
+    /// Seen green on aes-gcm 0.10.3, ctr 0.9.2 and ghash 0.5.1 before the upgrade.
+    #[test]
+    fn frozen_private_files_open_both_ways() {
+        let (k, n) = ("ERERERERERERERERERERERERERERERERERERERERERE=", "IiIiIiIiIiIiIiIi");
+        let plain = b"a private file, sealed the way both apps seal it\n";
+        let small = hex::decode("76d7773ba9b9fe2b801fb85524c3c5f56cf6ac8e0fe58c3f3a2a2a9f689845612a0bc32232d889ad6e2b884c8a782041b95e5a085d1cad258b453442b03a67aa55").unwrap();
+        assert_eq!(decrypt_attachment(&small, k, n).as_deref(), Ok(&plain[..]), "the one-shot decrypt of the frozen file");
+        let path = humanity_core::test_temp::file("dm_stream_frozen_small", "enc");
+        std::fs::write(&path, &small).unwrap();
+        let mut out = Vec::new();
+        assert_eq!(decrypt_file(&path, &mut out, k, n), Ok(plain.len() as u64));
+        assert_eq!(out, plain, "the streamed decrypt of the frozen file");
+
+        let len = 3 * PIECE + 37;
+        let big: Vec<u8> = (0..len).map(|i| (i * 31 % 251) as u8).collect();
+        let ct = {
+            use aes_gcm::aead::{Aead, KeyInit};
+            use aes_gcm::{Aes256Gcm, Key, Nonce};
+            Aes256Gcm::new(&Key::<Aes256Gcm>::from([0x11; 32])).encrypt(&Nonce::from([0x22; 12]), big.as_slice()).unwrap()
+        };
+        assert_eq!(blake3::hash(&ct).to_hex().as_str(), "61b0bdc6ba6955cde328bf44da349cce35d84f37062af6f2d8a1927eb17586ba", "AES-256-GCM over three pieces is not OpenSSL's");
+        assert_eq!(hex::encode(&ct[ct.len() - 16..]), "03c467867395aa660023fbfca8b84713", "the tag");
+        assert_eq!(decrypt_attachment(&ct, k, n).map(|p| p == big), Ok(true), "the one-shot decrypt of the big file");
+        let path = humanity_core::test_temp::file("dm_stream_frozen_big", "enc");
+        std::fs::write(&path, &ct).unwrap();
+        let mut out = Vec::new();
+        assert_eq!(decrypt_file(&path, &mut out, k, n), Ok(len as u64));
+        assert!(out == big, "the streamed decrypt of the big file");
     }
 }

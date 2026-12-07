@@ -24,7 +24,7 @@ use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{Signature, SigningKey};
 use p256::elliptic_curve::sec1::ToSec1Point;
 use p256::{PublicKey, SecretKey};
-use sha2_11::Sha256; // sha2 0.11, the digest hkdf 0.13 is built on (Cargo.toml)
+use sha2::Sha256;
 
 /// How long a push waits at the push service for an offline device, and how long its VAPID token
 /// is good for: 12 hours, what the relay has always sent (RFC 8292 caps a token at 24 hours).
@@ -147,7 +147,7 @@ pub fn build_request(
 /// fresh salt and a fresh one-off key pair of ours.
 pub fn encrypt(message: &[u8], ua_public: &[u8], auth: &[u8]) -> Result<Vec<u8>, String> {
     let mut salt = [0u8; 16];
-    getrandom::getrandom(&mut salt).map_err(|e| format!("no randomness for the salt: {e}"))?;
+    getrandom::fill(&mut salt).map_err(|e| format!("no randomness for the salt: {e}"))?;
     let as_secret = random_secret()?;
     encrypt_with(message, ua_public, auth, &salt, &as_secret)
 }
@@ -180,7 +180,7 @@ pub(crate) fn encrypt_with(
     record.extend_from_slice(message);
     record.push(0x02);
     let sealed = cipher
-        .encrypt(aes_gcm::Nonce::from_slice(&nonce), record.as_slice())
+        .encrypt((&nonce).into(), record.as_slice())
         .map_err(|_| "AES-GCM encryption failed".to_string())?;
 
     let keyid = as_public.to_sec1_point(false);
@@ -225,7 +225,7 @@ pub(crate) fn record_keys(
 fn random_secret() -> Result<SecretKey, String> {
     for _ in 0..8 {
         let mut raw = [0u8; 32];
-        getrandom::getrandom(&mut raw).map_err(|e| format!("no randomness for a key: {e}"))?;
+        getrandom::fill(&mut raw).map_err(|e| format!("no randomness for a key: {e}"))?;
         if let Ok(s) = SecretKey::from_slice(&raw) {
             return Ok(s);
         }

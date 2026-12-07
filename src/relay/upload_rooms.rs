@@ -99,7 +99,7 @@ fn ticket_key() -> &'static [u8; 32] {
     static KEY: OnceLock<[u8; 32]> = OnceLock::new();
     KEY.get_or_init(|| {
         let mut k = [0u8; 32];
-        getrandom::getrandom(&mut k).expect("the operating system's random source");
+        getrandom::fill(&mut k).expect("the operating system's random source");
         k
     })
 }

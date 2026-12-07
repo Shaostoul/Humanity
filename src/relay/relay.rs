@@ -3038,7 +3038,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         //   "hum/identify/v2\n" + audience + "\n" + nonce_hex + "\n" + public_key_hex
                         // and return it via IdentifyResponse before we bind.
                         let mut nonce_bytes = [0u8; 32];
-                        if getrandom::getrandom(&mut nonce_bytes).is_err() {
+                        if getrandom::fill(&mut nonce_bytes).is_err() {
                             tracing::error!("RNG failed for identify nonce");
                             continue;
                         }

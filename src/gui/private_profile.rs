@@ -38,8 +38,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use aes_gcm::aead::{Aead, AeadCore, KeyInit, OsRng as AesOsRng};
-use aes_gcm::{Aes256Gcm, Key, Nonce};
+use aes_gcm::aead::{Aead, Generate, KeyInit, Nonce};
+use aes_gcm::Aes256Gcm;
 
 use crate::gui::GuiState;
 
@@ -182,8 +182,8 @@ pub(crate) fn path_in(dir: &Path, identity_hex: &str) -> PathBuf {
 
 fn seal(seed: &[u8], text: &str) -> Option<Vec<u8>> {
     let key = blake3::derive_key(FILE_KEY_DOMAIN, seed);
-    let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
-    let ct = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key)).encrypt(&nonce, text.as_bytes()).ok()?;
+    let nonce = Nonce::<Aes256Gcm>::generate();
+    let ct = Aes256Gcm::new((&key).into()).encrypt(&nonce, text.as_bytes()).ok()?;
     let mut bytes = nonce.as_slice().to_vec();
     bytes.extend_from_slice(&ct);
     Some(bytes)
@@ -195,7 +195,7 @@ fn open(seed: &[u8], raw: &[u8]) -> Option<Record> {
     }
     let key = blake3::derive_key(FILE_KEY_DOMAIN, seed);
     let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key)).decrypt(Nonce::from_slice(nonce), ct).ok()?;
+    let plain = Aes256Gcm::new((&key).into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
     serde_json::from_slice::<Record>(&plain).ok().filter(|r| r.v == BODY_VERSION)
 }
 
@@ -303,6 +303,18 @@ mod tests {
         let d = std::env::temp_dir().join(format!("hum-profile-private-{tag}-{nanos}"));
         std::fs::create_dir_all(&d).expect("a test folder");
         d
+    }
+
+    /// A FILE SEALED BEFORE A LIBRARY UPGRADE STILL OPENS (2026-12-06, the cryptography upgrade):
+    /// nonce(12) || AES-256-GCM under BLAKE3 derive_key("hum/profile-private/v1", seed), made by
+    /// Node's own AES-GCM and the vendored BLAKE3, not by this crate.
+    #[test]
+    fn a_frozen_private_profile_opens() {
+        let raw = hex::decode("606162636465666768696a6b398d524829dfb5d7952f6477d7e78267f602e821caa7587a6f66f11a7f47d341b327955fa7e2c19d5bad6e666963b175f2a71943d430f72c40ed7ab62d85604a607d06453e083678d403eeeb7a7527968590a0bbcab9").unwrap();
+        let r = open(&[7u8; 32], &raw).expect("the frozen file opens");
+        assert_eq!(r.notes, "sealed before the upgrade");
+        assert_eq!(r.body.get("height").map(String::as_str), Some("180 cm"));
+        assert!(open(&[8u8; 32], &raw).is_none(), "another seed opens nothing");
     }
 
     fn unlocked(seed: u8, key: &str) -> GuiState {

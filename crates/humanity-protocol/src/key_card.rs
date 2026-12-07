@@ -385,7 +385,7 @@ pub fn random_u32() -> u32 {
     let mut b = [0u8; 4];
     // The OS generator does not fail on the platforms the apps run on; were it to, every ask would
     // draw the same set, which is still four groups to compare (never fewer).
-    let _ = getrandom::getrandom(&mut b);
+    let _ = getrandom::fill(&mut b);
     u32::from_le_bytes(b)
 }
 

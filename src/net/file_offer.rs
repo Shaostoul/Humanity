@@ -222,7 +222,7 @@ pub fn parse_note(text: &str) -> Option<Note> {
 /// give (nothing is offered then).
 pub fn new_id() -> Option<String> {
     let mut b = [0u8; 16];
-    getrandom::getrandom(&mut b).ok()?;
+    getrandom::fill(&mut b).ok()?;
     Some(hex::encode(b))
 }
 

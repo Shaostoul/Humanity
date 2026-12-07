@@ -80,7 +80,7 @@ fn dm_keypair(byte: u8) -> DmPqKeypair {
 
 /// ML-KEM-768 encapsulation from the fixed randomness `m` (FIPS 203 ML-KEM.Encaps_internal, held to
 /// NIST's vectors by pq_acvp_tests.rs), to a base64 key parsed the way `pq_crypto::encapsulate_to`
-/// parses it. `encapsulate_deterministic` is public in ml-kem 0.3.3 (documented only under its
+/// parses it. `encapsulate_deterministic` is public in ml-kem 0.3.4 (documented only under its
 /// `hazmat` feature, which is off): used in tests and nowhere else.
 fn encapsulate_from(ek_b64: &str, m: &[u8; 32]) -> (Vec<u8>, [u8; 32]) {
     let ek_bytes = B64.decode(ek_b64).expect("base64 key");

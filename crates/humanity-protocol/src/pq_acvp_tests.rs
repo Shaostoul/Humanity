@@ -2,7 +2,7 @@
 //! review's plan item 1b, docs/reference/research/2026-11-16-pqc-review/).
 //!
 //! The known-answer and cross tests hold our two implementations to EACH OTHER; these hold this
-//! crate's (ml-kem 0.3.3, ml-dsa 0.1.1, exactly as Cargo.toml pins them) to THE STANDARD: NIST's
+//! crate's (ml-kem 0.3.4, ml-dsa 0.1.2, exactly as Cargo.toml pins them) to THE STANDARD: NIST's
 //! ACVP vectors (FIPS 203, FIPS 204, the "internal projection" files, which carry the expected
 //! answers), cut down to the parameter sets HumanityOS uses, ML-KEM-768 and ML-DSA-65, by
 //! scripts/acvp-extract.mjs into scripts/tests/fixtures/acvp/ (each fixture names its ACVP-Server

@@ -150,6 +150,38 @@ mod tests {
         assert_eq!(hex::encode(tag), "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659");
     }
 
+    /// PBKDF2-HMAC-SHA-256 GIVES THE SAME BYTES WHATEVER THE LIBRARY VERSION (2026-12-06, before the
+    /// pbkdf2 0.12 / hmac 0.12 / sha2 0.10 generation moved to pbkdf2 0.13 / hmac 0.13 / sha2 0.11).
+    /// The desktop vault (600,000 rounds), the protected setup's PIN and the quick-unlock PIN all
+    /// derive their keys here or with the same call, so a changed byte locks every person out of
+    /// their own identity. The vectors: RFC 7914 section 11 (its two PBKDF2-HMAC-SHA256 cases, whose
+    /// first 32 bytes are what a 32-byte derivation gives: PBKDF2's first block is the same whatever
+    /// the length asked), the widely published "password"/"salt" values at 1, 2 and 4,096 rounds,
+    /// and one at the vault's 600,000 rounds. Every value computed independently with Node's crypto
+    /// (OpenSSL, `crypto.pbkdf2Sync`).
+    ///
+    /// Seen green on pbkdf2 0.12.2 before the upgrade.
+    #[cfg(feature = "native")]
+    #[test]
+    fn pbkdf2_sha256_known_answers_survive_the_library_upgrade() {
+        let cases: [(&[u8], &[u8], u32, &str); 6] = [
+            (b"passwd", b"salt", 1, "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"),
+            (b"Password", b"NaCl", 80_000, "4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56"),
+            (b"password", b"salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"),
+            (b"password", b"salt", 2, "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43"),
+            (b"password", b"salt", 4096, "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a"),
+            (
+                b"correct horse battery staple",
+                &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+                600_000,
+                "ef177144eec9420cbc1093d2a8b344a92bc506d0d4ec9c028dd19f8324d8c1e6",
+            ),
+        ];
+        for (secret, salt, rounds, want) in cases {
+            assert_eq!(hex::encode(pbkdf2_sha256(secret, salt, rounds)), want, "PBKDF2-HMAC-SHA-256 at {rounds} rounds");
+        }
+    }
+
     #[test]
     fn deterministic_with_same_inputs() {
         let pw = b"correct horse battery staple";

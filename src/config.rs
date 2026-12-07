@@ -1389,25 +1389,23 @@ fn default_voice_vad_threshold() -> f32 { 0.05 }
 #[cfg(feature = "native")]
 pub fn encrypt_private_key(key_bytes: &[u8], passphrase: &str) -> Result<(String, String, u32), String> {
     use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-    use aes_gcm::aead::generic_array::GenericArray;
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD as B64;
 
     // Generate random 16-byte salt
     let mut salt = [0u8; 16];
-    getrandom::getrandom(&mut salt).map_err(|e| format!("RNG failed: {}", e))?;
+    getrandom::fill(&mut salt).map_err(|e| format!("RNG failed: {}", e))?;
 
     // Derive 32-byte AES key via PBKDF2-SHA256
     let derived_key = humanity_protocol::kdf::pbkdf2_sha256(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS_NEW);
 
     // Generate random 12-byte IV
     let mut iv = [0u8; 12];
-    getrandom::getrandom(&mut iv).map_err(|e| format!("RNG failed: {}", e))?;
+    getrandom::fill(&mut iv).map_err(|e| format!("RNG failed: {}", e))?;
 
     // AES-256-GCM encrypt
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(&derived_key));
-    let nonce = GenericArray::from_slice(&iv);
-    let ciphertext = cipher.encrypt(nonce, key_bytes)
+    let cipher = Aes256Gcm::new((&derived_key).into());
+    let ciphertext = cipher.encrypt((&iv).into(), key_bytes)
         .map_err(|e| format!("Encryption failed: {}", e))?;
 
     // Combine: iv (12) + ciphertext_with_tag
@@ -1429,8 +1427,7 @@ pub fn encrypt_private_key(key_bytes: &[u8], passphrase: &str) -> Result<(String
 /// to avoid leaking which input was bad.
 #[cfg(feature = "native")]
 pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterations: u32) -> Result<Vec<u8>, String> {
-    use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-    use aes_gcm::aead::generic_array::GenericArray;
+    use aes_gcm::{Aes256Gcm, KeyInit, aead::{Aead, Nonce}};
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD as B64;
 
@@ -1456,9 +1453,9 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     let derived_key = humanity_protocol::kdf::pbkdf2_sha256(passphrase.as_bytes(), &salt_bytes, iters);
 
     // AES-256-GCM decrypt
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(&derived_key));
-    let nonce = GenericArray::from_slice(iv);
-    let plaintext = cipher.decrypt(nonce, ciphertext)
+    let cipher = Aes256Gcm::new((&derived_key).into());
+    let nonce = Nonce::<Aes256Gcm>::try_from(iv).map_err(|_| "Encrypted data too short".to_string())?;
+    let plaintext = cipher.decrypt(&nonce, ciphertext)
         .map_err(|_| "Decryption failed: wrong passphrase or corrupted data".to_string())?;
 
     if plaintext.len() != 32 {
@@ -3036,17 +3033,16 @@ mod pbkdf2_migration_tests {
     /// the test can simulate a pre-v0.277.0 100k-iter vault.
     fn encrypt_at(key_bytes: &[u8], passphrase: &str, iters: u32) -> (String, String, u32) {
         use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-        use aes_gcm::aead::generic_array::GenericArray;
         use base64::Engine;
         use base64::engine::general_purpose::STANDARD as B64;
         let mut salt = [0u8; 16];
-        getrandom::getrandom(&mut salt).unwrap();
+        getrandom::fill(&mut salt).unwrap();
         let mut derived = [0u8; 32];
         pbkdf2::pbkdf2_hmac::<sha2::Sha256>(passphrase.as_bytes(), &salt, iters, &mut derived);
         let mut iv = [0u8; 12];
-        getrandom::getrandom(&mut iv).unwrap();
-        let cipher = Aes256Gcm::new(GenericArray::from_slice(&derived));
-        let ct = cipher.encrypt(GenericArray::from_slice(&iv), key_bytes).unwrap();
+        getrandom::fill(&mut iv).unwrap();
+        let cipher = Aes256Gcm::new((&derived).into());
+        let ct = cipher.encrypt((&iv).into(), key_bytes).unwrap();
         let mut combined = Vec::with_capacity(12 + ct.len());
         combined.extend_from_slice(&iv);
         combined.extend_from_slice(&ct);
@@ -3123,6 +3119,28 @@ mod pbkdf2_migration_tests {
         let (enc, salt, _) = encrypt_at(&key, "pw", PBKDF2_ITERATIONS_LEGACY);
         let decrypted = decrypt_private_key(&enc, &salt, "pw", 0).unwrap();
         assert_eq!(decrypted, key);
+    }
+
+    /// A VAULT WRITTEN BEFORE A LIBRARY UPGRADE STILL OPENS AFTER IT (2026-12-06, before the
+    /// aes-gcm 0.10 / pbkdf2 0.12 generation moved to aes-gcm 0.11 / pbkdf2 0.13): two frozen vaults,
+    /// the frozen identity's 32 bytes ([7;32]) locked with the passphrase "correct horse battery
+    /// staple", salt a0..af, nonce b0..bb, one at today's 600,000 rounds and one at the 100,000 the
+    /// active migration still opens, each base64(nonce || AES-256-GCM ciphertext and tag) the way
+    /// `encrypt_private_key` writes them. Both made independently with Node's crypto (OpenSSL's
+    /// PBKDF2 and AES-256-GCM), never with the Rust crates, so they also say the vault is the
+    /// standard construction. A wrong passphrase or the other round count opens neither.
+    ///
+    /// Seen green on aes-gcm 0.10.3 and pbkdf2 0.12.2 before the upgrade.
+    #[test]
+    fn frozen_vaults_open_at_both_round_counts() {
+        const SALT: &str = "oKGio6SlpqeoqaqrrK2urw==";
+        const AT_600K: &str = "sLGys7S1tre4ubq7+A624WUMegxLpcs/Joip+zzcz5ZzdElTGbN8flYAAkZN7rauoxu61x4pFBy3lO54";
+        const AT_100K: &str = "sLGys7S1tre4ubq7pp/F97ygLSEfuLfcxFJAKOLT4C5R25afwemAwKDsRyZJlAtOSDZheFBRF+FrCFyf";
+        let pass = "correct horse battery staple";
+        assert_eq!(decrypt_private_key(AT_600K, SALT, pass, PBKDF2_ITERATIONS_NEW), Ok(vec![7u8; 32]), "the 600,000-round vault");
+        assert_eq!(decrypt_private_key(AT_100K, SALT, pass, PBKDF2_ITERATIONS_LEGACY), Ok(vec![7u8; 32]), "the 100,000-round vault");
+        assert!(decrypt_private_key(AT_600K, SALT, "correct horse battery stapler", PBKDF2_ITERATIONS_NEW).is_err(), "a wrong passphrase");
+        assert!(decrypt_private_key(AT_600K, SALT, pass, PBKDF2_ITERATIONS_LEGACY).is_err(), "the other round count");
     }
 
     #[test]

@@ -32,8 +32,8 @@
 use std::path::{Path, PathBuf};
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce},
+    Aes256Gcm,
 };
 use serde::{Deserialize, Serialize};
 
@@ -159,7 +159,7 @@ fn is_chain(id: &str) -> bool {
 /// A new task id: 128 random bits from the operating system.
 pub fn new_id() -> String {
     let mut bytes = [0u8; 16];
-    if getrandom::getrandom(&mut bytes).is_err() {
+    if getrandom::fill(&mut bytes).is_err() {
         // No OS randomness (never seen on a desktop): the time and a hash still give an id no
         // other device picks by chance.
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
@@ -350,7 +350,7 @@ fn open_body(key: &[u8; 32], raw: &[u8]) -> Option<Body> {
         return None;
     }
     let (nonce, ct) = raw.split_at(12);
-    let plain = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key)).decrypt(Nonce::from_slice(nonce), ct).ok()?;
+    let plain = Aes256Gcm::new(key.into()).decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, ct).ok()?;
     serde_json::from_slice::<Body>(&plain).ok()
 }
 
@@ -468,8 +468,8 @@ impl MineTasks {
         }
         let body = Body { records: self.records(), unsent: self.unsent.clone() };
         let Ok(json) = serde_json::to_vec(&body) else { return };
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.key));
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
+        let cipher = Aes256Gcm::new((&self.key).into());
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
         let mut out = Vec::with_capacity(12 + ct.len());
         out.extend_from_slice(nonce.as_slice());

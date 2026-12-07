@@ -266,7 +266,7 @@ impl PinVerifier {
     /// A verifier for `pin` under a fresh random salt, at `PIN_ITERATIONS`.
     pub fn new(pin: &str) -> Result<Self, String> {
         let mut salt = [0u8; 16];
-        getrandom::getrandom(&mut salt).map_err(|e| format!("RNG failed: {e}"))?;
+        getrandom::fill(&mut salt).map_err(|e| format!("RNG failed: {e}"))?;
         Ok(Self::with_salt(pin, &salt, PIN_ITERATIONS))
     }
 

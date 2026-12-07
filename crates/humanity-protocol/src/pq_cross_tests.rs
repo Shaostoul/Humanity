@@ -69,7 +69,7 @@ fn dsa_keypair() -> DilithiumKeypair {
 
 /// ML-KEM-768 encapsulation from fixed randomness `m` (FIPS 203 ML-KEM.Encaps_internal), to the
 /// encapsulation key's BYTES, parsed the way `encapsulate_to` parses them. `encapsulate_deterministic`
-/// is public in ml-kem 0.3.3 (documented only under its `hazmat` feature, which is not turned on):
+/// is public in ml-kem 0.3.4 (documented only under its `hazmat` feature, which is not turned on):
 /// used here, in tests, and nowhere else.
 fn encapsulate_from(ek_bytes: &[u8], m: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
     let key_arr: Key<EncapsulationKey<MlKem768>> = Array::try_from(ek_bytes).expect("a 1184-byte key");
@@ -88,7 +88,7 @@ fn rust_half_now() -> Value {
     let (dct, dss) = encapsulate_from(&ek, &KEM_M);
     let sig = dsa_keypair().sign(DSA_MESSAGE.as_bytes());
     json!({
-        "written_by": "crates/humanity-protocol/src/pq_cross_tests.rs write_the_rust_half (RustCrypto ml-kem 0.3.3, ml-dsa 0.1.1)",
+        "written_by": "crates/humanity-protocol/src/pq_cross_tests.rs write_the_rust_half (RustCrypto ml-kem 0.3.4, ml-dsa 0.1.2)",
         "kem": {
             "recipient_master_byte": KEM_MASTER_BYTE,
             "ek_b64": B64.encode(&ek),

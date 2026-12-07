@@ -216,7 +216,7 @@ fn write_endpoint_file(body: &serde_json::Value) {
 
 fn new_token() -> Result<String, String> {
     let mut b = [0u8; 32];
-    getrandom::getrandom(&mut b).map_err(|e| format!("no random bytes for the token: {e}"))?;
+    getrandom::fill(&mut b).map_err(|e| format!("no random bytes for the token: {e}"))?;
     Ok(b.iter().map(|x| format!("{x:02x}")).collect())
 }
 

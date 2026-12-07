@@ -33,8 +33,8 @@
 //! scripts/tests/recovery-web.test.js, holds the two to each other. Change both or neither.
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, Payload},
-    Aes256Gcm, Key, Nonce,
+    aead::{Aead, KeyInit, Nonce, Payload},
+    Aes256Gcm,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ciborium::Value;
@@ -133,11 +133,11 @@ pub fn seal(domain: &str, recipient: &[u8], aad: &[u8], plain: &[u8]) -> Result<
     }
     let (kem_ct, ss) = encapsulate_to(recipient).map_err(|e| format!("encapsulate: {e}"))?;
     let key = blake3::derive_key(domain, &ss);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
+    let cipher = Aes256Gcm::new((&key).into());
     let mut nonce = [0u8; 12];
-    getrandom::getrandom(&mut nonce).map_err(|e| format!("random: {e}"))?;
+    getrandom::fill(&mut nonce).map_err(|e| format!("random: {e}"))?;
     let body = cipher
-        .encrypt(Nonce::from_slice(&nonce), Payload { msg: plain, aad })
+        .encrypt((&nonce).into(), Payload { msg: plain, aad })
         .map_err(|e| format!("seal: {e}"))?;
     let mut out = Vec::with_capacity(kem_ct.len() + 12 + body.len());
     out.extend_from_slice(&kem_ct);
@@ -156,8 +156,8 @@ pub fn open(domain: &str, me: &KyberKeypair, aad: &[u8], sealed: &[u8]) -> Optio
     let (nonce, body) = rest.split_at(12);
     let ss = me.decapsulate(kem_ct).ok()?;
     let key = blake3::derive_key(domain, &ss);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
-    cipher.decrypt(Nonce::from_slice(nonce), Payload { msg: body, aad }).ok()
+    let cipher = Aes256Gcm::new((&key).into());
+    cipher.decrypt(&Nonce::<Aes256Gcm>::try_from(nonce).ok()?, Payload { msg: body, aad }).ok()
 }
 
 // ── Shamir's secret sharing ──
@@ -331,7 +331,7 @@ pub fn show_code(code: &str) -> String {
 /// A setup's id: 16 random bytes in lowercase hex.
 pub fn new_set_id() -> Result<String, String> {
     let mut b = [0u8; 16];
-    getrandom::getrandom(&mut b).map_err(|e| format!("random: {e}"))?;
+    getrandom::fill(&mut b).map_err(|e| format!("random: {e}"))?;
     Ok(hex::encode(b))
 }
 
@@ -513,7 +513,7 @@ pub fn build_setup(
     let mut objects = Vec::with_capacity(total);
     for (slot, (person, share)) in people.iter().zip(shares.iter()).enumerate() {
         let mut token = [0u8; TOKEN_LEN];
-        getrandom::getrandom(&mut token).map_err(|e| format!("random: {e}"))?;
+        getrandom::fill(&mut token).map_err(|e| format!("random: {e}"))?;
         let mut plain = Vec::with_capacity(SHARE_LEN + TOKEN_LEN);
         plain.extend_from_slice(share);
         plain.extend_from_slice(&token);
@@ -658,10 +658,10 @@ impl OneTimeAsk {
     /// A fresh one-time key pair and close secret from the operating system's random source.
     pub fn new() -> Result<Self, String> {
         let mut seed = [0u8; KYBER_SEED_LEN];
-        getrandom::getrandom(&mut seed).map_err(|e| format!("random: {e}"))?;
+        getrandom::fill(&mut seed).map_err(|e| format!("random: {e}"))?;
         let keys = KyberKeypair::from_seed(&seed).map_err(|e| format!("Kyber keygen: {e}"))?;
         let mut close_secret = [0u8; 32];
-        getrandom::getrandom(&mut close_secret).map_err(|e| format!("random: {e}"))?;
+        getrandom::fill(&mut close_secret).map_err(|e| format!("random: {e}"))?;
         let public = keys.public_key();
         Ok(Self { keys, public, close_secret })
     }

@@ -21,8 +21,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, Generate, KeyInit, Nonce},
+    Aes256Gcm,
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,12 +69,11 @@ impl KeyPins {
     fn load_at(seed: &[u8], identity_hex: &str, path: PathBuf) -> Self {
         let mut pins = Self { path, key: blake3::derive_key(PINS_KEY_DOMAIN, seed), me: identity_hex.to_string(), body: PinsBody::default() };
         if let Ok(raw) = std::fs::read(&pins.path) {
-            if raw.len() > 12 {
-                let (nonce, ct) = raw.split_at(12);
-                let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&pins.key));
+            if let Some((nonce, ct)) = raw.split_first_chunk::<12>() {
+                let cipher = Aes256Gcm::new((&pins.key).into());
                 // A file that does not open (damaged, or another seed's) starts empty: every card is
                 // then checked and pinned afresh, which is safe, and the file is replaced on save.
-                if let Ok(plain) = cipher.decrypt(Nonce::from_slice(nonce), ct) {
+                if let Ok(plain) = cipher.decrypt(nonce.into(), ct) {
                     if let Ok(body) = serde_json::from_slice::<PinsBody>(&plain) {
                         pins.body = body;
                     }
@@ -100,8 +99,8 @@ impl KeyPins {
     /// Persist (encrypt, write to a temp file, rename over the old one).
     pub fn save(&self) {
         let Ok(json) = serde_json::to_vec(&self.body) else { return };
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&self.key));
-        let nonce = Aes256Gcm::generate_nonce(&mut AesOsRng);
+        let cipher = Aes256Gcm::new((&self.key).into());
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let Ok(ct) = cipher.encrypt(&nonce, json.as_slice()) else { return };
         let mut out = Vec::with_capacity(12 + ct.len());
         out.extend_from_slice(nonce.as_slice());
@@ -271,6 +270,23 @@ mod tests {
         assert_eq!(again.changed("ann").map(|p| p.kyber.as_str()), Some("K2"));
         let other = pins.reloaded(&[64u8; 32]);
         assert!(other.pinned("ann").is_none(), "another seed opened the file");
+        let _ = std::fs::remove_file(&pins.path);
+    }
+
+    /// PINS WRITTEN BEFORE A LIBRARY UPGRADE STILL OPEN AFTER IT (2026-12-06, before aes-gcm 0.10
+    /// moved to 0.11): a frozen pins file for the frozen identity ([7;32]), nonce 20..2b ||
+    /// AES-256-GCM under BLAKE3 `derive_key("hum/key-pins/v1", seed)`, made independently with
+    /// Node's crypto (OpenSSL's AES-256-GCM, the key from the vendored noble BLAKE3), loads with its
+    /// pin and its change waiting. A pins file that did not open would pin every card afresh.
+    ///
+    /// Seen green on aes-gcm 0.10.3 before the upgrade.
+    #[test]
+    fn a_frozen_pins_file_opens() {
+        let pins = KeyPins::in_temp(&[7u8; 32], "me", "frozen");
+        std::fs::write(&pins.path, hex::decode("202122232425262728292a2b3b992ad8dff44a85267d7ff6830d0c7b132de64f578cd469e70c0ce1e564ea2f49c491907c635b0fab55ae4f6d83fa58562ccc8142325b8cee058a4124e01e9b291a7de1d67971b9453047dfc2b031e6ea4b6bf63a4371648dab490171d496386e98").unwrap()).unwrap();
+        let again = pins.reloaded(&[7u8; 32]);
+        assert_eq!(again.pinned("ann").map(|p| (p.kyber.as_str(), p.at)), Some(("K1", 100)));
+        assert_eq!(again.changed("ann").map(|p| (p.kyber.as_str(), p.at)), Some(("K2", 200)));
         let _ = std::fs::remove_file(&pins.path);
     }
 }

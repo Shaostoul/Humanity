@@ -169,7 +169,7 @@ impl Tickets {
         }
         while live.by_value.len() >= self.room && live.drop_oldest() {}
         let mut raw = [0u8; 32];
-        getrandom::getrandom(&mut raw).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to make a ticket: {e}")))?;
+        getrandom::fill(&mut raw).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to make a ticket: {e}")))?;
         let ticket = Ticket { item, file: print("file", filename), member_row, person, until: now + TICKET_LIFE };
         live.by_value.insert(raw, ticket);
         live.oldest_first.push_back(raw);

@@ -47,6 +47,22 @@ fn the_note_is_the_shared_fixture() {
     assert!(!is_note("I wrote [[hum:task:v1]] in a message"));
 }
 
+/// TASKS KEPT BEFORE A LIBRARY UPGRADE STILL OPEN AFTER IT (2026-12-06, before aes-gcm 0.10 moved
+/// to 0.11): a frozen file for the frozen identity ([7;32]), nonce 40..4b || AES-256-GCM under
+/// BLAKE3 `derive_key("hum/tasks-mine/v1", seed)`, made independently with Node's crypto (OpenSSL's
+/// AES-256-GCM, the key from the vendored noble BLAKE3), opens to its task and its unsent id.
+///
+/// Seen green on aes-gcm 0.10.3 before the upgrade.
+#[test]
+fn a_frozen_tasks_file_opens() {
+    let raw = hex::decode("404142434445464748494a4bbc8fdecf6118f26be3e437f12bd24dadd32d8cb9be41c9d8a37a82151a8e85662b13555bee7701ea569fb26108a274969766720efc9bde459201b82ec213975cfc9098285b85a1096571a6c76db9e3bc5e335960a3ff9a654d282d6c12a75f8fd180a3b3a0471cf880676124a5e7e4bd6b0ce29149435bb6f9a1755f3b6c32817af89e9deca0d0315c2a5f9bb26a35c622c8b294b03d4d4e84d7eacbbd9233f586510c17b6f5b773777f").unwrap();
+    let body = open_body(&blake3::derive_key(FILE_KEY_DOMAIN, &[7u8; 32]), &raw).expect("the frozen file opens");
+    assert_eq!(body.records.len(), 1);
+    assert_eq!((body.records[0].id.as_str(), body.records[0].title.as_str(), body.records[0].updated_at), ("0123456789abcdef0123456789abcdef", "sealed before the upgrade", 100));
+    assert_eq!(body.unsent, vec!["0123456789abcdef0123456789abcdef".to_string()]);
+    assert!(open_body(&blake3::derive_key(FILE_KEY_DOMAIN, &[8u8; 32]), &raw).is_none(), "another identity");
+}
+
 /// THE MERGE: the later change wins in any order of arrival; at the same time a deletion wins,
 /// then the later status, then the higher priority; a repeat changes nothing; a deletion keeps no
 /// words and an older version cannot bring the task back. Seen red 2026-11-02 with `rank` leaving

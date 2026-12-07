@@ -8,7 +8,7 @@
 //! (requests are signed in the `Authorization` header, never presigned), not in any error
 //! (errors carry S3's error code and the HTTP status only), and not in any log.
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256};
 
 use super::dest::DestinationConfig;
@@ -239,7 +239,7 @@ fn canonical_query(q: &[(String, String)]) -> String {
 }
 
 fn hmac(key: &[u8], data: &str) -> Vec<u8> {
-    let mut m = <HmacSha256 as Mac>::new_from_slice(key).expect("HMAC takes any key length");
+    let mut m = <HmacSha256 as KeyInit>::new_from_slice(key).expect("HMAC takes any key length");
     m.update(data.as_bytes());
     m.finalize().into_bytes().to_vec()
 }

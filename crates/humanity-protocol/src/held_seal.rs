@@ -69,7 +69,7 @@ use std::io::{Read, Write};
 
 use aes_gcm::{
     aead::{Aead, KeyInit, Payload},
-    Aes256Gcm, Key, Nonce,
+    Aes256Gcm,
 };
 
 use super::pq_crypto::{encapsulate_to, KyberKeypair, KYBER_CIPHERTEXT_LEN, KYBER_EK_LEN};
@@ -169,7 +169,7 @@ pub const RESTORE_DOMAIN: &str = "hum/held-restore/v1";
 pub const RESTORE_PLAN_FILE: &str = "restore.plan";
 
 fn restore_cipher(restore_key: &[u8; 32]) -> Aes256Gcm {
-    Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&blake3::derive_key(RESTORE_DOMAIN, restore_key)))
+    Aes256Gcm::new(&blake3::derive_key(RESTORE_DOMAIN, restore_key).into())
 }
 
 fn restore_aad(package: &str) -> String {
@@ -180,7 +180,7 @@ fn restore_aad(package: &str) -> String {
 /// made for this one plan (the module's header).
 pub fn seal_restore_plan(restore_key: &[u8; 32], package: &str, plain: &[u8]) -> Result<Vec<u8>, String> {
     restore_cipher(restore_key)
-        .encrypt(Nonce::from_slice(&[0u8; 12]), Payload { msg: plain, aad: restore_aad(package).as_bytes() })
+        .encrypt(&[0u8; 12].into(), Payload { msg: plain, aad: restore_aad(package).as_bytes() })
         .map_err(|e| format!("seal: {e}"))
 }
 
@@ -188,7 +188,7 @@ pub fn seal_restore_plan(restore_key: &[u8; 32], package: &str, plain: &[u8]) ->
 /// key, another package or an altered plan.
 pub fn open_restore_plan(restore_key: &[u8; 32], package: &str, sealed: &[u8]) -> Result<Vec<u8>, String> {
     restore_cipher(restore_key)
-        .decrypt(Nonce::from_slice(&[0u8; 12]), Payload { msg: sealed, aad: restore_aad(package).as_bytes() })
+        .decrypt(&[0u8; 12].into(), Payload { msg: sealed, aad: restore_aad(package).as_bytes() })
         .map_err(|_| "the restore key does not open this package's plan".to_string())
 }
 
@@ -267,9 +267,9 @@ pub fn header_hash(header: &[u8]) -> String {
 fn unwrap_slot(me: &KyberKeypair, context: &str, h: &Header, slot: usize) -> Option<[u8; 32]> {
     let bytes = h.slots.get(slot * SLOT..(slot + 1) * SLOT)?;
     let ss = me.decapsulate(&bytes[..KYBER_CIPHERTEXT_LEN]).ok()?;
-    let wrap = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&blake3::derive_key(WRAP_DOMAIN, &ss)));
+    let wrap = Aes256Gcm::new(&blake3::derive_key(WRAP_DOMAIN, &ss).into());
     let key = wrap
-        .decrypt(Nonce::from_slice(&[0u8; 12]), Payload { msg: &bytes[KYBER_CIPHERTEXT_LEN..], aad: wrap_aad(context, h.recipients, slot, &h.commitment).as_bytes() })
+        .decrypt(&[0u8; 12].into(), Payload { msg: &bytes[KYBER_CIPHERTEXT_LEN..], aad: wrap_aad(context, h.recipients, slot, &h.commitment).as_bytes() })
         .ok()?;
     key.try_into().ok()
 }
@@ -307,9 +307,9 @@ fn wrap_for(part_key: &[u8; 32], commitment: &[u8; COMMITMENT], recipients: &[&[
             return Err(format!("a Kyber768 public key is {KYBER_EK_LEN} bytes, not {}", recipient.len()));
         }
         let (kem_ct, ss) = encapsulate_to(recipient).map_err(|e| format!("encapsulate: {e}"))?;
-        let wrap = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&blake3::derive_key(WRAP_DOMAIN, &ss)));
+        let wrap = Aes256Gcm::new(&blake3::derive_key(WRAP_DOMAIN, &ss).into());
         let wrapped = wrap
-            .encrypt(Nonce::from_slice(&[0u8; 12]), Payload { msg: part_key, aad: wrap_aad(context, recipients.len(), slot, commitment).as_bytes() })
+            .encrypt(&[0u8; 12].into(), Payload { msg: part_key, aad: wrap_aad(context, recipients.len(), slot, commitment).as_bytes() })
             .map_err(|e| format!("wrap: {e}"))?;
         out.extend_from_slice(&kem_ct);
         out.extend_from_slice(&wrapped);
@@ -387,10 +387,10 @@ impl<R: Read> Sealer<R> {
     /// [`MAX_RECIPIENTS`]): a fresh part key, committed to and wrapped for each of them.
     pub fn new(recipients: &[&[u8]], context: &str, mut src: R) -> Result<Self, String> {
         let mut part_key = [0u8; 32];
-        getrandom::getrandom(&mut part_key).map_err(|e| format!("random: {e}"))?;
+        getrandom::fill(&mut part_key).map_err(|e| format!("random: {e}"))?;
         let commitment = key_commitment(&part_key);
         let out = wrap_for(&part_key, &commitment, recipients, context)?;
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&blake3::derive_key(DOMAIN, &part_key)));
+        let cipher = Aes256Gcm::new(&blake3::derive_key(DOMAIN, &part_key).into());
         let mut cur = vec![0u8; PIECE];
         let cur_len = fill(&mut src, &mut cur).map_err(|e| format!("read: {e}"))?;
         Ok(Self { src, cipher, context: context.to_string(), commitment, out, pos: 0, cur, cur_len, next: vec![0u8; PIECE], index: 0, done: false })
@@ -404,7 +404,7 @@ impl<R: Read> Sealer<R> {
         let aad = piece_aad(&self.context, &self.commitment, self.index, last);
         self.out = self
             .cipher
-            .encrypt(Nonce::from_slice(&nonce_of(self.index)), Payload { msg: &self.cur[..self.cur_len], aad: aad.as_bytes() })
+            .encrypt(&nonce_of(self.index).into(), Payload { msg: &self.cur[..self.cur_len], aad: aad.as_bytes() })
             .map_err(|e| std::io::Error::other(format!("seal: {e}")))?;
         self.pos = 0;
         if last {
@@ -493,7 +493,7 @@ impl<R: Read> Opener<R> {
         }
         let part_key = open_slot(me, context, &header)?;
         let commitment = key_commitment(&part_key);
-        let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&blake3::derive_key(DOMAIN, &part_key)));
+        let cipher = Aes256Gcm::new(&blake3::derive_key(DOMAIN, &part_key).into());
         let mut cur = vec![0u8; PIECE + TAG];
         let cur_len = fill(&mut src, &mut cur).map_err(|e| format!("read: {e}"))?;
         Ok(Self { src, cipher, context: context.to_string(), commitment, cur, cur_len, next: vec![0u8; PIECE + TAG], index: 0, out: Vec::new(), out_pos: 0, done: false })
@@ -511,7 +511,7 @@ impl<R: Read> Opener<R> {
         let next_len = if self.cur_len == PIECE + TAG { fill(&mut self.src, &mut self.next).map_err(|e| format!("read: {e}"))? } else { 0 };
         let last = next_len == 0;
         let aad = piece_aad(&self.context, &self.commitment, self.index, last);
-        let opened = self.cipher.decrypt(Nonce::from_slice(&nonce_of(self.index)), Payload { msg: &self.cur[..self.cur_len], aad: aad.as_bytes() });
+        let opened = self.cipher.decrypt(&nonce_of(self.index).into(), Payload { msg: &self.cur[..self.cur_len], aad: aad.as_bytes() });
         let Ok(plain) = opened else {
             self.done = true;
             return Err("this part does not open with this key (not sealed to it, sealed as another part, altered or cut short)".into());

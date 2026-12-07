@@ -37,6 +37,23 @@ fn a_kept_file_comes_back_exactly_and_is_encrypted_at_rest() {
     assert!(!kept.has("/uploads/a.enc", "k", "n"));
 }
 
+/// A FILE KEPT BEFORE A LIBRARY UPGRADE STILL COMES BACK AFTER IT (2026-12-06, before ctr 0.9 and
+/// aes 0.8 moved to ctr 0.10 and aes 0.9): a frozen kept file of the frozen identity ([7;32]), its
+/// counter start 00..0f and then AES-256-CTR under BLAKE3 `derive_key("hum/kept-files/v1", seed)`,
+/// made independently with Node's crypto (OpenSSL's AES-256-CTR, the key from the vendored noble
+/// BLAKE3), reads back to its bytes.
+///
+/// Seen green on ctr 0.9.2 before the upgrade.
+#[test]
+fn a_frozen_kept_file_comes_back() {
+    let dir = humanity_core::test_temp::dir("kept_frozen");
+    let kept = KeptFiles::in_dir(dir.to_path_buf(), &SEED, 1 << 20);
+    std::fs::create_dir_all(&*dir).unwrap();
+    let frozen = hex::decode("000102030405060708090a0b0c0d0e0f6ccdbd034d4873b1a4c432cbc6fd4fb33222e8faa210cee3a4b355097ba0ee0c92964d06d4").unwrap();
+    std::fs::write(kept.path_of("/uploads/frozen.enc", "k", "n"), frozen).unwrap();
+    assert_eq!(kept.get("/uploads/frozen.enc", "k", "n", 1 << 20).as_deref(), Some(&b"the server's ciphertext, kept at rest"[..]));
+}
+
 /// The cap: a file alone over it is not kept; adding past it removes the files opened longest ago,
 /// and opening a file makes it the newest. Seen red 2026-10-11 with the eviction sorted newest
 /// first: "b was opened longest ago, so it went" failed.

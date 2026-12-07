@@ -330,7 +330,7 @@ pub async fn start_core(state: &Arc<RelayState>, folders: Folders<'_>, token: Op
         files::media_room(db, &settings, &key, size, reserved)?;
 
         let mut raw = [0u8; 16];
-        getrandom::getrandom(&mut raw).map_err(|e| words(StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to name the upload: {e}")))?;
+        getrandom::fill(&mut raw).map_err(|e| words(StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to name the upload: {e}")))?;
         let id = hex::encode(raw);
         let path = part_path(folders.resume, &id).expect("a hex id is a session id");
         std::fs::create_dir_all(folders.resume)

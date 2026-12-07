@@ -7,7 +7,7 @@ use crate::pq_crypto::derive_kyber_seed;
 
 fn random_secret() -> [u8; SECRET_LEN] {
     let mut s = [0u8; SECRET_LEN];
-    getrandom::getrandom(&mut s).unwrap();
+    getrandom::fill(&mut s).unwrap();
     s
 }
 

@@ -125,7 +125,7 @@ pub(crate) async fn stream_to_part(field: &mut axum::extract::multipart::Field<'
     use tokio::io::AsyncWriteExt;
     tokio::fs::create_dir_all(dir).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to create upload dir: {e}")))?;
     let mut name = [0u8; 12];
-    getrandom::getrandom(&mut name).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to name the upload: {e}")))?;
+    getrandom::fill(&mut name).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to name the upload: {e}")))?;
     let path = dir.join(format!("{}.part", hex::encode(name)));
     let mut file = tokio::fs::File::create(&path).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to start the upload: {e}")))?;
     let mut len = 0usize;

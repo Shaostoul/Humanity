@@ -346,7 +346,7 @@ pub fn stored_bytes(folders: Folders) -> u64 {
 fn staged_name() -> String {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let mut raw = [0u8; 8];
-    let _ = getrandom::getrandom(&mut raw);
+    let _ = getrandom::fill(&mut raw);
     format!("{}{}-{}", store::STAGED_PREFIX, hex::encode(raw), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
 }
 

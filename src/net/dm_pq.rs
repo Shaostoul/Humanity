@@ -33,8 +33,8 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
 use aes_gcm::{
-    aead::{Aead, KeyInit, OsRng as AesOsRng},
-    AeadCore, Aes256Gcm, Key, Nonce,
+    aead::{Aead, AeadInOut, Generate, KeyInit, Nonce},
+    Aes256Gcm, Key,
 };
 
 use humanity_protocol::pq_crypto::{
@@ -92,9 +92,7 @@ pub fn seal(recipient_pub_b64: &str, plaintext: &str) -> Result<SealedDm, String
     }
     let (kyber_ct, ss) =
         pq_crypto::encapsulate_to(&pub_bytes).map_err(|e| format!("encapsulate: {e}"))?;
-    let nonce_bytes = Aes256Gcm::generate_nonce(&mut AesOsRng);
-    let mut nonce = [0u8; 12];
-    nonce.copy_from_slice(nonce_bytes.as_slice());
+    let nonce: [u8; 12] = Nonce::<Aes256Gcm>::generate().into();
     seal_with(&kyber_ct, &ss, &nonce, plaintext)
 }
 
@@ -105,9 +103,9 @@ pub fn seal(recipient_pub_b64: &str, plaintext: &str) -> Result<SealedDm, String
 /// tests, always with a fresh encapsulation and a fresh nonce.
 fn seal_with(kyber_ct: &[u8], ss: &[u8; 32], nonce: &[u8; 12], plaintext: &str) -> Result<SealedDm, String> {
     let aes_key = blake3::derive_key(DM_AES_DOMAIN, ss); // [u8; 32]
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes_key));
+    let cipher = Aes256Gcm::new((&aes_key).into());
     let body = cipher
-        .encrypt(Nonce::from_slice(nonce), plaintext.as_bytes())
+        .encrypt(nonce.into(), plaintext.as_bytes())
         .map_err(|e| format!("aes seal: {e}"))?;
 
     Ok(SealedDm {
@@ -142,10 +140,10 @@ pub fn open(
         .decapsulate(&kyber_ct)
         .map_err(|e| format!("decapsulate: {e}"))?;
     let aes_key = blake3::derive_key(DM_AES_DOMAIN, &ss);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&aes_key));
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    let cipher = Aes256Gcm::new((&aes_key).into());
+    let nonce = Nonce::<Aes256Gcm>::try_from(nonce_bytes.as_slice()).map_err(|_| format!("nonce must be 12 B, got {}", nonce_bytes.len()))?;
     let plain = cipher
-        .decrypt(nonce, body.as_slice())
+        .decrypt(&nonce, body.as_slice())
         .map_err(|e| format!("aes open (wrong key / tampered): {e}"))?;
     String::from_utf8(plain).map_err(|e| format!("utf8: {e}"))
 }
@@ -281,17 +279,14 @@ pub fn encrypt_attachment(bytes: &[u8]) -> Result<(Vec<u8>, String, String), Str
 /// held its plaintext, its ciphertext and the upload's copy, about 3 GB, at once). The 16 bytes of
 /// the tag are reserved first, so the buffer is not moved. Returns `(key_b64, nonce_b64)`.
 pub fn encrypt_attachment_in_place(buf: &mut Vec<u8>) -> Result<(String, String), String> {
-    use aes_gcm::aead::rand_core::RngCore;
-    use aes_gcm::aead::AeadInPlace;
-    let mut raw_key = [0u8; 32];
-    AesOsRng.fill_bytes(&mut raw_key);
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&raw_key));
-    let nonce_bytes = Aes256Gcm::generate_nonce(&mut AesOsRng);
+    let raw_key = Key::<Aes256Gcm>::generate();
+    let cipher = Aes256Gcm::new(&raw_key);
+    let nonce = Nonce::<Aes256Gcm>::generate();
     buf.reserve_exact(16);
     cipher
-        .encrypt_in_place(Nonce::from_slice(nonce_bytes.as_slice()), b"", buf)
+        .encrypt_in_place(&nonce, b"", buf)
         .map_err(|e| format!("attachment seal: {e}"))?;
-    Ok((B64.encode(raw_key), B64.encode(nonce_bytes.as_slice())))
+    Ok((B64.encode(raw_key), B64.encode(nonce)))
 }
 
 /// Decrypt an attachment's ciphertext with the key + nonce from its marker.
@@ -301,9 +296,10 @@ pub fn decrypt_attachment(ciphertext: &[u8], key_b64: &str, nonce_b64: &str) -> 
     if raw_key.len() != 32 || nonce.len() != 12 {
         return Err("bad key/nonce length".into());
     }
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&raw_key));
+    let cipher = Aes256Gcm::new_from_slice(&raw_key).map_err(|_| "bad key/nonce length".to_string())?;
+    let nonce = Nonce::<Aes256Gcm>::try_from(nonce.as_slice()).map_err(|_| "bad key/nonce length".to_string())?;
     cipher
-        .decrypt(Nonce::from_slice(&nonce), ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|e| format!("attachment open (wrong key / tampered): {e}"))
 }
 
