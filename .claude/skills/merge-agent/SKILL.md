@@ -57,6 +57,12 @@ their files. A shared file holding both: the hunk-selective recipe in
 - Rust: `cargo check --features native` and `cargo check --features relay --no-default-features`.
 - Its tests: `just test-lib <filter>`; relay changes: `just verify-relay`.
 - `just lints`; `just rig-tests` if scripts changed; `just validate-data` if data changed.
+- Any doc changed: `node scripts/check-library-fresh.js` (it is in `just preflight`, NOT in `just
+  lints`). A doc the Library ships (docs/admin, docs/accord and more) needs `node
+  scripts/build-library.js` and its regenerated `data/library/` files committed with it; CI's Verify
+  failed on exactly this after two merges on 2026-12-06.
+- `Cargo.lock` changed: `node scripts/gen-third-party-notices.js` (after `cargo fetch`) and commit
+  `THIRD-PARTY-NOTICES.txt`.
 - Renderer, shader, pipeline or startup changes: `just verify-runtime` now, or note it for the
   release batch if the change cannot reach the screen yet.
 - Never re-run a battery that already passed on the same tree.
