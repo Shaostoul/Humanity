@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 44016b4a2202c0465b7673c639abfff65c8d7346aa908f350bf496cdddd4e757
-Body checksum: 828336d70ebff00a9e7cb56e53d54ed9bc6b9b6d93e356080b0d48f578cc1d63
+Fingerprint: 615d9c9f180d18c86781a8d98c092f9c76d616470214de9dba3b3a165e4b6df6
+Body checksum: fa4378ec6e740e24d4e69e577dde0cfdedc7a33e515e10fd5ca47fe7e62d4e61
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (706)
 ================================================================================
@@ -2983,7 +2983,7 @@ serde_derive 1.0.229
     Built into: every program (7)
     Texts: 16 LICENSE-APACHE; 6 LICENSE-MIT
 
-serde_json 1.0.156
+serde_json 1.0.157
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/serde-rs/json
     Built into: every program (7)
