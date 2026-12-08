@@ -72,3 +72,127 @@ meat_cleaver_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Heavy chopper that splits join
 rolling_pin_0,grip_r,0,0,0,0,0,0,5,kinetic,1.75,,Hardwood rod - rolls dough and makes a fair club,power,impact_weapons
 meat_mallet_0,grip_r,0,0,0,0,0,0,6,kinetic,1.6,,Studded mallet for pounding cutlets thin,power,impact_weapons
 skillet_cast_iron_0,grip_r,0,0,0,0,0,0,9,kinetic,1.75,,Three and a half kilograms of cast iron on a handle,power,impact_weapons
+# --- Weapons and ammunition (2026-12-08) ---
+# Held weapons go in grip_r. Melee range_m is reach: 1.5 m (bare hands) plus 0.7 of the weapon length.
+# Melee damage follows the rows above by mass and edge: knives 5 to 13 and swords 13 to 20 and axes
+# and maces 7 to 18 and polearms 13 to 20 (a spear is 15) and thrown weapons 3 to 26. Fencing swords
+# are blunt sport blades (3).
+# Ranged damage is about 1.8 times the square root of the typical projectile energy in joules (times
+# 1.25 for a bladed hunting arrow or bolt): a blowgun is 3 and a bow or crossbow 16 to 27 and a pistol
+# 34 to 38 and a long gun 22 (small-bore rimfire) to 110. Ranged range_m is a typical aimed distance.
+# The launcher row carries the hit of its usual ammunition.
+# Rows for sword_0 staff_0 mace_0 bow_recurve_0 bow_compound_0 crossbow_0 sling_0 pistol_0 rifle_0
+# shotgun_0 and sniper_0 give those existing items their first stats.
+knife_stone_0,grip_r,0,0,0,0,0,0,5,kinetic,1.6,,Knapped stone edge for close work,power,blades
+knife_hunting_0,grip_r,0,0,0,0,0,0,7,kinetic,1.7,,Short sheath knife for dressing game,power,blades
+dagger_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Double-edged thrusting blade,power,blades
+dagger_rondel_0,grip_r,0,0,0,0,0,0,12,kinetic,1.8,,Stiff thrusting dagger,power,blades
+stiletto_0,grip_r,0,0,0,0,0,0,9,kinetic,1.7,,Narrow point for thrusts only,power,blades
+dirk_0,grip_r,0,0,0,0,0,0,12,kinetic,1.8,,Long Highland dagger,power,blades
+seax_0,grip_r,0,0,0,0,0,0,12,kinetic,1.8,,Single-edged early medieval blade,power,blades
+kukri_0,grip_r,0,0,0,0,0,0,13,kinetic,1.8,,Forward-weighted chopping knife,power,blades
+tanto_0,grip_r,0,0,0,0,0,0,10,kinetic,1.8,,Japanese dagger,power,blades
+karambit_0,grip_r,0,0,0,0,0,0,8,kinetic,1.6,,Claw-curved knife,power,blades
+jambiya_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Curved Arabian dagger,power,blades
+kris_0,grip_r,0,0,0,0,0,0,11,kinetic,1.8,,Wavy-bladed Javanese dagger,power,blades
+katar_0,grip_r,0,0,0,0,0,0,13,kinetic,1.8,,Push dagger driven from the fist,power,blades
+bowie_knife_0,grip_r,0,0,0,0,0,0,13,kinetic,1.8,,Large clip-point knife,power,blades
+machete_0,grip_r,0,0,0,0,0,0,12,kinetic,1.9,,Long brush-clearing blade,power,blades
+bolo_0,grip_r,0,0,0,0,0,0,13,kinetic,1.9,,Heavy Philippine chopper,power,blades
+bronze_sword_0,grip_r,0,0,0,0,0,0,13,kinetic,2.0,,Leaf-bladed bronze sword,power,blades
+khopesh_0,grip_r,0,0,0,0,0,0,14,kinetic,1.9,,Bronze sickle-sword,power,blades
+xiphos_0,grip_r,0,0,0,0,0,0,13,kinetic,1.9,,Greek short sword,power,blades
+gladius_0,grip_r,0,0,0,0,0,0,14,kinetic,2.0,,Roman short sword,power,blades
+spatha_0,grip_r,0,0,0,0,0,0,15,kinetic,2.1,,Long Roman sword,power,blades
+sword_viking_0,grip_r,0,0,0,0,0,0,15,kinetic,2.2,,Double-edged one-handed sword,power,blades
+arming_sword_0,grip_r,0,0,0,0,0,0,15,kinetic,2.1,,Knightly one-handed sword,power,blades
+longsword_0,grip_r,0,0,0,0,0,0,17,kinetic,2.3,,Hand-and-a-half sword,two_handed,blades
+sword_two_handed_0,grip_r,0,0,0,0,0,0,20,kinetic,2.6,,Great sword for both hands,two_handed,blades
+claymore_0,grip_r,0,0,0,0,0,0,19,kinetic,2.4,,Highland great sword,two_handed,blades
+falchion_0,grip_r,0,0,0,0,0,0,15,kinetic,2.1,,Broad cleaving sword,power,blades
+katana_0,grip_r,0,0,0,0,0,0,16,kinetic,2.2,,Curved Japanese two-hand sword,two_handed,blades
+wakizashi_0,grip_r,0,0,0,0,0,0,13,kinetic,2.0,,Japanese short sword,power,blades
+jian_0,grip_r,0,0,0,0,0,0,14,kinetic,2.1,,Straight Chinese sword,power,blades
+dao_0,grip_r,0,0,0,0,0,0,15,kinetic,2.1,,Chinese sabre,power,blades
+sabre_cavalry_0,grip_r,0,0,0,0,0,0,15,kinetic,2.2,,Curved cavalry sword,power,blades
+scimitar_0,grip_r,0,0,0,0,0,0,15,kinetic,2.2,,Strongly curved sabre,power,blades
+talwar_0,grip_r,0,0,0,0,0,0,15,kinetic,2.1,,Indian sabre,power,blades
+rapier_0,grip_r,0,0,0,0,0,0,13,kinetic,2.3,,Long thrusting sword,power,blades
+smallsword_0,grip_r,0,0,0,0,0,0,11,kinetic,2.2,,Light civilian thrusting sword,power,blades
+broadsword_basket_0,grip_r,0,0,0,0,0,0,15,kinetic,2.2,,Broadsword with a caged hilt,power,blades
+cutlass_0,grip_r,0,0,0,0,0,0,14,kinetic,2.1,,Short naval sabre,power,blades
+foil_0,grip_r,0,0,0,0,0,0,3,kinetic,2.3,,Blunt sport blade,power,blades
+epee_0,grip_r,0,0,0,0,0,0,3,kinetic,2.3,,Blunt sport blade,power,blades
+sabre_fencing_0,grip_r,0,0,0,0,0,0,3,kinetic,2.2,,Blunt sport blade,power,blades
+macuahuitl_0,grip_r,0,0,0,0,0,0,16,kinetic,2.2,,Obsidian-edged war club,two_handed,blades
+hand_axe_stone_0,grip_r,0,0,0,0,0,0,7,kinetic,1.6,,Hand-held stone chopper,power,impact_weapons
+axe_bearded_0,grip_r,0,0,0,0,0,0,15,kinetic,2.0,,One-handed war axe,power,impact_weapons
+axe_dane_0,grip_r,0,0,0,0,0,0,18,kinetic,2.3,,Long two-handed war axe,two_handed,impact_weapons
+tomahawk_0,grip_r,0,0,0,0,0,0,13,kinetic,1.9,,Light hand axe,power,impact_weapons
+club_0,grip_r,0,0,0,0,0,0,9,kinetic,2.0,,Plain hardwood club,power,impact_weapons
+club_ball_headed_0,grip_r,0,0,0,0,0,0,11,kinetic,1.9,,Carved ball-headed club,power,impact_weapons
+mace_stone_0,grip_r,0,0,0,0,0,0,11,kinetic,1.9,,Stone-headed mace,power,impact_weapons
+mere_0,grip_r,0,0,0,0,0,0,10,kinetic,1.7,,Short flat stone club,power,impact_weapons
+war_hammer_0,grip_r,0,0,0,0,0,0,15,kinetic,2.0,,Armour-breaking hammer,power,impact_weapons
+morning_star_0,grip_r,0,0,0,0,0,0,17,kinetic,2.8,,Long spiked club,two_handed,impact_weapons
+flail_military_0,grip_r,0,0,0,0,0,0,16,kinetic,2.6,,Hinged two-handed flail,two_handed,impact_weapons
+shillelagh_0,grip_r,0,0,0,0,0,0,9,kinetic,2.1,,Knobbed Irish cudgel,power,impact_weapons
+tonfa_0,grip_r,0,0,0,0,0,0,8,kinetic,1.9,,Side-handled baton,power,impact_weapons
+nunchaku_0,grip_r,0,0,0,0,0,0,7,kinetic,1.7,,Two linked sticks,power,impact_weapons
+spear_stone_0,grip_r,0,0,0,0,0,0,13,kinetic,2.9,,Stone-pointed hunting spear,staff,polearms
+dory_0,grip_r,0,0,0,0,0,0,15,kinetic,3.3,,Hoplite thrusting spear,staff,polearms
+spear_boar_0,grip_r,0,0,0,0,0,0,17,kinetic,2.9,,Winged hunting spear,staff,polearms
+pike_0,grip_r,0,0,0,0,0,0,16,kinetic,5.0,,Very long infantry spear,staff,polearms
+sarissa_0,grip_r,0,0,0,0,0,0,17,kinetic,5.7,,Macedonian pike,staff,polearms
+halberd_0,grip_r,0,0,0,0,0,0,20,kinetic,3.0,,Axe-bladed polearm,staff,polearms
+glaive_0,grip_r,0,0,0,0,0,0,19,kinetic,3.2,,Pole-mounted blade,staff,polearms
+naginata_0,grip_r,0,0,0,0,0,0,18,kinetic,3.1,,Curved-bladed polearm,staff,polearms
+poleaxe_0,grip_r,0,0,0,0,0,0,20,kinetic,2.8,,Knightly foot-combat polearm,staff,polearms
+bill_0,grip_r,0,0,0,0,0,0,18,kinetic,3.0,,Hooked-blade polearm,staff,polearms
+lance_0,grip_r,0,0,0,0,0,0,18,kinetic,4.0,,Long cavalry spear,staff,polearms
+javelin_0,grip_r,0,0,0,0,0,0,20,kinetic,30.0,,Light throwing spear,power,throwing
+pilum_0,grip_r,0,0,0,0,0,0,26,kinetic,20.0,,Heavy Roman javelin,power,throwing
+atlatl_0,grip_r,0,0,0,0,0,0,18,kinetic,40.0,,Hurls an atlatl dart,power,throwing
+throwing_knife_0,grip_r,0,0,0,0,0,0,8,kinetic,6.0,,Balanced knife for throwing,pinch,throwing
+kpinga_0,grip_r,0,0,0,0,0,0,12,kinetic,15.0,,Many-bladed throwing iron,power,throwing
+francisca_0,grip_r,0,0,0,0,0,0,16,kinetic,12.0,,Frankish throwing axe,power,throwing
+shuriken_0,grip_r,0,0,0,0,0,0,4,kinetic,8.0,,Small throwing blade,pinch,throwing
+chakram_0,grip_r,0,0,0,0,0,0,10,kinetic,15.0,,Sharpened throwing ring,pinch,throwing
+boomerang_return_0,grip_r,0,0,0,0,0,0,3,kinetic,30.0,,Light boomerang that returns,power,throwing
+boomerang_hunting_0,grip_r,0,0,0,0,0,0,9,kinetic,40.0,,Straight-flying throwing stick,power,throwing
+bola_0,grip_r,0,0,0,0,0,0,5,kinetic,25.0,,Entangling weighted cords,power,throwing
+harpoon_0,grip_r,0,0,0,0,0,0,17,kinetic,10.0,,Barbed spear on a line,power,throwing
+plumbata_0,grip_r,0,0,0,0,0,0,12,kinetic,30.0,,Lead-weighted dart,power,throwing
+bow_self_0,grip_r,0,0,0,0,0,0,16,kinetic,40.0,,Single-stave wooden bow,power,archery
+bow_long_0,grip_r,0,0,0,0,0,0,22,kinetic,60.0,,Tall heavy-draw war bow,power,archery
+bow_horse_0,grip_r,0,0,0,0,0,0,20,kinetic,50.0,,Short horn-and-sinew bow,power,archery
+bow_yumi_0,grip_r,0,0,0,0,0,0,18,kinetic,50.0,,Tall asymmetric Japanese bow,power,archery
+arbalest_0,grip_r,0,0,0,0,0,0,27,kinetic,60.0,,Heavy steel crossbow,two_handed,archery
+sling_braided_0,grip_r,0,0,0,0,0,0,14,kinetic,40.0,,Andean wool sling,power,throwing
+staff_sling_0,grip_r,0,0,0,0,0,0,16,kinetic,50.0,,Sling on a staff,two_handed,throwing
+blowgun_0,grip_r,0,0,0,0,0,0,3,kinetic,15.0,,Tube for blown darts,two_handed,archery
+matchlock_0,grip_r,0,0,0,0,0,0,70,kinetic,50.0,,Early matchlock long gun,two_handed,marksmanship
+musket_0,grip_r,0,0,0,0,0,0,85,kinetic,75.0,,Flintlock smoothbore musket,two_handed,marksmanship
+rifle_muzzleloader_0,grip_r,0,0,0,0,0,0,65,kinetic,100.0,,Frontier long rifle,two_handed,marksmanship
+pistol_flintlock_0,grip_r,0,0,0,0,0,0,34,kinetic,15.0,,Single-shot flintlock pistol,power,marksmanship
+blunderbuss_0,grip_r,0,0,0,0,0,0,60,kinetic,15.0,,Short flared-muzzle gun,two_handed,marksmanship
+revolver_percussion_0,grip_r,0,0,0,0,0,0,34,kinetic,20.0,,Percussion revolver,power,marksmanship
+revolver_0,grip_r,0,0,0,0,0,0,34,kinetic,25.0,,Six-shot cartridge revolver,power,marksmanship
+rifle_rimfire_0,grip_r,0,0,0,0,0,0,22,kinetic,75.0,,Light small-game rifle,two_handed,marksmanship
+rifle_lever_0,grip_r,0,0,0,0,0,0,85,kinetic,150.0,,Lever repeating rifle,two_handed,marksmanship
+rifle_bolt_0,grip_r,0,0,0,0,0,0,100,kinetic,300.0,,Bolt-action hunting rifle,two_handed,marksmanship
+rifle_semi_0,grip_r,0,0,0,0,0,0,80,kinetic,250.0,,Self-loading rifle,two_handed,marksmanship
+shotgun_pump_0,grip_r,0,0,0,0,0,0,90,kinetic,30.0,,Pump repeating shotgun,two_handed,marksmanship
+shotgun_break_0,grip_r,0,0,0,0,0,0,90,kinetic,30.0,,Two-barrel break-open shotgun,two_handed,marksmanship
+air_rifle_0,grip_r,0,0,0,0,0,0,6,kinetic,30.0,,Pellet rifle,two_handed,marksmanship
+sword_0,grip_r,0,0,0,0,0,0,16,kinetic,2.2,,Single-edged long blade,power,blades
+staff_0,grip_r,0,0,0,0,0,0,9,kinetic,2.8,,Fighting staff held across the body,staff,polearms
+mace_0,grip_r,0,0,0,0,0,0,16,kinetic,2.0,,Flanged mace,power,impact_weapons
+bow_recurve_0,grip_r,0,0,0,0,0,0,17,kinetic,40.0,,Recurve bow,power,archery
+bow_compound_0,grip_r,0,0,0,0,0,0,21,kinetic,50.0,,Cam-levered bow,power,archery
+crossbow_0,grip_r,0,0,0,0,0,0,25,kinetic,50.0,,Trigger-release bolt launcher,two_handed,archery
+sling_0,grip_r,0,0,0,0,0,0,14,kinetic,40.0,,Leather sling,power,throwing
+pistol_0,grip_r,0,0,0,0,0,0,38,kinetic,25.0,,Semi-automatic handgun,power,marksmanship
+rifle_0,grip_r,0,0,0,0,0,0,85,kinetic,200.0,,Shoulder-fired rifle,two_handed,marksmanship
+shotgun_0,grip_r,0,0,0,0,0,0,90,kinetic,30.0,,Smoothbore shotgun,two_handed,marksmanship
+sniper_0,grip_r,0,0,0,0,0,0,110,kinetic,600.0,,Precision long-range rifle,two_handed,marksmanship

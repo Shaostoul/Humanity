@@ -1401,3 +1401,150 @@ soup_spoon_0,Soup Spoon,tool,kitchen,stainless_steel,0.05,10,500,Large table spo
 chopsticks_0,Chopsticks,tool,kitchen,bamboo,0.012,20,100,Pair of bamboo sticks held in one hand to pick up food; the lower stick stays still and the upper one moves,solid,0.04
 pitcher_0,Pitcher,tool,kitchen,glass,0.90,1,100,Two-litre glass jug with a pouring lip for water and milk at the table,solid,3.0
 teapot_0,Teapot,tool,kitchen,ceramic,0.70,1,150,Glazed 1 L pot for steeping loose tea in hot water; rinse it with hot water first so the brew stays hot,solid,2.0
+# --- Weapons and ammunition (2026-12-08) ---
+# Real historical and modern weapons from many cultures and their ammunition, generic names only.
+# weight_kg is a typical surviving or current example; volume_l follows scripts/gen-item-volumes.js
+# (weight over the base material density times the 0.35 weapon packing) with more digits for
+# cartridges so none reads 0.00. Sources: docs/reference/research/2026-12-08-items/weapons.md.
+knife_stone_0,Stone Knife,weapon,blade,stone,0.1,1,60,A sharp flake of flint or obsidian held bare or hafted in wood: the first cutting tool and weapon of the Stone Age,solid,0.11
+knife_hunting_0,Hunting Knife,weapon,blade,steel,0.2,1,180,A fixed-blade knife of about 10 cm with a drop point for field dressing and skinning game,solid,0.073
+dagger_0,Dagger,weapon,blade,steel,0.35,1,200,A short double-edged thrusting blade carried across Europe and Asia from the Bronze Age to modern times as a sidearm and tool,solid,0.13
+dagger_rondel_0,Rondel Dagger,weapon,blade,steel,0.4,1,220,A stiff late medieval European thrusting dagger with a disc-shaped guard and pommel carried by knights from about 1300 to 1600,solid,0.15
+stiletto_0,Stiletto,weapon,blade,steel,0.2,1,180,A slender Italian thrusting dagger of the 15th to 17th centuries with a narrow pointed blade and no cutting edge,solid,0.073
+dirk_0,Dirk,weapon,blade,steel,0.45,1,200,A long Scottish Highland thrusting dagger of the 17th and 18th centuries later carried as a naval officer sidearm,solid,0.16
+seax_0,Seax,weapon,blade,iron,0.5,1,200,A single-edged knife or short sword of the early medieval Germanic peoples and especially the Saxons from about 450 to 1000 AD,solid,0.18
+kukri_0,Kukri,weapon,blade,steel,0.65,1,220,A Nepalese knife with an inward-curved blade of 26 to 38 cm: an everyday farm tool and the traditional weapon of Gurkha soldiers,solid,0.24
+tanto_0,Tanto,weapon,blade,steel,0.3,1,200,A Japanese dagger with a blade under 30 cm carried by samurai beside their swords,solid,0.11
+karambit_0,Karambit,weapon,blade,steel,0.15,1,160,A small claw-curved knife from Indonesia and Malaysia first used as a farm tool and later in Southeast Asian fighting arts,solid,0.055
+jambiya_0,Jambiya,weapon,blade,steel,0.4,1,200,A curved double-edged dagger of Yemen and the Arabian Peninsula worn at the front of the belt as a mark of manhood,solid,0.15
+kris_0,Kris,weapon,blade,steel,0.4,1,200,An asymmetric dagger from Java often with a wavy blade of patterned iron and nickel steel: a weapon and spiritual heirloom dated back to at least 1342,solid,0.15
+katar_0,Katar,weapon,blade,steel,0.6,1,220,A South Indian push dagger held by a crossbar between two side bars so the blade extends from the fist: used from the 14th century to the 19th,solid,0.22
+bowie_knife_0,Bowie Knife,weapon,blade,steel,0.45,1,220,A large clip-point sheath knife that became the fighting and camp knife of the American frontier from the 1830s,solid,0.16
+machete_0,Machete,weapon,blade,steel,0.6,1,220,A long thin chopping blade used across Latin America and Africa and Southeast Asia to clear brush and cut cane and sometimes as a weapon,solid,0.22
+bolo_0,Bolo,weapon,blade,steel,0.7,1,220,A heavy Philippine machete that widens toward the tip: a farm tool also carried as a weapon in the Philippine Revolution,solid,0.25
+bronze_sword_0,Bronze Sword,weapon,blade,bronze,0.8,1,160,A leaf-shaped bronze sword of the European Late Bronze Age from about 1300 to 800 BC used for cutting and thrusting,solid,0.26
+khopesh_0,Khopesh,weapon,blade,bronze,1.2,1,180,An Egyptian and Canaanite sickle-sword of bronze and later iron about 50 to 60 cm long that fell out of use around 1300 BC,solid,0.39
+xiphos_0,Xiphos,weapon,blade,iron,0.7,1,180,A short leaf-bladed double-edged sword carried by Greek hoplites as a backup to the spear,solid,0.25
+gladius_0,Gladius,weapon,blade,steel,1.2,1,220,The short double-edged stabbing sword of the Roman legionary from the 3rd century BC to the 3rd century AD with a blade of about 40 to 65 cm,solid,0.44
+spatha_0,Spatha,weapon,blade,steel,1.2,1,220,A long straight Roman sword with a 60 to 75 cm blade used first by cavalry and then by infantry from the 1st to the 6th century AD,solid,0.44
+sword_viking_0,Viking-Age Sword,weapon,blade,steel,1.2,1,230,A one-handed double-edged sword of 8th to 11th century Scandinavia and Europe about 84 to 105 cm long and often handed down as an heirloom,solid,0.44
+arming_sword_0,Arming Sword,weapon,blade,steel,1.1,1,240,The one-handed cross-hilted knightly sword of medieval Europe carried with a shield from about 1000 to 1500,solid,0.40
+longsword_0,Longsword,weapon,blade,steel,1.5,1,260,A straight double-edged European sword of 100 to 140 cm with a grip long enough for two hands: common from about 1350 to 1550,solid,0.55
+sword_two_handed_0,Two-Handed Sword,weapon,blade,steel,2.3,1,280,A sword of 140 cm or more swung in both hands by the German and Swiss foot soldiers of the 16th century,solid,0.84
+claymore_0,Claymore,weapon,blade,steel,2.3,1,270,The two-handed great sword of the Scottish Highlands of the 15th to 17th centuries with forward-sloping cross guards,solid,0.84
+falchion_0,Falchion,weapon,blade,steel,1.2,1,230,A single-edged medieval European sword with a broad blade weighted toward the tip for cleaving cuts,solid,0.44
+katana_0,Katana,weapon,blade,steel,1.2,1,260,The curved single-edged Japanese sword with a blade over 60 cm worn edge-up by samurai from the 14th century on,solid,0.44
+wakizashi_0,Wakizashi,weapon,blade,steel,0.7,1,230,The Japanese short sword of 30 to 60 cm worn with the katana as the paired swords of the samurai,solid,0.25
+jian_0,Jian,weapon,blade,steel,0.8,1,230,The straight double-edged Chinese sword recorded since the 7th century BC and later the sword of scholars and of tai chi,solid,0.29
+dao_0,Dao,weapon,blade,steel,1.0,1,240,The curved single-edged Chinese sabre that replaced the jian as the common military sword of China,solid,0.36
+sabre_cavalry_0,Cavalry Sabre,weapon,blade,steel,1.2,1,240,A curved single-edged cutting sword of European and American cavalry from the 17th century until the First World War,solid,0.44
+scimitar_0,Scimitar,weapon,blade,steel,1.0,1,230,A strongly curved Persian and Middle Eastern sabre shaped for slicing cuts from horseback,solid,0.36
+talwar_0,Talwar,weapon,blade,steel,1.1,1,230,The curved sabre of northern India with a disc pommel carried by Rajput and Mughal and Sikh warriors,solid,0.40
+rapier_0,Rapier,weapon,blade,steel,1.0,1,230,A long slender thrusting sword with a complex hilt worn by Western European civilians and duellists from about 1540 to the early 1700s,solid,0.36
+smallsword_0,Smallsword,weapon,blade,steel,0.45,1,200,A light thrusting sword worn with civilian dress across 18th century Europe and the ancestor of the fencing foil,solid,0.16
+broadsword_basket_0,Basket-Hilted Broadsword,weapon,blade,steel,1.3,1,250,A straight broad-bladed sword with a cage-like guard over the hand carried by Scottish Highlanders and British cavalry in the 17th and 18th centuries,solid,0.47
+cutlass_0,Cutlass,weapon,blade,steel,1.1,1,240,A short heavy slightly curved sabre carried by sailors of the 17th to 19th centuries for boarding actions,solid,0.40
+foil_0,Fencing Foil,weapon,blade,steel,0.45,1,150,The light flexible sport fencing sword with a blunt tip whose target is the torso,solid,0.16
+epee_0,Fencing Epee,weapon,blade,steel,0.75,1,160,The heaviest sport fencing sword with a stiff triangular blade and a blunt tip where a touch anywhere on the body scores,solid,0.27
+sabre_fencing_0,Fencing Sabre,weapon,blade,steel,0.5,1,150,The sport fencing sword that scores with cuts and thrusts above the waist and was introduced at the 1896 Olympics,solid,0.18
+macuahuitl_0,Macuahuitl,weapon,blade,oak,2.5,1,150,A Mesoamerican wooden war club edged with prismatic obsidian blades used by the Aztec and Maya and their neighbours until the 16th century,solid,9.52
+hand_axe_stone_0,Stone Hand Axe,weapon,axe,stone,0.8,1,120,A teardrop-shaped core of flint or other stone held in the hand: the general tool of early humans for more than a million years,solid,0.88
+axe_bearded_0,Bearded Axe,weapon,axe,steel,1.0,1,220,A one-handed axe whose blade extends below the head for a longer cutting edge: a tool and weapon of Viking-Age Scandinavia,solid,0.36
+axe_dane_0,Dane Axe,weapon,axe,steel,1.5,1,240,A broad thin-bladed war axe on a haft of about a metre swung in both hands across northern Europe from the 10th to the 14th century,solid,0.55
+tomahawk_0,Tomahawk,weapon,axe,steel,0.7,1,200,A light hand axe developed by the Algonquian peoples with a stone head and later a traded iron or steel head and used as a tool and weapon,solid,0.25
+club_0,Wooden Club,weapon,blunt,oak,1.0,1,120,A heavy stick thickened at the striking end and among the oldest weapons known to people everywhere,solid,3.81
+club_ball_headed_0,Ball-Headed War Club,weapon,blunt,maple,1.0,1,160,A carved wooden club with a ball at the end of a curved handle made by the Indigenous peoples of the North American Eastern Woodlands,solid,4.08
+mace_stone_0,Stone Mace,weapon,blunt,stone,1.0,1,150,A wooden handle topped with a ground stone head: an early weapon of war in Predynastic Egypt and the ancient Near East,solid,1.10
+mere_0,Mere,weapon,blunt,stone,1.0,1,300,A short flat leaf-shaped Maori club of 25 to 50 cm made of greenstone or other stone or whalebone and carried as a symbol of chieftainship,solid,1.10
+war_hammer_0,War Hammer,weapon,blunt,steel,1.4,1,260,A hammer with a spike on the back made to defeat plate armour and used by mounted and foot soldiers from the 14th to the 17th century,solid,0.51
+morning_star_0,Morning Star,weapon,blunt,oak,3.0,1,220,A long wooden club topped with iron spikes about 1.8 m long carried by German and Swiss foot soldiers and town militia from the 14th to the 16th century,solid,11.4
+flail_military_0,Military Flail,weapon,blunt,oak,2.5,1,200,A two-handed war flail with a hinged striking bar on a long staff adapted from the farm flail and used by Hussite peasant armies in the 15th century,solid,9.52
+shillelagh_0,Shillelagh,weapon,blunt,oak,0.7,1,180,An Irish walking stick and fighting cudgel of blackthorn or oak with a knobbed head,solid,2.67
+tonfa_0,Tonfa,weapon,blunt,oak,0.6,1,180,An Okinawan wooden baton with a side handle trained in the martial art of kobudo,solid,2.29
+nunchaku_0,Nunchaku,weapon,blunt,oak,0.4,1,150,Two short Okinawan wooden sticks joined by a cord or chain and trained in the martial art of kobudo,solid,1.52
+spear_stone_0,Stone-Tipped Spear,weapon,polearm,ash_wood,1.5,1,120,A wooden shaft with a knapped stone point bound on with sinew: the hunting spear of the Stone Age,solid,6.30
+dory_0,Dory,weapon,polearm,ash_wood,1.5,1,200,The 2 to 3 m thrusting spear of the Greek hoplite with an iron head and a bronze butt-spike,solid,6.30
+spear_boar_0,Boar Spear,weapon,polearm,steel,2.2,1,230,A heavy hunting spear with a broad blade and a crossbar that stops a charging boar from running up the shaft,solid,0.80
+pike_0,Pike,weapon,polearm,ash_wood,4.0,1,220,An infantry spear of 3 to 7 m held in dense blocks against cavalry across Europe from the late Middle Ages until about 1700,solid,16.8
+sarissa_0,Sarissa,weapon,polearm,ash_wood,5.0,1,220,The two-handed pike of 5 to 7 m introduced by Philip II of Macedon and carried by the phalanx of Alexander the Great,solid,21.0
+halberd_0,Halberd,weapon,polearm,steel,3.0,1,260,A polearm of 2 to 2.5 m combining an axe blade and a spike and a rear hook carried by European infantry from the 13th to the 16th century,solid,1.09
+glaive_0,Glaive,weapon,polearm,steel,2.5,1,240,A single-edged blade of about 45 cm on a 2 m pole used by European foot soldiers in the late Middle Ages,solid,0.91
+naginata_0,Naginata,weapon,polearm,steel,2.0,1,240,A Japanese polearm of 2 to 2.6 m with a long curved blade used by warrior monks and samurai and later practised by women of samurai families,solid,0.73
+poleaxe_0,Pollaxe,weapon,polearm,steel,2.5,1,260,A two-handed knightly polearm of about 1.5 to 2 m with an axe or hammer head and a top spike for fighting on foot in 15th century Europe,solid,0.91
+bill_0,Bill,weapon,polearm,steel,2.5,1,240,An English polearm developed from the farm billhook with a hooked blade and spikes and carried by English infantry until the 16th century,solid,0.91
+lance_0,Lance,weapon,polearm,ash_wood,3.5,1,150,A long cavalry spear of about 3 m or more held couched under the arm by mounted knights from the 11th century and by lancers until the First World War,solid,14.7
+javelin_0,Javelin,weapon,thrown,ash_wood,0.8,5,100,A light throwing spear used for war and hunting since prehistory and in athletics today at 800 g for men and 600 g for women,solid,3.36
+pilum_0,Pilum,weapon,thrown,ash_wood,1.8,3,80,The heavy Roman legionary javelin of about 2 m with a long thin iron shank thrown just before contact and often carried in pairs,solid,7.56
+atlatl_0,Spear-Thrower (Atlatl),weapon,thrown,ash_wood,0.2,1,150,A hooked board of wood or bone that lengthens the arm to hurl a long dart: used for at least 17 thousand years in Europe and the Americas and as the woomera in Australia,solid,0.84
+throwing_knife_0,Throwing Knife,weapon,thrown,steel,0.2,6,120,A balanced knife without a guard made to turn end over end into a target: today mostly a sport and performance art,solid,0.073
+kpinga_0,Kpinga,weapon,thrown,iron,0.5,3,150,A many-bladed iron throwing knife of the Azande of central Africa that spins in flight and was also a mark of status and a form of bride wealth,solid,0.18
+francisca_0,Francisca,weapon,thrown,iron,0.6,3,150,The Frankish throwing axe of about 600 g with a curved head thrown just before closing with the enemy from about 500 to 800 AD,solid,0.22
+shuriken_0,Shuriken,weapon,thrown,steel,0.05,10,80,A small Japanese throwing blade in star or spike form carried as a hidden secondary weapon and taught in some classical martial schools,solid,0.018
+chakram_0,Chakram,weapon,thrown,steel,0.3,4,180,A flat sharpened steel throwing ring of 12 to 30 cm from India carried by Rajput and Mughal and Sikh warriors,solid,0.11
+boomerang_return_0,Returning Boomerang,weapon,thrown,plywood,0.09,1,100,A light curved wing that spins back to the thrower: Aboriginal Australians made returning boomerangs for play and bird hunting and modern sport ones are often birch plywood,solid,0.43
+boomerang_hunting_0,Hunting Boomerang,weapon,thrown,oak,0.4,1,150,A heavy non-returning throwing stick that flies straight at game: used by Aboriginal Australians and ancient Egyptians and Native Americans of California and Arizona,solid,1.52
+bola_0,Bola,weapon,thrown,stone,0.6,1,120,Two or three weights on joined cords thrown to wrap round the legs of running game: used by the Tehuelche and the gauchos of South America and by the Inuit for birds,solid,0.66
+harpoon_0,Harpoon,weapon,thrown,ash_wood,1.8,1,150,A thrown or thrust spear with a barbed or detachable head tied to a line: the tool of Arctic and coastal peoples for hunting seals and whales and large fish,solid,7.56
+plumbata_0,Plumbata,weapon,thrown,lead,0.25,5,80,A lead-weighted Roman throwing dart carried in the hollow of the shield by late Roman infantry,solid,0.063
+bow_self_0,Self Bow,weapon,ranged,ash_wood,0.6,1,150,A bow carved from a single piece of wood such as elm or ash or hickory: the oldest kind of bow and used worldwide for hunting and war for at least 9 thousand years,solid,2.52
+bow_long_0,Longbow,weapon,ranged,ash_wood,0.8,1,200,A tall self bow of about 1.8 to 2 m prized in yew but also made of elm and ash: the weapon of English and Welsh archers from about 1250 to 1450,solid,3.36
+bow_horse_0,Composite Horse Bow,weapon,ranged,horn,0.5,1,200,A short recurved bow of horn and wood and sinew built for shooting from the saddle by the Scythians and Huns and Mongols and Turks,solid,1.10
+bow_yumi_0,Yumi,weapon,ranged,bamboo,0.6,1,180,The asymmetric Japanese bow of over 2 m laminated from bamboo and wood and held below the middle: once a samurai weapon and now used in kyudo,solid,4.29
+arbalest_0,Arbalest,weapon,ranged,steel,6.5,1,250,A heavy European crossbow with a steel bow too stiff to draw by hand and spanned with a windlass or cranequin: used from the late 15th century,solid,2.37
+sling_braided_0,Braided Wool Sling,weapon,ranged,wool,0.08,1,100,A sling braided from llama or alpaca wool in the Andean tradition: slings survive from about 2500 BC in Peru and shepherds still use them today,solid,0.17
+staff_sling_0,Staff Sling,weapon,ranged,ash_wood,1.0,1,150,A short sling fixed to the end of a staff up to 2 m long that throws heavier stones higher: used in Roman and medieval sieges and in China,solid,4.20
+blowgun_0,Blowgun,weapon,ranged,bamboo,0.5,1,150,A long tube of bamboo or cane or wood through which a light dart is blown: used to hunt birds and small game in Southeast Asia and the Amazon and by the Cherokee and Choctaw,solid,3.57
+matchlock_0,Matchlock Arquebus,weapon,firearm,iron,5.5,1,250,An early muzzle-loading smoothbore long gun fired by lowering a slow-burning match into the priming pan: the first common infantry firearm from about 1475 to 1700,solid,2.00
+musket_0,Musket,weapon,firearm,iron,4.5,1,280,A flintlock smoothbore muzzle-loading infantry gun of about .69 to .75 calibre and the mainstay of armies from about 1660 to 1840,solid,1.63
+rifle_muzzleloader_0,Muzzle-Loading Long Rifle,weapon,firearm,iron,3.8,1,280,A long-barrelled rifled flintlock of about .40 to .48 calibre developed on the American frontier in the early 1700s for hunting,solid,1.38
+pistol_flintlock_0,Flintlock Pistol,weapon,firearm,iron,1.2,1,220,A single-shot muzzle-loading pistol fired by flint striking steel and carried by cavalry and officers and travellers from the 17th to the mid 19th century,solid,0.44
+blunderbuss_0,Blunderbuss,weapon,firearm,brass,3.0,1,240,A short muzzle-loading gun with a flared muzzle that fired a load of shot at close range: carried by coach guards and sailors from the 17th to the mid 19th century,solid,1.01
+revolver_percussion_0,Cap-and-Ball Revolver,weapon,firearm,steel,1.2,1,250,An early six-shot revolver whose chambers each held loose powder and a lead ball fired by a percussion cap: the sidearm of the 1840s to 1870s and of the American Civil War,solid,0.44
+revolver_0,Revolver,weapon,firearm,steel,1.0,1,300,A handgun with a revolving cylinder usually holding six metallic cartridges: made since the 1850s and still carried for defence and hunting,solid,0.36
+rifle_rimfire_0,Small-Bore Rimfire Rifle,weapon,firearm,steel,2.3,1,280,A light rifle firing small .22 rimfire cartridges used for small game and pest control and target shooting and for teaching marksmanship,solid,0.84
+rifle_lever_0,Lever-Action Rifle,weapon,firearm,steel,3.1,1,320,A repeating rifle worked by a lever under the grip that feeds cartridges from a tube magazine: popular since the 1860s and still a common brush-country deer rifle,solid,1.13
+rifle_bolt_0,Bolt-Action Rifle,weapon,firearm,steel,3.9,1,350,A rifle loaded by working a turning bolt by hand: the standard infantry rifle from the late 19th century through both world wars and now mainly a hunting and target rifle,solid,1.42
+rifle_semi_0,Semi-Automatic Rifle,weapon,firearm,steel,3.8,1,330,A rifle that reloads itself from the energy of each shot so each pull of the trigger fires one round: issued to armies from the 1930s and used today for hunting and sport,solid,1.38
+shotgun_pump_0,Pump-Action Shotgun,weapon,firearm,steel,3.4,1,320,A repeating smoothbore shotgun worked by sliding the fore-end back and forth: sold since the 1880s and widely used for birds and game and for defence,solid,1.24
+shotgun_break_0,Break-Action Double Shotgun,weapon,firearm,steel,3.2,1,320,A two-barrelled shotgun that hinges open at the breech with side-by-side or over-and-under barrels: the classic gun for birds and clay targets,solid,1.16
+air_rifle_0,Air Rifle,weapon,ranged,steel,3.0,1,300,A rifle that fires small lead pellets with compressed air or a spring piston: used for target shooting and pest control and for training young shooters,solid,1.09
+cannon_0,Field Cannon,weapon,artillery,bronze,808.0,1,500,A bronze smoothbore muzzle-loading field gun of the 6-pound class on a two-wheeled carriage: the standard light artillery piece of the mid 19th century,solid,262.3
+scabbard_sword_0,Sword Scabbard,weapon,accessory,leather,0.5,1,150,A sheath of leather over a thin wooden core with a metal tip that protects a sword blade and hangs from the belt or a baldric,solid,1.66
+sheath_knife_0,Knife Sheath,weapon,accessory,leather,0.08,1,120,A stitched leather sheath that holds a fixed-blade knife on the belt,solid,0.27
+baldric_0,Baldric,weapon,accessory,leather,0.4,1,150,A broad belt worn over one shoulder and across the body to carry a sword at the hip from antiquity to the 19th century,solid,1.33
+holster_shoulder_0,Shoulder Holster,weapon,accessory,leather,0.3,1,150,A harness that carries a handgun under the arm beneath a coat,solid,1.00
+scabbard_rifle_0,Saddle Rifle Scabbard,weapon,accessory,leather,1.0,1,160,A long leather case strapped to a saddle that carries a rifle or carbine on horseback,solid,3.32
+quiver_hip_0,Hip Quiver,weapon,accessory,leather,0.3,1,120,A short arrow holder worn on the belt so arrows are drawn from beside the hip,solid,1.00
+gorytos_0,Gorytos,weapon,accessory,leather,1.0,1,150,A Scythian combined bow case and quiver worn on the left hip that held a strung horse bow and its arrows,solid,3.32
+bandolier_0,Bandolier,weapon,accessory,leather,0.5,1,150,A belt worn across the chest with loops or pockets that hold cartridges,solid,1.66
+powder_horn_0,Powder Horn,weapon,accessory,horn,0.2,1,150,A hollow cow horn with a stopper that kept black powder dry for muzzle-loading guns and was often carved with maps and names,solid,0.44
+arrow_broadhead_0,Broadhead Arrow,weapon,ammo,carbon_fiber_mat,0.028,50,0,A hunting arrow tipped with a head of two to four blades that cuts to bring game down quickly,solid,0.050
+arrow_field_point_0,Field-Point Arrow,weapon,ammo,carbon_fiber_mat,0.025,50,0,A practice arrow with a bullet-shaped point that flies like a broadhead but pulls cleanly from a target,solid,0.045
+arrow_bodkin_0,Bodkin Arrow,weapon,ammo,ash_wood,0.06,50,0,A medieval war arrow of about 76 cm with a narrow square-sectioned iron point shot by longbowmen of the 14th to 16th centuries,solid,0.25
+arrow_stone_point_0,Stone-Point Arrow,weapon,ammo,bamboo,0.03,50,0,An arrow of river cane or wood with a knapped stone point and feather fletching: the hunting arrow of the Stone Age and of many peoples into modern times,solid,0.21
+arrow_blunt_0,Blunt Arrow,weapon,ammo,cedar,0.03,50,0,An arrow with an unsharpened head of rubber or metal for stunning birds and small game and for shooting at stumps,solid,0.23
+bolt_broadhead_0,Broadhead Crossbow Bolt,weapon,ammo,carbon_fiber_mat,0.027,50,0,A short hunting crossbow bolt of about 50 cm with a bladed broadhead,solid,0.048
+bolt_field_point_0,Field-Point Crossbow Bolt,weapon,ammo,carbon_fiber_mat,0.026,50,0,A practice crossbow bolt with a field point that flies like a broadhead but pulls cleanly from a target,solid,0.046
+bolt_quarrel_0,Quarrel,weapon,ammo,ash_wood,0.07,50,0,A medieval crossbow bolt with a square-sectioned iron head on a short thick wooden shaft,solid,0.29
+atlatl_dart_0,Atlatl Dart,weapon,ammo,ash_wood,0.15,10,0,A flexible fletched dart of 1.2 to 2.7 m with a stone or bone or metal point hurled from a spear-thrower,solid,0.63
+blowgun_dart_0,Blowgun Dart,weapon,ammo,bamboo,0.002,50,0,A thin splinter of bamboo or hardwood with a tuft of fibre or down at the tail blown from a blowgun,solid,0.014
+sling_stone_0,Sling Stone,weapon,ammo,stone,0.1,20,0,A smooth rounded river stone chosen for slinging: caches of them survive from the 6th millennium BC to the hill forts of Iron Age Europe,solid,0.11
+sling_bullet_lead_0,Lead Sling Bullet,weapon,ammo,lead,0.028,50,0,An almond-shaped lead sling bullet of about 28 g used by Greek and Roman slingers and sometimes marked with a word or symbol,solid,0.0071
+sling_bullet_clay_0,Clay Sling Bullet,weapon,ammo,ceramic,0.04,50,0,A fired clay sling bullet of even size and shape made in quantity in the ancient Near East and Mediterranean,solid,0.048
+cartridge_rimfire_22_0,Small-Bore Rimfire Cartridge (.22),weapon,ammo,brass,0.0034,500,0,A small .22 calibre rimfire cartridge with a 2.6 g lead bullet introduced in 1887 and the common round for small game and target shooting,solid,0.0011
+cartridge_pistol_9mm_0,Medium Pistol Cartridge (9 mm),weapon,ammo,brass,0.012,200,0,A 9 mm centrefire pistol cartridge with a bullet of about 7.5 to 8 g and one of the most widely used handgun rounds today,solid,0.0040
+cartridge_pistol_45_0,Large Pistol Cartridge (.45),weapon,ammo,brass,0.021,200,0,A .45 calibre centrefire pistol cartridge with a heavy bullet of about 15 g used in handguns since the early 20th century,solid,0.0071
+cartridge_revolver_38_0,Revolver Cartridge (.38),weapon,ammo,brass,0.015,200,0,A rimmed .38 calibre centrefire revolver cartridge with a bullet of about 10 g: the usual police revolver round of much of the 20th century,solid,0.0050
+cartridge_rifle_556_0,Intermediate Rifle Cartridge (5.56 mm),weapon,ammo,brass,0.0123,100,0,A small 5.56 mm centrefire rifle cartridge of about 12 g with a 4 g bullet and the standard round of many modern service rifles,solid,0.0041
+cartridge_rifle_762_short_0,Intermediate Rifle Cartridge (7.62 mm short),weapon,ammo,brass,0.0163,100,0,A short 7.62 mm centrefire rifle cartridge of about 16 g with an 8 g bullet adopted in 1943 and still made in vast numbers,solid,0.0055
+cartridge_rifle_full_0,Full-Power Rifle Cartridge (7.62 mm),weapon,ammo,brass,0.025,100,0,A full-length 7.62 mm or .30 calibre centrefire rifle cartridge of about 25 g used in bolt-action and battle rifles and for deer and larger game,solid,0.0084
+cartridge_rifle_rimmed_30_0,Rimmed Lever-Action Cartridge (.30),weapon,ammo,brass,0.02,100,0,A rimmed .30 calibre centrefire rifle cartridge with a flat or round-nosed bullet suited to the tube magazines of lever-action rifles and a deer round since 1895,solid,0.0067
+shotshell_birdshot_0,Birdshot Shell (12 gauge),weapon,ammo,plastic,0.04,50,0,A 12-gauge shotgun shell of plastic with a brass-covered base holding about 32 g of small pellets for birds and clay targets,solid,0.12
+shotshell_buckshot_0,Buckshot Shell (12 gauge),weapon,ammo,plastic,0.045,50,0,A 12-gauge shotgun shell holding 8 to 18 large pellets used for deer in brushy country and for defence,solid,0.14
+shotshell_slug_0,Slug Shell (12 gauge),weapon,ammo,plastic,0.04,50,0,A 12-gauge shotgun shell holding one heavy lead slug of about 28 g for deer and larger game at short range,solid,0.12
+musket_ball_0,Lead Musket Ball,weapon,ammo,lead,0.032,100,0,A round lead ball of about .69 to .75 calibre loaded with a powder charge into a smoothbore musket or pistol,solid,0.0081
+rifle_ball_0,Patched Round Ball,weapon,ammo,lead,0.012,100,0,A small round lead ball wrapped in a greased cloth patch so it grips the rifling of a muzzle-loading long rifle,solid,0.0030
+minie_ball_0,Minie Ball,weapon,ammo,lead,0.032,100,0,A conical hollow-based .58 calibre lead rifle bullet invented in 1849 and the main infantry bullet of the Crimean War and the American Civil War,solid,0.0081
+paper_cartridge_0,Paper Cartridge,weapon,ammo,lead,0.04,50,0,A paper tube holding a measured powder charge and a musket ball issued to infantry from the 17th century until breech-loading arms replaced the musket,solid,0.010
+air_pellet_0,Airgun Pellet (.177),weapon,ammo,lead,0.0005,500,0,A small waisted lead pellet of .177 calibre fired from air rifles and air pistols,solid,0.00013
+cannonball_iron_0,Iron Round Shot (6-pound),weapon,ammo,iron,2.8,10,0,A solid iron ball of about 2.8 kg fired from field guns of the 6-pound class,solid,1.02
