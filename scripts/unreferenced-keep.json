@@ -52,7 +52,6 @@
     "crates/humanity-systems/src/inventory/containers.rs::queue_store": "kiss-pass: a queue nothing feeds",
     "crates/humanity-systems/src/inventory/mod.rs::queue_op": "kiss-pass: a queue nothing feeds",
     "crates/humanity-systems/src/construction/structural.rs::analyze": "kiss-pass: the structural solver's 'de-risk spike' entry point, called by nothing",
-    "crates/humanity-systems/src/death_pack.rs::RULES_FILE": "kiss-pass: names world/death.ron, which the loaders spell out themselves",
 
     "crates/humanity-music/src/composer.rs::structure_section": "music crate in active development (2026-11): accessor; kiss-pass",
     "crates/humanity-music/src/composer.rs::piece_bar": "music crate in active development: accessor; kiss-pass",

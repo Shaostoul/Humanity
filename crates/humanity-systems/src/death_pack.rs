@@ -136,14 +136,14 @@ impl DeathRules {
     /// it without a rebuild), else the copy built into the exe. A disk copy that does not
     /// parse is said in the log and the built-in copy is used instead, never a crash.
     pub fn load(data_dir: &Path) -> Self {
-        if let Some(text) = humanity_core::embedded_data::read_data_or_embedded(data_dir, "world/death.ron") {
+        if let Some(text) = humanity_core::embedded_data::read_data_or_embedded(data_dir, RULES_FILE) {
             match Self::from_ron(&text) {
                 Ok(rules) => return rules,
                 Err(e) => log::warn!("data/world/death.ron did not parse: {e}"),
             }
         }
-        humanity_core::embedded_data::note_builtin_copy("world/death.ron", "the file on disk is missing or did not parse");
-        let built_in = humanity_core::embedded_data::get_embedded("world/death.ron").unwrap_or_default();
+        humanity_core::embedded_data::note_builtin_copy(RULES_FILE, "the file on disk is missing or did not parse");
+        let built_in = humanity_core::embedded_data::get_embedded(RULES_FILE).unwrap_or_default();
         Self::from_ron(built_in).expect("the built-in data/world/death.ron parses (pinned by a test)")
     }
 
