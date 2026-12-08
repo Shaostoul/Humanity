@@ -67,7 +67,29 @@ Mail, plate and helmets are 0, as the file's header already says for helmets.
 Weights are a typical example (a pair for paired pieces); ESTIMATE marks those no source gave a figure
 for. Volume is the space the piece takes stowed (rigid pieces by their outer size), not the
 material-and-packing formula of `scripts/gen-item-volumes.js` that older rows use. Five shields are
-larger than the 65 L default pack (see the report's gaps).
+larger than the 65 L default pack (see "What the game cannot do with this set yet", below).
+
+## What the game cannot do with this set yet
+
+Found while filling the rows; recorded here so it is not lost (checked against the code
+2026-12-08). These are game work, not data, and none was built:
+
+- **A shield cannot block.** Combat has no block or parry; a shield in `grip_l` only adds its
+  resistance to the worn sum like any other piece.
+- **A strapped shield is a held one.** A forearm-strapped shield (enarmes, a targe) and a
+  hand-held one (a buckler, a riot shield) both take the left grip; the strap that frees the hand
+  is not modelled.
+- **Five shields do not fit the 65 L default pack** by their outer size: the scutum (130 L), the
+  hoplon (120 L), the round wooden shield (90 L), the pavise (76 L) and the kite (72 L); nothing
+  carries a shield on the back.
+- **No arm, shoulder, neck or waist slots.** The slots in use are `head`, `chest`, `legs`,
+  `hands`, `feet`, `back`, `grip_r` and `grip_l`, so vambraces, pauldrons, gorgets and a belt
+  with holsters or scabbards have nowhere to go.
+- **One piece per slot.** A gambeson under mail under a coat of plates (how armour was really
+  worn) cannot be layered.
+- **Worn weight counts nothing.** Only what is in the pack is weighed, so 30 kg of plate costs
+  the wearer no effort.
+- **No hit locations.** A helmet's value protects the whole body.
 
 ## Sources, one line per group
 
