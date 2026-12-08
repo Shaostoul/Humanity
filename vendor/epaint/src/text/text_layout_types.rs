@@ -983,6 +983,14 @@ pub struct Glyph {
     /// Whether this glyph carries its own color, e.g. a color emoji.
     pub is_color: bool,
 
+    // HumanityOS patch (egui PR #8577, vendor/README.md)
+    /// Resolved bidi embedding level of the character (UAX #9).
+    ///
+    /// `0` for plain left-to-right text; odd levels are right-to-left.
+    /// Glyphs stay in logical order in [`Row::glyphs`]; this decides where
+    /// they are placed on the row and which side of them a cursor sits.
+    pub bidi_level: u8,
+
     /// Index into [`LayoutJob::sections`]. Decides color etc.
     ///
     /// Only used during layout, then set to an invalid value in order to
@@ -1021,6 +1029,13 @@ impl Glyph {
             vec2(self.advance_width, self.font_height),
         )
     }
+
+    // HumanityOS patch (egui PR #8577, vendor/README.md)
+    /// Is this glyph part of a right-to-left run?
+    #[inline]
+    pub fn is_rtl(&self) -> bool {
+        self.bidi_level % 2 == 1
+    }
 }
 
 // ----------------------------------------------------------------------------
@@ -1037,22 +1052,63 @@ impl Row {
         CharIndex(self.glyphs.len())
     }
 
+    // HumanityOS patch (egui PR #8577, vendor/README.md): right-to-left aware
     /// Closest char at the desired x coordinate in row-relative coordinates.
     /// Returns something in the range `[0, char_count_excluding_newline()]`.
+    ///
+    /// Glyphs are in logical order but positioned in visual order (see
+    /// [`Glyph::bidi_level`]), so this finds the glyph nearest to `desired_x`
+    /// and then decides which side of it the cursor belongs on: for a
+    /// left-to-right glyph the cursor _before_ it is on its left, for a
+    /// right-to-left glyph it is on its right.
     pub fn char_at(&self, desired_x: f32) -> CharIndex {
+        let mut nearest: Option<(f32, usize)> = None;
         for (i, glyph) in self.glyphs.iter().enumerate() {
-            if desired_x < glyph.logical_rect().center().x {
-                return CharIndex(i);
+            let rect = glyph.logical_rect();
+            let distance = (rect.min.x - desired_x)
+                .max(desired_x - rect.max.x)
+                .max(0.0);
+            if nearest.is_none_or(|(best, _)| distance < best) {
+                nearest = Some((distance, i));
             }
         }
-        self.char_count_excluding_newline()
+        let Some((_, i)) = nearest else {
+            return CharIndex(0);
+        };
+        let glyph = &self.glyphs[i];
+        let past_center = glyph.logical_rect().center().x <= desired_x;
+        let mut column = if past_center == glyph.is_rtl() { i } else { i + 1 };
+        // HumanityOS patch (caret never inside a cluster, vendor/README.md): a zero-width glyph
+        // after another is the rest of its cluster (a vowel sign or mark drawn with its letter,
+        // the joined parts of an emoji), drawn at the cluster's edge. A cursor before it would be
+        // drawn in the same place as one after it but sit between a letter and its sign, where
+        // typing splits the letter: it goes after the cluster instead.
+        while 0 < column && self.glyphs.get(column).is_some_and(|g| g.advance_width == 0.0) {
+            column += 1;
+        }
+        CharIndex(column)
     }
 
+    // HumanityOS patch (egui PR #8577, vendor/README.md): right-to-left aware
+    /// The x coordinate of a cursor placed before the char at `column`
+    /// (or after the last char if `column` is the char count), in row-relative coordinates.
+    ///
+    /// For a right-to-left glyph "before" is its right edge.
     pub fn x_offset(&self, column: CharIndex) -> f32 {
-        if let Some(glyph) = self.glyphs.get(column.0) {
-            glyph.pos.x
-        } else {
-            self.size.x
+        // HumanityOS patch (caret never inside a cluster, vendor/README.md): a cursor before the
+        // rest of a cluster (its zero-width glyphs: a mark the font offsets under its letter, a
+        // vowel sign) is drawn where the cursor after the cluster is, as `char_at` puts it there.
+        let mut column = column.0;
+        while 0 < column && self.glyphs.get(column).is_some_and(|g| g.advance_width == 0.0) {
+            column += 1;
+        }
+        match self.glyphs.get(column) {
+            Some(glyph) if glyph.is_rtl() => glyph.max_x(),
+            Some(glyph) => glyph.pos.x,
+            None => match self.glyphs.last() {
+                Some(last) if last.is_rtl() => last.pos.x,
+                _ => self.size.x,
+            },
         }
     }
 

@@ -10,7 +10,7 @@ This is a comparison scan, not a legal finding. The font licence is quoted from 
 below; adopting a font family still gets its own dated finding in
 [`docs/reference/findings/`](../../findings/README.md). It builds on, and does not redo,
 [`docs/design/typography.md`](../../../design/typography.md) (why Noto Sans, the 0.31 engine limits) and
-[`src/gui/fonts.rs`](../../../../src/gui/fonts.rs) (today's fallback chains).
+[`src/gui/fonts.rs`](../../../../src/gui/fonts/mod.rs) (today's fallback chains; since 2026-12-07 the folder `src/gui/fonts/`).
 
 **How claims are marked.** **[source]**: I read it in the code or on the primary page and quote it.
 **[reported]**: a third party reported it on egui's GitHub with a reproduction; I did not run it.
@@ -619,6 +619,14 @@ Each rung is part of the final design; none is thrown away.
    (`Style::right_to_left`, #8815, when we add Arabic, Hebrew, Persian or Urdu to `data/i18n/`, which
    today holds en, es, fr, ja, zh); vertical text for traditional Mongolian and vertical CJK, which no
    egui version models.
+
+**Where the rungs stand (2026-12-08).** Rung 1 and the egui half of rung 2 landed on 2026-12-07
+(70ef10ee6). The rest of rung 2 and rungs 3 to 5 are built: 203 bundled Noto files and their table,
+fontique for the computer's fonts, PR #8577 ported and carried beside #8698 (#8990 and #8919 not
+carried, why in `vendor/README.md`), word ends from `icu_segmenter`'s word lists (its LSTM model left
+off), and CJK in a message's own language style where kana or Hangul say which language it is. What
+was built, how it was tested and what still cannot be shown: [`docs/design/typography.md`](../../../design/typography.md),
+"Every writing system". Rung 6 is still later.
 
 ---
 

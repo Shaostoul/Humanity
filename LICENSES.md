@@ -374,6 +374,99 @@ the colour that site's own rules name (`data/social/sites.json`), since the oper
   `docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md`.
 - **The files, their checksums and how to update them:** `assets/icons/brands/SOURCE.md`.
 
+## The Noto fonts for every writing system (SIL Open Font License 1.1)
+
+`data/fonts/noto/` holds 203 fonts from the Noto project (<https://github.com/notofonts>), one static
+Regular file of each non-CJK family, downloaded unchanged on 2026-12-07 from the project's own
+repository `notofonts/notofonts.github.io` (`fonts/<Family>/unhinted/ttf/`), after the operator asked
+for a full set "instead of seeing boxes everywhere". The desktop and phone app reads each file the
+first time a character of its writing system appears (`data/fonts/scripts.json` says which file
+draws which script). Noto Sans itself, the interface's typeface, has shipped as
+`data/fonts/NotoSans-Regular.ttf` with `data/fonts/OFL.txt` since before this.
+
+- **The licence:** SIL Open Font License 1.1, `data/fonts/noto/OFL.txt` (the repository's own
+  licence file, unchanged), and the same words in each font's licence field. The fonts "can be
+  bundled, embedded, redistributed and/or sold with any software" provided each copy carries the
+  copyright notice and the licence, and no font is "sold by itself".
+- **Passing them on** (a fork, a download, a copy of `data/`) means keeping `OFL.txt` beside the
+  fonts. The fonts stay under the OFL, not the project's CC0 for `data/`; documents made with them
+  are not bound by it.
+- **No Reserved Font Name** is declared, and the files are not modified.
+- **The research, quoted and dated:** `docs/reference/findings/2026-12-07-noto-fonts-every-script.md`.
+
+## The word lists that wrap Thai, Lao, Khmer and Burmese (Unicode-3.0, and two BSD-style notices)
+
+The desktop and phone app wraps lines of these four scripts, written without spaces between words,
+where a word ends, with Unicode's line breaker: ICU4X's `icu_segmenter` 2.4 and its word lists,
+compiled in (Unicode-3.0; their notice is in `THIRD-PARTY-NOTICES.txt`). ICU built its Lao and
+Burmese lists from lists published under the terms below, which ask that a binary distribution
+reproduce them; the Thai and Khmer lists are IBM's and Unicode's, under the Unicode licence.
+ICU4X's learned (LSTM) model is not used. The research, quoted and dated:
+`docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md`.
+
+The Lao word list (ICU's `laodict.txt`), as ICU's licence file carries it:
+
+```text
+Copyright (C) 2013 Brian Eugene Wilson, Robert Martin Campbell.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer. Redistributions in binary
+form must reproduce the above copyright notice, this list of conditions and
+the following disclaimer in the documentation and/or other materials
+provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The Burmese word list (ICU's `burmesedict.txt`), as ICU's licence file carries it:
+
+```text
+Copyright (c) 2013, LeRoy Benjamin Sharon
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met: Redistributions of source code must retain the above
+copyright notice, this list of conditions and the following
+disclaimer.  Redistributions in binary form must reproduce the
+above copyright notice, this list of conditions and the following
+disclaimer in the documentation and/or other materials provided
+with the distribution.
+
+Neither the name Myanmar Karen Word Lists, nor the names of its
+contributors may be used to endorse or promote products derived
+from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+```
+
 ## The AlternativeTo badge (the website's download page)
 
 `web/shared/badges/alternativeto.svg` is AlternativeTo's own badge (`badge-compact-color.svg`,

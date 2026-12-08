@@ -87,6 +87,7 @@ ecolor.workspace = true
 ahash.workspace = true
 font-types.workspace = true
 harfrust.workspace = true
+icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] } # HumanityOS patch (word ends)
 log.workspace = true
 nohash-hasher.workspace = true
 parking_lot.workspace = true # Using parking_lot over std::sync::Mutex gives 50% speedups in some real-world scenarios.
@@ -94,6 +95,7 @@ profiling.workspace = true
 self_cell.workspace = true
 skrifa.workspace = true
 smallvec.workspace = true
+unicode-bidi = { version = "0.3.18", default-features = false, features = ["hardcoded-data", "std"] } # HumanityOS patch (egui PR #8577)
 unicode-general-category.workspace = true
 unicode-properties.workspace = true
 unicode-segmentation.workspace = true

@@ -424,7 +424,7 @@ pictures too. `src/gui/widgets/emoji/text_box.rs` (`one_line`, `lines`, `in_font
 the others are left plain in `docs/design/emoji.md` rung 5.
 **No emoji is a box (2026-12-05):** the desktop and phone app compile in OpenMoji Black, OpenMoji's
 one-colour font of the same drawings (`data/fonts/OpenMoji-black-glyf.ttf`, its licence file beside
-it), after egui's own faces and before the system fonts (`src/gui/fonts.rs`). An emoji typed in its
+it), after egui's own faces and before the system fonts (`src/gui/fonts/mod.rs`). An emoji typed in its
 text look (U+26F0, U+270D and 72 more), or any emoji while the pictures are missing, draws as its
 line drawing instead of an empty box, on Android too, whose own emoji font egui cannot read.
 `docs/reference/findings/2026-12-05-emoji-fallback-font.md`.
@@ -2058,6 +2058,28 @@ Appearance > Guided tour on the desktop, Take Tour or the help button on the web
 ### Settings Panel
 Gear button with theme, notifications, wallet, and display settings.
 - Web: `web/shared/settings.js`, `web/pages/settings.html`
+
+### Every writing system in the desktop and phone app (2026-12-07)
+Text in every writing system Unicode has a free font for draws, the same on every computer and
+phone, never a silent box: 203 bundled Noto fonts (one per script, read from disk the first time a
+character of its script appears), the computer's own fonts for Chinese, Japanese and Korean and
+anything else, right-to-left lines in reading order (Arabic, Hebrew and the rest, a caret and a
+selection where the letters are), Thai, Lao, Khmer and Burmese wrapped at their word ends, Chinese
+characters in the style of each message's language, and a line under a chat message naming the
+writing systems this computer cannot show. Design: `docs/design/typography.md`, "Every writing
+system"; the website's side: `docs/design/ui-system.md`, "Every writing system on the web".
+- Native: `src/gui/fonts/` (`mod.rs` the chains, `cjk_family_for`, `unshown_scripts`; `bundled.rs`
+  the bundled provider; `system.rs` the computer's fonts through fontique); `pages/chat/rows.rs`
+  (the line that says a script cannot be shown), `widgets/row.rs` (a message's language family)
+- The bidi, cluster, caret and word-end patches: `vendor/epaint/`, `vendor/egui/`
+  (`vendor/README.md`)
+- Data: `data/fonts/noto/` (the fonts, `OFL.txt`), `data/fonts/scripts.json` (which file draws
+  which script, written by `scripts/fonts-script-table.js`), `data/fonts/samples.json` (a line in
+  each living script, for the tests)
+- Findings: `docs/reference/findings/2026-12-07-noto-fonts-every-script.md`,
+  `docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md`
+- Tests: `src/gui/fonts/tests.rs`, `src/gui/widgets/emoji/text_box_tests.rs`
+  (`a_caret_in_a_right_to_left_word_stands_between_its_letters`), the snapshot `chat_scripts`
 
 ### Localization (i18n)
 5 languages (English, Spanish, French, Chinese, Japanese) with fallback.

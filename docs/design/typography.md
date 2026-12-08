@@ -1616,3 +1616,140 @@ decision and all of it outranks one.
 
 The trigger is dated and clear: the day this project ships a Cyrillic or Greek
 UI, Noto is the answer and the reflow has to be paid anyway.
+
+
+# Every writing system (2026-12-07)
+
+The operator asked whether the app supports every language, Chinese and Russian among them: "Can
+we safely include all?" Since 2026-12-07 the native app draws every writing system
+Unicode has a free font for, the same way on every computer and phone, and says so in words where
+one cannot be shown. It rests on egui 0.38 (real shaping since 0.35, font providers since 0.38) and
+follows the plan in `docs/reference/research/2026-12-06-all-scripts/README.md`, steps 2 to 5. (The
+sections above cite `src/gui/fonts.rs` by line: that single file is now the folder
+`src/gui/fonts/`, `mod.rs`, `bundled.rs` and `system.rs`.)
+
+## Where a character's picture comes from, in order
+
+1. **The configured faces**, compiled in (`build_font_definitions`): Noto Sans, the face people
+   read (Latin, Cyrillic, Greek, Vietnamese); egui's Ubuntu-Light and Hack behind it for symbols
+   and arrows; egui's one-colour emoji faces, and OpenMoji Black last, for every emoji not drawn as
+   a picture.
+2. **The bundled Noto fonts**, `data/fonts/noto/`: 203 files, one Regular file for each non-CJK
+   Noto family, 27.7 MB, the SIL Open Font License beside them (`OFL.txt`; the finding is
+   `docs/reference/findings/2026-12-07-noto-fonts-every-script.md`). Which file draws which script
+   is data, `data/fonts/scripts.json` (written by `node scripts/fonts-script-table.js` from the
+   files' own character maps; a new script is a row): the interface design first where the script's
+   own family is not it (Arabic: Noto Naskh Arabic UI), then every other file that adds characters
+   the rows before it lack. `gui::fonts::BundledFonts`, an egui font provider, reads a file from
+   disk the first time a character of its script is drawn, never at startup, and logs it
+   (`[Fonts] read NotoSansThai-Regular.ttf (...)`).
+3. **The computer's own fonts**, `gui::fonts::SystemFonts` on fontique (the font library Parley
+   uses; egui's own `egui_system_font_provider` shows the pattern, credited in `system.rs`): the
+   operating system's list of installed fonts, read once on a background thread at startup, and
+   asked only for what the bundle does not answer: Chinese, Japanese and Korean (Han, kana,
+   Hangul, Bopomofo: the bundle carries no CJK file, 16 MB or more per language), and any other
+   character the layers above lack. Its language is the interface language, so a Han character
+   comes from the font of that language's tradition. The hand-written lists of font paths per
+   operating system that this replaces are deleted.
+4. **Nothing.** The character is a box, and the app says so (below).
+
+## Right to left
+
+Arabic, Hebrew, Persian, Urdu, Syriac, Thaana, N'Ko and the other right-to-left scripts are laid
+out in reading order: words of a sentence from the right, numbers left to right inside them, a
+caret and a selection where the letters are. egui 0.38 does not do this yet; the copy of egui and
+epaint in `vendor/` carries egui PR #8577 (the Unicode bidirectional algorithm per paragraph, rows
+placed in visual order, a cluster of several glyphs drawn as one picture) and the caret clamp of PR
+#8698, until a release has both (`vendor/README.md`, with the condition for dropping them). Mirroring
+the whole interface for a right-to-left interface language is a later, separate rung.
+
+## Word ends for Thai, Lao, Khmer and Burmese
+
+These four are written without spaces between words, so a line may only wrap where a word ends.
+The vendored text layout asks Unicode's line breaker (ICU4X's `icu_segmenter`, with its word lists)
+where the words end, for paragraphs that hold those scripts and are too wide for their row, and
+never ends a row inside a grapheme cluster in any script (a vowel sign never starts the next row
+away from its letter). ICU4X's learned (LSTM) model is not used: no learned model ships in the app.
+The licences and the comparison with egui PR #8836's word lists:
+`docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md`.
+
+## Chinese, Japanese and Korean in each language's own style
+
+A Han character is drawn differently in Simplified Chinese, Traditional Chinese, Japanese and
+Korean. Four font families (`cjk-ja`, `cjk-zh-Hans`, `cjk-zh-Hant`, `cjk-ko`, copies of the
+proportional chain) ask the computer's fonts in their own language. A chat message that holds kana
+is Japanese and one that holds Hangul is Korean (`gui::fonts::cjk_family_for`); any other message
+takes the interface language's style. A message written only in Han characters says nothing about
+which language it is, so it takes the interface language: the limit until messages carry their
+writer's language.
+
+## Saying when a script cannot be shown
+
+Under a chat message holding characters nothing on this computer can draw, one muted line names the
+writing systems in words (`chat.script_unshown`: "Some letters here cannot be shown on this
+computer (...): none of its fonts has them, so they appear as boxes."), from
+`gui::fonts::unshown_scripts`. A box is never silent where people read other people's words.
+
+**What still cannot be shown, and why (2026-12-07).** Twelve scripts have no Noto font yet, all
+encoded in Unicode 16 (2024) or 17 (2025): Beria Erfe, Garay, Gurung Khema, Jurchen, Kirat Rai, Ol
+Onal, Proto-Cuneiform, Seal, Sidetic, Tai Yo, Tolong Siki and Tulu-Tigalari. They show when the
+computer has a font for them, and as boxes (with the line above) when it does not; when Noto
+publishes fonts for them, they are new rows. Chinese, Japanese and Korean depend on the computer's
+fonts: every Windows 10 and 11 and every Android phone has them; a Linux installation without CJK
+fonts shows boxes and says so. An optional in-app CJK font pack is a later rung, asked before
+anything is downloaded.
+
+## Reuse, and the switch
+
+Three things are shared across the app's egui contexts (the main window and every in-world screen)
+and obey the Dev page's "turn off all reuse" switch (`HUMANITY_NO_REUSE=1`): the configured
+definitions (built once), each bundled file (read once, shared by every context), and the system's
+font list (read once). With reuse off each context builds its own definitions, reads the files
+afresh and lists the system's fonts again. Nothing is kept across runs.
+
+## Startup
+
+The old code read the computer's CJK and emoji font files at startup, synchronously (four files,
+about 49 MB together, on the operator's PC); the new code reads no font file at startup, and lists the
+system's fonts on a background thread. Measured 2026-12-08 on the operator's PC, release builds of
+the base (eacdb577e) and of this work booted one after the other, six times each, on a quiet
+machine, each exe a copy under a name of its own:
+
+- the font setup itself (run.log, from the theme's line to the glossary's): 20 to 22 ms before,
+  3 to 8 ms after;
+- "[Boot] first frame drawn": median 750 ms (733 to 771) before, 764 ms (721 to 797) after. The
+  work after the fonts and before the first frame took 24 to 55 ms longer in five of the six boots
+  (not attributed further). No bundled font file was read before the first frame of an
+  English interface.
+
+Earlier rounds the same night, with other builds running, moved both builds' numbers by a factor
+of two to three between rounds. And on that machine the exe at `target/release/HumanityOS.exe`
+asked the driver for its graphics adapter 60 to 150 ms slower than a byte-identical copy under
+another name: a property of that path there, not of the code, so the comparison above uses copies.
+
+## Tests
+
+- **No box in any test.** The test build sets `MissingGlyphPolicy::Panic`: every test that lays out
+  app text with the app's fonts fails, naming the character, instead of drawing a box a snapshot
+  would hide.
+- `gui::fonts::tests::every_bundled_writing_system_draws_without_a_box`: every character of every
+  script a bundled row is asked for (over 150 scripts, over 30,000 characters), both families, with
+  the bundle and no computer fonts.
+- `every_sample_line_draws_without_a_box`: a line in each living writing system,
+  `data/fonts/samples.json` (each language's name for itself), the bundled ones on any machine, the
+  ones the computer's fonts draw on Windows.
+- `right_to_left_lines_read_from_the_right` and `a_caret_never_drifts_in_split_vowels` (Bengali,
+  Tamil, Malayalam), both red on the vendor copy with PR #8698 alone and green with #8577; and in
+  the text box tests
+  `a_caret_in_a_right_to_left_word_stands_between_its_letters`.
+- `spaceless_scripts_wrap_at_word_ends` (Thai, Lao, Khmer) and `a_row_never_starts_inside_a_cluster`,
+  both red without the word-ends patch.
+- `cjk_family_for_*` and, on Windows, `system_fonts_draw_cjk_by_language_on_this_windows_pc`.
+- The snapshot `chat_scripts` (`just snapshot chat_scripts`): a chat in many scripts, looked at.
+
+## The website
+
+Browsers already shape, lay out right to left, wrap Thai at word ends and fall back to the
+computer's fonts, so the website shows every script the visitor's device has a font for. What the
+web does about devices without one is decided in `docs/design/ui-system.md`, "Every writing system
+on the web".

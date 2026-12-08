@@ -400,11 +400,14 @@ pub fn append_formatted(
             *m |= bit;
         }
     }
+    // A message holding kana or Hangul draws its Chinese characters in the Japanese or Korean
+    // style (gui/fonts/mod.rs `cjk_family_for`); any other, in the interface language's.
+    let text_family = crate::gui::fonts::cjk_family_for(content).unwrap_or(egui::FontFamily::Proportional);
     let fmt_for = |m: u8| -> egui::TextFormat {
         let family = if m & M_CODE != 0 {
             egui::FontFamily::Monospace
         } else {
-            egui::FontFamily::Proportional
+            text_family.clone()
         };
         let color = if m & M_MENTION != 0 || m & M_LINK != 0 {
             theme.accent()

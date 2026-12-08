@@ -64,7 +64,7 @@ getrandom = "0.4"
 notify = { version = "9" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "signal"] }
 # Since egui 0.37 the app chooses the bundled fonts itself (no default features). default_fonts is
-# Ubuntu-Light and Hack, which gui/fonts.rs builds its chains on; monochrome_emoji_fonts keeps egui's
+# Ubuntu-Light and Hack, which gui/fonts/mod.rs builds its chains on; monochrome_emoji_fonts keeps egui's
 # one-colour emoji faces in front of OpenMoji Black, the chain egui 0.31 to 0.36 had. color_fonts
 # (colour emoji glyphs from a system font) stays off: the emoji pack draws emoji as pictures.
 # experimental makes egui's widget themes public, for the text box of before (gui/widgets/text_box_style.rs).
@@ -145,7 +145,7 @@ test = false
 
 [features]
 default = ["native"]
-native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
+native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
 relay = ["dep:humanity-protocol", "dep:axum", "dep:tower-http", "dep:rusqlite", "dep:r2d2", "dep:tracing", "dep:tracing-subscriber", "dep:reqwest", "dep:tokio", "dep:ed25519-dalek", "dep:hex", "dep:sha2", "dep:sha1", "dep:hmac", "dep:p256", "dep:hkdf", "dep:base64", "dep:base64ct", "dep:bs58", "dep:futures", "dep:regex", "dep:url", "dep:uuid", "dep:tokio-tungstenite", "dep:ciborium", "dep:blake3", "dep:ml-dsa", "dep:ml-kem", "dep:argon2", "dep:aes-gcm", "dep:md-5", "dep:blahaj", "dep:miniz_oxide"]
 mesh = ["relay", "dep:serialport"]
 wasm = [
@@ -225,6 +225,17 @@ pollster = { version = "1", optional = true }
 env_logger = { version = "0.11", optional = true }
 tokio = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
+# Every writing system (2026-12-07, docs/design/typography.md "Every writing system"; the plan in
+# docs/reference/research/2026-12-06-all-scripts/README.md): fontique asks the operating system's
+# own font fallback (DirectWrite, CoreText, fontconfig, Android's fonts.xml) for an installed font
+# by script and language, for Chinese, Japanese and Korean and anything the bundled Noto files lack
+# (src/gui/fonts/system.rs, which replaced the per-OS font path lists). fontconfig is opened at run
+# time, so a Linux build needs no fontconfig headers. unicode-script names a character's script
+# (both providers), and skrifa, the font reader epaint already uses, reads a font's character map.
+# All three MIT OR Apache-2.0.
+fontique = { version = "0.13", optional = true, features = ["fontconfig-dlopen"] }
+unicode-script = { version = "0.5", optional = true }
+skrifa = { version = "0.49", optional = true, default-features = false, features = ["std"] }
 egui-wgpu = { version = "0.38", optional = true }
 egui-winit = { version = "0.38", optional = true }
 # The emoji pictures in the desktop app (docs/design/emoji.md, rung 2): resvg draws each OpenMoji

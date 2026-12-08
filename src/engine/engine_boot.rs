@@ -86,7 +86,7 @@ impl EngineState {
         // macOS), plus the OS-installed CJK and emoji fonts, which are
         // read from the user's machine and never redistributed. Each is
         // independent and a missing one is a silent no-op, but set_fonts
-        // itself always runs. See src/gui/fonts.rs. The same helper runs
+        // itself always runs. See src/gui/fonts/mod.rs. The same helper runs
         // for every in-world screen context (gui::screen_surface), so a
         // wall screen never shows tofu the main UI does not.
         crate::gui::install_fonts(&egui_ctx);

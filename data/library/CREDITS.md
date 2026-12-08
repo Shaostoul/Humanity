@@ -155,6 +155,17 @@ The letters you are reading right now, in the app and on this site.
   face the interface is set in. Chosen because its stated mission is the same
   shape as ours: no tofu for any human language. Licence text ships at
   `data/fonts/OFL.txt`. https://notofonts.github.io
+- **The Noto fonts for every writing system** - the Noto Project Authors, SIL Open Font License
+  1.1. One Regular file of each of 203 Noto families (Arabic, Hebrew, the scripts of India and
+  South-East Asia, Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred
+  more), unchanged, in `data/fonts/noto/` with the licence beside them as `data/fonts/noto/OFL.txt`.
+  The desktop and phone app reads each one only when a character of its script first appears.
+  https://notofonts.github.io
+- **ICU's word lists for Thai, Lao, Khmer and Burmese** - Unicode, Inc. (ICU4X, Unicode License
+  v3); the Lao list from Brian Eugene Wilson and Robert Martin Campbell's, the Burmese list from
+  LeRoy Benjamin Sharon's, both under BSD-style terms whose notices `LICENSES.md` reproduces. These
+  four scripts are written without spaces between words; the lists say where a line may wrap.
+  https://github.com/unicode-org/icu4x
 - **Hack** - Christopher Simpkins and contributors, MIT plus the Bitstream Vera
   licence. Every monospace surface: identity keys, recovery phrases, invite
   tickets, the debug overlays, and the arrows and box-drawing characters the
@@ -174,9 +185,10 @@ The letters you are reading right now, in the app and on this site.
   profile links (release 16.39.0, CC0 1.0, kept in `assets/icons/brands/`). Each logo is a trademark
   of its owner, shown only to say where a link goes and implying no endorsement: see `LICENSES.md`
   and `assets/icons/brands/SOURCE.md`.
-- The emoji and CJK characters you see come from fonts already installed on
-  your own machine. We read them; we do not redistribute them, so Microsoft
-  and Apple faces stay where they are.
+- Chinese, Japanese and Korean characters, and any character none of the fonts
+  above has, come from fonts already installed on your own machine. We read
+  them; we do not redistribute them, so Microsoft and Apple faces stay where
+  they are.
 
 ## Technology
 

@@ -124,6 +124,15 @@ default-features = false
 [dependencies.harfrust]
 version = "0.15.0"
 
+# HumanityOS patch (word ends, vendor/README.md): Unicode's line breaker and its word lists, for
+# Thai, Lao, Khmer and Burmese, written without spaces between words. Only the word lists
+# ("compiled_data"); the learned model ("lstm", "auto") stays off: no learned model ships in the
+# app (docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md).
+[dependencies.icu_segmenter]
+version = "2.4.0"
+default-features = false
+features = ["compiled_data"]
+
 [dependencies.log]
 version = "0.4.35"
 features = ["std"]
@@ -164,6 +173,15 @@ default-features = false
 
 [dependencies.smallvec]
 version = "1.16"
+
+# HumanityOS patch (egui PR #8577, vendor/README.md): the bidi algorithm (UAX #9).
+[dependencies.unicode-bidi]
+version = "0.3.18"
+features = [
+    "hardcoded-data",
+    "std",
+]
+default-features = false
 
 [dependencies.unicode-general-category]
 version = "1.1"

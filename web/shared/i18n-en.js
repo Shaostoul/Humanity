@@ -201,6 +201,8 @@ window.HOS_I18N_EN = {
   },
   "chat": {
     "type_message": "Type a message...",
+    "script_symbols": "symbols",
+    "script_unshown": "Some letters here cannot be shown on this computer ({{scripts}}): none of its fonts has them, so they appear as boxes.",
     "search_tip": "Search messages in this channel",
     "send": "Send",
     "loading_image": "Loading image… {{file}}",

@@ -36,7 +36,7 @@ const BROKEN_GLYPHS: &[(char, &str)] = &[
     ('\u{FE0F}', "U+FE0F variation selector — always renders as tofu"),
     // Math Operators block. NOTE: U+22A0 and U+2261 were removed from this
     // list in the v0.1299 font work. Both are present in Hack, and Hack is now
-    // the first fallback in the Proportional chain (src/gui/fonts.rs), so they
+    // the first fallback in the Proportional chain (src/gui/fonts/mod.rs), so they
     // resolve. Measured from the shipped binary's cmap rather than assumed.
     // Dingbats block (mostly broken):
     ('\u{270E}', "✎ U+270E LOWER RIGHT PENCIL — confirmed broken (was used for edit)"),
@@ -64,7 +64,7 @@ const BROKEN_GLYPHS: &[(char, &str)] = &[
     // Linux and macOS. U+2190 and U+2194 tofu'd in the snapshot because the
     // snapshot rig installed no system font at all, which is separately fixed.
     //
-    // src/gui/fonts.rs now inserts Hack as the first fallback in Proportional,
+    // src/gui/fonts/mod.rs now inserts Hack as the first fallback in Proportional,
     // so the whole block resolves on every platform for zero bytes. The
     // icons::paint_arrow_* helpers remain valid and are still preferable where
     // a shape is wanted rather than a glyph.

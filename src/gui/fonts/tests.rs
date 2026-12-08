@@ -1,0 +1,413 @@
+//! The fonts' tests: the configured chains, the bundled writing systems, the computer's fonts on
+//! this PC, and right-to-left order (docs/design/typography.md, "Every writing system").
+
+use std::sync::Arc;
+
+use super::*;
+
+/// A context with the configured faces and only the providers given, a box a panic.
+fn context_with(providers: Vec<Arc<dyn egui::FontProvider>>) -> egui::Context {
+    let ctx = crate::gui::headless::context();
+    ctx.set_fonts(build_font_definitions());
+    ctx.set_font_providers(providers);
+    ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Panic);
+    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+    ctx
+}
+
+fn repo_fonts_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("fonts")
+}
+
+/// The configured faces and the bundle, without the computer's fonts: what every machine has.
+fn bundled_only() -> egui::Context {
+    context_with(vec![Arc::new(BundledFonts::new(&repo_fonts_dir(), true))])
+}
+
+fn galley(ctx: &egui::Context, text: &str) -> Arc<egui::Galley> {
+    ctx.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE))
+}
+
+/// The x of the first glyph drawing `c`.
+fn x_of(g: &egui::Galley, c: char) -> f32 {
+    g.rows[0].row.glyphs.iter().find(|glyph| glyph.chr == c).map(|glyph| glyph.pos.x).unwrap_or_else(|| panic!("no glyph for {c:?}"))
+}
+
+/// The arrow fix is the one fallback that must work on every machine,
+/// because it depends on no system font at all. This asserts on the REAL
+/// definitions `install_font_fallbacks` installs, and pins the ORDER as
+/// well as the presence: Hack must come after Ubuntu-Light, or it would
+/// become the proportional face people read.
+///
+/// Proven red before being trusted: deleting the insert in
+/// `build_font_definitions` fails this on the `[1] == "Hack"` assert, and
+/// changing the index to 0 fails it on the `[0] == "Ubuntu-Light"` assert.
+#[test]
+fn hack_backfills_proportional_after_ubuntu() {
+    let fonts = build_font_definitions();
+    let proportional = fonts.families.get(&FontFamily::Proportional).expect("proportional family exists");
+    let idx = |name: &str| proportional.iter().position(|f| f == name).unwrap_or_else(|| panic!("{name} missing from the Proportional chain"));
+    assert_eq!(proportional[0], "NotoSans", "Noto Sans must be the face people read");
+    assert!(idx("Ubuntu-Light") > idx("NotoSans"), "Ubuntu-Light is a coverage backfill (it carries U+221E), not the primary face");
+    assert!(idx("Hack") > idx("Ubuntu-Light"), "Hack must sit behind BOTH text faces, or a monospace glyph would win for a codepoint a text face already has");
+    assert!(idx("Hack") < idx("NotoEmoji-Regular"), "Hack must come before the emoji faces so arrows and box drawing resolve from it rather than tofuing");
+}
+
+/// The default epaint chain is the premise the fix rests on. If epaint
+/// ever ships arrows in Ubuntu-Light or adds Hack to Proportional itself,
+/// this fallback becomes redundant and should be removed rather than left
+/// to rot.
+#[test]
+fn epaint_default_still_lacks_hack_in_proportional() {
+    let stock = egui::FontDefinitions::default();
+    let proportional = stock.families.get(&FontFamily::Proportional).unwrap();
+    assert_eq!(proportional.first().map(String::as_str), Some("Ubuntu-Light"), "epaint's default proportional face changed; revisit the insert index");
+    assert!(!proportional.iter().any(|f| f == "Hack"), "epaint now ships Hack in Proportional; this fallback is redundant, delete it");
+}
+
+/// Every family is a non-empty chain of registered faces, the CJK language families copies of
+/// Proportional (so only the Han design differs), and no configured face is a system file: the
+/// computer's fonts come only through the provider.
+#[test]
+fn definitions_are_built_and_every_cjk_family_copies_proportional() {
+    let fonts = build_font_definitions();
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        let chain = fonts.families.get(&family).expect("family exists");
+        assert!(!chain.is_empty(), "{family:?} chain is empty");
+        for name in chain {
+            assert!(fonts.font_data.contains_key(name), "{family:?} names {name} but no font data was registered for it");
+        }
+    }
+    let proportional = &fonts.families[&FontFamily::Proportional];
+    for (name, _) in CJK_FAMILIES {
+        assert_eq!(&fonts.families[&FontFamily::Name(name.into())], proportional, "{name} is a copy of Proportional");
+    }
+    assert!(fonts.font_data.keys().all(|name| !name.starts_with(system::NAME_PREFIX)), "no system file among the configured faces");
+}
+
+/// OpenMoji Black only fills gaps: in both chains it comes after every face egui bundles (so
+/// every glyph drawn before it arrived is drawn the same) and last of the configured faces (so a
+/// provider's font never wins over it, and the phone and the desktop draw the same glyph for a
+/// gap).
+#[test]
+fn openmoji_black_comes_after_eguis_faces_and_last() {
+    let fonts = build_font_definitions();
+    let stock = egui::FontDefinitions::default();
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        let chain = &fonts.families[&family];
+        let at = chain.iter().position(|f| f == "OpenMojiBlack").unwrap_or_else(|| panic!("{family:?} has no OpenMoji Black"));
+        for face in &stock.families[&family] {
+            let i = chain.iter().position(|f| f == face).unwrap_or_else(|| panic!("{family:?} lost egui's {face}"));
+            assert!(i < at, "{family:?}: egui's {face} must come before OpenMoji Black");
+        }
+        assert_eq!(at, chain.len() - 1, "{family:?}: OpenMoji Black is the last configured face");
+    }
+}
+
+/// EVERY CONTEXT SHARES ONE COPY (stutter survey 2, 2026-10-31). With reuse on, two contexts'
+/// definitions are the same bytes, and they are the very faces and chains a context built afresh
+/// gets (the Dev page's switch off).
+#[test]
+fn every_context_borrows_one_copy_of_the_font_files() {
+    let (a, b) = (font_definitions(true), font_definitions(true));
+    for (name, data) in &a.font_data {
+        assert_eq!(data.bytes().as_ptr(), b.font_data[name].bytes().as_ptr(), "{name}: two contexts read one copy of its bytes");
+    }
+    let fresh = font_definitions(false);
+    assert_eq!(fresh.families, a.families, "the same fallback chains");
+    assert_eq!(fresh.font_data.keys().collect::<Vec<_>>(), a.font_data.keys().collect::<Vec<_>>(), "the same fonts");
+}
+
+/// EVERY EMOJI HAS A GLYPH IN THE FONTS THE APP SHIPS (2026-12-05). Android's own emoji font is
+/// colour bitmaps egui cannot read, so on a phone the system fonts add nothing, and an emoji the
+/// bundled faces lack draws as an empty box wherever it is not a picture. So every character that
+/// starts one of the pack's pictures must have a glyph in both chains without the computer's
+/// fonts. A real egui `Fonts`, not a reading of the cmaps, so the check is what egui resolves.
+///
+/// Seen red 2026-12-05 before OpenMoji Black was installed: "Proportional: 896 of the pack's
+/// 1872 first characters have no glyph in the bundled fonts".
+#[test]
+fn bundled_fonts_draw_every_emoji_the_pack_has() {
+    let ctx = bundled_only();
+    let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/emoji/openmoji");
+    let mut firsts: Vec<char> = std::fs::read_dir(dir)
+        .expect("the pack's pictures are in the repo")
+        .filter_map(|entry| {
+            let name = entry.ok()?.file_name().into_string().ok()?;
+            let first = name.strip_suffix(".svg")?.split('-').next()?.to_owned();
+            char::from_u32(u32::from_str_radix(&first, 16).ok()?)
+        })
+        .collect();
+    firsts.sort_unstable();
+    firsts.dedup();
+    assert!(firsts.len() > 1_000, "the pack's names were read ({} first characters)", firsts.len());
+    for font_id in [egui::FontId::proportional(14.0), egui::FontId::monospace(14.0)] {
+        let missing: Vec<String> =
+            ctx.fonts_mut(|f| firsts.iter().filter(|c| !f.has_glyph(&font_id, **c)).map(|c| format!("U+{:04X}", *c as u32)).collect());
+        assert!(missing.is_empty(), "{:?}: {} of the pack's {} first characters have no glyph in the bundled fonts, e.g. {:?}", font_id.family, missing.len(), firsts.len(), &missing[..missing.len().min(12)]);
+    }
+}
+
+/// EVERY WRITING SYSTEM THE BUNDLE CARRIES DRAWS, WITH NO BOX, ON ANY MACHINE (2026-12-07).
+/// Every character of every script a fallback row is asked for, from that row's own file, is laid
+/// out in a context with the configured faces and the bundle only (no computer fonts), in both
+/// families, with a box a panic. What this proves is the ROUTING: that `bundled.rs` sends each
+/// character to a row whose file has it (the files having the characters is the table's own
+/// claim; the routing is the code's).
+#[test]
+fn every_bundled_writing_system_draws_without_a_box() {
+    use skrifa::MetadataProvider as _;
+    use unicode_script::UnicodeScript as _;
+    let provider = BundledFonts::new(&repo_fonts_dir(), true);
+    let ctx = bundled_only();
+    let table = provider.table();
+    let mut scripts_checked = std::collections::BTreeSet::new();
+    let mut chars_checked = 0usize;
+    for row in table.rows.iter().filter(|r| r.fallback) {
+        let bytes = std::fs::read(table.folder.join(&row.file)).expect("a listed file reads");
+        let font = skrifa::FontRef::new(&bytes).expect("a font");
+        let text: String = font
+            .charmap()
+            .mappings()
+            .filter_map(|(cp, _)| char::from_u32(cp))
+            .filter(|c| row.scripts.iter().any(|s| s == c.script().short_name()) && !table.candidates(*c).is_empty())
+            .collect();
+        if text.is_empty() {
+            continue;
+        }
+        chars_checked += text.chars().count();
+        scripts_checked.extend(row.scripts.iter().cloned());
+        for family in [egui::FontId::proportional(14.0), egui::FontId::monospace(14.0)] {
+            // Laid out: a character nothing draws panics here, naming it.
+            let _ = ctx.fonts_mut(|f| f.layout_no_wrap(text.clone(), family.clone(), egui::Color32::WHITE));
+        }
+    }
+    assert!(scripts_checked.len() > 150, "most of the table's scripts were checked ({})", scripts_checked.len());
+    assert!(chars_checked > 30_000, "the scripts' characters were laid out ({chars_checked})");
+}
+
+/// A line of words in each living writing system (data/fonts/samples.json, each language's name
+/// for itself), laid out with no box: the bundled ones on any machine, the ones the computer's
+/// fonts draw (Chinese, Japanese, Korean) on this Windows PC.
+#[test]
+fn every_sample_line_draws_without_a_box() {
+    #[derive(serde::Deserialize)]
+    struct Samples {
+        samples: Vec<Sample>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Sample {
+        script: String,
+        text: String,
+        from: String,
+    }
+    let path = repo_fonts_dir().join("samples.json");
+    let samples: Samples = serde_json::from_str(&std::fs::read_to_string(&path).expect("samples.json reads")).expect("samples.json parses");
+    assert!(samples.samples.len() >= 40, "the samples were read ({})", samples.samples.len());
+    let bundled = bundled_only();
+    #[cfg(target_os = "windows")]
+    let everything = context_with(providers(true));
+    for sample in &samples.samples {
+        let ctx = match sample.from.as_str() {
+            "bundled" => &bundled,
+            #[cfg(target_os = "windows")]
+            "system" => &everything,
+            #[cfg(not(target_os = "windows"))]
+            "system" => continue,
+            other => panic!("{}: from {other:?} (bundled or system)", sample.script),
+        };
+        let g = galley(ctx, &sample.text);
+        assert_eq!(g.rows.iter().map(|r| r.row.glyphs.len()).sum::<usize>(), sample.text.chars().count(), "{}: one glyph per character", sample.script);
+    }
+}
+
+/// EVERY WORD THE APP SHIPS DRAWS ON WINDOWS (2026-12-06). The real fonts this PC's app installs,
+/// providers and all, draw every character of every translation in data/i18n/. Windows only: the
+/// CJK faces are the machine's own. Seen red 2026-12-06 with the old single-face reading (Yu
+/// Gothic alone left 26 of zh.json's 76 distinct hanzi as boxes).
+#[cfg(target_os = "windows")]
+#[test]
+fn every_translation_draws_with_this_windows_pcs_fonts() {
+    let ctx = crate::gui::headless::context();
+    install_font_fallbacks(&ctx);
+    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+    let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(dir).expect("data/i18n is in the repo") {
+        let path = entry.expect("a readable entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("a translation reads");
+        let mut chars: Vec<char> = text.chars().filter(|c| !c.is_control()).collect();
+        chars.sort_unstable();
+        chars.dedup();
+        let missing: String = ctx.fonts_mut(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
+        assert!(missing.is_empty(), "{}: {} characters have no glyph on this PC: {missing}", path.display(), missing.chars().count());
+        checked += 1;
+    }
+    assert!(checked >= 2, "the translations were read ({checked})");
+}
+
+/// RIGHT-TO-LEFT LINES READ IN ORDER (2026-12-07, egui PR #8577 carried in vendor/epaint). In a
+/// right-to-left line the first word stands at the RIGHT; a number inside it still reads left to
+/// right; a Hebrew word inside an English line is mirrored and the line is not. Real Hebrew and
+/// Arabic faces (the bundle's), so the shaper's joining and the runs split at each space are the
+/// app's own.
+///
+/// Seen red 2026-12-07 on main (vendor with PR #8698 only): "שלום עולם" put its first word on the
+/// left, each word's letters right to left but the words in reading order from the left
+/// ("the first word stands right of the second").
+#[test]
+fn right_to_left_lines_read_from_the_right() {
+    let ctx = bundled_only();
+    for (text, first, second) in [("שלום עולם", 'ש', 'ע'), ("مرحبا بالعالم", 'م', 'ب')] {
+        let g = galley(&ctx, text);
+        assert_eq!(g.rows[0].row.glyphs.len(), text.chars().count(), "{text}: one glyph per character");
+        assert!(x_of(&g, first) > x_of(&g, second), "{text}: the first word stands right of the second");
+        // Within a word: the first letter rightmost.
+        let word: Vec<char> = text.split(' ').next().unwrap().chars().collect();
+        assert!(x_of(&g, word[0]) > x_of(&g, word[1]), "{text}: the first letter stands right of the second");
+    }
+    // A number in a right-to-left line: the line reads from the right, the number from the left.
+    let g = galley(&ctx, "אב 12");
+    let xs = ['1', '2', 'ב', 'א'].map(|c| x_of(&g, c));
+    assert!(xs.is_sorted(), "\"אב 12\" is drawn as \"12 בא\": {xs:?}");
+    // A Hebrew word in an English line: the word mirrored, the line not.
+    let g = galley(&ctx, "ab אב cd");
+    let xs = ['a', 'b', 'ב', 'א', 'c', 'd'].map(|c| x_of(&g, c));
+    assert!(xs.is_sorted(), "\"ab אב cd\": {xs:?}");
+}
+
+/// A CARET NEVER DRIFTS IN SPLIT VOWELS (2026-12-07). Bengali কো, Tamil கொ and Malayalam കൊ are
+/// one consonant and one vowel sign that the font draws as two pieces around it, so the shaper
+/// returns more glyphs than characters; egui PR #8577's cluster bitmap keeps one glyph per
+/// character (PR #8990's fix for the same thing is not carried: vendor/README.md). The carets
+/// stand left to right in order; a tap where a caret is drawn puts the caret back at that very
+/// place, never between a letter and its vowel sign (the rest of a cluster is a zero-width glyph,
+/// and the "caret never inside a cluster" patch steps past it); and the end of the text is the end
+/// of the line. Seen red 2026-12-07 without that patch: a tap between কো and থ put the caret at
+/// index 1, between ক and its vowel sign, where typing would split the letter.
+#[test]
+fn a_caret_never_drifts_in_split_vowels() {
+    let ctx = bundled_only();
+    for text in ["কোথায়", "தொடர்பு", "കൊച്ചി", "a কো b"] {
+        let g = galley(&ctx, text);
+        let n = text.chars().count();
+        let glyphs: Vec<_> = g.rows.iter().flat_map(|r| r.row.glyphs.iter()).collect();
+        assert_eq!(glyphs.len(), n, "{text}: one glyph per character");
+        let x = |i: usize| g.pos_from_cursor(egui::text::CCursor::new(i)).center().x;
+        for i in 0..=n {
+            if i > 0 {
+                assert!(x(i - 1) <= x(i), "{text}: the caret at {i} stands right of the one before it ({} and {})", x(i - 1), x(i));
+            }
+            let tapped = g.cursor_from_pos(g.pos_from_cursor(egui::text::CCursor::new(i)).center().to_vec2()).index.0;
+            assert!((x(tapped) - x(i)).abs() < 0.5, "{text}: a tap on the caret at {i} put it at {tapped}, drawn elsewhere");
+            assert!(tapped == n || glyphs[tapped].advance_width > 0.0, "{text}: a tap on the caret at {i} put it at {tapped}, inside a cluster");
+        }
+        let end = g.pos_from_cursor(egui::text::CCursor::new(n));
+        assert!((end.min.x - g.rows[0].row.size.x).abs() < 1.0, "{text}: the end of the text is the end of the line ({} and {})", end.min.x, g.rows[0].row.size.x);
+    }
+}
+
+/// A WRITING SYSTEM NOTHING DRAWS IS NAMED, NEVER A SILENT BOX. With the bundle and no computer
+/// fonts, Japanese kana have no face; `unshown_scripts` names their script, once, and says
+/// nothing for text that draws.
+#[test]
+fn unshown_scripts_names_what_nothing_draws() {
+    let ctx = bundled_only();
+    ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+    assert!(unshown_scripts(&ctx, &FontFamily::Proportional, "Hello, שלום, ก, →").is_empty());
+    assert_eq!(unshown_scripts(&ctx, &FontFamily::Proportional, "こんにちは あ"), vec!["Hiragana"]);
+    assert!(unshown_scripts(&ctx, &FontFamily::Proportional, "plain ascii").is_empty());
+}
+
+/// THAI, LAO AND KHMER WRAP WHERE A WORD ENDS (2026-12-07, the "word ends" patch in
+/// vendor/epaint, vendor/README.md). They are written without spaces between words, so before the
+/// patch a long line wrapped wherever its row ran out, inside a word. At every width from the
+/// widest word to the whole line, every row ends where a word ends ("I love the Thai / Lao /
+/// Khmer language", split into its words as Unicode's word lists split it). Seen red without the
+/// patch: ฉันรักภาษาไทย 43 points wide ended its first row after 5 characters, inside รัก.
+#[test]
+fn spaceless_scripts_wrap_at_word_ends() {
+    let ctx = bundled_only();
+    let font_id = egui::FontId::proportional(20.0);
+    let width_of = |s: &str| ctx.fonts_mut(|f| f.layout_no_wrap(s.to_owned(), font_id.clone(), egui::Color32::WHITE)).size().x;
+    for words in [
+        &["\u{0E09}\u{0E31}\u{0E19}", "\u{0E23}\u{0E31}\u{0E01}", "\u{0E20}\u{0E32}\u{0E29}\u{0E32}", "\u{0E44}\u{0E17}\u{0E22}"][..],
+        &["\u{0E82}\u{0EC9}\u{0EAD}\u{0E8D}", "\u{0EAE}\u{0EB1}\u{0E81}", "\u{0E9E}\u{0EB2}\u{0EAA}\u{0EB2}", "\u{0EA5}\u{0EB2}\u{0EA7}"][..],
+        &["\u{1781}\u{17D2}\u{1789}\u{17BB}\u{17C6}", "\u{179F}\u{17D2}\u{179A}\u{17A1}\u{17B6}\u{1789}\u{17CB}", "\u{1797}\u{17B6}\u{179F}\u{17B6}", "\u{1781}\u{17D2}\u{1798}\u{17C2}\u{179A}"][..],
+    ] {
+        let text: String = words.concat();
+        let mut ends = std::collections::BTreeSet::new();
+        let mut at = 0;
+        for w in words {
+            at += w.chars().count();
+            ends.insert(at);
+        }
+        let widest = words.iter().map(|w| width_of(w)).fold(0.0_f32, f32::max);
+        let whole = width_of(&text);
+        let mut wrapped = 0;
+        let mut w = widest.ceil() + 1.0;
+        while w < whole {
+            let g = ctx.fonts_mut(|f| f.layout(text.clone(), font_id.clone(), egui::Color32::WHITE, w));
+            let mut at = 0;
+            for row in &g.rows {
+                at += row.row.glyphs.len();
+                assert!(ends.contains(&at), "{text} at {w} points wide: a row ends inside a word, after {at} characters (the words end at {ends:?})");
+            }
+            wrapped += usize::from(g.rows.len() > 1);
+            w += 3.0;
+        }
+        assert!(wrapped > 0, "{text}: some width wrapped it");
+    }
+}
+
+/// A ROW NEVER STARTS WITH A VOWEL SIGN OR A MARK (2026-12-07, the "word ends" patch): even where
+/// a row must break inside a word (a row narrower than one letter, breaking anywhere), a letter
+/// and the signs drawn with it stay together, in every script. Counted in characters per row (a
+/// glyph's `chr` is its cluster's first character, so the rows' text cannot be read back).
+/// Seen red without the patch: Thai กี่ที่ came out as rows of 1, 2, 1 and 2 characters, each
+/// tone mark and vowel sign split from its letter.
+#[test]
+fn a_row_never_starts_inside_a_cluster() {
+    let ctx = bundled_only();
+    for (text, per_row) in [
+        // ก with its vowel sign and tone mark, then ท with the same two.
+        ("\u{0E01}\u{0E35}\u{0E48}\u{0E17}\u{0E35}\u{0E48}", &[3, 3][..]),
+        // কো, থা and য় (য with its nukta).
+        ("\u{0995}\u{09CB}\u{09A5}\u{09BE}\u{09AF}\u{09BC}", &[2, 2, 2][..]),
+        // e with a combining acute, twice, then a.
+        ("e\u{0301}e\u{0301}a", &[2, 2, 1][..]),
+    ] {
+        let mut job = egui::text::LayoutJob::simple(text.to_owned(), egui::FontId::proportional(20.0), egui::Color32::WHITE, 1.0);
+        job.wrap.break_anywhere = true;
+        let g = ctx.fonts_mut(|f| f.layout_job(job));
+        let rows: Vec<usize> = g.rows.iter().map(|r| r.row.glyphs.len()).collect();
+        assert_eq!(rows, per_row, "{text}: one row per letter with its signs");
+    }
+}
+
+/// CHINESE CHARACTERS IN EACH MESSAGE'S OWN LANGUAGE STYLE (2026-12-07, step 5): kana make a
+/// message Japanese and Hangul Korean, drawn in that language's family unless the interface is
+/// in that language already; Han characters alone, Latin or any other script keep the interface
+/// language's style (the proportional family). Every family it names is one the definitions
+/// every context installs carry.
+#[test]
+fn cjk_family_for_a_message_follows_its_kana_or_hangul() {
+    let ja = Some(FontFamily::Name("cjk-ja".into()));
+    let ko = Some(FontFamily::Name("cjk-ko".into()));
+    assert_eq!(cjk_family_for_language("\u{3053}\u{3093}\u{306B}\u{3061}\u{306F}\u{3001}\u{4E16}\u{754C}", "en"), ja, "kana: Japanese");
+    assert_eq!(cjk_family_for_language("\u{C548}\u{B155} \u{76F4}", "en"), ko, "Hangul: Korean");
+    assert_eq!(cjk_family_for_language("\u{FF7A}\u{FF9D}", "zh-Hans"), ja, "half-width katakana: Japanese, in a Chinese interface too");
+    assert_eq!(cjk_family_for_language("\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}", "en"), None, "Han alone says no language");
+    assert_eq!(cjk_family_for_language("plain words", "en"), None);
+    assert_eq!(cjk_family_for_language("\u{05E9}\u{05DC}\u{05D5}\u{05DD}", "en"), None);
+    assert_eq!(cjk_family_for_language("\u{3053}\u{3093}\u{306B}\u{3061}\u{306F}", "ja"), None, "Japanese in a Japanese interface: the proportional family is already Japanese");
+    assert_eq!(cjk_family_for_language("\u{C548}\u{B155}", "ko"), None);
+    let defs = build_font_definitions();
+    for family in [ja, ko].into_iter().flatten() {
+        assert!(defs.families.contains_key(&family), "{family:?} is installed in every context");
+    }
+}

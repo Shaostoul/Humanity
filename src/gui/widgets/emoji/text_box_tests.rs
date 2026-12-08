@@ -510,3 +510,39 @@ fn mixed_direction_text_moves_the_caret_without_a_crash() {
         }
     }
 }
+
+/// THE CARET STANDS WHERE THE LETTERS ARE IN A RIGHT-TO-LEFT WORD INSIDE LEFT-TO-RIGHT TEXT
+/// (2026-12-07, the bidi patch in vendor/epaint, egui PR #8577). In "ab אבג cd" the Hebrew word is
+/// drawn right to left (gimel leftmost, alef rightmost) between the two Latin words, and a caret
+/// between two Hebrew letters is drawn on the edge they share: after alef (index 4) is alef's left
+/// edge, after bet (index 5) is bet's left edge. A tap on the right half of bet puts the caret
+/// before bet (4), on its left half after it (5). Every kind of box, with the app's own fonts.
+///
+/// Not run against egui 0.38 as released; its sibling for whole lines,
+/// `gui::fonts::tests::right_to_left_lines_read_from_the_right`, was: red there, green with the patch.
+#[test]
+fn a_caret_in_a_right_to_left_word_stands_between_its_letters() {
+    let text = "ab \u{05D0}\u{05D1}\u{05D2} cd";
+    for kind in [Kind::OneLine, Kind::Lines, Kind::PlainOneLine, Kind::PlainLines] {
+        let mut h = Harness::new(kind, text, 400.0);
+        crate::gui::fonts::install_font_fallbacks(&h.ctx);
+        let (_, seen) = h.settle();
+        assert_eq!(seen.galley.rows.len(), 1, "one row");
+        let row = &seen.galley.rows[0];
+        // Each glyph's box on screen.
+        let rect_of = |c: char| {
+            let g = row.glyphs.iter().find(|g| g.chr == c).unwrap_or_else(|| panic!("no glyph for {c:?}"));
+            g.logical_rect().translate(row.pos.to_vec2() + seen.galley_pos.to_vec2())
+        };
+        let (space, alef, bet, gimel, c) = (rect_of(' '), rect_of('\u{05D0}'), rect_of('\u{05D1}'), rect_of('\u{05D2}'), rect_of('c'));
+        assert!(space.left() < gimel.left() && gimel.left() < bet.left() && bet.left() < alef.left() && alef.left() < c.left(), "the Hebrew word reads right to left between the Latin words: space {space:?}, gimel {gimel:?}, bet {bet:?}, alef {alef:?}, c {c:?}");
+        let caret_x = |index: usize| seen.galley.pos_from_cursor(egui::text::CCursor::new(index)).left() + seen.galley_pos.x;
+        assert!((caret_x(4) - alef.left()).abs() < 1.0, "after alef the caret stands on alef's left edge ({} against {})", caret_x(4), alef.left());
+        assert!((caret_x(5) - bet.left()).abs() < 1.0, "after bet the caret stands on bet's left edge ({} against {})", caret_x(5), bet.left());
+        let y = bet.center().y;
+        let (_, seen) = h.tap(egui::pos2(bet.left() + bet.width() * 0.8, y));
+        assert_eq!(seen.cursor.map(|(at, _)| at), Some(4), "a tap on bet's right half puts the caret before bet");
+        let (_, seen) = h.tap(egui::pos2(bet.left() + bet.width() * 0.2, y));
+        assert_eq!(seen.cursor.map(|(at, _)| at), Some(5), "a tap on bet's left half puts the caret after bet");
+    }
+}

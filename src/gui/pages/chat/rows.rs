@@ -599,7 +599,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // Reactions list. As of v0.190.0 we install the OS's
             // emoji font (Windows seguiemj.ttf, macOS Apple Color
             // Emoji, Linux Noto Color Emoji) as an egui font
-            // fallback at startup (see src/gui/fonts.rs). That
+            // fallback at startup (see src/gui/fonts/mod.rs). That
             // covers basically every emoji in BMP + supplementary
             // plane, so we can use a real reaction palette here.
             // The icon_glyph_lint test still catches U+FE0F
@@ -961,6 +961,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 pending_join = Some(inv.clone());
             }
         }
+        // Letters nothing on this computer can draw are said in words, never silent boxes.
+        crate::gui::fonts::say_unshown_scripts(ui, theme, &display_text, row_bg);
         // Step F: the warnings and the stranger link line under a received DM or group message.
         if let Some(act) = warnings::draw_under_message(ui, theme, state, msg, &link_targets) {
             warnings::apply(&mut state.warnings, act); // "Got it" or Open, for the session

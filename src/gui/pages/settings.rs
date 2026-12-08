@@ -2240,6 +2240,9 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
                     {
                         *value = code.to_string();
                         changed = true;
+                        // Chinese, Japanese and Korean characters follow the interface
+                        // language's design: look them up again (gui/fonts/system.rs).
+                        crate::gui::fonts::language_changed(ui.ctx());
                     }
                 }
             })

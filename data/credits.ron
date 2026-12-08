@@ -346,7 +346,7 @@
         // Since 2026-12-05 the row covers OpenMoji's one-colour font too (data/fonts/, the
         // operator's yes: "Let's download the pack. I'd rather have a full set instead of seeing
         // boxes everywhere."): the same drawings, the same licence and credit, compiled into the
-        // app by src/gui/fonts.rs. Finding: docs/reference/findings/2026-12-05-emoji-fallback-font.md.
+        // app by src/gui/fonts/mod.rs. Finding: docs/reference/findings/2026-12-05-emoji-fallback-font.md.
         (
             id: "openmoji",
             name: "OpenMoji",
@@ -360,6 +360,42 @@
             // src/gui/widgets/emoji/button.rs (drawn by pages/chat/rows.rs while the pack's pictures
             // are installed), words emoji.credit in en.json.
             shown_in: ["Credits", "The website chat's reaction picker (the foot of its ∞ panel)", "The desktop chat's reaction picker (the foot of its ∞ panel)","The website's footer (its licence link opens LICENSING.md, which names OpenMoji and links LICENSES.md)", "assets/emoji/openmoji/LICENSE.md, beside the pictures", "data/fonts/OpenMoji-LICENSE.md, beside the font"],
+        ),
+        // The Noto fonts for every writing system (2026-12-07): the operator asked "Can we safely
+        // include all?" and approved the download of one file per family, historic scripts included.
+        // 203 static Regular files, one per non-CJK Noto family, unchanged, in
+        // data/fonts/noto/ with the repository's licence file as OFL.txt beside them; read from disk
+        // the first time a character of their script appears (src/gui/fonts/bundled.rs, the table
+        // data/fonts/scripts.json). SIL OFL 1.1 asks that each copy carry the copyright notice and
+        // the licence (every file keeps its own notice inside it); no credit line is required, so
+        // the row is a courtesy and the place that names them. Finding:
+        // docs/reference/findings/2026-12-07-noto-fonts-every-script.md.
+        (
+            id: "noto_scripts",
+            name: "Noto fonts for every writing system",
+            used_for: "The letters of every writing system the interface's own typeface does not draw, in the desktop and phone app: Arabic, Hebrew, the scripts of India and South-East Asia, Ethiopic, Armenian, Georgian, Cherokee, the historic scripts and over a hundred more, from our own copy of 203 Noto fonts (one Regular file per family), read only when a character of that script first appears. Chinese, Japanese and Korean come from the computer's own fonts.",
+            licence: "SIL Open Font License 1.1",
+            notice: "Noto fonts, Copyright The Noto Project Authors (https://github.com/notofonts), licensed under the SIL Open Font License, Version 1.1",
+            url: "https://notofonts.github.io/",
+            attribution_required: false,
+            shown_in: ["Credits", "data/fonts/noto/OFL.txt, beside the fonts", "LICENSES.md", "CREDITS.md"],
+        ),
+        // The word lists that wrap Thai, Lao, Khmer and Burmese (2026-12-07): Unicode's line
+        // breaker (ICU4X's icu_segmenter 2.4, Unicode-3.0, its notice in THIRD-PARTY-NOTICES.txt)
+        // with ICU's word lists compiled in (vendor/epaint, the "word ends" patch). ICU built the Lao
+        // and Burmese lists from lists published under BSD-style terms that ask a binary
+        // distribution to reproduce their notices in its documentation: LICENSES.md does, word for
+        // word. Its learned (LSTM) model is not used. Finding:
+        // docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md.
+        (
+            id: "icu_word_lists",
+            name: "Word lists for Thai, Lao, Khmer and Burmese (ICU)",
+            used_for: "Where a line of Thai, Lao, Khmer or Burmese may wrap, in the desktop and phone app: these are written without spaces between words, so Unicode's line breaker and its word lists say where each word ends.",
+            licence: "Unicode License v3; the Lao and Burmese lists also under BSD-style terms",
+            notice: "ICU4X, Copyright © 2020-2024 Unicode, Inc.; Lao word list Copyright (C) 2013 Brian Eugene Wilson, Robert Martin Campbell; Burmese word list Copyright (c) 2013, LeRoy Benjamin Sharon",
+            url: "https://github.com/unicode-org/icu4x",
+            attribution_required: true,
+            shown_in: ["Credits", "LICENSES.md, with the Lao and Burmese notices in full", "THIRD-PARTY-NOTICES.txt", "CREDITS.md"],
         ),
         // Simple Icons (2026-11-29), the drawings of other sites' logos beside a person's profile
         // links: the operator chose real logos ("Let's use their real icons. It'll be better for the

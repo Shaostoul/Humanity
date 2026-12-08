@@ -160,43 +160,103 @@ build against these copies. Copied 2026-12-06 (0.35.0) and 2026-12-07 (0.36.2,
 0.37.0, 0.38.0) during the egui 0.31 to 0.38 upgrade, by a script that applies the
 patch to each release in turn.
 
-**The patch: egui PR #8698, open upstream, every change marked "HumanityOS
-patch".** Since 0.35 epaint shapes text with harfrust, and harfrust hands a
-right-to-left run (Arabic, Hebrew) back in visual order. The published code
-gives each character one glyph, as every caret and selection routine assumes,
-but it counted a run's characters assuming its glyphs come in reading order,
-so a right-to-left run of `n` characters came out with `2n - 1` glyphs (egui
-issue #8576). A text box's caret could then stand past the end of its text,
-and Ctrl+Left from there subtracted past zero: a panic in our debug and test
-builds, which check arithmetic (the PR reports that without the check the caret
-jumps to the start and Ctrl+Backspace deletes the whole text). In `epaint/src/text/text_layout.rs`
-the shaper's direction is handed to the glyph loop, which ends a right-to-left
-cluster where the one before it began. In
-`egui/src/text_selection/text_cursor_state.rs` the previous-word step clamps a
-caret past the end first, which also covers the other way a row gets more
-glyphs than characters (the split vowels of Bengali, Tamil and Malayalam,
-egui PR #8990, not carried). Both files also get the PR's own tests.
+**The patches: egui PRs #8577 and #8698, both open upstream, and two of our own on top of them,
+every change marked "HumanityOS patch" with its PR's number or its name.**
 
-**Upstream fixes the earlier copies took ahead of their release.** The 0.35 to
-0.37 copies also dropped `use core::f32;` from `egui/src/containers/scene.rs`
-(it made `f32::EPSILON` the deprecated module constant, a warning in every
-build), and the 0.35 and 0.36 copies took 0.37.0's `has_glyph`, which asks the
-face a character falls to whether it has it (before, every character the
-replacement character's face really has counted as missing: the arrows and
-squares our font checks look for). 0.38.0 has both, so the script leaves them
-alone and this copy is the published code everywhere but the patch above.
+*PR #8698 (carried since 2026-12-06).* Since 0.35 epaint shapes text with harfrust, and harfrust
+hands a right-to-left run (Arabic, Hebrew) back in visual order. The published code gives each
+character one glyph, as every caret and selection routine assumes, but it counted a run's
+characters assuming its glyphs come in reading order, so a right-to-left run of `n` characters
+came out with `2n - 1` glyphs (egui issue #8576). A text box's caret could then stand past the end
+of its text, and Ctrl+Left from there subtracted past zero: a panic in our debug and test builds,
+which check arithmetic. In `egui/src/text_selection/text_cursor_state.rs` the previous-word step
+clamps a caret past the end first; that half and the PR's test of it are still carried. The PR's
+other half, in `epaint/src/text/text_layout.rs`, is replaced by #8577's logical clusters (below),
+which fix the same count another way; the PR's test of it (`test_right_to_left_run_glyph_count`)
+is kept and passes with #8577.
 
-**Measured, 2026-12-06.** `gui::widgets::emoji::text_box_tests::mixed_direction_text_moves_the_caret_without_a_crash`
-(every kind of text box, "Aurora بب", "שלום 42 עולם" and "a אבג b", End,
-Ctrl+Left, Ctrl+Backspace): on the published 0.35.0 "Aurora بب" lays out 10
-glyphs for its 9 characters and the test fails; with these copies it passes.
+*PR #8577 (carried since 2026-12-07, ported).* Lines mixing directions laid out in reading order:
+`layout` resolves the Unicode bidirectional algorithm's levels (UAX #9) per paragraph with the
+`unicode-bidi` crate (0.3.18, MIT OR Apache-2.0, a new dependency in `epaint/Cargo.toml`), runs
+split where the level changes and are shaped right to left where it is odd, glyphs are emitted in
+logical order (so a glyph's index is still its character's), and each row is then placed in visual
+order (rule L2). The caret and the selection follow: `Row::char_at` and `Row::x_offset` in
+`text_layout_types.rs` put the caret on the right side of a right-to-left glyph, and
+`egui/src/text_selection/visuals.rs` draws a selection from its left edge to its right whichever
+end is its start. A cluster the font draws as more glyphs than characters (Hack's ǻ, a base and
+its marks; Noto Naskh's ب; the split vowels of Bengali, Tamil and Malayalam) is drawn as one bitmap
+carried by its first character (`emit_cluster_bitmap`, `GlyphAtlas::allocate_cluster` and
+`FontFace::rasterize_cluster`, in `text_layout.rs`, `glyph_atlas.rs`, `fonts.rs` and
+`font_face.rs`). Taken from the PR's head of 2026-12-05, written against egui's `main` after 0.38,
+it did not apply to 0.38.0 cleanly: five hunks of `text_layout.rs` and one of `font_face.rs` were
+PORTED by hand (0.38 hands `layout_section` its section by reference, keeps `prev_cluster` in the
+shaping context, and checks the hinting instance's location with `same_location`, which the port
+keeps), and the rest applied with small offsets. The PR's tests come with it:
+`bidi_text_keeps_one_glyph_per_char_in_logical_order`, `rtl_rows_are_placed_in_visual_order`,
+`rtl_cursor_sits_on_the_right_side_of_its_glyph` and
+`a_letter_the_font_composes_from_several_glyphs_is_one_glyph`.
 
-**Not carried.** The rest of the bidi work waiting upstream (PR #8577: lines
-mixing directions laid out in reading order; PR #8990: split vowels) is the
-next pass of the all-scripts research,
-`docs/reference/research/2026-12-06-all-scripts/README.md`, section 5.
+*Caret never inside a cluster (our own, since 2026-12-07).* With #8577, the rest of a cluster (a
+vowel sign the font draws around its letter, the joined parts of an emoji) is a zero-width glyph at
+the cluster's edge, so a tap there found the cursor BEFORE it: drawn in the right place, but between
+a letter and its sign, where typing splits the letter; and a cursor before a mark the font offsets
+under its letter (Bengali য়'s nukta) was drawn in the middle of the letter. `Row::char_at` in
+`text_layout_types.rs` now steps past zero-width glyphs to the end of the cluster, and
+`Row::x_offset` draws a cursor inside a cluster at its end. The keyboard still moves the caret one
+character at a time, as egui always has. Pinned by
+`gui::fonts::tests::a_caret_never_drifts_in_split_vowels`, which failed without each half (a tap
+between কো and থ put the caret at index 1, between ক and its vowel sign; the caret before য়'s
+nukta was drawn inside য). It goes with the copies: an egui release that passes that test without
+it.
 
-**Going back to crates.io.** When an egui release carries #8698 (check
-`ccursor_previous_word` and `layout_shaped_run` at its tag): delete
-`vendor/egui/` and `vendor/epaint/`, delete their two lines under
-`[patch.crates-io]` in `Cargo.toml`, and run `just test-lib mixed_direction`.
+*Word ends (our own, since 2026-12-07).* Thai, Lao, Khmer and Burmese are written without spaces
+between words, and epaint breaks a row only at spaces, dashes, punctuation and CJK characters, so
+a long line of them wrapped inside a word, wherever its row ran out; and with nothing better, a row
+could end between a letter and its vowel sign. `line_break` in `text_layout.rs` now asks
+`BreakPoints` where a row may end: never inside a grapheme cluster (`unicode-segmentation`, already
+a dependency), and, in a paragraph holding one of those four scripts, at the word ends Unicode's
+line breaker finds (ICU4X's `icu_segmenter` 2.4, Unicode-3.0, a new dependency in
+`epaint/Cargo.toml`, with its word lists only: its learned LSTM model is left off, no learned model
+ships in the app). A word end counts as much as a space. Only a paragraph too wide for its row is
+looked at, and a paragraph of plain ASCII pays nothing. The licences and the comparison with PR
+#8836's word lists: `docs/reference/findings/2026-12-07-word-ends-thai-lao-khmer-burmese.md`.
+Pinned by `gui::fonts::tests::spaceless_scripts_wrap_at_word_ends` and
+`a_row_never_starts_inside_a_cluster`, both failing without it. Not offered upstream yet. It goes
+with the copies: an egui release that passes those two tests without it.
+
+**Upstream fixes the earlier copies took ahead of their release.** The 0.35 to 0.37 copies also
+dropped `use core::f32;` from `egui/src/containers/scene.rs` (a deprecation warning in every
+build), and the 0.35 and 0.36 copies took 0.37.0's `has_glyph`. 0.38.0 has both, so this copy is
+the published code everywhere but the patches above.
+
+**Not carried, and why.** PR #8990 (split vowels: one glyph per character when a cluster shapes
+into more glyphs) is a second fix of the invariant #8577's cluster bitmap already keeps, in the same
+lines of `layout_shaped_run`: the two do not stack, and with #8577 the Bengali, Tamil and Malayalam
+carets it was written for do not drift (`gui::fonts::tests::a_caret_never_drifts_in_split_vowels`).
+PR #8919 keeps a right-to-left phrase in one run by a list of letters and neutrals, the word-order
+part of what #8577 does with the full algorithm: not needed beside it. PR #8836 ("Full RTL
+support", with dictionary word breaking for Thai, Lao, Khmer and Burmese) is weighed for word ends
+in `docs/reference/research/2026-12-06-all-scripts/README.md`, section 5, rung 4: its word lists are
+the same ICU lists the "word ends" patch above reads through `icu_segmenter` (the finding compares them).
+
+**Measured.** 2026-12-06:
+`gui::widgets::emoji::text_box_tests::mixed_direction_text_moves_the_caret_without_a_crash` (every
+kind of text box, "Aurora بب", "שלום 42 עולם" and "a אבג b", End, Ctrl+Left, Ctrl+Backspace): on
+the published 0.35.0 "Aurora بب" lays out 10 glyphs for its 9 characters and the test fails; with
+these copies it passes. 2026-12-07: `gui::fonts::tests::right_to_left_lines_read_from_the_right`
+(real Hebrew and Arabic faces from data/fonts/noto/) fails on the copy with #8698 alone, the first
+word of "שלום עולם" drawn on the left, and passes with #8577; so does
+`gui::fonts::tests::a_caret_never_drifts_in_split_vowels` (with the caret patch too), whose "কোথায়" lays out 7 glyphs for its
+6 characters with #8698 alone and one glyph per character with #8577.
+epaint's own 108 library tests (the PRs' tests among them) pass on these copies with every patch
+above, run 2026-12-07 from a scratch copy outside the workspace (epaint is not a workspace member,
+so `cargo test -p epaint` refuses): its benchmarks and dev-dependencies dropped and
+`similar_asserts::assert_eq!` read as the standard `assert_eq!`.
+
+**Going back to crates.io.** The copies stay until an egui release carries BOTH #8577's bidi (look
+for `reorder_row_visually` and `bidi_levels` in `epaint/src/text/text_layout.rs` at its tag) and
+#8698's clamp (`ccursor_previous_word` in `egui/src/text_selection/text_cursor_state.rs`), or fixes
+of the same failures that pass the tests named above. Then delete `vendor/egui/` and
+`vendor/epaint/`, delete their two lines under `[patch.crates-io]` in `Cargo.toml`, and run
+`just test-lib mixed_direction` and `just test-lib gui::fonts`. Check at every egui release; the
+upstream PRs were last read on 2026-12-07.

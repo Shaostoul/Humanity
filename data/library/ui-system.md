@@ -69,6 +69,34 @@ grows together. The rules that follow from it:
 - **Snapshots draw at 100%** unless one asks for a size (`render_page_png_at`); a page whose
   layout depends on the width should also be seen at 200% on 1280 by 720 (640 by 360 points).
 
+### Every writing system on the web (decided 2026-12-07)
+
+The native app draws every writing system from bundled Noto files and the computer's own fonts,
+lays out right-to-left text with the bidi patch, wraps Thai, Lao, Khmer and Burmese at word ends,
+and draws Chinese and Japanese in each language's style (`docs/design/typography.md`, "Every
+writing system"). The decision for the mirror:
+
+- **Shaping, right to left, word ends and language styles: nothing to mirror.** Browsers have done
+  all of it for years (HarfBuzz, the bidirectional algorithm, ICU's word lists, `lang` on the
+  page), and the website already writes `lang` and `dir` from the interface language.
+- **Fonts: the browser's fallback, with Noto Sans first.** `web/shared/theme.css` self-hosts Noto
+  Sans in subsets with `unicode-range` (Latin, Latin Extended, Cyrillic, Greek, Vietnamese,
+  Devanagari), so the browser fetches a subset only when a page shows its letters, and falls back to
+  the device's own fonts for every other script, as every website does. A desktop or a phone
+  bought in the last several years has fonts for every living script; the native app needed the
+  bundle because before egui 0.38 it had no fallback to the computer's fonts at all.
+- **The next rung, built when a device without a script is reported:** serve the same
+  `data/fonts/noto/` files to browsers as WOFF2 with `@font-face` rules generated from
+  `data/fonts/scripts.json` (one rule per row, its `unicode-range` from the file's character map),
+  the pattern Noto Sans already uses, so a browser downloads a file only when a page shows that
+  script. Not built now: `data/` is not served by the website (the deploy copies `web/` only), and
+  27.7 MB of TrueType would want converting to WOFF2 first.
+- **The line that says a script cannot be shown: native only, and why.** A browser gives a page
+  no reliable way to know a character fell back to a box (the Font Loading API answers for the
+  page's own fonts, not the device's), so the web cannot say it honestly; a guess from measuring
+  drawn widths would be wrong in both directions. The native app knows, because it resolves every
+  face itself.
+
 ## Words: every string by key from `data/i18n/` (2026-10-22)
 
 Operator, 2026-10-22: "let's only focus on English for now but, make sure we prep for all

@@ -1653,6 +1653,70 @@ fn snapshot_chat_emoji() {
     }, check);
 }
 
+/// Every writing system in one chat (2026-12-07, docs/design/typography.md "Every writing system"):
+/// Arabic and Hebrew read from the right with numbers inside them, Hindi, Bengali and Tamil with
+/// their vowel signs, a long Thai line wrapped at its word ends, Khmer, Lao and Burmese, Ethiopic,
+/// Georgian and Armenian from the bundled Noto files; Japanese, Korean and Chinese from this
+/// computer's fonts, each in its own style; a sentence mixing directions; and letters of
+/// Tulu-Tigalari, which no bundled font draws (Unicode 16), with the line under it that says so.
+/// Boxes are allowed in this one picture (the policy is Tofu, not the test build's Panic) so the
+/// honesty line can be seen; the check refuses a frame that did not draw it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_scripts() {
+    let check = |_: &egui::Context, out: &egui::FullOutput| {
+        let mut texts = Vec::new();
+        for c in &out.shapes {
+            let mut walk = vec![&c.shape];
+            while let Some(s) = walk.pop() {
+                match s {
+                    egui::Shape::Text(t) => texts.push(t.galley.job.text.clone()),
+                    egui::Shape::Vec(v) => walk.extend(v.iter()),
+                    _ => {}
+                }
+            }
+        }
+        if texts.iter().any(|t| t.contains("Tulu Tigalari") && t.contains("cannot be shown")) {
+            Ok(())
+        } else {
+            Err("no line said the Tulu-Tigalari letters cannot be shown".into())
+        }
+    };
+    render_page_png_checked("chat_scripts", 1280, 900, crate::gui::font_size::DEFAULT_PERCENT, |ctx, theme, state| {
+        ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+        if !state.chat_messages.iter().any(|m| m.sender_key == "scr0") {
+            state.chat_messages.retain(|m| m.channel != "global");
+            let lines: [(&str, &str); 12] = [
+                ("Amira", "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627} \u{0628}\u{0627}\u{0644}\u{0639}\u{0627}\u{0644}\u{0645}\u{060C} \u{0627}\u{0644}\u{0627}\u{062C}\u{062A}\u{0645}\u{0627}\u{0639} \u{0641}\u{064A} \u{0627}\u{0644}\u{0633}\u{0627}\u{0639}\u{0629} 3"),
+                ("Noa", "\u{05E9}\u{05DC}\u{05D5}\u{05DD} \u{05E2}\u{05D5}\u{05DC}\u{05DD}, 42 \u{05D0}\u{05E0}\u{05E9}\u{05D9}\u{05DD} \u{05D1}\u{05D2}\u{05DF}"),
+                ("Ravi", "\u{0928}\u{092E}\u{0938}\u{094D}\u{0924}\u{0947} \u{0926}\u{0941}\u{0928}\u{093F}\u{092F}\u{093E} \u{00B7} \u{0995}\u{09CB}\u{09A5}\u{09BE}\u{09DF} \u{09AF}\u{09BE}\u{099A}\u{09CD}\u{099B}? \u{00B7} \u{0BA4}\u{0BCA}\u{0B9F}\u{0BB0}\u{0BCD}\u{0BAA}\u{0BC1}"),
+                ("Somchai", "\u{0E09}\u{0E31}\u{0E19}\u{0E23}\u{0E31}\u{0E01}\u{0E20}\u{0E32}\u{0E29}\u{0E32}\u{0E44}\u{0E17}\u{0E22}\u{0E41}\u{0E25}\u{0E30}\u{0E2D}\u{0E22}\u{0E32}\u{0E01}\u{0E40}\u{0E23}\u{0E35}\u{0E22}\u{0E19}\u{0E23}\u{0E39}\u{0E49}\u{0E40}\u{0E1E}\u{0E34}\u{0E48}\u{0E21}\u{0E40}\u{0E15}\u{0E34}\u{0E21}\u{0E40}\u{0E01}\u{0E35}\u{0E48}\u{0E22}\u{0E27}\u{0E01}\u{0E31}\u{0E1A}\u{0E27}\u{0E31}\u{0E12}\u{0E19}\u{0E18}\u{0E23}\u{0E23}\u{0E21}\u{0E44}\u{0E17}\u{0E22}\u{0E17}\u{0E38}\u{0E01}\u{0E27}\u{0E31}\u{0E19}\u{0E09}\u{0E31}\u{0E19}\u{0E23}\u{0E31}\u{0E01}\u{0E20}\u{0E32}\u{0E29}\u{0E32}\u{0E44}\u{0E17}\u{0E22}\u{0E41}\u{0E25}\u{0E30}\u{0E2D}\u{0E22}\u{0E32}\u{0E01}\u{0E40}\u{0E23}\u{0E35}\u{0E22}\u{0E19}\u{0E23}\u{0E39}\u{0E49}\u{0E40}\u{0E1E}\u{0E34}\u{0E48}\u{0E21}\u{0E40}\u{0E15}\u{0E34}\u{0E21}\u{0E40}\u{0E01}\u{0E35}\u{0E48}\u{0E22}\u{0E27}\u{0E01}\u{0E31}\u{0E1A}\u{0E27}\u{0E31}\u{0E12}\u{0E19}\u{0E18}\u{0E23}\u{0E23}\u{0E21}\u{0E44}\u{0E17}\u{0E22}\u{0E17}\u{0E38}\u{0E01}\u{0E27}\u{0E31}\u{0E19}"),
+                ("Dara", "\u{1781}\u{17D2}\u{1789}\u{17BB}\u{17C6}\u{179F}\u{17D2}\u{179A}\u{17A1}\u{17B6}\u{1789}\u{17CB}\u{1797}\u{17B6}\u{179F}\u{17B6}\u{1781}\u{17D2}\u{1798}\u{17C2}\u{179A} \u{00B7} \u{0E82}\u{0EC9}\u{0EAD}\u{0E8D}\u{0EAE}\u{0EB1}\u{0E81}\u{0E9E}\u{0EB2}\u{0EAA}\u{0EB2}\u{0EA5}\u{0EB2}\u{0EA7} \u{00B7} \u{1019}\u{1004}\u{103A}\u{1039}\u{1002}\u{101C}\u{102C}\u{1015}\u{102B}"),
+                ("Abebe", "\u{1230}\u{120B}\u{121D} \u{1208}\u{12D3}\u{1208}\u{121D} \u{00B7} \u{10D2}\u{10D0}\u{10DB}\u{10D0}\u{10E0}\u{10EF}\u{10DD}\u{10D1}\u{10D0} \u{00B7} \u{0532}\u{0561}\u{0580}\u{0565}\u{0582} \u{0561}\u{0577}\u{056D}\u{0561}\u{0580}\u{0570}"),
+                ("Yuki", "\u{3053}\u{3093}\u{306B}\u{3061}\u{306F}\u{3001}\u{4E16}\u{754C}\u{3002}\u{76F4}\u{3057}\u{307E}\u{3059}"),
+                ("Min", "\u{C548}\u{B155}\u{D558}\u{C138}\u{C694} \u{C138}\u{acc4} \u{76F4}"),
+                ("Wei", "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}\u{3002}\u{76F4}\u{63A5}"),
+                ("Kai", "The word for peace is \u{0633}\u{0644}\u{0627}\u{0645} in Arabic and \u{05E9}\u{05DC}\u{05D5}\u{05DD} in Hebrew."),
+                ("Lena", "\u{0417}\u{0434}\u{0440}\u{0430}\u{0432}\u{0441}\u{0442}\u{0432}\u{0443}\u{0439}, \u{043C}\u{0438}\u{0440} \u{00B7} \u{0393}\u{03B5}\u{03B9}\u{03B1} \u{03C3}\u{03BF}\u{03C5} \u{03BA}\u{03CC}\u{03C3}\u{03BC}\u{03B5}"),
+                ("Tester", "Tulu-Tigalari letters: \u{11380}\u{11381}\u{11382}"),
+            ];
+            for (i, (name, content)) in lines.iter().enumerate() {
+                state.chat_messages.push(ChatMessage {
+                    sender_name: (*name).into(),
+                    sender_key: format!("scr{i}"),
+                    content: (*content).into(),
+                    timestamp: format!("09:{:02}", 10 + i),
+                    timestamp_ms: 1_791_481_200_000 + i as u64 * 60_000,
+                    channel: "global".into(),
+                    ..Default::default()
+                });
+            }
+            state.chat_active_channel = "global".into();
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    }, check);
+}
+
 // Files posted into a public channel (2026-10-17, chat/public_files.rs): a video with its size and
 // the line about the computer's own player, an archive with its word of caution, and a 3D model on
 // the server with View in 3D. Sizes are put in place so nothing is asked of any server.

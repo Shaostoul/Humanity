@@ -890,3 +890,18 @@ what we will say about it.
   today, uploaded files aside. Consumer health data laws (Nevada quoted) count receiving vital
   signs as collecting; no health detail reaches a server today. The FTC's own sites refused
   automated reading. Not legal advice.
+- [`2026-12-07-noto-fonts-every-script.md`](2026-12-07-noto-fonts-every-script.md),
+  whether the desktop app may ship one Regular file of each of the 206 non-CJK Noto families: yes.
+  The repository's licence file and every font's own licence field are the SIL Open Font License
+  1.1, which lets fonts "be bundled, embedded, redistributed and/or sold with any software" when
+  each copy carries the copyright notice and the licence and no font is "sold by itself"; no
+  Reserved Font Name is declared anywhere. 203 files ship (27.7 MB) in `data/fonts/noto/` with
+  `OFL.txt`; the duplicate Noto Sans and the two test fonts were left out. Each file's git object
+  id, size and TrueType signature were checked before it was copied. Not legal advice.
+- [`2026-12-07-word-ends-thai-lao-khmer-burmese.md`](2026-12-07-word-ends-thai-lao-khmer-burmese.md),
+  where the desktop app may get the word ends that wrap Thai, Lao, Khmer and Burmese lines: ICU4X's
+  `icu_segmenter` 2.4 with its word lists (Unicode-3.0, use "without restriction" with the notice
+  carried). ICU built its Lao and Burmese lists from lists under BSD-style terms asking a binary
+  distribution to reproduce their notices "in the documentation", so `LICENSES.md` does. Not the
+  LSTM model (ICU4X calls it "a machine learning model"; no AI model ships in the app), and not egui
+  PR #8836's copy of the same lists (4.36 MB of text, longest match, unmerged). Not legal advice.

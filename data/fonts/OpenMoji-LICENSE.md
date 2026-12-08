@@ -26,7 +26,7 @@ licences in `LICENSING.md` (AGPL-3.0 code, CC BY-SA 4.0 docs, CC0 data), althoug
 
 ## What it does here
 
-The desktop and phone app compile it in (`src/gui/fonts.rs`) as the face that fills every gap after
+The desktop and phone app compile it in (`src/gui/fonts/mod.rs`) as the face that fills every gap after
 egui's own fonts: an emoji typed in its text look, or any emoji while the colour pictures are
 missing, draws as this font's one-colour drawing instead of an empty box. Why this font and not
 another: `docs/reference/findings/2026-12-05-emoji-fallback-font.md`.

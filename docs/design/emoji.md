@@ -45,7 +45,7 @@ with "OpenMoji" linking https://openmoji.org/ and "CC BY-SA 4.0" linking the lic
 ## The desktop app (rungs 1 to 4 built 2026-11-20)
 
 egui draws every font glyph in one colour, so until rung 2 the native chat showed emoji from the
-system's emoji font (`src/gui/fonts.rs`), as monochrome shapes, and a machine without one showed
+system's emoji font (`src/gui/fonts.rs` then, `src/gui/fonts/mod.rs` since 2026-12-07), as monochrome shapes, and a machine without one showed
 boxes. The same pictures as the website needed three things egui does not have: an SVG rasteriser,
 pictures inside a line of text, and the matcher. The system font is still the fallback for any emoji
 the pack has no picture for, or when the pack is missing.
@@ -236,7 +236,7 @@ The file: <https://github.com/hfg-gmuend/openmoji/tree/17.0.0/font/OpenMoji-blac
 TTF, not the 56.8 MB all-formats zip), now `data/fonts/OpenMoji-black-glyf.ttf` with
 `data/fonts/OpenMoji-LICENSE.md` beside it (its source, size, git blob and SHA-256). It is compiled
 in with `include_bytes!` as Noto Sans is (the phone app needs no separate file), placed in
-`src/gui/fonts.rs` after egui's own faces and before the system CJK and emoji fonts in both chains
+`src/gui/fonts/mod.rs` after egui's own faces and before the system CJK and emoji fonts in both chains
 (every glyph drawn before stays the same; the phone and the desktop draw the same glyph for every
 gap), and named in the `openmoji` row of `data/credits.ron`. Measured after the download: every
 character that starts one of the pack's 4,495 pictures (1,872 of them, OpenMoji's extras included)

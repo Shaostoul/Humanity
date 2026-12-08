@@ -47,7 +47,7 @@ use std::path::Path;
 ///   data/reactions.json,
 ///   data/performance/budget_systems.ron   the same: embedded-only registries
 ///   data/fonts/NotoSans-Regular.ttf       the UI font
-///   data/fonts/OpenMoji-black-glyf.ttf    the emoji fallback font (2026-12-05, src/gui/fonts.rs)
+///   data/fonts/OpenMoji-black-glyf.ttf    the emoji fallback font (2026-12-05, src/gui/fonts/mod.rs)
 ///   data/release/signing_pubkeys.json     the keys updates and local hand-offs
 ///                                         are verified against
 ///   docs/accord/humanity_accord.md        the Accord the Humanity page shows
