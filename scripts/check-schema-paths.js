@@ -6,8 +6,8 @@
 // most of the files explain themselves by pointing at the code that consumes
 // them ("Combat system -- crates/humanity-systems/src/combat/ ..."). On 2026-09-15, SIXTEEN of
 // the thirty schema files still pointed at `native/src/`, `server/src/` or
-// `crates/`, none of which have existed since the unified-binary merge in
-// v0.90.0.
+// `crates/`, none of which existed then (gone since the unified-binary merge in
+// v0.90.0; `crates/` came back with the crate split, below).
 //
 // CLAUDE.md carries a standing warning about exactly this: an agent that reads
 // a stale path writes its edits to a dead location, and it has happened. A
@@ -20,8 +20,19 @@
 // there is no `construction/csg.rs`. Those were repointed by hand at what is
 // actually on disk, which is the part a blind substitution would have got wrong.
 //
-// PROVEN RED: point any schema at a module that does not exist and this names
-// the file and the path.
+// THE CRATE SPLIT (2026-11-01, docs/design/crate-split.md) made `crates/` live
+// again: the workspace members listed in the root Cargo.toml. Until 2026-12-08
+// this script still listed `crates/` as a dead prefix and matched only the
+// `src/...` tail of a path, looking for `crates/humanity-systems/src/combat/` at
+// the root as `src/combat/`, so `just preflight` failed on 105 CORRECT paths. Now
+// each path is read WHOLE and resolved from the repo root, and a `crates/<name>/`
+// path must also name a crate the workspace lists (`members` or `exclude`): CLAUDE.md
+// says a report of edits in a crate folder the workspace does not list came from
+// a stale worktree, so a schema must not send anyone there either.
+//
+// PROVEN RED: scripts/tests/check-schema-paths.test.js builds a small workspace
+// and shows each kind of wrong path named (a missing file, an unlisted crate, a
+// pre-v0.90 prefix, a path judged by its tail) and correct paths passing.
 //
 //   node scripts/check-schema-paths.js
 //   node scripts/check-schema-paths.js --docs   # also REPORT on docs/, never fail
@@ -29,30 +40,59 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEAD_PREFIXES = ['native/src/', 'server/src/', 'crates/'];
+const DEAD_PREFIXES = ['native/src/', 'server/src/'];
 const ALSO_DOCS = process.argv.includes('--docs');
+
+// The crate folders the workspace knows: every `crates/<name>` in the root
+// Cargo.toml's [workspace] `members` and `exclude` lists (an excluded crate,
+// like the AI engine, is ours too, built on its own).
+function workspaceCrates() {
+  const toml = fs.readFileSync('Cargo.toml', 'utf8');
+  const ws = toml.slice(toml.indexOf('[workspace]'));
+  const crates = new Set();
+  for (const key of ['members', 'exclude']) {
+    const list = ws.match(new RegExp('^' + key + '\\s*=\\s*\\[([^\\]]*)\\]', 'm'));
+    for (const m of (list ? list[1] : '').matchAll(/"crates\/([^"\/]+)"/g)) crates.add(m[1]);
+  }
+  return crates;
+}
+
+// Every path in the text that runs through a `src/` folder, taken WHOLE: a run
+// of path characters with `src/` at its start or after a `/`. A run that starts
+// with `/` is a URL's tail or an absolute path, never one of ours.
+function sourcePaths(text) {
+  const out = [];
+  for (const m of text.match(/[A-Za-z0-9_.\/-]+/g) || []) {
+    if (m.startsWith('/')) continue;
+    if (!(m.startsWith('src/') || m.includes('/src/'))) continue;
+    out.push(m.replace(/[.,;:)\]]+$/, ''));
+  }
+  return out;
+}
 
 // A path in prose may name a file, a directory, or a module whose file and
 // directory forms are interchangeable. Resolve generously; the point is to
 // catch paths that resolve to NOTHING.
 function exists(p) {
-  const c = p.replace(/[.,;:)\]]+$/, '');
-  return [c, c + '.rs', c.replace(/\/$/, '') + '.rs', c.replace(/\/$/, '')]
+  return [p, p + '.rs', p.replace(/\/$/, '') + '.rs', p.replace(/\/$/, '')]
     .some(x => fs.existsSync(x));
 }
 
-function scan(file) {
-  const text = fs.readFileSync(file, 'utf8');
+function scan(file, crates) {
   const out = [];
-  for (const dead of DEAD_PREFIXES) {
-    if (text.includes(dead)) {
-      out.push({ file, path: dead, why: 'a path prefix that has not existed since the unified-binary merge' });
+  const paths = sourcePaths(fs.readFileSync(file, 'utf8'));
+  for (const p of paths) {
+    const dead = DEAD_PREFIXES.find(d => p.startsWith(d));
+    const crate = p.match(/^crates\/([^\/]+)\//);
+    if (dead) {
+      out.push({ file, path: p, why: dead + ' has not existed since the unified-binary merge (v0.90.0)' });
+    } else if (crate && !crates.has(crate[1])) {
+      out.push({ file, path: p, why: 'crates/' + crate[1] + ' is not a crate the workspace lists (root Cargo.toml)' });
+    } else if (!exists(p)) {
+      out.push({ file, path: p, why: 'resolves to nothing on disk' });
     }
   }
-  for (const m of text.match(/\bsrc\/[A-Za-z0-9_\/.-]*/g) || []) {
-    if (!exists(m)) out.push({ file, path: m, why: 'resolves to nothing on disk' });
-  }
-  return out;
+  return { out, count: paths.length };
 }
 
 function filesIn(dir, filter) {
@@ -65,14 +105,15 @@ function filesIn(dir, filter) {
   return out;
 }
 
+const crates = workspaceCrates();
 const problems = [];
 let checked = 0, paths = 0;
 
 for (const f of filesIn('schemas', () => true)) {
   checked++;
-  const hits = scan(f);
-  paths += (fs.readFileSync(f, 'utf8').match(/\bsrc\/[A-Za-z0-9_\/.-]*/g) || []).length;
-  problems.push(...hits);
+  const { out, count } = scan(f, crates);
+  paths += count;
+  problems.push(...out);
 }
 
 if (problems.length) {
@@ -92,20 +133,17 @@ console.log('Checked ' + paths + ' source paths across ' + checked +
 // MENTIONS a dead path is usually doing the right thing: STATUS.md saying those
 // directories "no longer exist", 02-ARCHITECTURE.md warning you about agents
 // that reference them, SOP.md recording the migration. All 17 live docs that
-// match were read by hand on 2026-09-15 and every one was correct.
+// matched were read by hand on 2026-09-15 and every one was correct.
 //
-// So this lists mentions, says what they usually are, and screens out the two
-// false positives that look like paths and are not: crates.io URLs, and the
-// wooden crates bobbing in the ocean design doc.
+// So this lists mentions of the pre-v0.90 prefixes and says what they usually
+// are. (`crates/` left this list with the crate split: it is live again.)
 if (ALSO_DOCS) {
-  const FALSE_POSITIVE = /crates\.io|crates\/debris/;
   const docFiles = filesIn('docs', p => p.endsWith('.md') && !p.includes('history'));
   const byFile = new Map();
   for (const f of docFiles) {
     const text = fs.readFileSync(f, 'utf8');
     let n = 0;
     for (const line of text.split(/\r?\n/)) {
-      if (FALSE_POSITIVE.test(line)) continue;
       if (DEAD_PREFIXES.some(d => line.includes(d))) n++;
     }
     if (n) byFile.set(f, n);
