@@ -180,6 +180,14 @@ Each line is written the way a player would hear it; the release notes and
 - Reopening the phone app soon after closing it starts fresh instead of hanging on the logo, and Stay connected comes back by itself after a restart or an update.
 - Send my log: a copy of the app's log, with personal details taken out, sent to a helper in a direct message.
 
+### v0.1589.0 (8 December 2026)
+
+- The desktop app draws 159 writing systems from bundled Noto fonts, beside Latin, Cyrillic and Greek; Arabic and Hebrew read right to left with the cursor where you expect, and Thai, Lao, Khmer and Burmese wrap between words.
+- Chinese, Japanese and Korean use your computer's own fonts, each in its own style; the twelve scripts that have no font yet are named in words under a message instead of showing boxes.
+- No emoji is a box any more, and names and text boxes show emoji as the pack's pictures.
+- Send my log also sends the run before this one and the crash record, so it helps after a crash.
+- Every connection the app makes uses post-quantum TLS; the interface, graphics, cryptography, networking and maths libraries moved to their current versions, keeping the look you had.
+
 ### Next release
 
 
