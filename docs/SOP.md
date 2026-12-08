@@ -102,6 +102,10 @@ two; never let it fall far behind (it was 11 versions behind on 2026-10-23).
 
 **Crates:** apply compatible updates (`cargo update`) in the same quiet window, with the same
 checks; a major-version bump of a dependency is its own piece of work, planned like a feature.
+For the UI or rendering libraries (egui, wgpu), render the page snapshots (`just snapshots`) at
+EVERY step of a multi-release climb and compare them with the step before, not only at the end:
+the tests check layout, not colour, and egui 0.32's change to see-through colours faded the nav
+rows and Settings unseen across six steps of the 2026-12-07 climb.
 The post-quantum pair (ml-dsa, ml-kem) is pinned exactly and moves only as its own piece of work
 with the known-answer tests that prove every key, signature and sealed message unchanged in Rust
 and the website (Cargo.toml says which; done 2026-10-24, docs/reference/cryptography.md); argon2
