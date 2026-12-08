@@ -1,39 +1,39 @@
 # HumanityOS Enchantment Schema
 # Defines the format for enchantments in data/enchantments.csv
 #
-# Enchantments are magical and technological enhancements applied to items.
-# They modify stats, add elemental effects, grant special abilities, or impose
-# curses. The system covers everything from a blacksmith's sharpening rune to
-# a cursed amulet that attracts danger.
+# An enchantment is a lasting change bound to one item: more damage, a ward against fire, a
+# lighter load, a curse. Each row is either MAGIC (physics forbids it: a blade that never dulls,
+# a cup that keeps tea hot with no fire) or TECH (real or plausible technology: a sharpening, a
+# wax coating, a quilted lining). The flavor column says which, so a world can filter magic out.
+# (Curated 2026-12-08 into a basic magical set across item kinds; what changed and why:
+# docs/reference/research/2026-12-08-items/enchantments.md.)
 #
-# Enchantments are NOT spells. Spells are cast actively; enchantments are passive
-# modifications bound to an item. However, some enchantments reference spell or
-# status effect IDs to trigger on-hit or on-use effects.
+# Enchantments are NOT spells. Spells are cast actively (data/abilities.csv, schemas/spell.toml);
+# enchantments are passive changes bound to an item. Some reference a status effect id to
+# trigger an effect on hit or while worn.
 #
-# File format: CSV (comma-separated, # lines are comments)
-# Hot-reloadable: Yes (changes apply without restart)
-# Referenced by: data/items.csv (items with enchantment slots),
-#                data/recipes.csv (enchanting recipes that bind enchantments),
-#                data/spells/ (spells that apply enchantments via crafting)
-# References: data/status_effects.csv (special_effect field),
-#             data/items.csv (reagents field),
-#             assets/vfx/ (visual_effect field)
+# File format: CSV (comma-separated, # lines are comments, the first other line is the header).
+# Text fields hold no commas: the file has no quoting.
+# References: data/items.csv (reagents, and the categories applicable_to names),
+#             data/equipment.csv (what counts as armor),
+#             data/status_effects.csv (special_effect),
+#             data/skills/skills.csv (a tech row's skill_required).
 #
-# Connection to game systems:
-#   Crafting/enchanting (crates/humanity-systems/src/crafting/) -- the enchanting workbench
-#     reads this table to validate which enchantments can be applied to which items.
-#     Consumes reagents, checks skill level, deducts mana_cost from the enchanter.
-#   Combat system (crates/humanity-systems/src/combat/) -- reads bonus_damage, bonus_armor,
-#     and special_effect fields on equipped items during damage resolution.
-#   Inventory system (crates/humanity-systems/src/inventory/) -- displays enchantment info
-#     in tooltips, enforces max_stacks and conflicts_with rules.
-#   Skill progression (crates/humanity-systems/src/skills/) -- gates enchantments behind
-#     skill_required + skill_level. Applying enchantments grants enchanting XP.
-#   Renderer (src/renderer/) -- reads visual_effect to apply glow colors
-#     and particle effects to enchanted item meshes.
+# NOT WIRED YET (2026-12-08): no code reads data/enchantments.csv.
+# docs/design/progression-skills-gear.md ("Enchantments (later, cheap)") plans rows as additive deltas over
+# an equipment.csv row, stored as item_id + enchant_id on the ItemStack, and says not to build an
+# enchanting system before base gear works. The systems it is meant for:
+#   Crafting (crates/humanity-systems/src/crafting/): the workbench checks applicable_to,
+#     consumes reagents, checks skill_required and skill_level, deducts mana_cost.
+#   Combat (crates/humanity-systems/src/combat/): bonus_damage, bonus_armor and special_effect.
+#   Inventory (crates/humanity-systems/src/inventory/): tooltips, max_stacks, conflicts_with.
+#   Skills (crates/humanity-systems/src/skills/): skill_required and skill_level gate applying.
+#   Renderer (src/renderer/): visual_effect, a glow and particles on the item.
 #
-# Actual enchantment definitions live in data/enchantments.csv. Mods add
-# enchantments by editing or extending that file.
+# MAGIC IS AN OPEN QUESTION FOR THE OPERATOR (docs/design/respawn-and-revival.md section 4,
+# options M1 to M4). This file does not decide it. It carries the two marks any answer needs:
+# flavor (whether a row may load in a world) and touches_real (which real-world numbers a row
+# must never reach, section 4.4).
 
 # ---------------------------------------------------------------------------
 # FIELD DEFINITIONS
@@ -43,17 +43,63 @@
 type = "string"
 required = true
 description = """
-Unique identifier for this enchantment. Use snake_case.
+Unique identifier for this enchantment. Use snake_case and keep it in step with the name
+(CLAUDE.md: a renamed thing is renamed in its id too).
 Referenced by item enchantment slots, crafting recipes, and conflict lists."""
 constraints = "snake_case, unique across all enchantments. Lowercase alphanumeric + underscores."
-example = "sharpness"
+example = "lasting_edge"
 
 [fields.name]
 type = "string"
 required = true
-description = "Display name shown in item tooltips, enchanting UI, and the encyclopedia."
+description = """
+Display name shown in item tooltips, the enchanting UI, and the encyclopedia.
+Names are our own: never a name from another game, film or book (no glowstone, vibranium,
+mithril, adamantium, soul gems, silk touch, vorpal). A plain descriptive phrase is fine."""
 constraints = "Title Case, keep under 40 characters."
-example = "Sharpness"
+example = "Lasting Edge"
+
+[fields.flavor]
+type = "string"
+required = true
+description = """
+What kind of thing the enchantment is, the same idea as data/abilities.csv's flavor column.
+magic: physics forbids it (an edge that never dulls, armor that changes to resist the last blow,
+a container bigger inside than out, light with no power). tech: real or plausible technology
+(a sharpening, a wax coating, a quilted lining, heat treatment, riveted plates, a turbocharger).
+Judge the effect, not the name: a weapon that bursts into fire on every strike with nothing
+used up is magic even though fire is real.
+This is the filter for whichever answer the operator gives on magic (respawn-and-revival.md
+section 4): a world with magic off loads only the tech rows. A magic row uses the enchanting
+school as skill_required (not one of the real skills); a tech row names a real skill and costs
+no mana."""
+valid_values = ["magic", "tech"]
+example = "magic"
+
+[fields.touches_real]
+type = "string"
+required = false
+default = ""
+description = """
+Pipe-separated list of the real-world numbers this enchantment's effect would change, or empty
+when it changes none. A marked row's numbers are game numbers: they are shown on the enchanted
+item in a world where the row may load, and they NEVER feed the Library, the Real Skills
+curriculum, the farming numbers or the Home page's self-sufficiency score
+(docs/design/respawn-and-revival.md section 4.4). The mark is about the effect, whatever the
+flavor: a tech row's game number is still not teaching data.
+  crops         crop growth, yield or harvest (data/plants.csv and the farming numbers)
+  cooking       how food cooks or is handled: times, temperatures, scorching, kitchen hygiene.
+                A row that reaches tool/kitchen and changes a time or a waste carries it
+  nutrition     what food gives the body, and hunger
+  food_keeping  how long food keeps before it spoils
+  healing       restores health or acts on wounds (never shaped like a real treatment)
+  revival       death and what survives it (fleet's world revival is never magic, 4.4)
+  body          the body model's real numbers: body heat, rest, breath, falls
+  water         a source or saving of water
+  air           a source of air or breath
+  power         a source of light, heat or motion with no fuel or power behind it"""
+valid_values_per_item = ["crops", "cooking", "nutrition", "food_keeping", "healing", "revival", "body", "water", "air", "power"]
+example = "cooking|food_keeping"
 
 [fields.type]
 type = "string"
@@ -62,8 +108,8 @@ description = """
 Primary classification that determines UI grouping, icon tint, and availability filtering.
 Elemental enchants deal or resist specific damage types. Protective enchants improve
 defenses. Utility enchants modify non-combat properties. Offensive enchants boost
-damage output. Cursed enchants impose penalties. Legendary enchants are uniquely
-powerful effects that defy normal categorization."""
+damage output. Cursed enchants impose penalties (curses, and flaws such as a hidden crack).
+Legendary enchants are uniquely powerful effects that defy normal categorization."""
 valid_values = ["elemental", "protective", "utility", "offensive", "cursed", "legendary"]
 example = "offensive"
 
@@ -71,12 +117,20 @@ example = "offensive"
 type = "string"
 required = true
 description = """
-Pipe-separated list of item categories this enchantment can be applied to.
-The enchanting workbench checks this field before allowing application.
-Use 'any' to allow application to all item types."""
-valid_values_per_item = ["weapon", "armor", "tool", "vehicle", "clothing", "container", "furniture", "any"]
-constraints = "At least one value required. Pipe-separated if multiple."
-example = "weapon|tool"
+Pipe-separated list of the items this enchantment can be applied to. The enchanting
+workbench checks this field before allowing application. Each entry is one of:
+  a category from data/items.csv            weapon, tool, clothing, vehicle, container
+  a category/subcategory pair from items.csv weapon/blade, weapon/ranged, weapon/defense
+                                            (shields), tool/kitchen, decoration/jewelry,
+                                            clothing/footwear
+  armor                                     a worn item whose data/equipment.csv row gives it
+                                            armor (any armor_* above 0); items.csv has no armor
+                                            category
+  any                                       every item
+Melee weapons are weapon/blade|weapon/blunt|weapon/polearm and ranged weapons are
+weapon/ranged|weapon/firearm: a new weapon subcategory needs adding to the rows that mean it."""
+constraints = "At least one entry. Every category and pair must exist in data/items.csv."
+example = "weapon/blade|weapon/polearm|tool/cutting"
 
 [fields.rarity]
 type = "string"
@@ -84,7 +138,9 @@ required = true
 description = """
 Rarity tier that determines drop rate from loot tables, enchanting discovery chance,
 and the color of the enchantment name in UI (common=white, uncommon=green, rare=blue,
-epic=purple, legendary=orange, mythic=red)."""
+epic=purple, legendary=orange, mythic=red).
+Rarity does NOT mark the basic set on its own (common and uncommon also hold tech rows, curses
+and some non-basic magic): the basic tag in tags does. Every basic row is common or uncommon."""
 valid_values = ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
 example = "common"
 
@@ -92,14 +148,20 @@ example = "common"
 type = "integer"
 required = true
 description = "Minimum player level to use an item with this enchantment. Items can still be held but the enchantment effect is suppressed below this level."
-constraints = "Must be >= 1."
+constraints = "Must be >= 1. Basic rows are 5 or below."
 example = 1
 
 [fields.skill_required]
 type = "string"
 required = false
 default = "enchanting"
-description = "Skill name from the progression system required to APPLY this enchantment at a workbench. Empty string means no skill gate."
+description = """
+Skill required to APPLY this enchantment at a workbench. Empty means no skill gate (curses and
+flaws, which nobody applies on purpose).
+A magic row uses enchanting, the magic school data/abilities.csv also names; it is not one of
+the real skills, so magic never trains a real skill (respawn-and-revival.md 4.4 and 4.5).
+A tech row names a real skill id from data/skills/skills.csv (smithing, tailoring, repair,
+mechanics, ...) and never enchanting."""
 example = "enchanting"
 
 [fields.skill_level]
@@ -114,7 +176,7 @@ example = 1
 type = "float"
 required = false
 default = 0.0
-description = "Mana consumed from the enchanter when applying this enchantment at a workbench. 0 = no mana cost (purely material-gated)."
+description = "Mana consumed from the enchanter when applying this enchantment at a workbench. 0 = no mana cost (purely material-gated). Always 0 on a tech row."
 constraints = "Must be >= 0."
 example = 10.0
 
@@ -125,9 +187,10 @@ default = ""
 description = """
 Pipe-separated item_id:quantity pairs consumed when applying the enchantment.
 All reagents must be present in the enchanter's inventory or the operation fails.
-Empty = no material cost."""
+Empty = no material cost (a sharpening uses a whetstone, it does not eat one).
+Magic rows spend mana_dust_0 (a creature drop) plus one or two themed materials."""
 constraints = "Each entry must be item_id:quantity where item_id exists in items.csv and quantity is a positive integer."
-example = "arcane_dust:2|iron_ingot:1"
+example = "mana_dust_0:2|feather_0:3"
 
 [fields.stat_modifiers]
 type = "string"
@@ -136,7 +199,8 @@ default = ""
 description = """
 Pipe-separated stat:value:operation triples that modify the enchanted item's stats.
 Operations: 'add' adds flat value, 'multiply' multiplies by value, 'set' overrides to value.
-Multiple modifiers can stack. The engine applies set first, then multiply, then add."""
+Multiple modifiers can stack. The engine applies set first, then multiply, then add.
+A flat damage bonus goes in bonus_damage, not here as damage:N:add, so it is counted once."""
 constraints = "Each entry must be stat_name:numeric_value:operation. Operation must be add, multiply, or set."
 notes = """
 Common stats: durability, weight_kg, damage, armor, speed, range,
@@ -155,7 +219,7 @@ example = 15.0
 type = "string"
 required = false
 default = ""
-description = "Damage type of the bonus damage. Used for elemental resistance calculations. Empty = same as weapon's base damage type."
+description = "Damage type of the bonus damage. Used for elemental resistance calculations. Empty = same as weapon's base damage type, and always empty when bonus_damage is 0."
 valid_values = ["", "physical", "fire", "ice", "lightning", "poison", "psychic", "holy", "shadow", "true"]
 example = "fire"
 
@@ -179,8 +243,11 @@ example = "fire"
 type = "string"
 required = false
 default = ""
-description = "Status effect ID applied to targets on hit (weapons) or to the wearer passively (armor/clothing). References data/status_effects.csv."
-example = "debuff_burning"
+description = """
+Status effect ID applied to targets on hit (weapons) or to the wearer passively (armor/clothing).
+References data/status_effects.csv. Some ids name effects that file does not have yet (listed in
+docs/reference/research/2026-12-08-items/enchantments.md); they are added with the loader."""
+example = "burning"
 
 [fields.duration_s]
 type = "float"
@@ -206,23 +273,24 @@ description = """
 Pipe-separated enchantment IDs that cannot coexist on the same item.
 The enchanting workbench refuses to apply an enchantment if any conflicting
 enchantment is already present. Conflicts are bidirectional (if A conflicts
-with B, B implicitly conflicts with A)."""
+with B, B implicitly conflicts with A), so a pair is listed on one side only."""
 constraints = "Each entry must be a valid enchantment id."
-example = "ice_imbue|lightning_imbue"
+example = "frost_wrapped|storm_wrapped"
 
 [fields.visual_effect]
 type = "string"
 required = false
 default = ""
 description = """
-Visual feedback definition for the enchanted item. Format: glow_color_hex,particle_type.
+Visual feedback definition for the enchanted item. Format: glow_color_hex;particle_type
+(a semicolon, because the comma is the file's delimiter).
 The renderer applies a colored glow to the item mesh and optionally spawns particles.
 Empty = no visual change. Particle types reference the VFX system."""
-constraints = "Format: #RRGGBB,particle_type_name or just #RRGGBB for glow only."
+constraints = "Format: #RRGGBB;particle_type_name or just #RRGGBB for glow only."
 notes = """
 Common particle types: sparks, flames, frost, lightning_arcs, shadow_wisps,
 holy_motes, drip, smoke, bubbles, none."""
-example = "#FF4400,flames"
+example = "#FF4400;flames"
 
 [fields.tags]
 type = "string"
@@ -231,16 +299,19 @@ default = ""
 description = """
 Pipe-separated tags for filtering, search, and mod interaction.
 Used by the enchanting UI to filter available enchantments and by the
-AI system to evaluate item value."""
-valid_values_per_item = ["elemental", "defensive", "offensive", "utility", "movement", "stealth", "survival", "crafting", "combat", "cursed", "rare_drop", "quest"]
-example = "offensive|elemental"
+AI system to evaluate item value.
+basic marks the BASIC SET: the small starting set of magical enchantments covering every item
+kind (melee and ranged weapons, armor and shields, tools, kitchen utensils, clothing, jewelry,
+and any item). A basic row is magic, common or uncommon, and level 5 or below."""
+valid_values_per_item = ["elemental", "defensive", "offensive", "utility", "movement", "stealth", "survival", "crafting", "combat", "cursed", "rare_drop", "quest", "basic"]
+example = "offensive|elemental|basic"
 
 [fields.description]
 type = "string"
 required = true
-description = "Short gameplay description explaining what the enchantment does. Shown in tooltips and the encyclopedia."
-constraints = "Keep under 120 characters. No commas (CSV delimiter)."
-example = "Adds fire damage to each strike and can ignite targets"
+description = "One plain sentence saying what the enchantment does. Shown in tooltips and the encyclopedia. A magic row's words never pass it off as real."
+constraints = "Keep under 120 characters. No commas (CSV delimiter). No em dashes."
+example = "Flames wrap the weapon so each strike or shot adds fire damage and can set the target alight"
 
 
 # ---------------------------------------------------------------------------
@@ -248,41 +319,71 @@ example = "Adds fire damage to each strike and can ignite targets"
 # ---------------------------------------------------------------------------
 
 [[examples]]
-id = "sharpness"
-name = "Sharpness"
+id = "lasting_edge"
+name = "Lasting Edge"
+flavor = "magic"
+touches_real = ""
 type = "offensive"
-applicable_to = "weapon"
+applicable_to = "weapon/blade|weapon/polearm|tool/cutting|tool/kitchen"
 rarity = "common"
 level_required = 1
 skill_required = "enchanting"
 skill_level = 1
 mana_cost = 10.0
-reagents = "arcane_dust:1"
-stat_modifiers = "damage:5:add"
+reagents = "mana_dust_0:1|crystal_quartz_0:1"
+stat_modifiers = ""
+bonus_damage = 4.0
+bonus_damage_type = ""
+bonus_armor = 0.0
+bonus_resistance_type = ""
+special_effect = ""
+duration_s = 0.0
+max_stacks = 1
+conflicts_with = ""
+visual_effect = "#CCCCFF;sparks"
+tags = "offensive|combat|basic"
+description = "The edge never dulls and bites a little deeper"
+
+[[examples]]
+id = "honed_edge"
+name = "Honed Edge"
+flavor = "tech"
+touches_real = ""
+type = "offensive"
+applicable_to = "weapon/blade|weapon/polearm|tool/cutting|tool/kitchen"
+rarity = "common"
+level_required = 1
+skill_required = "smithing"
+skill_level = 1
+mana_cost = 0.0
+reagents = ""
+stat_modifiers = ""
 bonus_damage = 5.0
 bonus_damage_type = ""
 bonus_armor = 0.0
 bonus_resistance_type = ""
 special_effect = ""
 duration_s = 0.0
-max_stacks = 3
+max_stacks = 1
 conflicts_with = ""
-visual_effect = "#CCCCCC,sparks"
+visual_effect = "#CCCCCC;sparks"
 tags = "offensive|combat"
-description = "Hones the blade to a razor edge increasing base damage"
+description = "A careful sharpening on a whetstone gives the blade a keener edge"
 
 [[examples]]
-id = "indestructible"
-name = "Indestructible"
-type = "legendary"
-applicable_to = "any"
-rarity = "mythic"
-level_required = 30
+id = "keep_warm"
+name = "Keep-Warm"
+flavor = "magic"
+touches_real = "cooking|food_keeping|power"
+type = "utility"
+applicable_to = "tool/kitchen"
+rarity = "uncommon"
+level_required = 3
 skill_required = "enchanting"
-skill_level = 15
-mana_cost = 200.0
-reagents = "eternal_crystal:1|arcane_dust:20|diamond:5"
-stat_modifiers = "durability:999999:set"
+skill_level = 2
+mana_cost = 15.0
+reagents = "mana_dust_0:2|produce_ember_reed_0:1"
+stat_modifiers = ""
 bonus_damage = 0.0
 bonus_damage_type = ""
 bonus_armor = 0.0
@@ -290,31 +391,7 @@ bonus_resistance_type = ""
 special_effect = ""
 duration_s = 0.0
 max_stacks = 1
-conflicts_with = "fragile|decay"
-visual_effect = "#FFFFFF,holy_motes"
-tags = "utility|rare_drop"
-description = "Makes the item virtually impossible to break or degrade"
-
-[[examples]]
-id = "fire_imbue"
-name = "Fire Imbue"
-type = "elemental"
-applicable_to = "weapon"
-rarity = "uncommon"
-level_required = 5
-skill_required = "enchanting"
-skill_level = 3
-mana_cost = 25.0
-reagents = "arcane_dust:2|sulfur_0:3"
-stat_modifiers = ""
-bonus_damage = 15.0
-bonus_damage_type = "fire"
-bonus_armor = 0.0
-bonus_resistance_type = ""
-special_effect = "debuff_burning"
-duration_s = 0.0
-max_stacks = 1
-conflicts_with = "ice_imbue|lightning_imbue|poison_imbue"
-visual_effect = "#FF4400,flames"
-tags = "offensive|elemental"
-description = "Wraps the weapon in flames adding fire damage and a chance to ignite"
+conflicts_with = ""
+visual_effect = "#FF8844;none"
+tags = "utility|basic"
+description = "Food and drink stay as warm as when they were served with no fire or power"
