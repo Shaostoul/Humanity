@@ -4,7 +4,8 @@
 operator asked for it in four messages on 2026-12-08 (section 0.1). It plans the whole feature, all
 its bells and whistles, and then cuts it into rungs (section 15), each a real rung of the final
 architecture. Every recommendation is the author's (an agent's) unless it is marked as his words.
-Section 18 holds the questions only he can answer, each with a recommendation.
+Section 18 holds the questions only he can answer, each with a recommendation; he answered
+questions 1, 3 and 4 on 2026-12-08, and asked what question 6 meant (it is reworded).
 
 **How claims are marked** (the convention of [game-setting-and-intro.md](game-setting-and-intro.md)):
 
@@ -648,8 +649,8 @@ play. Its labels are kept: **People**, **Animals**, **Theory** for evidence; **S
 | Tier | What it is | Physics | Lost at respawn? |
 |---|---|---|---|
 | 0, naked human | eyes, ears, skin | | nothing to lose |
-| 1, evolved | within biology: up to two to three times sharper sight, a fourth cone type, ultraviolet to about 315 nm (at a cost to the retina), trained echolocation, thin-air and breath-hold genes | People and Animals; Sound | depends on what "evolved" means (question 4) |
-| 2, embedded | sensors in or on the body, openings up to head size: near infrared, a thermal camera behind a germanium window, ultraviolet photodiodes, X-ray and gamma counters, a millimetre horn, suit radio antennas, a dosimeter, gas, pressure, ultrasound, magnetic and body sensors, a worn power pack | Sound, mostly near engineering | body mods are "Gone" today (game-setting 2.4); question 3 |
+| 1, evolved | within biology: up to two to three times sharper sight, a fourth cone type, ultraviolet to about 315 nm (at a cost to the retina), trained echolocation, thin-air and breath-hold genes | People and Animals; Sound | in the genes, so every new body has them (decided 2026-12-08, question 4) |
+| 2, embedded | sensors in or on the body, openings up to head size: near infrared, a thermal camera behind a germanium window, ultraviolet photodiodes, X-ray and gamma counters, a millimetre horn, suit radio antennas, a dosimeter, gas, pressure, ultrasound, magnetic and body sensors, a worn power pack | Sound, mostly near engineering | a standard crew set is refitted in every new body; specialty implants are lost (decided 2026-12-08, question 3; game-setting 2.4) |
 | 3, linked | the implant shows what the ship's, a satellite's or a crew array's instruments see | Sound | the link is not in the body |
 | 4, beyond physics | section 10.7 | Forbidden | only if he chooses magic (section 17) |
 
@@ -1050,10 +1051,13 @@ stars, and portraits at scale from Gaia DR3's temperatures, radii and spins.
    implants are what keep a person alive somewhere new, a respawned body wakes without its
    radiation and gas senses. The respawn design's device, "the modes differ by what the fleet issues
    you, never by physics" ([respawn-and-revival.md](respawn-and-revival.md) 1.3), offers a frame:
-   crew issue could refit a standard set at the respawner. Question 3.
+   crew issue could refit a standard set at the respawner. Question 3. **Decided 2026-12-08**:
+   the standard set is refitted in every new body, and specialty implants are lost (the setting
+   table now says so, game-setting 2.4).
 2. **What "evolved" means.** The same table keeps what is "born in the genes". Heritable tier 1
    traits would survive respawn; "genetic modifications" are listed as lost. One sentence of setting
-   decides which. Question 4.
+   decides which. Question 4. **Decided 2026-12-08**: evolved traits are in the genes, so a new
+   body has them, and gene modification is offered on top.
 3. **The lifeline and implants.** A mind on brain and lifeline at once suggests something in the
    body that links to it; if an implant carries it, that part is made up too, and the Library's
    "What is made up in this game" page should say so (game-setting 2.5).
@@ -1061,7 +1065,14 @@ stars, and portraits at scale from Gaia DR3's temperatures, radii and spins.
    respawn design's options M1 to M4 are open (respawn-and-revival 4.2, recommendation M2 with M3
    and M4, not decided). The forbidden list (10.7) is exactly where magic would land: under M2 as a
    rare device nobody aboard understands, under M3 only in worlds with magic on, under M4 only in
-   the Arena and play halls. The physics-sound senses never need it.
+   the Arena and play halls. The physics-sound senses never need it. His idea for the list, 2026-12-08,
+   quoted exactly: "What if we justify it as the data in being piped in via AI neural implants? Like
+   the neuralink but, a century of R&D." The rule proposed to him in reply (his confirmation
+   pending, so not adopted): the implant is the display, and it can show you anything a real
+   instrument somewhere measured and sent to you no faster than light. That moves most of the
+   list into tier 3 (linked: a ship, satellite or crew array measures, the implant shows); only
+   what no instrument can measure at all, or what would have to arrive faster than light, stays
+   magic.
 5. **Two realities.** Whatever the game shows as a real sense stays true; the app's pages never
    mention implants.
 6. **The vision filters already planned** ([universe-scale.md](universe-scale.md), "Vision filters
@@ -1074,7 +1085,10 @@ stars, and portraits at scale from Gaia DR3's temperatures, radii and spins.
 
 Each in plain words, with a recommendation and what each answer changes.
 
-1. **Who sends the permission emails?** About a dozen short requests turn the yellow and orange
+1. **Who sends the permission emails?** **Answered 2026-12-08**: "Yes, let's at least get them
+   written. I'll send them when I feel appropriate." Fifteen drafts are in
+   [the permission requests](../outreach/permission-requests/2026-12-08-sky-data.md); he sends
+   them from his own address when he chooses. The question as it was put: About a dozen short requests turn the yellow and orange
    layers green: M. Remazeilles (Haslam 408 MHz, 2014 reprocessing), the HI4PI team, T. Dame (CO),
    D. Finkbeiner (H-alpha), Las Cumbres Observatory (SHASSA), the WHAM team, MPE (ROSAT and
    eROSITA), the IAC (PAH maps), A. Meisner (WISE 12 micrometres), the MDW survey (Columbia), MAST (FIMS/SPEAR), astronexus
@@ -1088,14 +1102,22 @@ Each in plain words, with a recommendation and what each answer changes.
    optional packs from under 10 MB to about 540 MB per layer at full detail (estimate), each asked
    with its exact size. **Recommended:** yes in rung order, each asked at its rung with its read
    size, source data on a data drive rather than C:. Saying no to one only removes that layer.
-3. **Implants: standard kit refitted in every body, or not?** **Recommended:** a standard crew
+3. **Implants: standard kit refitted in every body, or not?** **Answered 2026-12-08**: "Agreed.
+   Specialty implants could be lost. Like an alien implant that was found while on mission." So
+   the recommendation below is the rule, and rare finds (an alien implant found on a mission) are
+   specialty implants, lost with the body. The question as it was put: **Recommended:** a standard crew
    implant set (dose and flare alarm, gases, pressure, the body's alarms, basic near infrared,
    thermal and ultraviolet) refitted by the respawner as crew issue in Simplified and Realistic;
    advanced implants (X-ray eye, millimetre horn, array link) are your own kit, lost at respawn and
    refitted at their cost; Hardcore keeps everything as your own kit. Yes means a respawned player is
    never blind to radiation, and the setting's "Gone" line gains "except crew issue, refitted at the
    respawner". No means every respawn starts at tier 1 until refitted.
-4. **What does "evolved" mean?** **Recommended:** evolved gifts are in the genes (sharper sight, a
+4. **What does "evolved" mean?** **Answered 2026-12-08**: "Yes. With the option to gene modify
+   to adjust aspects genes can." So evolved gifts are in the genes and every new body has them,
+   and gene modification is offered for what genes control. The setting's table still lists
+   genetic modifications among the body mods a new body does not have (game-setting 2.4), so a
+   modification is lost with its body unless he says otherwise; whether one made to the genes
+   the fleet grows you from should carry over is left for him. The question as it was put: **Recommended:** evolved gifts are in the genes (sharper sight, a
    fourth colour cone, thin-air and breath-hold genes), so a new body has them, like your look;
    implants are added and follow question 3. The alternative, "evolved" as added changes, makes
    every gift lost at respawn.
@@ -1104,7 +1126,13 @@ Each in plain words, with a recommendation and what each answer changes.
    **Recommended:** keep ours as the default, labelled "one convention", and add the licensed sets
    as cultures to switch to. Choosing a licensed set as the default means carrying its credit and
    share-alike on the figures.
-6. **Living Indigenous cultures and seasonal stories.** **Recommended:** show them only after
+6. **Living Indigenous cultures and seasonal stories.** (He asked what this meant, 2026-12-08.
+   In plain words: some of the sky cultures Stellarium carries, such as the Navajo (Dine), Maori,
+   Inuit and Hawaiian ones, belong to peoples who still keep and teach that sky knowledge today.
+   Their own astronomers ask that it be shared only with permission, that some stories be told
+   only in their season (Dine winter stories "from late September to mid-March"), and that some
+   knowledge be kept for certain people; the sky-cultures finding quotes them. A free licence on
+   the file is not that permission.) **Recommended:** show them only after
    writing to the keepers each Stellarium description names and receiving approval; offer "names and
    figures only"; hold a story out of season and say so ("This story is told in winter", draft).
    Until then the screen says why they are missing. The alternative, never showing them, loses
