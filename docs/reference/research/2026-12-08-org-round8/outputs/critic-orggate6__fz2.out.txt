@@ -1,0 +1,23 @@
+seed 1 none: 167 objects | stored 86/86/86/86/86 vs store(all) 86 | same true =store(all) true cards true rounds 1 laws ok
+seed 1 book: 80 objects | stored 80/80/80/x42/80 vs store(all) 80 | same true =store(all) true cards true rounds 1 laws ok
+seed 2 none: 128 objects | stored 90/x32/x26/90/90 vs store(all) 90 | same true =store(all) true cards true rounds 1 laws ok
+seed 2 book: 195 objects | stored 28/28/28/28/28 vs store(all) 28 | same true =store(all) true cards true rounds 1 laws ok
+seed 3 none: 119 objects | stored 119/119/x25/119/119 vs store(all) 119 | same true =store(all) true cards true rounds 1 laws ok
+seed 3 book: 90 objects | stored 45/45/45/45/45 vs store(all) 45 | same true =store(all) true cards true rounds 0 laws ok
+seed 4 none: 192 objects | stored 74/74/74/74/x29 vs store(all) 74 | same true =store(all) true cards true rounds 1 laws ok
+seed 4 book: 143 objects | stored 100/100/x34/100/100 vs store(all) 100 | same true =store(all) true cards true rounds 1 laws ok
+seed 5 none: 119 objects | stored 119/x42/119/119/119 vs store(all) 119 | same true =store(all) true cards true rounds 1 laws ok
+seed 5 book: 81 objects | stored 34/x30/x32/34/34 vs store(all) 34 | same true =store(all) true cards true rounds 1 laws ok
+seed 6 none: 111 objects | stored 48/48/48/48/x48 vs store(all) 48 | same true =store(all) true cards true rounds 1 laws ok
+seed 6 book: 104 objects | stored 44/44/44/44/44 vs store(all) 44 | same true =store(all) true cards true rounds 1 laws ok
+seed 7 none: 125 objects | stored 26/26/26/26/26 vs store(all) 26 | same true =store(all) true cards true rounds 0 laws ok
+seed 7 book: 88 objects | stored 31/31/31/31/31 vs store(all) 31 | same true =store(all) true cards true rounds 1 laws ok
+seed 8 none: 126 objects | stored 72/72/72/x38/72 vs store(all) 72 | same true =store(all) true cards true rounds 0 laws ok
+seed 8 book: 137 objects | stored 119/x37/x34/119/x37 vs store(all) 119 | same true =store(all) true cards true rounds 1 laws ok
+seed 9 none: 81 objects | stored 50/50/50/50/50 vs store(all) 50 | same true =store(all) true cards true rounds 1 laws ok
+seed 9 book: 101 objects | stored 101/101/x70/x41/101 vs store(all) 101 | same true =store(all) true cards true rounds 1 laws ok
+seed 10 none: 178 objects | stored 26/26/26/26/26 vs store(all) 26 | same true =store(all) true cards true rounds 1 laws ok
+seed 10 book: 114 objects | stored 99/99/x95/x25/99 vs store(all) 99 | same true =store(all) true cards true rounds 1 laws ok
+fails 0
+
+[exited with code 0]

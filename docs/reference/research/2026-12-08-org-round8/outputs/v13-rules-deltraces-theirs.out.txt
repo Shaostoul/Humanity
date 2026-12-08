@@ -1,0 +1,66 @@
+W1a: laptop behind on the removal opens day 185 (catch-up brings L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+W1b: laptop behind on the removal opens day 185 (catch-up cannot bring L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+W2: late learner; laptop reconnects daily
+  v11stack   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+W2: late learner; laptop holds ONE connection days 1-400 (desktop)
+  v11stack   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+F1: pass given by the other device
+  v11stack   removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+S3 restore: one device turns the switch back on
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+R2: second removal after the undo; laptop behind on L2
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+N1: laptop that has not heard of L turns the switch back on day 70 and closes at once
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+N1: laptop that has not heard of L turns the switch back on day 70 and stays to catch up
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+N2a: laptop (L1) returns day 115, mailbox brings V1 not L2, closes after Reconciling
+  v11stack   removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+N2c: laptop returns day 125, catch-up streams V1 before L2, app closed mid-stream
+  v11stack   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+N3: void of a void, both devices hold every entry
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+N3b: void of a void; laptop (L, U) away 116-129 returns day 130 (W expired from the mailbox), closes after Reconciling
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+N4: two versions of a page; L inert on the laptop's version (truth = the phone's view)
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+N4-3: two versions; three keeping entries on the phone's version (L1, L2, L3), all inert on the laptop's
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+N4-held: N4 with the phone held connected days 1-400
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+N5: laptop away 95-289 returns day 290 after the row expired, closes after Reconciling
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+N1-clean: as N1 (laptop closes at once), but M sends nothing before day 70
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+N1-held: as N1, the phone holds one connection days 1-400
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+N2-spent: phone drops M's pre-removal notes under keeper L2, then N2c on the laptop at day 125
+  v11stack   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+N3-depth4: L, U, W, X, Y (each voids the one before); laptop holds up to X, away 119-134, closes after Reconciling
+  v11stack   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+N3-depth4-arrival: as above, the phone stores Y before W (W arrives late through catch-up)
+  v11stack   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+N1-twice-A: as N1 (dark laptop turns it on day 70); the same laptop turns it off day 80 and on day 81 (dark both), next opens day 300
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 558 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+N1-twice-B: phone turns the former member off day 60 and again day 90; the dark laptop turns it on day 70 and day 100, next opens day 300
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 557 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+N2-then-switch: N2a (laptop deletes, phone names L2), then the laptop, still without L2, turns M off day 130 and on day 131 (dark), next opens day 300
+  v11stack   removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 613 catch-ups 602 wrongDel 115l:undo-event | unaware read 0, dropped 1
+Mark-then-undo: door open (N1), phone drops a note day 75 from its mailbox, then catch-up brings V (voids L, day 75)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 451 catch-ups 444 wrongDel - | unaware read 0, dropped 0
+N1-twice-A2: as N1-twice-A, but the laptop turns it off and on again in one short session on day 80
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 557 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+N1-pre: the phone turned M off on day 40, before the removal L (day 50): no removal row under the switch; the dark laptop turns it on day 70, off and on day 80, next opens day 300
+  v11stack   removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 1
+Restore-truly: M removed (L, day 50), phone turns M off day 60, V (voids L) day 65 restores M, laptop turns M on day 70 (both devices hold everything)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+Mark-then-undo-held: door open (N1); the held phone drops a live note on day 71, then its catch-up stores V (voids L, day 71) before the daily read
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+Loose: L1 voided twice (U, U2), W voids U (L1 still undone by U2), L3 removes M; phone turns M off day 126; laptop (lacks L3) turns it on day 130, opens on day 135 and closes after Reconciling, then daily from 140
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 791 catch-ups 779 wrongDel - | unaware read 0, dropped 0
+Expiry-unobtainable: as Loose, but the laptop can never obtain L3 (every member it reaches lacks it) and opens daily from 135
+  v11stack   removed M accepted: 1 d (308..308)       current M refused: none               writes 3 (drop 1) deletes 1 reads 1187 catch-ups 784 wrongDel - | unaware read 1, dropped 1
+Expiry-unobtainable-800: as Expiry-unobtainable, run for 800 days (the laptop opens daily to day 800)
+  v11stack   removed M accepted: 305 d (308..800)     current M refused: none               writes 3 (drop 1) deletes 1 reads 2183 catch-ups 1584 wrongDel - | unaware read 304, dropped 304

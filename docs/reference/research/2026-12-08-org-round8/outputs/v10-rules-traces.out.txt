@@ -1,0 +1,20 @@
+N3m: phone stores W before L (away 95-125); laptop (L, U) opens day 130, deletes, closes
+  C_once       removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 | read by unaware 9, dropped 1
+  C_once_all   removed M accepted: 187 d (120..310)       current M refused: none                 writes 2 deletes 2 | read by unaware 9, dropped 181
+  C_once_void  removed M accepted: 6 d (120..125)         current M refused: none                 writes 2 deletes 1 | read by unaware 9, dropped 0
+  C_once_cycle removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 | read by unaware 9, dropped 1
+N3m: phone stores W before L (away 95-125); laptop (L, U) opens days 130 and 200, deletes, closes
+  C_once       removed M accepted: 188 d (120..380)       current M refused: none                 writes 3 deletes 3 | read by unaware 9, dropped 182
+  C_once_all   removed M accepted: 187 d (120..310)       current M refused: none                 writes 2 deletes 2 | read by unaware 16, dropped 181
+  C_once_void  removed M accepted: 6 d (120..125)         current M refused: none                 writes 2 deletes 1 | read by unaware 9, dropped 0
+  C_once_cycle removed M accepted: 8 d (120..200)         current M refused: none                 writes 4 deletes 3 | read by unaware 9, dropped 2
+N3b control, phone online throughout (stores L, U, W in order); laptop opens days 130 and 200
+  C_once       removed M accepted: none                   current M refused: none                 writes 2 deletes 1 | read by unaware 0, dropped 0
+  C_once_all   removed M accepted: none                   current M refused: none                 writes 2 deletes 1 | read by unaware 0, dropped 0
+  C_once_void  removed M accepted: none                   current M refused: none                 writes 2 deletes 1 | read by unaware 0, dropped 0
+  C_once_cycle removed M accepted: none                   current M refused: none                 writes 2 deletes 1 | read by unaware 0, dropped 0
+N2r: L1 and L2 concurrent, V1 voids L1; phone away 99-112 stores L2 before L1 and never V1; laptop (L1, V1) opens days 115 and 200
+  C_once       removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 | read by unaware 0, dropped 182
+  C_once_all   removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 | read by unaware 0, dropped 182
+  C_once_void  removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 | read by unaware 0, dropped 182
+  C_once_cycle removed M accepted: 2 d (115..200)         current M refused: none                 writes 3 deletes 2 | read by unaware 0, dropped 2

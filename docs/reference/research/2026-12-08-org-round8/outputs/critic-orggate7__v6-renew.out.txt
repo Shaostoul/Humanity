@@ -1,0 +1,20 @@
+v6 rule, ACTIVE=0, random opening days, 400 runs x 730 days
+  A about every  7 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 14 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 30 days, M about every  1: A cannot send to M on   8.7% of days; both directions dead in  68 of 400 runs
+  A about every  7 days, M about every  7: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 10 days, M about every 10: A cannot send to M on   2.0% of days; both directions dead in  11 of 400 runs
+  A about every 14 days, M about every 14: A cannot send to M on  13.1% of days; both directions dead in  99 of 400 runs
+  A about every 30 days, M about every 30: A cannot send to M on  57.6% of days; both directions dead in 379 of 400 runs
+  A about every 60 days, M about every  1: A cannot send to M on  42.0% of days; both directions dead in 318 of 400 runs
+  v5 trace (A away days 88-100 and 178-190, M daily): A cannot send on 0 days; both dead never
+v6 rule, ACTIVE=1, random opening days, 400 runs x 730 days
+  A about every  7 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 14 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 30 days, M about every  1: A cannot send to M on   8.7% of days; both directions dead in  68 of 400 runs
+  A about every  7 days, M about every  7: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 10 days, M about every 10: A cannot send to M on   2.0% of days; both directions dead in  11 of 400 runs
+  A about every 14 days, M about every 14: A cannot send to M on  12.8% of days; both directions dead in  94 of 400 runs
+  A about every 30 days, M about every 30: A cannot send to M on  57.6% of days; both directions dead in 379 of 400 runs
+  A about every 60 days, M about every  1: A cannot send to M on  42.0% of days; both directions dead in 318 of 400 runs
+  v5 trace (A away days 88-100 and 178-190, M daily): A cannot send on 0 days; both dead never

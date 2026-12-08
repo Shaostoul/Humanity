@@ -1,0 +1,70 @@
+T1 void of a void, phone stored W before L; laptop (L, U) opens day(s) 130, deletes, closes
+  C_once       removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_once_cycle removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_once_void  removed M accepted: 6 d (120..125)         current M refused: none                 writes 2 deletes 1 wrongDel - | M's notes read as a member's by the behind device 9
+  C_fix        removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_fix_nocycle removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_rec_cycle  removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+T1 void of a void, phone stored W before L; laptop (L, U) opens day(s) 130, 200, deletes, closes
+  C_once       removed M accepted: 188 d (120..380)       current M refused: none                 writes 3 deletes 3 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 9
+  C_once_cycle removed M accepted: 8 d (120..200)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 9
+  C_once_void  removed M accepted: 6 d (120..125)         current M refused: none                 writes 2 deletes 1 wrongDel - | M's notes read as a member's by the behind device 9
+  C_fix        removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_fix_nocycle removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_rec_cycle  removed M accepted: 8 d (120..200)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 9
+T1 void of a void, phone stored W before L; laptop (L, U) opens day(s) 130, 160, 200, 260, deletes, closes
+  C_once       removed M accepted: 188 d (120..340)       current M refused: none                 writes 3 deletes 3 wrongDel 130l:connect 160l:connect | M's notes read as a member's by the behind device 23
+  C_once_cycle removed M accepted: 8 d (120..160)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect 160l:connect | M's notes read as a member's by the behind device 9
+  C_once_void  removed M accepted: 6 d (120..125)         current M refused: none                 writes 2 deletes 1 wrongDel - | M's notes read as a member's by the behind device 9
+  C_fix        removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_fix_nocycle removed M accepted: 7 d (120..130)         current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | M's notes read as a member's by the behind device 9
+  C_rec_cycle  removed M accepted: 8 d (120..160)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect 160l:connect | M's notes read as a member's by the behind device 9
+T2 concurrent removals, phone stored L2 before L1; laptop (L1, V1) opens day(s) 115, deletes, closes
+  C_once       removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: 1 d (115..115)         current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | M's notes read as a member's by the behind device 0
+T2 concurrent removals, phone stored L2 before L1; laptop (L1, V1) opens day(s) 115, 200, deletes, closes
+  C_once       removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: 2 d (115..200)         current M refused: none                 writes 3 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: 2 d (115..200)         current M refused: none                 writes 3 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: 182 d (115..380)       current M refused: none                 writes 2 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: 2 d (115..200)         current M refused: none                 writes 3 deletes 2 wrongDel 115l:undo-event 200l:connect | M's notes read as a member's by the behind device 0
+T3 chain of four voids (Q keeps L in force); laptop (L, U, W, Z) opens day(s) 130, deletes, closes
+  C_once       removed M accepted: 1 d (130..130)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: 1 d (130..130)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 1 d (130..130)         current M refused: none                 writes 4 deletes 3 wrongDel 130l:connect | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+T3 chain of four voids (Q keeps L in force); laptop (L, U, W, Z) opens day(s) 130, 200, deletes, closes
+  C_once       removed M accepted: 182 d (130..380)       current M refused: none                 writes 4 deletes 4 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: 2 d (130..200)         current M refused: none                 writes 5 deletes 4 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 182 d (130..380)       current M refused: none                 writes 4 deletes 4 wrongDel 130l:connect 200l:connect | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+T3 chain of four voids (Q keeps L in force); laptop (L, U, W, Z) opens day(s) 130, 160, 200, deletes, closes
+  C_once       removed M accepted: 182 d (130..340)       current M refused: none                 writes 4 deletes 4 wrongDel 130l:connect 160l:connect | M's notes read as a member's by the behind device 7
+  C_once_cycle removed M accepted: 183 d (130..380)       current M refused: none                 writes 5 deletes 5 wrongDel 130l:connect 160l:connect 200l:connect | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 182 d (130..340)       current M refused: none                 writes 4 deletes 4 wrongDel 130l:connect 160l:connect | M's notes read as a member's by the behind device 7
+  C_fix        removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: none                   current M refused: none                 writes 3 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+T4 behind phone (L, never V) online daily, dropping a current member's notes; laptop holds L and V
+  C_once       removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: none                   current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+T4b same, the laptop reconnects only weekly
+  C_once       removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_once_cycle removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_once_void  removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix        removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_fix_nocycle removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0
+  C_rec_cycle  removed M accepted: 5 d (100..104)         current M refused: 4 d (110..132)       writes 2 deletes 2 wrongDel - | M's notes read as a member's by the behind device 0

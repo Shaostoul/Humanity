@@ -1,0 +1,5 @@
+r4 desktop: signed 10,000 sibling entries in 13363 ms
+  store of 10,000+ took 3464 ms
+  phone 1 (owner's entry first): stores 10002 objects, keeps it true
+  phone 2 (flood first):          stores 10002 objects, keeps it false | handed back to park false
+  phone 2 then takes the owner's removal of M (667 objects with merges): stored false | waiting false

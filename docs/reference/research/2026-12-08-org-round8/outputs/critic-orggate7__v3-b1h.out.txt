@@ -1,0 +1,22 @@
+O posts 0 changes each morning; k = 0 colluding plain members in a ring (control: none); 8 days; V offline for the first 7 day(s)
+end of day 1: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 7, W 8, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 2: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 11, W 12, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 3: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 15, W 16, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 4: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 19, W 20, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 5: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 23, W 24, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 6: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 27, W 28, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 7: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 31, W 32, V 2 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V offline
+end of day 8: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 35, W 36, V 37 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V's vote counted (O's question brings in up to 17 of one signer, bound 128)
+ring entries entering O's history per day: 0 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+
+O posts 20 changes each morning; k = 0 colluding plain members in a ring (control: none); 8 days; V offline for the first 7 day(s)
+end of day 1: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 27, W 28, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 2: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 51, W 52, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 3: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 75, W 76, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 4: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 99, W 100, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 5: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 123, W 124, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 6: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 147, W 148, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 7: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 171, W 172, V 2 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V offline
+end of day 8: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 195, W 196, V 3 | W's vote counted (O's question brings in up to 21 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 177 of one signer, bound 128)
+ring entries entering O's history per day: 0 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+

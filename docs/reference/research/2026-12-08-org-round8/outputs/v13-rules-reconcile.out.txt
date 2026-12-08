@@ -1,0 +1,150 @@
+{
+ "p1_darkLastWriter_noReconnect": {
+  "schedules": 20,
+  "finalStale": 6,
+  "examples": [
+   "xs xs xd ys yd",
+   "xs ys xs xd yd"
+  ]
+ },
+ "p1_darkLastWriter_XreconnectsV9": {
+  "schedules": 20,
+  "finalStale": 0,
+  "examples": []
+ },
+ "p1_bothConverge_rM_dA_noFurtherRead": {
+  "schedules": 124,
+  "finalStale": 0,
+  "examples": []
+ },
+ "p1_bothConverge_rM_dA_bothReconnect": {
+  "schedules": 124,
+  "finalStale": 0,
+  "examples": []
+ },
+ "p1_YdAfirst_bothReconnect": {
+  "schedules": 25,
+  "finalStale": 0,
+  "examples": []
+ },
+ "p1_bothConverge_threeEntries_bothReconnect": {
+  "schedules": 2848,
+  "finalStale": 0,
+  "examples": []
+ },
+ "p1_YdarkAfter_rM_dA_ofThree_XreconnectsV9": {
+  "schedules": 492,
+  "finalStale": 132,
+  "examples": [
+   "xs xs xs ys ys xd yd",
+   "xs xs xs ys yd ys xd yd"
+  ]
+ },
+ "p2_staleDelete_catchUpAvailable": {
+  "Yresult": "stays(lost after catch-up)",
+  "rowPresent": true,
+  "doorOpenForRemovedMember": false,
+  "YrenewsUnderSerial": false
+ },
+ "p2_staleDelete_catchUpUnavailable": {
+  "Yresult": "left(undecided, no renew)",
+  "rowPresent": true,
+  "doorOpenForRemovedMember": false,
+  "YrenewsUnderSerial": false
+ },
+ "p3_switchBackOn_knows": {
+  "rowBefore": "switch",
+  "rowAfter": "removal",
+  "MlostOnX": true,
+  "MlostOnY": false,
+  "doorOpenForRemovedMember": false,
+  "devicesAgree": false
+ },
+ "p3_switchBackOn_notHeard": {
+  "rowBefore": "switch",
+  "rowAfter": null,
+  "MlostOnX": true,
+  "MlostOnY": false,
+  "doorOpenForRemovedMember": true,
+  "devicesAgree": false
+ },
+ "p4_churn": {
+  "writesOnReading": 0,
+  "rowsHeld": 3,
+  "pushedOut": [
+   "s1"
+  ]
+ },
+ "p5_undoOfUndo_literal": {
+  "MlostOnW": true,
+  "MlostOnZ": true,
+  "rowPresent": false,
+  "L16_agreeLost_rowMissing": true,
+  "Wlog": [
+   "write@rM",
+   "current@dA:deleted",
+   "NO-WRITE(literal)@dB"
+  ],
+  "Zlog": [
+   "write@rM",
+   "current@dA:deleted",
+   "NO-WRITE(literal)@dB"
+  ]
+ },
+ "p5_undoOfUndo_transition": {
+  "MlostOnW": true,
+  "MlostOnZ": true,
+  "rowPresent": true,
+  "L16_agreeLost_rowMissing": false,
+  "Wlog": [
+   "write@rM",
+   "current@dA:deleted",
+   "write@dB"
+  ],
+  "Zlog": [
+   "write@rM",
+   "current@dA:left(undecided, no renew)",
+   "write@dB"
+  ]
+ },
+ "p5b_undoOfUndo_staleThirdDevice": {
+  "tag": "dB",
+  "Vlog": [
+   "write@rM",
+   "current@dA:left(undecided, no renew)"
+  ],
+  "Vresult": "left(undecided, no renew)",
+  "MlostInTruth": true,
+  "rowPresent": true,
+  "doorOpenForRemovedMember": false,
+  "coveredByStatedN2": "N2 says \"another removal of the same member\"; here no second removal exists"
+ },
+ "p6_taggedLossEvicted": {
+  "tag": "rM",
+  "MlostOnX": false,
+  "MlostOnY": false,
+  "Xresult": "left(undecided, no renew)",
+  "Yresult": "left(undecided, no renew)",
+  "rowPresent": true,
+  "devicesAgreeCurrent": true,
+  "L16_exactlyWhile_holds": false,
+  "refusedUntil": "org_until: up to 187 days"
+ },
+ "p3c_switchOverRow_notHeard_catchUpAvailable": {
+  "how": "restored-removal",
+  "rowAfter": "removal",
+  "Ylog": [
+   "write@rM",
+   "restore-check:stays(lost after catch-up)"
+  ],
+  "doorOpenForRemovedMember": false
+ },
+ "p3c_switchOverRow_notHeard_catchUpUnavailable": {
+  "how": "restored-removal",
+  "rowAfter": "removal",
+  "Ylog": [
+   "restore-check:left(undecided, no renew)"
+  ],
+  "doorOpenForRemovedMember": false
+ }
+}

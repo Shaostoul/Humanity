@@ -1,0 +1,22 @@
+W1: phone stores the removal day 100; a laptop last open day 94 opens on day 185 only (a renewal due), before its catch-up brings the removal
+  W1 behind device on day 185                                LITERAL reads=v8   reached=any removed M accepted: 181 days (185..365); current M refused: none
+  W1 behind device on day 185                                LITERAL reads=open reached=any removed M accepted: 1 days (185..185); current M refused: none
+  W1 behind device on day 185                                GUARD   reads=v8   reached=any removed M accepted: none; current M refused: none
+  W1 behind device on day 185                                GUARD   reads=open reached=any removed M accepted: none; current M refused: none
+  W1 behind device on day 185                                EVENT   reads=v8   reached=any removed M accepted: none; current M refused: none
+W2: laptop stores the removal day 100 and its voiding day 110; the phone opens day 131 only and stores the removal, not yet the voiding
+  W2 late learner on day 131                                 EVENT   reads=v8   reached=any removed M accepted: none; current M refused: 188 days (131..318)
+  W2 late learner on day 131                                 LITERAL reads=v8   reached=any removed M accepted: none; current M refused: 51 days (131..181)
+  W2 late learner on day 131                                 LITERAL reads=open reached=any removed M accepted: none; current M refused: 1 days (131..131)
+  W2 late learner on day 131                                 GUARD   reads=open reached=any removed M accepted: none; current M refused: 1 days (131..131)
+F1: M joins day 50 while the phone is closed (45-59); the laptop (open 46-51) gives M the pass; M removed day 55; laptop closed until day 250
+  F1 pass given by the other device                          GUARD   reads=open reached=v8  removed M accepted: 176 days (55..230); current M refused: none
+  F1 pass given by the other device                          GUARD   reads=open reached=any removed M accepted: 5 days (55..59); current M refused: none
+S3 restore: M removed day 50; whole organisation switched off day 60 (the row becomes a switch), back on day 70
+  S3 switch over a removal, then turned back on              EVENT   reads=v8   reached=any removed M accepted: 101 days (70..170); current M refused: none
+  S3 switch over a removal, then turned back on              GUARD   reads=v8   reached=any removed M accepted: 101 days (70..170); current M refused: none
+  S3 switch over a removal, then turned back on              GUARD   reads=open reached=any removed M accepted: none; current M refused: none
+R2: removed (L1, day 100), the removal voided (V1, day 110), removed again (L2, day 150); the laptop, last open day 140, opens day 200 only, without L2
+  R2 second removal, laptop behind on it                     GUARD   reads=v8   reached=any removed M accepted: 181 days (200..380); current M refused: none
+  R2 second removal, laptop behind on it                     GUARD   reads=open reached=any removed M accepted: 1 days (200..200); current M refused: none
+  R2 second removal, laptop behind on it                     TAG     reads=v8   reached=any removed M accepted: none; current M refused: none

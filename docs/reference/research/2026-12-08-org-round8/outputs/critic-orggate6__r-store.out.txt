@@ -1,0 +1,6 @@
+r1 desktop: honest 18 | vY refused None | store keeps vY true | card stored Waiting 2-2-0 closes 0
+r1 desktop: after 2000 old-view entries by removed X: vY refused None | card whole Waiting 2-2-0 closes 0 | store keeps vY false | card stored Waiting 1-2-0 closes 0 | store took 697 ms
+r1b desktop: R_Y refused Some(Voided) | Y member true | vY refused None | card Waiting 2-2-0 closes 0
+r1b desktop: after the flood: Y member true | card whole Waiting 2-2-0 closes 0 | store keeps vY false | card stored Waiting 1-2-0 closes 0
+r2 desktop: B member (book) true | A member false
+r2 desktop: B votes on Q2: refused (whole set) None | B's own store keeps it false | card whole Waiting 1-0-0 closes 0 | card stored Waiting 0-0-0 closes 0

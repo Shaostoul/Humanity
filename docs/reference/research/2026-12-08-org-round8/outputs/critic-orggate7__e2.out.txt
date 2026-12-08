@@ -1,0 +1,8 @@
+SIGNER_MAX = 8
+H: page 2 closes Q                                 | page 2 stored true | book ["p1","p2"] | Q passed 2-1 final
+H': + C's old-view chain of 14 + a new page 2 on it | page 2 stored false | book ["p1","p2'"] | Q no_quorum 0-1 final
+control: the same new page 2 with no chain         | page 2 stored true | book ["p1","p2"] | Q passed 2-1 final
+SIGNER_MAX = 64
+H: page 2 closes Q                                 | page 2 stored true | book ["p1","p2"] | Q passed 2-1 final
+H': + C's old-view chain of 70 + a new page 2 on it | page 2 stored false | book ["p1","p2'"] | Q no_quorum 0-1 final
+control: the same new page 2 with no chain         | page 2 stored true | book ["p1","p2"] | Q passed 2-1 final

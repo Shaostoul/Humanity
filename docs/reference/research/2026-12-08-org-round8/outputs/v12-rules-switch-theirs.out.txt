@@ -1,0 +1,32 @@
+P3 genuine restore while off; phone turns it on day 200
+  v11   removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+  v12   removed M accepted: none                 current M refused: none                   writes 1 deletes 1 wrongDel -
+  v11stack removed M accepted: none                 current M refused: none                   writes 1 deletes 1 wrongDel -
+P3b genuine restore; a laptop holding V but never L turns it on day 200 and closes after Reconciling
+  v11   removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+  v12   removed M accepted: none                 current M refused: 1 d (200..200)         writes 1 deletes 1 wrongDel -
+  v11stack removed M accepted: none                 current M refused: 1 d (200..200)         writes 1 deletes 1 wrongDel -
+P3c as P3b, the phone (holds L and V) away days 195-260
+  v11   removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+  v12   removed M accepted: none                 current M refused: 61 d (200..260)        writes 1 deletes 1 wrongDel -
+  v11stack removed M accepted: none                 current M refused: 61 d (200..260)        writes 1 deletes 1 wrongDel -
+P4 dark writer (phone: L, never V) and a switch off/on by the laptop that holds both
+  v11   removed M accepted: none                 current M refused: 2 d (131..133)         writes 3 deletes 3 wrongDel -
+  v12   removed M accepted: none                 current M refused: 2 d (131..133)         writes 3 deletes 3 wrongDel -
+  v11stack removed M accepted: none                 current M refused: 2 d (131..133)         writes 3 deletes 3 wrongDel -
+P5 p5b with a switch: the laptop (rM, dA, never dB) turns the switch on, closes, then opens daily
+  v11   removed M accepted: 93 d (140..420)      current M refused: none                   writes 4 deletes 2 wrongDel 330l:connect
+  v12   removed M accepted: 1 d (318..318)       current M refused: none                   writes 3 deletes 1 wrongDel -
+  v11stack removed M accepted: 1 d (308..308)       current M refused: none                   writes 3 deletes 1 wrongDel -
+P6 switch kept off past the removal row's own org_until; a laptop that has not heard turns it on day 240 (dark)
+  v11   removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+  v12   removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+  v11stack removed M accepted: none                 current M refused: none                   writes 1 deletes 0 wrongDel -
+P6b as P6, the laptop stays connected daily from day 240 and can never obtain L
+  v11   removed M accepted: 1 d (240..240)       current M refused: none                   writes 2 deletes 0 wrongDel -
+  v12   removed M accepted: 1 d (248..248)       current M refused: none                   writes 2 deletes 0 wrongDel -
+  v11stack removed M accepted: 1 d (240..240)       current M refused: none                   writes 2 deletes 0 wrongDel -
+P6c as P6b, after an earlier reopening (off 55, laptop on 70 dark: the phone names L on a drop), then off 80, on 240
+  v11   removed M accepted: 182 d (70..420)      current M refused: none                   writes 2 deletes 0 wrongDel -
+  v12   removed M accepted: 1 d (268..268)       current M refused: none                   writes 2 deletes 0 wrongDel -
+  v11stack removed M accepted: 1 d (240..240)       current M refused: none                   writes 2 deletes 0 wrongDel -

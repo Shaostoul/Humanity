@@ -1,0 +1,16 @@
+LEAVE_S=0 after the first answer, FWD_S=6, FOLD_S=1; median of 101 seeds (worst in brackets)
+  JOIN=wave  K= 1 online:     3.2 h (worst 3.2 h) | D3 literal: STALLED at 147 entries
+  JOIN=wave  K= 6 online:    32 min (worst 32 min) | D3 literal: STALLED at 126 entries
+  JOIN=wave  K=20 online:    18 min (worst 18 min) | D3 literal: STALLED at 84 entries
+  JOIN=grown K= 1 online:     1.9 h (worst 3.2 h) | D3 literal: STALLED at 4991 entries
+  JOIN=grown K= 6 online:    56 min (worst 2.1 h) | D3 literal: STALLED at 4074 entries
+  JOIN=grown K=20 online:    26 min (worst 55 min) | D3 literal: STALLED at 2135 entries
+v6 section 6 / Q4: about 31 minutes with six online, 3.2 hours with one (G5-x2-offline rule A, every online member connected from the start).
+LEAVE_S=120 after the first answer, FWD_S=6, FOLD_S=1; median of 101 seeds (worst in brackets)
+  JOIN=wave  K= 1 online:     2.9 h (worst 2.9 h) | D3 literal: STALLED at 987 entries
+  JOIN=wave  K= 6 online:    28 min (worst 28 min) | D3 literal: STALLED at 966 entries
+  JOIN=wave  K=20 online:    19 min (worst 19 min) | D3 literal: STALLED at 924 entries
+  JOIN=grown K= 1 online:     1.6 h (worst 2.9 h) | D3 literal: STALLED at 5831 entries
+  JOIN=grown K= 6 online:    47 min (worst 1.8 h) | D3 literal: STALLED at 4914 entries
+  JOIN=grown K=20 online:    19 min (worst 37 min) | D3 literal: STALLED at 2975 entries
+v6 section 6 / Q4: about 31 minutes with six online, 3.2 hours with one (G5-x2-offline rule A, every online member connected from the start).

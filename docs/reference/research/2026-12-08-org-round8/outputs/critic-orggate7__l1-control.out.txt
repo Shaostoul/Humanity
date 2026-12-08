@@ -1,0 +1,3 @@
+honest history before: 11 entries; threshold 88 of MAX_ENTRIES 96 | attack false
+step 78 : P3 cannot sign anything (own heads only, past 87 >= threshold 88)
+honest entries signed after the attack point: 78 | largest honest past: 87 | X entries inside honest pasts: 1

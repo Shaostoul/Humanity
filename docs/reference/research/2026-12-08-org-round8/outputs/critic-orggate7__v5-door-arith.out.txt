@@ -1,0 +1,18 @@
+1. The door byte budget (256 MiB a day per sender) against joins
+   full join, 7-entry notes: 1429 notes x 88917 = 121.2 MiB; joins a day within the budget: 2.11
+   full join, sixteen-parent entries: 1667 notes x 88917 = 141.4 MiB; joins a day within the budget: 1.81
+   a clerk's day (14 pages to 64 members, small notes): 38.6 MiB; with one full join: 159.8 MiB; with two: 281.0 MiB (over 256: refused door_budget for the rest of the day)
+2. Withdrawals a switch-off spends (T15: 4,096 per key FOR LIFE, shared with ending friendships, which never expire)
+   group of 20: whole group off = 19 rows (38 if a renewal is a new serial: the previous pass stays valid for its last 90 days); lifetime whole-group switch-offs 215 (or 107)
+   group of 64: whole group off = 63 rows (126 if a renewal is a new serial: the previous pass stays valid for its last 90 days); lifetime whole-group switch-offs 65 (or 32)
+   group of 250: whole group off = 249 rows (498 if a renewal is a new serial: the previous pass stays valid for its last 90 days); lifetime whole-group switch-offs 16 (or 8)
+3. A lying introducer lists L keys (v5 D4: "one pass for each key listed"; no cap, no check)
+   L=   63: list 0.2 MB in; newcomer signs 63 passes and sends 6 notes (0.5 MiB of ITS OWN door budget); parked pass notes up to 3 MiB (no total cap); if every listed key is real: up to 16 GiB a day into the newcomer's mailbox for 180 days; whole-group off spends 63 rows
+   L=  500: list 2.0 MB in; newcomer signs 500 passes and sends 43 notes (3.6 MiB of ITS OWN door budget); parked pass notes up to 22 MiB (no total cap); if every listed key is real: up to 125 GiB a day into the newcomer's mailbox for 180 days; whole-group off spends 500 rows
+   L= 4096: list 16.0 MB in; newcomer signs 4096 passes and sends 352 notes (29.8 MiB of ITS OWN door budget); parked pass notes up to 177 MiB (no total cap); if every listed key is real: up to 1024 GiB a day into the newcomer's mailbox for 180 days; whole-group off spends 4096 rows = the whole lifetime allowance
+   L=30000: list 117.1 MB in; newcomer signs 30000 passes and sends 2576 notes (218.4 MiB of ITS OWN door budget); parked pass notes up to 1294 MiB (no total cap); if every listed key is real: up to 7500 GiB a day into the newcomer's mailbox for 180 days; whole-group off spends 4096 rows = the whole lifetime allowance
+4. Removed members keep their door for up to 180 days (no withdrawal on removal)
+   K=   1 removed accounts (an organiser's puppets; 3 life entries each): up to 0.25 GiB a day into members' mailboxes, about 2 GiB at rest at the 7-day expiry; members' phones download it all
+   K=  10 removed accounts (an organiser's puppets; 3 life entries each): up to 3 GiB a day into members' mailboxes, about 18 GiB at rest at the 7-day expiry; members' phones download it all
+   K= 100 removed accounts (an organiser's puppets; 3 life entries each): up to 25 GiB a day into members' mailboxes, about 175 GiB at rest at the 7-day expiry; members' phones download it all
+   K=3000 removed accounts (an organiser's puppets; 3 life entries each): up to 750 GiB a day into members' mailboxes, about 5250 GiB at rest at the 7-day expiry; members' phones download it all

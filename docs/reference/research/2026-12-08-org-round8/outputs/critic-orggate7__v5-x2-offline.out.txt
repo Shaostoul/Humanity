@@ -1,0 +1,12 @@
+FOLD_S=1 (desktop target; website after rung 1: FOLD_S=2), fresh notes 2.7/h for rule C
+k= 1 online: A     3.2 h | B over 48 h | P     3.2 h | C over 48 h | D never (no asks)
+k= 6 online: A    31 min | B over 48 h | P     3.2 h | C 40.7 h | D never (no asks)
+k=20 online: A    18 min | B over 48 h | P     3.2 h | C 26.6 h | D never (no asks)
+k=63 online: A    18 min | B    18 min | P     3.2 h | C 19.3 h | D never (no asks)
+v5 section 6 and Q4 say: about 35 minutes with six members online, about 3 hours with one.
+FOLD_S=2 (desktop target; website after rung 1: FOLD_S=2), fresh notes 2.7/h for rule C
+k= 1 online: A     3.2 h | B over 48 h | P     3.2 h | C over 48 h | D never (no asks)
+k= 6 online: A    32 min | B over 48 h | P     3.2 h | C 40.7 h | D never (no asks)
+k=20 online: A    29 min | B over 48 h | P     3.2 h | C 26.6 h | D never (no asks)
+k=63 online: A    29 min | B    29 min | P     3.2 h | C 19.3 h | D never (no asks)
+v5 section 6 and Q4 say: about 35 minutes with six members online, about 3 hours with one.

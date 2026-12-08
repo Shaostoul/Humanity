@@ -1,0 +1,5 @@
+the inviter's outbox: 506 notes; V's acceptance goes to P as note 504 (at one a second after a burst of six: about 498 s)
+V's vote at P before the acceptance: merged 0 | parked 1
+after the forward: V a member at P true | V's vote stored true
+P's wants ask for V's vote: false | ask 0 ids
+Q closes at 10:00 | P without the vote shows 0-0-0

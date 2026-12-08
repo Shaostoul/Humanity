@@ -1,0 +1,3 @@
+the cost test's single line (3332 questions)                 entries 9996 | whole 11319 ms | rules 1349 ms | questions 3332
+the same plus ONE entry concurrent with the last             entries 9997 | whole 8757 ms | rules 1816 ms | questions 3332
+every quorum base unchanged by the sibling: true

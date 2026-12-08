@@ -1,0 +1,30 @@
+end of day 4: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 3; V's vote counted, brings in 3
+ring entries entering O's history per day: 0
+end of day 4: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 3; V's vote counted, brings in 3
+ring entries entering O's history per day: 0
+end of day 4: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 3; V's vote counted, brings in 3
+ring entries entering O's history per day: 0
+end of day 4: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 3; V's vote counted, brings in 3
+ring entries entering O's history per day: 0
+
+MODE nobook, k = 2 colluders, 4 days, V offline 0 day(s), O posts 0 each morning, closer taps Count once
+end of day 1: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 2; V's vote counted, brings in 2
+  day 2: O taps "Count" on X0's heavy vote (it brings in 518 entries, 5% of O's remaining life)
+end of day 2: ring entries in honest pasts O 514, W 514, V 514 | W's vote ASKED (rule 6: brings in 518, 5% of life); V's vote ASKED (rule 6: brings in 518, 5% of life)
+end of day 3: ring entries in honest pasts O 514, W 514, V 514 | W's vote counted, brings in 3; V's vote counted, brings in 3
+end of day 4: ring entries in honest pasts O 514, W 514, V 514 | W's vote counted, brings in 3; V's vote counted, brings in 3
+ring entries entering O's history per day: 129; with section 6 case (a) at 108 a day, life 40 days instead of 87
+
+end of day 4: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 1; V's vote counted, brings in 1
+ring entries entering O's history per day: 0
+end of day 4: ring entries in honest pasts O 513, W 513, V 513 | W's vote counted, brings in 1; V's vote counted, brings in 1
+ring entries entering O's history per day: 128; with section 6 case (a) at 108 a day, life 40 days instead of 87
+end of day 4: ring entries in honest pasts O 1025, W 1025, V 1025 | W's vote counted, brings in 1; V's vote counted, brings in 1
+ring entries entering O's history per day: 256; with section 6 case (a) at 108 a day, life 26 days instead of 87
+end of day 4: ring entries in honest pasts O 1537, W 1537, V 1537 | W's vote counted, brings in 1; V's vote counted, brings in 1
+ring entries entering O's history per day: 384; with section 6 case (a) at 108 a day, life 19 days instead of 87
+
+end of day 8: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 22; V's vote counted, brings in 184
+ring entries entering O's history per day: 0
+end of day 8: ring entries in honest pasts O 0, W 0, V 0 | W's vote counted, brings in 21; V's vote counted, brings in 21
+ring entries entering O's history per day: 0

@@ -1,0 +1,1 @@
+founder-bound {"configurations":119,"mismatches":0,"beforeGuard_alwaysFollow":true,"honestOnlyAfterGuard_attackerWins":[]}

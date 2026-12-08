@@ -1,0 +1,8 @@
+SIGNER_MAX = 8
+H: O closed Q (names M no, V1 yes, V2 yes)           | first close stored true | Q passed 2-1 can_change
+H': + O's old-view chain of 14 + a second close      | first close stored false | Q not_passed 0-1 can_change
+control: the second close with no chain              | first close stored true | Q passed 2-1 can_change
+SIGNER_MAX = 64
+H: O closed Q (names M no, V1 yes, V2 yes)           | first close stored true | Q passed 2-1 can_change
+H': + O's old-view chain of 70 + a second close      | first close stored false | Q not_passed 0-1 can_change
+control: the second close with no chain              | first close stored true | Q passed 2-1 can_change

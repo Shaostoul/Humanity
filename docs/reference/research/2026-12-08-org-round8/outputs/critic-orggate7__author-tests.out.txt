@@ -1,0 +1,52 @@
+(node:19036) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/vendor/noble-pq.bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the marker and the note limit are the desktop app's (21.4288ms)
+✔ the notes of one delivery are taken and applied as recorded (125.1033ms)
+✔ a stranger's note is not taken (30.7236ms)
+✔ a note whose signature was broken on the way is never applied (49.9415ms)
+✔ a change goes in whole notes no longer than the limit (4.6146ms)
+✔ a removed member's votes are stored by the set alone, never by arrival, clock or carrier (605.1711ms)
+✔ a removed admin's puppets cannot carry their own membership in (647.9172ms)
+✔ memberAt reads membership at a time from the record: joining, leaving and joining again (98.2061ms)
+✔ a kept fold is handed back only while it is the log's and the reuse switch allows (183.2218ms)
+✔ a1p: an open invitee gives only their acceptance; a lapsed invitee gives nothing (135.9149ms)
+✔ a6: a refused entry is not relayed (62.1493ms)
+✔ a7: asks are bounded per sender, given up after three tries, and never delay a change (449.5454ms)
+(node:7612) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/vendor/noble-pq.bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ the critics' scripts stay fixed
+  ✔ proto-f1: A result shown Final flips when an organiser signs a late vote from an old history and a second close (107.9874ms)
+  ✔ proto-f1-removed: A result shown Final flips when an organiser signs a late vote from an old history and a second close (after being removed) (73.0604ms)
+  ✔ proto-f1b: A cherry-picked close becomes Final and no honest app can repair it (76.0987ms)
+  ✔ proto-f2-twodevices: A later page re-orders the book and flips a result already Final (twodevices) (81.549ms)
+  ✔ proto-f2-former: A later page re-orders the book and flips a result already Final (former) (125.5786ms)
+  ✔ proto-f3: A removed admin who kept the book makes sock puppets permanent (172.881ms)
+  ✔ proto-f3-control: A removed admin who kept the book makes sock puppets permanent (control: no page) (150.8288ms)
+  ✔ proto-f4: One honest demotion saves every sock puppet of a removed member (43.5031ms)
+  ✔ proto-f4-control: One honest demotion saves every sock puppet of a removed member (control: no demotion) (38.5626ms)
+  ✔ proto-f5: A former owner takes the organisation back, alone, at any later time (39.7746ms)
+  ✔ proto-f5-control: A former owner takes the organisation back, alone, at any later time (control: nothing after the handover) (37.8553ms)
+  ✔ proto-f6: A removed admin ends a vote days early; later honest votes are refused (79.2652ms)
+  ✔ proto-f7: A removed admin mints Passed, Final decisions alone, at any later time (96.6313ms)
+  ✔ proto-s1: A removed admin's voided removals push honest members' newest votes out of every store (119.5249ms)
+  ✔ proto-s1-control: A removed admin's voided removals push honest members' newest votes out of every store (control: no removals) (107.3404ms)
+  ✔ gate-f1: One removed member pushes an honest, counted vote out of every store (121.8449ms)
+  ✔ gate-f1b: A removal the count voids still flags its target, whose vote a flood then pushes out (105.9111ms)
+  ✔ gate-f2: In a book organisation a member recorded before their inviter's removal loses their newest votes to a flood (160.421ms)
+  ✔ gate-f3: The store's join law fails once its cap acts: a phone that got A then B loses a counted vote (90.0052ms)
+  ✔ gate-f5: After the owner removes admin X, X's voided removals and a flood wipe every ballot from every store (189.4227ms)
+  ✔ gate-f6: No attacker: in a book organisation a village brought in by a later-removed admin is silenced (377.3836ms)
+✔ the critics' scripts stay fixed (2422.6394ms)
+✔ the record is what the website builds, stores and shows today (the desktop's replay rests on it) (2241.4656ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4778.483

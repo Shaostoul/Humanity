@@ -1,0 +1,18 @@
+MAX_ENTRIES 10000 CAPS {"signerMax":512,"maxEntries":10000}
+flood built 10240 entries in 6369 ms
+store(base+flood+vote): kept 9988 honest vote kept: false
+store(base+vote+flood): kept 9989 honest vote kept: true
+SAME SET, SAME STORE? false
+  take flood batch 0 merged 2000 log now 2008 stores 1 folds 2
+  take flood batch 1 merged 2000 log now 4008 stores 1 folds 2
+  take flood batch 2 merged 2000 log now 6008 stores 1 folds 2
+  take flood batch 3 merged 2000 log now 8008 stores 1 folds 2
+  take flood batch 4 merged 1980 log now 9988 stores 1 folds 2
+  take flood batch 5 merged 0 log now 9988 stores 1 folds 1
+honest vote delivered by its voter V1: merged 1 stored: true parked objects 0
+owner's removal of M delivered: merged 1 stored: true
+elapsed 134652 ms
+(node:22952) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/org-mail.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

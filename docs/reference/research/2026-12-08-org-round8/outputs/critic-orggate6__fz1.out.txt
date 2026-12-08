@@ -1,0 +1,63 @@
+seed 1 none: 167 objects | stored 6/6/1/5/6 vs store(all) 86 | same false =store(all) false cards false rounds 0 laws ok  <-- FAIL
+   phone 1  m3 parked 66
+   phone 4  m1 parked 65
+   phone 5  m1 parked 64
+   phone 6  m1 parked 66
+   phone 2  m3 parked 65
+seed 1 book: 80 objects | stored 80/80/80/57/80 vs store(all) 80 | same false =store(all) true cards false rounds 4 laws ok  <-- FAIL
+   phone 1 waiting2-1-0/0 waiting3-3-2/0 m9 parked 0
+   phone 4 waiting2-1-0/0 waiting3-3-2/0 m9 parked 0
+   phone 5 waiting2-1-0/0 waiting3-3-2/0 m9 parked 0
+   phone 6 waiting0-0-0/0 waiting1-1-3/0 m8 parked 18
+   phone 2 waiting2-1-0/0 waiting3-3-2/0 m9 parked 0
+seed 2 none: 128 objects | stored 2/8/1/7/1 vs store(all) 90 | same false =store(all) false cards true rounds 0 laws ok  <-- FAIL
+   phone 1  m1 parked 66
+   phone 4  m1 parked 65
+   phone 5  m1 parked 66
+   phone 6  m1 parked 66
+   phone 2  m1 parked 67
+seed 2 book: 195 objects | stored 2/5/2/5/5 vs store(all) 28 | same false =store(all) false cards false rounds 0 laws ok  <-- FAIL
+   phone 1  m1 parked 67
+   phone 4  m1 parked 64
+   phone 5  m1 parked 67
+   phone 6  m1 parked 67
+   phone 2  m3 parked 65
+seed 3 none: 119 objects | stored 2/9/10/3/3 vs store(all) 119 | same false =store(all) false cards false rounds 0 laws ok  <-- FAIL
+   phone 1  m1 parked 65
+   phone 4  m1 parked 63
+   phone 5  m1 parked 65
+   phone 6  m1 parked 65
+   phone 2  m2 parked 66
+seed 3 book: 90 objects | stored 45/45/45/45/45 vs store(all) 45 | same true =store(all) true cards true rounds 3 laws ok
+seed 4 none: 192 objects | stored 9/9/7/12/9 vs store(all) 74 | same false =store(all) false cards false rounds 2 laws ok  <-- FAIL
+   phone 1  m4 parked 64
+   phone 4  m4 parked 63
+   phone 5  m1 parked 65
+   phone 6  m1 parked 65
+   phone 2  m4 parked 60
+seed 4 book: 143 objects | stored 4/5/8/7/4 vs store(all) 100 | same false =store(all) false cards false rounds 1 laws ok  <-- FAIL
+   phone 1  m2 parked 65
+   phone 4  m1 parked 64
+   phone 5  m1 parked 64
+   phone 6  m1 parked 65
+   phone 2  m2 parked 59
+seed 5 none: 119 objects | stored 2/7/7/6/8 vs store(all) 119 | same false =store(all) false cards false rounds 0 laws ok  <-- FAIL
+   phone 1  m1 parked 65
+   phone 4  m1 parked 65
+   phone 5  m1 parked 64
+   phone 6  m1 parked 64
+   phone 2  m4 parked 65
+seed 5 book: 81 objects | stored 6/4/4/4/6 vs store(all) 34 | same false =store(all) false cards false rounds 1 laws ok  <-- FAIL
+   phone 1  m3 parked 58
+   phone 4  m1 parked 61
+   phone 5  m1 parked 65
+   phone 6  m1 parked 62
+   phone 2  m3 parked 54
+seed 6 none: 111 objects | stored 47/47/47/47/45 vs store(all) 48 | same false =store(all) false cards true rounds 5 laws ok  <-- FAIL
+   phone 1 no_quorum0-0-0/2 m8 parked 42
+   phone 4 no_quorum0-0-0/2 m8 parked 40
+   phone 5 no_quorum0-0-0/2 m8 parked 35
+   phone 6 no_quorum0-0-0/2 m8 parked 39
+   phone 2 no_quorum0-0-0/2 m8 parked 38
+seed 6 book: 104 objects | stored 44/44/44/44/44 vs store(all) 44 | same true =store(all) true cards true rounds 3 laws ok
+fails 10

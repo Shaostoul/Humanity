@@ -1,0 +1,14 @@
+MODE=v5
+trace: A away days 88-100 and 178-190, M daily: A cannot send to M on 93 of 730 days (first day 181); M cannot send to A on 1; both directions dead from day never
+opens every  2 days: vs a daily member, worst days A cannot send   0/730; two such members: worst   0/730, both directions dead in 0 of 4 phase pairs
+opens every  5 days: vs a daily member, worst days A cannot send   0/730; two such members: worst   0/730, both directions dead in 0 of 25 phase pairs
+opens every  8 days: vs a daily member, worst days A cannot send  11/730; two such members: worst 550/730, both directions dead in 24 of 64 phase pairs
+opens every 10 days: vs a daily member, worst days A cannot send 550/730; two such members: worst 550/730, both directions dead in 70 of 100 phase pairs
+opens every 14 days: vs a daily member, worst days A cannot send 550/730; two such members: worst 550/730, both directions dead in 196 of 196 phase pairs
+MODE=fix
+trace: A away days 88-100 and 178-190, M daily: A cannot send to M on 0 of 730 days (first day null); M cannot send to A on 0; both directions dead from day never
+opens every  2 days: vs a daily member, worst days A cannot send   0/730; two such members: worst   0/730, both directions dead in 0 of 4 phase pairs
+opens every  5 days: vs a daily member, worst days A cannot send   0/730; two such members: worst   0/730, both directions dead in 0 of 25 phase pairs
+opens every  8 days: vs a daily member, worst days A cannot send   0/730; two such members: worst 550/730, both directions dead in 24 of 64 phase pairs
+opens every 10 days: vs a daily member, worst days A cannot send   0/730; two such members: worst 550/730, both directions dead in 70 of 100 phase pairs
+opens every 14 days: vs a daily member, worst days A cannot send 550/730; two such members: worst 550/730, both directions dead in 196 of 196 phase pairs

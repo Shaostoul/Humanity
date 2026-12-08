@@ -1,0 +1,5 @@
+desktop: first fold of 9994 entries 3372 ms
+desktop: one member's 2-object note on 9996 entries: 1731 ms (stores 1, folds 1, merged 2)
+desktop: one member's 2-object note on 9998 entries: 1671 ms (stores 1, folds 1, merged 2)
+desktop: one member's 2-object note on 10000 entries: 1614 ms (stores 1, folds 1, merged 2)
+desktop: one member's 2-object note on 10000 entries: 1240 ms (stores 1, folds 0, merged 0)

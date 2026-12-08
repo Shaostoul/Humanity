@@ -1,0 +1,20 @@
+{
+ "v10 keeping entry": {
+  "tag": "dB",
+  "MlostOnX": false,
+  "MlostOnY": false,
+  "Xresult": "left(undecided, no renew)",
+  "Yresult": "left(undecided, no renew)",
+  "rowPresent": true,
+  "currentMemberRefused": true
+ },
+ "v9 applied removal": {
+  "tag": "rM",
+  "MlostOnX": false,
+  "MlostOnY": false,
+  "Xresult": "deleted",
+  "Yresult": "no-row",
+  "rowPresent": false,
+  "currentMemberRefused": false
+ }
+}

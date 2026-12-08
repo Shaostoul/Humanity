@@ -1,0 +1,3 @@
+honest log 552 entries; answer cap 512 ; A lacks only the newest entry x
+control: A without X's junk          | A heads 1 | told 1 (junk among them 0) | answer 1 objects, new to A 1 | carries x true
+A holding X's 32 junk heads          | A heads 33 | told 32 (junk among them 32) | answer 512 objects, new to A 0 | carries x false

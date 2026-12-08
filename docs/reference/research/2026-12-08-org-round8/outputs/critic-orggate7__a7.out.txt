@@ -1,0 +1,4 @@
+A holds 606 entries; have heads 1
+one want of 1 ids from M: A queues 256 notes carrying 512 objects
+A's own next change is queued at position 256 of 257 -> sent after about 250 seconds at one a second
+ten minutes later the same want queues 256 notes again

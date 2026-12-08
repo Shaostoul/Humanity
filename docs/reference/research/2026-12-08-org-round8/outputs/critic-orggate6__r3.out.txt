@@ -1,0 +1,10 @@
+r3 desktop (None): r1 refused None | P member (fold of everything) false | vote refused Some(NotAMember) | card everything Waiting 0-0-0 closes 0
+  store(A) keeps P's acceptance false vote false
+  store(store(A)+B): 2010 objects, keeps acceptance false vote false | card Waiting 0-0-0 closes 0
+  store(A+B):        2012 objects, keeps acceptance true vote true | card Waiting 0-0-0 closes 0
+  law store(store(A)+B) == store(A+B): false
+r3 desktop (Book): r1 refused None | P member (fold of everything) true | vote refused Some(NotInElectorate) | card everything Waiting 0-0-0 closes 0
+  store(A) keeps P's acceptance false vote false
+  store(store(A)+B): 2011 objects, keeps acceptance false vote false | card Waiting 0-0-0 closes 0
+  store(A+B):        2013 objects, keeps acceptance true vote true | card Waiting 0-0-0 closes 0
+  law store(store(A)+B) == store(A+B): false

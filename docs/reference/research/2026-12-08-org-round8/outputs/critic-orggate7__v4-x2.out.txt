@@ -1,0 +1,23 @@
+Part 2 (v3-x2 part 2 shape, told seeds):
+   20 members, 1 unrecorded each: page arrives on answer 1 (1 sent)
+   64 members, 1 unrecorded each: page arrives on answer 1 (1 sent)
+  250 members, 1 unrecorded each: page arrives on answer 1 (1 sent)
+   20 members, 2 unrecorded each: page arrives on answer 1 (1 sent)
+   64 members, 2 unrecorded each: page arrives on answer 1 (1 sent)
+  250 members, 2 unrecorded each: page arrives on answer 1 (1 sent)
+   20 members, 3 unrecorded each: page arrives on answer 1 (1 sent)
+   64 members, 3 unrecorded each: page arrives on answer 1 (1 sent)
+  250 members, 3 unrecorded each: page arrives on answer 1 (1 sent)
+
+Part 3 (no book; the answerer lacks some of the asker's seeds, so it cannot subtract their pasts):
+  64 voters, answerer behind on 10 of them: close arrives (10 duplicates first)
+  64 voters, answerer behind on 40 of them: close arrives (40 duplicates first)
+  64 voters, answerer behind on 63 of them: close arrives (63 duplicates first)
+  64 voters, answerer behind on 64 of them: close NOT in the answer: 64 duplicates the asker already stores fill all 64
+  250 voters, answerer behind on 10 of them: close arrives (10 duplicates first)
+  250 voters, answerer behind on 40 of them: close arrives (40 duplicates first)
+  250 voters, answerer behind on 63 of them: close arrives (63 duplicates first)
+  250 voters, answerer behind on 64 of them: close NOT in the answer: 64 duplicates the asker already stores fill all 64
+
+Part 3 with the asker asking the next member on completion: the close arrives from the first member that holds
+every one of the asker's seeds it would otherwise resend; with members behind on 64 or more voters, none does yet.

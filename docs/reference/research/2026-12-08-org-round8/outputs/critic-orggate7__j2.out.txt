@@ -1,0 +1,5 @@
+64 strangers' notes parked: 64 notes, 256 objects
+V's vote reaches P (V an open invitee there): merged 0 | parked: false
+V a member at P: true | Q2 held: true | V's vote stored: false
+P's wants ask for V's vote: false
+P shows Q2 0-0-0 of 4 (V's yes missing)

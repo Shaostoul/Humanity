@@ -1,0 +1,4 @@
+caps: SIGNER_MAX 4 OWN_UNSEEN_MAX 8 MAX_ENTRIES 96 RESERVE 16 | lone member X: chains per honest entry 0 | steps 40
+largest own-unseen count of any X entry: 1 (S4b admits up to 8)
+honest entries signed: 40 | of them carrying on from another honest member's latest entry: 40 | not frozen
+O's close (step 6) confirmed by an HONEST electorate member other than O (N2; X's own entries follow it, and X can drop them): true

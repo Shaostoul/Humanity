@@ -1,0 +1,48 @@
+W1a: laptop behind on the removal opens day 185 (catch-up brings L)
+  C_once     removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+W1b: laptop behind on the removal opens day 185 (catch-up cannot bring L)
+  C_once     removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+W2: late learner; laptop reconnects daily
+  C_once     removed M accepted: none                 current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+W2: late learner; laptop holds ONE connection days 1-400 (desktop)
+  C_once     removed M accepted: none                 current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: 1 d (131..131)       writes 2 deletes 2 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+F1: pass given by the other device
+  C_once     removed M accepted: 5 d (55..59)         current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 5
+  A_daily    removed M accepted: 5 d (55..59)         current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 5
+S3 restore: one device turns the switch back on
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+R2: second removal after the undo; laptop behind on L2
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+N1: laptop that has not heard of L turns the switch back on day 70 and closes at once
+  C_once     removed M accepted: 1 d (70..70)         current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 1
+  A_daily    removed M accepted: 1 d (70..70)         current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 1
+N1: laptop that has not heard of L turns the switch back on day 70 and stays to catch up
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 2 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+N2a: laptop (L1) returns day 115, mailbox brings V1 not L2, closes after Reconciling
+  C_once     removed M accepted: 1 d (115..115)       current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | removed-M notes read by unaware device 0, dropped 1
+  A_daily    removed M accepted: 1 d (115..115)       current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | removed-M notes read by unaware device 0, dropped 1
+N2b: same, laptop stays to catch up
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel 115l:undo-event | removed-M notes read by unaware device 0, dropped 0
+N2c: laptop returns day 125, catch-up streams V1 before L2, app closed mid-stream
+  C_once     removed M accepted: 1 d (125..125)       current M refused: none                 writes 2 deletes 1 wrongDel 125l:undo-event | removed-M notes read by unaware device 0, dropped 1
+  A_daily    removed M accepted: 1 d (125..125)       current M refused: none                 writes 2 deletes 1 wrongDel 125l:undo-event | removed-M notes read by unaware device 0, dropped 1
+N3: void of a void, both devices hold every entry
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+N3b: void of a void; laptop (L, U) away 116-129 returns day 130 (W expired from the mailbox), closes after Reconciling
+  C_once     removed M accepted: none                 current M refused: none                 writes 2 deletes 1 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: 1 d (130..130)       current M refused: none                 writes 3 deletes 2 wrongDel 130l:connect | removed-M notes read by unaware device 0, dropped 1
+N4: two versions of a page; L inert on the laptop's version (truth = the phone's view)
+  C_once     removed M accepted: 321 d (100..420)     current M refused: none                 writes 2 deletes 2 wrongDel 100l:connect 101l:connect | removed-M notes read by unaware device 300, droppe
+  A_daily    removed M accepted: 321 d (100..420)     current M refused: none                 writes 188 deletes 188 wrongDel 100l:connect 101l:connect 102l:connect 103l:connect 104l:connect 105l:conn
+N5: laptop away 95-289 returns day 290 after the row expired, closes after Reconciling
+  C_once     removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0
+  A_daily    removed M accepted: none                 current M refused: none                 writes 1 deletes 0 wrongDel - | removed-M notes read by unaware device 0, dropped 0

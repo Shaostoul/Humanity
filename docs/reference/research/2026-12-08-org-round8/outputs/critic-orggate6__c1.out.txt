@@ -1,0 +1,9 @@
+(N=1000 node c1-note-costs.mjs, captured 2026-12-07)
+log 1044 objects; the body this page would write: ~ 10.4 M characters (encrypted, base64)
+stranger, 2 entries                                        stores 0 folds 0 sig checks 0 | 3 ms | merged 0 | parked 2
+former member X, 2 entries after the removal               stores 1 folds 0 sig checks 0 | 1146 ms | merged 0 | parked 2
+former member X, 2 entries from an old view (shadowed)     stores 1 folds 1 sig checks 2 | 1332 ms | merged 2 | parked 0
+member, 2 entries                                          stores 1 folds 1 sig checks 2 | 1333 ms | merged 2 | parked 0
+invitee's device, stranger note 1 with a made-up invite for it stores 1 folds 1 sig checks 32 (stranger's: failing) | 34 ms | parked 32
+invitee's device, stranger note 2 with a made-up invite for it stores 1 folds 1 sig checks 33 (stranger's: failing) | 33 ms | parked 32
+invitee's device, stranger note 3 with a made-up invite for it stores 1 folds 1 sig checks 33 (stranger's: failing) | 38 ms | parked 32

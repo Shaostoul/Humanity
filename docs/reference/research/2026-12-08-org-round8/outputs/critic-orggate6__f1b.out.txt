@@ -1,0 +1,7 @@
+R_Y refused: voided | Y a member: true | vY refused: null
+card, whole honest set: waiting 2-2-0 of 5 closes 0 | store keeps vY: true
+after the removed admin signs 2000 old-view entries:
+  Y a member (whole set): true | vY refused: null | card: waiting 2-2-0 of 5 closes 0
+  store keeps vY: false | card on what is stored: waiting 1-2-0 of 5 closes 0
+
+[exited with code 0]

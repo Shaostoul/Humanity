@@ -1,0 +1,3 @@
+r3b desktop (Book): P member true | P's vote refused None | card, fold of everything: Waiting 1-1-0 closes 0
+  every phone gets A, then R2's removal: store(store(A)+B) keeps P's vote false | card Waiting 0-1-0 closes 0
+  a phone that gets all at once: store(A+B) keeps P's vote true | card Waiting 1-1-0 closes 0

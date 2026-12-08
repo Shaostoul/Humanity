@@ -1,0 +1,21 @@
+SIGNER_MAX = 8
+
+part 1: the keeper evicts his own closing page
+every phone after page 2 (the closing page)                | stored  15 of  15 | book ["p1","p2"]  | Q passed 2-0 final
+after C signs 9 entries not following page 2               | stored  23 of  24 | book ["p1"]  | Q open 2-0 provisional
+   page 2 still stored: false
+control: V1 followed page 2 first                          | stored  25 of  25 | book ["p1","p2"]  | Q passed 2-0 final
+   page 2 still stored: true
+
+part 2: a base member evicts their own support
+clerk forked page 2 (0-0)                                  | stored  16 of  16 | book ["p1"] stopped 0-0 | Q open 2-0 provisional
+M signs one entry following 2a only                        | stored  17 of  17 | book ["p1","p2a"]  | Q passed 2-0 final
+M signs 10 entries following neither page                  | stored  26 of  27 | book ["p1"] stopped 0-0 | Q open 2-0 provisional
+   M's support entry still stored: false
+
+part 3: one member supports both pages
+M signs a second entry following 2b only                   | stored  18 of  18 | book ["p1"] stopped 1-1 | Q open 2-0 provisional
+(node:23228) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/org-mail.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

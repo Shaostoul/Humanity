@@ -1,0 +1,30 @@
+3000 random schedules (seed 7); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    157 d, runs with excess    0, max excess   0 d | current M refused: total    77 d, runs with excess   0, max   0 d | writes 4330 deletes 1363 reads 2075204 | unaware read 24
+  v11stack   removed M accepted: total    157 d, runs with excess    0, max excess   0 d | current M refused: total    77 d, runs with excess   0, max   0 d | writes 3843 deletes 1377 reads 2075214 | unaware read 24
+  v13        removed M accepted: total    157 d, runs with excess    0, max excess   0 d | current M refused: total    77 d, runs with excess   0, max   0 d | writes 3843 deletes 1377 reads 2075214 | unaware read 24
+  v13lazy    removed M accepted: total    157 d, runs with excess    0, max excess   0 d | current M refused: total    85 d, runs with excess   7, max   2 d | writes 3843 deletes 1377 reads 2075201 | unaware read 24
+3000 random schedules (seed 11); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    168 d, runs with excess    0, max excess   0 d | current M refused: total    64 d, runs with excess   0, max   0 d | writes 4339 deletes 1378 reads 2081100 | unaware read 29
+  v11stack   removed M accepted: total    168 d, runs with excess    0, max excess   0 d | current M refused: total    64 d, runs with excess   0, max   0 d | writes 3825 deletes 1403 reads 2081109 | unaware read 29
+  v13        removed M accepted: total    168 d, runs with excess    0, max excess   0 d | current M refused: total    64 d, runs with excess   0, max   0 d | writes 3825 deletes 1403 reads 2081109 | unaware read 29
+  v13lazy    removed M accepted: total    168 d, runs with excess    0, max excess   0 d | current M refused: total    75 d, runs with excess  11, max   1 d | writes 3824 deletes 1402 reads 2081086 | unaware read 29
+3000 random schedules (seed 23); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    148 d, runs with excess    0, max excess   0 d | current M refused: total    71 d, runs with excess   0, max   0 d | writes 4340 deletes 1348 reads 2080529 | unaware read 11
+  v11stack   removed M accepted: total    148 d, runs with excess    0, max excess   0 d | current M refused: total    71 d, runs with excess   0, max   0 d | writes 3823 deletes 1367 reads 2080536 | unaware read 11
+  v13        removed M accepted: total    148 d, runs with excess    0, max excess   0 d | current M refused: total    71 d, runs with excess   0, max   0 d | writes 3823 deletes 1367 reads 2080536 | unaware read 11
+  v13lazy    removed M accepted: total    148 d, runs with excess    0, max excess   0 d | current M refused: total    76 d, runs with excess   5, max   1 d | writes 3823 deletes 1367 reads 2080522 | unaware read 11
+3000 random schedules (seed 7, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   0, max   0 d | writes 4966 deletes 1403 reads 2077143 | unaware read 18
+  v11stack   removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   0, max   0 d | writes 3843 deletes 1436 reads 2077158 | unaware read 18
+  v13        removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   0, max   0 d | writes 3843 deletes 1436 reads 2077158 | unaware read 18
+  v13lazy    removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    73 d, runs with excess  11, max   1 d | writes 3843 deletes 1436 reads 2077129 | unaware read 18
+3000 random schedules (seed 11, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   0, max   0 d | writes 4928 deletes 1328 reads 2078916 | unaware read 31
+  v11stack   removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   0, max   0 d | writes 3830 deletes 1357 reads 2078926 | unaware read 31
+  v13        removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   0, max   0 d | writes 3830 deletes 1357 reads 2078926 | unaware read 31
+  v13lazy    removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    63 d, runs with excess   9, max   2 d | writes 3830 deletes 1357 reads 2078910 | unaware read 31
+3000 random schedules (seed 23, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v11        removed M accepted: total    150 d, runs with excess    1, max excess   1 d | current M refused: total    66 d, runs with excess   0, max   0 d | writes 5006 deletes 1363 reads 2076920 | unaware read 15
+  v11stack   removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    66 d, runs with excess   0, max   0 d | writes 3869 deletes 1389 reads 2076932 | unaware read 15
+  v13        removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    66 d, runs with excess   0, max   0 d | writes 3869 deletes 1389 reads 2076932 | unaware read 15
+  v13lazy    removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    79 d, runs with excess  12, max   2 d | writes 3869 deletes 1389 reads 2076910 | unaware read 15

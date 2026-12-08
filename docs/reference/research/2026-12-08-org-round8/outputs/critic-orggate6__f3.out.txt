@@ -1,0 +1,6 @@
+website (book): P member true | P's vote refused null | card, fold of everything: waiting 1-1-0 of 4 closes 0
+  A then B: store(store(A)+B) keeps P's vote false | card waiting 0-1-0 of 4 closes 0
+  all at once: store(A+B) keeps P's vote true | card waiting 1-1-0 of 4 closes 0
+  law holds: false (2012 vs 2013 objects)
+
+[exited with code 0]

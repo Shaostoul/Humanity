@@ -1,0 +1,36 @@
+
+vote, 1 parent (Gz1 shape): one entry 7500 bytes as JSON
+   1 entries: note text   7613 | inner  32765 padded   | envelope  45225 | frame  53749 (pass at its 8,192 max: 57412) packed
+   2 entries: note text  15114 | inner  32765 padded   | envelope  45225 | frame  53749 (pass at its 8,192 max: 57412) packed
+   3 entries: note text  22615 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   4 entries: note text  30116 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   5 entries: note text  37617 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   6 entries: note text  45118 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   7 entries: note text  52619 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   8 entries: note text  60120 | inner  72676 UNPADDED | envelope  98441 | frame 106965 (pass at its 8,192 max: 110628) the packer refuses (not padded or > 122,880)
+   9 entries: note text  67621 | inner  80209 UNPADDED | envelope 108485 | frame 117009 (pass at its 8,192 max: 120672) the packer refuses (not padded or > 122,880)
+  10 entries: note text  75122 | inner  87742 UNPADDED | envelope 118529 | frame 127053 (pass at its 8,192 max: 130716) the packer refuses (not padded or > 122,880)
+  11 entries: note text  82623 | inner  95275 UNPADDED | envelope 128573 | frame 137097 (pass at its 8,192 max: 140760) the packer refuses (not padded or > 122,880)
+  12 entries: note text  90124 | inner 102808 UNPADDED | envelope 138617 | frame 147141 (pass at its 8,192 max: 150804) the packer refuses (not padded or > 122,880)
+  most entries one note can carry: 7; every packed note padded to a bucket
+  a full 10,000-entry join at that size: 1429 notes (v4 section 6 says 1,429)
+
+entry at PREV_MAX (16 parents: own head + absorbed heads + targets): one entry 8505 bytes as JSON
+   1 entries: note text   8618 | inner  32765 padded   | envelope  45225 | frame  53749 (pass at its 8,192 max: 57412) packed
+   2 entries: note text  17124 | inner  32765 padded   | envelope  45225 | frame  53749 (pass at its 8,192 max: 57412) packed
+   3 entries: note text  25630 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   4 entries: note text  34136 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   5 entries: note text  42642 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   6 entries: note text  51148 | inner  65533 padded   | envelope  88917 | frame  97441 (pass at its 8,192 max: 101104) packed
+   7 entries: note text  59654 | inner  72388 UNPADDED | envelope  98057 | frame 106581 (pass at its 8,192 max: 110244) the packer refuses (not padded or > 122,880)
+   8 entries: note text  68160 | inner  80956 UNPADDED | envelope 109481 | frame 118005 (pass at its 8,192 max: 121668) the packer refuses (not padded or > 122,880)
+   9 entries: note text  76666 | inner  89524 UNPADDED | envelope 120905 | frame 129429 (pass at its 8,192 max: 133092) the packer refuses (not padded or > 122,880)
+  10 entries: note text  85172 | inner  98092 UNPADDED | envelope 132329 | frame 140853 (pass at its 8,192 max: 144516) the packer refuses (not padded or > 122,880)
+  11 entries: note text  93678 | inner 106660 UNPADDED | envelope 143753 | frame 152277 (pass at its 8,192 max: 155940) the packer refuses (not padded or > 122,880)
+  12 entries: note text 102184 | inner 115228 UNPADDED | envelope 155177 | frame 163701 (pass at its 8,192 max: 167364) the packer refuses (not padded or > 122,880)
+  most entries one note can carry: 6; every packed note padded to a bucket
+  a full 10,000-entry join at that size: 1667 notes (v4 section 6 says 1,429)
+(node:26012) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/org-mail.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

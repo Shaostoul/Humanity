@@ -1,0 +1,5 @@
+C_once         removed M accepted: 182 d (115..340)     writes 4 deletes 4 wrongDel 115l:connect 160l:connect
+C_fix_nocycle  removed M accepted: 182 d (115..340)     writes 4 deletes 4 wrongDel 115l:connect 160l:connect
+C_once_cycle   removed M accepted: 2 d (115..160)       writes 5 deletes 4 wrongDel 115l:connect 160l:connect
+C_rec_cycle    removed M accepted: 3 d (115..200)       writes 6 deletes 5 wrongDel 115l:connect 160l:connect 200l:connect
+C_fix          removed M accepted: 3 d (115..200)       writes 6 deletes 5 wrongDel 115l:connect 160l:connect 200l:connect

@@ -1,0 +1,36 @@
+
+vote, 1 parent (Gz1 shape): one entry 7500 bytes as JSON
+   1 entries: note text   7613 | inner  32765 padded   | envelope  45225 | dm_put frame  49206 fits
+   2 entries: note text  15114 | inner  32765 padded   | envelope  45225 | dm_put frame  49206 fits
+   3 entries: note text  22615 | inner  35011 UNPADDED | envelope  48221 | dm_put frame  52202 fits
+   4 entries: note text  30116 | inner  42544 UNPADDED | envelope  58265 | dm_put frame  62246 fits
+   5 entries: note text  37617 | inner  50077 UNPADDED | envelope  68309 | dm_put frame  72290 fits
+   6 entries: note text  45118 | inner  57610 UNPADDED | envelope  78353 | dm_put frame  82334 fits
+   7 entries: note text  52619 | inner  65143 UNPADDED | envelope  88397 | dm_put frame  92378 fits
+   8 entries: note text  60120 | inner  72676 UNPADDED | envelope  98441 | dm_put frame 102422 fits
+   9 entries: note text  67621 | inner  80209 UNPADDED | envelope 108485 | dm_put frame 112466 fits
+  10 entries: note text  75122 | inner  87742 UNPADDED | envelope 118529 | dm_put frame 122510 fits
+  11 entries: note text  82623 | inner  95275 UNPADDED | envelope 128573 | dm_put frame 132554 REFUSED (> 131,072)
+  12 entries: note text  90124 | inner 102808 UNPADDED | envelope 138617 | dm_put frame 142598 REFUSED (> 131,072)
+  most entries one note can carry: 10; padded (size hidden) only up to the 32,768 bucket
+  a full 10,000-entry join at that size: 1000 notes (design says 834)
+
+entry at PREV_MAX (16 parents: own head + absorbed heads + targets): one entry 8505 bytes as JSON
+   1 entries: note text   8618 | inner  32765 padded   | envelope  45225 | dm_put frame  49206 fits
+   2 entries: note text  17124 | inner  32765 padded   | envelope  45225 | dm_put frame  49206 fits
+   3 entries: note text  25630 | inner  38116 UNPADDED | envelope  52361 | dm_put frame  56342 fits
+   4 entries: note text  34136 | inner  46684 UNPADDED | envelope  63785 | dm_put frame  67766 fits
+   5 entries: note text  42642 | inner  55252 UNPADDED | envelope  75209 | dm_put frame  79190 fits
+   6 entries: note text  51148 | inner  63820 UNPADDED | envelope  86633 | dm_put frame  90614 fits
+   7 entries: note text  59654 | inner  72388 UNPADDED | envelope  98057 | dm_put frame 102038 fits
+   8 entries: note text  68160 | inner  80956 UNPADDED | envelope 109481 | dm_put frame 113462 fits
+   9 entries: note text  76666 | inner  89524 UNPADDED | envelope 120905 | dm_put frame 124886 fits
+  10 entries: note text  85172 | inner  98092 UNPADDED | envelope 132329 | dm_put frame 136310 REFUSED (> 131,072)
+  11 entries: note text  93678 | inner 106660 UNPADDED | envelope 143753 | dm_put frame 147734 REFUSED (> 131,072)
+  12 entries: note text 102184 | inner 115228 UNPADDED | envelope 155177 | dm_put frame 159158 REFUSED (> 131,072)
+  most entries one note can carry: 9; padded (size hidden) only up to the 32,768 bucket
+  a full 10,000-entry join at that size: 1112 notes (design says 834)
+(node:4756) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/org-mail.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

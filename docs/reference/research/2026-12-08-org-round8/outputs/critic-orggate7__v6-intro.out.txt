@@ -1,0 +1,21 @@
+v6 B1 = v5-intro-expiry MODE=fix (resend of the newcomer's pass every 7 days until connected):
+MODE=fix: member M offline from 1 hour before the introduction for D days; 200 days simulated
+  M away    0 days: M holds N's pass yes; N holds M's pass yes; connected at hour 0 (day 0.0)
+  M away    3 days: M holds N's pass yes; N holds M's pass yes; connected at hour 72 (day 3.0)
+  M away    6 days: M holds N's pass yes; N holds M's pass yes; connected at hour 144 (day 6.0)
+  M away  6.9 days: M holds N's pass yes; N holds M's pass yes; connected at hour 166 (day 6.9)
+  M away  7.1 days: M holds N's pass yes; N holds M's pass yes; connected at hour 170 (day 7.1)
+  M away    8 days: M holds N's pass yes; N holds M's pass yes; connected at hour 192 (day 8.0)
+  M away   14 days: M holds N's pass yes; N holds M's pass yes; connected at hour 336 (day 14.0)
+  M away   30 days: M holds N's pass yes; N holds M's pass yes; connected at hour 720 (day 30.0)
+
+v5 (red, recorded):
+MODE=v5: member M offline from 1 hour before the introduction for D days; 200 days simulated
+  M away    0 days: M holds N's pass yes; N holds M's pass yes; connected at hour 0 (day 0.0)
+  M away    3 days: M holds N's pass yes; N holds M's pass yes; connected at hour 72 (day 3.0)
+  M away    6 days: M holds N's pass yes; N holds M's pass yes; connected at hour 144 (day 6.0)
+  M away  6.9 days: M holds N's pass yes; N holds M's pass yes; connected at hour 166 (day 6.9)
+  M away  7.1 days: M holds N's pass NO ; N holds M's pass NO ; NEVER (neither can send to the other through the door)
+  M away    8 days: M holds N's pass NO ; N holds M's pass NO ; NEVER (neither can send to the other through the door)
+  M away   14 days: M holds N's pass NO ; N holds M's pass NO ; NEVER (neither can send to the other through the door)
+  M away   30 days: M holds N's pass NO ; N holds M's pass NO ; NEVER (neither can send to the other through the door)

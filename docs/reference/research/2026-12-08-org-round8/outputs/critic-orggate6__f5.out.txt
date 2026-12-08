@@ -1,0 +1,5 @@
+website: owner's removal of X refused null | members 6 of 6 | card everything waiting 4-2-0 of 7 closes 0
+  X's removals refused: voided,voided,voided,voided,voided,voided
+  stored 0 of 6 votes | card on what is stored waiting 0-0-0 of 7 closes 0
+
+[exited with code 0]

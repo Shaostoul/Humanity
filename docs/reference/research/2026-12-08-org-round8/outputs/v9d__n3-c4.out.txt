@@ -1,0 +1,2 @@
+start: M current  |  +rM: M lost  |  +dA: M current  |  +rB: M lost
+a device holding rM and dA but not rB: M current (it holds rM, the loss a row tagged by "the loss entry" names)

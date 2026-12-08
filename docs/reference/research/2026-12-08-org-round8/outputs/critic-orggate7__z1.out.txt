@@ -1,0 +1,6 @@
+one vote entry as stored/sent JSON: 7500 bytes
+verified 40 of 40 | one check: 2.33 ms (node, this PC)
+round eight residual, one member: 64 x 10,000 = 640000 entries = 4.80 GB stored per phone, 24.8 min of signature checks alone (this PC, node)
+X3 answer cap 64 objects per person per 10 min: a newcomer receives 9216 objects a day from one answerer;
+  10,000-entry honest log: 26.0 h; one member's residual: 69 days
+2,500-member village, lifetime 10,000 entries: invite + accept per member = 5000 entries; left for everything else: 4488

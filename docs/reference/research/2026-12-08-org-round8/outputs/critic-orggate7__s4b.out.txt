@@ -1,0 +1,5 @@
+X a member here: false | X's votes stored 87 of 96 | the last one's verdict null | counted heads include it: true
+P1 (buildable) for V1 follows X's last vote: true
+V1's own phone signs a vote: refused = null
+V1's vote delivered to A: merged 0 | stored false
+the owner's next entry delivered: merged 0 | stored false

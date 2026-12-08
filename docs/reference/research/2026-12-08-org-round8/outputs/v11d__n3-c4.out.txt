@@ -1,0 +1,3 @@
+C4' chain (rules critic's world(), copied; ranks are not modelled there, any member's demote voids):
+  start: M current  |  +rM: M lost  |  +dA: M current  |  +rB: M lost  |  +dO: M current  |  +dK: M lost
+  a device holding rM, dA, rB but not dO: M lost; adding dO without dK: M current

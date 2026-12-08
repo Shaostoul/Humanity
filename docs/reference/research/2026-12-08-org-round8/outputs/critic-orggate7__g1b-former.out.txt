@@ -1,0 +1,11 @@
+MODE former | F a member in the phone's view: false | F in Q's electorate: true
+flood 9993 entries (room 9993 ) built in 2894 ms
+  take batch 0 merged 2500 log entries now 2508 stores 1 folds 2
+  take batch 1 merged 2500 log entries now 5008 stores 1 folds 2
+  take batch 2 merged 2500 log entries now 7508 stores 1 folds 2
+  take batch 3 merged 2493 log entries now 10001 stores 1 folds 2
+fold of the phone's log: entries read 10001 (the log holds 10001 )
+V1's honest vote, from V1: merged 0 | stored false | parked 0
+the owner's next entry, from O: merged 0 | stored false
+the phone's own change (signKept): refused = malformed
+elapsed 74759 ms

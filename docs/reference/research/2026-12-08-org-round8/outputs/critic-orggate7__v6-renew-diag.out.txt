@@ -1,0 +1,2 @@
+both about every 10 days: 15 dead; the longer of the two longest gaps before death: min 43, median 45, max 58 days; dead with every gap under 60 days: 15
+both about every 14 days: 100 dead; the longer of the two longest gaps before death: min 43, median 71, max 93 days; dead with every gap under 60 days: 16

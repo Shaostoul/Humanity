@@ -1,0 +1,17 @@
+R_Y refused: voided | Y a member: true | vY refused: null
+card, whole honest set: waiting 2-2-0 of 5 closes 0 | store keeps vY: true
+after the removed admin signs 2000 old-view entries:
+  Y a member (whole set): true | vY refused: null | card: waiting 2-2-0 of 5 closes 0
+  store keeps vY: false | card on what is stored: waiting 1-2-0 of 5 closes 0
+(node:14240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/vendor/noble-pq.bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+20 members; X (removed) sends 100 notes, one a second
+  want mails queued: 1881 (18.8 per note); outbox after 100 s at one send a second: 1781
+  an honest change queued now waits behind 1781 sends: ~30 minutes
+  'wanted' entries: 3000 (never removed for the session)
+(node:15588) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Humanity/.claude/worktrees/agent-a767f697d305a0043/web/shared/vendor/noble-pq.bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Humanity\.claude\worktrees\agent-a767f697d305a0043\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

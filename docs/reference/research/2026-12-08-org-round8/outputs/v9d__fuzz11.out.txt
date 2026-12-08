@@ -1,0 +1,6 @@
+3000 random schedules (seed 11); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  16995 d, runs with excess  211, max excess 177 d | current M refused: total     84 d, runs with excess    0, max excess   0 d | row writes 3717 | removed-M notes read by an unaware device 0
+  v9daily    removed M accepted: total  16995 d, runs with excess  211, max excess 177 d | current M refused: total     84 d, runs with excess    0, max excess   0 d | row writes 3717 | removed-M notes read by an unaware device 0
+  A_offered  removed M accepted: total    361 d, runs with excess   42, max excess   5 d | current M refused: total     84 d, runs with excess    0, max excess   0 d | row writes 5112 | removed-M notes read by an unaware device 0
+  B_catch    removed M accepted: total   5233 d, runs with excess   42, max excess 121 d | current M refused: total    256 d, runs with excess   43, max excess   4 d | row writes 3761 | removed-M notes read by an unaware device 0
+  C_drop     removed M accepted: total    151 d, runs with excess    0, max excess   0 d | current M refused: total     84 d, runs with excess    0, max excess   0 d | row writes 3803 | removed-M notes read by an unaware device 0

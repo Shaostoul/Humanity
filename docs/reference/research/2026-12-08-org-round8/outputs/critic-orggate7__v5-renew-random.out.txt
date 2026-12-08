@@ -1,0 +1,18 @@
+MODE=v5, random opening days, 400 runs x 730 days
+  A about every  3 days, M about every  1: A cannot send to M on   0.7% of days; both directions dead in   1 of 400 runs
+  A about every  7 days, M about every  1: A cannot send to M on  18.0% of days; both directions dead in  93 of 400 runs
+  A about every 10 days, M about every  1: A cannot send to M on  28.0% of days; both directions dead in 145 of 400 runs
+  A about every 14 days, M about every  1: A cannot send to M on  42.6% of days; both directions dead in 249 of 400 runs
+  A about every  7 days, M about every  7: A cannot send to M on  41.9% of days; both directions dead in 299 of 400 runs
+  A about every 10 days, M about every 10: A cannot send to M on  52.3% of days; both directions dead in 352 of 400 runs
+  A about every 14 days, M about every 14: A cannot send to M on  61.5% of days; both directions dead in 387 of 400 runs
+  A about every 30 days, M about every  1: A cannot send to M on  59.3% of days; both directions dead in 355 of 400 runs
+MODE=fix, random opening days, 400 runs x 730 days
+  A about every  3 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every  7 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 10 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 14 days, M about every  1: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every  7 days, M about every  7: A cannot send to M on   0.0% of days; both directions dead in   0 of 400 runs
+  A about every 10 days, M about every 10: A cannot send to M on   2.2% of days; both directions dead in  11 of 400 runs
+  A about every 14 days, M about every 14: A cannot send to M on  12.8% of days; both directions dead in  91 of 400 runs
+  A about every 30 days, M about every  1: A cannot send to M on   8.5% of days; both directions dead in  62 of 400 runs

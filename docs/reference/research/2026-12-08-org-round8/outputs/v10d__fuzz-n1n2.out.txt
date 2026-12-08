@@ -1,0 +1,8 @@
+N1, M sends with p=0 before the reopening: v10 as written 0/500 runs open more than 2 days (longest 0); v10fix 0/500 (longest 0)
+N1, M sends with p=0.1 before the reopening: v10 as written 54/500 runs open more than 2 days (longest 169); v10fix 0/500 (longest 0)
+N1, M sends with p=0.5 before the reopening: v10 as written 246/500 runs open more than 2 days (longest 166); v10fix 0/500 (longest 0)
+N1, M sends with p=1 before the reopening: v10 as written 475/500 runs open more than 2 days (longest 165); v10fix 0/500 (longest 0)
+N2, M sends with p=0 before the reopening: v10 as written 0/500 runs open more than 2 days (longest 0); v10fix 0/500 (longest 0)
+N2, M sends with p=0.1 before the reopening: v10 as written 0/500 runs open more than 2 days (longest 0); v10fix 0/500 (longest 0)
+N2, M sends with p=0.5 before the reopening: v10 as written 0/500 runs open more than 2 days (longest 0); v10fix 0/500 (longest 0)
+N2, M sends with p=1 before the reopening: v10 as written 0/500 runs open more than 2 days (longest 0); v10fix 0/500 (longest 0)

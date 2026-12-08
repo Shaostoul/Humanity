@@ -1,0 +1,17 @@
+{
+ "v9_asWritten_quietOrg": {
+  "currentMemberRefusedDays": 83,
+  "firstRefused": 20,
+  "lastRefused": 102
+ },
+ "v9_asWritten_otherBatchesWeekly": {
+  "currentMemberRefusedDays": 1,
+  "firstRefused": 20,
+  "lastRefused": 20
+ },
+ "withDailyRead": {
+  "currentMemberRefusedDays": 0,
+  "firstRefused": null,
+  "lastRefused": null
+ }
+}

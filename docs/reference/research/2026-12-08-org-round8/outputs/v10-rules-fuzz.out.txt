@@ -1,0 +1,18 @@
+3000 schedules, seed 7: runs where the removed member is accepted 30+ days beyond the best policy
+  C_once        runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_once_cycle  runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_rec_cycle   runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_fix         runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  B_catch       runs30    0  max open excess   0 d | runs with current-M refused excess  135, max 23 d
+3000 schedules, seed 11: runs where the removed member is accepted 30+ days beyond the best policy
+  C_once        runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_once_cycle  runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_rec_cycle   runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  C_fix         runs30    0  max open excess   1 d | runs with current-M refused excess    0, max 0 d
+  B_catch       runs30    0  max open excess   0 d | runs with current-M refused excess  125, max 12 d
+3000 schedules, seed 23: runs where the removed member is accepted 30+ days beyond the best policy
+  C_once        runs30    0  max open excess   0 d | runs with current-M refused excess    0, max 0 d
+  C_once_cycle  runs30    0  max open excess   0 d | runs with current-M refused excess    0, max 0 d
+  C_rec_cycle   runs30    0  max open excess   0 d | runs with current-M refused excess    0, max 0 d
+  C_fix         runs30    0  max open excess   0 d | runs with current-M refused excess    0, max 0 d
+  B_catch       runs30    0  max open excess   5 d | runs with current-M refused excess  122, max 41 d

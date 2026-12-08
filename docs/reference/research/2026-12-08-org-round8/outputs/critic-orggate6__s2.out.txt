@@ -1,0 +1,3 @@
+after eight lapsed invitees mail 32 objects each: parked 128 objects, all waits: true
+V's vote parked: false | V's parked objects 0
+after V's acceptance arrives: V's vote stored false

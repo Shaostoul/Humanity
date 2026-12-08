@@ -1,0 +1,6 @@
+rule 8 checked continuously: carries for ONE close: min 6, median 9, max 12, mean 9.1 (design: "one entry per page or close")
+   each costs a life entry and 64 notes: about 585 DMs through the relay, 9 of the 10,000 entries per close
+rule 8 checked every 10 s: carries for ONE close: min 14, median 17, max 18, mean 16.7 (design: "one entry per page or close")
+   each costs a life entry and 64 notes: about 1068 DMs through the relay, 17 of the 10,000 entries per close
+rule 8 checked every 60 s: carries for ONE close: min 56, median 61, max 63, mean 60.6 (design: "one entry per page or close")
+   each costs a life entry and 64 notes: about 3881 DMs through the relay, 61 of the 10,000 entries per close

@@ -1,0 +1,3 @@
+r5 desktop: owner's removal of X refused None | members (fold of everything) 6 of 6 | card everything Waiting 4-2-0 closes 0
+  X's six removals refused: ["Some(Voided)", "Some(Voided)", "Some(Voided)", "Some(Voided)", "Some(Voided)", "Some(Voided)"]
+  stored: 0 of 6 votes | card on what is stored Waiting 0-0-0 closes 0 | the question stored true

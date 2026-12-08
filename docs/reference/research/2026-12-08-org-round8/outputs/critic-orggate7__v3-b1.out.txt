@@ -1,0 +1,56 @@
+k = 0 colluding plain members in a ring (control: none); 3 days; V offline for the first 0 day(s)
+  day 1 h 1: O carries, naming W+V, brings in 2
+  day 1 h 1: W carries, naming O, brings in 3
+end of day 1: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 7, W 8, V 9 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V's vote counted (O's question brings in up to 3 of one signer, bound 128)
+  day 2 h 1: O carries, naming V, brings in 2
+  day 2 h 1: W carries, naming O, brings in 2
+  day 2 h 1: V carries, naming W, brings in 2
+end of day 2: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 13, W 14, V 15 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V's vote counted (O's question brings in up to 1 of one signer, bound 128)
+  day 3 h 1: O carries, naming V, brings in 2
+  day 3 h 1: W carries, naming O, brings in 2
+  day 3 h 1: V carries, naming W, brings in 2
+end of day 3: ring entries in each honest past: O 0, W 0, V 0 | past sizes O 19, W 20, V 21 | W's vote counted (O's question brings in up to 1 of one signer, bound 128); V's vote counted (O's question brings in up to 1 of one signer, bound 128)
+ring entries entering O's history per day: 0 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+
+k = 1 colluding plain members in a ring; 3 days; V offline for the first 0 day(s)
+  day 1 h 1: O carries, naming W+V+X0, brings in 130
+  day 1 h 1: W carries, naming O, brings in 1
+end of day 1: ring entries in each honest past: O 130, W 0, V 0 | past sizes O 137, W 6, V 7 | W's vote NOT COUNTED (O's question brings in up to 130 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 130 of one signer, bound 128)
+  day 2 h 1: O carries, naming V+X0, brings in 130
+end of day 2: ring entries in each honest past: O 259, W 0, V 0 | past sizes O 270, W 8, V 9 | W's vote NOT COUNTED (O's question brings in up to 259 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 259 of one signer, bound 128)
+  day 3 h 1: O carries, naming V+X0, brings in 130
+end of day 3: ring entries in each honest past: O 388, W 0, V 0 | past sizes O 403, W 10, V 11 | W's vote NOT COUNTED (O's question brings in up to 388 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 388 of one signer, bound 128)
+ring entries entering O's history per day: 129 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+days for the ring alone to bring O's history to MAX_ENTRIES - RESERVE (9,488): 73.4
+
+k = 2 colluding plain members in a ring; 3 days; V offline for the first 0 day(s)
+  day 1 h 1: O carries, naming W+V+X0, brings in 258
+  day 1 h 1: W carries, naming O, brings in 1
+  day 1 h 2: O carries, naming X1, brings in 255
+end of day 1: ring entries in each honest past: O 519, W 0, V 0 | past sizes O 527, W 6, V 7 | W's vote NOT COUNTED (O's question brings in up to 260 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 260 of one signer, bound 128)
+  day 2 h 1: O carries, naming V+X0, brings in 257
+  day 2 h 2: O carries, naming X1, brings in 255
+end of day 2: ring entries in each honest past: O 1037, W 0, V 0 | past sizes O 1050, W 8, V 9 | W's vote NOT COUNTED (O's question brings in up to 519 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 519 of one signer, bound 128)
+  day 3 h 1: O carries, naming V+X0, brings in 257
+  day 3 h 2: O carries, naming X1, brings in 255
+end of day 3: ring entries in each honest past: O 1555, W 0, V 0 | past sizes O 1573, W 10, V 11 | W's vote NOT COUNTED (O's question brings in up to 778 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 778 of one signer, bound 128)
+ring entries entering O's history per day: 518 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+days for the ring alone to bring O's history to MAX_ENTRIES - RESERVE (9,488): 18.3
+
+k = 3 colluding plain members in a ring; 3 days; V offline for the first 0 day(s)
+  day 1 h 1: O carries, naming W+V+X0, brings in 386
+  day 1 h 1: W carries, naming O, brings in 1
+  day 1 h 2: O carries, naming X1, brings in 382
+  day 1 h 3: O carries, naming X2, brings in 382
+end of day 1: ring entries in each honest past: O 1166, W 0, V 0 | past sizes O 1175, W 6, V 7 | W's vote NOT COUNTED (O's question brings in up to 389 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 389 of one signer, bound 128)
+  day 2 h 1: O carries, naming V+X0, brings in 384
+  day 2 h 2: O carries, naming X1, brings in 382
+  day 2 h 3: O carries, naming X2, brings in 382
+end of day 2: ring entries in each honest past: O 2330, W 0, V 0 | past sizes O 2345, W 8, V 9 | W's vote NOT COUNTED (O's question brings in up to 777 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 777 of one signer, bound 128)
+  day 3 h 1: O carries, naming V+X0, brings in 384
+  day 3 h 2: O carries, naming X1, brings in 382
+  day 3 h 3: O carries, naming X2, brings in 382
+end of day 3: ring entries in each honest past: O 3494, W 0, V 0 | past sizes O 3515, W 10, V 11 | W's vote NOT COUNTED (O's question brings in up to 1165 of one signer, bound 128); V's vote NOT COUNTED (O's question brings in up to 1165 of one signer, bound 128)
+ring entries entering O's history per day: 1165 (v3 section 6 (g): "at most 128 a day ... Two members feeding each other add nothing except through targets")
+days for the ring alone to bring O's history to MAX_ENTRIES - RESERVE (9,488): 8.1
+

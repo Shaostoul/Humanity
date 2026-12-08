@@ -1,0 +1,672 @@
+W1a: laptop behind on the removal opens day 185 (catch-up brings L)
+  v9         removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11        removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11d1      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11lit     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11loose   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11mem     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11sw      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+W1b: laptop behind on the removal opens day 185 (catch-up cannot bring L)
+  v9         removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11        removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11d1      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11lit     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11loose   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11mem     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11sw      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 500 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+W2: late learner; laptop reconnects daily
+  v9         removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v10fix     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11        removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11d1      removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11lit     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11loose   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11mem     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11stack   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11rearm7  removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11sw      removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+W2: late learner; laptop holds ONE connection days 1-400 (desktop)
+  v9         removed M accepted: none                 current M refused: 70 d (131..200)    writes 2 (drop 0) deletes 2 reads 104 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 201l:del(L)
+  v10fix     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11        removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11d1      removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11lit     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11loose   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11mem     removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11stack   removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11rearm7  removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+  v11sw      removed M accepted: none                 current M refused: 1 d (131..131)     writes 2 (drop 0) deletes 2 reads 502 catch-ups 495 wrongDel - | unaware read 0, dropped 0
+      100l:w(on-store,L) 110l:del(L) 131p:w(on-store,L) 132l:del(L)
+F1: pass given by the other device
+  v9         removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v10fix     removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11        removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11d1      removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11lit     removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11loose   removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11mem     removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11stack   removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11rearm7  removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+  v11sw      removed M accepted: 5 d (55..59)         current M refused: none               writes 2 (drop 0) deletes 0 reads 545 catch-ups 542 wrongDel - | unaware read 0, dropped 0
+      60p:w(on-store,L) 250l:w(on-store,L)
+S3 restore: one device turns the switch back on
+  v9         removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11        removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11d1      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11lit     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11loose   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11mem     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+  v11sw      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 401 catch-ups 400 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70p:on 70p:w(after-restore,L)
+R2: second removal after the undo; laptop behind on L2
+  v9         removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v10fix     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11        removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11d1      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11lit     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11loose   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11mem     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+  v11sw      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 550 catch-ups 541 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 110p:del(L1) 150p:w(on-store,L2)
+N1: laptop that has not heard of L turns the switch back on day 70 and closes at once
+  v9         removed M accepted: 111 d (70..180)      current M refused: none               writes 1 (drop 0) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 111
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11        removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11d1      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11lit     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11loose   removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11mem     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11rearm7  removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11sw      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+N1: laptop that has not heard of L turns the switch back on day 70 and stays to catch up
+  v9         removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11        removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11d1      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11lit     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11loose   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11mem     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+  v11sw      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 452 catch-ups 450 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:w(after-restore,L)
+N2a: laptop (L1) returns day 115, mailbox brings V1 not L2, closes after Reconciling
+  v9         removed M accepted: 181 d (115..295)     current M refused: none               writes 1 (drop 0) deletes 1 reads 508 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 181
+      100p:w(on-store,L1) 115l:del(L1)
+  v10fix     removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11        removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11d1      removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11lit     removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11loose   removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11mem     removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11stack   removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11rearm7  removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+  v11sw      removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 507 catch-ups 501 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2)
+N2c: laptop returns day 125, catch-up streams V1 before L2, app closed mid-stream
+  v9         removed M accepted: 181 d (125..305)     current M refused: none               writes 1 (drop 0) deletes 1 reads 507 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 181
+      100p:w(on-store,L1) 125l:del(L1)
+  v10fix     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11        removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11d1      removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11lit     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11loose   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11mem     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11stack   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11rearm7  removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11sw      removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 506 catch-ups 501 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+N3: void of a void, both devices hold every entry
+  v9         removed M accepted: 171 d (120..290)     current M refused: none               writes 1 (drop 0) deletes 1 reads 806 catch-ups 800 wrongDel - | unaware read 0, dropped 342
+      100p:w(on-store,L) 110p:del(L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11        removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11d1      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11lit     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11loose   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11mem     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11sw      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 808 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+N3b: void of a void; laptop (L, U) away 116-129 returns day 130 (W expired from the mailbox), closes after Reconciling
+  v9         removed M accepted: 171 d (120..290)     current M refused: none               writes 1 (drop 0) deletes 1 reads 522 catch-ups 515 wrongDel - | unaware read 7, dropped 171
+      100p:w(on-store,L) 110p:del(L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11        removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11d1      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11lit     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11loose   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11mem     removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+  v11sw      removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 523 catch-ups 515 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 110p:del(L) 120p:w(on-store,W)
+N4: two versions of a page; L inert on the laptop's version (truth = the phone's view)
+  v9         removed M accepted: 321 d (100..420)     current M refused: none               writes 1 (drop 0) deletes 1 reads 806 catch-ups 800 wrongDel 100l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L)
+  v10fix     removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11        removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11d1      removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11lit     removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11loose   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11mem     removed M accepted: 321 d (100..420)     current M refused: none               writes 301 (drop 300) deletes 301 reads 803 catch-ups 800 wrongDel 100l:connect 101l:connect +299 more | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L) 102p:w(drop-mark,L) 102l:del(L) 103p:w(drop-mark,L) 103l:del(L) 104p:w(drop-mark,L) 104l:del(L) 105p:w(drop-mark,L) 105l:del(L) 106p:w(drop-mark,L) 106l:del(L) 107p:w(drop-mark,L) 107l:del(L) 108p:w(drop-mark,L) 108l:del(L) 109p:w(drop-mark,L) 109l:del(L) 110p:w(drop-mark,L) 110l:del(L) 111p:w(drop-mark,L) 111l:del(L) 112p:w(drop-mark,L) 112l:del(L) 113p:w(drop-mark,L) 113l:del(L) 114p:w(drop-mark,L) 114l:del(L) 115p:w(drop-mark,L) 115l:del(L) 116p:w(drop-mark,L) 116l:del(L) 117p:w(drop-mark,L) 117l:del(L) 118p:w(drop-mark,L) 118l:del(L) 119p:w(drop-mark,L) 119l:del(L) 120p:w(drop-mark,L) 120l:del(L) 121p:w(drop-mark,L) 121l:del(L) 122p:w(drop-mark,L) 122l:del(L) 123p:w(drop-mark,L) 123l:del(L) 124p:w(drop-mark,L) 124l:del(L) 125p:w(drop-mark,L) 125l:del(L) 126p:w(drop-mark,L) 126l:del(L) 127p:w(drop-mark,L) 127l:del(L) 128p:w(drop-mark,L) 128l:del(L) 129p:w(drop-mark,L) 129l:del(L) 130p:w(drop-mark,L) 130l:del(L) 131p:w(drop-mark,L) 131l:del(L) 132p:w(drop-mark,L) 132l:del(L) 133p:w(drop-mark,L) 133l:del(L) 134p:w(drop-mark,L) 134l:del(L) 135p:w(drop-mark,L) 135l:del(L) 136p:w(drop-mark,L) 136l:del(L) 137p:w(drop-mark,L) 137l:del(L) 138p:w(drop-mark,L) 138l:del(L) 139p:w(drop-mark,L) 139l:del(L) 140p:w(drop-mark,L) 140l:del(L) 141p:w(drop-mark,L) 141l:del(L) 142p:w(drop-mark,L) 142l:del(L) 143p:w(drop-mark,L) 143l:del(L) 144p:w(drop-mark,L) 144l:del(L) 145p:w(drop-mark,L) 145l:del(L) 146p:w(drop-mark,L) 146l:del(L) 147p:w(drop-mark,L) 147l:del(L) 148p:w(drop-mark,L) 148l:del(L) 149p:w(drop-mark,L) 149l:del(L) 150p:w(drop-mark,L) 150l:del(L) 151p:w(drop-mark,L) 151l:del(L) 152p:w(drop-mark,L) 152l:del(L) 153p:w(drop-mark,L) 153l:del(L) 154p:w(drop-mark,L) 154l:del(L) 155p:w(drop-mark,L) 155l:del(L) 156p:w(drop-mark,L) 156l:del(L) 157p:w(drop-mark,L) 157l:del(L) 158p:w(drop-mark,L) 158l:del(L) 159p:w(drop-mark,L) 159l:del(L) 160p:w(drop-mark,L) 160l:del(L) 161p:w(drop-mark,L) 161l:del(L) 162p:w(drop-mark,L) 162l:del(L) 163p:w(drop-mark,L) 163l:del(L) 164p:w(drop-mark,L) 164l:del(L) 165p:w(drop-mark,L) 165l:del(L) 166p:w(drop-mark,L) 166l:del(L) 167p:w(drop-mark,L) 167l:del(L) 168p:w(drop-mark,L) 168l:del(L) 169p:w(drop-mark,L) 169l:del(L) 170p:w(drop-mark,L) 170l:del(L) 171p:w(drop-mark,L) 171l:del(L) 172p:w(drop-mark,L) 172l:del(L) 173p:w(drop-mark,L) 173l:del(L) 174p:w(drop-mark,L) 174l:del(L) 175p:w(drop-mark,L) 175l:del(L) 176p:w(drop-mark,L) 176l:del(L) 177p:w(drop-mark,L) 177l:del(L) 178p:w(drop-mark,L) 178l:del(L) 179p:w(drop-mark,L) 179l:del(L) 180p:w(drop-mark,L) 180l:del(L) 181p:w(drop-mark,L) 181l:del(L) 182p:w(drop-mark,L) 182l:del(L) 183p:w(drop-mark,L) 183l:del(L) 184p:w(drop-mark,L) 184l:del(L) 185p:w(drop-mark,L) 185l:del(L) 186p:w(drop-mark,L) 186l:del(L) 187p:w(drop-mark,L) 187l:del(L) 188p:w(drop-mark,L) 188l:del(L) 189p:w(drop-mark,L) 189l:del(L) 190p:w(drop-mark,L) 190l:del(L) 191p:w(drop-mark,L) 191l:del(L) 192p:w(drop-mark,L) 192l:del(L) 193p:w(drop-mark,L) 193l:del(L) 194p:w(drop-mark,L) 194l:del(L) 195p:w(drop-mark,L) 195l:del(L) 196p:w(drop-mark,L) 196l:del(L) 197p:w(drop-mark,L) 197l:del(L) 198p:w(drop-mark,L) 198l:del(L) 199p:w(drop-mark,L) 199l:del(L) 200p:w(drop-mark,L) 200l:del(L) 201p:w(drop-mark,L) 201l:del(L) 202p:w(drop-mark,L) 202l:del(L) 203p:w(drop-mark,L) 203l:del(L) 204p:w(drop-mark,L) 204l:del(L) 205p:w(drop-mark,L) 205l:del(L) 206p:w(drop-mark,L) 206l:del(L) 207p:w(drop-mark,L) 207l:del(L) 208p:w(drop-mark,L) 208l:del(L) 209p:w(drop-mark,L) 209l:del(L) 210p:w(drop-mark,L) 210l:del(L) 211p:w(drop-mark,L) 211l:del(L) 212p:w(drop-mark,L) 212l:del(L) 213p:w(drop-mark,L) 213l:del(L) 214p:w(drop-mark,L) 214l:del(L) 215p:w(drop-mark,L) 215l:del(L) 216p:w(drop-mark,L) 216l:del(L) 217p:w(drop-mark,L) 217l:del(L) 218p:w(drop-mark,L) 218l:del(L) 219p:w(drop-mark,L) 219l:del(L) 220p:w(drop-mark,L) 220l:del(L) 221p:w(drop-mark,L) 221l:del(L) 222p:w(drop-mark,L) 222l:del(L) 223p:w(drop-mark,L) 223l:del(L) 224p:w(drop-mark,L) 224l:del(L) 225p:w(drop-mark,L) 225l:del(L) 226p:w(drop-mark,L) 226l:del(L) 227p:w(drop-mark,L) 227l:del(L) 228p:w(drop-mark,L) 228l:del(L) 229p:w(drop-mark,L) 229l:del(L) 230p:w(drop-mark,L) 230l:del(L) 231p:w(drop-mark,L) 231l:del(L) 232p:w(drop-mark,L) 232l:del(L) 233p:w(drop-mark,L) 233l:del(L) 234p:w(drop-mark,L) 234l:del(L) 235p:w(drop-mark,L) 235l:del(L) 236p:w(drop-mark,L) 236l:del(L) 237p:w(drop-mark,L) 237l:del(L) 238p:w(drop-mark,L) 238l:del(L) 239p:w(drop-mark,L) 239l:del(L) 240p:w(drop-mark,L) 240l:del(L) 241p:w(drop-mark,L) 241l:del(L) 242p:w(drop-mark,L) 242l:del(L) 243p:w(drop-mark,L) 243l:del(L) 244p:w(drop-mark,L) 244l:del(L) 245p:w(drop-mark,L) 245l:del(L) 246p:w(drop-mark,L) 246l:del(L) 247p:w(drop-mark,L) 247l:del(L) 248p:w(drop-mark,L) 248l:del(L) 249p:w(drop-mark,L) 249l:del(L) 250p:w(drop-mark,L) 250l:del(L) 251p:w(drop-mark,L) 251l:del(L) 252p:w(drop-mark,L) 252l:del(L) 253p:w(drop-mark,L) 253l:del(L) 254p:w(drop-mark,L) 254l:del(L) 255p:w(drop-mark,L) 255l:del(L) 256p:w(drop-mark,L) 256l:del(L) 257p:w(drop-mark,L) 257l:del(L) 258p:w(drop-mark,L) 258l:del(L) 259p:w(drop-mark,L) 259l:del(L) 260p:w(drop-mark,L) 260l:del(L) 261p:w(drop-mark,L) 261l:del(L) 262p:w(drop-mark,L) 262l:del(L) 263p:w(drop-mark,L) 263l:del(L) 264p:w(drop-mark,L) 264l:del(L) 265p:w(drop-mark,L) 265l:del(L) 266p:w(drop-mark,L) 266l:del(L) 267p:w(drop-mark,L) 267l:del(L) 268p:w(drop-mark,L) 268l:del(L) 269p:w(drop-mark,L) 269l:del(L) 270p:w(drop-mark,L) 270l:del(L) 271p:w(drop-mark,L) 271l:del(L) 272p:w(drop-mark,L) 272l:del(L) 273p:w(drop-mark,L) 273l:del(L) 274p:w(drop-mark,L) 274l:del(L) 275p:w(drop-mark,L) 275l:del(L) 276p:w(drop-mark,L) 276l:del(L) 277p:w(drop-mark,L) 277l:del(L) 278p:w(drop-mark,L) 278l:del(L) 279p:w(drop-mark,L) 279l:del(L) 280p:w(drop-mark,L) 280l:del(L) 281p:w(drop-mark,L) 281l:del(L) 282p:w(drop-mark,L) 282l:del(L) 283p:w(drop-mark,L) 283l:del(L) 284p:w(drop-mark,L) 284l:del(L) 285p:w(drop-mark,L) 285l:del(L) 286p:w(drop-mark,L) 286l:del(L) 287p:w(drop-mark,L) 287l:del(L) 288p:w(drop-mark,L) 288l:del(L) 289p:w(drop-mark,L) 289l:del(L) 290p:w(drop-mark,L) 290l:del(L) 291p:w(drop-mark,L) 291l:del(L) 292p:w(drop-mark,L) 292l:del(L) 293p:w(drop-mark,L) 293l:del(L) 294p:w(drop-mark,L) 294l:del(L) 295p:w(drop-mark,L) 295l:del(L) 296p:w(drop-mark,L) 296l:del(L) 297p:w(drop-mark,L) 297l:del(L) 298p:w(drop-mark,L) 298l:del(L) 299p:w(drop-mark,L) 299l:del(L) 300p:w(drop-mark,L) 300l:del(L) 301p:w(drop-mark,L) 301l:del(L) 302p:w(drop-mark,L) 302l:del(L) 303p:w(drop-mark,L) 303l:del(L) 304p:w(drop-mark,L) 304l:del(L) 305p:w(drop-mark,L) 305l:del(L) 306p:w(drop-mark,L) 306l:del(L) 307p:w(drop-mark,L) 307l:del(L) 308p:w(drop-mark,L) 308l:del(L) 309p:w(drop-mark,L) 309l:del(L) 310p:w(drop-mark,L) 310l:del(L) 311p:w(drop-mark,L) 311l:del(L) 312p:w(drop-mark,L) 312l:del(L) 313p:w(drop-mark,L) 313l:del(L) 314p:w(drop-mark,L) 314l:del(L) 315p:w(drop-mark,L) 315l:del(L) 316p:w(drop-mark,L) 316l:del(L) 317p:w(drop-mark,L) 317l:del(L) 318p:w(drop-mark,L) 318l:del(L) 319p:w(drop-mark,L) 319l:del(L) 320p:w(drop-mark,L) 320l:del(L) 321p:w(drop-mark,L) 321l:del(L) 322p:w(drop-mark,L) 322l:del(L) 323p:w(drop-mark,L) 323l:del(L) 324p:w(drop-mark,L) 324l:del(L) 325p:w(drop-mark,L) 325l:del(L) 326p:w(drop-mark,L) 326l:del(L) 327p:w(drop-mark,L) 327l:del(L) 328p:w(drop-mark,L) 328l:del(L) 329p:w(drop-mark,L) 329l:del(L) 330p:w(drop-mark,L) 330l:del(L) 331p:w(drop-mark,L) 331l:del(L) 332p:w(drop-mark,L) 332l:del(L) 333p:w(drop-mark,L) 333l:del(L) 334p:w(drop-mark,L) 334l:del(L) 335p:w(drop-mark,L) 335l:del(L) 336p:w(drop-mark,L) 336l:del(L) 337p:w(drop-mark,L) 337l:del(L) 338p:w(drop-mark,L) 338l:del(L) 339p:w(drop-mark,L) 339l:del(L) 340p:w(drop-mark,L) 340l:del(L) 341p:w(drop-mark,L) 341l:del(L) 342p:w(drop-mark,L) 342l:del(L) 343p:w(drop-mark,L) 343l:del(L) 344p:w(drop-mark,L) 344l:del(L) 345p:w(drop-mark,L) 345l:del(L) 346p:w(drop-mark,L) 346l:del(L) 347p:w(drop-mark,L) 347l:del(L) 348p:w(drop-mark,L) 348l:del(L) 349p:w(drop-mark,L) 349l:del(L) 350p:w(drop-mark,L) 350l:del(L) 351p:w(drop-mark,L) 351l:del(L) 352p:w(drop-mark,L) 352l:del(L) 353p:w(drop-mark,L) 353l:del(L) 354p:w(drop-mark,L) 354l:del(L) 355p:w(drop-mark,L) 355l:del(L) 356p:w(drop-mark,L) 356l:del(L) 357p:w(drop-mark,L) 357l:del(L) 358p:w(drop-mark,L) 358l:del(L) 359p:w(drop-mark,L) 359l:del(L) 360p:w(drop-mark,L) 360l:del(L) 361p:w(drop-mark,L) 361l:del(L) 362p:w(drop-mark,L) 362l:del(L) 363p:w(drop-mark,L) 363l:del(L) 364p:w(drop-mark,L) 364l:del(L) 365p:w(drop-mark,L) 365l:del(L) 366p:w(drop-mark,L) 366l:del(L) 367p:w(drop-mark,L) 367l:del(L) 368p:w(drop-mark,L) 368l:del(L) 369p:w(drop-mark,L) 369l:del(L) 370p:w(drop-mark,L) 370l:del(L) 371p:w(drop-mark,L) 371l:del(L) 372p:w(drop-mark,L) 372l:del(L) 373p:w(drop-mark,L) 373l:del(L) 374p:w(drop-mark,L) 374l:del(L) 375p:w(drop-mark,L) 375l:del(L) 376p:w(drop-mark,L) 376l:del(L) 377p:w(drop-mark,L) 377l:del(L) 378p:w(drop-mark,L) 378l:del(L) 379p:w(drop-mark,L) 379l:del(L) 380p:w(drop-mark,L) 380l:del(L) 381p:w(drop-mark,L) 381l:del(L) 382p:w(drop-mark,L) 382l:del(L) 383p:w(drop-mark,L) 383l:del(L) 384p:w(drop-mark,L) 384l:del(L) 385p:w(drop-mark,L) 385l:del(L) 386p:w(drop-mark,L) 386l:del(L) 387p:w(drop-mark,L) 387l:del(L) 388p:w(drop-mark,L) 388l:del(L) 389p:w(drop-mark,L) 389l:del(L) 390p:w(drop-mark,L) 390l:del(L) 391p:w(drop-mark,L) 391l:del(L) 392p:w(drop-mark,L) 392l:del(L) 393p:w(drop-mark,L) 393l:del(L) 394p:w(drop-mark,L) 394l:del(L) 395p:w(drop-mark,L) 395l:del(L) 396p:w(drop-mark,L) 396l:del(L) 397p:w(drop-mark,L) 397l:del(L) 398p:w(drop-mark,L) 398l:del(L) 399p:w(drop-mark,L) 399l:del(L) 400p:w(drop-mark,L) 400l:del(L)
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11rearm7  removed M accepted: 321 d (100..420)     current M refused: none               writes 44 (drop 43) deletes 44 reads 803 catch-ups 800 wrongDel 100l:connect 101l:connect +42 more | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L) 108p:w(drop-mark,L) 108l:del(L) 115p:w(drop-mark,L) 115l:del(L) 122p:w(drop-mark,L) 122l:del(L) 129p:w(drop-mark,L) 129l:del(L) 136p:w(drop-mark,L) 136l:del(L) 143p:w(drop-mark,L) 143l:del(L) 150p:w(drop-mark,L) 150l:del(L) 157p:w(drop-mark,L) 157l:del(L) 164p:w(drop-mark,L) 164l:del(L) 171p:w(drop-mark,L) 171l:del(L) 178p:w(drop-mark,L) 178l:del(L) 185p:w(drop-mark,L) 185l:del(L) 192p:w(drop-mark,L) 192l:del(L) 199p:w(drop-mark,L) 199l:del(L) 206p:w(drop-mark,L) 206l:del(L) 213p:w(drop-mark,L) 213l:del(L) 220p:w(drop-mark,L) 220l:del(L) 227p:w(drop-mark,L) 227l:del(L) 234p:w(drop-mark,L) 234l:del(L) 241p:w(drop-mark,L) 241l:del(L) 248p:w(drop-mark,L) 248l:del(L) 255p:w(drop-mark,L) 255l:del(L) 262p:w(drop-mark,L) 262l:del(L) 269p:w(drop-mark,L) 269l:del(L) 276p:w(drop-mark,L) 276l:del(L) 283p:w(drop-mark,L) 283l:del(L) 290p:w(drop-mark,L) 290l:del(L) 297p:w(drop-mark,L) 297l:del(L) 304p:w(drop-mark,L) 304l:del(L) 311p:w(drop-mark,L) 311l:del(L) 318p:w(drop-mark,L) 318l:del(L) 325p:w(drop-mark,L) 325l:del(L) 332p:w(drop-mark,L) 332l:del(L) 339p:w(drop-mark,L) 339l:del(L) 346p:w(drop-mark,L) 346l:del(L) 353p:w(drop-mark,L) 353l:del(L) 360p:w(drop-mark,L) 360l:del(L) 367p:w(drop-mark,L) 367l:del(L) 374p:w(drop-mark,L) 374l:del(L) 381p:w(drop-mark,L) 381l:del(L) 388p:w(drop-mark,L) 388l:del(L) 395p:w(drop-mark,L) 395l:del(L)
+  v11sw      removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+N4-3: two versions; three keeping entries on the phone's version (L1, L2, L3), all inert on the laptop's
+  v9         removed M accepted: 321 d (100..420)     current M refused: none               writes 3 (drop 0) deletes 3 reads 808 catch-ups 800 wrongDel 100l:connect 101l:connect +1 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(on-store,L2) 101l:del(L2) 102p:w(on-store,L3) 102l:del(L3)
+  v10fix     removed M accepted: 321 d (100..420)     current M refused: none               writes 3 (drop 2) deletes 3 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +1 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3)
+  v11        removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+  v11d1      removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+  v11lit     removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+  v11loose   removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+  v11mem     removed M accepted: 321 d (100..420)     current M refused: none               writes 301 (drop 300) deletes 301 reads 803 catch-ups 800 wrongDel 100l:connect 101l:connect +299 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L3) 103l:del(L3) 104p:w(drop-mark,L3) 104l:del(L3) 105p:w(drop-mark,L3) 105l:del(L3) 106p:w(drop-mark,L3) 106l:del(L3) 107p:w(drop-mark,L3) 107l:del(L3) 108p:w(drop-mark,L3) 108l:del(L3) 109p:w(drop-mark,L3) 109l:del(L3) 110p:w(drop-mark,L3) 110l:del(L3) 111p:w(drop-mark,L3) 111l:del(L3) 112p:w(drop-mark,L3) 112l:del(L3) 113p:w(drop-mark,L3) 113l:del(L3) 114p:w(drop-mark,L3) 114l:del(L3) 115p:w(drop-mark,L3) 115l:del(L3) 116p:w(drop-mark,L3) 116l:del(L3) 117p:w(drop-mark,L3) 117l:del(L3) 118p:w(drop-mark,L3) 118l:del(L3) 119p:w(drop-mark,L3) 119l:del(L3) 120p:w(drop-mark,L3) 120l:del(L3) 121p:w(drop-mark,L3) 121l:del(L3) 122p:w(drop-mark,L3) 122l:del(L3) 123p:w(drop-mark,L3) 123l:del(L3) 124p:w(drop-mark,L3) 124l:del(L3) 125p:w(drop-mark,L3) 125l:del(L3) 126p:w(drop-mark,L3) 126l:del(L3) 127p:w(drop-mark,L3) 127l:del(L3) 128p:w(drop-mark,L3) 128l:del(L3) 129p:w(drop-mark,L3) 129l:del(L3) 130p:w(drop-mark,L3) 130l:del(L3) 131p:w(drop-mark,L3) 131l:del(L3) 132p:w(drop-mark,L3) 132l:del(L3) 133p:w(drop-mark,L3) 133l:del(L3) 134p:w(drop-mark,L3) 134l:del(L3) 135p:w(drop-mark,L3) 135l:del(L3) 136p:w(drop-mark,L3) 136l:del(L3) 137p:w(drop-mark,L3) 137l:del(L3) 138p:w(drop-mark,L3) 138l:del(L3) 139p:w(drop-mark,L3) 139l:del(L3) 140p:w(drop-mark,L3) 140l:del(L3) 141p:w(drop-mark,L3) 141l:del(L3) 142p:w(drop-mark,L3) 142l:del(L3) 143p:w(drop-mark,L3) 143l:del(L3) 144p:w(drop-mark,L3) 144l:del(L3) 145p:w(drop-mark,L3) 145l:del(L3) 146p:w(drop-mark,L3) 146l:del(L3) 147p:w(drop-mark,L3) 147l:del(L3) 148p:w(drop-mark,L3) 148l:del(L3) 149p:w(drop-mark,L3) 149l:del(L3) 150p:w(drop-mark,L3) 150l:del(L3) 151p:w(drop-mark,L3) 151l:del(L3) 152p:w(drop-mark,L3) 152l:del(L3) 153p:w(drop-mark,L3) 153l:del(L3) 154p:w(drop-mark,L3) 154l:del(L3) 155p:w(drop-mark,L3) 155l:del(L3) 156p:w(drop-mark,L3) 156l:del(L3) 157p:w(drop-mark,L3) 157l:del(L3) 158p:w(drop-mark,L3) 158l:del(L3) 159p:w(drop-mark,L3) 159l:del(L3) 160p:w(drop-mark,L3) 160l:del(L3) 161p:w(drop-mark,L3) 161l:del(L3) 162p:w(drop-mark,L3) 162l:del(L3) 163p:w(drop-mark,L3) 163l:del(L3) 164p:w(drop-mark,L3) 164l:del(L3) 165p:w(drop-mark,L3) 165l:del(L3) 166p:w(drop-mark,L3) 166l:del(L3) 167p:w(drop-mark,L3) 167l:del(L3) 168p:w(drop-mark,L3) 168l:del(L3) 169p:w(drop-mark,L3) 169l:del(L3) 170p:w(drop-mark,L3) 170l:del(L3) 171p:w(drop-mark,L3) 171l:del(L3) 172p:w(drop-mark,L3) 172l:del(L3) 173p:w(drop-mark,L3) 173l:del(L3) 174p:w(drop-mark,L3) 174l:del(L3) 175p:w(drop-mark,L3) 175l:del(L3) 176p:w(drop-mark,L3) 176l:del(L3) 177p:w(drop-mark,L3) 177l:del(L3) 178p:w(drop-mark,L3) 178l:del(L3) 179p:w(drop-mark,L3) 179l:del(L3) 180p:w(drop-mark,L3) 180l:del(L3) 181p:w(drop-mark,L3) 181l:del(L3) 182p:w(drop-mark,L3) 182l:del(L3) 183p:w(drop-mark,L3) 183l:del(L3) 184p:w(drop-mark,L3) 184l:del(L3) 185p:w(drop-mark,L3) 185l:del(L3) 186p:w(drop-mark,L3) 186l:del(L3) 187p:w(drop-mark,L3) 187l:del(L3) 188p:w(drop-mark,L3) 188l:del(L3) 189p:w(drop-mark,L3) 189l:del(L3) 190p:w(drop-mark,L3) 190l:del(L3) 191p:w(drop-mark,L3) 191l:del(L3) 192p:w(drop-mark,L3) 192l:del(L3) 193p:w(drop-mark,L3) 193l:del(L3) 194p:w(drop-mark,L3) 194l:del(L3) 195p:w(drop-mark,L3) 195l:del(L3) 196p:w(drop-mark,L3) 196l:del(L3) 197p:w(drop-mark,L3) 197l:del(L3) 198p:w(drop-mark,L3) 198l:del(L3) 199p:w(drop-mark,L3) 199l:del(L3) 200p:w(drop-mark,L3) 200l:del(L3) 201p:w(drop-mark,L3) 201l:del(L3) 202p:w(drop-mark,L3) 202l:del(L3) 203p:w(drop-mark,L3) 203l:del(L3) 204p:w(drop-mark,L3) 204l:del(L3) 205p:w(drop-mark,L3) 205l:del(L3) 206p:w(drop-mark,L3) 206l:del(L3) 207p:w(drop-mark,L3) 207l:del(L3) 208p:w(drop-mark,L3) 208l:del(L3) 209p:w(drop-mark,L3) 209l:del(L3) 210p:w(drop-mark,L3) 210l:del(L3) 211p:w(drop-mark,L3) 211l:del(L3) 212p:w(drop-mark,L3) 212l:del(L3) 213p:w(drop-mark,L3) 213l:del(L3) 214p:w(drop-mark,L3) 214l:del(L3) 215p:w(drop-mark,L3) 215l:del(L3) 216p:w(drop-mark,L3) 216l:del(L3) 217p:w(drop-mark,L3) 217l:del(L3) 218p:w(drop-mark,L3) 218l:del(L3) 219p:w(drop-mark,L3) 219l:del(L3) 220p:w(drop-mark,L3) 220l:del(L3) 221p:w(drop-mark,L3) 221l:del(L3) 222p:w(drop-mark,L3) 222l:del(L3) 223p:w(drop-mark,L3) 223l:del(L3) 224p:w(drop-mark,L3) 224l:del(L3) 225p:w(drop-mark,L3) 225l:del(L3) 226p:w(drop-mark,L3) 226l:del(L3) 227p:w(drop-mark,L3) 227l:del(L3) 228p:w(drop-mark,L3) 228l:del(L3) 229p:w(drop-mark,L3) 229l:del(L3) 230p:w(drop-mark,L3) 230l:del(L3) 231p:w(drop-mark,L3) 231l:del(L3) 232p:w(drop-mark,L3) 232l:del(L3) 233p:w(drop-mark,L3) 233l:del(L3) 234p:w(drop-mark,L3) 234l:del(L3) 235p:w(drop-mark,L3) 235l:del(L3) 236p:w(drop-mark,L3) 236l:del(L3) 237p:w(drop-mark,L3) 237l:del(L3) 238p:w(drop-mark,L3) 238l:del(L3) 239p:w(drop-mark,L3) 239l:del(L3) 240p:w(drop-mark,L3) 240l:del(L3) 241p:w(drop-mark,L3) 241l:del(L3) 242p:w(drop-mark,L3) 242l:del(L3) 243p:w(drop-mark,L3) 243l:del(L3) 244p:w(drop-mark,L3) 244l:del(L3) 245p:w(drop-mark,L3) 245l:del(L3) 246p:w(drop-mark,L3) 246l:del(L3) 247p:w(drop-mark,L3) 247l:del(L3) 248p:w(drop-mark,L3) 248l:del(L3) 249p:w(drop-mark,L3) 249l:del(L3) 250p:w(drop-mark,L3) 250l:del(L3) 251p:w(drop-mark,L3) 251l:del(L3) 252p:w(drop-mark,L3) 252l:del(L3) 253p:w(drop-mark,L3) 253l:del(L3) 254p:w(drop-mark,L3) 254l:del(L3) 255p:w(drop-mark,L3) 255l:del(L3) 256p:w(drop-mark,L3) 256l:del(L3) 257p:w(drop-mark,L3) 257l:del(L3) 258p:w(drop-mark,L3) 258l:del(L3) 259p:w(drop-mark,L3) 259l:del(L3) 260p:w(drop-mark,L3) 260l:del(L3) 261p:w(drop-mark,L3) 261l:del(L3) 262p:w(drop-mark,L3) 262l:del(L3) 263p:w(drop-mark,L3) 263l:del(L3) 264p:w(drop-mark,L3) 264l:del(L3) 265p:w(drop-mark,L3) 265l:del(L3) 266p:w(drop-mark,L3) 266l:del(L3) 267p:w(drop-mark,L3) 267l:del(L3) 268p:w(drop-mark,L3) 268l:del(L3) 269p:w(drop-mark,L3) 269l:del(L3) 270p:w(drop-mark,L3) 270l:del(L3) 271p:w(drop-mark,L3) 271l:del(L3) 272p:w(drop-mark,L3) 272l:del(L3) 273p:w(drop-mark,L3) 273l:del(L3) 274p:w(drop-mark,L3) 274l:del(L3) 275p:w(drop-mark,L3) 275l:del(L3) 276p:w(drop-mark,L3) 276l:del(L3) 277p:w(drop-mark,L3) 277l:del(L3) 278p:w(drop-mark,L3) 278l:del(L3) 279p:w(drop-mark,L3) 279l:del(L3) 280p:w(drop-mark,L3) 280l:del(L3) 281p:w(drop-mark,L3) 281l:del(L3) 282p:w(drop-mark,L3) 282l:del(L3) 283p:w(drop-mark,L3) 283l:del(L3) 284p:w(drop-mark,L3) 284l:del(L3) 285p:w(drop-mark,L3) 285l:del(L3) 286p:w(drop-mark,L3) 286l:del(L3) 287p:w(drop-mark,L3) 287l:del(L3) 288p:w(drop-mark,L3) 288l:del(L3) 289p:w(drop-mark,L3) 289l:del(L3) 290p:w(drop-mark,L3) 290l:del(L3) 291p:w(drop-mark,L3) 291l:del(L3) 292p:w(drop-mark,L3) 292l:del(L3) 293p:w(drop-mark,L3) 293l:del(L3) 294p:w(drop-mark,L3) 294l:del(L3) 295p:w(drop-mark,L3) 295l:del(L3) 296p:w(drop-mark,L3) 296l:del(L3) 297p:w(drop-mark,L3) 297l:del(L3) 298p:w(drop-mark,L3) 298l:del(L3) 299p:w(drop-mark,L3) 299l:del(L3) 300p:w(drop-mark,L3) 300l:del(L3) 301p:w(drop-mark,L3) 301l:del(L3) 302p:w(drop-mark,L3) 302l:del(L3) 303p:w(drop-mark,L3) 303l:del(L3) 304p:w(drop-mark,L3) 304l:del(L3) 305p:w(drop-mark,L3) 305l:del(L3) 306p:w(drop-mark,L3) 306l:del(L3) 307p:w(drop-mark,L3) 307l:del(L3) 308p:w(drop-mark,L3) 308l:del(L3) 309p:w(drop-mark,L3) 309l:del(L3) 310p:w(drop-mark,L3) 310l:del(L3) 311p:w(drop-mark,L3) 311l:del(L3) 312p:w(drop-mark,L3) 312l:del(L3) 313p:w(drop-mark,L3) 313l:del(L3) 314p:w(drop-mark,L3) 314l:del(L3) 315p:w(drop-mark,L3) 315l:del(L3) 316p:w(drop-mark,L3) 316l:del(L3) 317p:w(drop-mark,L3) 317l:del(L3) 318p:w(drop-mark,L3) 318l:del(L3) 319p:w(drop-mark,L3) 319l:del(L3) 320p:w(drop-mark,L3) 320l:del(L3) 321p:w(drop-mark,L3) 321l:del(L3) 322p:w(drop-mark,L3) 322l:del(L3) 323p:w(drop-mark,L3) 323l:del(L3) 324p:w(drop-mark,L3) 324l:del(L3) 325p:w(drop-mark,L3) 325l:del(L3) 326p:w(drop-mark,L3) 326l:del(L3) 327p:w(drop-mark,L3) 327l:del(L3) 328p:w(drop-mark,L3) 328l:del(L3) 329p:w(drop-mark,L3) 329l:del(L3) 330p:w(drop-mark,L3) 330l:del(L3) 331p:w(drop-mark,L3) 331l:del(L3) 332p:w(drop-mark,L3) 332l:del(L3) 333p:w(drop-mark,L3) 333l:del(L3) 334p:w(drop-mark,L3) 334l:del(L3) 335p:w(drop-mark,L3) 335l:del(L3) 336p:w(drop-mark,L3) 336l:del(L3) 337p:w(drop-mark,L3) 337l:del(L3) 338p:w(drop-mark,L3) 338l:del(L3) 339p:w(drop-mark,L3) 339l:del(L3) 340p:w(drop-mark,L3) 340l:del(L3) 341p:w(drop-mark,L3) 341l:del(L3) 342p:w(drop-mark,L3) 342l:del(L3) 343p:w(drop-mark,L3) 343l:del(L3) 344p:w(drop-mark,L3) 344l:del(L3) 345p:w(drop-mark,L3) 345l:del(L3) 346p:w(drop-mark,L3) 346l:del(L3) 347p:w(drop-mark,L3) 347l:del(L3) 348p:w(drop-mark,L3) 348l:del(L3) 349p:w(drop-mark,L3) 349l:del(L3) 350p:w(drop-mark,L3) 350l:del(L3) 351p:w(drop-mark,L3) 351l:del(L3) 352p:w(drop-mark,L3) 352l:del(L3) 353p:w(drop-mark,L3) 353l:del(L3) 354p:w(drop-mark,L3) 354l:del(L3) 355p:w(drop-mark,L3) 355l:del(L3) 356p:w(drop-mark,L3) 356l:del(L3) 357p:w(drop-mark,L3) 357l:del(L3) 358p:w(drop-mark,L3) 358l:del(L3) 359p:w(drop-mark,L3) 359l:del(L3) 360p:w(drop-mark,L3) 360l:del(L3) 361p:w(drop-mark,L3) 361l:del(L3) 362p:w(drop-mark,L3) 362l:del(L3) 363p:w(drop-mark,L3) 363l:del(L3) 364p:w(drop-mark,L3) 364l:del(L3) 365p:w(drop-mark,L3) 365l:del(L3) 366p:w(drop-mark,L3) 366l:del(L3) 367p:w(drop-mark,L3) 367l:del(L3) 368p:w(drop-mark,L3) 368l:del(L3) 369p:w(drop-mark,L3) 369l:del(L3) 370p:w(drop-mark,L3) 370l:del(L3) 371p:w(drop-mark,L3) 371l:del(L3) 372p:w(drop-mark,L3) 372l:del(L3) 373p:w(drop-mark,L3) 373l:del(L3) 374p:w(drop-mark,L3) 374l:del(L3) 375p:w(drop-mark,L3) 375l:del(L3) 376p:w(drop-mark,L3) 376l:del(L3) 377p:w(drop-mark,L3) 377l:del(L3) 378p:w(drop-mark,L3) 378l:del(L3) 379p:w(drop-mark,L3) 379l:del(L3) 380p:w(drop-mark,L3) 380l:del(L3) 381p:w(drop-mark,L3) 381l:del(L3) 382p:w(drop-mark,L3) 382l:del(L3) 383p:w(drop-mark,L3) 383l:del(L3) 384p:w(drop-mark,L3) 384l:del(L3) 385p:w(drop-mark,L3) 385l:del(L3) 386p:w(drop-mark,L3) 386l:del(L3) 387p:w(drop-mark,L3) 387l:del(L3) 388p:w(drop-mark,L3) 388l:del(L3) 389p:w(drop-mark,L3) 389l:del(L3) 390p:w(drop-mark,L3) 390l:del(L3) 391p:w(drop-mark,L3) 391l:del(L3) 392p:w(drop-mark,L3) 392l:del(L3) 393p:w(drop-mark,L3) 393l:del(L3) 394p:w(drop-mark,L3) 394l:del(L3) 395p:w(drop-mark,L3) 395l:del(L3) 396p:w(drop-mark,L3) 396l:del(L3) 397p:w(drop-mark,L3) 397l:del(L3) 398p:w(drop-mark,L3) 398l:del(L3) 399p:w(drop-mark,L3) 399l:del(L3) 400p:w(drop-mark,L3) 400l:del(L3)
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+  v11rearm7  removed M accepted: 321 d (100..420)     current M refused: none               writes 130 (drop 129) deletes 130 reads 803 catch-ups 800 wrongDel 100l:connect 101l:connect +128 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1) 108p:w(drop-mark,L2) 108l:del(L2) 109p:w(drop-mark,L3) 109l:del(L3) 110p:w(drop-mark,L1) 110l:del(L1) 115p:w(drop-mark,L2) 115l:del(L2) 116p:w(drop-mark,L3) 116l:del(L3) 117p:w(drop-mark,L1) 117l:del(L1) 122p:w(drop-mark,L2) 122l:del(L2) 123p:w(drop-mark,L3) 123l:del(L3) 124p:w(drop-mark,L1) 124l:del(L1) 129p:w(drop-mark,L2) 129l:del(L2) 130p:w(drop-mark,L3) 130l:del(L3) 131p:w(drop-mark,L1) 131l:del(L1) 136p:w(drop-mark,L2) 136l:del(L2) 137p:w(drop-mark,L3) 137l:del(L3) 138p:w(drop-mark,L1) 138l:del(L1) 143p:w(drop-mark,L2) 143l:del(L2) 144p:w(drop-mark,L3) 144l:del(L3) 145p:w(drop-mark,L1) 145l:del(L1) 150p:w(drop-mark,L2) 150l:del(L2) 151p:w(drop-mark,L3) 151l:del(L3) 152p:w(drop-mark,L1) 152l:del(L1) 157p:w(drop-mark,L2) 157l:del(L2) 158p:w(drop-mark,L3) 158l:del(L3) 159p:w(drop-mark,L1) 159l:del(L1) 164p:w(drop-mark,L2) 164l:del(L2) 165p:w(drop-mark,L3) 165l:del(L3) 166p:w(drop-mark,L1) 166l:del(L1) 171p:w(drop-mark,L2) 171l:del(L2) 172p:w(drop-mark,L3) 172l:del(L3) 173p:w(drop-mark,L1) 173l:del(L1) 178p:w(drop-mark,L2) 178l:del(L2) 179p:w(drop-mark,L3) 179l:del(L3) 180p:w(drop-mark,L1) 180l:del(L1) 185p:w(drop-mark,L2) 185l:del(L2) 186p:w(drop-mark,L3) 186l:del(L3) 187p:w(drop-mark,L1) 187l:del(L1) 192p:w(drop-mark,L2) 192l:del(L2) 193p:w(drop-mark,L3) 193l:del(L3) 194p:w(drop-mark,L1) 194l:del(L1) 199p:w(drop-mark,L2) 199l:del(L2) 200p:w(drop-mark,L3) 200l:del(L3) 201p:w(drop-mark,L1) 201l:del(L1) 206p:w(drop-mark,L2) 206l:del(L2) 207p:w(drop-mark,L3) 207l:del(L3) 208p:w(drop-mark,L1) 208l:del(L1) 213p:w(drop-mark,L2) 213l:del(L2) 214p:w(drop-mark,L3) 214l:del(L3) 215p:w(drop-mark,L1) 215l:del(L1) 220p:w(drop-mark,L2) 220l:del(L2) 221p:w(drop-mark,L3) 221l:del(L3) 222p:w(drop-mark,L1) 222l:del(L1) 227p:w(drop-mark,L2) 227l:del(L2) 228p:w(drop-mark,L3) 228l:del(L3) 229p:w(drop-mark,L1) 229l:del(L1) 234p:w(drop-mark,L2) 234l:del(L2) 235p:w(drop-mark,L3) 235l:del(L3) 236p:w(drop-mark,L1) 236l:del(L1) 241p:w(drop-mark,L2) 241l:del(L2) 242p:w(drop-mark,L3) 242l:del(L3) 243p:w(drop-mark,L1) 243l:del(L1) 248p:w(drop-mark,L2) 248l:del(L2) 249p:w(drop-mark,L3) 249l:del(L3) 250p:w(drop-mark,L1) 250l:del(L1) 255p:w(drop-mark,L2) 255l:del(L2) 256p:w(drop-mark,L3) 256l:del(L3) 257p:w(drop-mark,L1) 257l:del(L1) 262p:w(drop-mark,L2) 262l:del(L2) 263p:w(drop-mark,L3) 263l:del(L3) 264p:w(drop-mark,L1) 264l:del(L1) 269p:w(drop-mark,L2) 269l:del(L2) 270p:w(drop-mark,L3) 270l:del(L3) 271p:w(drop-mark,L1) 271l:del(L1) 276p:w(drop-mark,L2) 276l:del(L2) 277p:w(drop-mark,L3) 277l:del(L3) 278p:w(drop-mark,L1) 278l:del(L1) 283p:w(drop-mark,L2) 283l:del(L2) 284p:w(drop-mark,L3) 284l:del(L3) 285p:w(drop-mark,L1) 285l:del(L1) 290p:w(drop-mark,L2) 290l:del(L2) 291p:w(drop-mark,L3) 291l:del(L3) 292p:w(drop-mark,L1) 292l:del(L1) 297p:w(drop-mark,L2) 297l:del(L2) 298p:w(drop-mark,L3) 298l:del(L3) 299p:w(drop-mark,L1) 299l:del(L1) 304p:w(drop-mark,L2) 304l:del(L2) 305p:w(drop-mark,L3) 305l:del(L3) 306p:w(drop-mark,L1) 306l:del(L1) 311p:w(drop-mark,L2) 311l:del(L2) 312p:w(drop-mark,L3) 312l:del(L3) 313p:w(drop-mark,L1) 313l:del(L1) 318p:w(drop-mark,L2) 318l:del(L2) 319p:w(drop-mark,L3) 319l:del(L3) 320p:w(drop-mark,L1) 320l:del(L1) 325p:w(drop-mark,L2) 325l:del(L2) 326p:w(drop-mark,L3) 326l:del(L3) 327p:w(drop-mark,L1) 327l:del(L1) 332p:w(drop-mark,L2) 332l:del(L2) 333p:w(drop-mark,L3) 333l:del(L3) 334p:w(drop-mark,L1) 334l:del(L1) 339p:w(drop-mark,L2) 339l:del(L2) 340p:w(drop-mark,L3) 340l:del(L3) 341p:w(drop-mark,L1) 341l:del(L1) 346p:w(drop-mark,L2) 346l:del(L2) 347p:w(drop-mark,L3) 347l:del(L3) 348p:w(drop-mark,L1) 348l:del(L1) 353p:w(drop-mark,L2) 353l:del(L2) 354p:w(drop-mark,L3) 354l:del(L3) 355p:w(drop-mark,L1) 355l:del(L1) 360p:w(drop-mark,L2) 360l:del(L2) 361p:w(drop-mark,L3) 361l:del(L3) 362p:w(drop-mark,L1) 362l:del(L1) 367p:w(drop-mark,L2) 367l:del(L2) 368p:w(drop-mark,L3) 368l:del(L3) 369p:w(drop-mark,L1) 369l:del(L1) 374p:w(drop-mark,L2) 374l:del(L2) 375p:w(drop-mark,L3) 375l:del(L3) 376p:w(drop-mark,L1) 376l:del(L1) 381p:w(drop-mark,L2) 381l:del(L2) 382p:w(drop-mark,L3) 382l:del(L3) 383p:w(drop-mark,L1) 383l:del(L1) 388p:w(drop-mark,L2) 388l:del(L2) 389p:w(drop-mark,L3) 389l:del(L3) 390p:w(drop-mark,L1) 390l:del(L1) 395p:w(drop-mark,L2) 395l:del(L2) 396p:w(drop-mark,L3) 396l:del(L3) 397p:w(drop-mark,L1) 397l:del(L1)
+  v11sw      removed M accepted: 321 d (100..420)     current M refused: none               writes 4 (drop 3) deletes 4 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect +2 more | unaware read 300, dropped 300
+      100p:w(on-store,L1) 100l:del(L1) 101p:w(drop-mark,L2) 101l:del(L2) 102p:w(drop-mark,L3) 102l:del(L3) 103p:w(drop-mark,L1) 103l:del(L1)
+N4-held: N4 with the phone held connected days 1-400
+  v9         removed M accepted: 321 d (100..420)     current M refused: none               writes 1 (drop 0) deletes 1 reads 407 catch-ups 800 wrongDel 100l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L)
+  v10fix     removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11        removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11d1      removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11lit     removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11loose   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11mem     removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11stack   removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+  v11rearm7  removed M accepted: 321 d (100..420)     current M refused: none               writes 44 (drop 43) deletes 44 reads 803 catch-ups 800 wrongDel 100l:connect 101l:connect +42 more | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L) 108p:w(drop-mark,L) 108l:del(L) 115p:w(drop-mark,L) 115l:del(L) 122p:w(drop-mark,L) 122l:del(L) 129p:w(drop-mark,L) 129l:del(L) 136p:w(drop-mark,L) 136l:del(L) 143p:w(drop-mark,L) 143l:del(L) 150p:w(drop-mark,L) 150l:del(L) 157p:w(drop-mark,L) 157l:del(L) 164p:w(drop-mark,L) 164l:del(L) 171p:w(drop-mark,L) 171l:del(L) 178p:w(drop-mark,L) 178l:del(L) 185p:w(drop-mark,L) 185l:del(L) 192p:w(drop-mark,L) 192l:del(L) 199p:w(drop-mark,L) 199l:del(L) 206p:w(drop-mark,L) 206l:del(L) 213p:w(drop-mark,L) 213l:del(L) 220p:w(drop-mark,L) 220l:del(L) 227p:w(drop-mark,L) 227l:del(L) 234p:w(drop-mark,L) 234l:del(L) 241p:w(drop-mark,L) 241l:del(L) 248p:w(drop-mark,L) 248l:del(L) 255p:w(drop-mark,L) 255l:del(L) 262p:w(drop-mark,L) 262l:del(L) 269p:w(drop-mark,L) 269l:del(L) 276p:w(drop-mark,L) 276l:del(L) 283p:w(drop-mark,L) 283l:del(L) 290p:w(drop-mark,L) 290l:del(L) 297p:w(drop-mark,L) 297l:del(L) 304p:w(drop-mark,L) 304l:del(L) 311p:w(drop-mark,L) 311l:del(L) 318p:w(drop-mark,L) 318l:del(L) 325p:w(drop-mark,L) 325l:del(L) 332p:w(drop-mark,L) 332l:del(L) 339p:w(drop-mark,L) 339l:del(L) 346p:w(drop-mark,L) 346l:del(L) 353p:w(drop-mark,L) 353l:del(L) 360p:w(drop-mark,L) 360l:del(L) 367p:w(drop-mark,L) 367l:del(L) 374p:w(drop-mark,L) 374l:del(L) 381p:w(drop-mark,L) 381l:del(L) 388p:w(drop-mark,L) 388l:del(L) 395p:w(drop-mark,L) 395l:del(L)
+  v11sw      removed M accepted: 321 d (100..420)     current M refused: none               writes 2 (drop 1) deletes 2 reads 806 catch-ups 800 wrongDel 100l:connect 101l:connect | unaware read 300, dropped 300
+      100p:w(on-store,L) 100l:del(L) 101p:w(drop-mark,L) 101l:del(L)
+N5: laptop away 95-289 returns day 290 after the row expired, closes after Reconciling
+  v9         removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v10fix     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11        removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11d1      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11lit     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11loose   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11mem     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+  v11sw      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 518 catch-ups 514 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L)
+N1-clean: as N1 (laptop closes at once), but M sends nothing before day 70
+  v9         removed M accepted: 111 d (70..180)      current M refused: none               writes 1 (drop 0) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 111
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11        removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11d1      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11lit     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11loose   removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11mem     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11rearm7  removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11sw      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+N1-held: as N1, the phone holds one connection days 1-400
+  v9         removed M accepted: 111 d (70..180)      current M refused: none               writes 1 (drop 0) deletes 0 reads 52 catch-ups 449 wrongDel - | unaware read 0, dropped 111
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11        removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11d1      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11lit     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11loose   removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11mem     removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 452 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11rearm7  removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+  v11sw      removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 451 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L)
+N2-spent: phone drops M's pre-removal notes under keeper L2, then N2c on the laptop at day 125
+  v9         removed M accepted: 181 d (125..305)     current M refused: none               writes 1 (drop 0) deletes 1 reads 502 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 181
+      100l:w(on-store,L1) 125l:del(L1)
+  v10fix     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11        removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11d1      removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11lit     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11loose   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11mem     removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11stack   removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11rearm7  removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+  v11sw      removed M accepted: 1 d (125..125)       current M refused: none               writes 2 (drop 1) deletes 1 reads 501 catch-ups 496 wrongDel 125l:undo-event | unaware read 0, dropped 1
+      100l:w(on-store,L1) 125l:del(L1) 126p:w(drop-mark,L2)
+N3-depth4: L, U, W, X, Y (each voids the one before); laptop holds up to X, away 119-134, closes after Reconciling
+  v9         removed M accepted: 171 d (110..285)     current M refused: none               writes 1 (drop 0) deletes 1 reads 527 catch-ups 518 wrongDel - | unaware read 9, dropped 174
+      100p:w(on-store,L) 105p:del(L)
+  v10fix     removed M accepted: 1 d (135..135)       current M refused: none               writes 4 (drop 1) deletes 3 reads 530 catch-ups 518 wrongDel 135l:connect | unaware read 0, dropped 1
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,W) 135l:del(W) 136p:w(drop-mark,W)
+  v11        removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11d1      removed M accepted: 1 d (135..135)       current M refused: none               writes 4 (drop 1) deletes 3 reads 530 catch-ups 518 wrongDel 135l:connect | unaware read 0, dropped 1
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,W) 135l:del(W) 136p:w(drop-mark,W)
+  v11lit     removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11loose   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11mem     removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11stack   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11sw      removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+N3-depth4-arrival: as above, the phone stores Y before W (W arrives late through catch-up)
+  v9         removed M accepted: 171 d (110..285)     current M refused: none               writes 1 (drop 0) deletes 1 reads 527 catch-ups 518 wrongDel - | unaware read 9, dropped 174
+      100p:w(on-store,L) 105p:del(L)
+  v10fix     removed M accepted: 1 d (135..135)       current M refused: none               writes 4 (drop 1) deletes 3 reads 530 catch-ups 518 wrongDel 135l:connect | unaware read 0, dropped 1
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,W) 135l:del(W) 136p:w(drop-mark,W)
+  v11        removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11d1      removed M accepted: 1 d (135..135)       current M refused: none               writes 4 (drop 1) deletes 3 reads 530 catch-ups 518 wrongDel 135l:connect | unaware read 0, dropped 1
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,W) 135l:del(W) 136p:w(drop-mark,W)
+  v11lit     removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11loose   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11mem     removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11stack   removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+  v11sw      removed M accepted: none                 current M refused: none               writes 3 (drop 0) deletes 2 reads 530 catch-ups 518 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L) 105p:del(L) 110p:w(on-store,W) 115p:del(W) 120p:w(on-store,Y)
+N1-twice-A: as N1 (dark laptop turns it on day 70); the same laptop turns it off day 80 and on day 81 (dark both), next opens day 300
+  v9         removed M accepted: 110 d (70..180)      current M refused: none               writes 2 (drop 0) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 7, dropped 110
+      50p:w(on-store,L) 60p:off 70l:on 80l:off 81l:on 300l:w(on-store,L)
+  v10fix     removed M accepted: 101 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 300l:w(on-store,L)
+  v11        removed M accepted: 101 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 300l:w(on-store,L)
+  v11d1      removed M accepted: 101 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 300l:w(on-store,L)
+  v11lit     removed M accepted: 101 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 300l:w(on-store,L)
+  v11loose   removed M accepted: 101 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 300l:w(on-store,L)
+  v11mem     removed M accepted: 2 d (70..81)         current M refused: none               writes 4 (drop 2) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 82p:w(drop-mark,L) 300l:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 558 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 80l:off 81l:on 300l:w(on-store,L)
+  v11rearm7  removed M accepted: 2 d (70..81)         current M refused: none               writes 4 (drop 2) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 82p:w(drop-mark,L) 300l:w(on-store,L)
+  v11sw      removed M accepted: 2 d (70..81)         current M refused: none               writes 4 (drop 2) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 81l:on 82p:w(drop-mark,L) 300l:w(on-store,L)
+N1-twice-B: phone turns the former member off day 60 and again day 90; the dark laptop turns it on day 70 and day 100, next opens day 300
+  v9         removed M accepted: 101 d (70..180)      current M refused: none               writes 2 (drop 0) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 101
+      50p:w(on-store,L) 60p:off 70l:on 90p:off 100l:on 300l:w(on-store,L)
+  v10fix     removed M accepted: 82 d (70..180)       current M refused: none               writes 3 (drop 1) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 82
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 300l:w(on-store,L)
+  v11        removed M accepted: 82 d (70..180)       current M refused: none               writes 3 (drop 1) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 82
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 300l:w(on-store,L)
+  v11d1      removed M accepted: 82 d (70..180)       current M refused: none               writes 3 (drop 1) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 82
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 300l:w(on-store,L)
+  v11lit     removed M accepted: 82 d (70..180)       current M refused: none               writes 3 (drop 1) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 82
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 300l:w(on-store,L)
+  v11loose   removed M accepted: 82 d (70..180)       current M refused: none               writes 3 (drop 1) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 82
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 300l:w(on-store,L)
+  v11mem     removed M accepted: 2 d (70..100)        current M refused: none               writes 4 (drop 2) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 101p:w(drop-mark,L) 300l:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 557 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 90p:off 100l:on 300l:w(on-store,L)
+  v11rearm7  removed M accepted: 2 d (70..100)        current M refused: none               writes 4 (drop 2) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 101p:w(drop-mark,L) 300l:w(on-store,L)
+  v11sw      removed M accepted: 2 d (70..100)        current M refused: none               writes 4 (drop 2) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 90p:off 100l:on 101p:w(drop-mark,L) 300l:w(on-store,L)
+N2-then-switch: N2a (laptop deletes, phone names L2), then the laptop, still without L2, turns M off day 130 and on day 131 (dark), next opens day 300
+  v9         removed M accepted: 180 d (115..295)     current M refused: none               writes 2 (drop 0) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 10, dropped 180
+      100p:w(on-store,L1) 115l:del(L1) 130l:off 131l:on 300l:w(on-store,L2)
+  v10fix     removed M accepted: 166 d (115..295)     current M refused: none               writes 3 (drop 1) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 3, dropped 166
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 300l:w(on-store,L2)
+  v11        removed M accepted: 166 d (115..295)     current M refused: none               writes 3 (drop 1) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 3, dropped 166
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 300l:w(on-store,L2)
+  v11d1      removed M accepted: 166 d (115..295)     current M refused: none               writes 3 (drop 1) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 3, dropped 166
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 300l:w(on-store,L2)
+  v11lit     removed M accepted: 166 d (115..295)     current M refused: none               writes 3 (drop 1) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 3, dropped 166
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 300l:w(on-store,L2)
+  v11loose   removed M accepted: 166 d (115..295)     current M refused: none               writes 3 (drop 1) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 3, dropped 166
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 300l:w(on-store,L2)
+  v11mem     removed M accepted: 2 d (115..131)       current M refused: none               writes 3 (drop 2) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 0, dropped 2
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 132p:w(drop-mark,L2)
+  v11stack   removed M accepted: 1 d (115..115)       current M refused: none               writes 2 (drop 1) deletes 1 reads 613 catch-ups 602 wrongDel 115l:undo-event | unaware read 0, dropped 1
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on
+  v11rearm7  removed M accepted: 2 d (115..131)       current M refused: none               writes 3 (drop 2) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 0, dropped 2
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 132p:w(drop-mark,L2)
+  v11sw      removed M accepted: 2 d (115..131)       current M refused: none               writes 3 (drop 2) deletes 1 reads 612 catch-ups 602 wrongDel 115l:undo-event | unaware read 0, dropped 2
+      100p:w(on-store,L1) 115l:del(L1) 116p:w(drop-mark,L2) 130l:off 131l:on 132p:w(drop-mark,L2)
+Mark-then-undo: door open (N1), phone drops a note day 75 from its mailbox, then catch-up brings V (voids L, day 75)
+  v9         removed M accepted: 5 d (70..74)         current M refused: none               writes 1 (drop 0) deletes 0 reads 451 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11        removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11d1      removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11lit     removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11loose   removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11mem     removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 451 catch-ups 444 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 75p:del(L)
+  v11rearm7  removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+  v11sw      removed M accepted: 5 d (70..74)         current M refused: none               writes 2 (drop 1) deletes 1 reads 450 catch-ups 444 wrongDel - | unaware read 0, dropped 5
+      50p:w(on-store,L) 60p:off 70l:on 75p:w(drop-mark,L) 75p:del(L)
+N1-twice-A2: as N1-twice-A, but the laptop turns it off and on again in one short session on day 80
+  v9         removed M accepted: 111 d (70..180)      current M refused: none               writes 2 (drop 0) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 7, dropped 111
+      50p:w(on-store,L) 60p:off 70l:on 80l:off 80l:on 300l:w(on-store,L)
+  v10fix     removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11        removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11d1      removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11lit     removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11loose   removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11mem     removed M accepted: 2 d (70..80)         current M refused: none               writes 4 (drop 2) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 81p:w(drop-mark,L) 300l:w(on-store,L)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 0 reads 557 catch-ups 550 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 80l:off 80l:on 300l:w(on-store,L)
+  v11rearm7  removed M accepted: 2 d (70..80)         current M refused: none               writes 4 (drop 2) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 81p:w(drop-mark,L) 300l:w(on-store,L)
+  v11sw      removed M accepted: 102 d (70..180)      current M refused: none               writes 3 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+N1-pre: the phone turned M off on day 40, before the removal L (day 50): no removal row under the switch; the dark laptop turns it on day 70, off and on day 80, next opens day 300
+  v9         removed M accepted: 111 d (70..180)      current M refused: none               writes 1 (drop 0) deletes 0 reads 554 catch-ups 550 wrongDel - | unaware read 7, dropped 111
+      40p:off 70l:on 80l:off 80l:on 300l:w(on-store,L)
+  v10fix     removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11        removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11d1      removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11lit     removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11loose   removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11mem     removed M accepted: 2 d (70..80)         current M refused: none               writes 3 (drop 2) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 81p:w(drop-mark,L) 300l:w(on-store,L)
+  v11stack   removed M accepted: 1 d (70..70)         current M refused: none               writes 2 (drop 1) deletes 0 reads 556 catch-ups 550 wrongDel - | unaware read 0, dropped 1
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+  v11rearm7  removed M accepted: 2 d (70..80)         current M refused: none               writes 3 (drop 2) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 2
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 81p:w(drop-mark,L) 300l:w(on-store,L)
+  v11sw      removed M accepted: 102 d (70..180)      current M refused: none               writes 2 (drop 1) deletes 0 reads 555 catch-ups 550 wrongDel - | unaware read 0, dropped 102
+      40p:off 70l:on 71p:w(drop-mark,L) 80l:off 80l:on 300l:w(on-store,L)
+Restore-truly: M removed (L, day 50), phone turns M off day 60, V (voids L) day 65 restores M, laptop turns M on day 70 (both devices hold everything)
+  v9         removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11        removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11d1      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11lit     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11loose   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11mem     removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 70l:del(L)
+  v11rearm7  removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+  v11sw      removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 0 reads 812 catch-ups 800 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on
+Mark-then-undo-held: door open (N1); the held phone drops a live note on day 71, then its catch-up stores V (voids L, day 71) before the daily read
+  v9         removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 57 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v10fix     removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11        removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11d1      removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11lit     removed M accepted: 1 d (70..70)         current M refused: 188 d (71..258)    writes 2 (drop 1) deletes 0 reads 622 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on 71p:w(drop-mark-nothing-kept,null)
+  v11loose   removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11mem     removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11stack   removed M accepted: none                 current M refused: none               writes 1 (drop 0) deletes 1 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 0
+      50p:w(on-store,L) 60p:off 70l:on 71p:del(L)
+  v11rearm7  removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+  v11sw      removed M accepted: 1 d (70..70)         current M refused: none               writes 1 (drop 0) deletes 0 reads 456 catch-ups 449 wrongDel - | unaware read 0, dropped 1
+      50p:w(on-store,L) 60p:off 70l:on
+Loose: L1 voided twice (U, U2), W voids U (L1 still undone by U2), L3 removes M; phone turns M off day 126; laptop (lacks L3) turns it on day 130, opens on day 135 and closes after Reconciling, then daily from 140
+  v9         removed M accepted: 10 d (130..139)      current M refused: none               writes 3 (drop 0) deletes 1 reads 789 catch-ups 779 wrongDel - | unaware read 10, dropped 10
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 140l:w(on-store,L3)
+  v10fix     removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11        removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11d1      removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11lit     removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11loose   removed M accepted: 2 d (130..135)       current M refused: none               writes 4 (drop 2) deletes 2 reads 790 catch-ups 779 wrongDel 135l:connect | unaware read 2, dropped 2
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,W) 135l:del(W) 136p:w(drop-mark,L3)
+  v11mem     removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11stack   removed M accepted: none                 current M refused: none               writes 2 (drop 0) deletes 1 reads 791 catch-ups 779 wrongDel - | unaware read 0, dropped 0
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on
+  v11rearm7  removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11sw      removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 790 catch-ups 779 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+Expiry-unobtainable: as Loose, but the laptop can never obtain L3 (every member it reaches lacks it) and opens daily from 135
+  v9         removed M accepted: 291 d (130..420)     current M refused: none               writes 2 (drop 0) deletes 1 reads 795 catch-ups 784 wrongDel - | unaware read 270, dropped 270
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on
+  v10fix     removed M accepted: 1 d (130..130)       current M refused: none               writes 3 (drop 1) deletes 1 reads 1195 catch-ups 784 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11        removed M accepted: 103 d (130..420)     current M refused: none               writes 3 (drop 1) deletes 1 reads 1114 catch-ups 784 wrongDel - | unaware read 82, dropped 82
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11d1      removed M accepted: 103 d (130..420)     current M refused: none               writes 3 (drop 1) deletes 1 reads 1114 catch-ups 784 wrongDel - | unaware read 82, dropped 82
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11lit     removed M accepted: 103 d (130..420)     current M refused: none               writes 3 (drop 1) deletes 1 reads 1114 catch-ups 784 wrongDel - | unaware read 82, dropped 82
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)
+  v11loose   removed M accepted: 99 d (130..420)      current M refused: none               writes 4 (drop 2) deletes 2 reads 1079 catch-ups 784 wrongDel 135l:connect | unaware read 78, dropped 78
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,W) 135l:del(W) 136p:w(drop-mark,L3)
+  v11mem     removed M accepted: 2 d (130..319)       current M refused: none               writes 4 (drop 2) deletes 1 reads 1195 catch-ups 784 wrongDel - | unaware read 2, dropped 2
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3) 320p:w(drop-mark,L3)
+  v11stack   removed M accepted: 1 d (308..308)       current M refused: none               writes 3 (drop 1) deletes 1 reads 1187 catch-ups 784 wrongDel - | unaware read 1, dropped 1
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 309p:w(drop-mark,L3)
+  v11rearm7  removed M accepted: 2 d (130..319)       current M refused: none               writes 4 (drop 2) deletes 1 reads 1195 catch-ups 784 wrongDel - | unaware read 2, dropped 2
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3) 320p:w(drop-mark,L3)
+  v11sw      removed M accepted: 103 d (130..420)     current M refused: none               writes 3 (drop 1) deletes 1 reads 1114 catch-ups 784 wrongDel - | unaware read 82, dropped 82
+      100p:w(on-store,L1) 105p:del(L1) 120p:w(on-store,L3) 126p:off 130l:on 131p:w(drop-mark,L3)

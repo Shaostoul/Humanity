@@ -1,0 +1,6 @@
+rs2 desktop: parked 64 notes, all waits true
+rs2 desktop: V's vote parked false
+rs2 desktop: after V's acceptance, V's vote stored false
+rc3 desktop: invitee's device, stranger note 1: stores 1 folds 1 | 15 ms | parked 32
+rc3 desktop: invitee's device, stranger note 2: stores 1 folds 1 | 6 ms | parked 32
+rc3 desktop: invitee's device, stranger note 3: stores 1 folds 1 | 6 ms | parked 32

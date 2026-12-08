@@ -1,0 +1,6 @@
+(MEMBERS=50 node c2-former-member-wants.mjs, captured 2026-12-07)
+members 51 | X a member: false
+X sent 16 notes (32 entries, 480 made-up ids) to this phone; parked 32 objects (waits: true)
+  wants queued while taking them: 553 items to 50 members, 960 ids
+  over the week (look-over every 10 min): 46322 more want mails from this one phone, 128896 ids
+  with 50 member phones each sent the same 16 notes: ~2343750 want mails across the organisation from 800 notes

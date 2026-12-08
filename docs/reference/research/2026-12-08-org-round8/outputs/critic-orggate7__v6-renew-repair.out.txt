@@ -1,0 +1,12 @@
+repair: PASS_TTL=30 EVERY=0
+  A about every 10, M about every 10:   0.0% of days; dead   0 of 400
+  A about every 14, M about every 14:   0.1% of days; dead   2 of 400
+  A about every 30, M about every  1:   4.0% of days; dead  66 of 400
+  A about every 21, M about every 21:   5.9% of days; dead  59 of 400
+  A about every 30, M about every 30:  20.2% of days; dead 217 of 400
+repair: PASS_TTL=7 EVERY=1
+  A about every 10, M about every 10:   1.3% of days; dead   5 of 400
+  A about every 14, M about every 14:   5.7% of days; dead  36 of 400
+  A about every 30, M about every  1:   6.3% of days; dead  66 of 400
+  A about every 21, M about every 21:  33.4% of days; dead 268 of 400
+  A about every 30, M about every 30:  54.1% of days; dead 365 of 400

@@ -1,0 +1,3 @@
+2500 members in a line                                           entries 5002 | whole 8013 ms | rules 390 ms
+plus 4900 questions by an admin, each from the old view          entries 9902 | whole 12566 ms | rules 4203 ms
+a question: electorate 2 | quorum base 2502

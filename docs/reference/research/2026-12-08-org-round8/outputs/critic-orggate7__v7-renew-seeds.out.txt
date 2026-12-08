@@ -1,0 +1,4 @@
+both about every  7 days: dead of 400 per seed 0, 0, 0, 0, 0, 0, 0, 0; % days without 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+both about every 10 days: dead of 400 per seed 0, 0, 0, 0, 0, 0, 0, 0; % days without 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+both about every 14 days: dead of 400 per seed 1, 2, 1, 2, 2, 1, 4, 2; % days without 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.2
+both about every 21 days: dead of 400 per seed 59, 61, 56, 61, 61, 62, 63, 63; % days without 5.6, 6.1, 5.8, 5.8, 5.9, 5.9, 5.7, 6.0

@@ -1,0 +1,3 @@
+log of 2500 entries: one member's one-vote note took 3213 ms (stores 1, folds 1, merged 1); a store alone 1042 ms
+log of 5000 entries: one member's one-vote note took 8304 ms (stores 1, folds 1, merged 1); a store alone 862 ms
+log of 9900 entries: one member's one-vote note took 13607 ms (stores 1, folds 1, merged 1); a store alone 2482 ms

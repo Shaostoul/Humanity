@@ -1,0 +1,1 @@
+log 3003 objects: first fold 1240 ms; then per stranger want: 32, 33, 32, 35, 37 ms (kept fold + take + refusal + the body's JSON, 22.3 M characters before encryption); answered 0, stores 0

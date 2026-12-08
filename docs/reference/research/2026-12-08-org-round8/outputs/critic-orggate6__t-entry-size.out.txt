@@ -1,0 +1,2 @@
+one entry, JSON characters: 7488 | in the saved value (base64 of AES-GCM): 9984
+entries in 5,000,000 characters: 500

@@ -1,0 +1,4 @@
+device that knows opens 1 h every 1 day(s): door reopened for v10   0.2 h, v11  23.5 h
+device that knows opens 1 h every 3 day(s): door reopened for v10   0.2 h, v11  71.5 h
+device that knows opens 1 h every 7 day(s): door reopened for v10   0.2 h, v11 167.5 h
+device that knows holds one connection, daily read 07:00:   door reopened for v10   0.2 h, v11  22.5 h

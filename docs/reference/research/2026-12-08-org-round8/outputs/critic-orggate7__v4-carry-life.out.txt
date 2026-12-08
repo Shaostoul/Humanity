@@ -1,0 +1,6 @@
+case (a) as section 6 states it: 64 members, one change each a day, a result each day; usable life 9,488 - 128 joins
+  0 extra page opens a day: changes 63, pages 13.9, carries 0.0 -> 78 entries a day, life 120 days | closing page confirmed after 18.6 h | Final on 100% of phones | members carrying TWICE for one closing page: 0.0
+  1 extra page opens a day: changes 63, pages 14.0, carries 44.0 -> 122 entries a day, life 77 days | closing page confirmed after 14.7 h | Final on 100% of phones | members carrying TWICE for one closing page: 6.1
+  2 extra page opens a day: changes 63, pages 14.0, carries 54.8 -> 133 entries a day, life 70 days | closing page confirmed after 14.4 h | Final on 100% of phones | members carrying TWICE for one closing page: 7.3
+  3 extra page opens a day: changes 63, pages 14.0, carries 59.7 -> 138 entries a day, life 68 days | closing page confirmed after 14.1 h | Final on 100% of phones | members carrying TWICE for one closing page: 8.1
+section 6 case (a): 108 a day (12 pages, 32 carries), about 87 days

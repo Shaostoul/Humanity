@@ -1,0 +1,11 @@
+honest set: 18 objects
+  fold of the honest set: waiting 2-2-0 of 6 closes 0 | vY refused: null
+  store keeps vY: true | stored 18 of 18
+  card on what is stored: waiting 2-2-0 of 6 closes 0
+after X signs 2000 old-view listings ( 2018 objects ):
+  fold of everything: waiting 2-2-0 of 6 closes 0 | vY refused: null
+  store keeps vY: false | stored 2016 | flood kept 1999
+  card on what is stored: waiting 1-2-0 of 6 closes 0
+  the honest close names vY: false | names 3 votes
+
+[exited with code 0]

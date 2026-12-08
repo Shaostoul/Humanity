@@ -1,0 +1,7 @@
+   10 removal rows a day: 0 evicted, 0 with a live pass
+   22 removal rows a day: 11744 evicted, 0 with a live pass
+   23 removal rows a day: 12464 evicted, 397 with a live pass (door reopened 1 days on average, 2 at most)
+   30 removal rows a day: 17504 evicted, 8345 with a live pass (door reopened 22 days on average, 44 at most)
+   50 removal rows a day: 31904 evicted, 31904 with a live pass (door reopened 53 days on average, 99 at most)
+  100 removal rows a day: 67904 evicted, 67904 with a live pass (door reopened 94 days on average, 140 at most)
+  400 removal rows a day: 283904 evicted, 283904 with a live pass (door reopened 124 days on average, 170 at most)

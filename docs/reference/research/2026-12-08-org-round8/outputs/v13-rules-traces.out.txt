@@ -1,0 +1,24 @@
+T1 (phone reconnects daily) phone stored W before L; laptop (L, U) opens 130, 200, deletes, closes
+  v12        removed M accepted: 8 d (120..200)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 200l:connect) | M's notes read as a member's 9
+  v13        removed M accepted: 8 d (120..200)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 200l:connect) | M's notes read as a member's 9
+T1 (phone reconnects daily) phone stored W before L; laptop (L, U) opens 130, 160, 200, 260, deletes, closes
+  v12        removed M accepted: 8 d (120..160)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 160l:connect) | M's notes read as a member's 9
+  v13        removed M accepted: 8 d (120..160)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 160l:connect) | M's notes read as a member's 9
+T1 (phone holds one connection 126-420) phone stored W before L; laptop (L, U) opens 130, 200, deletes, closes
+  v12        removed M accepted: 8 d (120..200)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 200l:connect) | M's notes read as a member's 9
+  v13        removed M accepted: 8 d (120..200)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 200l:connect) | M's notes read as a member's 9
+T1 (phone holds one connection 126-420) phone stored W before L; laptop (L, U) opens 130, 160, 200, 260, deletes, closes
+  v12        removed M accepted: 8 d (120..160)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 160l:connect) | M's notes read as a member's 9
+  v13        removed M accepted: 8 d (120..160)         current M refused: none               writes 4 deletes 3 reopenings by the behind device 2 (130l:connect 160l:connect) | M's notes read as a member's 9
+T3 chain of four voids; laptop (L, U, W, Z) opens 130, 160, 200, deletes, closes
+  v12        removed M accepted: none                   current M refused: none               writes 3 deletes 2 reopenings by the behind device 0 (-) | M's notes read as a member's 0
+  v13        removed M accepted: none                   current M refused: none               writes 3 deletes 2 reopenings by the behind device 0 (-) | M's notes read as a member's 0
+T6 (phone reconnects daily) two undoings, one through a deeper chain; laptop (L, V, V2, K2, Z2, Q2) opens 115, 160, 200, 260, deletes, closes
+  v12        removed M accepted: 3 d (115..200)         current M refused: none               writes 6 deletes 5 reopenings by the behind device 3 (115l:connect 160l:connect 200l:connect) | M's notes read as a member's 0
+  v13        removed M accepted: 3 d (115..200)         current M refused: none               writes 6 deletes 5 reopenings by the behind device 3 (115l:connect 160l:connect 200l:connect) | M's notes read as a member's 0
+T6 (phone holds one connection) two undoings, one through a deeper chain; laptop (L, V, V2, K2, Z2, Q2) opens 115, 160, 200, 260, deletes, closes
+  v12        removed M accepted: 3 d (115..200)         current M refused: none               writes 6 deletes 5 reopenings by the behind device 3 (115l:connect 160l:connect 200l:connect) | M's notes read as a member's 0
+  v13        removed M accepted: 3 d (115..200)         current M refused: none               writes 6 deletes 5 reopenings by the behind device 3 (115l:connect 160l:connect 200l:connect) | M's notes read as a member's 0
+T4 behind phone (L, never V) online daily, dropping a current member's notes; laptop holds L and V
+  v12        removed M accepted: none                   current M refused: 2 d (131..133)     writes 3 deletes 3 reopenings by the behind device 0 (-) | M's notes read as a member's 0
+  v13        removed M accepted: none                   current M refused: 2 d (131..133)     writes 3 deletes 3 reopenings by the behind device 0 (-) | M's notes read as a member's 0

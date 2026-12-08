@@ -1,0 +1,18 @@
+REFRESH=1 KEEP_SWITCH=1
+  T1 the must-show trace (phone daily; laptop closed 95-130): Bo stays refused for the whole run
+  T2 phone daily, tablet closed 95-300: Bo stays refused for the whole run
+  T2b phone opens every 60 days, tablet opens 300: Bo stays refused for the whole run
+  T3 switch day 10, removal day 50, rejoin day 80, laptop unaware: Bo stays refused for the whole run
+  T4 phone closed 101-400 (stated limit), laptop opens 300: Bo's notes ACCEPTED again from day 300
+REFRESH=0 KEEP_SWITCH=1
+  T1 the must-show trace (phone daily; laptop closed 95-130): Bo stays refused for the whole run
+  T2 phone daily, tablet closed 95-300: Bo stays refused for the whole run
+  T2b phone opens every 60 days, tablet opens 300: Bo's notes ACCEPTED again from day 300
+  T3 switch day 10, removal day 50, rejoin day 80, laptop unaware: Bo stays refused for the whole run
+  T4 phone closed 101-400 (stated limit), laptop opens 300: Bo's notes ACCEPTED again from day 300
+REFRESH=1 KEEP_SWITCH=0
+  T1 the must-show trace (phone daily; laptop closed 95-130): Bo stays refused for the whole run
+  T2 phone daily, tablet closed 95-300: Bo stays refused for the whole run
+  T2b phone opens every 60 days, tablet opens 300: Bo stays refused for the whole run
+  T3 switch day 10, removal day 50, rejoin day 80, laptop unaware: Bo's notes ACCEPTED again from day 80
+  T4 phone closed 101-400 (stated limit), laptop opens 300: Bo's notes ACCEPTED again from day 300

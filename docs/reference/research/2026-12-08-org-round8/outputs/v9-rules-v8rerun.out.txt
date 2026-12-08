@@ -1,0 +1,309 @@
+=== v8_guard_late_cofounder (unchanged v8 script, run 2026-12-08 against v9)
+{
+ "control_puppetDoesNotBackP1b": {
+  "guardLiftsOnN_p1Confirmed": true,
+  "p1bConfirmed": false,
+  "canon": "F>p1>p2",
+  "NownerOrMemberOfFollowedBook": true,
+  "qOnH1": "not yet final here (passed, no own anchor)",
+  "split": null
+ },
+ "attack_onePuppetOfThree_plusLateHonestCoFounder": {
+  "guardLiftsOnN_p1Confirmed": true,
+  "p1bConfirmed": true,
+  "canon": "F>p1b",
+  "NownerOrMemberOfFollowedBook": false,
+  "qOnH1": "Provisional(passed)",
+  "split": null
+ }
+}
+=== v8_removal_rows (unchanged v8 script, run 2026-12-08 against v9)
+{
+ "T1_voidedRemoval": {
+  "v7": {
+   "violations": 1,
+   "final": {
+    "stored": "dA",
+    "M": {
+     "member": true,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": {
+    "after": "dA",
+    "key": "M",
+    "member": true,
+    "rowPresent": true,
+    "L16wants": false
+   }
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "dA",
+    "M": {
+     "member": true,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": null
+  }
+ },
+ "T1b_control_removalStands": {
+  "v7": {
+   "violations": 0,
+   "final": {
+    "stored": "rM",
+    "M": {
+     "member": false,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": null
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "rM",
+    "M": {
+     "member": false,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": null
+  }
+ },
+ "T2_rejoin": {
+  "v7": {
+   "violations": 0,
+   "final": {
+    "stored": "jM2",
+    "M": {
+     "member": true,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": null
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "jM2",
+    "M": {
+     "member": true,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": null
+  }
+ },
+ "T3_N5withdrawal": {
+  "v7": {
+   "violations": 1,
+   "final": {
+    "stored": "wV",
+    "V": {
+     "member": false,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": {
+    "after": "wV",
+    "key": "V",
+    "member": false,
+    "rowPresent": false,
+    "L16wants": true
+   }
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "wV",
+    "V": {
+     "member": false,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": null
+  }
+ },
+ "T4_joiningVoided": {
+  "v7": {
+   "violations": 1,
+   "final": {
+    "stored": "dA",
+    "W": {
+     "member": false,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": {
+    "after": "dA",
+    "key": "W",
+    "member": false,
+    "rowPresent": false,
+    "L16wants": true
+   }
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "dA",
+    "W": {
+     "member": false,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": null
+  }
+ },
+ "T5_passNeverReached": {
+  "v7": {
+   "violations": 1,
+   "final": {
+    "stored": "rM",
+    "M": {
+     "member": false,
+     "row": "removal",
+     "notesReach": false
+    }
+   },
+   "firstViolation": {
+    "after": "rM",
+    "key": "M",
+    "member": false,
+    "rowPresent": true,
+    "L16wants": false
+   }
+  },
+  "v8": {
+   "violations": 0,
+   "final": {
+    "stored": "rM",
+    "M": {
+     "member": false,
+     "row": null,
+     "notesReach": true
+    }
+   },
+   "firstViolation": null
+  }
+ }
+}
+=== v8_rows_relay (unchanged v8 script, run 2026-12-08 against v9)
+{
+ "twoDevices_bothConverge_rM_dA": {
+  "schedules": 280,
+  "finalStaleRow": 0,
+  "finalCorrect": 280,
+  "examples": [],
+  "finalStatusOfMonX": "current"
+ },
+ "twoDevices_bothConverge_dAfirst_onY": {
+  "schedules": 30,
+  "finalStaleRow": 0,
+  "finalCorrect": 30,
+  "examples": [],
+  "finalStatusOfMonX": "current"
+ },
+ "twoDevices_YdarkAfter_rM_eventOnly": {
+  "schedules": 30,
+  "finalStaleRow": 10,
+  "finalCorrect": 20,
+  "examples": [
+   "xs xs ys xd xd yd",
+   "xs xs xd ys xd yd"
+  ],
+  "finalStatusOfMonX": "current"
+ },
+ "twoDevices_YdarkAfter_rM_withXcertListReconcile": {
+  "schedules": 30,
+  "finalStaleRow": 0,
+  "finalCorrect": 30,
+  "examples": [],
+  "finalStatusOfMonX": "current"
+ },
+ "twoDevices_threeEntries_bothConverge": {
+  "schedules": 23100,
+  "finalStaleRow": 0,
+  "finalCorrect": 23100,
+  "examples": [],
+  "finalStatusOfMonX": "lost"
+ },
+ "fuzz_twoDevices_eventRule": {
+  "schedules": 5000,
+  "finalWrong": 0,
+  "maxRelayOpsInOneSchedule": 8,
+  "note": "ops are bounded by status changes, at most one per stored entry per device"
+ },
+ "switchBackOn_asWritten": {
+  "log": [
+   [
+    "person turns M off",
+    "switch"
+   ],
+   [
+    "rM stored, v8 writes removal",
+    "switch",
+    "M lost: true"
+   ],
+   [
+    "person turns M back on",
+    null
+   ]
+  ],
+  "MlostOnPhone": true,
+  "removalRowPresent": false,
+  "L16holds": false,
+  "doorOpenForRemovedMember": true
+ },
+ "switchBackOn_withFix": {
+  "log": [
+   [
+    "person turns M off",
+    "switch"
+   ],
+   [
+    "rM stored, v8 writes removal",
+    "switch",
+    "M lost: true"
+   ],
+   [
+    "person turns M back on",
+    "removal"
+   ]
+  ],
+  "MlostOnPhone": true,
+  "removalRowPresent": true,
+  "L16holds": true,
+  "doorOpenForRemovedMember": false
+ },
+ "places_pushOut": {
+  "rows": [
+   "s2:removal",
+   "s3:removal",
+   "sS:switch"
+  ],
+  "s1_stillLost_rowPresent": false,
+  "L16exactlyWhile_holds": false
+ },
+ "places_twoWayReconcile_churn": {
+  "cycles": 10,
+  "writes": 40,
+  "note": "a one-way reconcile (delete only) never writes, so it cannot churn"
+ }
+}
+=== v8_stale_delete (unchanged v8 script, run 2026-12-08 against v9)
+{"eventOnly":{"MlostInTruth":true,"rowPresent":true,"doorOpenForRemovedMember":false},"oneWayDelete":{"MlostInTruth":true,"rowPresent":false,"doorOpenForRemovedMember":true},"oneWayDeleteAfterCatchUp":{"MlostInTruth":true,"rowPresent":true,"doorOpenForRemovedMember":false}}
+=== v8_two_writers (unchanged v8 script, run 2026-12-08 against v9)
+[{"n":3,"sameWriter":false,"patternsWithBothConfirmed":4,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":3,"sameWriter":true,"patternsWithBothConfirmed":4,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":4,"sameWriter":false,"patternsWithBothConfirmed":64,"oldClaimFalseIn":2,"newClaimFalseIn":0},{"n":4,"sameWriter":true,"patternsWithBothConfirmed":64,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":5,"sameWriter":false,"patternsWithBothConfirmed":100,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":5,"sameWriter":true,"patternsWithBothConfirmed":100,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":6,"sameWriter":false,"patternsWithBothConfirmed":1024,"oldClaimFalseIn":6,"newClaimFalseIn":0},{"n":6,"sameWriter":true,"patternsWithBothConfirmed":1024,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":7,"sameWriter":false,"patternsWithBothConfirmed":1936,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":7,"sameWriter":true,"patternsWithBothConfirmed":1936,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":8,"sameWriter":false,"patternsWithBothConfirmed":16384,"oldClaimFalseIn":20,"newClaimFalseIn":0},{"n":8,"sameWriter":true,"patternsWithBothConfirmed":16384,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":9,"sameWriter":false,"patternsWithBothConfirmed":34596,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":9,"sameWriter":true,"patternsWithBothConfirmed":34596,"oldClaimFalseIn":0,"newClaimFalseIn":0},{"n":10,"sameWriter":false,"patternsWithBothConfirmed":262144,"oldClaimFalseIn":70,"newClaimFalseIn":0},{"n":10,"sameWriter":true,"patternsWithBothConfirmed":262144,"oldClaimFalseIn":0,"newClaimFalseIn":0}]

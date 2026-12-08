@@ -1,0 +1,4 @@
+honest history before: 11 entries; threshold 88 of MAX_ENTRIES 96 | attack true
+X signed a chain of 73 ; X's head buildable for V1 (round seven P1): true
+step 5 : P5 cannot sign anything (own heads only, past 87 >= threshold 88)
+honest entries signed after the attack point: 5 | largest honest past: 87 | X entries inside honest pasts: 74

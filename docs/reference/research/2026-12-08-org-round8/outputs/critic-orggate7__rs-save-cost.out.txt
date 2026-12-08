@@ -1,0 +1,3 @@
+desktop save #0: 9992 entries, body 70 MB, 490 ms
+desktop save #1: 9992 entries, body 70 MB, 521 ms
+desktop save #2: 9992 entries, body 70 MB, 501 ms

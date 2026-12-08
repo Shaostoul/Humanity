@@ -1,0 +1,9 @@
+every phone without M's act                  | book ["p1"] | stopped 0-0 | Q open 2-0 provisional | M's act absent
+phone A (M sealed the act to A alone)        | book ["p1","p2a"] | stopped null | Q passed 2-0 final | M's act lacks_permission
+A's have heads include M's act: false | include p2a: true
+A's answer to a member asking for M's act by id: [] (objects sent)
+after 6 have/want rounds: A holds M's act true | B holds it false
+A shows Q final book 2 | B shows Q provisional book 1 (stopped at a tie)
+phone A2 (M's act on 2a only)                | book ["p1","p2a"] | stopped null | Q passed 2-0 final | M's act lacks_permission
+phone B2 (M2's act on 2b only)               | book ["p1","p2b"] | stopped null | Q passed 2-0 final | M's act absent
+a phone with both acts                       | book ["p1"] | stopped 1-1 | Q open 2-0 provisional | M's act lacks_permission

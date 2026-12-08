@@ -1,0 +1,3 @@
+identity did:hum:XuwKRXBaMehufVJ9mUH2ic keeps 8 objects here; record sizes 12947,10139,10139,10072,8140,7591,7591,7591
+identity did:hum:SwS3UgnBbcUp7v864E5Sve keeps 0 objects here; record sizes 
+the victim was did:hum:XuwKRXBaMehufVJ9mUH2ic

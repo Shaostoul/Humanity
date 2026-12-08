@@ -1,0 +1,6 @@
+== v9-rules-founder-bound (v10 changed no book rule)
+{"configurations":119,"mismatches":0,"beforeGuard_alwaysFollow":true,"honestOnlyAfterGuard_attackerWins":[]}
+== v9-rules-idle (v10 reads daily: the withDailyRead row)
+{"v9_asWritten_quietOrg":{"currentMemberRefusedDays":83,"firstRefused":20,"lastRefused":102},"v9_asWritten_otherBatchesWeekly":{"currentMemberRefusedDays":1,"firstRefused":20,"lastRefused":20},"withDailyRead":{"currentMemberRefusedDays":0,"firstRefused":null,"lastRefused":null}}
+== v9-rules-n2-vote
+{"control_rowKept":{"rowPresent":true,"MlostOnZ":true,"MlostOnW":false,"MlostInTruth":true,"ZdropsUnread":false,"WstoresAndFoldsRemovedMembersNote":false,"removedMembersVoteCountedByPsClose":false},"N2_asV9States":{"rowPresent":false,"MlostOnZ":true,"MlostOnW":false,"MlostInTruth":true,"ZdropsUnread":true,"WstoresAndFoldsRemovedMembersNote":true,"removedMembersVoteCountedByPsClose":true}}

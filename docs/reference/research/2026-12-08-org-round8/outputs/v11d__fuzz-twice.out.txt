@@ -1,0 +1,24 @@
+3000 random schedules (seed 7, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  17489 d, runs with excess  226, max excess 199 d | current M refused: total    57 d, runs with excess   0, max   0 d | writes 4782 deletes 1337 reads 1287701 | unaware read 146
+      worst: run 1817: ["J0@0","L0@135","V1@136>L0","V2@154>V1","V3@176>L0","V4@186>V3"] [{"id":"o1","d":95,"act":"off","by":"laptop"},{"id":"n1","d":113,"act":"on","by":"laptop","prev":"o1"},{"id":"o2","d":137,"act":"off","by":"phone","prev":"n1"},{"id":"n2","d":139,"act":"on","by":"phone","prev":"o2"}]
+  v10fix     removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   3, max   2 d | writes 4965 deletes 1402 reads 2077144 | unaware read 18
+  v11        removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   3, max   2 d | writes 4966 deletes 1403 reads 2077143 | unaware read 18
+  v11stack   removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    73 d, runs with excess  14, max   2 d | writes 3843 deletes 1436 reads 2077129 | unaware read 18
+  v11rearm7  removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    62 d, runs with excess   3, max   2 d | writes 4966 deletes 1403 reads 2077143 | unaware read 18
+3000 random schedules (seed 11, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  18631 d, runs with excess  235, max excess 180 d | current M refused: total    48 d, runs with excess   0, max   0 d | writes 4743 deletes 1263 reads 1295335 | unaware read 169
+      worst: run 709: ["J0@0","L0@132","V1@136>L0","L2@159","V3@162>L2","V4@163>V3"] []
+  v10fix     removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   3, max   3 d | writes 4928 deletes 1328 reads 2078916 | unaware read 31
+  v11        removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   3, max   3 d | writes 4928 deletes 1328 reads 2078916 | unaware read 31
+  v11stack   removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    63 d, runs with excess  12, max   3 d | writes 3830 deletes 1357 reads 2078910 | unaware read 31
+  v11rearm7  removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total    53 d, runs with excess   3, max   3 d | writes 4929 deletes 1329 reads 2078915 | unaware read 31
+3000 random schedules (seed 23, second switch cycle); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  19200 d, runs with excess  234, max excess 180 d | current M refused: total    64 d, runs with excess   0, max   0 d | writes 4804 deletes 1288 reads 1289309 | unaware read 179
+      worst: run 212: ["J0@0","L0@127","V1@135>L0","V2@136>V1"] []
+  v10fix     removed M accepted: total    150 d, runs with excess    1, max excess   1 d | current M refused: total    66 d, runs with excess   2, max   1 d | writes 5006 deletes 1363 reads 2076970 | unaware read 15
+      worst: run 356: ["J0@0","L0@114","L1@128","V2@141>L1","L3@143"] [{"id":"o1","d":71,"act":"off","by":"phone"},{"id":"n1","d":88,"act":"on","by":"phone","prev":"o1"},{"id":"o2","d":114,"act":"off","by":"laptop","prev":"n1"},{"id":"n2","d":114,"act":"on","by":"laptop","prev":"o2"}]
+  v11        removed M accepted: total    150 d, runs with excess    1, max excess   1 d | current M refused: total    66 d, runs with excess   2, max   1 d | writes 5006 deletes 1363 reads 2076920 | unaware read 15
+      worst: run 356: ["J0@0","L0@114","L1@128","V2@141>L1","L3@143"] [{"id":"o1","d":71,"act":"off","by":"phone"},{"id":"n1","d":88,"act":"on","by":"phone","prev":"o1"},{"id":"o2","d":114,"act":"off","by":"laptop","prev":"n1"},{"id":"n2","d":114,"act":"on","by":"laptop","prev":"o2"}]
+  v11stack   removed M accepted: total    149 d, runs with excess    0, max excess   0 d | current M refused: total    79 d, runs with excess  14, max   2 d | writes 3869 deletes 1389 reads 2076910 | unaware read 15
+  v11rearm7  removed M accepted: total    150 d, runs with excess    1, max excess   1 d | current M refused: total    66 d, runs with excess   2, max   1 d | writes 5008 deletes 1365 reads 2076919 | unaware read 15
+      worst: run 356: ["J0@0","L0@114","L1@128","V2@141>L1","L3@143"] [{"id":"o1","d":71,"act":"off","by":"phone"},{"id":"n1","d":88,"act":"on","by":"phone","prev":"o1"},{"id":"o2","d":114,"act":"off","by":"laptop","prev":"n1"},{"id":"n2","d":114,"act":"on","by":"laptop","prev":"o2"}]

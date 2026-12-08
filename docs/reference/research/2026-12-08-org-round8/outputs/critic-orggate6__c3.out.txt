@@ -1,0 +1,4 @@
+20 members; X (removed) sends 300 notes, one a second
+  want mails queued: 5721 (19.1 per note); outbox after 300 s at one send a second: 5421
+  an honest change queued now waits behind 5421 sends: ~90 minutes
+  'wanted' entries: 9000 (never removed for the session)

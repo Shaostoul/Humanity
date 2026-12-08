@@ -1,0 +1,15 @@
+3000 random schedules (seed 7); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  17622 d, runs with excess  220, max excess 180 d | current M refused: total     68 d, runs with excess    0, max excess   0 d | row writes 4152 | removed-M notes read by an unaware device 179
+  C_once     removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total     77 d, runs with excess    8, max excess   2 d | row writes 4331 | removed-M notes read by an unaware device 23
+  v10        removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total     75 d, runs with excess    6, max excess   2 d | row writes 4314 | removed-M notes read by an unaware device 23
+  v10fix     removed M accepted: total    150 d, runs with excess    0, max excess   0 d | current M refused: total     77 d, runs with excess    8, max excess   2 d | row writes 4331 | removed-M notes read by an unaware device 23
+3000 random schedules (seed 11); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  19644 d, runs with excess  247, max excess 180 d | current M refused: total     60 d, runs with excess    0, max excess   0 d | row writes 4151 | removed-M notes read by an unaware device 194
+  C_once     removed M accepted: total    152 d, runs with excess    0, max excess   0 d | current M refused: total     63 d, runs with excess    2, max excess   2 d | row writes 4340 | removed-M notes read by an unaware device 16
+  v10        removed M accepted: total    152 d, runs with excess    0, max excess   0 d | current M refused: total     60 d, runs with excess    0, max excess   0 d | row writes 4329 | removed-M notes read by an unaware device 16
+  v10fix     removed M accepted: total    152 d, runs with excess    0, max excess   0 d | current M refused: total     63 d, runs with excess    2, max excess   2 d | row writes 4340 | removed-M notes read by an unaware device 16
+3000 random schedules (seed 23); "excess" = days beyond the best policy on the same schedule
+  v9         removed M accepted: total  15240 d, runs with excess  219, max excess 180 d | current M refused: total     79 d, runs with excess    1, max excess  13 d | row writes 4166 | removed-M notes read by an unaware device 140
+  C_once     removed M accepted: total    151 d, runs with excess    0, max excess   0 d | current M refused: total     71 d, runs with excess    4, max excess   2 d | row writes 4335 | removed-M notes read by an unaware device 11
+  v10        removed M accepted: total    151 d, runs with excess    0, max excess   0 d | current M refused: total     66 d, runs with excess    0, max excess   0 d | row writes 4319 | removed-M notes read by an unaware device 11
+  v10fix     removed M accepted: total    151 d, runs with excess    0, max excess   0 d | current M refused: total     71 d, runs with excess    4, max excess   2 d | row writes 4335 | removed-M notes read by an unaware device 11

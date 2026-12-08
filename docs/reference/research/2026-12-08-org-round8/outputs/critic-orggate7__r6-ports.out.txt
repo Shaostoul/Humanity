@@ -1,0 +1,8 @@
+f1  flood 515: store keeps vY true | card on stored open 2-2-0 of 6 vs whole open 2-2-0 of 6 | flood kept 512 -> CLOSED
+f1  X's note at a member's phone: stores 0 folds 1 merged 0 parked 1
+f3  A then B keeps P's vote true | all at once true | law true (527 vs 527) -> CLOSED
+f6  villagers members 10/10 | last question's votes stored 10/10 | card on stored open 10-0-0 of 11 -> CLOSED
+c2  X (removed) sends 16 notes of listings naming 480 made-up ids: wants queued 0 items, 0 ids; parked 32
+c2  X (removed) sends 16 notes of votes naming 480 made-up ids: wants queued 22 items, 64 ids; parked 32
+c2  over the week from those 32 notes: 384 more ids asked -> OPEN
+s2  eight lapsed invitees parked 128 objects | after V's acceptance: V's vote stored false | parked 126

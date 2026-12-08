@@ -1,0 +1,3 @@
+N a member now: true | junk kept under the acceptance: 90 of 90 | acceptance counted head: true
+P1 for V1 follows the acceptance: true
+V1's next entry delivered: merged 0 | stored false

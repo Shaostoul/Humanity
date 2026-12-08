@@ -1,0 +1,13 @@
+desktop: every phone without M's act     | book ["p1"] | stopped true | Q Open 2-0 Some(Provisional)
+desktop: phone A (M's act sealed to A)   | book ["p1", "p2a"] | stopped false | Q Passed 2-0 Some(Final)
+desktop: A's have heads include M's act: false | A's answer to a member asking for it: 0 items
+desktop: phone B2 (M2's act on 2b)       | book ["p1", "p2b"] | stopped false | Q Passed 2-0 Some(Final)
+desktop g1b: flood 9994 entries built in 13396 ms
+  take batch: merged 2500 | log entries now 2507 | stores 1 folds 1
+  take batch: merged 2500 | log entries now 5007 | stores 1 folds 1
+  take batch: merged 2500 | log entries now 7507 | stores 1 folds 1
+  take batch: merged 2494 | log entries now 10001 | stores 1 folds 1
+desktop: V1's honest vote, from V1: merged 0 | stored false | parked 0
+desktop: the owner's removal of the flooder: merged 0 | stored false
+desktop: store(base+flood+vote) keeps the vote false (10002 objects) | store(base+vote+flood) keeps it true (10002 objects)
+elapsed 48330 ms

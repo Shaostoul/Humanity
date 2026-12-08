@@ -1,0 +1,32 @@
+Part 1: the v2 shapes, told = everything stored (best case), answer oldest first, wanted last, 64 a time
+  gap   1 x 1000: synced in 16 answers
+  gap  10 x   30: synced in 5 answers
+  gap  50 x   20: synced in 16 answers
+  gap  50 x    6: synced in 5 answers
+  gap 200 x    5: synced in 16 answers
+  gap  33 x    8: synced in 5 answers
+
+Part 2: told heads as X1 defines them (at most 32), book mode, asker lacks only the newest page
+   20 members, 1 unrecorded entry each: page arrives on answer 1
+   30 members, 1 unrecorded entry each: page arrives on answer 1
+   33 members, 1 unrecorded entry each: page arrives on answer 1
+   48 members, 1 unrecorded entry each: page arrives on answer 1
+   64 members, 1 unrecorded entry each: page arrives on answer 1
+   65 members, 1 unrecorded entry each: page arrives on answer 1
+  250 members, 1 unrecorded entry each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+   20 members, 2 unrecorded entries each: page arrives on answer 1
+   30 members, 2 unrecorded entries each: page arrives on answer 1
+   33 members, 2 unrecorded entries each: page arrives on answer 1
+   48 members, 2 unrecorded entries each: page arrives on answer 1
+   64 members, 2 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+   65 members, 2 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+  250 members, 2 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+   20 members, 3 unrecorded entries each: page arrives on answer 1
+   30 members, 3 unrecorded entries each: page arrives on answer 1
+   33 members, 3 unrecorded entries each: page arrives on answer 1
+   48 members, 3 unrecorded entries each: page arrives on answer 1
+   64 members, 3 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+   65 members, 3 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+  250 members, 3 unrecorded entries each: page NEVER arrives in 50 answers (every answer = 64 duplicates the asker already stores; 0 stored)
+
+(For contrast: round seven answered the asked id FIRST; here every parent of P1 is stored, so P1 would store on arrival.)

@@ -1,0 +1,21 @@
+{
+ "configurations": 119,
+ "mismatches": 0,
+ "afterGuard_count": 80,
+ "afterGuard_attackerWins": 50,
+ "afterGuard_examples": [
+  "n1 p1 k0 h0: follow",
+  "n2 p1 k0 h1: split",
+  "n2 p2 k0 h0: follow",
+  "n3 p1 k1 h1: follow",
+  "n3 p2 k0 h1: follow",
+  "n3 p2 k1 h0: follow",
+  "n3 p3 k0 h0: follow",
+  "n4 p1 k1 h2: split"
+ ],
+ "beforeGuard_alwaysFollow": true,
+ "beforeGuard_count": 39,
+ "beforeGuard_exactHalfSplits": [],
+ "honestOnlyAfterGuard_attackerWins": [],
+ "firstMismatches": []
+}

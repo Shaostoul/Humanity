@@ -1,0 +1,12 @@
+rc1 desktop: log of 1044 objects
+  stranger, 2 entries                                  stores 0 folds 0 | take_notes 0 ms (+ take_into's ids 35 ms) | merged 0 | parked 2
+  former member X, 2 entries after the removal         stores 1 folds 0 | take_notes 127 ms (+ take_into's ids 35 ms) | merged 0 | parked 2
+  former member X, 2 old-view entries (shadowed)       stores 1 folds 1 | take_notes 158 ms (+ take_into's ids 35 ms) | merged 2 | parked 0
+  member, 2 entries                                    stores 1 folds 1 | take_notes 157 ms (+ take_into's ids 35 ms) | merged 2 | parked 0
+rc1 desktop: log of 3044 objects
+  stranger, 2 entries                                  stores 0 folds 0 | take_notes 0 ms (+ take_into's ids 104 ms) | merged 0 | parked 2
+  former member X, 2 entries after the removal         stores 1 folds 0 | take_notes 373 ms (+ take_into's ids 104 ms) | merged 0 | parked 2
+  former member X, 2 old-view entries (shadowed)       stores 1 folds 1 | take_notes 461 ms (+ take_into's ids 104 ms) | merged 2 | parked 0
+  member, 2 entries                                    stores 1 folds 1 | take_notes 459 ms (+ take_into's ids 103 ms) | merged 2 | parked 0
+rc2 desktop: parked 32 objects (waits true) | wants while taking: 565 items, 960 ids
+rc2 desktop: over the week, one look-over every 10 min: 45315 more want items, 128896 ids

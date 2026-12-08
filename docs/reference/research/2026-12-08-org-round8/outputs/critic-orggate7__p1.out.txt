@@ -1,0 +1,1 @@
+one stranger, 40 notes of 4 objects: stores 0, folds 0, parked list changed on 40 of 40 notes (each change = one whole-file save on the desktop)

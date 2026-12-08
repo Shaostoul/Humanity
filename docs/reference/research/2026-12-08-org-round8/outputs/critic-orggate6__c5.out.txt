@@ -1,0 +1,2 @@
+website, before the flood: log 44 objects | one member's note: stores 1 folds 1, 68 ms
+website, after it (what every phone keeps): log 2043 objects | one member's note: stores 1 folds 1, 2253 ms

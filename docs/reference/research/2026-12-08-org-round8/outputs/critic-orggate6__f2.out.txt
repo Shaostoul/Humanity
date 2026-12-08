@@ -1,0 +1,10 @@
+B a member (book): true | A a member: false
+honest set 16 | store keeps 16 | keeps vB true
+  card, whole set: waiting 2-1-0 of 4 closes 0 | card, stored: waiting 2-1-0 of 4 closes 0
+after 2000 old-view entries by the removed inviter:
+  B still a member (fold of everything): true | vB refused: null
+  store keeps vB: true | keeps vD: true | keeps B's acceptance: true
+  card, whole set: waiting 2-1-0 of 4 closes 0 | card, stored: waiting 2-1-0 of 4 closes 0
+  B signs a vote on Q2; B's own store keeps it: false | keeps Q2: true
+
+[exited with code 0]

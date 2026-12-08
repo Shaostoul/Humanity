@@ -1,0 +1,20 @@
+{
+ "control_rowKept": {
+  "rowPresent": true,
+  "MlostOnZ": true,
+  "MlostOnW": false,
+  "MlostInTruth": true,
+  "ZdropsUnread": false,
+  "WstoresAndFoldsRemovedMembersNote": false,
+  "removedMembersVoteCountedByPsClose": false
+ },
+ "N2_asV9States": {
+  "rowPresent": false,
+  "MlostOnZ": true,
+  "MlostOnW": false,
+  "MlostInTruth": true,
+  "ZdropsUnread": true,
+  "WstoresAndFoldsRemovedMembersNote": true,
+  "removedMembersVoteCountedByPsClose": true
+ }
+}
