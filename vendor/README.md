@@ -195,6 +195,9 @@ keeps), and the rest applied with small offsets. The PR's tests come with it:
 `bidi_text_keeps_one_glyph_per_char_in_logical_order`, `rtl_rows_are_placed_in_visual_order`,
 `rtl_cursor_sits_on_the_right_side_of_its_glyph` and
 `a_letter_the_font_composes_from_several_glyphs_is_one_glyph`.
+A consequence for any code of ours: since #8577 a glyph's `chr` holds only the FIRST character of
+its cluster, so text can never be rebuilt from a galley's glyphs; read it from the galley's job
+text instead.
 
 *Caret never inside a cluster (our own, since 2026-12-07).* With #8577, the rest of a cluster (a
 vowel sign the font draws around its letter, the joined parts of an emoji) is a zero-width glyph at

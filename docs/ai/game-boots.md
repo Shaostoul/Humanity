@@ -262,6 +262,12 @@ Graphics > Prepare the 3D world says (`src/engine/world_prep.rs`). Two things fo
   waits for `autopilot_done.json` as it always did, now a little longer (the preparation, about 8 to
   12 s on this PC). A phone answers at once (it has no 3D world).
 
+**Timing startup before and after a change (2026-12-08):** compare COPIES of each exe under a new
+name, never `target/release/HumanityOS.exe` run from where it was built: run from its build path,
+the same bytes are slower at getting the graphics adapter, which made a before/after look worse than
+it was (the every-writing-system fonts work). Take the median of several boots, and discard any run
+made while the machine was busy compiling.
+
 Switches for a boot: `HUMANITY_WORLD_PREP=background|on_play|at_start` overrides the setting;
 `HUMANITY_PAGES_FIRST=1` is on Play, `=0` the old order (world before the first frame).
 `just verify-phone-start` measures all three and judges the frame's share of the preparation
