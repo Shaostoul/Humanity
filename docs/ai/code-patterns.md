@@ -26,6 +26,15 @@ Every source file under `src/` and `web/` has a line in **`docs/ai/code-map.md`*
 
 The `<script>` order in `web/chat/index.html` is load-bearing for an IIFE shell. READ IT OFF THAT FILE, and add a new script there in dependency order. A copy of the list lived here and drifted (it named `chat-voice.js` after that was split into five files, and omitted nine that exist), so it was dropped on 2026-10-19: do not re-add it.
 
+**Versioned scripts (2026-12-08):** a page loads a shared script as `name.js?v=<date>`, and
+`scripts/tests/fixtures/script-versions.json` pins the bytes each version means. After changing such
+a script, give it a new `?v=` on EVERY page that loads it, then run
+`node scripts/record-script-versions.js`. The test that catches a stale `?v=` runs inside
+`just verify`, not the quicker checks, so it surfaces late.
+
+**Plural words in phone checks:** a plural key in `data/i18n/en.json` is read with `tn(key, n)`; `t`
+returns the key itself, so a phone-web check that reads it with `t` measures the wrong text.
+
 ## REST routes
 
 `src/relay/mod.rs` is the only complete list (129 `.route(` calls on 2026-10-19, the whole `/api/v2/*` surface included). Before concluding an endpoint does not exist, grep it: `grep -n '\.route(' src/relay/mod.rs`. The partial copy that lived here was dropped on 2026-10-19: do not re-add it. Not obvious from the router: `/api/send` and `/api/vault/sync` are authenticated by a Dilithium3 signature (`/api/vault/sync` as a signed request: shape under Key patterns), and `/api/upload` is multipart and needs an upload token.
