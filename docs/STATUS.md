@@ -522,13 +522,13 @@ is not built yet.
 | Solar system database | ✅ | 70+ celestial bodies with orbital and physical data (v0.42.0) |
 | Materials database | ✅ | 92 materials with properties (v0.42.0) |
 | Components database | ✅ | 102 components for crafting/construction (v0.42.0) |
-| Items and recipes | ✅ | ~781 items, ~366 recipes (`just data-counts`) |
+| Items and recipes | ✅ | ~1,375 items, ~393 recipes (`just data-counts`) |
 | Plants database | ✅ | 164 plants with growth stages and requirements |
 | Creatures database | ✅ | 99 creatures with behaviors and stats |
 | Spells database | ✅ | 149 spells across multiple schools of magic (v0.90.0) |
 | Structures database | ✅ | 163 structures for construction (v0.90.0) |
 | Status effects | ✅ | 80 status effects (buffs, debuffs, conditions) (v0.90.0) |
-| Enchantments | ✅ | 133 enchantments for equipment (v0.90.0) |
+| Enchantments | ✅ | 92 enchantments for equipment, tagged magic or tech (2026-12-08) |
 | Trade goods | ✅ | 185 items with balanced pricing (v0.90.0) |
 | Factions | ✅ | Faction definitions with relations and territories (v0.90.0) |
 | Biomes | ✅ | Biome definitions with flora/fauna/climate (v0.90.0) |

@@ -6643,9 +6643,10 @@ Manhattan/service-height auto-router that runs pipes up to the ceiling and down 
 - Data: `data/components.csv`
 
 ### Items Database
-~781 items for crafting, construction, and gameplay. (Counts here are
+~1,375 items for crafting, construction, and gameplay. (Counts here are
 approximate and drift as data grows; run `just data-counts` for live figures.)
 - Data: `data/items.csv`
+- Real equipment sets (2026-12-08), each cited row by row in `docs/reference/research/2026-12-08-items/`: kitchen utensils and cookware (123 items, 13 held tools), weapons and their ammunition (142 items, 113 rows in `data/equipment.csv`), and body armor, helmets and shields (99).
 
 ### Recipes Database
 ~444 recipes for crafting and construction.
@@ -6747,7 +6748,7 @@ holds on there (it used to drop you); stepping away from it is a fall.
   verb, and a `[Falls]` run.log line per landing
 
 ### Enchantments Database (v0.90.0)
-133 enchantments for equipment with tier scaling and compatibility rules.
+92 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
 - Data: `data/enchantments.csv`
 
 ### Trade Goods (v0.90.0)
