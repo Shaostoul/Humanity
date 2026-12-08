@@ -54,3 +54,21 @@ shovel_0,grip_r,0,0,0,0,0,0,7,kinetic,2.2,,Flat-blade earth mover with a mean sw
 knife_utility_0,grip_r,0,0,0,0,0,0,6,kinetic,1.6,,Small blade for close work,power,blades
 knife_combat_0,grip_r,0,0,0,0,0,0,12,kinetic,1.8,,Fixed fighting blade,power,blades
 spear_0,grip_r,0,0,0,0,0,0,15,kinetic,3.0,,Thrusting reach - keep the wolf at pole's length,staff,polearms
+# --- Kitchen utensils and cookware (2026-12-08) ---
+# Held kitchen tools: a grip so the hand can hold them, and the strike stats every held tool here has. skill is
+# the combat skill a landed strike trains (the column's meaning above), so knives train blades and the pin, the
+# mallet and the skillet train impact_weapons; cooking is trained by recipes, not by hitting things. The chef's
+# knife, santoku and nakiri take the pinch grip cooks are taught (thumb and index on the blade at the handle).
+chef_knife_0,grip_r,0,0,0,0,0,0,9,kinetic,1.7,,Broad 20 cm kitchen blade held in a pinch grip,pinch,blades
+santoku_knife_0,grip_r,0,0,0,0,0,0,8,kinetic,1.7,,Flat-edged slicer held in a pinch grip,pinch,blades
+nakiri_knife_0,grip_r,0,0,0,0,0,0,6,kinetic,1.65,,Square-tipped vegetable knife - no point to thrust with,pinch,blades
+paring_knife_0,grip_r,0,0,0,0,0,0,4,kinetic,1.55,,Tiny blade for work in the hand,power,blades
+kitchen_utility_knife_0,grip_r,0,0,0,0,0,0,5,kinetic,1.6,,Mid-size kitchen blade,power,blades
+bread_knife_0,grip_r,0,0,0,0,0,0,6,kinetic,1.75,,Long serrated saw of a blade,power,blades
+boning_knife_0,grip_r,0,0,0,0,0,0,7,kinetic,1.65,,Narrow stiff blade made to find the joints,power,blades
+fillet_knife_0,grip_r,0,0,0,0,0,0,5,kinetic,1.65,,Thin flexible blade that bends before it bites,power,blades
+carving_knife_0,grip_r,0,0,0,0,0,0,8,kinetic,1.75,,Long narrow slicing blade,power,blades
+meat_cleaver_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Heavy chopper that splits joints by its own weight,power,blades
+rolling_pin_0,grip_r,0,0,0,0,0,0,5,kinetic,1.75,,Hardwood rod - rolls dough and makes a fair club,power,impact_weapons
+meat_mallet_0,grip_r,0,0,0,0,0,0,6,kinetic,1.6,,Studded mallet for pounding cutlets thin,power,impact_weapons
+skillet_cast_iron_0,grip_r,0,0,0,0,0,0,9,kinetic,1.75,,Three and a half kilograms of cast iron on a handle,power,impact_weapons

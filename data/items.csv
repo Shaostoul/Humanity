@@ -1267,3 +1267,137 @@ poultice_0,Poultice,medical,medical,plant_fiber,0.1,20,0,Herbal compress wrapped
 med_kit_advanced_0,Advanced Medkit,medical,medical,abs_plastic,1.0,5,0,Sutures and sterile instruments and dressings for procedures beyond first aid,solid,3.17
 lockpick_0,Lockpick,tool,security,steel,0.02,1,100,Thin steel pick and tension wrench for opening a pin-tumbler lock without its key,solid,0.01
 sextant_0,Sextant,tool,navigation,brass,0.5,1,200,Mirror instrument that measures the height of the sun or a star above the horizon to find latitude,solid,0.17
+# --- Kitchen utensils and cookware (2026-12-08) ---
+# Sources and the volume rule: docs/reference/research/2026-12-08-items/kitchen.md. weight_kg is a typical real
+# one from maker or retailer listings; volume_l is the space it fills (round vessels: the body's cylinder with the
+# lid on and handles not counted; flat and long things: their box; stacked plates and nested bowls: one in the stack).
+# Knives
+chef_knife_0,Chef's Knife,tool,kitchen,stainless_steel,0.18,1,400,All-purpose 20 cm blade with a curved edge that rocks to chop and mince; pinch the blade at the handle for control,solid,0.36
+paring_knife_0,Paring Knife,tool,kitchen,stainless_steel,0.05,1,400,Short 8 cm blade for work held in the hand: peeling and trimming and coring fruit and vegetables,solid,0.07
+bread_knife_0,Bread Knife,tool,kitchen,stainless_steel,0.13,1,400,Long serrated blade that saws through crusty bread and ripe tomatoes without crushing them,solid,0.30
+boning_knife_0,Boning Knife,tool,kitchen,stainless_steel,0.08,1,400,Narrow stiff 15 cm blade that follows bones and joints to free meat from the carcass with little waste,solid,0.17
+fillet_knife_0,Fillet Knife,tool,kitchen,stainless_steel,0.09,1,400,Thin flexible blade that bends along a fish's backbone and slides between the skin and the flesh,solid,0.16
+santoku_knife_0,Santoku Knife,tool,kitchen,stainless_steel,0.11,1,400,Japanese-style 17 cm blade with a flat edge and a dropped tip for straight-down slicing and dicing,solid,0.27
+nakiri_knife_0,Nakiri Knife,tool,kitchen,stainless_steel,0.15,1,400,Rectangular Japanese vegetable knife whose dead-flat edge cuts all the way through in one push,solid,0.30
+carving_knife_0,Carving Knife,tool,kitchen,stainless_steel,0.12,1,400,Long narrow blade for slicing cooked roasts and poultry into thin even slices,solid,0.20
+meat_cleaver_0,Meat Cleaver,tool,kitchen,stainless_steel,0.45,1,500,Heavy rectangular blade that chops through joints and small bones by its own weight,solid,0.62
+kitchen_utility_knife_0,Kitchen Utility Knife,tool,kitchen,stainless_steel,0.07,1,400,Mid-size 13 cm blade between a paring knife and a chef's knife for sandwiches and small produce,solid,0.12
+steak_knife_0,Steak Knife,tool,kitchen,stainless_steel,0.07,10,400,Sharp table knife often serrated for cutting cooked meat on the plate,solid,0.07
+honing_steel_0,Honing Steel,tool,kitchen,steel,0.25,1,600,Ridged steel rod that straightens a knife's bent edge between sharpenings: a few light strokes before each use,solid,0.57
+waterstone_0,Waterstone (1000/6000 grit),tool,kitchen,ceramic,0.69,1,300,Soak-before-use sharpening stone: the 1000 side sharpens a dull edge and the 6000 side polishes it,solid,0.30
+kitchen_shears_0,Kitchen Shears,tool,kitchen,stainless_steel,0.12,1,400,Sturdy scissors for snipping herbs and cutting twine and poultry; they come apart for washing,solid,0.30
+# Cutting boards
+cutting_board_wood_0,Maple Cutting Board,tool,kitchen,maple,3.7,1,400,Thick 46 x 30 cm hardwood board that is kind to knife edges; scrub it with hot soapy water and oil it when it looks dry,solid,5.3
+cutting_board_plastic_0,Plastic Cutting Board,tool,kitchen,hdpe,1.15,5,200,Polyethylene board that can go in a dishwasher; keep one for raw meat only so its juices never reach food eaten raw,solid,1.24
+cutting_board_bamboo_0,Bamboo Cutting Board,tool,kitchen,bamboo,1.0,5,300,Light board of glued bamboo strips: harder on knife edges than maple but cheap and quick to regrow,solid,1.44
+# Utensils and food prep
+wooden_spoon_0,Wooden Spoon,tool,kitchen,maple,0.04,10,200,Hardwood spoon for stirring hot pots: it never scratches a pan and its handle stays cool,solid,0.36
+slotted_spoon_0,Slotted Spoon,tool,kitchen,stainless_steel,0.09,5,500,Large spoon with slots that lifts food out of boiling water or oil and leaves the liquid behind,solid,0.69
+ladle_0,Ladle,tool,kitchen,stainless_steel,0.15,5,500,Deep long-handled cup for serving soup and stew and for filling canning jars,solid,2.0
+spatula_silicone_0,Silicone Spatula,tool,kitchen,silicone,0.06,5,250,Flexible heat-safe blade that scrapes bowls clean and stirs eggs without scratching a pan,solid,0.21
+turner_0,Turner,tool,kitchen,stainless_steel,0.10,5,500,Wide flat spatula that slides under eggs and pancakes and burgers to flip them,solid,0.79
+fish_spatula_0,Fish Spatula,tool,kitchen,stainless_steel,0.07,5,400,Thin flexible slotted turner that slips under delicate fish fillets without breaking them,solid,0.42
+tongs_0,Kitchen Tongs,tool,kitchen,stainless_steel,0.17,5,500,Spring-hinged 30 cm grabbers that turn meat and lift hot food while your hand stays back from the heat,solid,0.45
+whisk_0,Balloon Whisk,tool,kitchen,stainless_steel,0.08,5,400,Loops of thin wire that beat air into cream and egg whites and smooth lumps out of sauces,solid,1.47
+potato_masher_0,Potato Masher,tool,kitchen,stainless_steel,0.20,5,500,Wire head on a handle that mashes cooked potatoes and beans and soft fruit,solid,1.4
+vegetable_peeler_0,Vegetable Peeler,tool,kitchen,stainless_steel,0.04,5,300,Swivel blade that shaves off a thin skin so less of the vegetable is lost than with a knife,solid,0.20
+box_grater_0,Box Grater,tool,kitchen,stainless_steel,0.30,1,400,Four-sided grater from fine to coarse with a slicing slot for cheese and carrots and cabbage,solid,2.4
+rasp_grater_0,Rasp Grater,tool,kitchen,stainless_steel,0.08,5,300,Fine etched rasp for citrus zest and garlic and hard cheese; take only the colored skin as the white pith is bitter,solid,0.24
+can_opener_0,Can Opener,tool,kitchen,steel,0.16,1,300,Hand-crank opener whose wheel cuts round a can's lid; wash the wheel so old food does not reach the next can,solid,0.48
+garlic_press_0,Garlic Press,tool,kitchen,stainless_steel,0.25,1,400,Hinged press that forces peeled garlic cloves through a grid of small holes,solid,0.43
+mortar_pestle_0,Mortar and Pestle,tool,kitchen,granite,3.2,1,1000,Heavy stone bowl and club for crushing spices and seeds and herbs into powder or paste,solid,2.7
+colander_0,Colander,tool,kitchen,stainless_steel,0.45,1,500,Perforated 4.7 L bowl on a foot ring for draining pasta and rinsing beans and vegetables,solid,8.0
+fine_mesh_sieve_0,Fine-Mesh Sieve,tool,kitchen,stainless_steel,0.20,1,300,Wire-mesh strainer for sifting flour and straining stock and rinsing small grains,solid,3.0
+funnel_0,Kitchen Funnel,tool,kitchen,stainless_steel,0.07,5,500,Narrow-spout cone for pouring liquids and dry goods into bottles and jars without spilling,solid,0.8
+canning_funnel_0,Canning Funnel,tool,kitchen,stainless_steel,0.10,5,500,Wide short funnel that sits in a jar's mouth so the rim stays clean for a good seal,solid,1.0
+measuring_cups_0,Measuring Cups,tool,kitchen,stainless_steel,0.30,1,500,Nested scoops from 1/4 to 1 cup for dry ingredients: fill and level off with a straight edge,solid,1.3
+measuring_spoons_0,Measuring Spoons,tool,kitchen,stainless_steel,0.08,1,500,Ring of spoons from 1/8 teaspoon to 1 tablespoon (15 ml) for small exact amounts of salt and leavening and spice,solid,0.16
+kitchen_scale_0,Kitchen Scale,tool,kitchen,abs_plastic,0.50,1,150,Battery scale that weighs to the gram up to 5 kg; weighing flour is far more exact than scooping cups,solid,0.9
+candy_thermometer_0,Candy and Frying Thermometer,tool,kitchen,stainless_steel,0.10,1,150,Clip-on thermometer that reads sugar syrup and frying oil up to about 200 C (400 F),solid,0.45
+oven_thermometer_0,Oven Thermometer,tool,kitchen,stainless_steel,0.06,1,200,Dial thermometer that hangs inside an oven to show its true heat; many ovens run hotter or cooler than their dial,solid,0.22
+fridge_thermometer_0,Refrigerator Thermometer,tool,kitchen,plastic,0.04,5,150,Shows whether a fridge keeps food at 4 C (40 F) or colder and a freezer at -18 C (0 F) as USDA advises,solid,0.10
+kitchen_timer_0,Kitchen Timer,tool,kitchen,plastic,0.08,1,150,Wind-up timer that rings when the minutes run out so no food is forgotten on the heat,solid,0.25
+salad_spinner_0,Salad Spinner,tool,kitchen,plastic,0.90,1,200,Basket that spins inside a bowl to fling water off washed greens so dressing clings to them,solid,8.0
+mandoline_0,Mandoline Slicer,tool,kitchen,stainless_steel,0.60,1,300,Adjustable blade on a ramp for thin even slices; always use its hand guard because it cuts fingers as easily as food,solid,2.4
+food_mill_0,Food Mill,tool,kitchen,stainless_steel,1.5,1,500,Hand-cranked strainer that purees cooked tomatoes and apples and holds back the skins and seeds,solid,6.1
+meat_grinder_0,Meat Grinder,tool,kitchen,iron,3.5,1,800,Clamp-on hand-crank grinder that pushes meat through a cutting plate for sausage and burger; keep the meat cold,solid,6.0
+meat_mallet_0,Meat Mallet,tool,kitchen,aluminum,0.35,1,500,Two-faced mallet that pounds cutlets to an even thickness so they cook through at the same time,solid,0.88
+citrus_squeezer_0,Citrus Squeezer,tool,kitchen,aluminum,0.30,1,400,Hinged hand press that squeezes lemon and lime halves and holds back the seeds,solid,0.9
+pepper_mill_0,Pepper Mill,tool,kitchen,maple,0.30,1,400,Twist-top burr grinder for whole peppercorns; freshly ground pepper keeps far more of its aroma,solid,1.0
+spider_strainer_0,Spider Strainer,tool,kitchen,stainless_steel,0.15,5,400,Wide wire-mesh skimmer that lifts dumplings and fried food out of boiling water or hot oil,solid,2.3
+egg_beater_0,Rotary Egg Beater,tool,kitchen,stainless_steel,0.30,1,400,Hand-cranked pair of beaters that whips eggs and cream with no electricity,solid,2.1
+butter_churn_0,Butter Churn,tool,kitchen,glass,2.0,1,200,Glass jar with a cranked paddle that churns cream until the butter separates from the buttermilk,solid,6.0
+cheesecloth_0,Cheesecloth,tool,kitchen,cotton,0.05,10,30,Loose-woven cotton cloth for draining cheese curds and straining stock; boil it clean to reuse it,solid,0.20
+trivet_0,Trivet,tool,kitchen,iron,0.50,5,1000,Footed iron stand that keeps a hot pot off the table or counter so it does not scorch,solid,0.8
+oven_mitt_0,Oven Mitt,tool,kitchen,cotton,0.12,5,100,Quilted insulated mitt for hot pans and oven racks; keep it dry because a damp mitt lets the heat through,solid,1.8
+dish_towel_0,Dish Towel,tool,kitchen,cotton,0.06,10,80,Absorbent cotton cloth for drying dishes and hands; wash it often because a damp towel breeds bacteria,solid,0.30
+dish_brush_0,Dish Brush,tool,kitchen,plant_fiber,0.05,5,60,Stiff-bristled brush that scrubs pots and plates and dries faster than a sponge so it stays cleaner,solid,0.30
+wash_basin_0,Dish Basin,tool,kitchen,plastic,0.50,1,200,Plastic tub for washing up where there is no sink: wash and rinse and sanitize in three tubs in a row,solid,17.0
+# Cookware
+skillet_cast_iron_0,Cast-Iron Skillet,tool,kitchen,iron,3.5,1,1000,Heavy 30 cm pan that holds heat for searing and baking and lasts for generations; dry it and oil it so it never rusts,solid,4.1
+frying_pan_0,Stainless Frying Pan,tool,kitchen,stainless_steel,1.0,1,600,Steel pan with an aluminum core for browning and pan sauces; heat the pan before the oil and food sticks less,solid,2.7
+frying_pan_nonstick_0,Nonstick Frying Pan,tool,kitchen,aluminum,0.90,1,200,Coated aluminum pan for eggs and fish; medium heat and wooden or silicone tools make the coating last,solid,2.5
+frying_pan_carbon_steel_0,Carbon Steel Pan,tool,kitchen,steel,1.5,1,1000,Steel pan that seasons as slick as cast iron but weighs less and heats faster; dry it and oil it after washing,solid,2.5
+saucepan_0,Saucepan,tool,kitchen,stainless_steel,1.3,1,600,Lidded 2.8 L pot with one long handle for sauces and grains and reheating,solid,3.6
+saute_pan_0,Saute Pan,tool,kitchen,stainless_steel,1.7,1,600,Wide straight-sided lidded pan for searing and then simmering in the same pan,solid,4.8
+stockpot_0,Stockpot,tool,kitchen,stainless_steel,2.4,1,600,Tall lidded 11 L pot for stock and soup and for boiling pasta or corn for a crowd,solid,16.0
+dutch_oven_0,Dutch Oven,tool,kitchen,iron,5.1,1,1000,Heavy lidded 5 L cast-iron pot for braises and stews and crusty bread that goes from stovetop to oven,solid,8.6
+dutch_oven_enameled_0,Enameled Dutch Oven,tool,kitchen,iron,6.2,1,800,Cast-iron pot glazed with enamel: no seasoning needed and safe for acidic tomato and wine dishes,solid,8.5
+camp_dutch_oven_0,Camp Dutch Oven,tool,kitchen,iron,8.4,1,1000,Legged cast-iron pot with a rimmed lid that holds hot coals on top for baking over a campfire,solid,12.4
+wok_0,Wok,tool,kitchen,steel,1.6,1,1000,Deep round-sided 35 cm steel pan for stir-frying over high heat; season it like cast iron,solid,11.2
+pressure_cooker_0,Pressure Cooker,tool,kitchen,stainless_steel,2.4,1,500,Locking-lid 5.7 L pot that cooks beans and tough meat in a fraction of the time; too small for safe canning (USDA),solid,8.4
+tea_kettle_0,Stovetop Kettle,tool,kitchen,stainless_steel,1.1,1,600,Whistling 2 L kettle that boils water on any stove or fire and sings when it is ready,solid,5.1
+billy_can_0,Billy Can,tool,kitchen,stainless_steel,0.30,1,600,Light 1.5 L lidded pail with a wire bail that hangs over a campfire to boil water and cook,solid,1.9
+percolator_0,Coffee Percolator,tool,kitchen,stainless_steel,1.0,1,500,Stovetop pot that cycles boiling water up a tube and over coffee grounds; works over a campfire too,solid,3.8
+griddle_0,Cast-Iron Griddle,tool,kitchen,iron,3.8,1,1000,Flat cast-iron slab that spans two burners for pancakes and flatbread; the ridged side grills,solid,2.7
+roasting_pan_0,Roasting Pan,tool,kitchen,stainless_steel,2.3,1,600,Large deep pan with a rack that lifts a roast or bird out of its drippings; make gravy from what collects,solid,12.5
+steamer_basket_0,Steamer Basket,tool,kitchen,stainless_steel,0.20,5,400,Folding perforated basket that holds vegetables above simmering water to steam them,solid,0.9
+camp_grill_grate_0,Campfire Grill Grate,tool,kitchen,steel,2.0,1,600,Steel grate on folding legs that holds pots and food over a campfire,solid,5.4
+# Bakeware
+sheet_pan_0,Half Sheet Pan,tool,kitchen,aluminum,0.73,5,500,Rimmed 45 x 33 cm aluminum pan for roasting vegetables and baking cookies; it browns evenly,solid,3.8
+loaf_pan_0,Loaf Pan,tool,kitchen,steel,0.55,5,500,Deep rectangular 22 x 11 cm pan for sandwich loaves and quick breads like banana bread,solid,2.5
+muffin_tin_0,Muffin Tin,tool,kitchen,steel,0.95,5,500,Pan of twelve cups for muffins and cupcakes and small egg bakes,solid,3.9
+cake_pan_0,Round Cake Pan,tool,kitchen,aluminum,0.35,5,500,Straight-sided 23 cm pan for layer cakes and cornbread; grease and line it so the cake turns out clean,solid,2.1
+pie_plate_0,Glass Pie Plate,tool,kitchen,glass,0.70,5,200,Shallow 24 cm glass dish for pies and quiche; you can see through it whether the bottom crust has browned,solid,2.4
+baking_dish_0,Glass Baking Dish,tool,kitchen,glass,1.9,1,200,Oven-safe 23 x 33 cm glass dish for casseroles and lasagna; never put it hot into cold water or it can shatter,solid,5.3
+cooling_rack_0,Cooling Rack,tool,kitchen,stainless_steel,0.40,5,500,Raised wire grid that lets air under hot baked goods so their bottoms do not go soggy,solid,2.6
+rolling_pin_0,Rolling Pin,tool,kitchen,maple,0.28,1,500,Tapered 50 cm hardwood rod for rolling dough to an even thickness; the tapered ends pivot for round crusts,solid,0.8
+pastry_brush_0,Pastry Brush,tool,kitchen,silicone,0.03,5,250,Silicone-bristled brush for egg wash and melted butter and glazes that washes clean,solid,0.18
+bench_scraper_0,Bench Scraper,tool,kitchen,stainless_steel,0.15,5,500,Flat steel blade with a handle for dividing dough and scooping chopped food off the board,solid,0.33
+pastry_blender_0,Pastry Blender,tool,kitchen,stainless_steel,0.12,5,400,Curved blades on a handle that cut cold butter into flour for flaky pie crust and biscuits,solid,0.65
+flour_sifter_0,Flour Sifter,tool,kitchen,stainless_steel,0.25,1,400,Crank-turned mesh cup that breaks up lumps and aerates flour and blends in the leavening,solid,1.9
+mixing_bowl_0,Mixing Bowl,tool,kitchen,stainless_steel,0.35,3,600,Large light 4.7 L steel bowl for doughs and batters and tossing salads,solid,6.8
+biscuit_cutters_0,Biscuit Cutters,tool,kitchen,stainless_steel,0.15,1,500,Nested round cutters for biscuits and scones; press straight down without twisting so they rise tall,solid,0.40
+pizza_stone_0,Pizza Stone,tool,kitchen,ceramic,3.7,1,300,Cordierite slab heated in the oven that crisps pizza and bread crusts; let it cool fully before washing or it can crack,solid,2.5
+pizza_peel_0,Pizza Peel,tool,kitchen,birch,0.80,1,300,Flat wooden paddle that slides pizza and bread onto and off a hot stone,solid,3.2
+proofing_basket_0,Proofing Basket,tool,kitchen,plant_fiber,0.20,5,200,Floured cane basket that holds shaped bread dough through its last rise and patterns the crust,solid,3.7
+bread_lame_0,Bread Lame,tool,kitchen,steel,0.02,5,100,Razor blade on a handle for slashing loaves just before baking so they open where you choose,solid,0.05
+# Storage and preserving
+canning_jar_half_pint_0,Canning Jar (half-pint),tool,container,glass,0.22,12,200,Mason-type 237 ml home-canning jar with its screw band for jam and jelly and sauces,solid,0.33
+canning_jar_quart_0,Canning Jar (quart),tool,container,glass,0.40,12,200,Mason-type 946 ml home-canning jar with its screw band for whole fruit and tomatoes and pickles,solid,1.2
+jar_lifter_0,Jar Lifter,tool,kitchen,steel,0.20,1,500,Rubber-gripped tongs shaped to lift hot jars straight up out of a canner without tipping them,solid,1.3
+headspace_tool_0,Headspace Tool,tool,kitchen,plastic,0.01,10,200,Notched plastic stick that frees air bubbles in a filled jar and measures its headspace; metal can chip the glass,solid,0.03
+fermentation_crock_0,Fermentation Crock,tool,container,ceramic,4.5,1,300,Glazed 7.5 L stoneware crock for sauerkraut and pickles fermented in brine,solid,11.3
+crock_weights_0,Crock Weights,tool,kitchen,ceramic,1.75,1,300,Two half-moon stoneware weights that keep vegetables under the brine so they ferment instead of molding,solid,1.0
+fermentation_lid_0,Fermentation Airlock Lid,tool,container,silicone,0.03,10,200,Jar lid with a one-way valve that lets fermenting gas out and keeps outside air out,solid,0.10
+food_storage_container_0,Glass Food Storage Container,tool,container,glass,0.60,5,200,Lidded 1 L glass box for leftovers; chill them within two hours and eat them within 3 to 4 days (USDA),solid,1.6
+storage_canister_0,Airtight Canister,tool,container,glass,0.90,5,200,Clamp-lid 2 L glass jar with a rubber seal that keeps flour and sugar and beans dry and free of pests,solid,2.7
+food_grade_bucket_0,Food-Grade Bucket,tool,container,hdpe,1.0,5,300,Lidded 19 L (5 gallon) bucket for storing grain and beans in bulk; use only buckets sold as food-grade,solid,24.0
+vacuum_food_jar_0,Vacuum Food Jar,tool,container,stainless_steel,0.52,5,300,Double-walled 470 ml steel jar that keeps food hot or cold for hours; fill it with boiling water first to preheat it,solid,0.9
+# Serving and eating
+dinner_plate_0,Dinner Plate,tool,kitchen,ceramic,0.90,10,150,Glazed stoneware plate about 27 cm across for a full meal,solid,1.6
+side_plate_0,Side Plate,tool,kitchen,ceramic,0.50,10,150,Glazed 20 cm stoneware plate for bread and salad and dessert,solid,0.8
+bowl_0,Bowl,tool,kitchen,ceramic,0.45,10,150,Deep glazed stoneware bowl that holds about 700 ml of soup or porridge or cereal,solid,1.3
+serving_bowl_0,Serving Bowl,tool,kitchen,ceramic,1.2,5,150,Wide glazed bowl for passing salad or vegetables or pasta at the table,solid,4.5
+serving_platter_0,Serving Platter,tool,kitchen,porcelain,1.3,5,150,Large oval porcelain dish for carving and serving meat and sides,solid,3.4
+drinking_glass_0,Drinking Glass,tool,kitchen,glass,0.30,10,100,Plain 350 ml glass tumbler for water and milk and juice,solid,0.5
+enamel_camp_mug_0,Enamel Camp Mug,tool,kitchen,steel,0.11,10,300,Enamel-coated steel mug that can sit on a camp stove to heat a drink; the rim gets hot too,solid,0.5
+enamel_camp_plate_0,Enamel Camp Plate,tool,kitchen,steel,0.20,10,300,Enamel-coated steel plate that will not shatter when dropped (the enamel can chip): the camp and trail dish,solid,1.0
+mess_kit_0,Mess Kit,tool,kitchen,aluminum,0.60,1,400,Nesting aluminum pot and pan and plate and cup that pack into one bundle for camp cooking,solid,2.5
+spork_0,Titanium Spork,tool,kitchen,titanium,0.018,10,800,One-piece spoon with fork tines at its tip: the lightest single utensil to carry,solid,0.07
+dinner_fork_0,Dinner Fork,tool,kitchen,stainless_steel,0.045,10,500,Four-tined stainless fork for eating; 18/10 steel (18% chromium and 10% nickel) resists rust better than 18/0,solid,0.10
+table_knife_0,Table Knife,tool,kitchen,stainless_steel,0.07,10,500,Blunt round-tipped knife for cutting soft food and spreading butter at the table,solid,0.07
+soup_spoon_0,Soup Spoon,tool,kitchen,stainless_steel,0.05,10,500,Large table spoon for soup and cereal; it is not a measuring tablespoon so use measuring spoons for recipes,solid,0.17
+chopsticks_0,Chopsticks,tool,kitchen,bamboo,0.012,20,100,Pair of bamboo sticks held in one hand to pick up food; the lower stick stays still and the upper one moves,solid,0.04
+pitcher_0,Pitcher,tool,kitchen,glass,0.90,1,100,Two-litre glass jug with a pouring lip for water and milk at the table,solid,3.0
+teapot_0,Teapot,tool,kitchen,ceramic,0.70,1,150,Glazed 1 L pot for steeping loose tea in hot water; rinse it with hot water first so the brew stays hot,solid,2.0
