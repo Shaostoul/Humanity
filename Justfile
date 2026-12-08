@@ -595,6 +595,11 @@ music-quiet-budgets *args:
 #
 # Static gate: both feature builds + lib tests + the relay test build + every lint in `just lints`. Boot half: verify-runtime.
 verify:
+    # The unreferenced-pub-item ratchet first (2026-12-07): it is pure node and takes seconds, but
+    # inside `just lints` it ran only after the 40-minute library tests, so a helper a rewrite
+    # orphaned failed the verify at the very end (round six of organisation decisions). It runs
+    # again inside `just lints`, a second at most.
+    node scripts/check-unreferenced.js
     node scripts/warnings-ratchet.js native
     # A time limit (2026-10-03): one library test hung during a combined
     # verify overnight (the run normally takes about 3 minutes once built) and
