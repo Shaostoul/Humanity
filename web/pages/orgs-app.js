@@ -210,8 +210,20 @@
       else if (msg.type === 'dm_new') inOrder(() => takeLive(msg));
       else if (msg.type === 'key_cards') inOrder(() => takeCards(msg));
       else if (msg.type === 'dm_put_ok' || msg.type === 'dm_put_refused') answer(msg);
+      else if (msg.type === 'resync') inOrder(() => resync());
     });
     mail.session.start();
+  }
+
+  /** `resync` (BUG-466): this page's socket fell behind the relay's broadcast channel and the relay
+   *  skipped what it missed: mail (the last note too, which no later one would reveal), a page of
+   *  this page's fetch, or a put's answer. The mailbox is fetched again from the read position, and
+   *  each note on its way goes back in the queue, to go again once that fetch is read (a member's
+   *  page keeps an object once), as the desktop's engine/org_mail.rs `unanswered`. */
+  function resync() {
+    queue([...mail.sent.values()]);
+    mail.sent.clear();
+    fetchMail((kept && kept.hw[location.host]) || 0);
   }
 
   function fetchMail(after) {
@@ -238,8 +250,16 @@
   async function takeLive(msg) {
     if (!msg.content) return;
     const took = await takeEnvelope(msg.content);
-    if (!mail.ref && Number(msg.id) > (kept.hw[location.host] || 0)) kept.hw[location.host] = Number(msg.id);
+    // The read position moves on live mail only once this page's own fetch is done (the chat's
+    // rule, 10o O1), and only to the very next number (BUG-466, 2026-12-08; the chat's
+    // handleDmNew): one past that means mail between was skipped on the way (a socket behind the
+    // relay's broadcast channel), so the mailbox is fetched again from the read position.
+    const hw = kept.hw[location.host] || 0;
+    const id = Number(msg.id);
+    const skipped = !mail.ref && id > hw + 1;
+    if (!mail.ref && id === hw + 1) kept.hw[location.host] = id;
     await saveBody();
+    if (skipped) fetchMail(hw);
     if (took) { render(); pump(); }
   }
 

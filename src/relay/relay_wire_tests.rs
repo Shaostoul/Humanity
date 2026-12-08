@@ -188,12 +188,21 @@ async fn the_setup_really_does_lag() {
 /// this is the failing case -- that form yields no message and ends the loop,
 /// which tore down the whole WebSocket and evicted the player from the game
 /// world and chat alike.
+///
+/// And it is TOLD it skipped (BUG-466, 2026-12-08): `resync` comes first, for
+/// that socket alone, because a skipped `dm_new`, mailbox page or put answer is
+/// gone and only the client can fetch it again. Seen red 2026-12-08 against
+/// `recv_skipping_lag` skipping silently: "a lagged socket is told it skipped,
+/// first" failed (it got m3).
 #[tokio::test]
 async fn a_lagged_socket_skips_ahead_instead_of_disconnecting() {
     let (tx, mut rx) = broadcast::channel::<RelayMessage>(2);
     for i in 0..5 {
         tx.send(sys(i)).unwrap();
     }
+    let told = recv_skipping_lag(&mut rx).await;
+    assert!(matches!(told, Some(RelayMessage::Resync)), "a lagged socket is told it skipped, first");
+    assert_eq!(serde_json::to_value(RelayMessage::Resync).unwrap(), serde_json::json!({ "type": "resync" }), "as a frame of its own type");
     let got = recv_skipping_lag(&mut rx).await;
     let Some(RelayMessage::System { message }) = got else {
         panic!("a lagged socket must keep receiving, not be dropped");

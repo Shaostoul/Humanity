@@ -148,3 +148,29 @@ fn a_forged_or_strangers_change_is_never_applied() {
     assert!(screens_dm(&mut b, &inner));
     assert_eq!(b.orgs_page.objects(&org).len(), n, "a stranger's note is not merged");
 }
+
+/// BUG-466'S `resync`: the relay told A's socket it skipped frames (it fell behind the broadcast
+/// channel), so the answer to a note on its way may be gone. The note goes back in A's queue, no
+/// answer is awaited for it any more, and it goes out again; B's app, which had it already, keeps
+/// it once.
+/// Seen red 2026-12-08 with the resync handling doing nothing (the frame dropped): "no answer is
+/// awaited any more" failed.
+#[test]
+fn a_note_whose_answer_was_skipped_goes_again_after_a_resync_and_is_kept_once() {
+    let ((sa, ka), (sb, kb)) = (identity(61), identity(62));
+    let (mut a, sent_a) = app(&sa, &ka, &[(&sb, &kb)]);
+    let (mut b, _sent_b) = app(&sb, &kb, &[(&sa, &ka)]);
+    let org = a.orgs_page.found(&sa, "Cart crew", "Saturday cans", Directory::Members).expect("founds");
+    a.orgs_page.sign(&sa, &org, Act::Invite { who: hex::decode(&kb).unwrap(), role: MEMBER.into(), until: now_ms() + 86_400_000 }).unwrap();
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "set up: the invitation reaches B");
+    assert!(!a.orgs_page.mail.sent.is_empty() && a.orgs_page.outbox_len() == 0, "set up: on its way, its answer not come");
+    let kept = b.orgs_page.objects(&org).len();
+
+    // What `resync` does to the sends on their way (engine/mailbox.rs `on_resync` calls it; that
+    // file is the engine's, which test code here may not reach: scripts/check-crate-layers.js).
+    crate::engine::put_answer::unanswered_now(&mut a);
+    assert!(a.orgs_page.mail.sent.is_empty(), "no answer is awaited any more");
+    assert!(a.orgs_page.outbox_len() >= 1, "the note waits to go again");
+    assert!(deliver(&mut a, &sent_a, &mut b, &kb, &sb) >= 1, "and goes again");
+    assert_eq!(b.orgs_page.objects(&org).len(), kept, "B's app keeps it once");
+}

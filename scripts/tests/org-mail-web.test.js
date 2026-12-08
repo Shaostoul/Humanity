@@ -105,3 +105,121 @@ test('a change goes in whole notes no longer than the limit', async () => {
   }
   assert.equal(notes.flatMap((t) => mail.parseNote(t).objects).length, all.length);
 });
+
+// ── BUG-466: a note skipped on the way (web/pages/orgs-app.js) ──────────────────────────────────
+// A socket that falls behind the relay's broadcast channel skips the live mail it missed
+// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 the page moved its read position to a
+// live note's own number, so when note N was skipped and N+1 came, N was never fetched, not even on
+// the next connection. Now live mail moves it only to the very next number; one past that fetches
+// the mailbox again from the read position (the desktop's net/mailbox_fetch.rs MailboxFetch::live,
+// the chat's handleDmNew, the Tasks page's mineTakeLive). orgs-app.js is a page script with no
+// exports, so its fetchMail, takeBatch and takeLive are taken from the file as written (from their
+// line to their closing brace, as dm-padding-web.test.js takes sealedPut) and run on one shared
+// state, the relay played by the test.
+// Seen red 2026-12-08 against takeLive as it was: "the read position does not pass the skipped
+// note" failed (actual n0 + 2), and "the day's first note does not move the read position by
+// itself" (actual the day's base).
+
+const vm = require('node:vm');
+
+/** orgs-app.js's function starting `head`, as written, compiled in `ctx`. */
+function orgsFunction(ctx, head) {
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const start = src.indexOf('  ' + head);
+  assert.ok(start >= 0, 'orgs-app.js has ' + head);
+  const end = src.indexOf('\n  }\n', start);
+  assert.ok(end > start, 'and its end');
+  return vm.runInContext(`(${src.slice(start, end + 4).trim()})`, ctx);
+}
+
+/** The page's mailbox state with its real fetchMail, takeBatch and takeLive; the relay recorded. */
+function orgsMailbox(hw) {
+  const host = 'chat.example';
+  const sent = [];
+  const taken = [];
+  let refs = 0;
+  let pumped = 0;
+  const ctx = {
+    Number,
+    Map,
+    location: { host },
+    kept: { hw: { [host]: hw } },
+    mail: { ref: null, after: 0, session: { send: (f) => sent.push(f) } },
+    newRef: () => 'orgs-ref-' + ++refs,
+    takeEnvelope: async (content) => { taken.push(content); return true; },
+    saveBody: async () => {},
+    render: () => {},
+    pump: () => { pumped++; },
+  };
+  vm.createContext(ctx);
+  ctx.fetchMail = orgsFunction(ctx, 'function fetchMail(');
+  const takeBatch = orgsFunction(ctx, 'async function takeBatch(');
+  const takeLive = orgsFunction(ctx, 'async function takeLive(');
+  return { ctx, taken, takeBatch, takeLive, hw: () => ctx.kept.hw[host], fetches: () => sent.filter((f) => f.type === 'dm_fetch'), pumped: () => pumped };
+}
+
+test('BUG-466: a note skipped on the way is fetched, and the read position never passes it', async () => {
+  const n0 = 20430 * 2 ** 20 + 4; // a mailbox number: the day shifted up by DAY_SHIFT (src/relay/storage/dms.rs), plus its place
+  const p = orgsMailbox(n0);
+  // Note n0 + 1 never reaches this socket; n0 + 2 does.
+  await p.takeLive({ id: n0 + 2, content: 'note-2' });
+  assert.deepEqual(p.taken, ['note-2'], 'the live note is taken at once');
+  assert.equal(p.hw(), n0, 'the read position does not pass the skipped note');
+  assert.deepEqual(p.fetches().map((f) => f.after_id), [n0], 'the mailbox is fetched again from the read position');
+  const ref = p.fetches()[0].ref;
+
+  await p.takeLive({ id: n0 + 3, content: 'note-3' });
+  assert.equal(p.fetches().length, 1, 'live mail while that fetch waits starts no second one');
+  assert.equal(p.hw(), n0, 'nor moves the read position');
+
+  await p.takeBatch({ type: 'dm_batch', ref, done: true, messages: [1, 2, 3].map((i) => ({ id: n0 + i, content: 'note-' + i })) });
+  assert.ok(p.taken.includes('note-1'), 'the skipped note is taken from the page');
+  assert.equal(p.hw(), n0 + 3, 'and the read position moves past every note the page brought');
+  assert.equal(p.ctx.mail.ref, null, 'the fetch is done');
+
+  await p.takeLive({ id: n0 + 4, content: 'note-4' });
+  assert.equal(p.hw(), n0 + 4, 'the very next number moves it');
+  assert.equal(p.fetches().length, 1, 'and fetches nothing');
+});
+
+test("BUG-466: the day's first note costs one fetch, and a duplicate none", async () => {
+  const n0 = 20430 * 2 ** 20 + 7;
+  const morning = 20431 * 2 ** 20; // the next day's base: every mailbox's first envelope that day
+  const p = orgsMailbox(n0);
+  await p.takeLive({ id: morning, content: 'morning' });
+  assert.equal(p.hw(), n0, "the day's first note does not move the read position by itself");
+  assert.deepEqual(p.fetches().map((f) => f.after_id), [n0], 'one fetch from the read position');
+  await p.takeBatch({ type: 'dm_batch', ref: p.fetches()[0].ref, done: true, messages: [{ id: morning, content: 'morning' }] });
+  assert.equal(p.hw(), morning, 'its page moves the position to it');
+
+  await p.takeLive({ id: morning, content: 'morning' });
+  assert.equal(p.hw(), morning, 'a duplicate moves nothing');
+  assert.equal(p.fetches().length, 1, 'and fetches nothing');
+  await p.takeLive({ id: morning + 1, content: 'and again' });
+  assert.equal(p.hw(), morning + 1, 'then the next number moves it');
+  assert.equal(p.fetches().length, 1, 'with no fetch');
+});
+
+// THE RELAY'S `resync` (BUG-466): the page's socket fell behind and the relay skipped what it
+// missed, the last note too (no later one reveals it) or a put's answer. The page fetches its
+// mailbox again from the read position, and each note on its way goes back in the queue, to go
+// again once that fetch is read (a member's page keeps an object once), as the desktop's
+// engine/org_mail.rs `unanswered`. Seen red 2026-12-08 against orgs-app.js with no `resync`:
+// "orgs-app.js has function resync(" failed.
+test('BUG-466: a resync fetches the mailbox again, and a note on its way goes back in the queue', async () => {
+  const n0 = 20430 * 2 ** 20 + 5;
+  const p = orgsMailbox(n0);
+  const item = { org: 'org-1', to: 'b2'.repeat(32), ids: ['obj-1'] };
+  p.ctx.kept.outbox = [];
+  p.ctx.mail.sent = new Map([['orgs-ref-a', item], ['orgs-ref-b', item]]); // one item, two notes
+  p.ctx.queue = orgsFunction(p.ctx, 'function queue(');
+  const resync = orgsFunction(p.ctx, 'function resync(');
+  resync();
+  assert.deepEqual(p.fetches().map((f) => f.after_id), [n0], 'the mailbox is fetched again from the read position');
+  assert.equal(p.ctx.mail.sent.size, 0, 'no answer is awaited any more');
+  assert.deepEqual(p.ctx.kept.outbox, [item], 'the note waits to go again, once');
+  await p.takeBatch({ type: 'dm_batch', ref: p.fetches()[0].ref, done: true, messages: [] });
+  assert.equal(p.pumped(), 1, 'and goes once that fetch is read');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /msg\.type === 'resync'\) inOrder\(\(\) => resync\(\)\)/, "the page's socket hands `resync` to it, in order with the mail");
+});

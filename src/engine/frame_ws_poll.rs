@@ -915,13 +915,15 @@ pub(crate) fn on_frame(
         }
         // Sealed-sender DMs, live and fetched (engine/mailbox.rs): only this
         // connection's own fetch pages count, and a live DM moves the read
-        // position only once that fetch is done (10o O1).
+        // position only once that fetch is done (10o O1), and only when it is
+        // the very next number; one past that fetches again (BUG-466).
         Some("dm_new") => {
             if let Some(c) = crate::engine::mailbox::on_new(gs, &val) {
                 out.push(Deferred::Notify(c));
             }
         }
         Some("dm_batch") => crate::engine::mailbox::on_batch(gs, &val),
+        Some("resync") => crate::engine::mailbox::on_resync(gs), // the relay skipped frames this socket fell behind on (BUG-466)
         // (legacy group_msg/group_history arms removed 2026-08-23)
         Some("reaction") => {
             // Single reaction: target_from + target_timestamp + emoji + from

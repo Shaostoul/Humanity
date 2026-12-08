@@ -473,6 +473,7 @@ test("a blocked key's DM is not stored or notified", async () => {
   sock.sent.length = 0;
   appended.length = 0;
 
+  store.setHighWater(40); // read to here, so 41 is the next number (BUG-466: one past it fetches again)
   await handle({ type: "dm_new", id: 41, content: dmEnvelope(BEN, "live words from Ben") });
   assert.deepEqual(store.conversation(BEN), [], "not stored");
   assert.equal(store.highWater, 41, "but taken from the mailbox, so it is not fetched again");
@@ -644,6 +645,8 @@ test("the notes round-trip between my devices, and a note to anyone else is igno
   const S3 = "33".repeat(16);
   b.store.recordPassSent(ANN, S3, MAY);
   b.store.setFollowing(ANN, true);
+  // Both have read my mailbox to 60, so 61 is the next number (BUG-466: one past it fetches again).
+  for (const d of [a, b]) d.store.setHighWater(60);
 
   // Device A blocks Ann; the note reaches device B from its mailbox, live.
   await a.fn("blockKey")(ANN);

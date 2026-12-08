@@ -204,6 +204,216 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     tidy(&gs);
 }
 
+// ── BUG-466. A live DM past the next number ─────────────────────────────────────────────────
+
+/// A mailbox row: a DM I wrote `to` on my other device (its copy for me, sealed to my own key).
+fn dm_row(id: i64, seed: &[u8], me: &str, to: &str, text: &str, at: u64) -> Value {
+    let inner = build_signed_inner(seed, me, to, at, text).unwrap();
+    json!({ "id": id, "content": crate::net::dm_pq::seal_v2(&kyber(seed), &inner).unwrap() })
+}
+
+/// Where the BUG-466 tests' devices have read to: a mailbox number on unix day 20,430 (the day
+/// shifted up by `DAY_SHIFT`, src/relay/storage/dms.rs, plus its place that day).
+const DAY: i64 = 20_430;
+const DAY_SHIFT: u32 = 20;
+
+/// BUG-466 ON THE SERVER WE ARE ON: row N never reaches this socket (it fell behind the relay's
+/// broadcast channel, which skips to the present), and N+1 arrives live. The read position stays
+/// before N, the live DM is kept at once, and the mailbox is fetched again from the read position,
+/// the mailbox still counted read. Another live DM while that fetch waits is kept, starts no second
+/// fetch and moves nothing. The fetch's page brings N: it is shown in its place in the open
+/// conversation, the live ones once each, and the read position moves past every row the page
+/// brought. Then the very next number moves it with no fetch.
+/// Seen red 2026-12-08 with `MailboxFetch::live` keeping the old rule (any number past the read
+/// position moves it): "the read position does not pass the skipped row" failed (left n0 + 2).
+#[test]
+fn a_skipped_live_dm_is_fetched_and_shown_and_the_read_position_never_passes_it() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(230);
+    let ben = identity(231);
+    let (mut a, sent) = app(&seed, &me, "bug466", &[ben.clone()]);
+    let n0 = (DAY << DAY_SHIFT) + 4;
+    a.dm_store.as_mut().unwrap().set_high_water(n0);
+    a.chat_active_channel = format!("dm:{}", ben.1);
+    let rows: Vec<Value> = ["one", "two", "three"].iter().enumerate().map(|(i, t)| dm_row(n0 + 1 + i as i64, &seed, &me, &ben.1, t, BASE + i as u64)).collect();
+    let water = |d: &GuiState| d.dm_store.as_ref().unwrap().high_water();
+    let kept = |d: &GuiState| d.dm_store.as_ref().unwrap().conversation(&ben.1).iter().map(|m| m.text.clone()).collect::<Vec<_>>();
+    let channel = format!("dm:{}", ben.1);
+    let shown = |d: &GuiState| d.chat_messages.iter().filter(|m| m.channel == channel).map(|m| m.content.clone()).collect::<Vec<_>>();
+
+    on_new(&mut a, &live(&rows[1]));
+    assert_eq!(water(&a), n0, "the read position does not pass the skipped row");
+    assert_eq!(kept(&a), ["two"], "the live DM is kept at once");
+    let again = fetches(&frames(&sent));
+    assert_eq!(again.iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "the mailbox is fetched again from the read position");
+    assert!(crate::engine::dm::mailbox_read(&a), "and stays counted read: nothing that waits for it pauses");
+
+    on_new(&mut a, &live(&rows[2]));
+    assert!(fetches(&frames(&sent)).is_empty(), "a live DM while that fetch waits starts no second one");
+    assert_eq!(water(&a), n0, "nor moves the read position");
+
+    on_batch(&mut a, &page(&again[0].1, &rows, true));
+    assert_eq!(kept(&a), ["one", "two", "three"], "the skipped DM is fetched, the live ones kept once each");
+    assert_eq!(shown(&a), ["one", "two", "three"], "and shown in its place in the open conversation");
+    assert_eq!(water(&a), n0 + 3, "the read position moves past every row the page brought");
+
+    on_new(&mut a, &live(&dm_row(n0 + 4, &seed, &me, &ben.1, "four", BASE + 4)));
+    assert_eq!(water(&a), n0 + 4, "the very next number moves it");
+    assert!(fetches(&frames(&sent)).is_empty(), "and fetches nothing");
+    tidy(&a);
+}
+
+/// BUG-466, THE DAY'S FIRST ENVELOPE AND THE DUPLICATE: a mailbox's first envelope of a day is
+/// numbered from that day's base (`day << DAY_SHIFT`), past the next number, so it costs one fetch
+/// from the read position, and the live copy and the fetched one are kept once; after it the next
+/// number moves the position again. A live copy of a row at or below the read position (a row a
+/// page brought before its live copy came) is kept once, moves nothing and fetches nothing.
+/// Seen red 2026-12-08 with the old rule in `live`: "the day's first envelope does not move the
+/// read position by itself" failed (left the day's base).
+#[test]
+fn the_days_first_envelope_costs_one_fetch_and_a_duplicate_none() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(232);
+    let ben = identity(233);
+    let (mut a, sent) = app(&seed, &me, "bug466-day", &[ben.clone()]);
+    let n0 = (DAY << DAY_SHIFT) + 7;
+    a.dm_store.as_mut().unwrap().set_high_water(n0);
+    let water = |d: &GuiState| d.dm_store.as_ref().unwrap().high_water();
+    let kept = |d: &GuiState| d.dm_store.as_ref().unwrap().conversation(&ben.1).len();
+
+    let morning = dm_row((DAY + 1) << DAY_SHIFT, &seed, &me, &ben.1, "good morning", BASE + 10);
+    on_new(&mut a, &live(&morning));
+    assert_eq!(water(&a), n0, "the day's first envelope does not move the read position by itself");
+    let again = fetches(&frames(&sent));
+    assert_eq!(again.iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "one fetch from the read position");
+    on_batch(&mut a, &page(&again[0].1, std::slice::from_ref(&morning), true));
+    assert_eq!(water(&a), (DAY + 1) << DAY_SHIFT, "its page moves the position to it");
+    assert_eq!(kept(&a), 1, "live and fetched, it is kept once");
+
+    on_new(&mut a, &live(&morning));
+    assert_eq!((water(&a), kept(&a)), ((DAY + 1) << DAY_SHIFT, 1), "a duplicate moves nothing and is kept once");
+    assert!(fetches(&frames(&sent)).is_empty(), "and fetches nothing");
+
+    on_new(&mut a, &live(&dm_row(((DAY + 1) << DAY_SHIFT) + 1, &seed, &me, &ben.1, "and again", BASE + 11)));
+    assert_eq!(water(&a), ((DAY + 1) << DAY_SHIFT) + 1, "then the next number moves it");
+    assert!(fetches(&frames(&sent)).is_empty(), "with no fetch");
+    tidy(&a);
+}
+
+/// BUG-466 ON A PARKED SERVER (`ServerConnection.mailbox`, engine/bg_connections.rs): the same
+/// rule. Row N is skipped and N+1 arrives live: that store's read position stays before N, its
+/// mailbox is fetched again from there, and the page brings N into that store and the parked
+/// conversation, the live one kept once, and moves the read position past both.
+/// Seen red 2026-12-08 with the old rule in `live`: "the read position does not pass the skipped
+/// row" failed (left n0 + 2).
+#[test]
+fn a_parked_server_fetches_a_skipped_live_dm_and_never_reads_past_it() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(234);
+    let ben = identity(235);
+    let (mut gs, _active) = app(&seed, &me, "bug466-parked-active", &[]);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let url = crate::gui::pages::chat::norm_server_url(&format!("https://bug466-parked-{nanos}.example"));
+    let (ws, sent) = crate::net::ws_client::WsClient::recording();
+    gs.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), mailbox: MailboxFetch::already_read(), ..Default::default() });
+    let store = || DmStore::load(&seed, &me, &url);
+    let n0 = (DAY << DAY_SHIFT) + 2;
+    let mut s = store();
+    s.set_high_water(n0);
+    s.save();
+    let rows = [dm_row(n0 + 1, &seed, &me, &ben.1, "one", BASE + 1), dm_row(n0 + 2, &seed, &me, &ben.1, "two", BASE + 2)];
+
+    bg_dm_new(&mut gs, 0, &live(&rows[1]));
+    assert_eq!(store().high_water(), n0, "the read position does not pass the skipped row");
+    let again = fetches(&frames(&sent));
+    assert_eq!(again.iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "that mailbox is fetched again from the read position");
+
+    bg_dm_batch(&mut gs, 0, &page(&again[0].1, &rows, true));
+    let parked = store();
+    assert_eq!(parked.conversation(&ben.1).iter().map(|m| m.text.as_str()).collect::<Vec<_>>(), ["one", "two"], "the skipped DM is in that store, the live one once");
+    assert_eq!(parked.high_water(), n0 + 2, "and the read position is past both");
+    let mut listed: Vec<&str> = gs.connections[0].messages.iter().filter(|m| m.channel == format!("dm:{}", ben.1)).map(|m| m.content.as_str()).collect();
+    listed.sort_unstable();
+    assert_eq!(listed, ["one", "two"], "the parked conversation shows each once");
+    assert!(gs.connections[0].mailbox.is_read());
+    parked.remove_file_for_test();
+    tidy(&gs);
+}
+
+/// BUG-466'S `resync` ON THE SERVER WE ARE ON: the relay told this socket it skipped frames (it fell
+/// behind the broadcast channel), so a live DM, the last one too, or a put's answer may be gone. A
+/// pass to Ben and a DM to Ben are on their way, neither answered. On `resync` the mailbox is
+/// fetched again from the read position, the mailbox still counted read; the pass counts as not
+/// taken, as 30 seconds of silence would make it, and stays among those perhaps given; the DM waits
+/// to go again, and goes once more with the same ref (Ben's app keeps it once), and once only.
+/// Seen red 2026-12-08 with the resync handling doing nothing (the frame dropped): "the mailbox is
+/// fetched again from the read position" failed (no fetch).
+#[test]
+fn a_resync_fetches_the_mailbox_and_counts_every_send_waiting_for_an_answer_unanswered() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(236);
+    let ben = identity(237);
+    let (mut a, sent) = app(&seed, &me, "bug466-resync", &[ben.clone()]);
+    a.ws_identified = true;
+    let n0 = (DAY << DAY_SHIFT) + 9;
+    a.dm_store.as_mut().unwrap().set_high_water(n0);
+    a.chat_active_channel = format!("dm:{}", ben.1);
+    sweep(&mut a);
+    a.pass_pacer = Default::default();
+    assert!(crate::gui::pages::chat::send_composed_content(&mut a, "are you there"), "set up: sent");
+    let out = frames(&sent);
+    let dm_to_ben = |f: &[Value]| puts_to(f, &ben.1).into_iter().filter(|p| open(p, &ben.0).text == "are you there").collect::<Vec<_>>();
+    let first = dm_to_ben(&out);
+    assert_eq!(first.len(), 1, "set up: the DM went");
+    assert_eq!(puts_to(&out, &ben.1).len(), 2, "set up: and the pass the sweep owed Ben");
+    assert!(!a.pending_puts.is_empty(), "set up: the pass waits for its answer");
+    let ts = a.dm_store.as_ref().unwrap().outbox()[0].ts;
+
+    crate::engine::mailbox::on_resync(&mut a); // the pump's `resync` arm (frame_ws_poll.rs)
+    let out = frames(&sent);
+    assert_eq!(fetches(&out).iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "the mailbox is fetched again from the read position");
+    assert!(crate::engine::dm::mailbox_read(&a), "and stays counted read: nothing that waits for it pauses");
+    assert!(a.pending_puts.is_empty(), "the pass on its way counts as not taken now");
+    let store = a.dm_store.as_ref().unwrap();
+    assert!(!store.cert_sent_to(&ben.1) && store.passes_unanswered_to(&ben.1).len() == 1, "and stays among those perhaps given, never as given");
+    assert_eq!(crate::gui::pages::chat::outbox::dm_state(&a, &ben.1, ts), crate::gui::pages::chat::line_limit::LineSend::Waiting, "the DM waits to go again");
+
+    a.pass_pacer = Default::default();
+    crate::gui::pages::chat::outbox::pump(&mut a, std::time::Instant::now(), false);
+    crate::gui::pages::chat::outbox::pump(&mut a, std::time::Instant::now(), false);
+    let again = dm_to_ben(&frames(&sent));
+    assert_eq!(again.len(), 1, "and goes again, once");
+    assert_eq!(again[0]["ref"], first[0]["ref"], "with the same ref");
+    tidy(&a);
+}
+
+/// BUG-466'S `resync` ON A PARKED SERVER (`bg_resync`): that link's mailbox is fetched again from its
+/// store's read position; a link whose first fetch has not begun sends nothing (that fetch comes on
+/// its own, from the same place).
+/// Seen red 2026-12-08 with `bg_resync` doing nothing: "that mailbox is fetched again" failed.
+#[test]
+fn a_parked_server_fetches_its_mailbox_again_on_a_resync() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(238);
+    let (mut gs, _active) = app(&seed, &me, "bug466-resync-parked-active", &[]);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let url = crate::gui::pages::chat::norm_server_url(&format!("https://bug466-resync-parked-{nanos}.example"));
+    let (ws, sent) = crate::net::ws_client::WsClient::recording();
+    gs.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
+    let n0 = (DAY << DAY_SHIFT) + 3;
+    let mut s = DmStore::load(&seed, &me, &url);
+    s.set_high_water(n0);
+    s.save();
+
+    crate::engine::bg_connections::bg_resync(&mut gs, 0);
+    assert!(fetches(&frames(&sent)).is_empty(), "nothing before that link's first fetch");
+    gs.connections[0].mailbox = MailboxFetch::already_read();
+    crate::engine::bg_connections::bg_resync(&mut gs, 0);
+    assert_eq!(fetches(&frames(&sent)).iter().map(|f| f.0).collect::<Vec<_>>(), [n0], "that mailbox is fetched again from its read position");
+    DmStore::load(&seed, &me, &url).remove_file_for_test();
+    tidy(&gs);
+}
+
 // ── O3. A queued Unfollow goes only while it still holds ────────────────────────────────────
 
 /// O3 (the desktop's rule, kept): an Unfollow made with no server connected waits, and is dropped

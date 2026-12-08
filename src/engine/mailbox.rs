@@ -12,9 +12,14 @@
 //! page was asked for from there. Now only pages carrying this connection's own ref count
 //! (net/mailbox_fetch.rs), the next page starts from the last id of its own previous page, and a
 //! live DM moves the position only once its own fetch is done.
+//!
+//! WHY (BUG-466, 2026-12-08). A socket that falls behind the relay's broadcast channel skips the
+//! live DMs it missed. A live DM moved the position to its own number, so when row N was skipped
+//! and N+1 came, N was never fetched. Now a live DM moves the position only when it is the very
+//! next number; one past that fetches again from the read position (`fetch_again`).
 
 use crate::gui::GuiState;
-use crate::net::mailbox_fetch::Page;
+use crate::net::mailbox_fetch::{Live, Page};
 use serde_json::Value;
 
 /// Send this connection's mailbox fetch from the store's read position (the channel list arm,
@@ -27,6 +32,29 @@ pub(crate) fn begin_fetch(gs: &mut GuiState) -> bool {
     let Some(frame) = gs.dm_fetch.begin(after_id) else { return false };
     client.send(&frame.to_string());
     true
+}
+
+/// `resync` from the relay (BUG-466, the pump's arm in frame_ws_poll.rs): this socket fell behind
+/// the relay's broadcast channel and what it missed was skipped, perhaps a live DM (the last one
+/// too, which no later DM would reveal), a page of this connection's fetch, or a put's answer. The
+/// mailbox is fetched again from the read position (`fetch_again`), and every send still waiting
+/// for an answer counts as unanswered now (engine/put_answer.rs `unanswered_now`).
+pub(crate) fn on_resync(gs: &mut GuiState) {
+    fetch_again(gs);
+    crate::engine::put_answer::unanswered_now(gs);
+}
+
+/// Fetch this connection's mailbox again from the store's read position, because a live DM
+/// skipped numbers (BUG-466, `Live::Fetch`), or the relay said this socket skipped frames
+/// (`on_resync`): rows never reached this connection. The mailbox stays counted as read if it was;
+/// the fetch's pages (`on_batch`) bring every missing row, show it, and move the read position past
+/// it. Nothing when the socket is down (the next connection fetches from the same read position),
+/// before this connection began its fetch, or with no store open (`begin_fetch` opens it).
+fn fetch_again(gs: &mut GuiState) {
+    let Some(after_id) = gs.dm_store.as_ref().map(|s| s.high_water()) else { return };
+    let Some(client) = gs.ws_client.as_ref().filter(|c| c.is_connected()) else { return };
+    let Some(frame) = gs.dm_fetch.again(after_id) else { return };
+    client.send(&frame.to_string());
 }
 
 /// A `dm_batch` page. One carrying another ref, or none, is another of my devices' page (or a
@@ -79,9 +107,13 @@ pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
 /// its Dilithium-verified inner trusted, and taken in as usual. It moves the read position only
 /// once this connection's own fetch is done (10o O1): before that the row may lie past rows the
 /// fetch has not reached yet, and moving past it would skip them. (Its own fetch brings it again;
-/// the store takes it once.) A message newly taken in is handed back as a notification candidate
-/// (engine/notify.rs; the rule decides, a DM of my own included, which it never notifies), and so
-/// is a sender newly listed under Requests (rung 2). A mailbox page (`on_batch`) raises none.
+/// the store takes it once.) And only when it is the very next number (BUG-466): one past that
+/// means rows between were skipped on the way, so it is shown at once and the mailbox is fetched
+/// again from the read position (`fetch_again`), which brings the skipped rows; the live row,
+/// fetched again too, is kept once. A message newly taken in is handed back as a notification
+/// candidate (engine/notify.rs; the rule decides, a DM of my own included, which it never
+/// notifies), and so is a sender newly listed under Requests (rung 2). A mailbox page
+/// (`on_batch`) raises none.
 pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifications::Candidate> {
     let mail_id = frame.get("id").and_then(Value::as_i64).unwrap_or(0);
     let raw = frame.get("content").and_then(Value::as_str).unwrap_or("");
@@ -111,17 +143,22 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
             None
         }
     };
-    let moves = gs.dm_fetch.is_read();
+    crate::engine::dm::ensure_dm_store(gs);
+    let live = gs.dm_store.as_ref().map_or(Live::Hold, |s| gs.dm_fetch.live(mail_id, s.high_water()));
     if let Some(store) = gs.dm_store.as_mut() {
-        if moves {
+        if live == Live::Move {
             store.set_high_water(mail_id);
         }
         store.save();
+    }
+    if live == Live::Fetch {
+        fetch_again(gs);
     }
     ding
 }
 
 // The two-device sequence of 10o O1 (another device's pages first, a live DM during a backlog), on
 // the server we are on and on a parked one, is src/engine/crossing_tests/put_answer_parity.rs, which
-// shares engine/put_answer_tests.rs's recording-socket app. The ref rules alone, without
-// a socket: net/mailbox_fetch.rs.
+// shares engine/put_answer_tests.rs's recording-socket app; so are BUG-466's skipped live DM, the
+// day's first envelope and the duplicate. The ref and live-row rules alone, without a socket:
+// net/mailbox_fetch.rs.

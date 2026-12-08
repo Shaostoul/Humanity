@@ -50,21 +50,25 @@ const DEFAULT_BROADCAST_CAPACITY: usize = 256;
 /// stall or a laptop lid-close will exceed. `live.rs` already had the right
 /// answer for video viewers ("skip to the present, not disconnect them"); this
 /// brings the main socket loop in line with it.
+///
+/// A skip hands this one socket `RelayMessage::Resync` first (BUG-466, 2026-12-08):
+/// what it missed may be a `dm_new` (the last one too), a mailbox page or a put's
+/// answer, gone for good, so the client fetches its mailbox again and counts every
+/// send waiting for an answer as unanswered. Each socket has its own receiver, so
+/// the notice reaches only the socket that skipped.
 async fn recv_skipping_lag(
     rx: &mut broadcast::Receiver<RelayMessage>,
 ) -> Option<RelayMessage> {
-    loop {
-        match rx.recv().await {
-            Ok(msg) => return Some(msg),
-            Err(broadcast::error::RecvError::Lagged(skipped)) => {
-                tracing::warn!(
-                    "socket fell {skipped} broadcast messages behind; skipping to the \
-                     present rather than disconnecting"
-                );
-                continue;
-            }
-            Err(broadcast::error::RecvError::Closed) => return None,
+    match rx.recv().await {
+        Ok(msg) => Some(msg),
+        Err(broadcast::error::RecvError::Lagged(skipped)) => {
+            tracing::warn!(
+                "socket fell {skipped} broadcast messages behind; skipping to the \
+                 present rather than disconnecting, and telling it so"
+            );
+            Some(RelayMessage::Resync)
         }
+        Err(broadcast::error::RecvError::Closed) => None,
     }
 }
 
@@ -1348,6 +1352,13 @@ pub enum RelayMessage {
     /// unsent.
     #[serde(rename = "dm_put_refused")]
     DmPutRefused { #[serde(skip)] sender: String, #[serde(rename = "ref")] put_ref: String, reason: String },
+
+    /// Server -> one socket (BUG-466): it fell behind the broadcast channel and what it missed was
+    /// skipped (`recv_skipping_lag`, which makes this for that socket alone): a `dm_new`, a mailbox
+    /// page or a put's answer may be among it. The client fetches its mailbox from its read position
+    /// and counts every send still waiting for an answer as unanswered. A client's own is ignored.
+    #[serde(rename = "resync")]
+    Resync,
 
     /// Client asks for its mailbox contents after a rowid high-water mark.
     #[serde(rename = "dm_fetch")]

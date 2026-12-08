@@ -439,6 +439,9 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     "identify", "identify_challenge", "identify_response", "system", "private",
     "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list",
     "set_status", "online", "unreachable",
+    // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
+    // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
+    "resync",
     // The owner administering their own server.
     "backup_run", "backup_list", "backup_list_request",
     "server_settings_request", "server_settings_state", "server_settings_update",

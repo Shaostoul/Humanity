@@ -19,6 +19,7 @@
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use crate::gui::pages::chat::norm_server_url;
+use crate::net::mailbox_fetch::Live;
 
 /// Per-frame tick: dial, drain, store, redial. `dt` drives the reconnect
 /// countdown, matching the active connection's backoff behavior.
@@ -463,10 +464,34 @@ pub(crate) fn bg_begin_fetch(gs: &mut GuiState, ci: usize) {
     }
 }
 
+/// Fetch a parked server's mailbox again from `after_id`, its store's read position, because a
+/// live DM there skipped numbers (BUG-466, `Live::Fetch`) or that relay said this link skipped
+/// frames (`bg_resync`); engine/mailbox.rs `fetch_again` is the server we are on. Its pages
+/// (`bg_dm_batch`) bring the skipped rows and move the position.
+fn bg_fetch_again(gs: &mut GuiState, ci: usize, after_id: i64) {
+    let Some(conn) = gs.connections.get_mut(ci) else { return };
+    let Some(ws) = conn.ws.as_ref() else { return };
+    if let Some(frame) = conn.mailbox.again(after_id) {
+        ws.send(&frame.to_string());
+    }
+}
+
+/// `resync` from a parked server (BUG-466): that relay skipped frames this link fell behind on, a
+/// live DM or a page of its mailbox fetch perhaps among them (the last DM too, which no later one
+/// would reveal). Its mailbox is fetched again from its store's read position (`bg_fetch_again`;
+/// nothing before its first fetch began). Nothing waits for an answer on a parked link: the
+/// passes, the outbox and organisation notes go only on the server we are on.
+pub(crate) fn bg_resync(gs: &mut GuiState, ci: usize) {
+    let Some(after_id) = bg_dm_store(gs, ci).map(|s| s.high_water()) else { return };
+    bg_fetch_again(gs, ci, after_id);
+}
+
 /// A live `dm_new` on a parked server: no sender on the wire, so it is opened with our key and
 /// only the verified inner is trusted; screened (`bg_screen`), stored in that server's store and
 /// folded into its parked sidebar. It moves that store's read position only once this
-/// connection's own fetch is done (10o O1), so a backlog is never skipped. A message newly taken
+/// connection's own fetch is done (10o O1), so a backlog is never skipped, and only when it is the
+/// very next number (BUG-466): one past that means rows between were skipped on the way, so that
+/// mailbox is fetched again from the read position (`bg_fetch_again`). A message newly taken
 /// in comes back as a notification candidate for the rule (engine/notify.rs): a person is a
 /// person, whichever relay carried them. So does a sender newly listed under that server's
 /// Requests (a contact request, rung 2).
@@ -476,8 +501,8 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
     if raw_env.is_empty() {
         return None;
     }
-    let moves = gs.connections.get(ci).is_some_and(|c| c.mailbox.is_read());
     let mut store = bg_dm_store(gs, ci)?;
+    let live = gs.connections.get(ci).map_or(Live::Hold, |c| c.mailbox.live(mail_id, store.high_water()));
     let mut fresh = None;
     let mut newly_requested = None;
     match crate::engine::dm::open_verify_dm(raw_env, gs) {
@@ -496,10 +521,13 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
         // past it, so a poison envelope cannot wedge fetches.
         Err(e) => log::warn!("Parked-server DM envelope {mail_id} dropped: {e}"),
     }
-    if moves {
+    if live == Live::Move {
         store.set_high_water(mail_id);
     }
     store.save();
+    if live == Live::Fetch {
+        bg_fetch_again(gs, ci, store.high_water());
+    }
     let server = gs.connections.get(ci).map(|c| c.url.clone()).unwrap_or_default();
     if let Some(from) = newly_requested {
         return Some(crate::engine::notify::contact_request(gs, &server, &from));
@@ -777,13 +805,16 @@ fn handle_bg_message(state: &mut EngineState, ci: usize, raw: &str) {
             }
         }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
-        // its read position only once that fetch is done (10o O1).
+        // its read position only once that fetch is done (10o O1), and only to the very next
+        // number; one past that fetches again (BUG-466).
         Some("dm_new") => {
             if let Some(c) = bg_dm_new(&mut state.gui_state, ci, &val) {
                 crate::engine::notify::deliver(state, c);
             }
         }
         Some("dm_batch") => bg_dm_batch(&mut state.gui_state, ci, &val),
+        // That relay skipped frames this link fell behind on (BUG-466): its mailbox is fetched again.
+        Some("resync") => bg_resync(&mut state.gui_state, ci),
         // A task given to me on this saved server, or one of mine changed (notifications rung 3).
         Some("task_notice") => {
             let url = state.gui_state.connections[ci].url.clone();

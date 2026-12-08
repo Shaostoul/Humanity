@@ -111,7 +111,9 @@ the desktop was shown as posted and never went; the website disabled the message
   (`rate`: too many at once or today's limit for people who have not added you; `reach`: they take
   messages only from people they chose; `size`; anything else), kept in the store so it still says
   so after a restart, with "Edit and send again". A message that went on a connection that closed
-  before its answer goes again on the next connection (once there); the recipient's app keeps a
+  before its answer goes again on the next connection (once there), and so does one on its way
+  when the relay says the connection skipped frames (`resync`, docs/BUGS.md BUG-466: the answer
+  may have been among them), on the same connection; the recipient's app keeps a
   message once however many copies arrive (it drops a repeat by the message's own signature).
   The waiting ones go once the new connection's mailbox was read, at the background pace the
   friendship passes keep; one the person sends now waits its turn behind them at that same pace.

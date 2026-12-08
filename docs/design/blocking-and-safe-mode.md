@@ -2138,7 +2138,16 @@ the fetch had none or an invalid one; `src/relay/handlers/msg_handlers.rs` `hand
 client sends a fresh ref with every fetch, ignores a page carrying another ref entirely (its own
 fetch brings the same rows), counts its mailbox as read only on the last page (`done`) carrying its
 own ref, and pages from the last id of its own previous page. While its own fetch is unfinished, a
-live DM (`dm_new`) is handled as usual but does not move the read position.
+live DM (`dm_new`) is handled as usual but does not move the read position. After it, a live DM
+moves the read position only when its number is the very next one (2026-12-08, docs/BUGS.md
+BUG-466: a socket that falls behind the relay's broadcast channel skips live DMs, and moving to
+N+1 lost a skipped N for good); one past that is handled as usual and the client fetches again from
+its read position with a fresh ref, moving nothing on live DMs until that fetch's last page. The
+first DM of a day starts at the day's base, so it costs one such fetch. And the relay tells a
+socket that fell behind (`{"type":"resync"}`, that socket alone): the client fetches again from its
+read position the same way (a fetch still waiting is replaced, its page then foreign), which covers
+a skipped last DM and a skipped page, and counts every put still waiting for its answer as
+unanswered, as 30 seconds of silence would (10l).
 
 **O2. A sweep gives a pass only to a mutual follow or someone already holding one of my passes
 (the desktop's rule; web `passesOwed` also owed one to anyone with an unanswered pass, so a contact

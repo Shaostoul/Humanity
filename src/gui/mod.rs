@@ -2509,7 +2509,8 @@ pub struct GuiState {
     /// This connection's own mailbox fetch (10n N7, 10o O1): sent once per connection with a fresh
     /// ref and read only on its own last page. Until then the pass sweep waits, so a device that
     /// was offline learns its own notes before it sends anything, and a live `dm_new` does not
-    /// move the read position (net/mailbox_fetch.rs). A new socket starts from `Default`.
+    /// move the read position; after it, a live `dm_new` moves it only to the very next number
+    /// (BUG-466; net/mailbox_fetch.rs). A new socket starts from `Default`.
     pub dm_fetch: crate::net::mailbox_fetch::MailboxFetch,
     /// "Who can reach me" (step B, 2026-10-09): a change asked of the server and not yet
     /// answered, and who refused our messages. The settings themselves live in `dm_store`.

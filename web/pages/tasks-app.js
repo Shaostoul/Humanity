@@ -605,6 +605,7 @@ async function ensureTaskWs() {
       // My mailbox (my own tasks' notes, docs/design/tasks.md): a page of my own fetch, or live mail.
       if (m.type === 'dm_batch') { mineInOrder(() => mineTakeBatch(m)); return; }
       if (m.type === 'dm_new') { mineInOrder(() => mineTakeLive(m)); return; }
+      if (m.type === 'resync') { mineInOrder(() => mineResync()); return; }
       // Resolve pending create promise
       if (m.type === 'task_created' && taskWsPending) { taskWsPending(m.task); taskWsPending = null; }
       if (m.type === 'system' && m.message && taskWsPending && !m.message.startsWith('__')) { taskWsPending(null, m.message); taskWsPending = null; }
@@ -1046,10 +1047,26 @@ async function mineTakeLive(m) {
   const changed = list.apply(await HosMineTasks.takeEnvelope(m.content, mine.ids));
   // The read position moves on live mail only once this page's own fetch is
   // done (the chat's rule, 10o O1): rows before it may not have been read yet.
-  const moved = !mineFetchRef && Number(m.id) > (list.hw[location.host] || 0);
-  if (moved) list.hw[location.host] = Number(m.id);
+  // And only to the very next number (BUG-466, 2026-12-08; the chat's
+  // handleDmNew): one past that means mail between was skipped on the way (a
+  // socket behind the relay's broadcast channel), so my mailbox is fetched again
+  // from the read position, whose page brings it and moves the position past it.
+  const hw = list.hw[location.host] || 0;
+  const id = Number(m.id);
+  const moved = !mineFetchRef && id === hw + 1;
+  const skipped = !mineFetchRef && id > hw + 1;
+  if (moved) list.hw[location.host] = id;
   if (changed || moved) await mine.store.save();
   if (changed) { renderBoard(); reopenDetail(); }
+  if (skipped) mineFetch(hw);
+}
+
+/** `resync` (BUG-466): this page's socket fell behind the relay's broadcast
+ *  channel and the relay skipped what it missed: live mail (the last note too,
+ *  which no later one would reveal) or a page of this page's fetch. My mailbox
+ *  is fetched again from the read position, once it is open here. */
+function mineResync() {
+  if (mineState === 'open') mineFetch(mine.store.list.hw[location.host] || 0);
 }
 
 /** The latest versions of `ids` as notes to myself, in my own mailbox. False

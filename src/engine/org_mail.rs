@@ -11,7 +11,8 @@
 //!   (engine/key_cards.rs `want`) and waits; nothing is ever sealed to a key a server merely said.
 //! - [`on_answer`]: the relay's `dm_put_ok` / `dm_put_refused` for a note. Refused for the
 //!   member's "who can reach me" (`reach`) is shown on the page with the copy fallback; refused for
-//!   the burst (`rate`) goes back in the queue.
+//!   the burst (`rate`) goes back in the queue, and so does every note on its way when the relay
+//!   says this socket skipped frames ([`unanswered`], `resync`, BUG-466).
 //! - [`screens_dm`]: THE arrival rule, on the server I am on (engine/dm.rs `ingest_dm`) and on a
 //!   parked one (engine/bg_connections.rs `bg_screen`): an organisation note is never stored or
 //!   shown as a message. It is judged (gui/org_mail.rs `judge`), merged, and the fold checks every
@@ -132,6 +133,15 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
         Answer::Refused(_, reason) => log::warn!("[orgs] a change was refused by the server ({reason})"),
     }
     true
+}
+
+/// The relay said this socket skipped frames (`resync`, BUG-466, engine/put_answer.rs `unanswered_now`): an answer
+/// to a note on its way may be among them, so each goes back in the queue and out again at the
+/// server's pace. A member's app keeps an object once (`take`), so a note the server did store
+/// changes nothing the second time.
+pub(crate) fn unanswered(gs: &mut GuiState) {
+    let items: Vec<OutItem> = std::mem::take(&mut gs.orgs_page.mail.sent).into_iter().map(|(_, item)| item).collect();
+    gs.orgs_page.queue(items);
 }
 
 /// An opened, signature-checked DM: true when it is an organisation note (taken or not, never

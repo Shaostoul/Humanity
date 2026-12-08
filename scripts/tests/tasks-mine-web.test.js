@@ -617,6 +617,105 @@ test("a read the browser refused keeps the page from saving over the record, and
   assert.deepEqual(keptCopies(idb, scope), [], "nor was anything copied");
 });
 
+// ── BUG-466: a note skipped on the way ──────────────────────────────────
+
+// A socket that falls behind the relay's broadcast channel skips the live mail it missed
+// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 live mail moved the read position to its
+// own number, so when note N was skipped and N+1 came, N was never fetched. Now live mail moves it
+// only to the very next number; one past that fetches my mailbox again from the read position (the
+// desktop's net/mailbox_fetch.rs MailboxFetch::live, the chat's handleDmNew).
+// Seen red 2026-12-08 against mineTakeLive as it was: "the read position does not pass the skipped
+// note" failed (actual n0 + 2).
+test("BUG-466: a note skipped on the way is fetched, and the read position never passes it", async () => {
+  const me = await person(48);
+  const laptopStore = fakeStorage();
+  const laptopDb = fakeIndexedDB();
+  chatSaves(laptopStore, laptopDb, me);
+  const laptop = await loadTasksPage({ storage: laptopStore, idb: laptopDb });
+  await signedIn(laptop);
+  const notes = [];
+  for (const title of ["Water the beans", "Mend the fence"]) {
+    const mark = laptop.ws.sent.length;
+    laptop.js("mineAdd")({ title, priority: "medium" });
+    await laptop.js("mineQueue");
+    notes.push(laptop.ws.sent.slice(mark).find((m) => m.type === "dm_put").content);
+  }
+
+  const phoneStore = fakeStorage();
+  const phoneDb = fakeIndexedDB();
+  chatSaves(phoneStore, phoneDb, me);
+  const phone = await loadTasksPage({ storage: phoneStore, idb: phoneDb });
+  await signedIn(phone);
+  const n0 = 20430 * 2 ** 20 + 4; // a mailbox number: the day shifted up by DAY_SHIFT (src/relay/storage/dms.rs), plus its place
+  phone.js("(n) => { mine.store.list.hw[location.host] = n; }")(n0);
+  const hw = () => phone.js("mine.store.list.hw[location.host]");
+  const fetches = () => phone.ws.sent.filter((m) => m.type === "dm_fetch");
+  const before = fetches().length;
+
+  // Note n0 + 1 never reaches this socket; n0 + 2 does.
+  phone.ws.receive({ type: "dm_new", id: n0 + 2, content: notes[1] });
+  await phone.js("mineQueue");
+  await until(() => phone.mine().length > 0, "the live note");
+  assert.deepEqual(phone.mine().map((t) => t.title), ["Mend the fence"], "the live note's task shows at once");
+  assert.equal(hw(), n0, "the read position does not pass the skipped note");
+  const again = fetches().slice(before);
+  assert.deepEqual(again.map((f) => f.after_id), [n0], "my mailbox is fetched again from the read position");
+
+  phone.ws.receive({ type: "dm_new", id: n0 + 3, content: notes[1] });
+  await phone.js("mineQueue");
+  assert.equal(fetches().length - before, 1, "live mail while that fetch waits starts no second one");
+  assert.equal(hw(), n0, "nor moves the read position");
+
+  phone.ws.receive({ type: "dm_batch", ref: again[0].ref, done: true, messages: [{ id: n0 + 1, content: notes[0] }, { id: n0 + 2, content: notes[1] }, { id: n0 + 3, content: notes[1] }] });
+  await phone.js("mineQueue");
+  await until(() => phone.mine().length === 2, "the skipped note");
+  assert.deepEqual(phone.mine().map((t) => t.title).sort(), ["Mend the fence", "Water the beans"], "the skipped note's task is there, the live one once");
+  assert.equal(hw(), n0 + 3, "and the read position moves past every note the page brought");
+
+  phone.ws.receive({ type: "dm_new", id: n0 + 4, content: notes[1] });
+  await phone.js("mineQueue");
+  assert.equal(hw(), n0 + 4, "the very next number moves it");
+  assert.equal(fetches().length - before, 1, "and fetches nothing");
+});
+
+// THE RELAY'S `resync` (BUG-466): the LAST note was skipped, and no later one comes to reveal it.
+// The relay tells the socket it skipped, and the page fetches my mailbox again from the read
+// position, whose page brings the note. Seen red 2026-12-08 against tasks-app.js with no `resync`:
+// "my mailbox is fetched again from the read position" failed (no fetch).
+test("BUG-466: after a resync the last note, skipped on the way, is fetched", async () => {
+  const me = await person(49);
+  const laptopStore = fakeStorage();
+  const laptopDb = fakeIndexedDB();
+  chatSaves(laptopStore, laptopDb, me);
+  const laptop = await loadTasksPage({ storage: laptopStore, idb: laptopDb });
+  await signedIn(laptop);
+  const mark = laptop.ws.sent.length;
+  laptop.js("mineAdd")({ title: "Water the beans", priority: "medium" });
+  await laptop.js("mineQueue");
+  const note = laptop.ws.sent.slice(mark).find((m) => m.type === "dm_put").content;
+
+  const phoneStore = fakeStorage();
+  const phoneDb = fakeIndexedDB();
+  chatSaves(phoneStore, phoneDb, me);
+  const phone = await loadTasksPage({ storage: phoneStore, idb: phoneDb });
+  await signedIn(phone);
+  const n0 = 20430 * 2 ** 20 + 6;
+  phone.js("(n) => { mine.store.list.hw[location.host] = n; }")(n0);
+  const fetches = () => phone.ws.sent.filter((m) => m.type === "dm_fetch");
+  const before = fetches().length;
+
+  // Note n0 + 1 never reaches this socket, and nothing comes after it but the relay's word.
+  phone.ws.receive({ type: "resync" });
+  await phone.js("mineQueue");
+  const again = fetches().slice(before);
+  assert.deepEqual(again.map((f) => f.after_id), [n0], "my mailbox is fetched again from the read position");
+  phone.ws.receive({ type: "dm_batch", ref: again[0].ref, done: true, messages: [{ id: n0 + 1, content: note }] });
+  await phone.js("mineQueue");
+  await until(() => phone.mine().length === 1, "the skipped note");
+  assert.deepEqual(phone.mine().map((t) => t.title), ["Water the beans"], "the skipped note's task is there");
+  assert.equal(phone.js("mine.store.list.hw[location.host]"), n0 + 1, "and the read position moves past it");
+});
+
 // Red first, 2026-11-02, each with HOS_WEB_DIR at a copy of web/ broken on purpose (or at HEAD's
 // web/ from before the fix), then put back:
 //  - HEAD's web/ (before the fix): every test failed; the BUG-217 one at "no server form opens"

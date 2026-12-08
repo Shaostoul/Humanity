@@ -17,10 +17,37 @@
 //! previous page; and until its own fetch is done, a live `dm_new` is handled but does not move the
 //! read position (engine/mailbox.rs).
 //!
+//! A LIVE ROW MOVES THE READ POSITION ONLY WHEN IT IS THE VERY NEXT NUMBER (2026-12-08,
+//! docs/BUGS.md BUG-466). The relay sends every live `dm_new` through one broadcast channel shared
+//! by everything it sends, and a socket that falls behind that channel skips to the present
+//! instead of being disconnected (`src/relay/relay.rs` `recv_skipping_lag`): the envelopes it
+//! skipped never reach it. Until this date a live row moved the read position to its own number
+//! whatever came before it, so when row N was skipped and row N+1 arrived, the position jumped to
+//! N+1 and N was never fetched, not even by the next connection. A mailbox's numbers run one by
+//! one (`src/relay/storage/dms.rs` `next_number`), so [`MailboxFetch::live`] moves the position
+//! only to the number right after it; a number past that means rows between never reached this
+//! connection, and it fetches again from the read position ([`MailboxFetch::again`]), whose pages
+//! bring every missing row and move the position past them. The first envelope of a day starts at
+//! that day's base, a jump too, and costs one such fetch.
+//!
 //! Held per connection: on GuiState for the server we are on (`dm_fetch`), on each parked
 //! connection (`ServerConnection.mailbox`), carried through park and unpark.
 
 use serde_json::{json, Value};
+
+/// What a live `dm_new` does to this connection's read position (BUG-466, [`MailboxFetch::live`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Live {
+    /// The very next number after the read position: move the read position to it.
+    Move,
+    /// Leave the read position as it is: a fetch of this connection's is still waiting for its
+    /// pages, which bring the row, or the row is at or below the read position already (a
+    /// duplicate, or a row a page brought before its live copy came).
+    Hold,
+    /// A number past the next one: rows between never reached this connection. Fetch from the read
+    /// position ([`MailboxFetch::again`]); its pages move the position past every row they bring.
+    Fetch,
+}
 
 /// This connection's own mailbox fetch. A new socket starts from `Default` (nothing sent, nothing
 /// read).
@@ -78,6 +105,43 @@ impl MailboxFetch {
     /// every row between.
     pub fn is_read(&self) -> bool {
         self.sent && self.done
+    }
+
+    /// What a live `dm_new` numbered `id` does to the read position `high_water` (BUG-466). Hold
+    /// while any fetch of this connection's waits for its pages (its first, 10o O1, or one begun by
+    /// [`Self::again`]: they bring the row, and only one goes at a time); then Move when `id` is
+    /// the very next number, Fetch when it is past that (rows between never reached this
+    /// connection), and Hold when it is not past the read position (a duplicate).
+    pub fn live(&self, id: i64, high_water: i64) -> Live {
+        if !self.is_read() || self.reference.is_some() {
+            return Live::Hold;
+        }
+        if id == high_water + 1 {
+            Live::Move
+        } else if id > high_water + 1 {
+            Live::Fetch
+        } else {
+            Live::Hold
+        }
+    }
+
+    /// Fetch again from `after_id` (the store's read position) because a live row skipped numbers
+    /// (BUG-466, [`Live::Fetch`]) or the relay said this socket skipped frames (`resync`): the
+    /// `dm_fetch` frame to send, with a fresh ref. A read mailbox stays counted as read, so nothing
+    /// that waits for it pauses (10n N7 is about a connection that has not read its mailbox at
+    /// all); a live row Holds until this fetch's last page, and its pages move the read position as
+    /// a first fetch's do. A fetch still waiting (its page perhaps the frame skipped) is replaced:
+    /// its page is not ours any more, and a first fetch's mailbox stays unread until this one's
+    /// last page. None, changing nothing, before this connection began its fetch (that one comes on
+    /// its own, from the same place), or when no ref can be made.
+    pub fn again(&mut self, after_id: i64) -> Option<Value> {
+        if !self.sent {
+            return None;
+        }
+        let reference = super::put_answers::new_ref()?;
+        self.reference = Some(reference.clone());
+        self.after = after_id;
+        Some(json!({ "type": "dm_fetch", "after_id": after_id, "ref": reference }))
     }
 
     /// The last page (`Page::Own { read: true }`) has been read and its rows applied: done, and no
@@ -181,5 +245,69 @@ mod tests {
         let r = stuck.begin(10).unwrap()["ref"].as_str().unwrap().to_string();
         assert_eq!(stuck.page(&batch(Some(&r), &[], false)), Page::Own { last_id: 0, next: None, read: false }, "no progress: stopped, unread");
         assert!(!stuck.is_read());
+    }
+
+    /// BUG-466 WITHOUT A SOCKET: a live row moves the read position only when it is the very next
+    /// number. One past it (row N skipped by a socket that fell behind the relay's broadcast
+    /// channel, N+1 arriving) fetches again from the read position instead, keeping the mailbox
+    /// read; while that fetch waits, every live row Holds (one fetch at a time), and its own last
+    /// page ends the wait. A row at or below the read position (a duplicate) Holds. The first
+    /// envelope of a new day starts at that day's base (`day << DAY_SHIFT`): a jump, so one fetch.
+    /// Seen red 2026-12-08 with `live` keeping the old rule (any number past the read position
+    /// moves it): "N skipped, N+1 live: fetch again, never move past N" failed (left Move).
+    #[test]
+    fn a_live_row_moves_the_read_position_only_when_it_is_the_next_number() {
+        const DAY_SHIFT: u32 = 20; // src/relay/storage/dms.rs DAY_SHIFT
+        let day: i64 = 20_430;
+        let hw = (day << DAY_SHIFT) + 6;
+        let mut f = MailboxFetch::already_read();
+        assert_eq!(f.live(hw + 1, hw), Live::Move, "the very next number moves the read position");
+        assert_eq!(f.live(hw + 2, hw), Live::Fetch, "N skipped, N+1 live: fetch again, never move past N");
+        assert_eq!(f.live(hw, hw), Live::Hold, "a duplicate leaves it");
+        assert_eq!(f.live(hw - 3, hw), Live::Hold, "and so does an older row");
+        assert_eq!(f.live((day + 1) << DAY_SHIFT, hw), Live::Fetch, "the first envelope of a new day jumps to the day's base: one fetch");
+
+        let again = f.again(hw).expect("a fetch");
+        assert_eq!((again["type"].as_str(), again["after_id"].as_i64()), (Some("dm_fetch"), Some(hw)), "from the read position");
+        let r = again["ref"].as_str().unwrap().to_string();
+        assert!(f.is_read(), "the mailbox stays counted as read while it waits");
+        assert_eq!(f.live(hw + 3, hw), Live::Hold, "a later row while it waits starts no second fetch");
+        assert_eq!(f.live(hw + 1, hw), Live::Hold, "nor moves the read position: the fetch brings it");
+        assert_eq!(f.page(&batch(Some(&r), &[hw + 1, hw + 2, hw + 3], true)), Page::Own { last_id: hw + 3, next: None, read: true }, "its own page brings every row");
+        f.finish();
+        assert_eq!(f.live(hw + 4, hw + 3), Live::Move, "and after its last page the next number moves it again");
+
+        // Before this connection's first fetch is done, nothing moves and nothing is fetched (10o O1).
+        let mut first = MailboxFetch::default();
+        first.begin(hw).unwrap();
+        assert_eq!((first.live(hw + 1, hw), first.live(hw + 9, hw)), (Live::Hold, Live::Hold), "a first fetch running holds every live row");
+    }
+
+    /// BUG-466'S `resync` WITHOUT A SOCKET: the relay told this socket it skipped frames, so
+    /// [`MailboxFetch::again`] fetches from the read position. Not before this connection began
+    /// its fetch (that one comes on its own, from the same place). During a first fetch whose page
+    /// may have been skipped, the new fetch takes over: the old ref's page is not ours any more,
+    /// and the mailbox stays unread until the new fetch's own last page. After that, it is read.
+    /// Seen red 2026-12-08 with `again` not asking whether the fetch began: "nothing before this
+    /// connection's first fetch" failed (a fetch went).
+    #[test]
+    fn a_resync_fetches_from_the_read_position_and_never_before_the_first_fetch() {
+        let mut fresh = MailboxFetch::default();
+        assert_eq!(fresh.again(40), None, "nothing before this connection's first fetch");
+        assert_eq!(fresh, MailboxFetch::default(), "and nothing changed");
+
+        let mut f = MailboxFetch::default();
+        let first = f.begin(40).unwrap()["ref"].as_str().unwrap().to_string();
+        let Page::Own { next: Some(next), .. } = f.page(&batch(Some(&first), &[41, 42], false)) else { panic!("set up: its first page asks for the next") };
+        let waiting = next["ref"].as_str().unwrap().to_string();
+        let again = f.again(42).expect("a fetch");
+        assert_eq!(again["after_id"].as_i64(), Some(42), "from the read position");
+        let r = again["ref"].as_str().unwrap().to_string();
+        assert_ne!(r, waiting);
+        assert_eq!(f.page(&batch(Some(&waiting), &[43], true)), Page::Foreign, "the page that was waiting is not ours any more");
+        assert!(!f.is_read(), "a first fetch's mailbox stays unread");
+        assert_eq!(f.page(&batch(Some(&r), &[43], true)), Page::Own { last_id: 43, next: None, read: true }, "the new fetch's page is");
+        f.finish();
+        assert!(f.is_read(), "and its last page reads the mailbox");
     }
 }

@@ -213,9 +213,7 @@ pub(crate) fn dm_state(gs: &GuiState, peer: &str, ts: u64) -> LineSend {
 pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
     if !connected(gs) || !gs.ws_identified {
         // What went on a connection that is gone goes again on the next signed-in one.
-        for (_, peer, ts) in std::mem::take(&mut gs.chat_outbox.went) {
-            set_row(gs, &format!("dm:{peer}"), ts, LineSend::Waiting);
-        }
+        unanswered(gs);
         // A room line on its way stays as it went: the relay may have posted it, and a room has no
         // answer to tell (its row says "not confirmed" after a while, line_limit.rs).
         gs.chat_outbox.line_out = None;
@@ -243,6 +241,16 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
         }
         gs.chat_outbox.went.push((e.reference.clone(), e.peer.clone(), e.ts));
         set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::Sending);
+    }
+}
+
+/// Every direct message on its way counts as unanswered and waits to go again: its connection
+/// closed (`pump`), or the relay said this socket skipped frames, an answer perhaps among them
+/// (`resync`, BUG-466, engine/put_answer.rs `unanswered_now`). It goes again with the same ref; the recipient's app
+/// keeps it once whatever number of copies arrive.
+pub(crate) fn unanswered(gs: &mut GuiState) {
+    for (_, peer, ts) in std::mem::take(&mut gs.chat_outbox.went) {
+        set_row(gs, &format!("dm:{peer}"), ts, LineSend::Waiting);
     }
 }
 

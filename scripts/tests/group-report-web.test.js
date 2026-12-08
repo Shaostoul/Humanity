@@ -899,6 +899,7 @@ test("the creator: checked against my copy, listed with a count on the group, ne
   ];
   const text = reportText(fx, items);
   fetched.length = 0;
+  store.setHighWater(10); // read to here, so 11 is the next number (BUG-466: one past it fetches again)
   await handle({ type: "dm_new", id: 11, content: envelope(fx.ann.key, fx.ben.key, text, T0 + 5000) });
   const list = store.groupReportList();
   assert.equal(list.length, 1, "kept, although Ann is not my friend (the reach screen comes after)");
@@ -947,6 +948,7 @@ test("the creator: a report about a group not held, from someone not in it, or a
   const page = await loadChat(fx.ben, { groups: GROUP_AS(fx, fx.ben, true) });
   const { handle, store, sock } = page;
   const item = [{ id: fx.m1.objectId, from: fx.cy.key, ts: T0 + 500, text: "you are all idiots" }];
+  store.setHighWater(20); // read to here, so 21 is the next number (BUG-466: one past it fetches again)
   // A group I do not hold.
   await handle({ type: "dm_new", id: 21, content: envelope(fx.ann.key, fx.ben.key, reportText(fx, item, { group_id: "12".repeat(32) }), T0 + 1) });
   assert.equal(store.groupReportList().length, 0, "a group I do not hold");

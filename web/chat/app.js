@@ -1343,7 +1343,19 @@ async function handleDmNew(msg) {
   // DM's id lies past rows not read yet (choice notes among them), and moving
   // to it would skip them. The DM itself is handled as usual; my fetch brings
   // its row again, and the store keeps it once.
-  if (window.hosDmStore && hosDmStore.ready && msg.id && !dmMailboxFetching()) hosDmStore.setHighWater(msg.id);
+  // And only to the very next number (BUG-466, 2026-12-08; the desktop's
+  // net/mailbox_fetch.rs MailboxFetch::live): a socket that falls behind the
+  // relay's broadcast channel skips the DMs it missed, so a number past the
+  // next one means rows between never reached this page. The DM is handled as
+  // usual and the mailbox is fetched again from the read position: its page
+  // brings the skipped rows, draws them in place and moves the position past
+  // them. A number not past the read position (a duplicate) moves nothing.
+  if (window.hosDmStore && hosDmStore.ready && msg.id && !dmMailboxFetching()) {
+    const hw = Number(hosDmStore.highWater) || 0;
+    const id = Number(msg.id);
+    if (id === hw + 1) hosDmStore.setHighWater(id);
+    else if (id > hw + 1) sendDmFetch(hw);
+  }
   if (!inner) return; // not ours / tampered / spoofed — never rendered
   // Block (step C, 2026-10-09): a note to myself from another of my devices is
   // acted on, never rendered; anything from someone I blocked (a message, a
@@ -1402,6 +1414,22 @@ function sendDmFetch(afterId) {
  */
 function dmMailboxFetching() {
   return dmMailboxUnread || dmFetchRef !== null;
+}
+
+/**
+ * `resync` (BUG-466): this socket fell behind the relay's broadcast channel and the relay skipped
+ * what it missed (relay.rs recv_skipping_lag): a live DM (the last one too, which no later DM
+ * would reveal), a page of this connection's fetch, or a put's answer. As the desktop does
+ * (engine/mailbox.rs `on_resync`): the mailbox is fetched again from the read position, once this
+ * connection has asked for it (it does on its own until then), and every send still waiting for
+ * an answer counts as unanswered now. A DM I wrote goes again when that fetch is read, as after a
+ * closed socket (chat-outbox.js; the recipient keeps it once), and a friendship pass is settled as
+ * unanswered, as 30 seconds of silence would (chat-social.js).
+ */
+function dmResync() {
+  if (window.hosOutbox) hosOutbox.socketGone();
+  if (typeof friendPassesUnanswered === 'function') friendPassesUnanswered();
+  if (dmFetchSent && window.hosDmStore && hosDmStore.ready) sendDmFetch(Number(hosDmStore.highWater) || 0);
 }
 
 /**
@@ -1800,6 +1828,10 @@ async function handleMessage(msg) {
       break;
     case 'dm_batch':
       await dmInOrder(() => handleDmBatch(msg));
+      break;
+    case 'resync':
+      // The relay skipped frames this socket fell behind on (BUG-466): in order with the mail.
+      await dmInOrder(() => dmResync());
       break;
     // (account_export_data removed 2026-09-06: the export is an authenticated
     // HTTP download now, built in chat-privacy.js. See the note there.)

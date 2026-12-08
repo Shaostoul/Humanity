@@ -42,6 +42,9 @@
 //    choice note; O5 every path that sends withdrawals sends a waiting choice note first; O6 a
 //    cleared choice is the empty may; O7 a note about someone I blocked is not recorded as seen,
 //    and my own contact request's echo does not follow them again while its pass is withdrawn.
+//  BUG-466 (2026-12-08): a live DM moves the read position only to the very next number; one past
+//    it (a row skipped on the way) fetches the mailbox again, whose page brings and draws the
+//    skipped row; the day's first envelope costs one fetch; a duplicate moves nothing.
 // (N5, every pass's self-copy held until dm_put_ok again, and the N4 rule for echoes, are in
 // reach-web.test.js beside the 10l and 10m tests they replaced. N8, the scratch pad, is in
 // private-files-web.test.js beside the other scratch pad tests.)
@@ -209,7 +212,7 @@ const memberUsers = () => [[ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name
  * One of my devices: the chat page with my identity, its own store and socket. `dev.sock` is the
  * page's socket as it is now (a reconnect opens a new one).
  */
-async function loadDevice() {
+async function loadDevice(opts = {}) {
   const appended = [];
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
@@ -253,6 +256,7 @@ async function loadDevice() {
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  if (opts.outbox) run("chat/chat-outbox.js"); // the chat's outbox (BUG-466's resync test), before app.js as index.html loads it
   run("chat/app.js");
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
   run("chat/chat-dms.js");
@@ -335,10 +339,12 @@ const revokes = (dev) => dev.sock.sent.filter((m) => m.type === "cert_revoke").m
 const at = (dev, m) => dev.sock.sent.indexOf(m);
 
 let nextId = 500;
-/** Hand my other device what reached my mailbox, live (`dm_new`), in order. */
+/** Hand my other device what reached my mailbox, live (`dm_new`), in order, numbered as my mailbox
+ *  numbers them for a page that has read it: the very next number after its read position (BUG-466:
+ *  a number past the next one means rows were skipped on the way, and the page fetches again). */
 async function live(dev, list) {
   for (const p of list) {
-    await dev.handle({ type: "dm_new", id: ++nextId, content: p.content || p });
+    await dev.handle({ type: "dm_new", id: dev.store.highWater + 1, content: p.content || p });
   }
   await settle();
 }
@@ -932,6 +938,128 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
   assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the choice note before the live DM is read, not skipped");
   assert.equal(b.store.conversation(ANN).length, 2);
   assert.equal(b.store.conversation(CY).length, 1);
+});
+
+// ── BUG-466: a live DM past the next number ─────────────────────────────
+// A socket that falls behind the relay's broadcast channel skips the live DMs it missed
+// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 handleDmNew moved the read position to a
+// live DM's own number once the page's fetch was done, so when row N was skipped and N+1 came, N was
+// never fetched, not even on the next connection. Now a live DM moves it only to the very next
+// number, and one past that fetches the mailbox again from the read position (the desktop's
+// net/mailbox_fetch.rs MailboxFetch::live; the Tasks page and Organisations have the same rule,
+// tasks-mine-web.test.js and org-mail-web.test.js). Seen red 2026-12-08 against handleDmNew as it
+// was: "the read position does not pass the skipped row" (actual n0 + 2) and "the day's first
+// envelope does not move the read position by itself" (actual the day's base).
+
+// Where the BUG-466 tests' pages have read to: a mailbox number on unix day 20,430 (the day shifted
+// up by DAY_SHIFT, src/relay/storage/dms.rs, plus its place that day), as the desktop's tests.
+const DAY_SHIFT = 20;
+const DAY = 20430;
+const dayBase = (day) => day * 2 ** DAY_SHIFT;
+
+/** What the page draws for `peer`'s open conversation: each live DM added, and the conversation
+ *  as drawn again from the store. */
+function watchDrawn(dev, peer) {
+  const drawn = { live: [], redrawn: [] };
+  dev.ctx.addDmMessage = (_author, body) => { drawn.live.push(body); };
+  dev.ctx.renderDmConversationFromStore = (p) => { if (p === peer) drawn.redrawn.push(dev.store.conversation(p).map((m) => m.text)); };
+  vm.runInContext("(k) => { activeDmPartner = k; }", dev.ctx)(peer);
+  return drawn;
+}
+const fetchesSent = (dev) => dev.sock.sent.filter((m) => m.type === "dm_fetch");
+
+test("BUG-466: a skipped live DM is fetched and shown, and the read position never passes it", async () => {
+  const b = await loadDevice();
+  const n0 = dayBase(DAY) + 4;
+  b.store.setHighWater(n0);
+  const drawn = watchDrawn(b, BEN);
+  // What I wrote Ben on my other device: its copies for me, rows n0+1 to n0+3 of my mailbox.
+  const rows = ["one", "two", "three"].map((text, i) => ({ id: n0 + 1 + i, content: selfEnvelope(BEN, text, undefined, 3001 + i) }));
+
+  // Row n0+1 never reaches this socket (it fell behind the relay's broadcast channel); n0+2 does.
+  await b.handle({ type: "dm_new", id: rows[1].id, content: rows[1].content });
+  await settle();
+  assert.equal(b.store.highWater, n0, "the read position does not pass the skipped row");
+  assert.deepEqual(drawn.live, ["two"], "the live DM is shown at once");
+  assert.deepEqual(fetchesSent(b).map((f) => f.after_id), [n0], "the mailbox is fetched again from the read position");
+  assert.equal(b.fn("dmMailboxUnread"), false, "and stays counted read: the sweep is not held back");
+
+  await b.handle({ type: "dm_new", id: rows[2].id, content: rows[2].content });
+  await settle();
+  assert.equal(fetchesSent(b).length, 1, "a live DM while that fetch waits starts no second one");
+  assert.equal(b.store.highWater, n0, "nor moves the read position");
+
+  await serveFetch(b, rows);
+  assert.deepEqual(b.store.conversation(BEN).map((m) => m.text), ["one", "two", "three"], "the skipped DM is fetched, the live ones kept once each");
+  assert.deepEqual(drawn.redrawn.pop(), ["one", "two", "three"], "and the open conversation is drawn again with it in its place");
+  assert.equal(b.store.highWater, n0 + 3, "the read position moves past every row the page brought");
+
+  await b.handle({ type: "dm_new", id: n0 + 4, content: selfEnvelope(BEN, "four", undefined, 3004) });
+  await settle();
+  assert.equal(b.store.highWater, n0 + 4, "the very next number moves it");
+  assert.equal(fetchesSent(b).length, 1, "and fetches nothing");
+});
+
+test("BUG-466: the day's first envelope costs one fetch, and a duplicate none", async () => {
+  const b = await loadDevice();
+  const n0 = dayBase(DAY) + 7;
+  b.store.setHighWater(n0);
+  const morning = { id: dayBase(DAY + 1), content: selfEnvelope(BEN, "good morning", undefined, 4001) };
+
+  await b.handle({ type: "dm_new", ...morning });
+  await settle();
+  assert.equal(b.store.highWater, n0, "the day's first envelope does not move the read position by itself");
+  assert.deepEqual(fetchesSent(b).map((f) => f.after_id), [n0], "one fetch from the read position");
+  await serveFetch(b, [morning]);
+  assert.equal(b.store.highWater, morning.id, "its page moves the position to it");
+  assert.equal(b.store.conversation(BEN).length, 1, "live and fetched, it is kept once");
+
+  await b.handle({ type: "dm_new", ...morning });
+  await settle();
+  assert.equal(b.store.highWater, morning.id, "a duplicate moves nothing");
+  assert.equal(b.store.conversation(BEN).length, 1, "and is kept once");
+  assert.equal(fetchesSent(b).length, 1, "and fetches nothing");
+
+  await b.handle({ type: "dm_new", id: morning.id + 1, content: selfEnvelope(BEN, "and again", undefined, 4002) });
+  await settle();
+  assert.equal(b.store.highWater, morning.id + 1, "then the next number moves it");
+  assert.equal(fetchesSent(b).length, 1, "with no fetch");
+});
+
+// THE RELAY'S `resync` (BUG-466): a socket that fell behind is told so, because what it skipped may
+// be a live DM no later one reveals (the last), or a put's answer. The desktop's twin is
+// src/engine/crossing_tests/put_answer_parity.rs a_resync_fetches_the_mailbox_and_counts_every_send_
+// waiting_for_an_answer_unanswered. Seen red 2026-12-08 against app.js with no `resync` case: "the
+// mailbox is fetched again from the read position" failed (no fetch).
+test("BUG-466: a resync fetches the mailbox again, a DM on its way goes again, and a pass on its way counts as unanswered", async () => {
+  const a = await loadDevice({ outbox: true });
+  await reconnect(a); // this socket asked for its mailbox and read it
+  const sock = a.sock;
+  sock._identityAccepted = true; // signed in (app.js's first peer_list)
+  const n0 = dayBase(DAY) + 9;
+  a.store.setHighWater(n0);
+  befriend(a, BEN);
+  a.fn("sweepFriendPasses")();
+  await settle();
+  assert.equal(passesTo(a, BEN).length, 1, "set up: a pass to Ben is on its way");
+  const dm = { type: "dm_put", to: BEN, content: "sealed for Ben", ref: "dm-bug466" };
+  a.store.keepOutgoing({ ref: dm.ref, peer: BEN, ts: 7001, toMe: JSON.stringify({ type: "dm_put", to: ME, content: "sealed for me" }), toThem: JSON.stringify(dm) });
+  a.fn("hosOutbox").flush();
+  const dmsSent = () => sock.sent.filter((m) => m.ref === dm.ref).length;
+  assert.equal(dmsSent(), 1, "set up: the DM went, its answer not come");
+  const before = fetchesSent(a).length;
+
+  await a.handle({ type: "resync" });
+  await settle();
+  assert.deepEqual(fetchesSent(a).slice(before).map((f) => f.after_id), [n0], "the mailbox is fetched again from the read position");
+  assert.equal(a.fn("dmMailboxUnread"), false, "and stays counted read");
+  assert.equal(a.fn("passPutInFlight")(BEN), false, "the pass on its way counts as unanswered now");
+  assert.equal((a.store.certsSent[BEN] || []).length, 0, "never as given");
+  assert.equal((a.store.passesUnsure[BEN] || []).length, 1, "and stays among those perhaps given");
+  await serveFetch(a, []);
+  assert.equal(dmsSent(), 2, "the DM on its way goes again once that fetch is read");
+  a.fn("hosOutbox").flush();
+  assert.equal(dmsSent(), 2, "and once only");
 });
 
 test("10o O2: a pass sent and never answered makes no one owed an ordinary pass", async () => {

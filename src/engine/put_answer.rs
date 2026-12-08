@@ -15,6 +15,8 @@
 //!   never answered ("perhaps given"), because the server may have stored it after its answer was
 //!   lost; it never counts as given, and is withdrawn by Unfollow, by Block, by a tick taken away,
 //!   and by the next pass to that friend the server does take.
+//! - `resync` (BUG-466): the relay skipped frames this socket fell behind on, an answer perhaps
+//!   among them, so every send waiting for one counts as unanswered at once ([`unanswered_now`]).
 //!
 //! One pass put per friend is on its way at a time: the sweep, a re-issue and a new pass all
 //! leave a friend alone while one waits for its answer.
@@ -69,6 +71,20 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
         Answer::Refused(_, reason) => not_taken(gs, put, Some(&reason)),
     }
     true
+}
+
+/// `resync` (BUG-466, 2026-12-08; engine/mailbox.rs `on_resync`, which also fetches the mailbox
+/// again): this socket fell behind the relay's broadcast channel and the relay skipped what it
+/// missed (relay.rs `recv_skipping_lag`), a `dm_put_ok` / `dm_put_refused` perhaps among it. So
+/// every send still waiting for an answer counts as unanswered now, as 30 seconds of silence would
+/// make it: a pass or a household permit is not taken ([`expire`]), a direct message the person
+/// wrote goes again (the outbox's rule for a closed connection; the recipient keeps it once), and
+/// an organisation note goes back in the queue (a log keeps an object once). Nothing goes that the
+/// person did not send already.
+pub(crate) fn unanswered_now(gs: &mut GuiState) {
+    expire(gs, std::time::Instant::now() + crate::net::put_answers::ANSWER_WAIT);
+    crate::gui::pages::chat::outbox::unanswered(gs);
+    crate::engine::org_mail::unanswered(gs);
 }
 
 /// Sends that have waited 30 seconds: not taken (engine/dm.rs `pace_owed_passes`, every frame).
