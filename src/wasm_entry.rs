@@ -398,14 +398,10 @@ fn start_render_loop(state: Rc<RefCell<WasmEngineState>>) {
         // Render
         match s.renderer.render(&s.camera, &objects) {
             Ok(_) => {}
-            Err(wgpu::SurfaceError::Lost) => {
+            Err(crate::renderer::surface::SurfaceError::Lost) => {
                 let w = s.canvas.width();
                 let h = s.canvas.height();
                 s.renderer.resize(w, h);
-            }
-            Err(wgpu::SurfaceError::OutOfMemory) => {
-                log::error!("Out of GPU memory");
-                return;
             }
             Err(e) => {
                 log::warn!("Render error: {:?}", e);

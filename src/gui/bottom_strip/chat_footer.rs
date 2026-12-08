@@ -175,11 +175,11 @@ fn save(state: &GuiState) {
 
 /// The folded line: one line on the sidebar's ground, the warning's text size and margins.
 fn draw_folded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f32 {
-    let bottom = ctx.available_rect().bottom();
-    let panel = egui::TopBottomPanel::bottom(FOLDED_PANEL)
+    let bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
+    let panel = ctx.root_ui(|root| egui::Panel::bottom(FOLDED_PANEL)
         .frame(egui::Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(egui::Margin::symmetric(8, 3)))
         .resizable(false)
-        .show(ctx, |ui| line(ui, theme, state, false));
+        .show(root, |ui| line(ui, theme, state, false)));
     taken(bottom, &panel.response)
 }
 
@@ -197,23 +197,23 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
     // A row's control whose window is the Chat page's (a person's card, the Report dialog) opens
     // the Chat page, where that window lives; Back returns here.
     let windows_before = (state.chat_user_modal_open, state.reports.dialog.is_some());
-    let max = (ctx.screen_rect().height() * MAX_SHARE).max(MIN_HEIGHT);
+    let max = (ctx.content_rect().height() * MAX_SHARE).max(MIN_HEIGHT);
     // Exactly the kept height (held under a smaller window's 40% without forgetting it): never
     // egui's own resizable panel, which takes the height its content drew as next frame's, so the
     // composer's bar, a pixel or two taller than its room, grew the strip a little every frame
     // (seen in the unfolded test, 2026-11-15: 180 points became 186 and kept climbing).
     let height = state.chat_footer.height.clamp(MIN_HEIGHT, max);
-    let bottom = ctx.available_rect().bottom();
-    let panel = egui::TopBottomPanel::bottom(OPEN_PANEL)
+    let bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
+    let panel = ctx.root_ui(|root| egui::Panel::bottom(OPEN_PANEL)
         .frame(egui::Frame::NONE.fill(theme.bg_primary()))
         .resizable(false)
-        .exact_height(height)
-        .show(ctx, |ui| {
+        .exact_size(height)
+        .show(root, |ui| {
             // The top edge: drag it up or down for a taller or shorter strip, kept when let go.
             let top = ui.max_rect().top();
             let edge = egui::Rect::from_min_max(egui::pos2(ui.max_rect().left(), top - 3.0), egui::pos2(ui.max_rect().right(), top + 3.0));
             let grip = ui
-                .interact(edge, egui::Id::new(OPEN_PANEL).with("edge"), Sense::drag())
+                .interact(edge, egui::Id::unique(OPEN_PANEL).with("edge"), Sense::drag())
                 .on_hover_cursor(egui::CursorIcon::ResizeVertical)
                 .hint("chat_footer.resize_hint");
             if grip.dragged() {
@@ -233,7 +233,7 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
             let (input_height, composer_cap) = composer::reserve(ui.ctx(), state, Place::Footer, available.height());
             let messages_rect = egui::Rect::from_min_size(available.min, egui::vec2(available.width(), (available.height() - input_height).max(0.0)));
             let channel = state.chat_active_channel.clone();
-            ui.allocate_new_ui(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("chat_footer_messages")
                     .stick_to_bottom(true)
@@ -242,7 +242,7 @@ fn draw_unfolded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> f3
             });
             let input_rect = egui::Rect::from_min_size(egui::pos2(available.min.x, available.max.y - input_height), egui::vec2(available.width(), input_height));
             composer::draw(ui, theme, state, Place::Footer, input_rect, composer_cap);
-        });
+        }));
     let windows_after = (state.chat_user_modal_open, state.reports.dialog.is_some());
     if (windows_after.0 && !windows_before.0) || (windows_after.1 && !windows_before.1) {
         state.go(GuiPage::Chat, crate::gui::How::From);
@@ -265,7 +265,7 @@ fn line(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, unfolded: bool) 
     // One text row tall, never the height left under it: a right-to-left layout given the whole
     // rest of the strip centres its line in it, and the strip's messages and box went under the
     // window (seen in the unfolded test, 2026-11-15: a 180-point strip drew 358 tall).
-    let row_h = ui.fonts(|f| f.row_height(&egui::FontId::proportional(size)));
+    let row_h = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(size)));
     ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), row_h), Layout::right_to_left(Align::Center), |ui| {
         let (word, hint) = if unfolded { ("chat_footer.fold", "chat_footer.fold_hint") } else { ("chat_footer.unfold", "chat_footer.unfold_hint") };
         if link(ui, theme, t(word), size, hint).clicked() {

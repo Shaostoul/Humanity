@@ -207,7 +207,7 @@ fn the_seek_bar_seeks_a_composed_and_a_written_piece() {
         gui.music_dev.readout = r.clone();
         let size = egui::vec2(PAGE.0, PAGE.1);
         let (_, ctx) = draw_kept(gui, size, Vec::new(), None);
-        let bar = ctx.read_response(egui::Id::new(SEEK_ID)).expect("the bar draws the seek bar").rect;
+        let bar = ctx.read_response(egui::Id::unique(SEEK_ID)).expect("the bar draws the seek bar").rect;
         draw_kept(gui, size, crate::gui::pages::music::tests::click(bar.center()), Some(ctx));
     };
     click_half(&mut gui, &r);

@@ -89,7 +89,7 @@ impl Chat {
         // A video's poster picture (rung 2) is asked of no server: none is there, as for a video
         // posted before poster pictures, unless a test hands one over.
         state.chat_video.poster_fetch_for_test = Some(std::sync::Arc::new(|_url: &str| Err("not found (404)".to_string())));
-        let mut chat = Chat { ctx: egui::Context::default(), theme: crate::gui::theme::load_theme(), state, screen: egui::vec2(w, h), dir };
+        let mut chat = Chat { ctx: crate::gui::headless::context(), theme: crate::gui::theme::load_theme(), state, screen: egui::vec2(w, h), dir };
         for p in posts {
             chat.post(p);
         }
@@ -124,7 +124,7 @@ impl Chat {
     pub(crate) fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)), events, ..Default::default() };
         let (theme, state) = (&self.theme, &mut self.state);
-        self.ctx.run(input, |ctx| {
+        self.ctx.run_pass(input, |ctx| {
             crate::gui::pages::chat::draw(ctx, theme, state);
             crate::gui::pages::chat::draw_video_dock(ctx, theme, state);
             draw_video_window(ctx, theme, &mut state.chat_video);
@@ -137,12 +137,12 @@ impl Chat {
     pub(crate) fn frame_page(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.screen)), events, ..Default::default() };
         let (theme, state) = (&self.theme, &mut self.state);
-        self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Max), |ui| {
                     let _ = ui.button("A page's own button");
                 });
-            });
+            }));
             crate::gui::pages::chat::draw_video_dock(ctx, theme, state);
             draw_video_window(ctx, theme, &mut state.chat_video);
         })
@@ -296,10 +296,10 @@ fn a_paused_row_scrolled_out_of_view_frees_its_decoder_then_draws_its_still() {
     let mut viewer = None;
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
     let videos = &mut chat.state.chat_video;
-    let out = chat.ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let out = chat.ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             public_files::draw(ui, &theme, &mut cache, &mut viewer, videos, "", &card, theme.bg_primary());
-        });
+        }));
         videos.end_frame(ctx);
     });
     assert!(pictures_of(&out).iter().any(|(id, _)| *id == still), "the row draws its still");
@@ -389,7 +389,7 @@ impl Wall {
 
     pub(crate) fn new(fetch: FetchForTest) -> Wall {
         let theme = crate::gui::theme::load_theme();
-        let mut core = crate::gui::screen_surface::ScreenCore::new("desk_monitor_2", "page:chat", Self::SIZE.0 as u32, Self::SIZE.1 as u32, &theme);
+        let mut core = crate::gui::screen_surface::ScreenCore::new_headless("desk_monitor_2", "page:chat", Self::SIZE.0 as u32, Self::SIZE.1 as u32, &theme);
         core.chat_videos().fetch_for_test = Some(fetch);
         Wall { core, theme }
     }
@@ -491,7 +491,7 @@ fn a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_delet
 fn a_picture_opened_on_a_wall_screen_fills_that_screen_not_the_apps() {
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    let mut core = crate::gui::screen_surface::ScreenCore::new("desk_monitor_2", "page:chat", 1280, 720, &theme);
+    let mut core = crate::gui::screen_surface::ScreenCore::new_headless("desk_monitor_2", "page:chat", 1280, 720, &theme);
     let views = |ctx: &egui::Context, st: &mut GuiState| crate::gui::screen_surface::draw_screen_full_views(ctx, &theme, st);
     // A page on the wall opens a picture, the way a chat attachment's click does.
     core.run_with(&mut state, |ctx, st| {
@@ -572,13 +572,13 @@ fn a_view_dropped_before_its_fetch_was_taken_deletes_the_copy() {
 /// edges), until the title was cut to the window's width.
 #[test]
 fn full_window_keeps_close_inside_it_at_every_size_and_font_size() {
-    use crate::gui::model_view::tests::{inside, painted_button, screens_and_font_sizes};
+    use crate::gui::model_view::tests::{inside, measured_screen, painted_button, screens_and_font_sizes};
     const URL: &str = "http://127.0.0.1:9/uploads/1760000000005_family_reunion_2026.mp4";
     const NAME: &str = "Family reunion at the lake, summer 2026, the whole afternoon.mp4";
     let words = "Family reunion at the lake, summer 2026, the whole afternoon.mp4 is an MP4 file with H.265 video and AAC sound, which this app cannot play as it is. This video is H.265. Windows plays it only with the HEVC Video Extensions from the Microsoft Store. It will play in another player, such as VLC.";
     let mut bad = Vec::new();
     for (px, percent) in screens_and_font_sizes() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -593,12 +593,12 @@ fn full_window_keeps_close_inside_it_at_every_size_and_font_size() {
         let mut size = percent;
         let mut out = None;
         for _ in 0..4 {
-            let mut input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
             crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
-            out = Some(ctx.run(input, |ctx| draw_video_window(ctx, &theme, &mut videos)));
+            out = Some(ctx.run_pass(input, |ctx| draw_video_window(ctx, &theme, &mut videos)));
         }
         let out = out.expect("four passes ran");
-        let window = ctx.memory(|m| m.area_rect(egui::Id::new(WINDOW_ID))).expect("the window is drawn");
+        let window = ctx.memory(|m| m.area_rect(egui::Id::unique(WINDOW_ID))).expect("the window is drawn");
         let close = painted_button(&out, t("chat_video.close_window"));
         let picture = videos.pictures.get(URL).copied().unwrap_or(egui::Rect::NOTHING);
         let words_shown = texts_of(&out).iter().any(|x| x.contains("HEVC"));
@@ -624,20 +624,36 @@ fn bench_one_playing_video_frame_cost() {
     let mut chat = Chat::new("chat_video_bench", &posts, 2560.0, 1440.0);
     let file = std::env::var_os("HUMANITY_CHAT_VIDEO_BENCH_FILE").map(std::path::PathBuf::from).unwrap_or_else(|| media_fixture("sliding-bar-av1-opus.mp4"));
     chat.state.chat_video.fetch_for_test = Some(fetch_copies(file.clone(), chat.dir.to_path_buf()));
+    // Its own context, which counts the pictures each frame uploads and then drops them (a headless
+    // context drops them unseen, gui/headless.rs; since egui 0.36 a frame's texture changes may not
+    // be dropped unapplied unless emptied first).
+    struct CountUploads(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+    impl egui::Plugin for CountUploads {
+        fn debug_name(&self) -> &'static str {
+            "bench_count_uploads"
+        }
+        fn output_hook(&mut self, _ctx: &egui::Context, out: &mut egui::FullOutput) {
+            let n: usize = out.textures_delta.set.iter().filter(|(id, _)| matches!(id, egui::TextureId::Managed(n) if *n > 0)).map(|(_, d)| d.len()).sum();
+            self.0.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+            out.textures_delta.clear();
+        }
+    }
+    let uploaded = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    chat.ctx = egui::Context::default();
+    chat.ctx.add_plugin(CountUploads(uploaded.clone()));
     let time = |chat: &mut Chat, frames: usize| -> (f64, f64, usize) {
         let mut ms = Vec::with_capacity(frames);
-        let mut uploads = 0;
+        let uploaded_before = uploaded.load(std::sync::atomic::Ordering::Relaxed);
         for _ in 0..frames {
             let started = std::time::Instant::now();
             let out = chat.frame(Vec::new());
             let _ = chat.ctx.tessellate(out.shapes, out.pixels_per_point);
-            uploads += out.textures_delta.set.iter().filter(|(id, _)| matches!(id, egui::TextureId::Managed(n) if *n > 0)).count();
             ms.push(started.elapsed().as_secs_f64() * 1000.0);
             // A 120 Hz frame, so the video's own clock moves as it does on the operator's screen.
             std::thread::sleep(std::time::Duration::from_micros(8333u64.saturating_sub(started.elapsed().as_micros() as u64)));
         }
         ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        (ms.iter().sum::<f64>() / ms.len() as f64, ms[ms.len() * 95 / 100], uploads)
+        (ms.iter().sum::<f64>() / ms.len() as f64, ms[ms.len() * 95 / 100], uploaded.load(std::sync::atomic::Ordering::Relaxed) - uploaded_before)
     };
     for _ in 0..30 {
         chat.frame(Vec::new());
@@ -649,7 +665,7 @@ fn bench_one_playing_video_frame_cost() {
     let (_, held) = chat.frames_until(|s, _| s.chat_video.is_playing(&url));
     assert!(held, "the video plays");
     let (busy, busy95, uploads) = time(&mut chat, 240);
-    let size = chat.state.chat_video.live.get(&url).and_then(|l| l.view.texture()).map(|t| t.size());
+    let size = chat.state.chat_video.live.get(&url).and_then(|l| l.view.texture()).map(|t| t.resolution());
     println!("BENCH chat videos: {} ({size:?} px)", file.display());
     println!("BENCH nothing playing: mean {idle:.3} ms, p95 {idle95:.3} ms per frame");
     println!("BENCH one playing:     mean {busy:.3} ms, p95 {busy95:.3} ms per frame; {uploads} pictures uploaded in 240 frames");
@@ -816,10 +832,10 @@ fn poster_pictures_are_memory_only_under_the_reuse_switch() {
         for _ in 0..200 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
             let videos = &mut chat.state.chat_video;
-            let _ = chat.ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ = chat.ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     public_files::draw(ui, &theme, &mut cache, &mut viewer, videos, "", &card, theme.bg_primary());
-                });
+                }));
                 videos.end_frame(ctx);
             });
             if chat.state.chat_video.poster_texture(&a).is_some() {
@@ -834,10 +850,10 @@ fn poster_pictures_are_memory_only_under_the_reuse_switch() {
 
     // However many rows pass, no more than MAX_POSTERS are kept; the newest stay.
     let mut videos = ChatVideos { reuse_for_test: Some(true), poster_fetch_for_test: Some(std::sync::Arc::new(|_url: &str| Err("not found (404)".to_string()))), ..Default::default() };
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let urls: Vec<String> = (0..MAX_POSTERS + 12).map(|i| format!("{SERVER}/uploads/17600000{i:05}_clip.mp4")).collect();
     for url in &urls {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
             videos.want_poster(url);
             videos.end_frame(ctx);
         });

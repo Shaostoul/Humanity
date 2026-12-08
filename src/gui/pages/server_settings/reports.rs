@@ -195,7 +195,7 @@ fn draw_report(
         egui::TextEdit::singleline(note)
             .desired_width(f32::INFINITY)
             .char_limit(report::MAX_NOTE_CHARS)
-            .id(egui::Id::new(("report_decide_note", id_key.as_str())))
+            .id(egui::Id::unique(("report_decide_note", id_key.as_str())))
             .hint_text("A note on your decision (optional, kept with the report)"),
     );
     let note = note.clone();
@@ -341,7 +341,7 @@ mod tests {
     #[test]
     fn a_reported_media_item_is_described_and_opens() {
         crate::config::keep_saves_off_disk();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -355,8 +355,8 @@ mod tests {
         }] }));
         let run = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1100.0, 1400.0))), events, ..Default::default() };
-            ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, state, true));
+            ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, true)));
             })
         };
         let out = run(&mut state, Vec::new());
@@ -389,7 +389,7 @@ mod tests {
     #[test]
     fn an_open_report_partly_held_shows_its_words_and_what_dismiss_leaves() {
         crate::config::keep_saves_off_disk();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -407,8 +407,8 @@ mod tests {
         ] }));
         let run = |state: &mut GuiState| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1100.0, 2400.0))), ..Default::default() };
-            ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, state, true));
+            ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, true)));
             })
         };
         run(&mut state);

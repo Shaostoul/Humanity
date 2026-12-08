@@ -29,15 +29,15 @@ const SCREEN: egui::Rect = egui::Rect { min: egui::pos2(0.0, 0.0), max: egui::po
 /// One frame of the section alone, with these events.
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) {
     let input = egui::RawInput { screen_rect: Some(SCREEN), events, ..Default::default() };
-    let _ = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_section(ui, theme, state, theme.info()));
+    let _ = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section(ui, theme, state, theme.info())));
     });
 }
 
 #[test]
 fn read_the_content_policy_is_a_real_click_that_opens_it_in_the_library() {
     let theme = crate::gui::theme::load_theme();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
 

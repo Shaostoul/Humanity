@@ -39,15 +39,15 @@ fn account(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, frames: Vec
             events,
             ..Default::default()
         };
-        last = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_account_content(ui, theme, state));
+        last = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_account_content(ui, theme, state)));
         }));
     }
     texts(&last.expect("frames ran"))
 }
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);

@@ -68,7 +68,6 @@ pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
     }
     if ui.button("Report").on_hover_text(REPORT_TIP).clicked() {
         crate::engine::report::open_for_person(state, key);
-        ui.close_menu();
     }
 }
 

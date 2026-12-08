@@ -582,7 +582,7 @@ pub fn draw(
         widgets::card_with_header(ui, theme, shop_title, |ui| {
             with_pub(|ps| {
                 widgets::form_row(ui, theme, t("market.publish.name"), |ui| {
-                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.p_display_name).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.p_display_name).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                         .hint("market.publish.name_hint");
                 });
                 combo(
@@ -602,7 +602,7 @@ pub fn draw(
                             .layouter(&mut widgets::emoji::text_box::lines),
                         ui,
                     )
-                    .response
+                    .response.response
                     .hint("market.publish.shop_description_hint");
                 });
                 combo(
@@ -719,7 +719,7 @@ pub fn draw(
                     }
                 });
                 widgets::form_row(ui, theme, t("market.form_title"), |ui| {
-                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.o_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+                    widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut ps.o_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                         .hint("market.publish.offering_title_hint");
                 });
                 widgets::form_row(ui, theme, t("market.description"), |ui| {
@@ -730,7 +730,7 @@ pub fn draw(
                             .layouter(&mut widgets::emoji::text_box::lines),
                         ui,
                     )
-                    .response
+                    .response.response
                     .hint("market.publish.offering_description_hint");
                 });
                 widgets::form_row(ui, theme, t("market.form_category"), |ui| {

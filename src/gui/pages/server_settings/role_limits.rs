@@ -150,8 +150,8 @@ mod tests {
             ..Default::default()
         };
         let mut saved = None;
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| saved = draw(ui, theme, state));
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| saved = draw(ui, theme, state)));
         });
         (out, saved)
     }
@@ -168,7 +168,7 @@ mod tests {
     /// forwarded day to type into).
     #[test]
     fn the_five_upload_limits_are_edited_and_saved_with_the_role() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

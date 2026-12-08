@@ -96,7 +96,7 @@ fn a_waiting_picture_is_used_not_drawn_again() {
 /// handed the worker its list (left: `Step { started: true, uploaded: 0 }`, right: the default).
 #[test]
 fn with_reuse_off_nothing_is_drawn_ahead() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let pack = super::pack::pack_source(&ctx, &pack_dir()).expect("the shipped pack installs");
     let ahead = pack.pictures.as_pack().expect("the pack's pictures").clone();
     super::install(&ctx, Some(Arc::new(pack)));

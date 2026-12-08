@@ -42,7 +42,7 @@ fn choice(id: &str) -> &'static Choice {
 
 /// A headless egui context with the app's fonts and theme.
 fn context(theme: &Theme) -> egui::Context {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     ctx
@@ -51,7 +51,7 @@ fn context(theme: &Theme) -> egui::Context {
 /// One frame with these events.
 fn frame(ctx: &egui::Context, events: Vec<egui::Event>, build: &mut dyn FnMut(&egui::Context)) {
     let input = egui::RawInput { screen_rect: Some(SCREEN), events, ..Default::default() };
-    let _ = ctx.run(input, |ctx| build(ctx));
+    let _ = ctx.run_pass(input, |ctx| build(ctx));
 }
 
 /// A primary click at `pos`: the pointer moves there, then presses and releases, each in its own
@@ -71,7 +71,7 @@ fn room(theme: &Theme, state: &mut GuiState, version: &str, now: i64) -> (f32, f
     for _ in 0..2 {
         frame(&ctx, Vec::new(), &mut |ctx| {
             draw_at(ctx, theme, state, version, now);
-            bottom = ctx.available_rect().bottom();
+            bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
             h = height(ctx);
             above = room_above(ctx).bottom();
         });
@@ -319,7 +319,7 @@ fn the_settings_row_shows_until_when_and_both_ways_take_clicks() {
     assert!(muted_words(state.wip_mute.as_ref().unwrap()).starts_with("Muted until 20"), "the row says until when: {}", muted_words(state.wip_mute.as_ref().unwrap()));
     assert_eq!(muted_words(&mute_for(choice("session"), V, NOW)), "Muted until HumanityOS is closed");
     let mut build = |ctx: &egui::Context| {
-        egui::CentralPanel::default().show(ctx, |ui| settings_row_at(ui, &theme, &mut state, V, NOW + 60));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| settings_row_at(ui, &theme, &mut state, V, NOW + 60)));
     };
     forget_rects();
     frame(&ctx, Vec::new(), &mut build);
@@ -341,11 +341,11 @@ fn the_settings_row_shows_until_when_and_both_ways_take_clicks() {
     let ctx = context(&theme);
     forget_rects();
     frame(&ctx, Vec::new(), &mut |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             let before = ui.cursor().top();
             settings_row_at(ui, &theme, &mut state, "1.0.0", NOW);
             drew = ui.cursor().top() > before;
-        });
+        }));
     });
     assert!(!drew, "on 1.0 there is no warning, so no row about muting it");
 }

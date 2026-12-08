@@ -36,7 +36,7 @@ fn a_long_notice_wraps_inside_the_window() {
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| crate::gui::widgets::draw_toasts(ctx, &theme, &mut state));
+        let _ = ctx.run_pass(input, |ctx| crate::gui::widgets::draw_toasts(ctx, &theme, &mut state));
     }
     // Painted since BUG-316 (no Area): where draw_toasts painted them.
     let rects = crate::gui::widgets::toast_rects(&ctx);
@@ -205,9 +205,9 @@ fn snapshot_settings_music() {
         r.playing = Some(crate::gui::pages::dev_music::Playing { choice: None, seed: 4242, ctx: ctx_m, res: res.clone(), lib: lib.clone() });
         state.settings.music.genre = "electro_swing".to_string();
         theme.apply_to_egui(ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state, theme.nav_dev()));
-        });
+        }));
     });
 }
 
@@ -256,7 +256,7 @@ fn snapshot_hud_general_services_hall() {
             state.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
             state.ship_structure = Some(ship);
         }
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(ctx, |_ui| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
         // In the hall, a step south of the public pod's door (data/machines/ship.ron respawn_pod_gs).
         crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::new(191.0, 1.7, 134.0));
     });

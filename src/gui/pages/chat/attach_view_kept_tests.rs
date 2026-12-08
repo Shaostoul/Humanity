@@ -16,8 +16,8 @@ fn painted_texts(ctx: &egui::Context, cache: &mut ImageCache, att: &DmAttachment
     let theme = crate::gui::theme::load_theme();
     let mut viewer = None;
     let mut texts = Vec::new();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, cache, &mut viewer, "Ann", att, plan, theme.bg_primary()));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, cache, &mut viewer, "Ann", att, plan, theme.bg_primary())));
     });
     for clipped in &out.shapes {
         if let egui::Shape::Text(t) = &clipped.shape {
@@ -40,7 +40,7 @@ fn a_file_its_sender_could_not_check_says_so() {
     let msg = ChatMessage { sender_name: "Ann".into(), sender_key: "ann".into(), content: build_file_marker_unchecked(&att), channel: "dm:ann".into(), ..Default::default() };
     let p = plan(&gs, &msg, &att);
     assert!(p.unchecked, "the plan reads the marker's unchecked");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let texts = painted_texts(&ctx, &mut gs.image_cache, &att, &p);
     assert!(texts.iter().any(|t| t == crate::net::files_policy::UNCHECKED_LINE), "the unchecked line is under it: {texts:?}");
     let checked = Plan { unchecked: false, ..p.clone() };

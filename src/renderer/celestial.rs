@@ -1213,7 +1213,7 @@ impl Renderer {
                             // None = untimed (the mip burst; see below).
                             timestamp_writes: timer.and_then(|t| self.pass_timer(t)),
                             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                                view: target,
+                                view: target, depth_slice: None,
                                 resolve_target: None,
                                 ops: wgpu::Operations {
                                     // Load: every pass touches only its
@@ -1375,7 +1375,7 @@ impl Renderer {
                                     timestamp_writes: self.pass_timer("gpu.cloud_light"),
                                     color_attachments: &[Some(
                                         wgpu::RenderPassColorAttachment {
-                                            view: &lc.view,
+                                            view: &lc.view, depth_slice: None,
                                             resolve_target: None,
                                             ops: wgpu::Operations {
                                                 load: wgpu::LoadOp::Load,
@@ -1407,7 +1407,7 @@ impl Renderer {
                                 timestamp_writes: self.pass_timer("gpu.cloud_screen"),
                                 color_attachments: &[
                                     Some(wgpu::RenderPassColorAttachment {
-                                        view: &cs.march_view,
+                                        view: &cs.march_view, depth_slice: None,
                                         resolve_target: None,
                                         ops: wgpu::Operations {
                                             load: wgpu::LoadOp::Clear(
@@ -1417,7 +1417,7 @@ impl Renderer {
                                         },
                                     }),
                                     Some(wgpu::RenderPassColorAttachment {
-                                        view: &cs.dist_view,
+                                        view: &cs.dist_view, depth_slice: None,
                                         resolve_target: None,
                                         ops: wgpu::Operations {
                                             load: wgpu::LoadOp::Clear(
@@ -1508,7 +1508,7 @@ impl Renderer {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load, // preserve the star background
@@ -1698,7 +1698,7 @@ impl Renderer {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load,

@@ -201,7 +201,7 @@ fn the_gpu_writes_what_the_sheets_pass() {
     {
         let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("transmit test pass"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &tv, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: 1.0, g: 1.0, b: 1.0, a: NOTHING_M as f64 }), store: wgpu::StoreOp::Store } })],
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &tv, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: 1.0, g: 1.0, b: 1.0, a: NOTHING_M as f64 }), store: wgpu::StoreOp::Store } })],
             ..Default::default()
         });
         rp.set_pipeline(&pass.pso);
@@ -223,8 +223,8 @@ fn the_gpu_writes_what_the_sheets_pass() {
     queue.submit(Some(enc.finish()));
     let slice = staging.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::Maintain::Wait);
-    let bytes = slice.get_mapped_range().to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let bytes = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     let texel = |p: Vec3| -> [f32; 4] {
         let c = view.project_point3(p);
         let (x, y) = (((c.x * 0.5 + 0.5) * size as f32) as usize, ((0.5 - c.y * 0.5) * size as f32) as usize);

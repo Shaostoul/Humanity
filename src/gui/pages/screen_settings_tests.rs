@@ -68,7 +68,7 @@ fn clicking_a_camera_in_the_panel_makes_the_screen_show_it() {
     let mut state = GuiState::default();
     state.home_machines = Some(home());
     state.screen_settings_open = Some("wall_screen_1".into());
-    let mut core = ScreenCore::new("panel_test", "tasks", 1280, 900, &theme);
+    let mut core = ScreenCore::new_headless("panel_test", "tasks", 1280, 900, &theme);
     let run = |core: &mut ScreenCore, state: &mut GuiState| {
         core.run_with(state, |ctx, st| draw(ctx, &theme, st));
     };

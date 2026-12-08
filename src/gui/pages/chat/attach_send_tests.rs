@@ -99,7 +99,7 @@ fn a_file_in_the_scratchpad_is_encrypted_and_its_key_stays_on_this_device() {
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(out).unwrap();
     gs.clipboard_upload = Some(("scratchpad".to_string(), rx));
-    drain(&egui::Context::default(), &mut gs);
+    drain(&crate::gui::headless::context(), &mut gs);
     assert_eq!(gs.chat_messages.len(), 1, "the marker is kept in the scratchpad");
     assert!(parse_file_marker(&gs.chat_messages[0].content).is_some() && gs.chat_messages[0].channel == "scratchpad");
     assert!(sent.try_iter().next().is_none(), "and nothing is sent to the server");
@@ -207,7 +207,7 @@ fn a_file_name_holding_the_recovery_phrase_is_not_sent() {
 /// sent into another view" failed (it landed in the scratchpad).
 #[test]
 fn a_private_files_marker_is_sent_only_to_the_conversation_it_was_made_for() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let att = crate::net::dm_pq::DmAttachment {
         url: FAKE_URL.into(),
         k: "k".into(),

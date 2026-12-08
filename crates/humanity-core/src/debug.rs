@@ -61,10 +61,10 @@ pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visi
         return;
     }
 
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let panel_height = (screen.height() * 0.35).min(300.0);
 
-    egui::Area::new(egui::Id::new("debug_console_area"))
+    egui::Area::new(egui::Id::unique("debug_console_area"))
         .fixed_pos(egui::pos2(0.0, screen.height() - panel_height))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {

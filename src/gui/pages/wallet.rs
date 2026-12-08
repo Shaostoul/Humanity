@@ -17,9 +17,9 @@ use crate::gui::widgets::{with_hint, Hint};
 const TWO_COL_MIN: f32 = 820.0;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(t("wallet.title"))
@@ -88,7 +88,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     pane_history_tokens(ui, theme, state);
                 }
             });
-        });
+        }));
 }
 
 /// Left pane: balance, address + QR, and the send form (mutates wallet state).

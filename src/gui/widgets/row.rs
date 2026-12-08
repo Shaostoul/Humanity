@@ -153,7 +153,7 @@ pub fn message_row(
         // spaces. We must measure the space's actual rendered width or our
         // estimate will be off and message text will overlap the pill.
         // Measured per-call in case the body font / theme changes.
-        let space_w = ui.fonts(|f| {
+        let space_w = ui.fonts_mut(|f| {
             f.layout_no_wrap(
                 " ".to_string(),
                 egui::FontId::proportional(body_font),
@@ -297,7 +297,7 @@ pub fn message_row(
             let galley_origin = egui::pos2(content_x, content_y);
             let local = click_pos - galley_origin;
             let cursor = galley.cursor_from_pos(local);
-            let gi = cursor.ccursor.index;
+            let gi = cursor.index.0;
             if gi >= prefix_chars {
                 let ci = gi - prefix_chars;
                 for (idx, &(start, len)) in mention_ranges.iter().enumerate() {

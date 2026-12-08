@@ -84,10 +84,10 @@ const NOTE_SECONDS: f64 = 5.0;
 const NAMES_SHOWN: usize = 6;
 
 fn frame_id() -> Id {
-    Id::new("hos_drop_files_frame")
+    Id::unique("hos_drop_files_frame")
 }
 fn note_id() -> Id {
-    Id::new("hos_drop_files_note")
+    Id::unique("hos_drop_files_note")
 }
 
 fn frame(ctx: &egui::Context) -> Frame {
@@ -96,7 +96,7 @@ fn frame(ctx: &egui::Context) -> Frame {
 
 /// Start the frame: forget last frame's takers and hold any files dropped this frame.
 pub fn begin_frame(ctx: &egui::Context) {
-    let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
+    let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
     let fresh = Frame { takers: Arc::default(), dropped: Arc::new(Mutex::new((!dropped.is_empty()).then_some(dropped))) };
     ctx.data_mut(|d| d.insert_temp(frame_id(), fresh));
 }
@@ -196,19 +196,19 @@ pub fn note_now(ctx: &egui::Context) -> Option<String> {
 /// The dimmed window and, in the middle, what letting go will do and the files being dragged,
 /// each with its type (widgets/file_badge.rs). Nothing in it can be clicked: the drag goes on.
 fn draw_overlay(ctx: &egui::Context, theme: &Theme, words: &str, takes: bool, over: &[PathBuf]) {
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     // The note while files are dragged over the window is a tooltip of the whole app (layer 1,
     // gui/layers.rs): over everything, and it takes no click (the drag goes on). So the card is
     // PAINTED (2026-11-15, the BUG-316 class: as an egui Area it took the click under it), on the
     // dim's own layer, after it: painters on separate layer ids have no order inside one egui
     // order, so a card on a layer of its own could be drawn under the dim.
-    let id = Id::new("hos_drop_overlay_card");
+    let id = Id::unique("hos_drop_overlay_card");
     let painter = crate::gui::layers::painter(ctx, id, crate::gui::layers::Layer::Tooltip);
     painter.rect_filled(screen, 0.0, Color32::from_black_alpha(160)); // theme-exempt: the dialogs' own dimming (widgets/dialog.rs)
     let edge = if takes { theme.accent() } else { theme.warning() };
     let small = FontId::proportional(theme.font_size_small);
-    let gap = ctx.style().spacing.item_spacing.x;
-    let row_min = ctx.style().spacing.interact_size.y;
+    let gap = ctx.global_style().spacing.item_spacing.x;
+    let row_min = ctx.global_style().spacing.interact_size.y;
     let frame = egui::Frame::NONE
         .fill(theme.bg_card())
         .stroke(egui::Stroke::new(2.0_f32, edge))
@@ -262,8 +262,30 @@ fn draw_note(ctx: &egui::Context, theme: &Theme) {
     PaintedCard::new(frame)
         .max_width(560.0)
         .text(Words::new(words, FontId::proportional(theme.font_size_body), theme.text_primary()))
-        .paint(ctx, Id::new("hos_drop_note"), crate::gui::layers::Layer::Tooltip, Place::Anchor(Align2::CENTER_TOP, egui::vec2(0.0, 48.0)));
+        .paint(ctx, Id::unique("hos_drop_note"), crate::gui::layers::Layer::Tooltip, Place::Anchor(Align2::CENTER_TOP, egui::vec2(0.0, 48.0)));
     ctx.request_repaint_after(std::time::Duration::from_millis(250));
+}
+
+/// A file let go over the window in a headless test frame. Since egui 0.36 a dropped file is a
+/// handle the window layer makes (egui-winit's own type is private), so the tests make this one.
+#[cfg(test)]
+#[derive(Debug)]
+struct TestDrop(PathBuf);
+
+#[cfg(test)]
+impl egui::DroppedFile for TestDrop {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
+
+/// The file at `path`, dropped, as egui's input carries it.
+#[cfg(test)]
+pub(crate) fn dropped_for_test(path: PathBuf) -> egui::DroppedFileHandle {
+    Arc::new(TestDrop(path))
 }
 
 #[cfg(test)]

@@ -95,7 +95,7 @@ pub(crate) fn badge_hint(read: ReadLevel, post: PostLevel) -> String {
 /// response of its own to hang a hint on).
 pub(crate) fn badge_tooltip(ui: &egui::Ui, channel: &str, read: ReadLevel, post: PostLevel) {
     let hint = badge_hint(read, post);
-    egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), egui::Id::new(("channel_level_badge", channel)), |ui| {
+    egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), egui::Id::unique(("channel_level_badge", channel)), egui::PopupAnchor::Pointer).gap(12.0).show(|ui| {
         ui.label(hint);
     });
 }
@@ -108,7 +108,7 @@ fn level_badge(ui: &mut egui::Ui, theme: &Theme, read: ReadLevel, post: PostLeve
     let size = (theme.font_size_small * 1.1).min(14.0);
     let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(size), egui::Sense::hover());
     // A known id, so the badge can be found and rested on (chat/access_tests.rs).
-    let resp = ui.interact(rect, egui::Id::new(COMPOSER_BADGE_ID), egui::Sense::hover());
+    let resp = ui.interact(rect, egui::Id::unique(COMPOSER_BADGE_ID), egui::Sense::hover());
     paint_level_badge(ui.painter(), rect, read, theme.text_muted());
     // At once under the pointer, as the glossary cards beside it open (no hover delay).
     if resp.hovered() {

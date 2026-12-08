@@ -103,6 +103,8 @@ pub struct Gpu {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
     pub info: wgpu::AdapterInfo,
+    /// The adapter's downlevel flags (a device cannot be asked for them).
+    pub downlevel: wgpu::DownlevelFlags,
     /// "FXC" or "DXC (<folder>)": the DX12 shader compiler (`HUMANITY_DXC_DIR` picks DXC).
     pub compiler: String,
     _turn: Turn,
@@ -156,7 +158,6 @@ pub fn open(ask: Ask) -> Option<Gpu> {
     let asked = on_opener(OPEN_WAIT, move || {
         pollster::block_on(shared.adapter.request_device(
             &wgpu::DeviceDescriptor { label: Some(label), required_features: features, required_limits: limits, ..Default::default() },
-            None,
         ))
         .map_err(|e| e.to_string())
     });
@@ -174,11 +175,12 @@ pub fn open(ask: Ask) -> Option<Gpu> {
     };
     // A validation error fails the test that made it, naming it (wgpu's default panics without the name).
     let name = test.clone();
-    device.on_uncaptured_error(Box::new(move |e| panic!("wgpu validation error in {name}: {e}")));
+    device.on_uncaptured_error(std::sync::Arc::new(move |e| panic!("wgpu validation error in {name}: {e}")));
     Some(Gpu {
         device,
         queue,
         info: shared.info.clone(),
+        downlevel: shared.adapter.get_downlevel_capabilities().flags,
         compiler: shared.compiler.clone(),
         _turn: turn,
     })
@@ -239,29 +241,40 @@ pub fn backends() -> wgpu::Backends {
 }
 
 fn make_shared() -> Option<Shared> {
-    // HUMANITY_DXC_DIR names a folder holding dxcompiler.dll and dxil.dll: the DX12 shader compiler
-    // the shipped game uses when they sit beside its exe. Without it, FXC (wgpu's default).
+    // HUMANITY_DXC_DIR names a folder holding dxcompiler.dll: the DX12 shader compiler the shipped
+    // game uses when it sits beside its exe (wgpu 26 on no longer loads dxil.dll). Without it, FXC,
+    // named (wgpu 29's default, Auto, would load any dxcompiler.dll on the search path).
     let dxc = std::env::var("HUMANITY_DXC_DIR")
         .ok()
         .map(std::path::PathBuf::from)
-        .filter(|d| d.join("dxcompiler.dll").exists() && d.join("dxil.dll").exists());
-    let mut backend_options = wgpu::BackendOptions::default();
+        .filter(|d| d.join("dxcompiler.dll").exists());
+    let mut backend_options = wgpu::BackendOptions {
+        dx12: wgpu::Dx12BackendOptions { shader_compiler: wgpu::Dx12Compiler::Fxc, ..Default::default() },
+        ..Default::default()
+    };
     let mut compiler = "FXC".to_string();
     if let Some(d) = dxc {
         backend_options.dx12 = wgpu::Dx12BackendOptions {
             shader_compiler: wgpu::Dx12Compiler::DynamicDxc {
+                // wgpu 29 reads the shader model from the DLL's version (renderer/mod.rs).
                 dxc_path: d.join("dxcompiler.dll").to_string_lossy().into_owned(),
-                dxil_path: d.join("dxil.dll").to_string_lossy().into_owned(),
             },
+            ..Default::default()
         };
         compiler = format!("DXC ({})", d.display());
     }
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: backends(), backend_options, ..Default::default() });
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backends: backends(),
+        backend_options,
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    });
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
         compatible_surface: None,
         force_fallback_adapter: false,
-    }))?;
+        apply_limit_buckets: false,
+    }))
+    .ok()?;
     let info = adapter.get_info();
     Some(Shared { _instance: instance, adapter, info, compiler })
 }

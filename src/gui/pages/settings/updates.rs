@@ -268,7 +268,7 @@ mod tests {
     fn settings_say_a_linked_folders_files_are_left_alone() {
         let words = |left_alone: bool| {
             let theme = crate::gui::theme::load_theme();
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
@@ -276,8 +276,8 @@ mod tests {
             state.updater.files_left_alone = left_alone;
             let mut out = None;
             for _ in 0..2 {
-                out = Some(ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
-                    egui::CentralPanel::default().show(ctx, |ui| draw_updates_content(ui, &theme, &mut state));
+                out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
+                    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_updates_content(ui, &theme, &mut state)));
                 }));
             }
             crate::gui::pages::apps::tests::texts(out.as_ref().unwrap()).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ")
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn settings_offer_the_files_left_out_with_their_size() {
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
@@ -302,8 +302,8 @@ mod tests {
         state.updater.not_now_left_out();
         let mut out = None;
         for _ in 0..2 {
-            out = Some(ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_updates_content(ui, &theme, &mut state));
+            out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 3000.0))), ..Default::default() }, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_updates_content(ui, &theme, &mut state)));
             }));
         }
         let words = crate::gui::pages::apps::tests::texts(out.as_ref().unwrap()).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ");

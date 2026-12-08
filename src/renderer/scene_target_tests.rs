@@ -438,8 +438,8 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
     queue.submit(std::iter::once(enc.finish()));
     let slice = buffer.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    let _ = device.poll(wgpu::Maintain::Wait);
-    let out = slice.get_mapped_range().to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     buffer.unmap();
     out
 }
@@ -464,7 +464,7 @@ fn draw_gradient(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::Textu
         ),
     });
     let layout =
-        device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[], push_constant_ranges: &[] });
+        device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[], immediate_size: 0 });
     let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some("present test gradient"),
         layout: Some(&layout),
@@ -482,7 +482,7 @@ fn draw_gradient(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::Textu
         primitive: wgpu::PrimitiveState::default(),
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
-        multiview: None,
+        multiview_mask: None,
         cache: None,
     });
     let mut enc = device.create_command_encoder(&Default::default());
@@ -490,7 +490,7 @@ fn draw_gradient(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::Textu
         let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("gradient"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view,
+                view, depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.02, g: 0.3, b: 0.7, a: 1.0 }),
@@ -499,7 +499,7 @@ fn draw_gradient(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::Textu
             })],
             depth_stencil_attachment: None,
             timestamp_writes: None,
-            occlusion_query_set: None,
+            occlusion_query_set: None, multiview_mask: None,
         });
         pass.set_pipeline(&pipeline);
         pass.draw(0..3, 0..1);

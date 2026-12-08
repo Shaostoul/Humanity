@@ -46,35 +46,59 @@ const RIGHT_PANEL_WIDTH: f32 = 220.0;
 /// tint strength). Computed from a token, not hardcoded, so theme_token_lint
 /// sees no literal here.
 fn with_alpha(c: Color32, alpha: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha) // theme-exempt: alpha-composited from a theme token, no literal RGB
+    crate::gui::theme::translucent(c, alpha) // theme-exempt: alpha-composited from a theme token, no literal RGB
 }
 
 // Platform/resolution/fps/position picker options live in
 // data/studio/streaming_config.json — load them via state.studio_streaming_config.
 
+/// The columns, for a window too narrow for them side by side: their words and hints (keys).
+const PANES: [widgets::one_pane::Pane; 3] = [
+    widgets::one_pane::Pane { word: "studio.pane_scenes", hint: "studio.pane_scenes_hint" },
+    widgets::one_pane::Pane { word: "studio.pane_preview", hint: "studio.pane_preview_hint" },
+    widgets::one_pane::Pane { word: "studio.pane_stream", hint: "studio.pane_stream_hint" },
+];
+/// The narrowest each column can be read at side by side: the scenes, the preview (a picture and
+/// its controls) and the stream settings.
+const COLUMNS: [f32; 3] = [LEFT_PANEL_WIDTH, 300.0, RIGHT_PANEL_WIDTH];
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // Where the three columns do not fit side by side (a phone held upright), one at a time across
+    // the whole width (widgets/one_pane.rs).
+    if let Some(pane) = widgets::one_pane::chosen(ctx, theme, "studio", &PANES, &COLUMNS, 1) {
+        let fill = if pane == 1 { theme.bg_primary() } else { theme.bg_card() };
+        ctx.root_ui(|root| egui::CentralPanel::default()
+            .frame(Frame::NONE.fill(fill).inner_margin(theme.panel_margin))
+            .show(root, |ui| match pane {
+                0 => draw_left_panel(ui, theme, state),
+                1 => draw_center_panel(ui, theme, state),
+                _ => draw_right_panel(ui, theme, state),
+            }));
+        return;
+    }
+
     // Left panel: scenes + sources
-    egui::SidePanel::left("studio_left_panel")
-        .exact_width(LEFT_PANEL_WIDTH)
+    ctx.root_ui(|root| egui::Panel::left("studio_left_panel")
+        .exact_size(LEFT_PANEL_WIDTH)
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(theme.panel_margin))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             draw_left_panel(ui, theme, state);
-        });
+        }));
 
     // Right panel: properties + stream settings
-    egui::SidePanel::right("studio_right_panel")
-        .exact_width(RIGHT_PANEL_WIDTH)
+    ctx.root_ui(|root| egui::Panel::right("studio_right_panel")
+        .exact_size(RIGHT_PANEL_WIDTH)
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(theme.panel_margin))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             draw_right_panel(ui, theme, state);
-        });
+        }));
 
     // Center panel: preview + controls
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(theme.panel_margin))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             draw_center_panel(ui, theme, state);
-        });
+        }));
 }
 
 // ── Left Panel ──────────────────────────────────────────────────────────────
@@ -736,13 +760,16 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Keyboard shortcut: Ctrl+Enter performs the cut, so a streamer can transition
     // without hunting for the button. Ignored while any text field has focus, so
     // typing a stream key / scene name can never fire a cut by accident.
-    if !ui.ctx().wants_keyboard_input()
+    if !ui.ctx().egui_wants_keyboard_input()
         && ui.ctx().input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::Enter))
     {
         state.studio.cut_to_program();
     }
 
-    ui.horizontal(|ui| {
+    // Wrapped, so what does not fit a narrow screen goes on to the next line: on a phone held upright
+    // the row ran past the side, AFK cut off at the edge and BRB, the timer and the meter out of reach
+    // (phone ratchet, egui 0.37).
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
 
         // Cut to Program — THE deliberate transition. Scene clicks only stage into

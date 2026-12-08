@@ -175,8 +175,8 @@ pub struct IconButton<'a> {
 impl<'a> IconButton<'a> {
     /// A button drawing `icon`, named `name` (its words, said to assistive technology and shown on
     /// hover), its egui id from `id` (stable, so a test reads where it was drawn: `Context::read_response`).
-    pub fn new(icon: TransportIcon, id: impl std::hash::Hash, name: &'a str) -> Self {
-        IconButton { icon, id: egui::Id::new(("icon_button", id)), name, hint: None, size: 40.0, primary: false, active: false, enabled: true }
+    pub fn new(icon: TransportIcon, id: impl egui::AsIdSalt, name: &'a str) -> Self {
+        IconButton { icon, id: egui::Id::unique(("icon_button", id)), name, hint: None, size: 40.0, primary: false, active: false, enabled: true }
     }
     /// The words key of what it does, shown with its name.
     pub fn hint(mut self, key: &'static str) -> Self {
@@ -209,7 +209,7 @@ impl<'a> IconButton<'a> {
         let sense = if self.enabled { Sense::click() } else { Sense::hover() }; // hint-exempt: the caller gives the hint by key (`IconButton::hint`)
         let resp = ui.interact(rect, self.id, sense);
         let (enabled, name) = (self.enabled, self.name.to_string());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name.clone()));
         let hovered = resp.hovered() && self.enabled;
         let (fill, stroke, ink) = if self.primary {
             (if hovered { theme.accent_hover() } else { theme.accent() }, Stroke::NONE, theme.text_on_accent())

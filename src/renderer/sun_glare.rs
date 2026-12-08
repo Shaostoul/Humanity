@@ -144,8 +144,8 @@ impl SunVisPass {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Sun Vis Pipeline Layout"),
-            bind_group_layouts: &[&bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
         });
         let make = |label: &str, blend: Option<wgpu::BlendState>| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -170,7 +170,7 @@ impl SunVisPass {
                 primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
                 multisample: wgpu::MultisampleState::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
@@ -239,7 +239,7 @@ impl SunVisPass {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(if scene { "Sun Vis (scene)" } else { "Sun Vis (celestial)" }),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: target,
+                view: target, depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
                     load: if scene { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(wgpu::Color::BLACK) },
@@ -248,7 +248,7 @@ impl SunVisPass {
             })],
             depth_stencil_attachment: None,
             timestamp_writes,
-            occlusion_query_set: None,
+            occlusion_query_set: None, multiview_mask: None,
         });
         pass.set_pipeline(if scene { &self.multiply } else { &self.replace });
         pass.set_bind_group(0, &bind_group, &[]);

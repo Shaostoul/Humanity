@@ -134,13 +134,13 @@ const DEFAULT_W: f32 = 420.0;
 /// registered after the strip so it wins the overlap). Returns what was
 /// clicked.
 fn collapse_tab(ui: &mut egui::Ui, theme: &Theme, rect: egui::Rect, expanded: bool) -> TabAction {
-    let resp = ui.interact(rect, ui.id().with("cloud_dev_collapse_tab"), egui::Sense::click());
+    let resp = ui.interact(rect, ui.scope_id().with("cloud_dev_collapse_tab"), egui::Sense::click());
     // The close cross: a TAB_W square two icon-heights below the arrow.
     let close_rect = egui::Rect::from_center_size(
         egui::pos2(rect.center().x, rect.top() + 24.0 + TAB_W * 2.0),
         egui::vec2(TAB_W, TAB_W),
     );
-    let close = ui.interact(close_rect, ui.id().with("cloud_dev_close"), egui::Sense::click());
+    let close = ui.interact(close_rect, ui.scope_id().with("cloud_dev_close"), egui::Sense::click());
     // Tertiary normally so the strip stands out from the panel's dark ground
     // (a bg_secondary strip vanished into it in the first snapshot); accent
     // on hover so the click target is unmistakable.
@@ -239,13 +239,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
     let mut changed = false;
     let expanded = !state.cloud_dev_collapsed;
     if expanded {
-        egui::SidePanel::left("cloud_dev_panel")
+        ctx.root_ui(|root| egui::Panel::left("cloud_dev_panel")
             .frame(frame)
-            .default_width(DEFAULT_W)
-            .width_range(260.0..=1200.0)
+            .default_size(DEFAULT_W)
+            .size_range(260.0..=1200.0)
             .resizable(true)
             .show_separator_line(false)
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 // The scroll HANDLE is painted with widgets.inactive.bg_fill,
                 // which the theme maps to bg_card; on the operator's
                 // near-black theme that is invisible against the panel (the
@@ -278,7 +278,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                                 changed |= draw_body(ui, theme, state);
                             });
                     });
-            });
+            }));
     }
     // The tab: its own panel id, so the body's remembered width is never
     // overwritten by the tab's, and it exists in both states (flush right
@@ -288,12 +288,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
     // the mirror lib.rs reconcile_cursor keeps for exactly this question).
     // Expanded implies free, the `||` just makes that explicit.
     if expanded || state.cursor_free {
-        egui::SidePanel::left("cloud_dev_tab")
+        ctx.root_ui(|root| egui::Panel::left("cloud_dev_tab")
             .frame(frame)
-            .exact_width(TAB_W)
+            .exact_size(TAB_W)
             .resizable(false)
             .show_separator_line(false)
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 let rect = ui.max_rect();
                 match collapse_tab(ui, theme, rect, expanded) {
                     TabAction::Toggle => state.cloud_dev_collapsed = expanded,
@@ -302,7 +302,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                     TabAction::Close => state.show_cloud_dev_panel = false,
                     TabAction::None => {}
                 }
-            });
+            }));
     }
     changed
 }
@@ -924,13 +924,13 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
+        ctx.run_pass(input, |ctx| {
             if with_hud {
                 crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
             }
             draw(ctx, theme, state);
-            let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("crosshair")));
-            painter.circle_filled(ctx.screen_rect().center(), 3.0, egui::Color32::from_white_alpha(180)); // theme-exempt: the lib.rs crosshair, reproduced verbatim
+            let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("crosshair")));
+            painter.circle_filled(ctx.content_rect().center(), 3.0, crate::gui::theme::translucent(egui::Color32::WHITE, 180)); // theme-exempt: the lib.rs crosshair, reproduced verbatim
         })
     }
 
@@ -938,7 +938,7 @@ mod tests {
     /// canonical three-frame sequence, and return (before, after) of the
     /// flag it is bound to.
     fn click_dither_checkbox(with_hud: bool) -> (bool, bool) {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -977,8 +977,8 @@ mod tests {
         // controller nor the in-world screens would ever see this click.
         // That rules those out as the thief: whatever eats the click does
         // so INSIDE egui's hit test.
-        assert!(ctx.is_pointer_over_area(), "egui must consider the sidebar an area under the pointer");
-        assert!(ctx.wants_pointer_input(), "egui must want the pointer over the sidebar");
+        assert!(ctx.is_pointer_over_egui(), "egui must consider the sidebar an area under the pointer");
+        assert!(ctx.egui_wants_pointer_input(), "egui must want the pointer over the sidebar");
         frame(
             &ctx,
             &theme,

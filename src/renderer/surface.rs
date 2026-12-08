@@ -37,6 +37,72 @@
 use super::Renderer;
 use humanity_core::frame_costs;
 
+/// Why a frame got no image of the window to draw on. wgpu 29 folded its own `SurfaceError` into
+/// the one answer `get_current_texture` gives (`CurrentSurfaceTexture`); these are the outcomes
+/// the frame loop tells apart, named as wgpu names them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SurfaceError {
+    /// The window's surface is gone, or, on a phone, taken away while the app is off the screen
+    /// (`live_surface`): the frame loop resizes, which configures it again.
+    Lost,
+    /// The surface changed under its configuration (the window resized between frames).
+    Outdated,
+    /// No image came in time.
+    Timeout,
+    /// The window cannot be seen (minimised or covered).
+    Occluded,
+    /// A validation error while acquiring, caught by the device's error handler.
+    Validation,
+}
+
+/// The window's next image (what `get_current_texture()?` was before wgpu 29). A suboptimal image
+/// is drawn on, as it always was here: the surface is configured again at the next resize.
+pub fn next_texture(surface: &wgpu::Surface<'_>) -> Result<wgpu::SurfaceTexture, SurfaceError> {
+    match surface.get_current_texture() {
+        wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => Ok(t),
+        wgpu::CurrentSurfaceTexture::Timeout => Err(SurfaceError::Timeout),
+        wgpu::CurrentSurfaceTexture::Occluded => Err(SurfaceError::Occluded),
+        wgpu::CurrentSurfaceTexture::Outdated => Err(SurfaceError::Outdated),
+        wgpu::CurrentSurfaceTexture::Lost => Err(SurfaceError::Lost),
+        wgpu::CurrentSurfaceTexture::Validation => Err(SurfaceError::Validation),
+    }
+}
+
+// ── The GPU lost (wgpu 29, 2026-12-06) ──
+//
+// wgpu 27 answered a frame's image asked for with no video memory left as `OutOfMemory`, and the
+// frame loop saved the world and closed (engine/quit.rs). wgpu 29 has no such answer: the device is
+// lost instead (out of video memory, a driver reset) and an out-of-memory error goes to the device's
+// error handler. Both are caught here and the frame loop asks `gpu_lost` each frame, taking the
+// same way out. Every other error stays fatal, as wgpu's own handler has it.
+
+/// Why the GPU was lost, once it has been (`watch_device`).
+static GPU_LOST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Watch `device` for its loss and for running out of video memory (see above).
+pub fn watch_device(device: &wgpu::Device) {
+    device.set_device_lost_callback(|reason, message| {
+        // `Destroyed` is a device let go of on purpose (a refused adapter, the app's end).
+        if reason == wgpu::DeviceLostReason::Unknown {
+            let _ = GPU_LOST.set(message);
+        }
+    });
+    device.on_uncaptured_error(std::sync::Arc::new(|e: wgpu::Error| {
+        if matches!(e, wgpu::Error::OutOfMemory { .. }) {
+            log::error!("Out of GPU memory: {e}");
+            let _ = GPU_LOST.set(format!("out of video memory: {e}"));
+        } else {
+            log::error!("Handling wgpu errors as fatal by default");
+            panic!("wgpu error: {e}\n");
+        }
+    }));
+}
+
+/// Why the GPU was lost (`watch_device`), or None while it is fine.
+pub fn gpu_lost() -> Option<&'static str> {
+    GPU_LOST.get().map(String::as_str)
+}
+
 impl Renderer {
     /// Apply the Settings VSync toggle (v0.909 - the toggle used to save a
     /// value nothing read). AutoVsync caps at the monitor refresh;
@@ -123,7 +189,7 @@ impl Renderer {
     pub fn acquire_surface_cleared(
         &self,
         clear_color: wgpu::Color,
-    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
+    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), SurfaceError> {
         // UI-only frame: no world pass runs, so the budget numbers stay frozen
         // at the last rendered world frame (resource budgets increment 1).
         self.frame_costs_begin(false);
@@ -132,7 +198,7 @@ impl Renderer {
     }
 
     /// Acquire surface and clear to black, returning the texture for star + scene rendering.
-    pub fn acquire_surface(&self) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
+    pub fn acquire_surface(&self) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), SurfaceError> {
         self.frame_costs_begin(true);
         // `cpu.present_wait`, half 1: acquiring the next swapchain image
         // blocks when the display has not released one yet (vsync, or the
@@ -141,7 +207,7 @@ impl Renderer {
         // Performance page can tell "waiting for the display" from
         // "CPU-bound", which the 2026-09-18 measurement could not.
         let wait_t0 = std::time::Instant::now();
-        let output = self.live_surface()?.get_current_texture()?;
+        let output = next_texture(self.live_surface()?)?;
         frame_costs::record_cpu("cpu.present_wait", wait_t0.elapsed());
         let view = output
             .texture
@@ -203,8 +269,8 @@ pub(super) fn remember_instance(instance: wgpu::Instance) -> wgpu::Instance {
 
 impl Renderer {
     /// The surface to draw on, or `Lost` while a phone app is away.
-    pub(super) fn live_surface(&self) -> Result<&wgpu::Surface<'static>, wgpu::SurfaceError> {
-        self.surface.as_ref().ok_or(wgpu::SurfaceError::Lost)
+    pub(super) fn live_surface(&self) -> Result<&wgpu::Surface<'static>, SurfaceError> {
+        self.surface.as_ref().ok_or(SurfaceError::Lost)
     }
 
     /// Whether there is a surface to draw on (false only while a phone app is away).

@@ -39,7 +39,7 @@ pub(crate) fn image(payload: &str) -> Option<egui::ColorImage> {
             }
         }
     }
-    Some(egui::ColorImage { size: [side, side], pixels })
+    Some(egui::ColorImage::new([side, side], pixels))
 }
 
 /// The number of modules across `payload`'s QR code, quiet zone left out (a test's measure of how

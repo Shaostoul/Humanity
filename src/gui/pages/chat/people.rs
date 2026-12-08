@@ -159,12 +159,12 @@ pub(crate) fn rows(state: &GuiState, query: &str) -> Vec<Row> {
 
 /// Whether the People list is up (egui's memory).
 pub(crate) fn shown(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(Id::new(SHOWS_PEOPLE))).unwrap_or(false)
+    ctx.data(|d| d.get_temp::<bool>(Id::unique(SHOWS_PEOPLE))).unwrap_or(false)
 }
 
 /// Put the People list up or take it down.
 pub(crate) fn set_shown(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(SHOWS_PEOPLE), on));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(SHOWS_PEOPLE), on));
 }
 
 /// Take the People list down (the phone's own Back, pages/menu/mod.rs `phone_back`). True when it
@@ -180,13 +180,13 @@ pub(crate) fn close(ctx: &egui::Context) -> bool {
 /// Draw the People list in place of the conversation (chat/phone.rs, while it is up): Close and My
 /// code across the top with the search under them, the rows below. Takes itself down on Close.
 pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let mut query = ctx.data(|d| d.get_temp::<String>(Id::new(QUERY_ID))).unwrap_or_default();
+    let mut query = ctx.data(|d| d.get_temp::<String>(Id::unique(QUERY_ID))).unwrap_or_default();
     let mut close = false;
     let mut open_code: Option<String> = None;
-    egui::TopBottomPanel::top("chat_phone_people_top")
+    ctx.root_ui(|root| egui::Panel::top("chat_phone_people_top")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(theme.spacing_xs))
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.horizontal(|ui| {
                 if widgets::Button::secondary(t("chat.phone.close")).hint("chat.people.close_hint").show(ui, theme) {
                     close = true;
@@ -208,18 +208,18 @@ pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                     open_code = Some(code);
                 }
             }
-        });
-    ctx.data_mut(|d| d.insert_temp(Id::new(QUERY_ID), query.clone()));
-    egui::CentralPanel::default()
+        }));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(QUERY_ID), query.clone()));
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // A flick keeps the list going and slows to a stop (widgets/fling.rs).
             let reduce = state.settings.reduce_motion;
             widgets::fling::vertical(ui, "chat_people_scroll", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 draw_rows(ui, theme, state, &query);
             });
-        });
+        }));
     if close {
         set_shown(ctx, false);
     }
@@ -307,8 +307,8 @@ fn standing_words(state: &GuiState, key: &str) -> Option<&'static str> {
 fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bool {
     let h = theme.touch_target;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
-    let resp = ui.interact(rect, Id::new(("chat_people_row", row.key.as_str())), Sense::click()).hint("chat.people.row_hint");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, row.name.clone()));
+    let resp = ui.interact(rect, Id::unique(("chat_people_row", row.key.as_str())), Sense::click()).hint("chat.people.row_hint");
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, row.name.clone()));
     if !ui.is_rect_visible(rect) {
         return resp.clicked();
     }
@@ -337,7 +337,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bo
     let one_line = |text: String, size: f32, color: egui::Color32| {
         let mut job = egui::text::LayoutJob::single_section(text, egui::TextFormat { font_id: egui::FontId::proportional(size), color, ..Default::default() });
         job.wrap = egui::text::TextWrapping { max_width: width, max_rows: 1, break_anywhere: true, overflow_character: Some('\u{2026}') };
-        ui.fonts(|f| f.layout_job(job))
+        ui.fonts_mut(|f| f.layout_job(job))
     };
     let name_ink = if is_online(&row.status) { theme.text_primary() } else { theme.text_secondary() };
     let name = one_line(row.name.clone(), theme.font_size_body, name_ink);

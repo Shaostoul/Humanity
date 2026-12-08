@@ -66,10 +66,8 @@ pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
     if crate::engine::block::is_blocked(state, key) {
         if ui.button("Unblock").on_hover_text(UNBLOCK_TIP).clicked() {
             crate::engine::block::unblock(state, key);
-            ui.close_menu();
         }
     } else if ui.button("Block").on_hover_text(BLOCK_TIP).clicked() {
         crate::engine::block::block(state, key);
-        ui.close_menu();
     }
 }

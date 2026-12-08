@@ -50,14 +50,14 @@ const MAX_WIDTH: f32 = 960.0;
 /// Open the Menu over the page on screen (the bar's Menu button, its "..." level). `keyboard`: it
 /// was opened from the keyboard, so its first row takes the keyboard.
 pub fn open(ctx: &egui::Context, state: &mut GuiState, keyboard: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(FOCUS_FIRST), keyboard));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), keyboard));
     state.go(GuiPage::Menu, How::From);
 }
 
 /// Whether the Menu button should take the keyboard back (the Menu closed while the keyboard was in
 /// it). Asked once by the button; the answer is used up.
 pub(crate) fn take_return_focus(ctx: &egui::Context) -> bool {
-    let id = Id::new(RETURN_FOCUS);
+    let id = Id::unique(RETURN_FOCUS);
     let back = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     if back {
         ctx.data_mut(|d| d.insert_temp(id, false));
@@ -130,15 +130,15 @@ fn close_chat_sheet(ctx: &egui::Context) -> bool {
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
     header(ctx, theme, state);
-    let focus_first = ctx.data(|d| d.get_temp::<bool>(Id::new(FOCUS_FIRST))).unwrap_or(false);
+    let focus_first = ctx.data(|d| d.get_temp::<bool>(Id::unique(FOCUS_FIRST))).unwrap_or(false);
     if focus_first {
-        ctx.data_mut(|d| d.insert_temp(Id::new(FOCUS_FIRST), false));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), false));
     }
     let under = under(state);
     // A flick keeps the list going and slows to a stop, unless Reduce motion is on (widgets/fling.rs,
     // 2026-12-01: on the operator's phone the list stopped dead where the finger lifted).
     let reduce = state.settings.reduce_motion;
-    egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(egui::Margin::symmetric(8, 0))).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(egui::Margin::symmetric(8, 0))).show(root, |ui| {
         let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
         let scrolled = crate::gui::widgets::fling::vertical(ui, "menu_page_scroll", reduce, area, |ui| {
             let w = ui.available_width().min(MAX_WIDTH);
@@ -153,20 +153,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         });
         // The scroll bar and the dragged content are Tab stops once the list overflows: named.
         crate::gui::widgets::hint::name_scroll_area(ui, scrolled.id, t("menu.scroll"), "menu.scroll_hint");
-    });
+    }));
     // The keyboard inside the Menu: the Menu button takes it back when the Menu closes (bar.rs).
     let inside = ctx.memory(|m| m.focused()).is_some();
-    ctx.data_mut(|d| d.insert_temp(Id::new(RETURN_FOCUS), inside));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(RETURN_FOCUS), inside));
 }
 
 /// The Menu page's header: its Back (closing the Menu: the history's Back, so the page under it
 /// comes back) and the title, a row of the top bar's height so the bell centres in it.
 fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::TopBottomPanel::top("menu_page_header")
-        .exact_height(em::primary_height(ctx, theme))
+    ctx.root_ui(|root| egui::Panel::top("menu_page_header")
+        .exact_size(em::primary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 0)))
         .show_separator_line(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let full = ui.max_rect();
             let bh = em::primary_button_height(ctx, theme);
             let size = theme.font_size_body;
@@ -174,7 +174,7 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let tw = ui.painter().layout_no_wrap(words.to_string(), FontId::proportional(size), theme.text_primary()).size().x;
             let icon = theme.nav_icon_size;
             let r = Rect::from_min_size(egui::pos2(full.left(), full.center().y - bh / 2.0), Vec2::new((8.0 + icon + 6.0 + tw + 10.0).max(em::least_width(ctx)), bh));
-            let resp = em::named(ui.interact(r, Id::new("menu_page_back"), Sense::click()), true, None, words);
+            let resp = em::named(ui.interact(r, Id::unique("menu_page_back"), Sense::click()), true, None, words);
             let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
             let p = ui.painter();
             p.rect_filled(r, CornerRadius::same(6), fill);
@@ -188,7 +188,7 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
             }
             p.text(egui::pos2(r.right() + 14.0, full.center().y), egui::Align2::LEFT_CENTER, t("menu.title"), FontId::proportional(theme.font_size_heading), theme.text_strong());
-        });
+        }));
     em::rgb_separator(ctx, theme, "menu_page_header_sep", state.attack_pulse_active);
 }
 
@@ -303,22 +303,22 @@ fn big_row(ui: &mut egui::Ui, theme: &Theme, id: Id, mark: Mark, name: &str, hin
     p.galley(egui::pos2(rect.left() + text_x, name_y), name_g.clone(), ink);
     p.galley(egui::pos2(rect.left() + text_x, name_y + name_g.size().y + 2.0), line_g, theme.text_secondary());
     resp.widget_info(|| match mark {
-        Mark::Radio(on) => egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name),
-        Mark::Icon(_) => egui::WidgetInfo::selected(egui::WidgetType::Button, true, selected, name),
+        Mark::Radio(on) => egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, name),
+        Mark::Icon(_) => egui::WidgetInfo::selected(egui::Role::Button, true, selected, name),
     });
     resp
 }
 
 /// One page's row: its icon (as "How buttons show" says), its name, its hint under it.
 fn page_row(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, b: &NavButton, here: bool) -> egui::Response {
-    let id = Id::new(("menu_page_row", b.id.as_str()));
+    let id = Id::unique(("menu_page_row", b.id.as_str()));
     let icon = if mode.show_icon() { b.icon.as_str() } else { "" };
     big_row(ui, theme, id, Mark::Icon(icon), t_dyn(&b.label), &b.hint, here)
 }
 
 /// One radio button of the Menu's last chapter (and Settings > Appearance). True when chosen now.
 fn radio(ui: &mut egui::Ui, theme: &Theme, id: &str, on: bool, name: &str, hint: &str) -> bool {
-    big_row(ui, theme, Id::new(("menu_radio", id)), Mark::Radio(on), t_dyn(name), hint, on).clicked() && !on
+    big_row(ui, theme, Id::unique(("menu_radio", id)), Mark::Radio(on), t_dyn(name), hint, on).clicked() && !on
 }
 
 /// HOW BUTTONS SHOW (the Menu's last chapter; also Settings > Appearance): the three styles of the
@@ -343,7 +343,7 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
     let current = prefs::separator_id(&menu, &state.nav.separator).to_string();
     for s in &menu.file.breadcrumb.separators {
         let name = tf("nav.separator_choice", &[("name", &t_dyn(&s.label)), ("text", &s.text)]);
-        let resp = big_row(ui, theme, Id::new(("menu_radio_sep", s.id.as_str())), Mark::Radio(current == s.id), &name, &s.hint, current == s.id);
+        let resp = big_row(ui, theme, Id::unique(("menu_radio_sep", s.id.as_str())), Mark::Radio(current == s.id), &name, &s.hint, current == s.id);
         if resp.clicked() && current != s.id {
             state.nav.separator = s.id.clone();
             changed = true;
@@ -392,7 +392,7 @@ fn help_chapter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: Op
         });
     }
     ui.add_space(theme.spacing_md);
-    let resp = big_row(ui, theme, Id::new("menu_report_problem"), Mark::Icon("bug"), t("help.report_problem"), "help.report_problem_hint", false);
+    let resp = big_row(ui, theme, Id::unique("menu_report_problem"), Mark::Icon("bug"), t("help.report_problem"), "help.report_problem_hint", false);
     if resp.clicked() {
         state.leave_menu();
         state.go(GuiPage::BugReport, How::From);

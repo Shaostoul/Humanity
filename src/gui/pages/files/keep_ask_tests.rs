@@ -28,7 +28,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
 
 fn enter() -> egui::Event {
@@ -128,8 +128,8 @@ fn shared_files_asks_about_a_file_it_could_not_check() {
     let run = |state: &mut GuiState, step: &mut step_mod::UploadStep, events: Vec<egui::Event>| {
         let mut outcome = None;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| outcome = Some(step_mod::draw(ui, &theme, state, step, &base, TOKEN)));
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| outcome = Some(step_mod::draw(ui, &theme, state, step, &base, TOKEN))));
         });
         (out, outcome.unwrap())
     };
@@ -329,8 +329,8 @@ fn shared_files_asks_at_the_servers_422() {
     let words = crate::relay::upload_rules::PICTURE_UNREADABLE;
     let run = |state: &mut GuiState, events: Vec<egui::Event>| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| super::shared_files::draw_list(ui, &theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::shared_files::draw_list(ui, &theme, state)));
         })
     };
     let until = |state: &mut GuiState, what: &str, done: &dyn Fn(&GuiState, &egui::FullOutput) -> bool| -> egui::FullOutput {

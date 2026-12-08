@@ -949,11 +949,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         crate::engine::protected::ensure_preset(state);
     }
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.panel_margin))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             draw_page(ui, theme, state);
-        });
+        }));
 
     // Shared files and Your shared files take dropped files themselves (to Shared Files);
     // everywhere else on the page a drop opens Add to Files.

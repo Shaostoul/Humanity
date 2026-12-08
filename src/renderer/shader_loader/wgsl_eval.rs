@@ -476,11 +476,15 @@ fn zero_scalar(kind: ScalarKind) -> Result<Value, String> {
 fn literal(l: &Literal) -> Result<Value, String> {
     Ok(match l {
         Literal::F32(v) => Value::F32(*v),
+        Literal::F16(v) => Value::F32(v.to_f32()),
         Literal::AbstractFloat(v) | Literal::F64(v) => Value::F32(*v as f32),
         Literal::I32(v) => Value::I32(*v),
         Literal::AbstractInt(v) | Literal::I64(v) => Value::I32(*v as i32),
         Literal::U32(v) => Value::U32(*v),
         Literal::U64(v) => Value::U32(*v as u32),
+        // naga 30's 16-bit integers (the shader-int16 extension), widened as F16 is.
+        Literal::I16(v) => Value::I32(i32::from(*v)),
+        Literal::U16(v) => Value::U32(u32::from(*v)),
         Literal::Bool(b) => Value::Bool(*b),
     })
 }

@@ -44,7 +44,7 @@ struct Harness {
 
 impl Harness {
     fn new(kind: Kind, text: &str, w: f32) -> Harness {
-        Harness { ctx: egui::Context::default(), text: text.to_string(), kind, w, time: 0.0, focus: true }
+        Harness { ctx: crate::gui::headless::context(), text: text.to_string(), kind, w, time: 0.0, focus: true }
     }
 
     /// One frame with `events`, the clock a second on from the last frame.
@@ -60,9 +60,9 @@ impl Harness {
         let (kind, w, focus) = (self.kind, self.w, self.focus);
         let text = &mut self.text;
         let mut seen = None;
-        let out = self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let id = egui::Id::new(BOX_ID);
+        let out = self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
+                let id = egui::Id::unique(BOX_ID);
                 if focus {
                     ui.memory_mut(|m| m.request_focus(id));
                 }
@@ -75,9 +75,13 @@ impl Harness {
                     Kind::PlainLines => egui::TextEdit::multiline(text), // hint-exempt: a test's box
                 };
                 let out = text_box::show(edit.id(id).desired_width(w), ui);
-                let cursor = out.cursor_range.map(|r| (r.primary.ccursor.index, out.galley.pos_from_cursor(&r.primary).translate(out.galley_pos.to_vec2())));
+                // The cursor as the frame left it, the one egui paints and keeps (`state`). Since
+                // egui 0.34 the output's `cursor_range` is taken before the frame's tap moves the
+                // cursor (still so at 0.38), so it reads a tap a frame late; it is kept only as the
+                // sign the box has the focus (None without it).
+                let cursor = out.cursor_range.and(out.state.cursor.char_range()).map(|r| (r.primary.index.0, out.galley.pos_from_cursor(r.primary).translate(out.galley_pos.to_vec2())));
                 seen = Some(Seen { galley_pos: out.galley_pos, clip: out.text_clip_rect, galley: out.galley.clone(), cursor });
-            });
+            }));
         });
         (out, seen.expect("the box was drawn"))
     }
@@ -161,11 +165,11 @@ fn a_text_box_draws_its_emoji_as_a_picture_inside_the_box() {
     let holes = placeholders(seen.galley_pos, &seen.galley);
     assert_eq!(holes.len(), 1, "one placeholder");
     let (row, left, right) = holes[0];
-    let em = egui::FontSelection::default().resolve(&h.ctx.style()).size;
+    let em = egui::FontSelection::default().resolve(&h.ctx.global_style()).size;
     assert!((right - left - 1.35 * em).abs() <= 1.5, "the placeholder is the picture's room wide: {} for {}", right - left, 1.35 * em);
     assert!((pic.width() - 1.2 * em).abs() < 0.01, "the picture is 1.2 em square: {pic:?}");
     assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
-    let row_rect = seen.galley.rows[row].rect.translate(seen.galley_pos.to_vec2());
+    let row_rect = seen.galley.rows[row].rect().translate(seen.galley_pos.to_vec2());
     assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "centred on its line: {pic:?} in {row_rect:?}");
     assert!(seen.clip.expand(1.0).contains_rect(pic), "the picture {pic:?} is inside the box {:?}", seen.clip);
     assert!(seen.clip.expand(1.0).contains_rect(clip), "painted under the box's clip: {clip:?} within {:?}", seen.clip);
@@ -241,14 +245,14 @@ fn a_multi_line_box_wraps_a_picture_onto_its_line() {
     let (row, left, right) = holes[0];
     assert!(row >= 1, "the emoji wrapped onto a later line (row {row} of {})", seen.galley.rows.len());
     let pic = pics[0].1;
-    let row_rect = seen.galley.rows[row].rect.translate(seen.galley_pos.to_vec2());
+    let row_rect = seen.galley.rows[row].rect().translate(seen.galley_pos.to_vec2());
     assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
     assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "the picture is on the emoji's line: {pic:?} in {row_rect:?}");
     assert!(seen.clip.expand(1.0).contains_rect(pic), "inside the box: {pic:?} in {:?}", seen.clip);
     // The rows are as tall as the text's: a picture grows no line.
-    // The font first: `ctx.fonts` holds the context's lock, so `ctx.style()` inside it never returns.
-    let font = egui::FontSelection::default().resolve(&h.ctx.style());
-    let plain_row_h = h.ctx.fonts(|f| f.row_height(&font));
+    // The font first: `ctx.fonts_mut` holds the context's lock, so `ctx.style()` inside it never returns.
+    let font = egui::FontSelection::default().resolve(&h.ctx.global_style());
+    let plain_row_h = h.ctx.fonts_mut(|f| f.row_height(&font));
     for r in &seen.galley.rows {
         assert!((r.height() - plain_row_h).abs() < 0.5, "a row {} tall for text {plain_row_h} tall", r.height());
     }
@@ -312,7 +316,7 @@ fn a_selection_is_highlighted_beneath_a_picture_and_a_preedit_emoji_is_a_picture
     assert_eq!(pics.len(), 1, "one picture");
     let (pic_at, pic, _) = pics[0];
     let (text_at, pos) = text_shape(&out, words);
-    let selection = h.ctx.style().visuals.selection.bg_fill;
+    let selection = h.ctx.global_style().visuals.selection.bg_fill;
     let (mut l, mut r) = (f32::INFINITY, f32::NEG_INFINITY);
     let galley = galleys_of(&out).into_iter().find(|(_, g)| g.job.text == words).expect("the box's text").1;
     for row in &galley.rows {
@@ -331,7 +335,7 @@ fn a_selection_is_highlighted_beneath_a_picture_and_a_preedit_emoji_is_a_picture
     let (handle, source) = stand_in(&h.ctx);
     install(&h.ctx, Some(source));
     h.settle();
-    h.frame(vec![Event::Ime(egui::ImeEvent::Preedit("\u{1F44D}".into()))]);
+    h.frame(vec![Event::Ime(egui::ImeEvent::Preedit { text: "\u{1F44D}".into(), active_range_chars: None })]);
     let (out, _) = h.frame(Vec::new());
     assert_eq!(h.text, "\u{1F44D}", "the preedit is in the box");
     assert_eq!(painted(&out, handle.id()).len(), 1, "the emoji being composed is a picture");
@@ -379,9 +383,9 @@ fn a_selector_in_a_box_draws_nothing_and_the_cursor_counts_it() {
         assert!((at.center().x - end_x).abs() < 0.01, "the cursor after b stands where it does after \"ab\" {what}: {} for {end_x}", at.center().x);
         let mark = end.galley.rows[0].glyphs[1];
         assert_eq!(mark.chr, '\u{FE0E}', "the selector is the box's second glyph");
-        assert_eq!(mark.advance_width, 0.0, "the selector takes no room {what}");
-        assert_eq!(end.galley.job.sections[mark.section_index as usize].format.color, Color32::TRANSPARENT, "the selector draws nothing {what}");
-        assert!(mark.uv_rect.is_nothing(), "no glyph is drawn for the selector {what}");
+        assert!(mark.advance_width < 0.001, "the selector takes no room {what}: {}", mark.advance_width);
+        assert_eq!(end.galley.job.sections[super::inline::glyph_sources(&end.galley)[0][1].section].format.color, Color32::TRANSPARENT, "the selector draws nothing {what}");
+        assert!(mark.uv_rect.size.max_elem() <= 1.0, "the selector's glyph is a pixel at most {what}: {:?}", mark.uv_rect.size);
         for want in [2, 1] {
             let (_, back) = h.frame(key(Key::ArrowLeft, Modifiers::NONE).to_vec());
             let (index, at) = back.cursor.expect("the box has the focus");
@@ -433,7 +437,7 @@ fn without_a_picture_a_box_draws_what_egui_draws() {
 /// shared machine) and only catches a cost gone out of hand.
 #[test]
 fn what_the_layouter_costs_for_twenty_emoji() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (_handle, source) = stand_in(&ctx);
     let faces = ["\u{1F600}", "\u{1F44D}\u{1F3FD}", "\u{2764}\u{FE0F}", "\u{1F331}", "\u{1F1F3}\u{1F1FF}"]; // glyph-exempt: emoji typed with U+FE0F, as a keyboard types them; laid out as placeholders
     let text: String = (0..20).map(|i| format!("word {i} {} ", faces[i % faces.len()])).collect();
@@ -445,8 +449,8 @@ fn what_the_layouter_costs_for_twenty_emoji() {
     let n = 200;
     for (round, src) in [(0, Some(source)), (1, Some(pack)), (2, None)] {
         install(&ctx, src);
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 let _ = text_box::lines(ui, &text, 400.0); // the first layout fills egui's cache (and draws the pack's pictures)
                 let started = std::time::Instant::now();
                 for _ in 0..n {
@@ -457,11 +461,11 @@ fn what_the_layouter_costs_for_twenty_emoji() {
                     let job = egui::text::LayoutJob::simple(text.clone(), egui::FontSelection::default().resolve(ui.style()), Color32::WHITE, 400.0);
                     let started = std::time::Instant::now();
                     for _ in 0..n {
-                        let _ = ui.fonts(|f| f.layout_job(job.clone()));
+                        let _ = ui.fonts_mut(|f| f.layout_job(job.clone()));
                     }
                     costs[3] = started.elapsed().as_secs_f64() * 1000.0 / n as f64;
                 }
-            });
+            }));
         });
     }
     println!(
@@ -473,4 +477,36 @@ fn what_the_layouter_costs_for_twenty_emoji() {
         costs[3]
     );
     assert!(costs[1] < 5.0, "a layout with 20 of the pack's pictures took {:.3} ms", costs[1]);
+}
+
+/// MIXED LEFT-TO-RIGHT AND RIGHT-TO-LEFT TEXT NEVER CRASHES A BOX'S CARET (2026-12-06, the egui
+/// 0.31 to 0.38 upgrade). egui 0.35 shapes whole runs with harfrust, which hands a right-to-left run
+/// back in visual order, and epaint up to 0.38 then padded such a run to `2n - 1` glyphs for `n`
+/// characters, so the box's caret could stand past the end of its text: with overflow checks (our
+/// dev and test builds) End then Ctrl+Left in a box holding "Aurora بب" panicked (egui issue #8576,
+/// fix PR #8698; docs/reference/research/2026-12-06-all-scripts/ section 5). A person typing Arabic
+/// or Hebrew into the chat composer would have crashed a dev build. Every kind of box (our picture
+/// layouters and egui's own), with the app's own fonts: one glyph per character, Ctrl+Left from the
+/// end moves back inside the text, and Ctrl+Backspace takes a word off the end and leaves the first.
+#[test]
+fn mixed_direction_text_moves_the_caret_without_a_crash() {
+    for kind in [Kind::OneLine, Kind::Lines, Kind::PlainOneLine, Kind::PlainLines] {
+        for text in ["Aurora بب", "שלום 42 עולם", "a אבג b"] {
+            let mut h = Harness::new(kind, text, 400.0);
+            crate::gui::fonts::install_font_fallbacks(&h.ctx);
+            let chars = text.chars().count();
+            let (_, seen) = h.settle();
+            assert_eq!(seen.galley.rows.iter().map(|r| r.glyphs.len()).sum::<usize>(), chars, "{text:?}: one glyph per character");
+            h.frame(key(Key::End, Modifiers::NONE).to_vec());
+            let word = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
+            let (_, seen) = h.frame(key(Key::ArrowLeft, word).to_vec());
+            let (at, _) = seen.cursor.expect("the box has the focus");
+            assert!(at < chars, "{text:?}: Ctrl+Left from the end moved back a word (the caret is at {at} of {chars})");
+            h.frame(key(Key::End, Modifiers::NONE).to_vec());
+            h.frame(key(Key::Backspace, word).to_vec());
+            let first = text.split(' ').next().unwrap();
+            assert!(h.text.len() < text.len() && text.starts_with(h.text.as_str()), "{text:?}: Ctrl+Backspace took the end off, leaving {:?}", h.text);
+            assert!(h.text.starts_with(first), "{text:?}: Ctrl+Backspace took one word, leaving {:?}", h.text);
+        }
+    }
 }

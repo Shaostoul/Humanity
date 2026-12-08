@@ -217,12 +217,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 
     // ── Left rail: the operator's relays ──
-    egui::SidePanel::left("relay_cc_rail")
+    ctx.root_ui(|root| egui::Panel::left("relay_cc_rail")
         .resizable(false)
-        .min_width(190.0)
-        .max_width(230.0)
+        .min_size(190.0)
+        .max_size(230.0)
         .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(12.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // "Servers" is the user-facing word everywhere (the chat rail
             // header, the add dialog); "relay" stays internal jargon.
             ui.label(RichText::new("SERVERS")
@@ -332,12 +332,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                 }
             }
-        });
+        }));
 
     // ── Detail: header + tabs for the selected relay ──
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let sel_url = state.relay_cc_selected.clone().unwrap_or_default();
             if sel_url.is_empty() {
                 // Nobody selected means nobody has a relay yet. That used to be a
@@ -433,7 +433,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // The local node no longer trails every remote relay's page:
                 // it lives behind the permanent THIS PC rail entry.
             });
-        });
+        }));
 }
 
 fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_url: &str, connected: bool) {

@@ -119,12 +119,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // A popup of its own rather than `widgets::dialog`, whose close cross is 14 points, too small
     // for a finger (the phone path sweep's join_link_ask scene). Back and Escape are Not now; a
     // stray tap beside it is not, so a person new to phones does not lose the question by accident.
-    let id = egui::Id::new("join_link_ask");
+    let id = egui::Id::unique("join_link_ask");
     let shade = crate::gui::layers::shade(ctx, id, crate::gui::layers::Close::Keys, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
         answered = Some(Answer::NotNow);
     }
-    let width = (ctx.screen_rect().width() - 32.0).clamp(200.0, 460.0);
+    let width = (ctx.content_rect().width() - 32.0).clamp(200.0, 460.0);
     let _ = crate::gui::layers::window(ctx, id, t("links.join_title"), crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)

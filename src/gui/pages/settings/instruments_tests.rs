@@ -30,7 +30,7 @@ fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
 }
 
 fn draw(packs: &mut PacksUi, frames: Vec<Vec<egui::Event>>) -> Vec<(String, egui::Rect)> {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -42,8 +42,8 @@ fn draw(packs: &mut PacksUi, frames: Vec<Vec<egui::Event>>) -> Vec<(String, egui
             events,
             ..Default::default()
         };
-        last = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Full, theme.info(), packs));
+        last = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Full, theme.info(), packs)));
         }));
     }
     texts(&last.expect("frames ran"))

@@ -18,7 +18,8 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use egui::text::{Fonts, Galley, LayoutJob, LayoutSection};
+use egui::epaint::text::FontsView;
+use egui::text::{ByteIndex, Galley, LayoutJob, LayoutSection};
 use egui::{Color32, Rect, Stroke, TextureId};
 
 use super::outline::{self, Outline};
@@ -63,20 +64,20 @@ pub struct EmojiSource {
 }
 
 fn source_id() -> egui::Id {
-    egui::Id::new("hos_emoji_source")
+    egui::Id::unique("hos_emoji_source")
 }
 
 /// Hand the app's emoji pictures to every text that shows emoji (None takes them away). Rung 2
 /// calls it once its pictures can be drawn; tests call it with a stand-in.
 pub fn install(ctx: &egui::Context, source: Option<Arc<EmojiSource>>) {
     ctx.data_mut(|d| match source {
-        Some(s) => d.insert_temp(source_id(), s),
+        Some(s) => _ = d.insert_temp(source_id(), s),
         None => d.remove::<Arc<EmojiSource>>(source_id()),
     });
 }
 
 /// The installed emoji pictures, if any; the pack's are read again first when they are due (the pack
-/// changed, or the reuse switch's schedule: `pack::list_due`). Never call it inside `ctx.fonts`.
+/// changed, or the reuse switch's schedule: `pack::list_due`). Never call it inside `ctx.fonts_mut`.
 pub fn source(ctx: &egui::Context) -> Option<Arc<EmojiSource>> {
     let src = ctx.data(|d| d.get_temp::<Arc<EmojiSource>>(source_id()))?;
     match src.pack {
@@ -119,6 +120,10 @@ pub fn drawn_as_nothing(c: char) -> bool {
     matches!(c, '\u{FE0E}' | '\u{FE0F}' | '\u{E0020}'..='\u{E007F}') // glyph-exempt: the selectors and tags as code points, never drawn
 }
 
+/// The font size of a mark drawn as nothing ([`nothing`]), in points: its room is this much of a
+/// point (about a font's em times it), far below a pixel at any scale.
+const MARK_SIZE: f32 = 1e-4;
+
 /// One cut in a job: an emoji's placeholder with its picture, or a mark drawn as nothing.
 enum Cut {
     Picture { texture: TextureId, side: f32 },
@@ -129,17 +134,17 @@ enum Cut {
 /// the pictures to paint once it is laid out, each drawn with `outline` (the theme's, in pixels at
 /// this scale); every mark [`drawn_as_nothing`] outside a picture takes no room and draws nothing. A
 /// job with no such emoji and no such mark comes back unchanged.
-pub fn with_pictures(fonts: &Fonts, job: LayoutJob, source: &EmojiSource, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
+pub fn with_pictures(fonts: &mut FontsView<'_>, job: LayoutJob, source: &EmojiSource, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
     prepare(fonts, job, Some(source), pixels_per_point, outline)
 }
 
 /// [`with_pictures`], with no pictures when there is no `source` (the marks are still drawn as nothing).
-fn prepare(fonts: &Fonts, job: LayoutJob, source: Option<&EmojiSource>, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
+fn prepare(fonts: &mut FontsView<'_>, job: LayoutJob, source: Option<&EmojiSource>, pixels_per_point: f32, outline: Outline) -> (LayoutJob, Vec<Placed>) {
     // The emoji that have a picture, in order.
     let mut cuts: Vec<(Range<usize>, Cut)> = Vec::new();
     for piece in source.map(|s| pieces(&job.text, &s.index)).unwrap_or_default() {
         let Piece::Picture { range, set, file } = piece else { continue };
-        let Some(sec) = job.sections.iter().position(|s| s.byte_range.contains(&range.start)) else { continue };
+        let Some(sec) = job.sections.iter().position(|s| plain(&s.byte_range).contains(&range.start)) else { continue };
         let size = job.sections[sec].format.font_id.size;
         let px = picture_px(size, pixels_per_point);
         if let Some(texture) = source.and_then(|s| s.pictures.picture(&set, &file, px, outline)) {
@@ -166,15 +171,16 @@ fn prepare(fonts: &Fonts, job: LayoutJob, source: Option<&EmojiSource>, pixels_p
     let mut next = cuts.iter().peekable();
     let mut pos = 0; // every byte before this is in `sections` already
     for sec in &job.sections {
-        let mut s = sec.byte_range.start.max(pos);
-        while s < sec.byte_range.end {
-            let leading_space = if s == sec.byte_range.start { sec.leading_space } else { 0.0 };
+        let span = plain(&sec.byte_range);
+        let mut s = span.start.max(pos);
+        while s < span.end {
+            let leading_space = if s == span.start { sec.leading_space } else { 0.0 };
             match next.peek().copied() {
-                Some((range, cut)) if range.start < sec.byte_range.end => {
+                Some((range, cut)) if range.start < span.end => {
                     if range.start > s {
-                        sections.push(LayoutSection { leading_space, byte_range: s..range.start, format: sec.format.clone() });
+                        sections.push(LayoutSection { leading_space, wrap_indent: sec.wrap_indent, byte_range: bytes(s..range.start), format: sec.format.clone() });
                     }
-                    let leading_space = if range.start == sec.byte_range.start { sec.leading_space } else { 0.0 };
+                    let leading_space = if range.start == span.start { sec.leading_space } else { 0.0 };
                     let format = match cut {
                         Cut::Picture { texture, side } => {
                             placed.push(Placed { section: sections.len(), range: range.clone(), texture: *texture, side: *side });
@@ -182,28 +188,48 @@ fn prepare(fonts: &Fonts, job: LayoutJob, source: Option<&EmojiSource>, pixels_p
                         }
                         Cut::Nothing => nothing(fonts, &sec.format),
                     };
-                    sections.push(LayoutSection { leading_space, byte_range: range.clone(), format });
+                    sections.push(LayoutSection { leading_space, wrap_indent: sec.wrap_indent, byte_range: bytes(range.clone()), format });
                     s = range.end;
                     pos = range.end;
                     next.next();
                 }
                 _ => {
-                    sections.push(LayoutSection { leading_space, byte_range: s..sec.byte_range.end, format: sec.format.clone() });
-                    s = sec.byte_range.end;
+                    sections.push(LayoutSection { leading_space, wrap_indent: sec.wrap_indent, byte_range: bytes(s..span.end), format: sec.format.clone() });
+                    s = span.end;
                 }
             }
         }
-        pos = pos.max(sec.byte_range.end);
+        pos = pos.max(span.end);
     }
     (LayoutJob { sections, ..job }, placed)
 }
 
+/// A plain byte range as egui's typed one (since egui 0.35 a section's `byte_range` is a range of
+/// `ByteIndex`, kept apart from character counts so the two cannot be mixed up).
+pub(super) fn bytes(r: Range<usize>) -> Range<ByteIndex> {
+    ByteIndex(r.start)..ByteIndex(r.end)
+}
+
+/// egui's typed byte range as a plain one, for slicing the text and comparing with `str` offsets.
+pub(super) fn plain(r: &Range<ByteIndex>) -> Range<usize> {
+    r.start.0..r.end.0
+}
+
 /// The format of an emoji's placeholder: its characters drawn invisible, at the font size that makes
 /// their run the picture's room wide, and no taller than the text around it.
-fn placeholder(fonts: &Fonts, text: &str, base: &egui::TextFormat) -> egui::TextFormat {
+fn placeholder(fonts: &mut FontsView<'_>, text: &str, base: &egui::TextFormat) -> egui::TextFormat {
     let em = base.font_id.size;
     let room = (SIDE_EM + LEFT_EM + RIGHT_EM) * em;
-    let natural: f32 = text.chars().map(|c| fonts.glyph_width(&base.font_id, c)).sum();
+    // The run's width at the text's own size, read from a laid-out galley: egui 0.33's
+    // `glyph_width` leaves out a font's tweak scale (egui's own emoji font is drawn at 0.81 of its
+    // size), so summing it overshot and the placeholder came out a fifth too narrow.
+    let natural: f32 = fonts
+        .layout_no_wrap(text.to_owned(), base.font_id.clone(), Color32::TRANSPARENT)
+        .rows
+        .iter()
+        .flat_map(|r| r.glyphs.iter())
+        .map(|g| g.advance_width)
+        .sum();
     let mut f = base.clone();
     if natural > 0.0 {
         // Glyph advances grow with the font size; a quarter point keeps the number of font sizes
@@ -219,13 +245,16 @@ fn placeholder(fonts: &Fonts, text: &str, base: &egui::TextFormat) -> egui::Text
     f
 }
 
-/// The format of a mark drawn as nothing: transparent, at epaint's smallest font size (0.1 point,
-/// whose glyphs round to zero pixels wide up to about 3.5 pixels a point, and to one pixel above
-/// that), and no taller than the text around it. The character stays in the text, so a text box's
-/// cursor index, its selection and Copy still count it.
-fn nothing(fonts: &Fonts, base: &egui::TextFormat) -> egui::TextFormat {
+/// The format of a mark drawn as nothing: transparent, at a ten-thousandth of a point, and no
+/// taller than the text around it. Since egui 0.33 a glyph advances by its exact width, so the 0.1
+/// point used before, which rounded to zero pixels, took a tenth of a point; epaint refuses a size
+/// of zero, and its glyph at this size is one transparent pixel. (A font family with no faces would
+/// take no room and draw no glyph at all, but epaint 0.33 places such a glyph at the start of its
+/// line, so a text box's cursor beside the mark jumped there: tried and dropped 2026-12-06.) The
+/// character stays in the text, so a text box's cursor index, its selection and Copy still count it.
+fn nothing(fonts: &mut FontsView<'_>, base: &egui::TextFormat) -> egui::TextFormat {
     let mut f = base.clone();
-    f.font_id.size = 0.1;
+    f.font_id.size = MARK_SIZE;
     f.line_height = Some(base.line_height.unwrap_or_else(|| fonts.row_height(&base.font_id)));
     f.color = Color32::TRANSPARENT;
     f.background = Color32::TRANSPARENT;
@@ -235,21 +264,68 @@ fn nothing(fonts: &Fonts, base: &egui::TextFormat) -> egui::TextFormat {
     f
 }
 
+/// Where one glyph of a galley came from: the section of its job it was laid out from, and whether
+/// it is the "…" egui puts at the end of a shortened galley ([`glyph_sources`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlyphSource {
+    /// The index into `galley.job.sections`. For the "…", the section of the character in its
+    /// place: the one it replaced, when epaint cut the row's last character for it.
+    pub section: usize,
+    /// The "…" of a shortened galley, which is no character of the text. epaint draws it in the
+    /// format of the character it replaced or, when it was added after the row, of the one before
+    /// it; nothing says which, so a reader that cares checks both (`label.rs`, `cut_shows`).
+    pub overflow: bool,
+}
+
+/// Where each glyph of `galley` came from, row by row, one entry per glyph. epaint 0.32 made a
+/// glyph's own `section_index` private (it blanks it after layout), so this reads it back from the
+/// rule egui's own cursor code rests on: one glyph per character, in order, the newline that ends a
+/// row having none.
+pub fn glyph_sources(galley: &Galley) -> Vec<Vec<GlyphSource>> {
+    let job = &galley.job;
+    let overflow_char = job.wrap.overflow_character.filter(|_| galley.elided);
+    let last_row = galley.rows.len().saturating_sub(1);
+    let mut chars = job.text.char_indices().map(|(b, _)| b);
+    let mut section = 0;
+    let mut out = Vec::with_capacity(galley.rows.len());
+    for (r, row) in galley.rows.iter().enumerate() {
+        let n = row.glyphs.len();
+        let mut sources = Vec::with_capacity(n);
+        for (g, glyph) in row.glyphs.iter().enumerate() {
+            let overflow = r == last_row && g + 1 == n && overflow_char == Some(glyph.chr);
+            // The character in this glyph's place (the text's last, past its end).
+            let byte = chars.next().unwrap_or(job.text.len().saturating_sub(1));
+            while section + 1 < job.sections.len() && byte >= job.sections[section].byte_range.end.0 {
+                section += 1;
+            }
+            sources.push(GlyphSource { section, overflow });
+        }
+        if row.ends_with_newline {
+            chars.next();
+        }
+        out.push(sources);
+    }
+    out
+}
+
 /// Where each picture goes, relative to the galley's origin: on its placeholder's run (in the row
 /// that holds the run's first glyph), placed in that room as the website places it, centred on the
 /// row's height.
 pub fn picture_rects(galley: &Galley, placed: &[Placed]) -> Vec<(Rect, TextureId)> {
     let mut out = Vec::with_capacity(placed.len());
+    let sources = glyph_sources(galley);
+    let of = |src: &GlyphSource, p: &Placed| !src.overflow && src.section == p.section;
     for p in placed {
-        let row = galley.rows.iter().find(|r| r.glyphs.iter().any(|g| g.section_index as usize == p.section));
-        let Some(row) = row else { continue };
+        let row = galley.rows.iter().zip(&sources).find(|(_, s)| s.iter().any(|s| of(s, p)));
+        let Some((row, row_sources)) = row else { continue };
         let (mut left, mut right) = (f32::INFINITY, f32::NEG_INFINITY);
-        for g in row.glyphs.iter().filter(|g| g.section_index as usize == p.section) {
-            left = left.min(g.pos.x);
-            right = right.max(g.pos.x + g.advance_width);
+        // A glyph sits relative to its row (epaint 0.32), the row relative to the galley.
+        for (g, _) in row.glyphs.iter().zip(row_sources).filter(|(_, s)| of(s, p)) {
+            left = left.min(row.pos.x + g.pos.x);
+            right = right.max(row.pos.x + g.pos.x + g.advance_width);
         }
         let x = left + (right - left - p.side) * (LEFT_EM / (LEFT_EM + RIGHT_EM));
-        let y = row.rect.center().y - p.side / 2.0;
+        let y = row.rect().center().y - p.side / 2.0;
         out.push((Rect::from_min_size(egui::pos2(x, y), egui::vec2(p.side, p.side)), p.texture));
     }
     out
@@ -269,12 +345,12 @@ pub fn paint(painter: &egui::Painter, origin: egui::Pos2, galley: &Galley, place
 pub fn layout(ctx: &egui::Context, job: LayoutJob) -> (Arc<Galley>, Vec<Placed>) {
     let src = source(ctx);
     if src.is_none() && !job.text.chars().any(drawn_as_nothing) {
-        return (ctx.fonts(|f| f.layout_job(job)), Vec::new());
+        return (ctx.fonts_mut(|f| f.layout_job(job)), Vec::new());
     }
     let ppp = ctx.pixels_per_point();
-    // The theme's outline (`Theme::apply_to_egui`), read here: never inside `ctx.fonts`.
+    // The theme's outline (`Theme::apply_to_egui`), read here: never inside `ctx.fonts_mut`.
     let outline = if src.is_some() { outline::tokens(ctx).at(ppp) } else { Outline::NONE };
-    ctx.fonts(|f| {
+    ctx.fonts_mut(|f| {
         let (job, placed) = prepare(f, job, src.as_deref(), ppp, outline);
         (f.layout_job(job), placed)
     })

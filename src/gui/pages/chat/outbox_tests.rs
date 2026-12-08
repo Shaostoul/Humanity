@@ -203,10 +203,10 @@ fn the_sent_mark_is_drawn_on_my_messages_the_server_has() {
     gs.chat_messages = vec![line(&me, "taken", 1_000, LineSend::Posted)];
     let drawn = |gs: &mut GuiState| {
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let ch = gs.chat_active_channel.clone();
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None));
+        let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::rows::draw(ui, &theme, gs, &ch, None)));
         });
         let mut t = Vec::new();
         fn walk(s: &egui::Shape, t: &mut Vec<String>) {

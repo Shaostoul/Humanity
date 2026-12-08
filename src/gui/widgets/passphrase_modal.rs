@@ -22,7 +22,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         _ => layers::Close::Decide,
     };
     // bg_modal IS the modal-scrim token (a black at ~70% alpha by default).
-    let shade = layers::shade(ctx, egui::Id::new(PASSPHRASE), close, Theme::c32(&theme.bg_modal));
+    let shade = layers::shade(ctx, egui::Id::unique(PASSPHRASE), close, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
         state.passphrase_needed = false;
         return;
@@ -30,21 +30,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // 400 points, or the visible width less the margins on a phone (2026-11-22: 400 and the
     // 20-point margins ran past a 412-point phone's sides).
-    let modal_w = (ctx.screen_rect().width() - 56.0).clamp(200.0, 400.0);
-    let body_id = egui::Id::new(PASSPHRASE).with("body");
-    let body_max_h = (ctx.screen_rect().height() - 56.0).max(120.0);
+    let modal_w = (ctx.content_rect().width() - 56.0).clamp(200.0, 400.0);
+    let body_id = egui::Id::unique(PASSPHRASE).with("body");
+    let body_max_h = (ctx.content_rect().height() - 56.0).max(120.0);
     let body_h = crate::gui::visible_area::body_height(ctx, body_id, body_max_h);
     // On a phone or any small screen the window's body is fitted and scrolls by itself
     // (widgets/window_fit.rs, 2026-11-23); its own scrolling body stays for a desktop.
     let fitted = crate::gui::widgets::window_fit::small(ctx);
-    let window = layers::window(ctx, egui::Id::new(PASSPHRASE), t("passphrase.window_title"), layers::Layer::PopupWindow)
+    let window = layers::window(ctx, egui::Id::unique(PASSPHRASE), t("passphrase.window_title"), layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         // As tall as its contents, scrolling when that is more than a phone shows above its
         // keyboard (gui/visible_area.rs).
         .fixed_size(egui::vec2(modal_w, if fitted { 0.0 } else { body_h }))
-        .frame(Frame::window(&ctx.style())
+        .frame(Frame::window(&ctx.global_style())
             .fill(theme.bg_card())
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0_f32, theme.accent()))

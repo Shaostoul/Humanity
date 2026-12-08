@@ -582,13 +582,10 @@ impl Theme {
         if on_white >= on_black { Color32::WHITE } else { Color32::BLACK }
     }
 
+    /// A token as an egui colour; a see-through token (the modal backdrop, the map's lines) is
+    /// mixed by [`translucent`].
     pub fn c32(c: &C) -> Color32 {
-        Color32::from_rgba_unmultiplied(
-            (c.0 * 255.0) as u8,
-            (c.1 * 255.0) as u8,
-            (c.2 * 255.0) as u8,
-            (c.3 * 255.0) as u8,
-        )
+        translucent(Color32::from_rgb((c.0 * 255.0) as u8, (c.1 * 255.0) as u8, (c.2 * 255.0) as u8), (c.3 * 255.0) as u8)
     }
 
     pub fn accent(&self) -> Color32 { Self::c32(&self.accent) }
@@ -826,7 +823,7 @@ impl Theme {
     /// (gui/phone_path_tests.rs), without the process-wide phone switch.
     pub fn touch_style(&self, ctx: &Context) {
         let t = self.touch_target;
-        ctx.style_mut(|style| {
+        ctx.global_style_mut(|style| {
             style.spacing.interact_size.y = style.spacing.interact_size.y.max(t);
             style.spacing.interact_size.x = style.spacing.interact_size.x.max(t);
             style.spacing.scroll.bar_width = style.spacing.scroll.bar_width.max(t * 0.25);
@@ -884,9 +881,15 @@ impl Theme {
 
         ctx.set_visuals(visuals);
 
-        let mut style = (*ctx.style()).clone();
+        let mut style = (*ctx.global_style()).clone();
         style.spacing.item_spacing = Vec2::new(self.spacing_sm, self.spacing_sm);
         style.spacing.button_padding = Vec2::new(self.button_padding_h, self.button_pad_y);
+        // A control's least size (a checkbox's row, a slider, a combo box, an egui button): egui 0.31
+        // to 0.36's 40 x 18, which every page was laid out and measured at. egui 0.37 made it 40 x 20
+        // ("roomier buttons"), which grew the character picker's WHERE column 8 points past its room
+        // at the operator's sofa size (showroom_tests.rs). Taking egui's taller rows is a look to
+        // choose, not an upgrade's side effect. A phone raises it to a finger's size (touch_style).
+        style.spacing.interact_size = Vec2::new(40.0, 18.0);
         // egui defaults `debug.show_unaligned` ON in debug builds, painting an orange
         // "Unaligned" marker over any Ui whose rect isn't pixel-aligned. That bleeds
         // into dev runs and the headless UI snapshots (release builds never show it),
@@ -895,7 +898,9 @@ impl Theme {
         {
             style.debug.show_unaligned = false;
         }
-        ctx.set_style(style);
+        ctx.set_global_style(style);
+        // The text box of before egui 0.37 (its margin, no least height): widgets/text_box_style.rs.
+        crate::gui::widgets::text_box_style::install(ctx);
         // The emoji outline (docs/design/emoji.md "The outline"): every picture this context draws
         // from now on carries it, and a changed outline draws the pictures again.
         crate::gui::widgets::emoji::outline::set_tokens(ctx, self.emoji_outline_tokens());
@@ -905,6 +910,41 @@ impl Theme {
             self.touch_style(ctx);
         }
     }
+}
+
+/// `c` (its red, green and blue read as unmultiplied sRGB) at an opacity of `alpha` of 255,
+/// premultiplied in linear light. The app's see-through colours are made here (a black one comes
+/// out the same either way): a nav category's wash, Settings' section wash, an alert's band, the modal backdrop, the map's faint
+/// lines, the HUD's white marks. It is the mix egui's `Color32::from_rgba_unmultiplied` made up to
+/// egui 0.31, which every one of those was tuned by eye against. egui 0.32 changed that function to
+/// multiply in sRGB, which at the faint opacities the app uses draws a fraction of the colour (a nav
+/// category's wash, 12 of 255, came out a fifth as strong, and the category buttons, their row and
+/// Settings' section wash went nearly black: the egui 0.38 snapshots, 2026-12-07). Pictures
+/// (`ColorImage`) keep egui's own mix, which is how a browser draws the same file. A later look pass
+/// that retunes the opacities can move the app onto egui's mix (it is also the web mirror's: a
+/// browser mixes `rgba()` in sRGB) and delete this.
+pub fn translucent(c: Color32, alpha: u8) -> Color32 {
+    match alpha {
+        0 => Color32::TRANSPARENT,
+        255 => Color32::from_rgb(c.r(), c.g(), c.b()),
+        a => {
+            let k = f32::from(a) / 255.0;
+            let mix = |v: u8| egui::ecolor::gamma_u8_from_linear_f32(egui::ecolor::linear_f32_from_gamma_u8(v) * k);
+            Color32::from_rgba_premultiplied(mix(c.r()), mix(c.g()), mix(c.b()), a)
+        }
+    }
+}
+
+/// What [`translucent`] was given, read back from the colour it made: red, green and blue as
+/// unmultiplied sRGB, and the opacity. An opaque or clear colour comes back as it is.
+pub fn unmultiplied(c: Color32) -> [u8; 4] {
+    let a = c.a();
+    if a == 0 || a == 255 {
+        return c.to_array();
+    }
+    let k = f32::from(a) / 255.0;
+    let unmix = |v: u8| egui::ecolor::gamma_u8_from_linear_f32((egui::ecolor::linear_f32_from_gamma_u8(v) / k).min(1.0));
+    [unmix(c.r()), unmix(c.g()), unmix(c.b()), a]
 }
 
 /// Load theme from data/gui/theme.ron, falling back to defaults.
@@ -1308,5 +1348,40 @@ fn default_theme() -> Theme {
         z_popup_controls: default_z_popup_controls(),
         z_urgent: default_z_urgent(),
         z_tooltip: default_z_tooltip(),
+    }
+}
+
+#[cfg(test)]
+mod translucent_tests {
+    use super::{translucent, unmultiplied};
+    use egui::Color32;
+
+    /// The mix every see-through colour was tuned against (egui 0.31's): sRGB 200 at 12 of 255
+    /// adds 46, where egui 0.32's sRGB multiply adds 9 (`200 * 12 / 255`), the fade the egui 0.38
+    /// snapshots caught on the nav rows.
+    #[test]
+    fn a_faint_wash_keeps_egui_0_31s_strength() {
+        let grey = Color32::from_rgb(200, 200, 200); // theme-exempt: a fixed test colour
+        assert_eq!(translucent(grey, 12), Color32::from_rgba_premultiplied(46, 46, 46, 12)); // theme-exempt: the expected mix
+        assert_eq!(Color32::from_rgba_unmultiplied(200, 200, 200, 12).r(), 9, "egui's own mix changed again: recheck the doc of `translucent`"); // theme-exempt: egui's mix, for comparison
+        assert_eq!(translucent(grey, 0), Color32::TRANSPARENT);
+        assert_eq!(translucent(grey, 255), grey);
+    }
+
+    /// `unmultiplied` reads back what `translucent` was given, which the map's `faded` relies on:
+    /// to a code from 90 of 255 up (the map's tokens are 178 and over); a fainter colour keeps
+    /// fewer distinct values (3 codes off at 40, 10 at 12), as egui 0.31's own inverse did.
+    #[test]
+    fn unmultiplied_reads_back_the_colour() {
+        for a in [90u8, 140, 178, 200, 254] {
+            for v in [0u8, 17, 99, 158, 209, 255] {
+                let c = Color32::from_rgb(v, 255 - v, v / 2); // theme-exempt: fixed test colours
+                let back = unmultiplied(translucent(c, a));
+                for (got, want) in back[..3].iter().zip([c.r(), c.g(), c.b()]) {
+                    assert!(got.abs_diff(want) <= 1, "alpha {a}: {back:?} from {c:?}");
+                }
+                assert_eq!(back[3], a);
+            }
+        }
     }
 }

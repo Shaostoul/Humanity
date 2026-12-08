@@ -27,18 +27,18 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
     let mut open_flag = true;
     let mut sell_tab = SELL_TAB.with(|t| *t.borrow());
     // A full-screen popup over the world (gui/layers.rs): a click beside it, Back and Escape close it.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new("Trading post"), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique("Trading post"), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
         state.vendor_open = false;
         state.vendor_status.clear();
         return;
     }
-    let window = crate::gui::layers::window(ctx, egui::Id::new("Trading post"), "Trading post", crate::gui::layers::Layer::PopupWindow)
+    let window = crate::gui::layers::window(ctx, egui::Id::unique("Trading post"), "Trading post", crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size(egui::Vec2::new(460.0, 420.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .open(&mut open_flag)
         .show_fitted(ctx, |ui| {
             // Wallet + status header.

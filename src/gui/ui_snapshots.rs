@@ -34,10 +34,31 @@ use crate::gui::{
 /// codepoints. That is the correct trade for a review rig, because the
 /// alternative is a picture of something nobody runs. The Hack fallback, which
 /// is the one that fixes arrows and box drawing, is machine-independent.
+///
+/// Headless (gui/headless.rs): each frame's texture changes are dropped as the frame ends. The
+/// one context here that paints is [`painting_ctx`]'s.
 pub(crate) fn snapshot_ctx() -> egui::Context {
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    ctx
+}
+
+/// [`snapshot_ctx`] for a picture: its frames' texture changes are kept for the renderer, which
+/// takes them with [`upload`].
+fn painting_ctx() -> egui::Context {
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     ctx
+}
+
+/// Apply a frame's texture changes to the snapshot's renderer, taking them: since egui 0.36 a debug
+/// build checks that a frame's changes are not dropped unapplied. The frees are dropped, not done:
+/// the renderer lives for one picture.
+fn upload(renderer: &mut egui_wgpu::Renderer, device: &wgpu::Device, queue: &wgpu::Queue, changes: &mut egui::TexturesDelta) {
+    for (id, deltas) in changes.set.drain() {
+        deltas.iter().for_each(|delta| renderer.update_texture(device, queue, id, delta));
+    }
+    changes.free.clear();
 }
 
 /// Build a `GuiState` populated with REALISTIC demo content so the snapshots
@@ -401,7 +422,7 @@ pub(crate) fn render_page_png_covered(
     render_page_png_at(name, w, h, percent, |ctx, theme, state| {
         frame(ctx, theme, state);
         // The phone's own strips over what the page was not given: the status bar, the keyboard.
-        let mut painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("snapshot_cover")));
+        let mut painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("snapshot_cover")));
         // Past the page's screen (with_clip_rect would keep it inside).
         painter.set_clip_rect(whole);
         let strips = [
@@ -462,7 +483,7 @@ pub(crate) fn render_page_png_checked(
         let format = wgpu::TextureFormat::Rgba8Unorm;
 
         // ── egui frame ──
-        let ctx = snapshot_ctx();
+        let ctx = painting_ctx();
         let mut theme = load_theme();
         theme.apply_to_egui(&ctx);
         // A snapshot is a still of the SETTLED page. egui fades every Window and
@@ -485,7 +506,7 @@ pub(crate) fn render_page_png_checked(
             ..Default::default()
         };
         // ── egui-wgpu renderer ──
-        let mut renderer = egui_wgpu::Renderer::new(&device, format, None, 1, false);
+        let mut renderer = egui_wgpu::Renderer::new(&device, format, egui_wgpu::RendererOptions { msaa_samples: 1, dithering: false, ..Default::default() });
         // The 3D model viewer draws through a paint callback (gui/model_view/gpu.rs), as in the app.
         renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(&device, &queue, format));
         // egui Windows/Areas measure their size on the first frame and only settle
@@ -519,30 +540,24 @@ pub(crate) fn render_page_png_checked(
             let mut prime = raw_input.clone();
             prime.time = Some(0.0);
             before_pass(&ctx, &mut prime, &mut state.settings.font_size);
-            let primed = ctx.run(prime, |_| {});
-            for (id, delta) in &primed.textures_delta.set {
-                renderer.update_texture(&device, &queue, *id, delta);
-            }
+            let mut primed = ctx.run_pass(prime, |_| {});
+            upload(&mut renderer, device, queue, &mut primed.textures_delta);
         }
         for warm_t in [Some(0.0_f64), None] {
             let mut warm_input = raw_input.clone();
             warm_input.time = warm_t;
             before_pass(&ctx, &mut warm_input, &mut state.settings.font_size);
-            let warm = ctx.run(warm_input, |ctx| {
+            let mut warm = ctx.run_pass(warm_input, |ctx| {
                 frame(ctx, &mut theme, &mut state);
             });
-            for (id, delta) in &warm.textures_delta.set {
-                renderer.update_texture(&device, &queue, *id, delta);
-            }
+            upload(&mut renderer, device, queue, &mut warm.textures_delta);
         }
         let mut raw_input = raw_input;
         before_pass(&ctx, &mut raw_input, &mut state.settings.font_size);
-        let full_output = ctx.run(raw_input, |ctx| {
+        let mut full_output = ctx.run_pass(raw_input, |ctx| {
             frame(ctx, &mut theme, &mut state);
         });
-        for (id, delta) in &full_output.textures_delta.set {
-            renderer.update_texture(&device, &queue, *id, delta);
-        }
+        upload(&mut renderer, device, queue, &mut full_output.textures_delta);
         let ppp = full_output.pixels_per_point;
         assert!(
             (ppp - zoom).abs() < 1e-4,
@@ -577,7 +592,7 @@ pub(crate) fn render_page_png_checked(
                 .begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ui_snapshot_pass"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
+                        view: &view, depth_slice: None,
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color {
@@ -591,7 +606,7 @@ pub(crate) fn render_page_png_checked(
                     })],
                     depth_stencil_attachment: None,
                     timestamp_writes: None,
-                    occlusion_query_set: None,
+                    occlusion_query_set: None, multiview_mask: None,
                 })
                 .forget_lifetime();
             renderer.render(&mut rpass, &clipped, &screen);
@@ -627,8 +642,8 @@ pub(crate) fn render_page_png_checked(
         // ── map + unpad + save ──
         let slice = buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = device.poll(wgpu::Maintain::Wait);
-        let data = slice.get_mapped_range();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let data = slice.get_mapped_range().expect("the readback buffer is mapped");
         let mut pixels = Vec::with_capacity((w * h * 4) as usize);
         for row in 0..h {
             let start = (row * bpr) as usize;
@@ -670,7 +685,7 @@ fn headless_run(
             ..Default::default()
         };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| build(ctx));
+        let _ = ctx.run_pass(input, |ctx| build(ctx));
     }
     ctx
 }
@@ -703,7 +718,7 @@ fn spike_synthetic_click_registers() {
     let target = egui::pos2(60.0, 55.0); // inside the button rect below
     let frames = click_frames(target, 0);
     headless_run(egui::vec2(200.0, 200.0), &frames, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             let resp = ui.put(
                 egui::Rect::from_min_size(egui::pos2(40.0, 40.0), egui::vec2(80.0, 30.0)),
                 egui::Button::new("Hit me"),
@@ -711,7 +726,7 @@ fn spike_synthetic_click_registers() {
             if resp.clicked() {
                 clicked.set(true);
             }
-        });
+        }));
     });
     assert!(
         clicked.get(),
@@ -734,7 +749,7 @@ fn inventory_container_header_click_toggles_open() {
     let run = |ctx: &egui::Context, events: Vec<egui::Event>, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| crate::gui::pages::inventory::draw(ctx, theme, state));
+        let _ = ctx.run_pass(input, |ctx| crate::gui::pages::inventory::draw(ctx, theme, state));
     };
 
     // Settle: lay the page out twice so the places section expands + records the
@@ -753,7 +768,7 @@ fn inventory_container_header_click_toggles_open() {
     // full-row click target claims the scroll's available width, which can run wider
     // than the screen, so the center may be off-screen. The left edge is always on it.
     let center = egui::pos2(rect.left() + 30.0, rect.center().y);
-    let open_id = egui::Id::new(("place_open", "1"));
+    let open_id = egui::Id::unique(("place_open", "1"));
     let before = ctx.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
 
     // Click the header with the canonical egui sequence in SEPARATE frames: move,
@@ -824,10 +839,10 @@ fn web_view_link_click_queues_navigation_to_the_resolved_url() {
     let run = |ctx: &egui::Context, events: Vec<egui::Event>, view: &mut WebViewState, images: &mut ImageCache| {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 view.show(ui, &theme, images, None);
-            });
+            }));
         });
     };
 
@@ -913,10 +928,10 @@ fn web_view_requests_an_image_only_when_it_scrolls_into_view() {
     let run = |ctx: &egui::Context, screen: egui::Rect, view: &mut WebViewState, images: &mut ImageCache| {
         let input = egui::RawInput { screen_rect: Some(screen), events: Vec::new(), ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 view.show(ui, &theme, images, None);
-            });
+            }));
         });
     };
 
@@ -969,7 +984,7 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     let run = |ctx: &egui::Context, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_account_content)
         });
     };
@@ -1013,11 +1028,11 @@ fn settings_panel(
     draw: impl Fn(&mut egui::Ui, &Theme, &mut GuiState),
 ) {
     theme.apply_to_egui(ctx);
-    egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             draw(ui, theme, state);
         });
-    });
+    }));
 }
 
 // The in-world HUD with the survival rows and the active quest (2026-09-25):
@@ -1067,9 +1082,9 @@ fn settings_panel(
             completed: false,
             ..Default::default()
         }];
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()))
-            .show(ctx, |_ui| {});
+            .show(root, |_ui| {}));
         crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
     });
 }
@@ -1088,9 +1103,9 @@ fn settings_panel(
             place_words: "on Earth".into(),
             landing: Landing::FromDeepWater { dist_m: 230.0 },
         });
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()))
-            .show(ctx, |_ui| {});
+            .show(root, |_ui| {}));
         crate::gui::pages::hud::draw_death_screen(ctx, theme, state);
     });
 }
@@ -1188,9 +1203,9 @@ fn snapshot_notice_banner() {
             body: "are you coming to the garden at noon?".into(),
             at: std::time::Instant::now(),
         });
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()))
-            .show(ctx, |_ui| {});
+            .show(root, |_ui| {}));
         crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
     });
 }
@@ -1487,7 +1502,7 @@ fn protected_prompt_snapshot(name: &str, mode: crate::net::protected::PromptMode
             state.protected.prompt_line = line(state.protected.preset.as_ref().unwrap());
         }
         theme.apply_to_egui(ctx);
-        egui::CentralPanel::default().show(ctx, |_| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_| {}));
         crate::gui::pages::safety_protected::draw_pin_prompt(ctx, theme, state);
     });
 }
@@ -1883,7 +1898,7 @@ fn chat_video_dock_snapshot(name: &str, page: crate::gui::GuiPage, minimized: bo
     let check = move |ctx: &egui::Context, out: &egui::FullOutput| -> Result<(), String> {
         let theme = load_theme();
         let rect = crate::gui::pages::chat::video_dock::tests::dock_painted(ctx, out, &theme, shown)?;
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         if page != crate::gui::GuiPage::Chat {
             // On another page it stands on the bottom strip, at the right edge.
             let strip_top = crate::gui::pages::chat::video_dock::tests::strip_top(ctx);
@@ -2041,7 +2056,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 ..Default::default()
             });
         }
-        egui::CentralPanel::default().show(ctx, |_| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_| {}));
         crate::gui::pages::chat::draw_report_dialog(ctx, theme, state);
     });
 }
@@ -2072,7 +2087,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 ..Default::default()
             });
         }
-        egui::CentralPanel::default().show(ctx, |_| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_| {}));
         crate::gui::pages::chat::draw_report_dialog(ctx, theme, state);
     });
 }
@@ -2113,7 +2128,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 ..Default::default()
             });
         }
-        egui::CentralPanel::default().show(ctx, |_| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_| {}));
         crate::gui::pages::chat::draw_report_dialog(ctx, theme, state);
     });
 }
@@ -2582,11 +2597,11 @@ fn snapshot_cloud_dev_collapsed() {
     // token sliders write to it (settings_panel only offers &Theme).
     render_page_png("widgets_settings", 960, 3700, |ctx, theme, state| {
         theme.apply_to_egui(ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 crate::gui::pages::settings::draw_widgets_content(ui, theme, state);
             });
-        });
+        }));
     });
 }
 
@@ -2646,9 +2661,9 @@ fn snapshot_fleet_ledger() {
         state.fleet.my_position = Some([68.0, 1.7, 22.0]);
         state.fleet.prices.insert("bread_0".into(), 3.0);
         state.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-            .show(ctx, |ui| fleet::draw_section(ui, theme, state));
+            .show(root, |ui| fleet::draw_section(ui, theme, state)));
     });
 }
 
@@ -2665,9 +2680,9 @@ fn snapshot_household() {
         if state.dm_store.is_none() {
             household::tests::snapshot_state(state);
         }
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-            .show(ctx, |ui| household::draw_card_from(ui, theme, state, std::path::Path::new("data")));
+            .show(root, |ui| household::draw_card_from(ui, theme, state, std::path::Path::new("data"))));
     });
 }
 
@@ -2696,9 +2711,9 @@ fn snapshot_where_you_live() {
         let caption = |ui: &mut egui::Ui, theme: &Theme, text: &str| {
             ui.label(egui::RichText::new(text).size(theme.font_size_small).italics().color(theme.text_muted()));
         };
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.columns(2, |cols| {
                     caption(&mut cols[0], theme, "Settings > Gameplay, your own homestead");
                     crate::gui::widgets::card(&mut cols[0], theme, |ui| {
@@ -2725,7 +2740,7 @@ fn snapshot_where_you_live() {
                         wyl::draw_server(ui, theme, &starts, Some(&full), false);
                     });
                 });
-            });
+            }));
     });
 }
 
@@ -3535,7 +3550,7 @@ fn snapshot_server_strip_media() {
             state.chat_servers = vec![saved("United Humanity", fixture::SERVER), saved("Fire Disciples", "https://fire-disciples.example")];
         }
         // Switch's list, open (server_strip.rs keeps that in egui's memory under this id).
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("server_strip_open"), true));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("server_strip_open"), true));
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::dispatch::draw_tool_page(ctx, crate::gui::GuiPage::Files, theme, state);
     });
@@ -3862,12 +3877,12 @@ sudo certbot --nginx -d united-humanity.us
 Closing paragraph after the table.";
 
     render_page_png("markdown_features", 760, 660, |_ctx, theme, _state| {
-        egui::CentralPanel::default()
+        _ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-            .show(_ctx, |ui| {
+            .show(root, |ui| {
                 let mut _link: Option<String> = None;
                 crate::gui::widgets::markdown::render_markdown_linked(ui, theme, SAMPLE, &mut _link);
-            });
+            }));
     });
 }
 
@@ -3900,11 +3915,11 @@ fn snapshot_file_picker() {
     picker.chosen = list_dir(&dir, &[]).into_iter().filter(|e| e.name.ends_with(".stl")).take(2).collect();
     let picker = std::cell::RefCell::new(picker);
     render_page_png("file_picker", 1100, 760, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             for i in 0..30 {
                 ui.label(format!("A chat message behind the picker, line {i}"));
             }
-        });
+        }));
         let _ = file_picker_modal(ctx, theme, &mut picker.borrow_mut(), "Attach files: choose one or more");
     });
 }
@@ -3933,7 +3948,7 @@ fn snapshot_file_picker_pictures() {
     picker.chosen = list_dir(&dir, &[]).into_iter().filter(|e| e.name == "noon.png" || e.name == "bracket.stl").collect();
     let picker = std::cell::RefCell::new(picker);
     render_page_png("file_picker_pictures", 1100, 860, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |_ui| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |_ui| {}));
         let _ = file_picker_modal(ctx, theme, &mut picker.borrow_mut(), "Attach files: choose one or more");
         // The previews are read on workers: give them a moment between frames.
         std::thread::sleep(std::time::Duration::from_millis(40));
@@ -3983,7 +3998,7 @@ fn snapshot_model_viewer() {
     let model = crate::gui::model_view::load::load("model-cube.glb", &bytes).expect("reads");
     let viewer = std::cell::RefCell::new(crate::gui::model_view::Viewer::with_model("model-cube.glb", model));
     render_page_png("model_viewer", 900, 640, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| viewer.borrow_mut().show(ui, theme, 820.0));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.borrow_mut().show(ui, theme, 820.0)));
     });
 }
 
@@ -4017,7 +4032,7 @@ fn snapshot_model_inspector() {
     let row = crate::gui::model_view::inspect::CatalogRow { file: "test.ron".into(), id: "planted_wide".into(), label: "Planted".into(), shape: "box".into(), size: [2.0, 0.5, 1.0], model_yaw: 0.0 };
     let viewer = std::cell::RefCell::new(model_inspector_viewer("scripts/tests/fixtures/inspect/planted/planted.glb", vec![row], Some(3)));
     render_page_png("model_inspector", 1280, 760, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| viewer.borrow_mut().show(ui, theme, 1240.0));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.borrow_mut().show(ui, theme, 1240.0)));
     });
 }
 
@@ -4036,7 +4051,7 @@ fn snapshot_model_inspector_bed() {
     let row = crate::gui::model_view::inspect::CatalogRow { file: "home.ron".into(), id: "bed".into(), label: def.label.clone(), shape: def.shape.clone(), size: [def.size.0, def.size.1, def.size.2], model_yaw: def.model_yaw };
     let viewer = std::cell::RefCell::new(model_inspector_viewer("assets/models/furniture/beddouble/beddouble.gltf", vec![row], None));
     render_page_png("model_inspector_bed", 1280, 760, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| viewer.borrow_mut().show(ui, theme, 1240.0));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.borrow_mut().show(ui, theme, 1240.0)));
     });
 }
 
@@ -4052,7 +4067,7 @@ fn snapshot_model_inspector_bookshelf() {
     let row = crate::gui::model_view::inspect::CatalogRow { file: "home.ron".into(), id: "bookshelf".into(), label: def.label.clone(), shape: def.shape.clone(), size: [def.size.0, def.size.1, def.size.2], model_yaw: def.model_yaw };
     let viewer = std::cell::RefCell::new(model_inspector_viewer("assets/models/furniture/bookcaseopen/bookcaseopen.gltf", vec![row], None));
     render_page_png("model_inspector_bookshelf", 1280, 760, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| viewer.borrow_mut().show(ui, theme, 1240.0));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.borrow_mut().show(ui, theme, 1240.0)));
     });
 }
 
@@ -4278,8 +4293,8 @@ fn snapshot_main_menu_restore_phone_keyboard() {
     let up = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 330.0 + 48.0 };
     render_page_png_covered("main_menu_restore_phone_keyboard", 824, 1830, 200.0, up, |ctx, theme, state| {
         restore_on_phone(state);
-        ctx.style_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(crate::gui::pages::main_menu::PHRASE_BOX_ID)));
+        ctx.global_style_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(crate::gui::pages::main_menu::PHRASE_BOX_ID)));
         crate::gui::pages::main_menu::draw(ctx, theme, state);
     });
 }
@@ -4420,9 +4435,9 @@ fn chat_on_phone(name: &str, rooms: bool, px: (u32, u32), cover: crate::gui::vis
                 });
             }
         }
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), rooms));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), rooms));
         if menu {
-            ctx.memory_mut(|m| m.open_popup(egui::Id::new("chat_phone_room_menu_list")));
+            egui::Popup::open_id(ctx, egui::Id::unique("chat_phone_room_menu_list"));
         }
         if !crate::gui::pages::chat::typing_on_short_screen(ctx, theme, crate::gui::GuiPage::Chat) {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
@@ -4450,11 +4465,11 @@ fn snapshot_file_picker_phone() {
     let picker = std::cell::RefCell::new(picker);
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
     render_page_png_covered("file_picker_phone", 824, 1830, 200.0, bars, |ctx, theme, _state| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             for i in 0..40 {
                 ui.label(format!("A chat message behind the picker, line {i}"));
             }
-        });
+        }));
         let _ = file_picker_modal(ctx, theme, &mut picker.borrow_mut(), "Attach files: choose one or more");
     });
 }
@@ -4873,13 +4888,13 @@ fn snapshot_inventory_garden() {
         crate::gui::pages::inventory::test_close_garden_edit();
         let mut acts = crate::gui::pages::inventory::GardenActions::default();
         crate::gui::pages::inventory::test_take_tiles_laid_out();
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 egui::ScrollArea::vertical().vertical_scroll_offset(3000.0).show(ui, |ui| {
                     crate::gui::pages::inventory::draw_garden_section(ui, theme, state, None, true, &mut acts);
                 });
-            });
+            }));
         // The evidence the picture was taken with rows skipped: every tile the first frame, a
         // screenful after (and every tile every frame with HUMANITY_NO_REUSE=1).
         eprintln!(
@@ -4953,16 +4968,16 @@ fn snapshot_inventory_garden_card() {
                 *state = s;
             }
             // The radish's slot selected, as a click on its tile leaves it.
-            ctx.data_mut(|d| d.insert_temp(egui::Id::new(("garden_sel_slot", 0usize)), Some(0usize)));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("garden_sel_slot", 0usize)), Some(0usize)));
             crate::gui::pages::inventory::test_close_garden_edit();
             let mut acts = crate::gui::pages::inventory::GardenActions::default();
-            egui::CentralPanel::default()
+            ctx.root_ui(|root| egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-                .show(ctx, |ui| {
+                .show(root, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         crate::gui::pages::inventory::draw_garden_section(ui, theme, state, None, true, &mut acts);
                     });
-                });
+                }));
         },
         |_, out| match crate::gui::screen_surface::find_text_in_shapes(&out.shapes, LINE) {
             Some(_) => Ok(()),
@@ -4994,11 +5009,11 @@ fn snapshot_mining_map() {
             pos: [30.0, 6.0, -15.0],
         }];
         theme.apply_to_egui(ctx);
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(12.0))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 crate::gui::pages::inventory::draw_mining_map_for_test(ui, theme, &state.asteroids, &drones);
-            });
+            }));
     });
 }
 
@@ -5867,7 +5882,7 @@ fn snapshot_picker_new_home() {
     // Pick the Cabin on the choice the way a person does: a click on its row (the draft is the
     // widget's own, shared with the picker on this thread).
     wyl::reset_draft();
-    let scratch = egui::Context::default();
+    let scratch = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&scratch);
     let theme = load_theme();
     let frame = |events: Vec<egui::Event>| {
@@ -5876,10 +5891,10 @@ fn snapshot_picker_new_home() {
             events,
             ..Default::default()
         };
-        scratch.run(raw, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        scratch.run_pass(raw, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 wyl::draw_choice(ui, &theme, &starts, false);
-            });
+            }));
         })
     };
     let out = frame(Vec::new());
@@ -6211,9 +6226,9 @@ fn snapshot_server_settings_rules() {
             state.admin_console.rules_draft = Some(crate::relay::storage::GameplayRules::custom(levels));
         }
         theme.apply_to_egui(ctx);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::gameplay_rules_admin::draw(ui, theme, state));
-        });
+        }));
     });
 }
 
@@ -6243,7 +6258,7 @@ fn the_cooking_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -6358,7 +6373,7 @@ fn the_preserving_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -6402,7 +6417,7 @@ fn crafting_names_tools_like_parts() {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))),
             ..Default::default()
         };
-        out = Some(ctx.run(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
     }
     let shapes = out.expect("frames ran").shapes;
     let drawn = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, t).is_some();
@@ -6568,7 +6583,7 @@ fn snapshot_quests_survival() {
 fn snapshot_hud_quests() {
     render_page_png("hud_quests", 900, 300, |ctx, theme, state| {
         survival_quests_state(state);
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(ctx, |_ui| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
         crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
     });
 }
@@ -6898,7 +6913,7 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
             ..Default::default()
         };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             crate::gui::pages::weather_panel::draw(ctx, &theme, state);
         });
     };
@@ -6972,7 +6987,7 @@ fn nav_rows_at(name: &str, w: u32, percent: f32, page: crate::gui::GuiPage, prev
         }
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel())).show(ctx, |_| {});
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel())).show(root, |_| {}));
     });
 }
 
@@ -7104,9 +7119,9 @@ fn hud_room_and_chat_at(name: &str, percent: f32) {
                 ..Default::default()
             });
         }
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_primary()))
-            .show(ctx, |_ui| {});
+            .show(root, |_ui| {}));
         crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
     });
 }
@@ -7445,13 +7460,13 @@ fn snapshot_phone_send_log() {
                 state.chat_dms.push(crate::gui::ChatDm { user_name: name.into(), user_key: key.repeat(64), last_message: String::new(), timestamp: String::new(), unread: false });
             }
         }
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 crate::gui::pages::send_log::open_for_test(true);
                 crate::gui::widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
                 crate::gui::pages::send_log::open_for_test(false);
             });
-        });
+        }));
     });
 }
 
@@ -7543,9 +7558,9 @@ fn snapshot_held_copies() {
                 ],
             }));
         }
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::held::draw(ui, theme, state));
-        });
+        }));
     });
 }
 
@@ -7594,9 +7609,9 @@ fn snapshot_owner_claim() {
             state.reports.owner.code = "3F9A00C2".into();
             state.reports.owner.claim_words = "Wrong claim code. Copy it exactly as the server's log (or data/owner-claim-code.txt) shows it.".into();
         }
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_claim(ui, theme, state));
-        });
+        }));
     };
     render_page_png_checked("owner_claim", 1100, 520, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.claim_button")));
 }
@@ -7615,9 +7630,9 @@ fn snapshot_owner_claim() {
 fn snapshot_owner_panel() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         owner_snapshot_state(state);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_owner(ui, theme, state));
-        });
+        }));
     };
     let positions_only = |ctx: &egui::Context, out: &egui::FullOutput| -> Result<(), String> {
         drawn_check(humanity_core::i18n::t("owner.handover"))(ctx, out)?;
@@ -7647,9 +7662,9 @@ fn snapshot_owner_mismatch() {
             state.reports.owner.asked = None;
             state.reports.owner.status = crate::engine::owner::mismatch_words(&name);
         }
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_owner(ui, theme, state));
-        });
+        }));
     };
     let warned = |ctx: &egui::Context, out: &egui::FullOutput| -> Result<(), String> {
         let words = crate::engine::owner::mismatch_words("Bea");
@@ -7672,9 +7687,9 @@ fn snapshot_settings_own_fingerprint() {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         // Always this key (the snapshot's demo state holds a key of its own).
         state.profile_public_key = "b0".repeat(1952);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings::own_fingerprint::draw(ui, theme, state));
-        });
+        }));
     };
     let mine = humanity_core::i18n::tf("owner.my_fp", &[("fp", &humanity_protocol::key_card::fingerprint(&"b0".repeat(1952)))]);
     let only = humanity_core::i18n::t("owner.my_fp_only_here");
@@ -7706,9 +7721,9 @@ fn snapshot_owner_rewrapping() {
                 started: true,
             });
         }
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_owner(ui, theme, state));
-        });
+        }));
     };
     render_page_png_checked("owner_rewrapping", 1100, 520, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.cancel")));
 }
@@ -7739,9 +7754,9 @@ fn snapshot_owner_check() {
                 until: i64::MAX / 2,
             });
         }
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::owner::draw_check(ui, theme, state));
-        });
+        }));
     };
     render_page_png_checked("owner_check", 1100, 420, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.check_where_fp")));
 }

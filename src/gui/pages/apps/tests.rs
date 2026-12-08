@@ -16,7 +16,7 @@ use crate::games::AddedApp;
 use crate::gui::screen_surface::find_text_in_shapes;
 
 pub(crate) fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -32,7 +32,7 @@ pub(crate) fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, la
 pub(crate) fn frame_sized(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, later: f64, events: Vec<egui::Event>, size: egui::Vec2) -> egui::FullOutput {
     let time = Some(ctx.input(|i| i.time) + later);
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time, events, ..Default::default() };
-    ctx.run(input, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
 
 pub(crate) fn settled(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {

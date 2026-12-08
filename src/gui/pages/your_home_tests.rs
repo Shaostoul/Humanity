@@ -19,7 +19,7 @@ pub(crate) const BARS: crate::gui::visible_area::Covered = crate::gui::visible_a
 /// A phone's headless context: the theme and the phone's touch sizes, as gui/phone_path_tests.rs
 /// sets them.
 pub(crate) fn phone_ctx() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -33,7 +33,7 @@ pub(crate) fn draw_on_phone(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     for _ in 0..frames {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() };
         crate::gui::visible_area::apply(ctx, &mut input, BARS);
-        out = Some(ctx.run(input, |ctx| draw(ctx, theme, state)));
+        out = Some(ctx.run_pass(input, |ctx| draw(ctx, theme, state)));
     }
     out.expect("frames ran")
 }
@@ -166,7 +166,7 @@ fn the_water_lines_say_what_each_machine_does() {
 /// One frame of the page on a desktop-sized screen with `events`.
 fn desktop_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 4000.0))), events, ..Default::default() };
-    ctx.run(input, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
 
 /// Click the text `label` on the page: move, press, release.

@@ -128,8 +128,8 @@ impl GpuParticles {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Particle Sim PL"),
-            bind_group_layouts: &[&layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("Particle Sim Pipeline"),
@@ -370,7 +370,7 @@ mod device_tests {
             // gpu_costs::tests::gpu_timestamps_resolve_a_real_pass_duration.
             gp.simulate(&device, &queue, params, 100_000, None);
         }
-        device.poll(wgpu::Maintain::Wait);
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
         assert_eq!(gp.live, 100_000);
         println!("[GpuParticles] dispatch OK: 100,000 slots, 8 frames, no validation error");
     }

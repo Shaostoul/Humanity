@@ -171,7 +171,7 @@ pub fn style_key(ui: &Ui, font_sizes: &[f32], other: &[f32]) -> u64 {
     ] {
         h.write_u32(v.to_bits());
     }
-    ui.fonts(|f| {
+    ui.fonts_mut(|f| {
         for &size in font_sizes {
             let id = egui::FontId::proportional(size);
             h.write_u32(size.to_bits());

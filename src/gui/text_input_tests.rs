@@ -200,8 +200,8 @@ struct Screen {
 impl Screen {
     fn new(text: &str) -> Self {
         Self {
-            ctx: egui::Context::default(),
-            id: egui::Id::new("the_box"),
+            ctx: crate::gui::headless::context(),
+            id: egui::Id::unique("the_box"),
             text: text.into(),
             multiline: true,
             secret: false,
@@ -232,8 +232,8 @@ impl Screen {
         let mut text = std::mem::take(&mut self.text);
         let mut rect = egui::Rect::NOTHING;
         let ctx = self.ctx.clone();
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.add_space(200.0);
                 let edit = if multiline { egui::TextEdit::multiline(&mut text) } else { egui::TextEdit::singleline(&mut text) };
                 let r = ui.add(edit.id(id).desired_width(300.0));
@@ -241,7 +241,7 @@ impl Screen {
                     mark_private(ui.ctx(), r.id);
                 }
                 rect = r.rect;
-            });
+            }));
         });
         self.text = text;
         self.rect = rect;
@@ -269,7 +269,7 @@ impl Screen {
     /// egui's selection in the box, start then end.
     fn box_sel(&self) -> (usize, usize) {
         let r = egui::text_edit::TextEditState::load(&self.ctx, self.id).and_then(|s| s.cursor.char_range()).expect("the box has a cursor");
-        ordered(r.primary.index, r.secondary.index)
+        ordered(r.primary.index.0, r.secondary.index.0)
     }
 
     /// The box holds what the keyboard's copy holds.
@@ -284,7 +284,7 @@ fn text(s: &str) -> egui::Event {
 }
 
 fn preedit_of(s: &str) -> egui::Event {
-    egui::Event::Ime(egui::ImeEvent::Preedit(s.into()))
+    egui::Event::Ime(egui::ImeEvent::Preedit { text: s.into(), active_range_chars: None })
 }
 
 fn commit_of(s: &str) -> egui::Event {
@@ -571,10 +571,10 @@ fn a_password_box_does_not_resync_on_every_letter() {
         let events = s.bridge.feed(reports);
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), events, ..Default::default() };
         let mut t = std::mem::take(&mut s.text);
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.add(egui::TextEdit::singleline(&mut t).id(id).password(true));
-            });
+            }));
         });
         s.text = t;
         let asks = s.bridge.after_pass(&ctx, &out.platform_output);
@@ -591,16 +591,16 @@ fn a_password_box_does_not_resync_on_every_letter() {
 /// Second red: "at most 64 kept: left: 110 right: 64".
 #[test]
 fn secret_marks_stay_bounded_when_nobody_takes_them() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     for _ in 0..10 {
-        mark_private(&ctx, egui::Id::new("passphrase"));
+        mark_private(&ctx, egui::Id::unique("passphrase"));
     }
     for n in 0..100 {
-        mark_private(&ctx, egui::Id::new(("box", n)));
+        mark_private(&ctx, egui::Id::unique(("box", n)));
     }
     let kept = take_private(&ctx);
     assert_eq!(kept.len(), PRIVATE_KEPT, "at most {PRIVATE_KEPT} kept");
-    assert!(kept.contains(&egui::Id::new(("box", 99))), "the newest is kept");
+    assert!(kept.contains(&egui::Id::unique(("box", 99))), "the newest is kept");
     assert!(take_private(&ctx).is_empty(), "taking them empties the list");
 }
 

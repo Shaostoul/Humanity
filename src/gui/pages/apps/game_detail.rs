@@ -367,7 +367,7 @@ pub(super) fn viewer(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Ve
     let Some(shot) = shots.shots.get(index) else { return acts };
     let mut open = true;
     let title = format!("{}: screenshot {} of {}", game.name, index + 1, shots.shots.len());
-    let screen = ctx.screen_rect().size();
+    let screen = ctx.content_rect().size();
     let max = Vec2::new((screen.x * 0.8).max(320.0), (screen.y * 0.7).max(200.0));
     widgets::dialog(ctx, theme, "apps_screenshot", &title, &mut open, |ui| {
         let picture = thumbnails::get(ui.ctx(), &shot.path, max.x);

@@ -32,7 +32,7 @@ fn open(gs: &mut GuiState, name: &str, availability: Availability) {
 
 fn frame(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), events, ..Default::default() };
-    ctx.run(input, |ctx| super::card::draw(ctx, theme, gs))
+    ctx.run_pass(input, |ctx| super::card::draw(ctx, theme, gs))
 }
 
 fn click(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, label: &str) {
@@ -45,7 +45,7 @@ fn click(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, label: &str) {
 }
 
 fn ctx_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);

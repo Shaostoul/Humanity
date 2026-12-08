@@ -138,19 +138,19 @@ impl BloomPass {
 
         let threshold_pipeline = create_fullscreen_pipeline(
             device, &shader, "fs_threshold", bloom_format,
-            &[&bind_group_layout], "Bloom Threshold",
+            &[Some(&bind_group_layout)], "Bloom Threshold",
         );
         let blur_h_pipeline = create_fullscreen_pipeline(
             device, &shader, "fs_blur_h", bloom_format,
-            &[&bind_group_layout], "Bloom Blur H",
+            &[Some(&bind_group_layout)], "Bloom Blur H",
         );
         let blur_v_pipeline = create_fullscreen_pipeline(
             device, &shader, "fs_blur_v", bloom_format,
-            &[&bind_group_layout], "Bloom Blur V",
+            &[Some(&bind_group_layout)], "Bloom Blur V",
         );
         let composite_pipeline = create_fullscreen_pipeline(
             device, &shader, "fs_composite", scene_format,
-            &[&bind_group_layout, &composite_bind_group_layout], "Bloom Composite",
+            &[Some(&bind_group_layout), Some(&composite_bind_group_layout)], "Bloom Composite",
         );
 
         Self {
@@ -294,13 +294,13 @@ fn create_fullscreen_pipeline(
     shader: &wgpu::ShaderModule,
     fs_entry: &str,
     target_format: wgpu::TextureFormat,
-    bind_group_layouts: &[&wgpu::BindGroupLayout],
+    bind_group_layouts: &[Option<&wgpu::BindGroupLayout>],
     label: &str,
 ) -> wgpu::RenderPipeline {
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some(label),
         bind_group_layouts,
-        push_constant_ranges: &[],
+        immediate_size: 0,
     });
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
@@ -327,7 +327,7 @@ fn create_fullscreen_pipeline(
         },
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
-        multiview: None,
+        multiview_mask: None,
         cache: None,
     })
 }
@@ -373,7 +373,7 @@ fn run_fullscreen_pass(
     let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some(label),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-            view: target,
+            view: target, depth_slice: None,
             resolve_target: None,
             ops: wgpu::Operations {
                 load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),

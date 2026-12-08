@@ -598,7 +598,7 @@ fn texts(out: &egui::FullOutput) -> Vec<String> {
 /// \"worktree-agent-a09aebf21a04c0245\" beside the folder's name).
 #[test]
 fn the_panel_draws_a_report() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -607,8 +607,8 @@ fn the_panel_draws_a_report() {
     let mut last = None;
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 1000.0))), ..Default::default() };
-        last = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_report(ui, &theme, &report, now));
+        last = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_report(ui, &theme, &report, now)));
         }));
     }
     let t = texts(&last.unwrap());
@@ -648,12 +648,12 @@ fn the_panel_draws_a_report() {
 /// is doing\", ..., \"Agent worktrees\", ...]".
 #[test]
 fn the_panel_says_when_there_is_nothing_to_read() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let draw = |report: &Report| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), ..Default::default() };
-        texts(&ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_report(ui, &theme, report, 0));
+        texts(&ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_report(ui, &theme, report, 0)));
         }))
     };
     let t = draw(&Report::default());

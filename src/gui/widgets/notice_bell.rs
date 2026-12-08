@@ -32,7 +32,7 @@ pub fn notice_bell(ui: &mut Ui, theme: &Theme, size: f32, unseen: usize, open: b
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs).
     let resp = resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), "notifications.bell_hint");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if !ui.is_rect_visible(rect) {
         return resp;
     }

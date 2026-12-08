@@ -21,7 +21,7 @@ fn words_at(out: &egui::FullOutput, w: &str) -> Option<egui::Rect> {
 
 /// The dock's Area as egui last placed it.
 fn dock_rect(chat: &Chat) -> egui::Rect {
-    chat.ctx.memory(|m| m.area_rect(egui::Id::new(AREA_ID))).expect("the dock was drawn")
+    chat.ctx.memory(|m| m.area_rect(egui::Id::unique(AREA_ID))).expect("the dock was drawn")
 }
 
 /// A chat whose one video (A, under a second one, B) plays and whose row is then pushed off the
@@ -113,7 +113,7 @@ fn minimize_keeps_it_playing_and_shows_the_tab() {
     assert!(chat.state.chat_video.is_playing(&a), "it plays on, minimized");
     let after = chat.state.chat_video.player(&a).map(|p| p.position_s()).unwrap_or(0.0);
     assert!(after > before, "its clock moves: {before} then {after}");
-    let tab = chat.ctx.memory(|m| m.area_rect(egui::Id::new(TAB_ID))).expect("the tab was drawn");
+    let tab = chat.ctx.memory(|m| m.area_rect(egui::Id::unique(TAB_ID))).expect("the tab was drawn");
     let list = chat.state.chat_video.last_list_rect().unwrap();
     assert!(list.contains_rect(tab) && (list.right() - tab.right()) < 20.0, "the tab is on the list's right edge: {tab:?} in {list:?}");
     chat.click(tab.center());
@@ -271,9 +271,9 @@ fn the_dock_never_covers_the_message_box_or_the_header() {
             let texts = texts_of(&out);
             let open = texts.iter().any(|x| x == t_go_to());
             let tab = texts.iter().any(|x| x == t("chat_video_dock.tab_playing") || x == t("chat_video_dock.tab_paused"));
-            let drawn = if open { dock_rect(&chat) } else { chat.ctx.memory(|m| m.area_rect(egui::Id::new(TAB_ID))).unwrap_or(egui::Rect::NOTHING) };
+            let drawn = if open { dock_rect(&chat) } else { chat.ctx.memory(|m| m.area_rect(egui::Id::unique(TAB_ID))).unwrap_or(egui::Rect::NOTHING) };
             let list = chat.state.chat_video.last_list_rect().unwrap_or(egui::Rect::NOTHING);
-            let composer = chat.ctx.read_response(egui::Id::new("chat_composer_input")).map(|r| r.rect).unwrap_or(egui::Rect::NOTHING);
+            let composer = chat.ctx.read_response(egui::Id::unique("chat_composer_input")).map(|r| r.rect).unwrap_or(egui::Rect::NOTHING);
             let header = words_at(&out, "# global").unwrap_or(egui::Rect::NOTHING);
             let name = format!("{w}x{h} at {percent}%: list {list:?}, drawn {drawn:?} (open {open}, tab {tab}), box {composer:?}, header {header:?}");
             if !(open || tab) {
@@ -412,7 +412,7 @@ pub(crate) fn app_frame_parts(ctx: &egui::Context, theme: &mut Theme, state: &mu
     }
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.1550.0");
     let top = crate::gui::bottom_strip::room_above(ctx).bottom();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(STRIP_TOP_KEY), top));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(STRIP_TOP_KEY), top));
     match state.active_page {
         GuiPage::None => {}
         page => {
@@ -426,7 +426,7 @@ pub(crate) fn app_frame_parts(ctx: &egui::Context, theme: &mut Theme, state: &mu
 
 /// The bottom strip's top as the last test frame drew it.
 pub(crate) fn strip_top(ctx: &egui::Context) -> f32 {
-    ctx.data(|d| d.get_temp::<f32>(egui::Id::new(STRIP_TOP_KEY))).unwrap_or(f32::INFINITY)
+    ctx.data(|d| d.get_temp::<f32>(egui::Id::unique(STRIP_TOP_KEY))).unwrap_or(f32::INFINITY)
 }
 
 /// Every shape of a frame in the order egui paints them (nested lists opened), with its clip.
@@ -450,7 +450,7 @@ fn painted_in_order(out: &egui::FullOutput) -> Vec<(egui::Rect, egui::Shape)> {
 /// tab's words and no Go to message for the tab); the open dock's picture drawn inside it; and
 /// nothing opaque painted after its frame over most of it. The dock's rectangle, or why not.
 pub(crate) fn dock_painted(ctx: &egui::Context, out: &egui::FullOutput, theme: &Theme, shown: Shown) -> Result<egui::Rect, String> {
-    let id = egui::Id::new(if shown == Shown::Open { AREA_ID } else { TAB_ID });
+    let id = egui::Id::unique(if shown == Shown::Open { AREA_ID } else { TAB_ID });
     let layer = egui::LayerId::new(Layer::Footer.order(), id);
     let rect = ctx.memory(|m| m.area_rect(id)).ok_or("its Area was never laid out")?;
     if !ctx.memory(|m| m.areas().visible_last_frame(&layer)) {
@@ -553,7 +553,7 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     let run = |chat: &mut Chat, extra: &dyn Fn(&egui::Context, &Theme)| -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, chat.screen)), ..Default::default() };
         let (theme, state) = (&mut chat.theme, &mut chat.state);
-        chat.ctx.run(input, |ctx| {
+        chat.ctx.run_pass(input, |ctx| {
             app_frame_parts(ctx, theme, state);
             extra(ctx, theme);
         })
@@ -589,13 +589,15 @@ fn the_apps_own_frame_paints_the_dock_over_the_page() {
     assert!(chat.state.chat_video.is_playing(&a), "and playing there");
 
     // The checker can fail: an opaque box painted over the dock, nearer than it, is reported. (Two
-    // frames at least: an Area's first is egui's sizing pass, drawn unseen; six, so its fade-in is done.)
+    // frames at least: an Area's first is egui's sizing pass, drawn unseen; fourteen, so its fade-in
+    // is done: egui's animation time, which an Area fades in over, is 0.2 s since egui 0.35, twelve
+    // frames at the 1/60 s a headless frame advances the clock.)
     let cover_it = |ctx: &egui::Context, theme: &Theme| {
-        crate::gui::layers::area(ctx, egui::Id::new("test_cover_over_the_dock"), Layer::PageFloat).fixed_pos(rect.min).show(ctx, |ui| {
+        crate::gui::layers::area(ctx, egui::Id::unique("test_cover_over_the_dock"), Layer::PageFloat).fixed_pos(rect.min).show(ctx, |ui| {
             ui.painter().rect_filled(rect.expand(4.0), 0.0, theme.bg_primary());
         });
     };
-    for _ in 0..5 {
+    for _ in 0..13 {
         run(&mut chat, &cover_it);
     }
     let cover = run(&mut chat, &cover_it);

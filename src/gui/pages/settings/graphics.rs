@@ -400,7 +400,7 @@ fn draw_film_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
     graphics_hint(ui, theme, hint, "film_blur");
     if state.settings.film_blur {
         // The pyramid at this window's size, in physical pixels (the render's size).
-        let px = ui.ctx().screen_rect().size() * ui.ctx().pixels_per_point();
+        let px = ui.ctx().content_rect().size() * ui.ctx().pixels_per_point();
         let (w, h) = (px.x.round().max(1.0) as u32, px.y.round().max(1.0) as u32);
         let used = crate::renderer::film_blur::pyramid_bytes(w, h);
         muted(ui, theme, tf("graphics.film_blur_on", &[("used", &mb_words(used)), ("size", &format!("{w} x {h}"))]));
@@ -433,7 +433,7 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     graphics_hint(ui, theme, hint, "anti_aliasing");
     if state.settings.anti_aliasing == "temporal" {
         // The history at this window's size, in physical pixels.
-        let px = ui.ctx().screen_rect().size() * ui.ctx().pixels_per_point();
+        let px = ui.ctx().content_rect().size() * ui.ctx().pixels_per_point();
         let (w, h) = (px.x.round().max(1.0) as u32, px.y.round().max(1.0) as u32);
         let used = taa::Taa::history_bytes_at(w, h);
         let size = format!("{w} x {h}");

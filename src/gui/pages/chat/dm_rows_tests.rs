@@ -20,7 +20,7 @@ fn one_conversation(lines: u8) -> GuiState {
 
 /// Every text the left panel draws, settled over three passes: its words and how many rows.
 fn texts(state: &mut GuiState) -> Vec<(String, usize)> {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -28,8 +28,8 @@ fn texts(state: &mut GuiState) -> Vec<(String, usize)> {
     let mut out = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(420.0, 900.0))), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| super::super::left_panel::draw_left_panel(ui, &theme, state));
+        out = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::left_panel::draw_left_panel(ui, &theme, state)));
         }));
     }
     fn walk(shape: &egui::Shape, found: &mut Vec<(String, usize)>) {
@@ -117,7 +117,7 @@ fn the_choice_is_in_the_dms_cog_and_in_settings() {
     state.dm_settings_popup_open = true;
     assert!(texts(&mut state).iter().any(|(t, _)| t == names), "the DMs cog offers Names only");
 
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -125,8 +125,8 @@ fn the_choice_is_in_the_dms_cog_and_in_settings() {
     let mut out = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 4000.0))), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| crate::gui::pages::privacy::draw_privacy_content(ui, &theme, &mut state));
+        out = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::privacy::draw_privacy_content(ui, &theme, &mut state)));
         }));
     }
     let shapes = out.expect("three passes ran").shapes;

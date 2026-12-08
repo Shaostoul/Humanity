@@ -144,7 +144,7 @@ impl ProgramsPart {
 
     /// Entry `i`'s program icon as a texture, with its size, when it has one.
     pub(crate) fn icon_of(&self, i: usize) -> Option<(egui::TextureId, egui::Vec2)> {
-        self.icons.get(&i).map(|t| (t.id(), t.size_vec2()))
+        self.icons.get(&i).map(|t| (t.id(), t.resolution_vec2()))
     }
 
     /// Whether winget is installing entry `i` now.

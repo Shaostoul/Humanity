@@ -300,7 +300,7 @@ fn a_png_crafted_to_unpack_huge_costs_no_memory_to_speak_of() {
         let _ = super::super::video_poster::decode_poster(&bomb);
     });
     assert!(held < MOST, "opened as a video's poster: held {held} bytes at once");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = crate::gui::widgets::image_cache::ImageCache::new();
     let held = counting::peak(|| {
         let _ = cache.insert_for_test(&ctx, "bomb", &bomb);

@@ -21,7 +21,7 @@
 //!
 //! WHAT IT REACHES:
 //! - Every page, the top menu, the bottom strip, popups and the HUD: all drawn on the main
-//!   context. A HUD marker is placed by projecting into `ctx.screen_rect()`, which is in points,
+//!   context. A HUD marker is placed by projecting into `ctx.content_rect()`, which is in points,
 //!   so it stays on its target at any size.
 //! - NOT the in-world screens. Each has a context of its own at one pixel per point
 //!   (`screen_surface.rs`): a wall screen is a thing in the world that a person reads by walking
@@ -96,9 +96,10 @@ fn key_step(event: &Event) -> Option<fn(f32) -> f32> {
 /// return value is true when they did, so the caller saves the setting. A size changed on the
 /// Settings page is applied on the next frame, the way every setting is.
 pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32) -> bool {
-    // egui's own keyboard zoom would change the scale behind the setting's back.
-    if ctx.options(|o| o.zoom_with_keyboard) {
-        ctx.options_mut(|o| o.zoom_with_keyboard = false);
+    // egui's own keyboard zoom would change the scale behind the setting's back, and its quit key
+    // (Ctrl+Q since egui 0.34) would close the window past the app's own way out (engine/quit.rs).
+    if ctx.options(|o| o.zoom_with_keyboard || !o.quit_shortcuts.is_empty()) {
+        ctx.options_mut(|o| (o.zoom_with_keyboard, o.quit_shortcuts) = (false, Vec::new()));
     }
     let before = *percent;
     input.events.retain(|event| match key_step(event) {
@@ -120,7 +121,7 @@ pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32) -> b
 pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool {
     use crate::gui::widgets::{self, with_hint};
     use humanity_core::i18n::t;
-    let held_id = egui::Id::new("font_size_while_held");
+    let held_id = egui::Id::unique("font_size_while_held");
     let mut shown: f32 = ui.data(|d| d.get_temp(held_id)).unwrap_or(*percent);
     with_hint(ui, "settings.font_size_desc", |ui| {
         widgets::settings_row(ui, theme, t("settings.font_size"), |ui| {
@@ -169,12 +170,12 @@ mod tests {
         input.events = events;
         before_frame(ctx, &mut input, percent);
         let mut line = 0.0;
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 line = ui.label("Font Size").rect.height();
-            });
+            }));
         });
-        (line * ctx.pixels_per_point(), ctx.screen_rect().width())
+        (line * ctx.pixels_per_point(), ctx.content_rect().width())
     }
 
     /// THE GATE: the setting reaches the scale. At 150% and 200% the app's pixels per point are
@@ -187,11 +188,11 @@ mod tests {
     #[test]
     fn the_setting_reaches_the_scale() {
         let mut base = DEFAULT_PERCENT;
-        let ctx = Context::default();
+        let ctx = crate::gui::headless::context();
         let (line_100, width_100) = (0..3).map(|_| frame(&ctx, &mut base, vec![])).last().unwrap();
         assert_eq!(width_100, 2560.0);
         for want in [150.0_f32, 200.0] {
-            let ctx = Context::default();
+            let ctx = crate::gui::headless::context();
             let mut percent = want;
             let (line, width) = (0..3).map(|_| frame(&ctx, &mut percent, vec![])).last().unwrap();
             let ppp = ctx.pixels_per_point();
@@ -209,7 +210,7 @@ mod tests {
     /// gave "left: (false, 1), right: (true, 0)", the setting unchanged and the key left for the page.
     #[test]
     fn the_size_keys_step_the_setting_and_stay_out_of_the_page() {
-        let ctx = Context::default();
+        let ctx = crate::gui::headless::context();
         let step = |percent: &mut f32, k: Key, ctrl: bool| {
             let mut input = input_for(&ctx);
             input.events = vec![key(k, ctrl)];
@@ -255,7 +256,7 @@ mod tests {
     /// row apart), and the right edge of its rightmost text.
     fn top_row_at(px: egui::Vec2, percent: f32) -> (f32, f32, usize, f32) {
         let theme = crate::gui::theme::load_theme();
-        let ctx = Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = crate::gui::GuiState::default();
@@ -266,9 +267,9 @@ mod tests {
         for _ in 0..3 {
             let mut input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), ..Default::default() };
             before_frame(&ctx, &mut input, &mut state.settings.font_size);
-            out = Some(ctx.run(input, |ctx| {
+            out = Some(ctx.run_pass(input, |ctx| {
                 crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, &mut state);
-                height = ctx.available_rect().top();
+                height = ctx.root_ui(|r| r.available_rect_before_wrap()).top();
             }));
         }
         let mut tops: Vec<f32> = Vec::new();
@@ -284,7 +285,7 @@ mod tests {
                 }
             }
         }
-        (height, ctx.screen_rect().width(), tops.len(), right)
+        (height, ctx.content_rect().width(), tops.len(), right)
     }
 
     /// THE TOP MENU AT EACH SIZE (navigation.md section 7, the second need). Printed with
@@ -326,7 +327,7 @@ mod tests {
     fn the_frame_loop_sets_the_size_before_the_main_pass() {
         let lib = humanity_terrain::planet_chunks::frame_loop_source();
         let take = lib.find("gpu.egui_state.take_egui_input(&gpu.window)").expect("the main window's input");
-        let run = lib[take..].find("state.egui_ctx.run(raw_input").map(|i| take + i).expect("the main pass");
+        let run = lib[take..].find("state.egui_ctx.run_pass(raw_input").map(|i| take + i).expect("the main pass");
         let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.settings.font_size)");
         assert!(set.is_some(), "lib.rs does not set the Font Size before the main pass");
     }

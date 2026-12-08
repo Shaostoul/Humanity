@@ -94,7 +94,7 @@ fn collect(out: &egui::FullOutput) -> Drawn {
 }
 
 fn context(theme: &Theme) -> egui::Context {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     theme.apply_to_egui(&ctx);
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
@@ -110,7 +110,7 @@ fn draw_page(size: Vec2, snap: &Snapshot, scroll: bool) -> Drawn {
     let screen = Rect::from_min_size(Pos2::ZERO, size);
     let run = |events: Vec<egui::Event>| {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-        ctx.run(input, |ctx| page(ctx, &theme, |ui| draw_content_from(ui, &theme, snap)))
+        ctx.run_pass(input, |ctx| page(ctx, &theme, |ui| draw_content_from(ui, &theme, snap)))
     };
     let mut last = run(Vec::new());
     for _ in 0..2 {
@@ -119,7 +119,7 @@ fn draw_page(size: Vec2, snap: &Snapshot, scroll: bool) -> Drawn {
     if scroll {
         run(vec![egui::Event::PointerMoved(screen.center())]);
         for _ in 0..40 {
-            let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -600.0), modifiers: egui::Modifiers::default() };
+            let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -600.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::default() };
             run(vec![wheel]);
         }
         run(vec![egui::Event::PointerGone]);

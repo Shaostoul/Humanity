@@ -183,13 +183,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let done = step_done(state, &step);
     let mut changed = false;
     // A window of the page (layer 40, gui/layers.rs): a popup's shade covers it.
-    crate::gui::layers::window(ctx, egui::Id::new("first_minutes_card"), "first_minutes_card", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("first_minutes_card"), "first_minutes_card", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
         // Standing on the unfinished-software warning: egui anchors to the whole screen.
         .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0 - crate::gui::bottom_strip::height(ctx)))
         .fixed_size(Vec2::new(340.0, 0.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.label(
                 RichText::new(tf("tour.counter", &[("n", &(idx + 1)), ("total", &all.len())]))
@@ -314,7 +314,7 @@ mod tests {
     fn the_card_stands_above_the_warning() {
         let theme = crate::gui::theme::load_theme();
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
@@ -324,14 +324,14 @@ mod tests {
         let mut strip_top = screen.bottom();
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_pass(input, |ctx| {
                 crate::gui::bottom_strip::draw_for_version(ctx, &theme, &mut state, "0.0.0-test");
-                strip_top = ctx.available_rect().bottom();
+                strip_top = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
                 draw(ctx, &theme, &mut state);
             });
         }
         assert!(strip_top < screen.bottom() - 10.0, "the warning drew: it ends the page at {strip_top}");
-        let card = ctx.memory(|m| m.area_rect(egui::Id::new("first_minutes_card"))).expect("the card drew");
+        let card = ctx.memory(|m| m.area_rect(egui::Id::unique("first_minutes_card"))).expect("the card drew");
         assert!(card.bottom() <= strip_top - 8.0, "the card ({card:?}) runs into the warning, whose top is {strip_top}");
     }
 

@@ -146,12 +146,12 @@ mod tests {
     #[test]
     fn the_badge_says_the_type_in_words_and_in_a_colour() {
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let texts = |t: &FileType| {
-            let out = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     show(ui, &theme, t);
-                });
+                }));
             });
             let mut found = Vec::new();
             let mut shapes = 0;

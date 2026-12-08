@@ -56,13 +56,13 @@ fn app() -> GuiState {
 
 /// Draw frames until the step's look is in (the worker reads the file), at most two seconds.
 fn frames_until_looked(gs: &mut GuiState) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     for _ in 0..200 {
-        let _ = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
         let looked = gs.files_flow.step.as_ref().map_or(true, |s| s.looking.look.is_some() && s.opened.elapsed() > QUIET_LOOK);
         if looked {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
+            let _ = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, gs));
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
@@ -169,13 +169,13 @@ fn send_a_file_shows_the_file_with_its_type_then_what_is_hidden_in_it() {
     open(&mut gs, job, &photo);
     frames_until_looked(&mut gs);
     assert!(gs.files_flow.step.is_some(), "a phone photo waits for Send");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     // No fade-in, so the colours read are the colours themselves.
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
     let theme = crate::gui::theme::load_theme();
-    let mut out = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
+    let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
     for _ in 0..3 {
-        out = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
+        out = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
     }
     let at = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, t).map(|f| f.rect).unwrap_or_else(|| panic!("{t:?} is drawn"));
     let (file, hidden) = (at(THE_FILE), at(HIDDEN_DETAILS));
@@ -198,12 +198,12 @@ fn a_file_named_like_a_picture_that_is_a_program_is_red_before_it_goes() {
     open(&mut gs, job, &fake);
     frames_until_looked(&mut gs);
     assert!(gs.files_flow.step.is_some(), "a picture that cannot be read as one waits for Send anyway");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
     let theme = crate::gui::theme::load_theme();
-    let mut out = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
+    let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
     for _ in 0..3 {
-        out = ctx.run(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
+        out = ctx.run_pass(egui::RawInput::default(), |ctx| draw(ctx, &theme, &mut gs));
     }
     let program = crate::gui::widgets::tint_section::texts_at(&out, "Program");
     assert!(!program.is_empty(), "\"Program\" is drawn");

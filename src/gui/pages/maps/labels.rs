@@ -122,11 +122,11 @@ mod tests {
     /// placer): "sun and mercury overlap".
     #[test]
     fn names_never_overlap() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let mut placed = Vec::new();
         let mut dropped = 0;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
             let paint = ctx.layer_painter(egui::LayerId::background());
             let bounds = Rect::from_min_size(Pos2::ZERO, Vec2::new(400.0, 300.0));
             let mut placer = LabelPlacer::new(bounds, 3.0);

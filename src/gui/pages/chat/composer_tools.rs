@@ -83,8 +83,8 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     // The message tools: one square a finger wide, its list opening above it.
     let side = theme.touch_target;
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
-    let tools = ui.interact(rect, Id::new("chat_composer_tools"), Sense::click());
-    tools.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, t("chat.phone.tools")));
+    let tools = ui.interact(rect, Id::unique("chat_composer_tools"), Sense::click());
+    tools.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("chat.phone.tools")));
     if tools.hovered() || tools.has_focus() {
         ui.painter().rect_filled(rect, theme.border_radius, theme.bg_tertiary());
     }
@@ -92,11 +92,8 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     widgets::focus_ring(ui, theme, &tools);
     super::phone::note_drawn(ui.ctx(), "tools", rect);
     let tools = tools.hint("chat.phone.tools_hint");
-    let list = Id::new(TOOLS_MENU_ID);
-    if tools.clicked() {
-        ui.memory_mut(|m| m.toggle_popup(list));
-    }
-    egui::popup_above_or_below_widget(ui, list, &tools, egui::AboveOrBelow::Above, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+    let list = Id::unique(TOOLS_MENU_ID);
+    widgets::drop_down::drop_down(&tools, list, true, egui::PopupCloseBehavior::CloseOnClick, |ui| {
         ui.set_min_width(220.0);
         if ui.button(t("chat.phone.search")).hint("chat.phone.search_hint").clicked() {
             state.chat_search_open = true;

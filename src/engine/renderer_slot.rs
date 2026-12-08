@@ -41,6 +41,7 @@ use std::time::Duration;
 
 use crate::engine::world_prep::Choice;
 use crate::renderer::pages_gpu::PagesGpu;
+use crate::renderer::surface::SurfaceError;
 use crate::renderer::world_build::{self, Step, Worker};
 use crate::renderer::Renderer;
 
@@ -286,10 +287,10 @@ impl RendererSlot {
     pub(crate) fn acquire_surface_cleared(
         &self,
         clear_color: wgpu::Color,
-    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
+    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), SurfaceError> {
         match self.world.get() {
             Some(r) => r.acquire_surface_cleared(clear_color),
-            None => self.pages.borrow().as_ref().ok_or(wgpu::SurfaceError::Lost)?.acquire_surface_cleared(clear_color),
+            None => self.pages.borrow().as_ref().ok_or(SurfaceError::Lost)?.acquire_surface_cleared(clear_color),
         }
     }
 

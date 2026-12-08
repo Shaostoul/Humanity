@@ -608,7 +608,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
             );
             if !types.is_empty() {
                 // The type to add, kept in egui's memory (it is only this combo's state).
-                let id = egui::Id::new("ship_district_add_type");
+                let id = egui::Id::unique("ship_district_add_type");
                 let mut pick: String = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| types[0].id.clone());
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("ship_district_add")
@@ -721,8 +721,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_plots_and_districts(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_plots_and_districts(ui, theme, state)));
         })
     }
 
@@ -748,12 +748,12 @@ mod tests {
     /// full).
     #[test]
     fn the_plots_panel_is_dev_only_and_its_buttons_edit_the_ship() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         // No opening animation: headless frames carry no time, so a header would stay half open.
-        ctx.style_mut(|s| s.animation_time = 0.0);
+        ctx.global_style_mut(|s| s.animation_time = 0.0);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut state = GuiState::default();
         state.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles"));
@@ -786,8 +786,8 @@ mod tests {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 600.0))),
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_ship_zone_selector(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_ship_zone_selector(ui, theme, state)));
         })
     }
 
@@ -803,7 +803,7 @@ mod tests {
     /// a shared world the Dev mode was given the whole-ship zone tools".
     #[test]
     fn the_zone_selector_is_pinned_in_a_shared_world_and_says_why() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

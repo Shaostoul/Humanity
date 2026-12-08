@@ -497,8 +497,9 @@ impl ScreenCore {
         theme.apply_to_egui(&ctx);
         // A wall screen keeps one pixel per point whatever the person's Font Size (the main
         // window's zoom, gui/font_size.rs), and egui's built-in Ctrl and + zoom, on in every new
-        // context, would grow it from a key typed into the focused screen.
-        ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        // context, would grow it from a key typed into the focused screen (and egui 0.34's Ctrl+Q
+        // would ask to close the window).
+        ctx.options_mut(|o| (o.zoom_with_keyboard, o.quit_shortcuts) = (false, Vec::new()));
         let source = ScreenSource::parse(source_id);
         if let ScreenSource::Unknown(_) = source {
             log::warn!(
@@ -523,6 +524,16 @@ impl ScreenCore {
             find_result: None,
             settled: true,
         }
+    }
+
+    /// [`new`](Self::new) for a test that runs the screen without painting it: its frames' texture
+    /// changes are dropped as each frame ends (gui/headless.rs). `run_and_render`, the painter,
+    /// takes them itself.
+    #[cfg(test)]
+    pub fn new_headless(id: &str, source_id: &str, w: u32, h: u32, theme: &Theme) -> Self {
+        let core = Self::new(id, source_id, w, h, theme);
+        crate::gui::headless::no_painter(&core.ctx);
+        core
     }
 
     /// Ask for the on-surface position of a drawn text. The answer comes
@@ -639,6 +650,8 @@ impl ScreenCore {
         self.events.push(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Line,
             delta: egui::vec2(0.0, lines),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
             modifiers: egui::Modifiers::default(),
         });
     }
@@ -727,9 +740,11 @@ impl ScreenCore {
     /// screens rig found the Home header, the page then moved about 50 pixels under the
     /// resting pointer, and its click opened or closed the next header down (Garage) instead. A
     /// person's wheel never meets this: the screen they scroll is the one they look at, framed
-    /// every frame. Read through `egui::InputState::wants_repaint_after`, which asks for an
-    /// immediate repaint exactly while events came in or scroll is left to apply; a page that asks
-    /// for repaints of its own (an animation) does not keep it false.
+    /// every frame. Read from the input state after the run: no events came in and no wheel scroll
+    /// was applied in it (so none is left to apply); a page that asks for repaints of its own (an
+    /// animation) does not keep it false. Until egui 0.32 this was `InputState::wants_repaint_after`,
+    /// which egui then made private; its own test ends one run sooner, on the run that applies the
+    /// last of a scroll.
     pub fn input_settled(&self) -> bool {
         self.settled
     }
@@ -825,7 +840,11 @@ impl ScreenCore {
         // `ctx.run` wants an FnMut and `f` is FnOnce, hence the Option take.
         let guard = TextureSwap::new(gui_state, &mut self.textures);
         let mut f = Some(f);
-        let out = self.ctx.run(input, |ctx| {
+        // Whether a run applied part of a wheel scroll, read before the content runs: a scroll
+        // area takes what it uses out of `smooth_scroll_delta`, so it reads zero afterwards.
+        let mut scrolled = false;
+        let out = self.ctx.run_pass(input, |ctx| {
+            scrolled |= ctx.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO);
             if let Some(f) = f.take() {
                 f(ctx, &mut *guard.state);
             }
@@ -834,12 +853,12 @@ impl ScreenCore {
         // are back in `gui_state` from here on (and on a panic above, the
         // unwind ran this same Drop).
         drop(guard);
-        self.wants_keyboard = self.ctx.wants_keyboard_input();
+        self.wants_keyboard = self.ctx.egui_wants_keyboard_input();
         self.hover_layer = self.pointer.map_or(false, |p| self.ctx.layer_id_at(p).is_some());
         self.cursor_icon = out.platform_output.cursor_icon;
-        // The input state of the run just finished: an immediate repaint is wanted while this
-        // run took events or a wheel scroll still has points to apply (see `input_settled`).
-        self.settled = self.ctx.input(|i| i.wants_repaint_after() != Some(std::time::Duration::ZERO));
+        // The input state of the run just finished: not settled while this run took events or
+        // applied part of a wheel scroll (see `input_settled`).
+        self.settled = !scrolled && self.ctx.input(|i| i.events.is_empty());
         // A pending text lookup is answered from THIS run's shapes, before
         // the GPU half tessellates them away, and answered again by every
         // later run until it is read back, so the LAST run of a frame wins
@@ -858,11 +877,11 @@ impl ScreenCore {
 /// "not wired yet" fallbacks, and any provider's status line. Plain text on
 /// the theme's panel so it reads from across the room.
 pub fn notice(ctx: &egui::Context, text: &str) {
-    egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
         ui.centered_and_justified(|ui| {
             ui.label(text);
         });
-    });
+    }));
 }
 
 /// sRGB byte to linear float, for the clear colour of an sRGB render target
@@ -994,7 +1013,7 @@ impl ScreenSurface {
     ) -> Self {
         let core = ScreenCore::new(id, source_id, w, h, theme);
         let (w, h) = core.size();
-        let renderer = egui_wgpu::Renderer::new(device, format, None, 1, false);
+        let renderer = egui_wgpu::Renderer::new(device, format, egui_wgpu::RendererOptions { msaa_samples: 1, dithering: false, ..Default::default() });
         let (texture, view) = Self::make_texture(device, w, h, format);
         Self {
             core,
@@ -1278,28 +1297,32 @@ impl ScreenSurface {
         let mut last: Option<egui::FullOutput> = None;
         for _ in 0..runs {
             let t_run = std::time::Instant::now();
-            let out = draw(&mut self.core, theme, gui_state);
+            let mut out = draw(&mut self.core, theme, gui_state);
             let t_tex = std::time::Instant::now();
-            for (id, delta) in &out.textures_delta.set {
-                if first {
-                    atlas_px += delta.image.width() * delta.image.height();
+            // Taken as they are applied (and the frees below as they are freed): since egui 0.36 a
+            // debug build checks that no texture change is dropped unapplied.
+            for (id, deltas) in out.textures_delta.set.drain() {
+                for delta in deltas {
+                    if first {
+                        atlas_px += delta.image.width() * delta.image.height();
+                    }
+                    self.renderer.update_texture(device, queue, id, &delta);
                 }
-                self.renderer.update_texture(device, queue, *id, delta);
             }
             if first {
                 parts.push((t_tex.duration_since(t_run).as_secs_f64() * 1000.0, t_tex.elapsed().as_secs_f64() * 1000.0));
             }
-            if let Some(prev) = last.replace(out) {
-                for id in &prev.textures_delta.free {
-                    self.renderer.free_texture(id);
+            if let Some(mut prev) = last.replace(out) {
+                for id in prev.textures_delta.free.drain() {
+                    self.renderer.free_texture(&id);
                 }
             }
         }
-        let Some(out) = last else { return };
+        let Some(mut out) = last else { return };
         if !paint {
             // The warm-up turn: the run's texture deltas are in, its shapes are not painted.
-            for id in &out.textures_delta.free {
-                self.renderer.free_texture(id);
+            for id in out.textures_delta.free.drain() {
+                self.renderer.free_texture(&id);
             }
             if first {
                 self.note_first_turn("warm-up turn", t_first, &parts, None, atlas_px);
@@ -1322,7 +1345,7 @@ impl ScreenSurface {
                 .begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Screen Surface Pass"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &self.view,
+                        view: &self.view, depth_slice: None,
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color {
@@ -1339,14 +1362,14 @@ impl ScreenSurface {
                     // frame-cost store sums same-id passes, so the pie shows
                     // all the screens' egui passes as one number.
                     timestamp_writes: self.gpu_timers.as_ref().and_then(|t| t.writes("gpu.screen_ui")),
-                    occlusion_query_set: None,
+                    occlusion_query_set: None, multiview_mask: None,
                 })
                 .forget_lifetime();
             self.renderer.render(&mut rpass, &clipped, &screen);
         }
         queue.submit(user_cmds.into_iter().chain(std::iter::once(encoder.finish())));
-        for id in &out.textures_delta.free {
-            self.renderer.free_texture(id);
+        for id in out.textures_delta.free.drain() {
+            self.renderer.free_texture(&id);
         }
         if first {
             self.painted = true;
@@ -1417,8 +1440,16 @@ impl ScreenSurface {
         queue.submit([encoder.finish()]);
         let slice = buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = device.poll(wgpu::Maintain::Wait);
-        let data = slice.get_mapped_range();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        // wgpu 30 says when the buffer did not map (a lost device) instead of panicking: an empty
+        // readback, which the dev IPC snapshot reports as a size mismatch.
+        let data = match slice.get_mapped_range() {
+            Ok(data) => data,
+            Err(e) => {
+                log::warn!("[Screens] {}: the readback did not map: {e}", self.core.id);
+                return Vec::new();
+            }
+        };
         let mut pixels = Vec::with_capacity((w * h * 4) as usize);
         for row in 0..h {
             let start = (row * bpr) as usize;
@@ -1456,7 +1487,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new("test_screen", "inventory", w, h, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "inventory", w, h, &theme);
         assert_eq!(core.source, ScreenSource::Page(GuiPage::Inventory));
 
         crate::gui::pages::inventory::test_clear_recorded_rects();
@@ -1475,7 +1506,7 @@ mod tests {
         let uv = (px.x / w as f32, px.y / h as f32);
         assert!(uv.0 >= 0.0 && uv.0 <= 1.0 && uv.1 >= 0.0 && uv.1 <= 1.0, "header lies on the screen");
 
-        let open_id = egui::Id::new(("place_open", "1"));
+        let open_id = egui::Id::unique(("place_open", "1"));
         let before = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
         core.pointer_moved(uv);
         core.run(&mut theme, &mut state);
@@ -1505,7 +1536,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new("test_screen", "inventory", w, h, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "inventory", w, h, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -1536,7 +1567,7 @@ mod tests {
         );
 
         let uv = (found.rect.center().x / w as f32, found.rect.center().y / h as f32);
-        let open_id = egui::Id::new(("place_open", "1"));
+        let open_id = egui::Id::unique(("place_open", "1"));
         let before = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
         assert!(before, "Home starts open (a depth-0 container defaults to open)");
         // (c) The child row the screens rig watches (`INVENTORY_CHILD` in
@@ -1594,7 +1625,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 720u32);
-        let mut core = ScreenCore::new("wall_screen_1", "inventory", w, h, &theme);
+        let mut core = ScreenCore::new_headless("wall_screen_1", "inventory", w, h, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -1662,7 +1693,7 @@ mod tests {
             .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
             .collect();
         let (w, h) = (1280u32, 720u32);
-        let mut core = ScreenCore::new("wall_screen_1", "inventory", w, h, &theme);
+        let mut core = ScreenCore::new_headless("wall_screen_1", "inventory", w, h, &theme);
         inv::test_clear_recorded_rects();
         inv::test_close_garden_edit();
         inv::test_close_mining_edit();
@@ -1715,7 +1746,7 @@ mod tests {
         // Where the header is at the moment of the click: where it was found, or the page moved.
         let at_click = header(find(&mut core, &mut theme, &mut state, "Home")).map(|f| f.rect.center());
 
-        let open_id = egui::Id::new(("place_open", "1"));
+        let open_id = egui::Id::unique(("place_open", "1"));
         let before = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
         core.pointer_moved(uv);
         core.run(&mut theme, &mut state);
@@ -1772,16 +1803,16 @@ mod tests {
         let theme = load_theme();
         let mut state = GuiState::default();
         let (w, h) = (640u32, 360u32);
-        let mut core = ScreenCore::new("probe", "inventory", w, h, &theme);
+        let mut core = ScreenCore::new_headless("probe", "inventory", w, h, &theme);
         // A capture-free closure is Copy, so the same draw can run again.
         let draw = |ctx: &egui::Context, _: &mut GuiState| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 egui::Grid::new("settle_probe").show(ui, |ui| {
                     ui.label("A first-column label a good deal wider than forty points");
                     ui.label("Settled label");
                     ui.end_row();
                 });
-            });
+            }));
         };
         assert_eq!(core.runs_this_frame(), 2, "a fresh surface runs its content twice on frame 1");
         // The rig's own order: the lookup is queued, THEN the frame runs.
@@ -1842,16 +1873,16 @@ mod tests {
         let theme = load_theme();
         let mut state = GuiState::default();
         let draw = |ctx: &egui::Context, _: &mut GuiState| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 egui::Grid::new("settle_probe").show(ui, |ui| {
                     ui.label("A first-column label a good deal wider than forty points");
                     ui.label("Settled label");
                     ui.end_row();
                 });
-            });
+            }));
         };
         let painted = |spread: bool, state: &mut GuiState| {
-            let mut core = ScreenCore::new("probe", "inventory", 640, 360, &theme);
+            let mut core = ScreenCore::new_headless("probe", "inventory", 640, 360, &theme);
             let mut frames = 0;
             loop {
                 frames += 1;
@@ -1882,24 +1913,27 @@ mod tests {
     /// invisible, and nested `Shape::Vec` is walked.
     #[test]
     fn find_text_prefers_exact_matches_and_skips_clipped_text() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let mk = |text: &str, pos: egui::Pos2| {
-            let galley = ctx.fonts(|f| f.layout_no_wrap(text.to_string(), egui::FontId::proportional(14.0), egui::Color32::WHITE));
+            let galley = ctx.fonts_mut(|f| f.layout_no_wrap(text.to_string(), egui::FontId::proportional(14.0), egui::Color32::WHITE));
             egui::Shape::Text(egui::epaint::TextShape::new(pos, galley, egui::Color32::WHITE))
         };
         // Fonts need one frame to exist before galleys can be laid out.
-        let _ = ctx.run(Default::default(), |_| {});
+        let _ = ctx.run_pass(Default::default(), |_| {});
         let big = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 1000.0));
+        let none = egui::emath::TSTransform::IDENTITY;
         let shapes = vec![
-            egui::epaint::ClippedShape { clip_rect: big, shape: mk("Take me Home tonight", egui::pos2(10.0, 10.0)) },
+            egui::epaint::ClippedShape { clip_rect: big, shape: mk("Take me Home tonight", egui::pos2(10.0, 10.0)), transform_after_tessellation: none },
             egui::epaint::ClippedShape {
                 clip_rect: big,
                 shape: egui::Shape::Vec(vec![mk("Home", egui::pos2(10.0, 100.0)), mk("Homestead", egui::pos2(10.0, 200.0))]),
+                transform_after_tessellation: none,
             },
             // Drawn entirely outside its clip rect: not on the surface.
             egui::epaint::ClippedShape {
                 clip_rect: egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(5.0, 5.0)),
                 shape: mk("Home", egui::pos2(500.0, 500.0)),
+                transform_after_tessellation: none,
             },
         ];
         let found = find_text_in_shapes(&shapes, "Home").expect("found");
@@ -1923,7 +1957,7 @@ mod tests {
     fn unknown_page_id_falls_back_to_a_blank_notice() {
         let mut theme = load_theme();
         let mut state = GuiState::default();
-        let mut core = ScreenCore::new("s", "no_such_page", 320, 200, &theme);
+        let mut core = ScreenCore::new_headless("s", "no_such_page", 320, 200, &theme);
         assert!(matches!(core.source, ScreenSource::Unknown(_)), "{:?}", core.source);
         let out = core.run(&mut theme, &mut state);
         assert!(!out.shapes.is_empty(), "the notice screen draws something");
@@ -1959,7 +1993,7 @@ mod tests {
     fn unwired_source_draws_a_notice() {
         let mut theme = load_theme();
         let mut state = GuiState::default();
-        let mut core = ScreenCore::new("s", "video:media/nothing.webm", 320, 200, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:media/nothing.webm", 320, 200, &theme);
         assert_eq!(core.source, ScreenSource::Video("media/nothing.webm".into()));
         let out = core.run(&mut theme, &mut state);
         assert!(!out.shapes.is_empty(), "the not-wired notice draws something");
@@ -1970,17 +2004,17 @@ mod tests {
     /// draw the page without panicking and hand the main handle back intact.
     #[test]
     fn watch_page_draws_under_a_screen_context_and_the_swap_restores_handles() {
-        let main_ctx = egui::Context::default();
+        let main_ctx = crate::gui::headless::context();
         let mut theme = load_theme();
         let mut state = GuiState::default();
         // A handle bound to the main context, like a decoded stream frame.
-        let img = egui::ColorImage::new([4, 4], egui::Color32::WHITE);
+        let img = egui::ColorImage::filled([4, 4], egui::Color32::WHITE);
         let main_handle = main_ctx.load_texture("watch_frame", img, egui::TextureOptions::LINEAR);
         let main_id = main_handle.id();
         state.watch_texture = Some(main_handle);
         state.link_device_qr = None;
 
-        let mut core = ScreenCore::new("s", "watch", 640, 360, &theme);
+        let mut core = ScreenCore::new_headless("s", "watch", 640, 360, &theme);
         assert_eq!(core.source, ScreenSource::Page(GuiPage::Watch));
         for _ in 0..3 {
             core.run(&mut theme, &mut state);
@@ -1995,15 +2029,15 @@ mod tests {
     /// screen must not leave the main UI holding the screen's handles.
     #[test]
     fn texture_swap_restores_when_the_page_panics() {
-        let main_ctx = egui::Context::default();
+        let main_ctx = crate::gui::headless::context();
         let theme = load_theme();
         let mut state = GuiState::default();
-        let img = egui::ColorImage::new([2, 2], egui::Color32::RED);
+        let img = egui::ColorImage::filled([2, 2], egui::Color32::RED);
         let main_handle = main_ctx.load_texture("qr", img, egui::TextureOptions::LINEAR);
         let main_id = main_handle.id();
         state.link_device_qr = Some(("payload".into(), main_handle));
 
-        let mut core = ScreenCore::new("s", "inventory", 64, 64, &theme);
+        let mut core = ScreenCore::new_headless("s", "inventory", 64, 64, &theme);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             core.run_with(&mut state, |_ctx, st| {
                 // Inside the swap: the main handle is NOT here.
@@ -2029,7 +2063,7 @@ mod tests {
     fn dropping_pending_events_empties_the_queue_and_the_next_run_sees_none() {
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 320, 180, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 320, 180, &theme);
         let n = 25;
         for i in 0..n {
             // Distinct positions, as a look ray sweeping across a screen.
@@ -2062,15 +2096,15 @@ mod tests {
     fn wants_keyboard_follows_text_field_focus() {
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "inventory", 300, 120, &theme);
+        let mut core = ScreenCore::new_headless("s", "inventory", 300, 120, &theme);
         let mut text = String::new();
         let draw = |ctx: &egui::Context, _st: &mut GuiState, text: &mut String| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.put(
                     egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(200.0, 24.0)),
                     egui::TextEdit::singleline(text),
                 );
-            });
+            }));
         };
         core.run_with(&mut state, |c, s| draw(c, s, &mut text));
         assert!(!core.wants_keyboard(), "nothing focused yet");
@@ -2099,9 +2133,9 @@ mod tests {
         let mut state = GuiState::default();
         state.settings.font_size = crate::gui::font_size::MAX_PERCENT;
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "inventory", 400, 300, &theme);
+        let mut core = ScreenCore::new_headless("s", "inventory", 400, 300, &theme);
         let draw = |ctx: &egui::Context, _: &mut GuiState| {
-            egui::CentralPanel::default().show(ctx, |ui| ui.label("x"));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| ui.label("x")));
         };
         core.run_with(&mut state, draw);
         core.set_focus(true);
@@ -2172,7 +2206,7 @@ mod tests {
             // GuiPage::None is the value that means "the player is in the world",
             // which is exactly when wall screens draw.
             state.active_page = GuiPage::None;
-            let mut core = ScreenCore::new(&owner, &src, 640, 480, &theme);
+            let mut core = ScreenCore::new_headless(&owner, &src, 640, 480, &theme);
             // The same number of runs the real frame path does.
             for _ in 0..core.runs_this_frame() {
                 core.run(&mut theme, &mut state);
@@ -2225,7 +2259,7 @@ mod tests {
         let mut state = inventory_state();
         state.active_page = GuiPage::None;
         let (w, h) = (1280u32, 720u32);
-        let mut core = ScreenCore::new("profile_screen_1", "profile", w, h, &theme);
+        let mut core = ScreenCore::new_headless("profile_screen_1", "profile", w, h, &theme);
 
         state.active_profile_section = "body".into();
         assert!(painted_text(&mut core, &mut theme, &mut state, "Clothing Measurements").is_some(), "the wall shows the body part the app last chose");
@@ -2260,7 +2294,7 @@ mod tests {
         use humanity_systems::encumbrance::{evaluate, CarryInput, CarryMode, ONE_G_M_S2};
         let mut theme = load_theme();
         let mut state = inventory_state();
-        let mut core = ScreenCore::new("test_screen", "inventory", 1280, 1700, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "inventory", 1280, 1700, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         let pack = CarryInput { carried_kg: 62.0, capacity_kg: 50.0, bonus_kg: 25.0, ..CarryInput::default() };
         let mut find = |state: &mut GuiState, text: &str| {

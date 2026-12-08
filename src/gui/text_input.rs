@@ -129,7 +129,9 @@ fn press(key: Key, modifiers: Modifiers) -> [Event; 2] {
 }
 
 fn preedit(chars: &[char]) -> Event {
-    Event::Ime(ImeEvent::Preedit(chars.iter().collect()))
+    // No active stretch inside the word (an East Asian keyboard's clause being converted): Android's
+    // composing region is the whole word, egui's box selects it all (egui 0.35 made this a struct).
+    Event::Ime(ImeEvent::Preedit { text: chars.iter().collect(), active_range_chars: None })
 }
 
 fn commit(chars: &[char]) -> Event {
@@ -375,7 +377,7 @@ impl Bridge {
         let said = text_said(out);
         let box_sel = egui::text_edit::TextEditState::load(ctx, id)
             .and_then(|s| s.cursor.char_range())
-            .map(|r| ordered(r.primary.index, r.secondary.index));
+            .map(|r| ordered(r.primary.index.0, r.secondary.index.0));
         let mut asks = Vec::new();
         let in_session = self.session.as_ref().is_some_and(|s| s.id == id);
         if !in_session {
@@ -434,7 +436,7 @@ fn text_said(out: &egui::PlatformOutput) -> Option<String> {
     out.events
         .iter()
         .map(|e| e.widget_info())
-        .filter(|w| w.typ == egui::WidgetType::TextEdit)
+        .filter(|w| w.role == egui::Role::TextInput)
         .filter_map(|w| w.current_text_value.clone())
         .last()
 }
@@ -453,7 +455,7 @@ fn same_text(said: &str, copy: &str) -> bool {
 struct PrivateBoxes(Vec<egui::Id>);
 
 fn private_key() -> egui::Id {
-    egui::Id::new("text_input_private_boxes")
+    egui::Id::unique("text_input_private_boxes")
 }
 
 /// The most secret boxes kept between takes: a context nobody takes them from (a desktop's, a wall

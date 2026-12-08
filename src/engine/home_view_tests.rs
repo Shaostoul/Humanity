@@ -267,7 +267,7 @@ fn the_page_fits_a_phone() {
     let (ctx, theme) = phone_ctx();
     your_home::open_all(&ctx, Some(true));
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE_WHOLE_PAGE, 24);
-    let visible = ctx.screen_rect();
+    let visible = ctx.content_rect();
     let mut faults = Vec::new();
     let words = texts(&out);
     // Every section the home has was drawn, and an open one's rows: the whole page was measured.
@@ -302,7 +302,7 @@ fn the_page_fits_a_phone() {
         }
     });
     let touch = theme.touch_target;
-    let bar = ctx.style().spacing.scroll.bar_width + 1.0;
+    let bar = ctx.global_style().spacing.scroll.bar_width + 1.0;
     for r in &controls {
         // The page's scroll bar (narrow and tall at the side) is dragged by the content, not held.
         // Only that shape: a wide, short row is a control a finger must hit.

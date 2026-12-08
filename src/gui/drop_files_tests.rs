@@ -8,7 +8,7 @@ use super::*;
 fn input(dropped: &[PathBuf], over: &[PathBuf]) -> egui::RawInput {
     egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))),
-        dropped_files: dropped.iter().map(|p| egui::DroppedFile { path: Some(p.clone()), ..Default::default() }).collect(),
+        dropped_files: dropped.iter().map(|p| dropped_for_test(p.clone())).collect(),
         hovered_files: over.iter().map(|p| egui::HoveredFile { path: Some(p.clone()), ..Default::default() }).collect(),
         ..Default::default()
     }
@@ -46,12 +46,12 @@ fn files(tag: &str) -> (humanity_core::test_temp::TempPath, PathBuf, PathBuf, Pa
 #[test]
 fn the_most_specific_place_gets_a_drop_and_only_it() {
     let (_dir, a, b, folder) = files("drop_most_specific");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     let got: Arc<Mutex<Vec<(&'static str, Vec<PathBuf>)>>> = Arc::default();
     let dropped = [a.clone(), folder.clone(), b.clone()];
-    let _ = ctx.run(input(&dropped, &[]), |ctx| {
+    let _ = ctx.run_pass(input(&dropped, &[]), |ctx| {
         begin_frame(ctx);
         for (level, who) in [(Level::Page, "page"), (Level::Window, "first window"), (Level::Window, "Edit window")] {
             let got = got.clone();
@@ -73,27 +73,27 @@ fn the_most_specific_place_gets_a_drop_and_only_it() {
 #[test]
 fn a_drop_that_nothing_takes_is_said() {
     let (_dir, a, _, _) = files("drop_nothing");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    let _ = ctx.run(input(&[a.clone()], &[]), |ctx| {
+    let _ = ctx.run_pass(input(&[a.clone()], &[]), |ctx| {
         begin_frame(ctx);
         finish(ctx, &theme, &mut state);
     });
     assert_eq!(note_now(&ctx).as_deref(), Some(NOTHING_HERE), "nothing here: said");
 
-    let ctx = egui::Context::default();
-    let _ = ctx.run(input(&[a.clone()], &[]), |ctx| {
+    let ctx = crate::gui::headless::context();
+    let _ = ctx.run_pass(input(&[a.clone()], &[]), |ctx| {
         begin_frame(ctx);
         refuse(ctx, Level::Page, "Files cannot be dropped here: sign in first.");
         finish(ctx, &theme, &mut state);
     });
     assert_eq!(note_now(&ctx).as_deref(), Some("Files cannot be dropped here: sign in first."), "a refusal says why");
 
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let page_got = Arc::new(Mutex::new(false));
     let mut picked = None;
-    let _ = ctx.run(input(&[a.clone()], &[]), |ctx| {
+    let _ = ctx.run_pass(input(&[a.clone()], &[]), |ctx| {
         begin_frame(ctx);
         let flag = page_got.clone();
         register(ctx, Level::Page, "page", move |_s: &mut GuiState, _p| *flag.lock().unwrap() = true);
@@ -113,11 +113,11 @@ fn while_files_are_dragged_the_window_says_where_they_will_go() {
     let (_dir, a, b, _) = files("drop_overlay");
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     // Two frames: a window egui has not drawn before shows from its second frame on.
     let mut out = None;
     for _ in 0..2 {
-        out = Some(ctx.run(input(&[], &[a.clone(), b.clone()]), |ctx| {
+        out = Some(ctx.run_pass(input(&[], &[a.clone(), b.clone()]), |ctx| {
             begin_frame(ctx);
             register(ctx, Level::App, "Drop to upload to Files", |_s: &mut GuiState, _p| {});
             register(ctx, Level::Page, "Drop to send in #global", |_s: &mut GuiState, _p| {});
@@ -127,9 +127,9 @@ fn while_files_are_dragged_the_window_says_where_they_will_go() {
     let t = texts(out.as_ref().unwrap());
     assert!(t.contains("Drop to send in #global") && !t.contains("Drop to upload to Files"), "the page's words, not the app's default: {t}");
     assert!(t.contains("photo.jpg") && t.contains("notes.txt") && t.contains("Picture"), "{t}");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     for _ in 0..2 {
-        out = Some(ctx.run(input(&[], &[a.clone()]), |ctx| {
+        out = Some(ctx.run_pass(input(&[], &[a.clone()]), |ctx| {
             begin_frame(ctx);
             finish(ctx, &theme, &mut state);
         }));
@@ -144,7 +144,7 @@ fn while_files_are_dragged_the_window_says_where_they_will_go() {
 #[test]
 fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
     let photo = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/describe/jpeg-phone.jpg");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.server_url = "http://127.0.0.1:9".into();
@@ -153,7 +153,7 @@ fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
     state.chat_dms.push(crate::gui::ChatDm { user_key: "ann".into(), user_name: "Ann".into(), last_message: String::new(), timestamp: String::new(), unread: false });
     state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
-        ctx.run(raw, |ctx| {
+        ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);
             crate::gui::pages::files::offer_drop_anywhere(ctx, state);
             crate::gui::pages::chat::draw(ctx, &theme, state);
@@ -179,7 +179,7 @@ fn a_file_dropped_on_the_chat_goes_to_the_open_conversation() {
 #[test]
 fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
     let (_dir, a, _, _) = files("drop_channel");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.server_url = "http://127.0.0.1:9".into();
@@ -188,7 +188,7 @@ fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
     state.chat_channels.push(crate::gui::ChatChannel { id: "global".into(), name: "global".into(), ..Default::default() });
     state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
-        ctx.run(raw, |ctx| {
+        ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);
             crate::gui::pages::files::offer_drop_anywhere(ctx, state);
             crate::gui::pages::chat::draw(ctx, &theme, state);
@@ -212,7 +212,7 @@ fn a_file_dropped_on_a_channel_opens_the_upload_window_posting_ticked() {
 #[test]
 fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     let (_dir, a, _, _) = files("drop_read_only");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.server_url = "http://127.0.0.1:9".into();
@@ -221,7 +221,7 @@ fn a_read_only_channel_does_not_offer_to_post_in_itself() {
     state.chat_channels.push(crate::gui::ChatChannel { id: "announcements".into(), name: "announcements".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, ..Default::default() });
     state.upload_token = Some((crate::gui::pages::chat::norm_server_url("http://127.0.0.1:9"), "tok".into()));
     let frame = |state: &mut GuiState, raw: egui::RawInput| {
-        ctx.run(raw, |ctx| {
+        ctx.run_pass(raw, |ctx| {
             begin_frame(ctx);
             crate::gui::pages::files::offer_drop_anywhere(ctx, state);
             crate::gui::pages::chat::draw(ctx, &theme, state);

@@ -43,7 +43,7 @@ fn in_the_great_room(messages: usize) -> GuiState {
 /// dark backing), each None when not drawn. The Font Size is the app's zoom (BUG-225,
 /// gui/font_size.rs), so 200% on a 2560x1440 screen is this HUD on 1280x720 points.
 fn corner(gs: &GuiState, size: Vec2) -> (Option<Rect>, Option<Rect>) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -53,7 +53,7 @@ fn corner(gs: &GuiState, size: Vec2) -> (Option<Rect>, Option<Rect>) {
     let mut out = None;
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| draw(ctx, &theme, gs, 0.0, Mat4::IDENTITY, Vec3::ZERO)));
+        out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, gs, 0.0, Mat4::IDENTITY, Vec3::ZERO)));
     }
     let shapes = out.expect("a frame").shapes;
     let room = great_room();

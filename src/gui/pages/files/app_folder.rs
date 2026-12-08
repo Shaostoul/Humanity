@@ -374,7 +374,7 @@ pub(crate) fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     let is_model = af.model.is_some();
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         // The row at the foot, sized as panes.rs `foot_row` sizes the middle pane's rows.
-        super::panes::foot_row(ui, egui::Id::new("app_folder_save_row"), false, |ui| {
+        super::panes::foot_row(ui, egui::Id::unique("app_folder_save_row"), false, |ui| {
             save_it = ui.add_enabled_ui(af.dirty, |ui| widgets::Button::primary("Save").tooltip("Write the change to the file. Its previous version is kept beside it.").show(ui, theme)).inner;
             if is_model {
                 to_model = widgets::Button::secondary(t("model_inspect.view_3d")).tooltip(t("model_inspect.view_3d_hint")).show(ui, theme);
@@ -517,8 +517,8 @@ mod tests {
         // The viewer reads on its own thread: draw it until it is ready.
         let (ctx, theme) = crate::gui::pages::files::tests::ctx_and_theme();
         for _ in 0..400 {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| viewer.show(ui, &theme, 800.0));
+            let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.show(ui, &theme, 800.0)));
             });
             if viewer.ready() {
                 break;
@@ -572,7 +572,7 @@ mod tests {
     fn page_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, later: f64, events: Vec<egui::Event>) -> egui::FullOutput {
         let time = Some(ctx.input(|i| i.time) + later);
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 1000.0))), time, events, ..Default::default() };
-        ctx.run(input, |ctx| super::super::draw(ctx, theme, state))
+        ctx.run_pass(input, |ctx| super::super::draw(ctx, theme, state))
     }
 
     /// Where each `text` is drawn, left to right.

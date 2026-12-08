@@ -233,3 +233,4 @@ quiet server can still suggest a pair.
 ## Update log
 - 2026-05-20, initial creation; quarterly cadences set, first independent review captured retroactively.
 - 2026-11-06, the threat-model snapshot brought current (sealed sender, passes held by the people, key cards, the mailbox kept by mailbox, what a server can be made to hand over), found stale while fact-checking a privacy post (docs/outreach/posts/DRAFT-privacy-compared-notes.md, section B).
+- 2026-12-07, the re-check of ttf-parser 0.25.1 that the 2026-11-20 audit row asked for at the egui upgrade (egui 0.31 to 0.38): egui no longer reaches it, because epaint 0.38 draws text with skrifa, harfrust and vello_cpu instead of ab_glyph. What is left is winit's Wayland title-bar drawing on Linux (ab_glyph via sctk-adwaita): `cargo tree -i ttf-parser --target x86_64-pc-windows-msvc` prints nothing, and neither does the relay build. The advisory warning stays until winit drops sctk-adwaita's ab_glyph.

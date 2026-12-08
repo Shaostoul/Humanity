@@ -254,7 +254,7 @@ fn the_overview_looks_down_from_ecliptic_north_and_orbits_turn_counter_clockwise
 #[test]
 fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
     super::set_clock_for_snapshot(Some(843_782_400.0));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -265,8 +265,8 @@ fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
         ..Default::default()
     };
     // Two frames: the side panels settle their widths on the first.
-    let _ = ctx.run(input(), |ctx| super::draw(ctx, &theme, &mut state));
-    let out = ctx.run(input(), |ctx| super::draw(ctx, &theme, &mut state));
+    let _ = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
+    let out = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
     super::set_clock_for_snapshot(None);
     let s = state.maps.symbology.clone();
     assert!(s.belt_points > 12_000, "the overview drew {} belt points", s.belt_points);

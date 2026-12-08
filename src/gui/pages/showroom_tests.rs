@@ -125,7 +125,7 @@ fn sent(rx: &std::sync::mpsc::Receiver<String>) -> Vec<serde_json::Value> {
 // ── Drawing headlessly ───────────────────────────────────────────────────────────────────────────
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -139,7 +139,7 @@ fn picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<
         events,
         ..Default::default()
     };
-    ctx.run(raw, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(raw, |ctx| draw(ctx, theme, state))
 }
 
 fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
@@ -386,7 +386,7 @@ fn picker_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, w: f32, h
         events,
         ..Default::default()
     };
-    ctx.run(raw, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(raw, |ctx| draw(ctx, theme, state))
 }
 
 /// The operator's picker settled at `w` x `h`: the card's first frame asks the server, then its

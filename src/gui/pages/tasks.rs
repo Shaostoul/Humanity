@@ -550,11 +550,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ps.selected_task = None;
             return;
         };
-        egui::SidePanel::right("task_detail_panel")
-            .min_width(280.0)
-            .max_width(360.0)
+        ctx.root_ui(|root| egui::Panel::right("task_detail_panel")
+            .min_size(280.0)
+            .max_size(360.0)
             .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(12.0))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.detail_title")).size(theme.font_size_heading).color(theme.text_primary()));
@@ -700,7 +700,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
                 });
-            });
+            }));
     });
 
     // Apply edits outside borrow
@@ -715,9 +715,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         with_state(|ps| ps.selected_task = None);
     }
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // Header
             ui.horizontal(|ui| {
                 // Heading matches the nav button ("Tasks"): one page, one name.
@@ -841,7 +841,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.title_label")).color(theme.text_secondary()));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                             .hint("tasks.new_title_hint");
                     });
                     ui.horizontal(|ui| {
@@ -850,7 +850,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .desired_width(300.0)
                             .desired_rows(2)
                             .char_limit(crate::gui::mine_tasks::DESCRIPTION_MAX)
-                            .layouter(&mut widgets::emoji::text_box::lines), ui).response
+                            .layouter(&mut widgets::emoji::text_box::lines), ui).response.response
                             .hint("tasks.new_description_hint");
                     });
                     ui.horizontal(|ui| {
@@ -966,7 +966,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 open: &open,
             };
             draw_board(ui, theme, state, &board, &mut select_task, &mut actions);
-        });
+        }));
 
     apply_chain_actions(ctx, state, &chains, actions);
 
@@ -1054,7 +1054,7 @@ fn draw_board(
                             ui.horizontal_top(|ui| {
                                 let prio = priority_label(task.priority);
                                 let badge_w = ui
-                                    .fonts(|f| {
+                                    .fonts_mut(|f| {
                                         f.layout_no_wrap(
                                             prio.to_string(),
                                             egui::FontId::proportional(theme.small_size),

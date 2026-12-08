@@ -215,7 +215,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // The Enter bar is shown FIRST on purpose: egui panels claim space in the
     // order they are added, so a bottom panel added after the two side columns
     // would only span the gap between them instead of the window.
-    egui::TopBottomPanel::bottom("showroom_enter_bar").show(ctx, |ui| {
+    ctx.root_ui(|root| egui::Panel::bottom("showroom_enter_bar").show(root, |ui| {
         ui.add_space(theme.spacing_sm);
         ui.horizontal(|ui| {
             ui.label(
@@ -245,15 +245,15 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             );
         }
         ui.add_space(theme.spacing_sm);
-    });
+    }));
 
-    let (who_w, where_w) = column_widths(ctx.screen_rect().width());
+    let (who_w, where_w) = column_widths(ctx.content_rect().width());
 
     // ── WHO: the characters you can be ──
-    let who_rect = egui::SidePanel::left("showroom_select")
+    let who_rect = ctx.root_ui(|root| egui::Panel::left("showroom_select")
         .resizable(false)
-        .exact_width(who_w)
-        .show(ctx, |ui| {
+        .exact_size(who_w)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             // A visible Back returns to the menu without entering the world --
             // the nav bar is hidden here, so Esc alone is not discoverable.
@@ -272,15 +272,15 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_primary()),
             );
             draw_who_column(ui, theme, state);
-        })
+        }))
         .response
         .rect;
 
     // ── WHERE: the worlds that character can enter ──
-    let where_side = egui::SidePanel::right("showroom_details")
+    let where_side = ctx.root_ui(|root| egui::Panel::right("showroom_details")
         .resizable(false)
-        .exact_width(where_w)
-        .show(ctx, |ui| {
+        .exact_size(where_w)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
                 RichText::new(t("characters.where"))
@@ -291,10 +291,10 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             hint(ui, theme, t("characters.where_line"));
             ui.add_space(theme.spacing_sm);
             draw_where_column(ui, theme, state)
-        });
+        }));
     let (where_content_h, where_view_h) = where_side.inner;
     DRAWN.with(|d| {
-        d.set(Drawn { screen: ctx.screen_rect(), who: who_rect, where_: where_side.response.rect, where_content_h, where_view_h })
+        d.set(Drawn { screen: ctx.content_rect(), who: who_rect, where_: where_side.response.rect, where_content_h, where_view_h })
     });
 }
 
@@ -450,6 +450,7 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     );
     // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
     widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.character_name).desired_width(f32::INFINITY).layouter(&mut widgets::emoji::text_box::one_line), ui)
+        .response
         .response
         .hint("characters.name_hint");
     ui.add_space(theme.spacing_xs);
@@ -914,12 +915,12 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // The editor's columns: the picker's WHO width on both sides (the editor's right column holds
     // a few controls, not the WHERE column's cards), so the stage keeps its place when Edit look
     // opens from the picker.
-    let (who_w, _) = column_widths(ctx.screen_rect().width());
+    let (who_w, _) = column_widths(ctx.content_rect().width());
 
-    let who_rect = egui::SidePanel::left("showroom_select")
+    let who_rect = ctx.root_ui(|root| egui::Panel::left("showroom_select")
         .resizable(false)
-        .exact_width(who_w)
-        .show(ctx, |ui| {
+        .exact_size(who_w)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
                 RichText::new(t("characters.character"))
@@ -936,14 +937,14 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 theme,
                 if from_picker { t("characters.editing_from_picker") } else { t("characters.editing_in_world") },
             );
-        })
+        }))
         .response
         .rect;
 
-    let right = egui::SidePanel::right("showroom_details")
+    let right = ctx.root_ui(|root| egui::Panel::right("showroom_details")
         .resizable(false)
-        .exact_width(who_w.max(310.0))
-        .show(ctx, |ui| {
+        .exact_size(who_w.max(310.0))
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
                 RichText::new(right_title)
@@ -990,10 +991,10 @@ fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 }
                 ui.add_space(theme.spacing_md);
             });
-        })
+        }))
         .response
         .rect;
-    DRAWN.with(|d| d.set(Drawn { screen: ctx.screen_rect(), who: who_rect, where_: right, where_content_h: 0.0, where_view_h: 0.0 }));
+    DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), who: who_rect, where_: right, where_content_h: 0.0, where_view_h: 0.0 }));
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1092,12 +1093,12 @@ fn pick_cards(ui: &mut egui::Ui, theme: &Theme, id: &str, count: usize, cell: im
 /// the accent when `selected` (`widgets::shelf::tile_frame`), what `add` draws inside it, and the
 /// whole card one click target with a stable id, so a click anywhere on it picks it. Returns
 /// whether it was clicked.
-fn pick_card(ui: &mut egui::Ui, theme: &Theme, id_salt: impl std::hash::Hash, selected: bool, hint_key: &'static str, add: impl FnOnce(&mut egui::Ui)) -> bool {
+fn pick_card(ui: &mut egui::Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, selected: bool, hint_key: &'static str, add: impl FnOnce(&mut egui::Ui)) -> bool {
     let width = ui.available_width();
     let rect = ui.scope(|ui| widgets::shelf::tile_frame(ui, theme, width, selected, |ui, _| add(ui))).response.rect;
     // Interacted AFTER the card's words are drawn, so the card is on top of them and takes the
     // click wherever it lands (the words are not selectable).
-    let resp = ui.interact(rect, ui.id().with(("pick_card", id_salt)), egui::Sense::click()).hint(hint_key);
+    let resp = ui.interact(rect, ui.scope_id().with(("pick_card", id_salt)), egui::Sense::click()).hint(hint_key);
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }

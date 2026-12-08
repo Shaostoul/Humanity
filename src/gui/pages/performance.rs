@@ -321,11 +321,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, _state: &mut GuiState) {
 /// The page's panel and scroll area around `body`, shared by `draw` and the headless layout
 /// tests (performance_layout_tests.rs), so they lay the pies out in the same frame.
 fn page(ctx: &egui::Context, theme: &Theme, body: impl FnOnce(&mut egui::Ui)) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, body);
-        });
+        }));
 }
 
 /// The page body, split out so the headless snapshot test can render it

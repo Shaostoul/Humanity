@@ -28,7 +28,7 @@ fn diamonds(shapes: &[egui::epaint::ClippedShape], accent: egui::Color32) -> Vec
 }
 
 fn page_with(lines: Vec<ChatMessage>) -> (Vec<egui::epaint::ClippedShape>, egui::Color32) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
@@ -39,7 +39,7 @@ fn page_with(lines: Vec<ChatMessage>) -> (Vec<egui::epaint::ClippedShape>, egui:
     let mut out = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| super::super::draw(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| super::super::draw(ctx, &theme, &mut state)));
     }
     (out.unwrap().shapes, theme.accent())
 }
@@ -142,7 +142,7 @@ fn every_quotation_mark_and_lookalike_is_made_plain() {
 /// "?:" was drawn before it).
 #[test]
 fn the_in_game_overlay_draws_an_app_line_without_a_name() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
@@ -158,7 +158,7 @@ fn the_in_game_overlay_draws_an_app_line_without_a_name() {
     let mut out = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| super::super::draw_ingame_chat(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| super::super::draw_ingame_chat(ctx, &theme, &mut state)));
     }
     let shapes = out.unwrap().shapes;
     assert!(find_text_in_shapes(&shapes, &help[..40]).is_some(), "the app line's words are drawn");

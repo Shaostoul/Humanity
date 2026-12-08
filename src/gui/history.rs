@@ -478,8 +478,8 @@ impl GuiState {
 /// (gui/layers.rs `close_nearest`, which leaves a popup asking for a decision as it is). True when
 /// there was one, so the Back or Escape that asked does nothing more.
 pub fn close_popup(ctx: &egui::Context) -> bool {
-    if ctx.memory(|m| m.any_popup_open()) {
-        ctx.memory_mut(|m| m.close_popup());
+    if egui::Popup::is_any_open(ctx) {
+        egui::Popup::close_all(ctx);
         return true;
     }
     crate::gui::layers::close_nearest(ctx)
@@ -506,7 +506,7 @@ pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
     let (mouse_back, mouse_forward) =
         ctx.input(|i| (i.pointer.button_pressed(egui::PointerButton::Extra1), i.pointer.button_pressed(egui::PointerButton::Extra2)));
     // A text box with the keyboard keeps Alt+arrows as its word jumps (and the keys stay its).
-    let typing = ctx.wants_keyboard_input();
+    let typing = ctx.egui_wants_keyboard_input();
     let (alt_back, alt_forward) = if typing {
         (false, false)
     } else {

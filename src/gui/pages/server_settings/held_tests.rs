@@ -15,7 +15,7 @@ struct Page {
 impl Page {
     fn new() -> Self {
         crate::config::keep_saves_off_disk();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -24,10 +24,10 @@ impl Page {
 
     fn run(&self, state: &mut GuiState, events: Vec<egui::Event>, what: fn(&mut egui::Ui, &Theme, &mut GuiState)) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2000.0))), events, ..Default::default() };
-        self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| what(ui, &self.theme, state));
-            });
+            }));
         })
     }
 

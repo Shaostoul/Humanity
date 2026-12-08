@@ -125,13 +125,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut open = true;
     let mut new_show: Option<Show> = None;
     let mut new_size: Option<Option<(f32, f32)>> = None;
-    crate::gui::layers::window(ctx, egui::Id::new("screen_settings_window"), tf("screens.settings_title", &[("name", &name)]), crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("screen_settings_window"), tf("screens.settings_title", &[("name", &name)]), crate::gui::layers::Layer::PageFloat)
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
         .default_width(380.0)
         // Over the middle of the viewport, clear of the editor's side panels.
-        .default_pos(ctx.screen_rect().center() - egui::vec2(190.0, 160.0))
+        .default_pos(ctx.content_rect().center() - egui::vec2(190.0, 160.0))
         .show_fitted(ctx, |ui| {
             ui.label(RichText::new(t("screens.how_to_edit")).size(theme.font_size_small).color(theme.text_secondary()));
             ui.add_space(theme.spacing_sm);

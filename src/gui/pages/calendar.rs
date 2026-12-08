@@ -45,9 +45,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // Navigation header
             ui.horizontal(|ui| {
                 if with_hint(ui, "calendar.prev_month_hint", |ui| widgets::secondary_button(ui, theme, "<")) {
@@ -141,7 +141,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 // cell was a Tab stop with no name, one per day of the month).
                                 response.widget_info(|| {
                                     egui::WidgetInfo::labeled(
-                                        egui::WidgetType::Button,
+                                        egui::Role::Button,
                                         true,
                                         tf("calendar.day_name", &[("month", &month_name(state.cal_month)), ("day", &day), ("year", &state.cal_year)]),
                                     )
@@ -294,7 +294,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .layouter(&mut widgets::emoji::text_box::one_line),
                             ui,
                         )
-                        .response
+                        .response.response
                         .hint("calendar.title_hint");
                     });
                     widgets::form_row(ui, theme, t("calendar.start_time"), |ui| {
@@ -330,7 +330,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     .layouter(&mut widgets::emoji::text_box::lines),
                                 ui,
                             )
-                            .response
+                            .response.response
                             .hint("calendar.details_hint");
                         });
                     });
@@ -366,7 +366,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 });
             });
-        });
+        }));
 }
 
 // Date helpers

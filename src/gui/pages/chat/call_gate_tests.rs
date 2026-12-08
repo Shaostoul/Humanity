@@ -85,7 +85,7 @@ struct Screen {
 
 impl Screen {
     fn new() -> Self {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         Self { ctx, theme: crate::gui::theme::load_theme(), time: 10.0 }
     }
@@ -99,7 +99,7 @@ impl Screen {
             ..Default::default()
         };
         let theme = &self.theme;
-        self.ctx.run(input, |ctx| {
+        self.ctx.run_pass(input, |ctx| {
             super::super::draw_user_modal(ctx, theme, state);
             super::super::draw_incoming_call_modal(ctx, theme, state);
             super::super::draw_call_bar(ctx, theme, state);

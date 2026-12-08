@@ -2277,8 +2277,8 @@ impl Renderer {
             self.queue.submit([encoder.finish()]);
             let slice = buffer.slice(..);
             slice.map_async(wgpu::MapMode::Read, |_| {});
-            let _ = self.device.poll(wgpu::Maintain::Wait);
-            let data = slice.get_mapped_range();
+            let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+            let data = slice.get_mapped_range().map_err(|e| format!("the cloud profile readback did not map: {e}"))?;
             let mut out = vec![0u8; (w * h * 4) as usize];
             for row in 0..h {
                 let s = (row * bytes_per_row) as usize;

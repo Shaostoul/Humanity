@@ -452,7 +452,7 @@ pub(crate) mod tests {
 /// compute shader, run them on the real GPU through the same DX12 backend the
 /// game uses, and compare with this file. Ignored because CI has no adapter;
 /// run it deliberately (point HUMANITY_DXC_DIR at a folder holding
-/// dxcompiler.dll + dxil.dll to use the game's DXC rather than FXC):
+/// dxcompiler.dll to use the game's DXC rather than FXC):
 ///   cargo test --features native --lib lattice_noise -- --ignored --nocapture
 #[cfg(all(test, feature = "native"))]
 mod device_tests {
@@ -574,8 +574,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         queue.submit([enc.finish()]);
         let slice = read.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = device.poll(wgpu::Maintain::Wait);
-        let data = slice.get_mapped_range();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let data = slice.get_mapped_range().expect("the readback buffer is mapped");
         let words: &[u32] = bytemuck::cast_slice(&data);
         words.chunks(4).map(|c| [c[0], c[1], c[2], c[3]]).collect()
     }

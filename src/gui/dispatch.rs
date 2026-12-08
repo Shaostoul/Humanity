@@ -86,6 +86,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
+    // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
+    super::widgets::hint::panel_edges(ctx);
     true
 }
 
@@ -239,7 +241,7 @@ mod tests {
     fn dispatch_table_covers_every_page_except_the_engine_bound_ones() {
         let mut theme = load_theme();
         for &page in ALL_PAGES {
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
@@ -250,7 +252,7 @@ mod tests {
             let mut drawn = false;
             for _ in 0..2 {
                 // The frame's shapes are not what this test reads (its state and egui's memory are).
-                let _ = ctx.run(input(), |ctx| {
+                let _ = ctx.run_pass(input(), |ctx| {
                     drawn = draw_tool_page(ctx, page, &mut theme, &mut state);
                 });
             }

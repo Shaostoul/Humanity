@@ -148,7 +148,7 @@ pub fn tree_node(
     resp.is_expanded = now_expanded;
 
     if now_expanded {
-        ui.indent(egui::Id::new(id), |ui| {
+        ui.indent(egui::Id::unique(id), |ui| {
             add_children(ui, state);
         });
     }

@@ -5,7 +5,7 @@ use super::*;
 use crate::gui::theme::Theme;
 
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -19,7 +19,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| crate::gui::pages::main_menu::draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| crate::gui::pages::main_menu::draw(ctx, theme, state))
 }
 
 /// Where the text drawn is exactly `text`.

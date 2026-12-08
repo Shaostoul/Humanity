@@ -11,7 +11,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
     let time = Some(ctx.input(|i| i.time) + 0.5);
     let size = egui::vec2(1400.0, 1100.0);
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time, events, ..Default::default() };
-    ctx.run(input, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
 
 fn settled(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {

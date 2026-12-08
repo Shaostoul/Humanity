@@ -571,15 +571,15 @@ impl Hud {
             state.maps.camera.yaw.to_degrees(),
             state.maps.camera.pitch.to_degrees()
         );
-        let cam_g = ui.fonts(|f| f.layout(cam_text, font.clone(), theme.text_muted(), wrap));
-        let help_g = ui.fonts(|f| {
+        let cam_g = ui.fonts_mut(|f| f.layout(cam_text, font.clone(), theme.text_muted(), wrap));
+        let help_g = ui.fonts_mut(|f| {
             f.layout("Drag to turn · scroll to zoom · shift+drag to pan (stops following) · Home: back to me · click a name for details".to_string(), font.clone(), theme.text_muted(), wrap)
         });
         let help_top = rect.bottom() - 8.0 - help_g.size().y;
         let cam_top = help_top - 2.0 - cam_g.size().y;
         let hud_w = cam_g.size().x.max(help_g.size().x);
         let lines = sky_lines(theme, state, sky);
-        let sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts(|f| f.layout_no_wrap(l, font.clone(), c))).collect();
+        let sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts_mut(|f| f.layout_no_wrap(l, font.clone(), c))).collect();
         let sky_w = sky_galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);
         // On the bottom edge when it clears the camera lines, else above them
         // (2026-09-27 snapshot review: on a narrow panel they shared the edge).

@@ -196,7 +196,7 @@ pub fn area(ctx: &Context, id: impl Into<Id>, layer: Layer) -> egui::Area {
 }
 
 /// egui's Window on `layer`, by its id (the id is what egui keeps its place and size under; a
-/// window that used its title as its id passes `Id::new(title)`). Use this, never
+/// window that used its title as its id passes `Id::unique(title)`). Use this, never
 /// `egui::Window::new` (`tests/layer_lint.rs`). A full-screen popup's window is
 /// [`Layer::PopupWindow`], seated on its [`shade`] with [`seat`].
 ///
@@ -269,11 +269,11 @@ const CLOSE_ASKED: &str = "layers_close_asked";
 const CLAIMS: &str = "layers_claims";
 
 fn popups(ctx: &Context) -> Vec<Open> {
-    ctx.data(|d| d.get_temp::<Vec<Open>>(Id::new(POPUPS))).unwrap_or_default()
+    ctx.data(|d| d.get_temp::<Vec<Open>>(Id::unique(POPUPS))).unwrap_or_default()
 }
 
 fn store_popups(ctx: &Context, list: Vec<Open>) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(POPUPS), list));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(POPUPS), list));
 }
 
 /// A popup's shade, drawn: where it is, and whether it was asked to close this frame.
@@ -301,8 +301,8 @@ impl Shade {
 pub fn shade(ctx: &Context, popup: Id, close: Close, dim: Color32) -> Shade {
     let layer = LayerId::new(Layer::PopupShade.order(), popup.with("shade"));
     let asked = ctx.data_mut(|d| {
-        if d.get_temp::<Id>(Id::new(CLOSE_ASKED)) == Some(popup) {
-            d.remove::<Id>(Id::new(CLOSE_ASKED));
+        if d.get_temp::<Id>(Id::unique(CLOSE_ASKED)) == Some(popup) {
+            d.remove::<Id>(Id::unique(CLOSE_ASKED));
             true
         } else {
             false
@@ -328,7 +328,7 @@ pub fn shade(ctx: &Context, popup: Id, close: Close, dim: Color32) -> Shade {
         }
     }
     store_popups(ctx, list);
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     // What a press on the shade does, said where the pointer rests on it (the website's backdrops
     // say the same, `market.modal_backdrop_hint`).
     let hint = match close {
@@ -381,7 +381,7 @@ pub fn layer_name(ctx: &Context, layer: LayerId) -> String {
             return format!("the window of popup {:?}", p.id);
         }
     }
-    let claimed = ctx.data(|d| d.get_temp::<(u64, Vec<(Layer, LayerId)>)>(Id::new(CLAIMS))).map(|a| a.1).unwrap_or_default();
+    let claimed = ctx.data(|d| d.get_temp::<(u64, Vec<(Layer, LayerId)>)>(Id::unique(CLAIMS))).map(|a| a.1).unwrap_or_default();
     match claimed.iter().find(|(_, l)| *l == layer) {
         Some((kind, _)) => format!("{kind:?} {:?}", layer.id),
         None => format!("unclaimed {:?} {:?}", layer.order, layer.id),
@@ -402,7 +402,7 @@ pub fn close_nearest(ctx: &Context) -> bool {
         return false;
     };
     if top.close != Close::Decide {
-        ctx.data_mut(|d| d.insert_temp(Id::new(CLOSE_ASKED), top.id));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(CLOSE_ASKED), top.id));
         ctx.request_repaint();
     }
     true
@@ -415,7 +415,7 @@ pub fn close_nearest(ctx: &Context) -> bool {
 fn claim(ctx: &Context, layer: Layer, id: LayerId) {
     let now = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| {
-        let inner = d.get_temp_mut_or_insert_with(Id::new(CLAIMS), || (now, Vec::<(Layer, LayerId)>::new()));
+        let inner = d.get_temp_mut_or_insert_with(Id::unique(CLAIMS), || (now, Vec::<(Layer, LayerId)>::new()));
         if inner.0 != now {
             *inner = (now, Vec::new());
         }
@@ -427,7 +427,7 @@ fn claim(ctx: &Context, layer: Layer, id: LayerId) {
 
 fn claims(ctx: &Context) -> Vec<(Layer, LayerId)> {
     let now = ctx.cumulative_pass_nr();
-    ctx.data(|d| d.get_temp::<(u64, Vec<(Layer, LayerId)>)>(Id::new(CLAIMS))).filter(|a| a.0 == now).map(|a| a.1).unwrap_or_default()
+    ctx.data(|d| d.get_temp::<(u64, Vec<(Layer, LayerId)>)>(Id::unique(CLAIMS))).filter(|a| a.0 == now).map(|a| a.1).unwrap_or_default()
 }
 
 /// Once a frame, after everything is drawn (lib.rs, the last thing in the frame): the urgent band
@@ -449,8 +449,8 @@ pub fn arrange(ctx: &Context) {
             ctx.move_to_top(*id);
         }
     }
-    if list.iter().any(|p| p.opened == now) && ctx.memory(|m| m.any_popup_open()) {
-        ctx.memory_mut(|m| m.close_popup());
+    if list.iter().any(|p| p.opened == now) && egui::Popup::is_any_open(ctx) {
+        egui::Popup::close_all(ctx);
     }
 
     // Rank every Middle layer drawn this frame: a popup's shade by when it opened, the others by

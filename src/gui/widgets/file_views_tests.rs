@@ -40,7 +40,7 @@ fn picker_frames_on(ctx: &egui::Context, state: &mut FilePickerState, events: Ve
     let theme = crate::gui::theme::load_theme();
     let input = |events: Vec<egui::Event>| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, height))), events, ..Default::default() };
     let mut result = FilePickerResult::Open;
-    let out = ctx.run(input(events), |ctx| result = file_picker_modal(ctx, &theme, state, "Choose"));
+    let out = ctx.run_pass(input(events), |ctx| result = file_picker_modal(ctx, &theme, state, "Choose"));
     (out, result)
 }
 
@@ -76,7 +76,7 @@ fn pictures_shows_them_across_as_asked_each_with_its_type() {
         m.view = memory::PickerView::Pictures;
         m.across = Some(2);
     });
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = FilePickerState::new(&[], 0).starting_in(Some(dir.to_path_buf()));
     let mut out = None;
     for _ in 0..4 {
@@ -120,7 +120,7 @@ fn in_pictures_a_click_chooses_and_a_double_click_takes() {
         m.view = memory::PickerView::Pictures;
         m.across = Some(3);
     });
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = FilePickerState::new(&[], 0).starting_in(Some(dir.to_path_buf()));
     let mut out = None;
     for _ in 0..4 {

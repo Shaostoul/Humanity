@@ -113,14 +113,14 @@ impl WebProvider {
             .map(str::to_string);
         let view = &mut self.view;
         core.run_with(gui_state, |ctx, state| {
-            egui::CentralPanel::default()
+            ctx.root_ui(|root| egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(egui::Margin::same(theme.spacing_md as i8)))
-                .show(ctx, |ui| {
+                .show(root, |ui| {
                     // The swapped-in image cache is THIS screen's (see the
                     // texture-swap rule in screen_surface.rs), so page
                     // images decode into textures the screen's context owns.
                     view.show(ui, theme, &mut state.image_cache, disclosure.as_deref());
-                });
+                }));
             state.image_cache.poll(ctx);
         })
     }
@@ -217,9 +217,9 @@ impl ScreenProvider for WebProvider {
 /// The screen when its placed site's terms forbid being shown inside other
 /// software: the reason, in the words `EmbedVerdict::note` gives every host.
 fn refused_notice(ctx: &egui::Context, theme: &Theme, note: &str) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(egui::Margin::same(theme.spacing_md as i8)))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
                 egui::RichText::new("This site is not shown on screens")
@@ -229,16 +229,16 @@ fn refused_notice(ctx: &egui::Context, theme: &Theme, note: &str) {
             );
             ui.add_space(theme.spacing_sm);
             widgets::alert(ui, theme, AlertKind::Warning, note);
-        });
+        }));
 }
 
 /// The screen when in-app web reading is off: what it would show, and the
 /// exact switch that turns it on. Plain text on the theme's panel, sized to
 /// read from across the room.
 fn off_notice(ctx: &egui::Context, theme: &Theme, url: &str) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(egui::Margin::same(theme.spacing_md as i8)))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
                 egui::RichText::new("In-app web reading is off")
@@ -259,7 +259,7 @@ fn off_notice(ctx: &egui::Context, theme: &Theme, url: &str) {
                 AlertKind::Info,
                 &format!("Turn it on in {SWITCH_LOCATION}: \"{SWITCH_LABEL}\". Until then nothing is fetched."),
             );
-        });
+        }));
 }
 
 #[cfg(test)]
@@ -273,7 +273,7 @@ mod tests {
     const URL: &str = "https://united-humanity.us";
 
     fn core(theme: &Theme) -> ScreenCore {
-        ScreenCore::new("web_screen", &format!("web:{URL}"), 1280, 720, theme)
+        ScreenCore::new_headless("web_screen", &format!("web:{URL}"), 1280, 720, theme)
     }
 
     /// The registry resolves the `web:` scheme to this provider and nothing

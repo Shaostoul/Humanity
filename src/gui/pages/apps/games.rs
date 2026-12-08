@@ -143,7 +143,7 @@ pub struct GamesPart {
 impl GamesPart {
     /// A game's program icon as a texture, with its size, when it has one.
     pub(crate) fn icon_of(&self, game: &Game) -> Option<(egui::TextureId, egui::Vec2)> {
-        self.icons.get(&(game.store, game.id.clone())).map(|t| (t.id(), t.size_vec2()))
+        self.icons.get(&(game.store, game.id.clone())).map(|t| (t.id(), t.resolution_vec2()))
     }
 
     /// The game `store`, `id`, when it is on the list.

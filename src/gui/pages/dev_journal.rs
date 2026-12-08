@@ -173,13 +173,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let dir = humanity_core::play_journal::dir().map(Path::to_path_buf);
     let snap = dir.as_deref().map(|d| refresh(ctx, d)).unwrap_or_default();
     let mut act = None;
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 act = draw_section(ui, theme, dir.as_deref(), &snap);
             });
-        });
+        }));
     match act {
         Some(Act::Mark) => state.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand()),
         Some(Act::OpenFolder) => {
@@ -225,7 +225,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, dir: Option<&Path>, snap: 
         if widgets::Button::secondary(t("dev_journal.open_folder")).hint("dev_journal.open_folder_hint").show(ui, theme) {
             act = Some(Act::OpenFolder);
         }
-        let asking = egui::Id::new("dev_journal_clear_asking");
+        let asking = egui::Id::unique("dev_journal_clear_asking");
         let mut ask = ui.data(|d| d.get_temp::<bool>(asking)).unwrap_or(false);
         if !ask {
             if widgets::Button::danger(t("dev_journal.clear")).hint("dev_journal.clear_hint").show(ui, theme) {

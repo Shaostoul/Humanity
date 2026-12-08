@@ -40,7 +40,7 @@ fn exact(out: &egui::FullOutput, text: &str) -> bool {
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, later: f64, events: Vec<egui::Event>) {
     let time = Some(ctx.input(|i| i.time) + later);
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 1000.0))), time, events, ..Default::default() };
-    let _ = ctx.run(input, |ctx| crate::gui::pages::files::draw(ctx, theme, state));
+    let _ = ctx.run_pass(input, |ctx| crate::gui::pages::files::draw(ctx, theme, state));
 }
 
 /// Click `text` a second after the last click, as a person does: two clicks closer together than

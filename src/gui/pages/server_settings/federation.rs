@@ -295,8 +295,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, theme, state)));
         })
     }
 
@@ -315,7 +315,7 @@ mod tests {
     /// 2026-10-22 with the confirm's button pushing nothing: "Really pause? reaches run_action".
     #[test]
     fn pause_asks_first_then_runs() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

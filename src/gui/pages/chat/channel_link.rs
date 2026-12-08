@@ -258,7 +258,6 @@ fn copy_and_say(ctx: &egui::Context, state: &mut GuiState, address: String, publ
 pub(crate) fn copy_link_item(ui: &mut egui::Ui, state: &mut GuiState, server_url: &str, id: &str) {
     if ui.button(t("chat.copy_link")).hint("chat.copy_link_hint").clicked() {
         copy_channel_link(ui.ctx(), state, server_url, id);
-        ui.close_menu();
     }
 }
 

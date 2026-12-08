@@ -129,7 +129,7 @@ impl<'a> PaintedCard<'a> {
 
     /// Paint the card on `layer` at `place`, kept on the screen, under `id`; where its frame went.
     pub fn paint(self, ctx: &Context, id: Id, layer: Layer, place: Place) -> Rect {
-        let style = ctx.style();
+        let style = ctx.global_style();
         let gap = self.gap.unwrap_or(style.spacing.item_spacing.y);
         let pair_gap = style.spacing.item_spacing.x;
         let row_min = style.spacing.interact_size.y;
@@ -145,7 +145,7 @@ impl<'a> PaintedCard<'a> {
             Separator,
             Block(Vec2, Box<dyn FnOnce(&Painter, Rect) + 'b>),
         }
-        let laid: Vec<Laid> = ctx.fonts(|f| {
+        let laid: Vec<Laid> = ctx.fonts_mut(|f| {
             self.lines
                 .into_iter()
                 .map(|line| match line {
@@ -192,7 +192,7 @@ impl<'a> PaintedCard<'a> {
 
         let margin = self.frame.total_margin();
         let outer = Vec2::new(inner_w, inner_h) + margin.sum();
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         let mut frame_rect = match place {
             Place::Anchor(align, offset) => align.align_size_within_rect(outer, screen).translate(offset),
             Place::At(pos, pivot) => pivot.anchor_size(pos, outer),

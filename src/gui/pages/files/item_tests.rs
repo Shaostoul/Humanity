@@ -90,7 +90,7 @@ pub(crate) fn page_on(base: &str, answer: ListAnswer, token: &str) -> GuiState {
 /// Draw the Files page once with `events`.
 pub(crate) fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
-    ctx.run(input, |ctx| super::super::draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| super::super::draw(ctx, theme, state))
 }
 
 /// Every drawn text exactly `text`, in paint order (bottom first): their rects.
@@ -158,7 +158,7 @@ pub(crate) fn scroll_details_to_end(ctx: &egui::Context, theme: &Theme, state: &
     let over = egui::pos2(1280.0 * 0.85, 600.0);
     frame(ctx, theme, state, vec![egui::Event::PointerMoved(over)]);
     for _ in 0..60 {
-        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -400.0), modifiers: egui::Modifiers::default() };
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -400.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::default() };
         frame(ctx, theme, state, vec![wheel]);
     }
 }
@@ -688,11 +688,11 @@ endsolid bracket
     let run = |state: &mut GuiState, dropped: &[std::path::PathBuf], over: &[std::path::PathBuf]| {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))),
-            dropped_files: dropped.iter().map(|p| egui::DroppedFile { path: Some(p.clone()), ..Default::default() }).collect(),
+            dropped_files: dropped.iter().map(|p| crate::gui::drop_files::dropped_for_test(p.clone())).collect(),
             hovered_files: over.iter().map(|p| egui::HoveredFile { path: Some(p.clone()), ..Default::default() }).collect(),
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
+        ctx.run_pass(input, |ctx| {
             drop_files::begin_frame(ctx);
             super::super::draw(ctx, &theme, state);
             drop_files::finish(ctx, &theme, state);

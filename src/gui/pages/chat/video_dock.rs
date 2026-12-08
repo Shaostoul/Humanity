@@ -133,7 +133,7 @@ fn page_room(ctx: &egui::Context, theme: &Theme, page: GuiPage) -> egui::Rect {
 /// egui's record of the controls drawn the frame before this page's).
 fn note_page(ctx: &egui::Context, page: GuiPage) -> bool {
     let now = ctx.cumulative_pass_nr();
-    let id = egui::Id::new(PAGE_KEY);
+    let id = egui::Id::unique(PAGE_KEY);
     let before = ctx.data(|d| d.get_temp::<(u64, GuiPage)>(id));
     ctx.data_mut(|d| d.insert_temp(id, (now, page)));
     before.is_some_and(|(pass, p)| p == page && pass + 1 == now)
@@ -144,7 +144,7 @@ fn note_page(ctx: &egui::Context, page: GuiPage) -> bool {
 /// keyboard (a button, a box, a slider, a link; a label that only selects is not one), smaller than
 /// [`SURFACE_SHARE`] of the room (bigger ones are surfaces: a map, a list).
 fn page_controls(ctx: &egui::Context, room: egui::Rect) -> Vec<egui::Rect> {
-    let own = [egui::Id::new(AREA_ID), egui::Id::new(TAB_ID)];
+    let own = [egui::Id::unique(AREA_ID), egui::Id::unique(TAB_ID)];
     let surface = room.area() * SURFACE_SHARE;
     ctx.viewport(|vp| {
         vp.prev_pass
@@ -182,7 +182,7 @@ pub(crate) fn free_spot(room: egui::Rect, size: egui::Vec2, controls: &[egui::Re
 /// `words` no wider than `width` points in `font`: whole when they fit, else cut between characters
 /// with an ellipsis after them.
 fn fit_words(ctx: &egui::Context, words: &str, font: &egui::FontId, width: f32) -> String {
-    let wide = |s: &str| ctx.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), egui::Color32::PLACEHOLDER).size().x);
+    let wide = |s: &str| ctx.fonts_mut(|f| f.layout_no_wrap(s.to_string(), font.clone(), egui::Color32::PLACEHOLDER).size().x);
     if wide(words) <= width {
         return words.to_string();
     }
@@ -225,7 +225,7 @@ pub(crate) fn draw_video_dock(ctx: &egui::Context, theme: &Theme, state: &mut Gu
         None => (page_room(ctx, theme, page).shrink(gap), true),
     };
     let width = dock_width(room.width());
-    let parts = ctx.data(|d| d.get_temp::<f32>(egui::Id::new(PARTS_KEY))).unwrap_or(3.0 * (theme.button_height + theme.spacing_sm) + 2.0 * gap);
+    let parts = ctx.data(|d| d.get_temp::<f32>(egui::Id::unique(PARTS_KEY))).unwrap_or(3.0 * (theme.button_height + theme.spacing_sm) + 2.0 * gap);
     let picture_h = (width / videos.aspect_of(&url)).min(room.height() - parts).max(0.0);
     let too_small = room.width() < MIN_WIDTH || picture_h < MIN_PICTURE;
     let size = egui::vec2(width, parts + picture_h);
@@ -309,7 +309,7 @@ fn draw_open(ctx: &egui::Context, theme: &Theme, videos: &ChatVideos, url: &str,
     let gap = theme.spacing_sm;
     let small = widgets::ButtonSize::Small;
     let inner = (width - 2.0 * gap - 2.0).max(0.0);
-    let shown = layers::area(ctx, egui::Id::new(AREA_ID), Layer::Footer).fixed_pos(at).interactable(true).show(ctx, |ui| {
+    let shown = layers::area(ctx, egui::Id::unique(AREA_ID), Layer::Footer).fixed_pos(at).interactable(true).show(ctx, |ui| {
         Frame::NONE
             .fill(theme.bg_card())
             .stroke(Stroke::new(1.0_f32, theme.border()))
@@ -366,7 +366,7 @@ fn draw_open(ctx: &egui::Context, theme: &Theme, videos: &ChatVideos, url: &str,
     });
     // The parts round the picture, for the next frame's size.
     let parts = (shown.response.rect.height() - picture_h.max(0.0)).max(0.0);
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(PARTS_KEY), parts));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(PARTS_KEY), parts));
     asked
 }
 
@@ -374,7 +374,7 @@ fn draw_open(ctx: &egui::Context, theme: &Theme, videos: &ChatVideos, url: &str,
 /// "Video paused". True when it was pressed (the dock opens).
 fn draw_tab(ctx: &egui::Context, theme: &Theme, corner: (egui::Align2, egui::Pos2), playing: bool) -> bool {
     let mut pressed = false;
-    layers::area(ctx, egui::Id::new(TAB_ID), Layer::Footer).pivot(corner.0).fixed_pos(corner.1).interactable(true).show(ctx, |ui| {
+    layers::area(ctx, egui::Id::unique(TAB_ID), Layer::Footer).pivot(corner.0).fixed_pos(corner.1).interactable(true).show(ctx, |ui| {
         Frame::NONE
             .fill(theme.bg_card())
             .stroke(Stroke::new(1.0_f32, theme.border()))

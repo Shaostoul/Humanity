@@ -140,6 +140,14 @@ Use `humanity_core::text::prefix(s, n)` / `suffix(s, n)` (characters), `prefix_b
 checked is written `&s["dm:".len()..]`; a reviewed byte cut on ASCII is `s.get(a..b)` or carries a
 `text-cut-ok: <why>` comment. `tests/text_cut_lint.rs` fails on a new one.
 
+**A test that draws egui frames makes its context with `crate::gui::headless::context()`** (an
+in-world screen's with `ScreenCore::new_headless`), never a bare `egui::Context::default()`. Since
+egui 0.36 a frame's texture changes must be applied by a painter or emptied: a debug build panics on
+an output dropped holding them ("Dropped TexturesDelta with N unapplied deltas"), and a second panic
+while a failing test unwinds aborts the whole test program. The headless context empties each frame's
+changes as it ends (`src/gui/headless.rs`). Code that paints (engine/frame_ui_paint.rs, the screens'
+`run_and_render`, the snapshot harness's `upload`) takes the changes as it applies them.
+
 ## Web gotchas
 
 - `settings.js` has `injectGearButton()` -- don't call it on pages that also load `shell.js` (already fixed: guards for `a[href="/settings"]`)

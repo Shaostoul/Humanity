@@ -354,7 +354,7 @@ impl LiveProvider {
         detail: &str,
     ) -> egui::FullOutput {
         core.run_with(gui_state, |ctx, _| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.centered_and_justified(|ui| {
                     ui.vertical_centered(|ui| {
                         ui.add_space(ui.available_height() * 0.4);
@@ -381,7 +381,7 @@ impl LiveProvider {
                         );
                     });
                 });
-            });
+            }));
         })
     }
 
@@ -635,7 +635,7 @@ mod tests {
         let msg = provider.status_for("https://united-humanity.us");
         assert_eq!(msg.heading, "Connecting to shaostoul");
         assert!(msg.detail.contains("live stream"), "{}", msg.detail);
-        let mut core = ScreenCore::new("wall", "watch:shaostoul", 640, 360, &theme);
+        let mut core = ScreenCore::new_headless("wall", "watch:shaostoul", 640, 360, &theme);
         let out = LiveProvider::draw_status_page(&mut core, &theme, &mut state, &msg.heading, &msg.detail);
         assert!(!out.shapes.is_empty(), "the status page draws something");
         let mut texts = Vec::new();
@@ -795,7 +795,7 @@ mod tests {
         let p = LiveProvider::new("shaostoul");
         let msg = p.status_for("");
         assert!(!msg.connect);
-        let mut core = ScreenCore::new("wall", "watch:shaostoul", 640, 360, &theme);
+        let mut core = ScreenCore::new_headless("wall", "watch:shaostoul", 640, 360, &theme);
         let out = LiveProvider::draw_status_page(&mut core, &theme, &mut state, &msg.heading, &msg.detail);
         let mut texts = Vec::new();
         for s in &out.shapes {

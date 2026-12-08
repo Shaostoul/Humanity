@@ -79,7 +79,7 @@ pub(super) fn room_indent(theme: &Theme) -> f32 {
 /// and the member list (chat/right_panel.rs). The theme's row height alone is shorter than a line of
 /// the text those rows hold, which packed their words together.
 pub(super) fn text_row_height(ui: &egui::Ui, theme: &Theme) -> f32 {
-    let line = ui.fonts(|f| f.row_height(&egui::FontId::proportional(theme.body_size)));
+    let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.body_size)));
     theme.row_height.max(line).max(mark_size(theme))
 }
 
@@ -181,7 +181,7 @@ pub(super) fn draw_room_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, 
     }
     // The muted mark (Mute room, chat/mute_menu.rs), saying until when on hover.
     if let Some(until) = super::mute_menu::room_mute(state, spec.server_url, spec.id) {
-        let id = egui::Id::new(("room_muted_mark", norm_server_url(spec.server_url), spec.id));
+        let id = egui::Id::unique(("room_muted_mark", norm_server_url(spec.server_url), spec.id));
         super::mute_menu::paint_muted_mark(ui, mute_c, theme.text_muted(), id, until);
     }
 

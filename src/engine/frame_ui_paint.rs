@@ -33,15 +33,20 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
     // The paint's parts as laps (2026-11-21, humanity_core::frame_costs::lap): the long-gap lines of a
     // page frame name which of them waited (engine/world_prep.rs).
     humanity_core::frame_costs::lap("lap.ui_paint_textures");
-    // Handle egui texture updates
-    for (id, image_delta) in &full_output.textures_delta.set {
+    // Handle egui texture updates. Since egui 0.36 each texture's changes this frame come together,
+    // in the order they are applied (a whole new image drops the patches before it), and the changes
+    // are taken as they are applied: a debug build checks that none is dropped unapplied.
+    let mut textures_delta = std::mem::take(&mut full_output.textures_delta);
+    for (id, image_deltas) in textures_delta.set.drain() {
         let gpu = gpu!(state);
-        gpu.egui_renderer.update_texture(
-            &gpu.renderer.device,
-            &gpu.renderer.queue,
-            *id,
-            image_delta,
-        );
+        for image_delta in image_deltas {
+            gpu.egui_renderer.update_texture(
+                &gpu.renderer.device,
+                &gpu.renderer.queue,
+                id,
+                &image_delta,
+            );
+        }
     }
 
     let screen_descriptor = egui_wgpu::ScreenDescriptor {
@@ -53,8 +58,7 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
     };
 
     // Render egui overlay on top of the 3D scene.
-    // Use two encoders: one for buffer updates, one for rendering.
-    // This avoids lifetime issues with wgpu 24's render pass borrows.
+    // Two encoders: the buffer uploads are submitted before the pass that draws with them.
     {
         let mut encoder = gpu!(state).renderer.device.create_command_encoder(
             &wgpu::CommandEncoderDescriptor {
@@ -84,22 +88,17 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
             },
         );
 
-        // SAFETY: The render pass is created, used, and dropped
-        // within this block before encoder.finish(). The 'static
-        // lifetime on egui_wgpu::Renderer::render() is overly
-        // conservative. The render pass does not actually outlive
-        // the encoder since we drop it before calling finish().
-        let render_pass = unsafe {
-            std::mem::transmute::<
-                wgpu::RenderPass<'_>,
-                wgpu::RenderPass<'static>,
-            >(encoder.begin_render_pass(
+        // egui_wgpu::Renderer::render takes a `RenderPass<'static>`; `forget_lifetime` gives one
+        // safely (wgpu checks at run time that the pass ends before the encoder finishes), as
+        // screen_surface.rs and ui_snapshots.rs do. Until 2026-12-06 this was an unsafe transmute.
+        let mut render_pass = encoder
+            .begin_render_pass(
                 &wgpu::RenderPassDescriptor {
                     label: Some("egui Render Pass"),
                     timestamp_writes: gpu!(state).renderer.pass_timer("gpu.ui"),
                     color_attachments: &[Some(
                         wgpu::RenderPassColorAttachment {
-                            view: &view,
+                            view: &view, depth_slice: None,
                             resolve_target: None,
                             ops: wgpu::Operations {
                                 load: wgpu::LoadOp::Load,
@@ -110,9 +109,8 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
                     depth_stencil_attachment: None,
                     ..Default::default()
                 },
-            ))
-        };
-        let mut render_pass = render_pass;
+            )
+            .forget_lifetime();
 
         gpu!(state).egui_renderer.render(
             &mut render_pass,
@@ -131,8 +129,8 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
     // the total is recorded just before `present()` below.
 
     // Free egui textures that are no longer needed
-    for id in &full_output.textures_delta.free {
-        gpu!(state).egui_renderer.free_texture(id);
+    for id in textures_delta.free.drain() {
+        gpu!(state).egui_renderer.free_texture(&id);
     }
 
     // This frame's draw lists, borrowed for the (rare) hi-res

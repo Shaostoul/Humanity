@@ -51,7 +51,7 @@ fn applied_edges_shrink_the_screen_and_are_remembered() {
     // A 1080 x 2400 pixel window shown as 412 x 915 points: 900 pixels are 343 points.
     let pts = in_points(CoveredPx { left: 0, top: 63, right: 0, bottom: 900 }, (1080, 2400), screen);
     assert!((pts.bottom - 900.0 / 2400.0 * 915.0).abs() < 0.01 && (pts.top - 63.0 / 2400.0 * 915.0).abs() < 0.01, "{pts:?}");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
     apply(&ctx, &mut input, Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 330.0 });
     assert_eq!(
@@ -78,7 +78,7 @@ fn the_frame_loop_gives_egui_only_the_visible_area() {
     let take = src.find("take_egui_input(&gpu.window)").expect("the main window's input");
     let size = src.find("font_size::before_frame(").expect("the Font Size");
     let here = src.find("visible_area::before_frame(").expect("the frame loop does not call visible_area::before_frame");
-    let run = src.find("state.egui_ctx.run(raw_input").expect("the pass");
+    let run = src.find("state.egui_ctx.run_pass(raw_input").expect("the pass");
     assert!(take < size && size < here && here < run, "visible_area::before_frame must come after the Font Size and before the pass");
     assert!(src.contains("visible_area::platform_covered(&gpu.window)"), "the frame loop measures nothing");
     // And the drawing-on-change loop draws a frame when what covers the window changes.
@@ -96,16 +96,16 @@ fn the_frame_loop_gives_egui_only_the_visible_area() {
 /// for the keyboard" (the first of its checks).
 #[test]
 fn a_tap_on_the_focused_text_box_asks_for_the_keyboard_again() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut text = String::from("hello");
     let mut run = |events: Vec<egui::Event>| -> (bool, egui::Rect) {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), events, ..Default::default() };
         let mut rect = egui::Rect::NOTHING;
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.add_space(200.0);
                 rect = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0)).rect;
-            });
+            }));
         });
         (tapped_focused_text_box(&ctx, &out.platform_output), rect)
     };

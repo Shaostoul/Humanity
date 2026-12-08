@@ -13,7 +13,7 @@ const FINISHED: &str = "1.0.0";
 fn page_ends_at(set: impl Fn(&mut GuiState)) -> f32 {
     let theme = crate::gui::theme::load_theme();
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 900.0));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -23,9 +23,9 @@ fn page_ends_at(set: impl Fn(&mut GuiState)) -> f32 {
     let mut bottom = 0.0;
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             draw_for_version(ctx, &theme, &mut state, FINISHED);
-            bottom = ctx.available_rect().bottom();
+            bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
         });
     }
     bottom
@@ -76,7 +76,7 @@ fn the_line_takes_room_only_when_there_is_something_to_offer() {
 fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
     use crate::gui::visible_area::{self, Covered};
     let theme = crate::gui::theme::load_theme();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     theme.touch_style(&ctx);
@@ -85,7 +85,7 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
     state.chat_footer.mode = crate::gui::bottom_strip::chat_footer::Mode::Off;
     set(&mut state);
     let covered = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: if typing { 190.0 } else { 0.0 } };
-    let a_box = egui::Id::new("a bug report's description");
+    let a_box = egui::Id::unique("a bug report's description");
     if typing {
         ctx.memory_mut(|m| m.request_focus(a_box));
     }
@@ -94,15 +94,15 @@ fn phone_sideways_strip(set: impl Fn(&mut GuiState), typing: bool) -> f32 {
     for _ in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(915.0, 412.0))), ..Default::default() };
         visible_area::apply(&ctx, &mut input, covered);
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             draw_for_version(ctx, &theme, &mut state, FINISHED);
-            taken = ctx.screen_rect().bottom() - ctx.available_rect().bottom();
-            egui::CentralPanel::default().show(ctx, |ui| {
+            taken = ctx.content_rect().bottom() - ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.add(egui::TextEdit::multiline(&mut text).id(a_box));
-            });
+            }));
         });
     }
-    assert_eq!(ctx.wants_keyboard_input(), typing, "the box's focus is not what the test set up");
+    assert_eq!(ctx.egui_wants_keyboard_input(), typing, "the box's focus is not what the test set up");
     taken
 }
 
@@ -220,7 +220,7 @@ fn the_words_name_the_version_and_its_size() {
 fn drawn(set: impl Fn(&mut GuiState)) -> String {
     let theme = crate::gui::theme::load_theme();
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 900.0));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -231,7 +231,7 @@ fn drawn(set: impl Fn(&mut GuiState)) -> String {
     let mut words = String::new();
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-        let out = ctx.run(input, |ctx| draw_for_version(ctx, &theme, &mut state, FINISHED));
+        let out = ctx.run_pass(input, |ctx| draw_for_version(ctx, &theme, &mut state, FINISHED));
         words = crate::gui::pages::apps::tests::texts(&out).into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" | ");
     }
     words

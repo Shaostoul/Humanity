@@ -25,15 +25,15 @@ use crate::gui::widgets::{self, ButtonVariant};
 use crate::gui::{GuiState, SettingsCategory, WebSite, WebSiteCategory};
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             if state.settings.readable_web && state.web_view.is_open() {
                 draw_reader(ui, theme, state);
             } else {
                 draw_sites(ctx, ui, theme, state);
             }
-        });
+        }));
 }
 
 /// The in-app web view, full page. The toolbar's "Sites" button returns to
@@ -240,7 +240,7 @@ fn draw_site_card(
     // Hover effect: the accent at low alpha over the card background.
     let bg = if resp.hovered() {
         let a = theme.accent();
-        egui::Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 30)
+        crate::gui::theme::translucent(a, 30)
     } else {
         theme.bg_card()
     };
@@ -277,7 +277,7 @@ fn draw_site_card(
     // Description (below)
     let desc_pos = rect.left_top() + egui::vec2(theme.card_padding, theme.card_padding + 36.0);
     let desc_max = card_w - theme.card_padding * 2.0;
-    let galley = ctx.fonts(|f| {
+    let galley = ctx.fonts_mut(|f| {
         f.layout(
             site.description.clone(),
             egui::FontId::proportional(theme.font_size_small),

@@ -58,7 +58,7 @@ pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
                 egui::TextEdit::singleline(&mut state.reports.owner.code)
                     .desired_width(280.0)
                     .char_limit(64)
-                    .id(egui::Id::new("owner_claim_code"))
+                    .id(egui::Id::unique("owner_claim_code"))
                     .hint_text(t("owner.claim_code")),
             )
             .hint("owner.claim_code_hint");
@@ -164,7 +164,7 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         egui::TextEdit::singleline(&mut state.reports.owner.confirm)
             .desired_width(360.0)
             .char_limit(120)
-            .id(egui::Id::new("owner_confirm"))
+            .id(egui::Id::unique("owner_confirm"))
             .hint_text(t("owner.confirm")),
     )
     .hint("owner.confirm_hint");
@@ -173,7 +173,7 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         egui::TextEdit::singleline(&mut state.reports.owner.reason)
             .desired_width(f32::INFINITY)
             .char_limit(500)
-            .id(egui::Id::new("owner_reason"))
+            .id(egui::Id::unique("owner_reason"))
             .hint_text(t("owner.reason")),
     )
     .hint("owner.reason_hint");
@@ -208,7 +208,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         egui::TextEdit::singleline(&mut state.reports.owner.search)
             .desired_width(280.0)
             .char_limit(120)
-            .id(egui::Id::new("owner_find"))
+            .id(egui::Id::unique("owner_find"))
             .hint_text(t("owner.find")),
     )
     .hint("owner.find_hint");
@@ -253,7 +253,7 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     egui::TextEdit::singleline(&mut state.reports.owner.fp_confirm)
                         .desired_width(220.0)
                         .char_limit(24)
-                        .id(egui::Id::new("owner_fp_confirm"))
+                        .id(egui::Id::unique("owner_fp_confirm"))
                         .hint_text(tf("owner.fp_confirm", &at)),
                 )
                 .hint("owner.fp_confirm_hint");

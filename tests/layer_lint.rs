@@ -400,7 +400,7 @@ fn nothing_on_the_tooltip_layer_takes_a_click() {
 /// layer in a variable (unreadable), a call in a comment and one in a test module (not read).
 #[test]
 fn the_tooltip_matcher_reads_each_call_and_its_layer() {
-    let src = "fn f(ctx: &Ctx) {\n    crate::gui::layers::area(\n        ctx,\n        egui::Id::new((\"tip\", 1)),\n        crate::gui::layers::Layer::Tooltip,\n    )\n    .show(ctx, |_| {});\n    let p = layers::painter(ctx, id, Layer::Tooltip);\n    // layers::area(ctx, id, Layer::Tooltip)\n    let w = layers::window(ctx, id, \"a, b\", layer);\n    let a = layers::area(ctx, id, Layer::PageFloat);\n}\n#[cfg(test)]\nmod tests {\n    fn t() { let a = layers::area(ctx, id, Layer::Tooltip); }\n}\n";
+    let src = "fn f(ctx: &Ctx) {\n    crate::gui::layers::area(\n        ctx,\n        egui::Id::unique((\"tip\", 1)),\n        crate::gui::layers::Layer::Tooltip,\n    )\n    .show(ctx, |_| {});\n    let p = layers::painter(ctx, id, Layer::Tooltip);\n    // layers::area(ctx, id, Layer::Tooltip)\n    let w = layers::window(ctx, id, \"a, b\", layer);\n    let a = layers::area(ctx, id, Layer::PageFloat);\n}\n#[cfg(test)]\nmod tests {\n    fn t() { let a = layers::area(ctx, id, Layer::Tooltip); }\n}\n";
     let found = surface_calls(src);
     let seen: Vec<(usize, &str, &str)> = found.iter().map(|(n, k, l, _)| (*n, *k, l.as_str())).collect();
     assert_eq!(

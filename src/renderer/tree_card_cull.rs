@@ -211,7 +211,7 @@ const RECORDS_START: u32 = 1 << 20;
 impl CardRecords {
     fn new(device: &wgpu::Device) -> Self {
         let limits = device.limits();
-        let max = (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size) / RECORD_BYTES;
+        let max = limits.max_storage_buffer_binding_size.min(limits.max_buffer_size) / RECORD_BYTES;
         let max = max.min(u32::MAX as u64) as u32;
         let cap = RECORDS_START.min(max);
         Self { buf: Self::buffer(device, cap), alloc: RangeAlloc::new(cap), max, tails: HashMap::new(), generation: 0, card_bytes: 0, full_logged: false }
@@ -413,14 +413,14 @@ impl CardCull {
             label: Some("Tree Card Cull Layout"),
             entries: &[entry(0, u), entry(1, u), entry(2, u), entry(3, u), entry(4, ro), entry(5, ro), entry(6, rw), entry(7, rw), entry(8, rw), entry(9, rw)],
         });
-        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Tree Card Cull Pipeline Layout"), bind_group_layouts: &[&layout], push_constant_ranges: &[] });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Tree Card Cull Pipeline Layout"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let pipe = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some("cull_cards"), layout: Some(&pl), module: &shader, entry_point: Some("cull_cards"), compilation_options: Default::default(), cache: None });
         Self { pipe, layout, records: CardRecords::new(device), region: (0, 0), wanted: Cell::new(0), frame: RefCell::new(Frame::default()) }
     }
 
     /// The largest main-view range a storage binding may cover on this device, in indices.
     pub fn max_region(device: &wgpu::Device) -> u32 {
-        (device.limits().max_storage_buffer_binding_size / 4).min(u32::MAX / 4)
+        (device.limits().max_storage_buffer_binding_size / 4).min(u64::from(u32::MAX / 4)) as u32
     }
 
     /// Plan this frame, upload it, and record and submit the cull (before the sun pass, after every

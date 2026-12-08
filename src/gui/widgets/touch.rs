@@ -21,14 +21,14 @@
 use egui::{Context, Id, Response, Ui, Vec2, WidgetText};
 
 fn flag() -> Id {
-    Id::new("touch_target_on")
+    Id::unique("touch_target_on")
 }
 
 /// Turn the touch sizes on for `ctx` (the phone, or a phone test) at `target` points, or off.
 /// `Theme::touch_style` calls it.
 pub fn set(ctx: &Context, target: Option<f32>) {
     ctx.data_mut(|d| match target {
-        Some(t) => d.insert_temp(flag(), t),
+        Some(t) => _ = d.insert_temp(flag(), t),
         None => d.remove::<f32>(flag()),
     });
 }
@@ -74,7 +74,10 @@ pub trait TouchField {
 impl TouchField for egui::TextEdit<'_> {
     fn touch(self, ui: &Ui) -> Self {
         match target(ui.ctx()) {
-            Some(t) => self.min_size(Vec2::new(0.0, t)),
+            // The line sits in the middle of the taller box, as it did while egui 0.34 and 0.35
+            // dropped the height of a text box's `min_size` and the box was padded to the target
+            // instead (egui 0.36 honours it again; a text box's text otherwise sits at its top left).
+            Some(t) => self.min_size(Vec2::new(0.0, t)).align(egui::Align2::LEFT_CENTER),
             None => self,
         }
     }

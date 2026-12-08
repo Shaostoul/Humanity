@@ -36,7 +36,7 @@ pub const MUTE: &str = "music_t_mute";
 
 /// The egui id an icon button of the bar is drawn under.
 pub fn button_id(name: &str) -> egui::Id {
-    egui::Id::new(("icon_button", name))
+    egui::Id::unique(("icon_button", name))
 }
 
 /// How long the endless round is, minutes (a composed piece's length when "A new piece" is Never).
@@ -177,7 +177,7 @@ fn seek_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, width: f32) 
         };
         let w = (width - 2.0 * 64.0).max(120.0);
         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::hover());
-        let resp = ui.interact(rect, egui::Id::new(SEEK_ID), Sense::click_and_drag());
+        let resp = ui.interact(rect, egui::Id::unique(SEEK_ID), Sense::click_and_drag());
         let frac = (pos / len).clamp(0.0, 1.0) as f32;
         let words = t("music_page.t_seek").to_string();
         resp.widget_info(|| egui::WidgetInfo::slider(true, frac as f64, &words));

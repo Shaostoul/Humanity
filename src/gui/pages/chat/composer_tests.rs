@@ -8,12 +8,12 @@ const SCREEN: egui::Vec2 = egui::vec2(1280.0, 800.0);
 
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
-    let _ = ctx.run(input, |ctx| draw(ctx, theme, state));
+    let _ = ctx.run_pass(input, |ctx| draw(ctx, theme, state));
 }
 
 /// What of the composer can be seen and used: its rect within the scroll area's clip.
 fn composer(ctx: &egui::Context) -> egui::Rect {
-    ctx.read_response(egui::Id::new("chat_composer_input")).expect("the composer is drawn").interact_rect
+    ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the composer is drawn").interact_rect
 }
 
 /// A LONG POST GROWS THE COMPOSER UPWARD AND STAYS ON SCREEN: six lines raise the box's top and
@@ -23,7 +23,7 @@ fn composer(ctx: &egui::Context) -> egui::Rect {
 /// bottom edge, 12 px of it visible, the rest below the window).
 #[test]
 fn a_long_post_grows_the_composer_upward_and_stays_on_screen() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -54,7 +54,7 @@ fn a_long_post_grows_the_composer_upward_and_stays_on_screen() {
 /// The box counts its wrapped rows, not its line breaks.
 #[test]
 fn one_long_wrapping_line_grows_the_composer_upward_too() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -79,7 +79,7 @@ fn one_long_wrapping_line_grows_the_composer_upward_too() {
 /// at once): "no hint opened above the composer".
 #[test]
 fn the_composers_hints_open_above_it() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -99,9 +99,9 @@ fn the_composers_hints_open_above_it() {
             if step == 0 {
                 input.events.push(egui::Event::PointerMoved(egui::pos2(x, y)));
             }
-            let _ = ctx.run(input, |ctx| draw(ctx, &theme, &mut state));
+            let _ = ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state));
         }
-        found = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(crate::gui::widgets::button::TIP_ABOVE_LAST)));
+        found = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(crate::gui::widgets::button::TIP_ABOVE_LAST)));
         x += 8.0;
     }
     let tip = found.expect("no hint opened above the composer");
@@ -120,7 +120,7 @@ fn the_composers_hints_open_above_it() {
 /// v0.1499.0 behaviour: "the bar stopped growing once the text stopped changing".
 #[test]
 fn the_bar_settles_and_shrinks_back_when_the_text_does() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -138,7 +138,7 @@ fn the_bar_settles_and_shrinks_back_when_the_text_does() {
     // held to the few lines its row had room for. Seen red 2026-10-14 with the box placed straight
     // in the row (v0.1500.0): "all six lines are in view: the text is [[249.0 705.0] - [833.8 793.0]],
     // the box shows [[249.0 705.0] - [833.8 772.0]]".
-    let full = ctx.read_response(egui::Id::new("chat_composer_input")).expect("drawn").rect;
+    let full = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("drawn").rect;
     assert!(settled.height() >= full.height() - 0.5, "all six lines are in view: the text is {full:?}, the box shows {settled:?}");
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state);
@@ -169,7 +169,7 @@ fn the_bar_settles_and_shrinks_back_when_the_text_does() {
 /// stands above the warning (its top at 776): drawn [[249.0 786.0] - [827.5 807.0]]".
 #[test]
 fn the_box_stands_above_the_warning_with_its_line() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
@@ -187,7 +187,7 @@ fn the_box_stands_above_the_warning_with_its_line() {
     let strip = std::cell::Cell::new(0.0_f32);
     let run = |ctx: &egui::Context, state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
-        ctx.run(input, |ctx| {
+        ctx.run_pass(input, |ctx| {
             crate::gui::bottom_strip::draw_for_version(ctx, &theme, state, "0.1561.0");
             strip.set(crate::gui::bottom_strip::height(ctx));
             draw(ctx, &theme, state);
@@ -202,7 +202,7 @@ fn the_box_stands_above_the_warning_with_its_line() {
     let strip_top = SCREEN.y - strip;
     let line = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, humanity_core::i18n::t("chat.access_read_anyone"))
         .expect("the line above the box says who can read the room");
-    let r = ctx.read_response(egui::Id::new("chat_composer_input")).expect("the box is drawn");
+    let r = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the box is drawn");
     let seen = r.interact_rect;
     assert!(
         seen.height() >= r.rect.height() - 0.5 && r.rect.bottom() <= strip_top + 0.5,
@@ -212,12 +212,12 @@ fn the_box_stands_above_the_warning_with_its_line() {
     assert!(line.rect.bottom() <= r.rect.top() + 0.5, "the line sits above the box: {:?} / {:?}", line.rect, r.rect);
 
     // Muted: no warning, the chat to the window's bottom edge, the box still wholly on screen.
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     for _ in 0..5 {
         frame(&ctx, &theme, &mut state);
     }
-    let r = ctx.read_response(egui::Id::new("chat_composer_input")).expect("the box is drawn");
+    let r = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the box is drawn");
     assert!(
         r.interact_rect.height() >= r.rect.height() - 0.5 && r.rect.bottom() <= SCREEN.y + 0.5,
         "with the warning muted the whole box is on screen: drawn {:?}, visible {:?}",
@@ -234,7 +234,7 @@ fn the_box_stands_above_the_warning_with_its_line() {
 /// 18446744073709551615999 ms" (Duration::MAX: never, so the line would stay until the next touch).
 #[test]
 fn the_typing_marks_ask_for_frames_while_they_show() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -244,7 +244,7 @@ fn the_typing_marks_ask_for_frames_while_they_show() {
     let mut run = |state: &mut GuiState| {
         t += 1.0;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), time: Some(t), ..Default::default() };
-        let out = ctx.run(input, |ctx| draw(ctx, &theme, state));
+        let out = ctx.run_pass(input, |ctx| draw(ctx, &theme, state));
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay)
     };
     for _ in 0..5 {
@@ -282,13 +282,13 @@ const PHONE: egui::Vec2 = egui::vec2(412.0, 915.0);
 fn chat_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, covered: Covered, ignore: bool) -> egui::FullOutput {
     let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), ..Default::default() };
     apply(ctx, &mut input, if ignore { Covered::default() } else { covered });
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), false));
-    ctx.run(input, |ctx| super::phone::columns(ctx, theme, state))
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), false));
+    ctx.run_pass(input, |ctx| super::phone::columns(ctx, theme, state))
 }
 
 /// The chat's text box and its attach button with `covered` (or with it ignored).
 fn chat_composer(covered: Covered, ignore: bool) -> (egui::Rect, egui::Rect) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -300,7 +300,7 @@ fn chat_composer(covered: Covered, ignore: bool) -> (egui::Rect, egui::Rect) {
     }
     let out = out.expect("frames ran");
     let text_box = ctx
-        .read_response(egui::Id::new(composer::INPUT_ID))
+        .read_response(egui::Id::unique(composer::INPUT_ID))
         .expect("the chat's text box was drawn")
         .rect;
     let attach = humanity_core::i18n::t("chat.attach");

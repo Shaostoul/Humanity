@@ -200,8 +200,8 @@ pub fn build_line_pipeline(
     });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("World Line Pipeline Layout"),
-        bind_group_layouts: &[camera_bgl],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[Some(camera_bgl)],
+        immediate_size: 0,
     });
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some("World Line Pipeline"),
@@ -209,7 +209,7 @@ pub fn build_line_pipeline(
         vertex: wgpu::VertexState {
             module: &shader,
             entry_point: Some("vs_main"),
-            buffers: &[LineVertex::layout()],
+            buffers: &[Some(LineVertex::layout())],
             compilation_options: Default::default(),
         },
         fragment: Some(wgpu::FragmentState {
@@ -239,13 +239,13 @@ pub fn build_line_pipeline(
         // orbit lines don't occlude each other or anything else.
         depth_stencil: Some(wgpu::DepthStencilState {
             format: wgpu::TextureFormat::Depth32Float,
-            depth_write_enabled: false,
-            depth_compare: wgpu::CompareFunction::Greater,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(wgpu::CompareFunction::Greater),
             stencil: wgpu::StencilState::default(),
             bias: wgpu::DepthBiasState::default(),
         }),
         multisample: wgpu::MultisampleState::default(),
-        multiview: None,
+        multiview_mask: None,
         cache: None,
     })
 }

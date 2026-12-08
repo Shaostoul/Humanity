@@ -58,12 +58,12 @@ pub fn dialog_scrolling(
 /// under it; one line of item spacing more keeps it clear of rounding.
 pub fn body_room(ctx: &egui::Context, theme: &Theme) -> Vec2 {
     let room = crate::gui::bottom_strip::room_above(ctx);
-    let style = ctx.style();
+    let style = ctx.global_style();
     let margin = theme.card_padding.round();
     let stroke = 1.0;
     // A window's title is in the heading style unless it says otherwise (egui's Window::new).
     let heading = egui::TextStyle::Heading.resolve(&style);
-    let title = ctx.fonts(|f| f.row_height(&heading)).max(style.spacing.interact_size.y);
+    let title = ctx.fonts_mut(|f| f.row_height(&heading)).max(style.spacing.interact_size.y);
     // Above the body: the frame's stroke and margin, the title bar's line with a margin above and
     // below it, and the stroke under the title bar. Below it: the margin and the stroke.
     let above = stroke + margin + margin + title + margin + stroke;
@@ -106,22 +106,28 @@ fn dialog_inner(
     // docs/design/navigation.md section 10.2). The click-away is also what avoids egui's z-order
     // bug where interacting with a same-layer Area can shove the Window behind it (v0.297).
     if local_open {
-        let s = layers::shade(ctx, egui::Id::new(id), layers::Close::Any, Color32::from_black_alpha(140));
+        let s = layers::shade(ctx, egui::Id::unique(id), layers::Close::Any, Color32::from_black_alpha(140));
         if s.wants_close() {
             local_open = false;
         }
         shade = Some(s);
     }
 
-    let mut window = layers::window(ctx, egui::Id::new(id), RichText::new(title).color(theme.text_primary()).strong(), layers::Layer::PopupWindow);
+    let mut window = layers::window(ctx, egui::Id::unique(id), RichText::new(title).color(theme.text_primary()).strong(), layers::Layer::PopupWindow);
     // On a phone or any small screen every window's body scrolls by itself, fitted to the visible
     // area (widgets/window_fit.rs), so this dialog's own scrolling would only nest a second one.
     let vscroll = vscroll && !super::window_fit::small(ctx);
     // A window with its own scroll area does not size itself to its content (it keeps egui's
     // default height and scrolls inside a short box), and once sized it keeps that size. So it is
-    // held to exactly the height its content took last frame, up to the screen less a margin;
-    // past that it scrolls. The first frame, before anything is measured, is only capped.
-    let measured_key = egui::Id::new(id).with("content_height");
+    // held to exactly the height it needed last frame to show all its content, up to the screen
+    // less a margin; past that it scrolls. The first frame, before anything is measured, is only
+    // capped. Since egui 0.35 a window's min and max height are its OUTER height (frame, title bar
+    // and all), so what is kept is the whole window's height: what the window took around its
+    // scroll area's view, plus everything in the scroll area (the content and its margins).
+    let measured_key = egui::Id::unique(id).with("window_height");
+    // The window's margin, which egui (0.35) puts inside its scroll area round the content.
+    let margin: egui::Margin = theme.card_padding.into();
+    let mut view_and_content: Option<(f32, f32)> = None;
     // The screen above the unfinished-software warning (gui/bottom_strip.rs): the window is placed
     // and kept inside it, so a tall dialog stands on the warning instead of running over it (egui
     // anchors to the whole screen otherwise).
@@ -142,7 +148,7 @@ fn dialog_inner(
     // My code window, chat/people/my_code.rs). Elsewhere the X as before.
     let window = if super::window_fit::small(ctx) { window } else { window.open(&mut local_open) };
     let win_resp = window
-        .constrain_to(super::window_fit::constrain_rect(ctx, egui::Id::new(id), room))
+        .constrain_to(super::window_fit::constrain_rect(ctx, egui::Id::unique(id), room))
         .anchor(anchor, offset)
         .resizable(false)
         .collapsible(false)
@@ -154,7 +160,7 @@ fn dialog_inner(
                 .fill(theme.bg_card())
                 .stroke(Stroke::new(1.0_f32, theme.border()))
                 .corner_radius(CornerRadius::same(theme.border_radius as u8))
-                .inner_margin(theme.card_padding)
+                .inner_margin(margin)
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 4],
                     blur: 12,
@@ -167,11 +173,16 @@ fn dialog_inner(
             let top = ui.min_rect().top();
             content(ui);
             if vscroll {
-                // Inside the window's scroll area this is the content's whole height, clipped or not.
-                let height = ui.min_rect().bottom() - top;
-                ctx.data_mut(|d| d.insert_temp(measured_key, height));
+                // Inside the window's scroll area: the height of its view (what is clipped to) and
+                // of everything in it, the content's whole height (clipped or not) and its margins.
+                let content = ui.min_rect().bottom() - top + margin.sum().y;
+                view_and_content = Some((ui.clip_rect().height(), content));
             }
         });
+    if let (Some(wr), Some((view, content))) = (win_resp.as_ref(), view_and_content) {
+        let height = wr.response.rect.height() - view + content;
+        ctx.data_mut(|d| d.insert_temp(measured_key, height));
+    }
 
     // Keep the window directly ABOVE its own shade, every frame (`layers::seat`), and let the shade
     // decide where the pair sits: `layers::arrange` puts the popup opened last in front, its shade
@@ -197,7 +208,7 @@ mod tests {
     /// The scrolling dialog's window rect after three headless frames (no GPU), on a screen
     /// `screen_h` tall, with a body exactly `body_h` tall and a marker row after it.
     fn window_rect(screen_h: f32, body_h: f32) -> egui::Rect {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut open = true;
@@ -206,14 +217,14 @@ mod tests {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, screen_h))),
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_pass(input, |ctx| {
                 dialog_scrolling(ctx, &theme, "dialog_test", "Test", &mut open, |ui| {
                     ui.allocate_space(egui::vec2(300.0, body_h));
                     let _ = ui.button("Send");
                 });
             });
         }
-        ctx.memory(|m| m.area_rect(egui::Id::new("dialog_test"))).expect("the window was drawn")
+        ctx.memory(|m| m.area_rect(egui::Id::unique("dialog_test"))).expect("the window was drawn")
     }
 
     /// The report dialog, 2026-10-10: a window with its own scroll area kept egui's short
@@ -245,7 +256,7 @@ mod tests {
     #[test]
     fn a_body_as_tall_as_body_room_keeps_the_whole_window_on_the_screen() {
         for (w, h) in [(512.0, 320.0), (800.0, 600.0), (1280.0, 720.0), (2560.0, 1440.0)] {
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             crate::gui::install_fonts(&ctx);
             let theme = crate::gui::theme::load_theme();
             theme.apply_to_egui(&ctx);
@@ -255,7 +266,7 @@ mod tests {
             let mut button = egui::Rect::NOTHING;
             for _ in 0..3 {
                 let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-                out = Some(ctx.run(input, |ctx| {
+                out = Some(ctx.run_pass(input, |ctx| {
                     let room = body_room(ctx, &theme);
                     dialog(ctx, &theme, "room_test", "Test", &mut open, |ui| {
                         let send = 30.0;
@@ -264,7 +275,7 @@ mod tests {
                     });
                 }));
             }
-            let window = ctx.memory(|m| m.area_rect(egui::Id::new("room_test"))).expect("the window was drawn");
+            let window = ctx.memory(|m| m.area_rect(egui::Id::unique("room_test"))).expect("the window was drawn");
             assert!(screen.expand(0.5).contains_rect(window), "the window stays on the screen ({w}x{h}): {window:?}");
             assert!(window.expand(0.5).contains_rect(button), "its last row inside it ({w}x{h}): {button:?} in {window:?}");
             fn has_send(s: &egui::Shape) -> bool {
@@ -288,7 +299,7 @@ mod tests {
             events,
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             if *older {
                 dialog(ctx, theme, "older_dialog", "Older", older, |ui| {
                     ui.allocate_space(egui::vec2(500.0, 400.0));
@@ -320,7 +331,7 @@ mod tests {
     /// again, the newer dialog is in front" found the older dialog's window.
     #[test]
     fn a_dialog_opened_from_another_is_in_front_of_it_every_time() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let (mut older, mut newer) = (true, false);
@@ -332,13 +343,13 @@ mod tests {
             for _ in 0..3 {
                 two_dialogs(&ctx, &theme, &mut older, &mut newer, vec![]);
             }
-            assert_eq!(top_at_centre(&ctx), Some(egui::Id::new("newer_dialog")), "{words}");
+            assert_eq!(top_at_centre(&ctx), Some(egui::Id::unique("newer_dialog")), "{words}");
             // Closed the way the Edit window's Cancel closes it: its flag goes false.
             newer = false;
             for _ in 0..3 {
                 two_dialogs(&ctx, &theme, &mut older, &mut newer, vec![]);
             }
-            assert_eq!(top_at_centre(&ctx), Some(egui::Id::new("older_dialog")), "with the newer one closed, the older is in front");
+            assert_eq!(top_at_centre(&ctx), Some(egui::Id::unique("older_dialog")), "with the newer one closed, the older is in front");
         }
     }
 
@@ -350,7 +361,7 @@ mod tests {
     /// "opened again, the window is above its backdrop" found the backdrop's layer.
     #[test]
     fn a_dialog_closed_by_its_backdrop_opens_above_it_again() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let (mut older, mut newer) = (true, false);
@@ -365,6 +376,6 @@ mod tests {
         for _ in 0..3 {
             two_dialogs(&ctx, &theme, &mut older, &mut newer, vec![]);
         }
-        assert_eq!(top_at_centre(&ctx), Some(egui::Id::new("older_dialog")), "opened again, the window is above its backdrop");
+        assert_eq!(top_at_centre(&ctx), Some(egui::Id::unique("older_dialog")), "opened again, the window is above its backdrop");
     }
 }

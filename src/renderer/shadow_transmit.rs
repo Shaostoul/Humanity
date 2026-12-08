@@ -210,7 +210,7 @@ impl TransmitPass {
                 count: None,
             }],
         });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Transmit Layout"), bind_group_layouts: &[&layout], push_constant_ranges: &[] });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Transmit Layout"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let vertex = [
             wgpu::VertexAttribute { offset: 0, shader_location: 0, format: wgpu::VertexFormat::Float32x3 },
             wgpu::VertexAttribute { offset: 12, shader_location: 1, format: wgpu::VertexFormat::Float32x3 },
@@ -235,8 +235,8 @@ impl TransmitPass {
                 entry_point: Some("vs_transmit"),
                 buffers: &[
                     // The mesh's own vertices (humanity_core::vertex::Vertex, 32 bytes): position and normal.
-                    wgpu::VertexBufferLayout { array_stride: std::mem::size_of::<humanity_core::vertex::Vertex>() as u64, step_mode: wgpu::VertexStepMode::Vertex, attributes: &vertex },
-                    wgpu::VertexBufferLayout { array_stride: INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance },
+                    Some(wgpu::VertexBufferLayout { array_stride: std::mem::size_of::<humanity_core::vertex::Vertex>() as u64, step_mode: wgpu::VertexStepMode::Vertex, attributes: &vertex }),
+                    Some(wgpu::VertexBufferLayout { array_stride: INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance }),
                 ],
                 compilation_options: Default::default(),
             },
@@ -250,7 +250,7 @@ impl TransmitPass {
             primitive: wgpu::PrimitiveState { cull_mode: None, ..Default::default() },
             depth_stencil: None,
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         let view_cap = 64;

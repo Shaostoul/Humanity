@@ -2,14 +2,14 @@
 //!
 //! The existing `read_texture_to_png` path is fine for a screenshot and WRONG for a
 //! stream: it allocates a fresh ~8 MB readback buffer per call and then does a full
-//! `device.poll(Maintain::Wait)`, stalling the CPU until the GPU drains. Call that
+//! `device.poll(PollType::Wait)`, stalling the CPU until the GPU drains. Call that
 //! once and you get a screenshot; call it every frame and you get a slideshow.
 //!
 //! This is the streaming version. It never waits:
 //!
 //! 1. `submit()` copies the swapchain texture into a REUSED readback buffer, submits,
 //!    and asks wgpu to map it asynchronously. Returns immediately.
-//! 2. `poll()` runs pending map callbacks with a NON-blocking `Maintain::Poll` and
+//! 2. `poll()` runs pending map callbacks with a NON-blocking `PollType::Poll` and
 //!    returns a frame only if one has actually landed. Returns immediately.
 //!
 //! The cost is one frame of latency (we consume frame N while the GPU renders N+1),
@@ -150,13 +150,13 @@ impl StreamCapture {
         true
     }
 
-    /// Collect a finished capture, if one has landed. Non-blocking: `Maintain::Poll`
+    /// Collect a finished capture, if one has landed. Non-blocking: `PollType::Poll`
     /// runs pending callbacks and returns immediately rather than waiting on the GPU.
     pub fn poll(&mut self, device: &wgpu::Device) -> Option<RawFrame> {
         if !self.inflight {
             return None;
         }
-        let _ = device.poll(wgpu::Maintain::Poll);
+        let _ = device.poll(wgpu::PollType::Poll);
         // A failed mapping releases the slot so the next submit() re-arms after a
         // transient GPU fault, instead of wedging captures for the rest of the session.
         if self.failed.load(Ordering::SeqCst) {
@@ -170,13 +170,13 @@ impl StreamCapture {
 
         let buffer = self.buffer.as_ref()?;
         let slice = buffer.slice(..);
-        let pixels = {
-            let data = slice.get_mapped_range();
-            data.to_vec()
-        };
+        // wgpu 30 returns the view as a Result. The callback said the mapping succeeded, so this
+        // only fails if wgpu disagrees; the slot is released either way, as a failed mapping is.
+        let pixels = slice.get_mapped_range().map(|data| data.to_vec());
         buffer.unmap();
         self.ready.store(false, Ordering::SeqCst);
         self.inflight = false;
+        let pixels = pixels.map_err(|e| log::warn!("[Stream] the capture readback did not map: {e}")).ok()?;
 
         Some(RawFrame {
             pixels,
@@ -257,7 +257,7 @@ mod tests {
                 let _pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("clear"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
+                        view: &view, depth_slice: None,
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color {
@@ -271,7 +271,7 @@ mod tests {
                     })],
                     depth_stencil_attachment: None,
                     timestamp_writes: None,
-                    occlusion_query_set: None,
+                    occlusion_query_set: None, multiview_mask: None,
                 });
             }
             queue.submit([enc.finish()]);
@@ -284,7 +284,7 @@ mod tests {
             );
 
             // Poll until it lands. Each poll is NON-blocking; if this path ever went
-            // back to Maintain::Wait it would still pass, so the real guard against
+            // back to PollType::Wait it would still pass, so the real guard against
             // that is the code, not this loop. What this asserts is that the frame
             // DOES arrive.
             let mut frame = None;

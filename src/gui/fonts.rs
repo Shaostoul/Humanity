@@ -9,7 +9,10 @@
 //! Four fallbacks are installed:
 //!
 //! 1. **Hack into the Proportional chain.** epaint's default Proportional
-//!    chain is `[Ubuntu-Light, NotoEmoji-Regular, emoji-icon-font]`, and
+//!    chain is `[Ubuntu-Light, egui-icons, NotoEmoji-Regular, emoji-icon-font]`
+//!    (egui-icons, since 0.37, is five of emoji-icon-font's glyphs: the logos
+//!    in `egui::special_emojis`; the emoji faces come with the
+//!    `monochrome_emoji_fonts` feature, Cargo.toml), and
 //!    Ubuntu-Light has no arrows and no box drawing. `U+2192` alone appears
 //!    111 times across `src/gui`, so on Windows it rendered only because
 //!    Segoe UI Emoji happened to supply it, and on Linux and macOS it was
@@ -76,35 +79,20 @@ pub fn install_font_fallbacks(ctx: &egui::Context) {
 /// most of the 5 ms every screen's first frame cost before its page drew anything, and the
 /// thirteen screens of the home held thirteen copies, about 200 MB.
 ///
-/// So the definitions are built once a process and every context borrows the same bytes
-/// (`share_font_bytes`: egui then parses a borrowed slice in place). The system font files are
-/// read at startup, as the main context always read them; nothing derived is kept. With the Dev
-/// page's "Turn off all reuse" (`reuse` false) each context builds its own, as before.
-/// reuse: site: every egui context's fonts borrow one copy of the font files read at startup; with
+/// So the definitions are built once a process and every context shares the same bytes: since
+/// egui 0.37 a font's bytes are shared (`FontData::font` is an `Arc`) and parsed where they lie,
+/// so a copy of the definitions is the same bytes (before, the files read were leaked as `'static`
+/// slices to get there). The system font files are read at startup, as the main context always
+/// read them; nothing derived is kept. With the Dev page's "Turn off all reuse" (`reuse` false)
+/// each context builds its own, as before.
+/// reuse: site: every egui context's fonts share one copy of the font files read at startup; with
 /// the switch off each context builds its own.
 fn font_definitions(reuse: bool) -> egui::FontDefinitions {
     if !reuse {
         return build_font_definitions();
     }
     static SHARED: std::sync::OnceLock<egui::FontDefinitions> = std::sync::OnceLock::new();
-    SHARED.get_or_init(|| share_font_bytes(build_font_definitions())).clone()
-}
-
-/// The same definitions, every font's bytes borrowed: a font read from a file (owned bytes) is
-/// kept for the rest of the process (the font files are a few megabytes, held for as long as any
-/// context draws text, which is the whole run) and handed out as a `'static` slice, so a context's
-/// first frame parses it where it lies instead of copying it. Built-in fonts are borrowed already.
-fn share_font_bytes(mut defs: egui::FontDefinitions) -> egui::FontDefinitions {
-    for data in defs.font_data.values_mut() {
-        if let std::borrow::Cow::Owned(bytes) = &data.font {
-            let kept: &'static [u8] = Box::leak(bytes.clone().into_boxed_slice());
-            let mut shared = egui::FontData::from_static(kept);
-            shared.index = data.index;
-            shared.tweak = data.tweak;
-            *data = std::sync::Arc::new(shared);
-        }
-    }
-    defs
+    SHARED.get_or_init(build_font_definitions).clone()
 }
 
 /// Build the fallback chains. Split out from [`install_font_fallbacks`] so the
@@ -126,12 +114,14 @@ fn build_font_definitions() -> egui::FontDefinitions {
     // with higher oculomotor load (Burmistrov et al. 2016, NordiCHI), and that
     // penalty landed on every user on every platform with nothing toggled.
     //
-    // Static, not variable, and that is forced: epaint's FontData exposes only
-    // font, index and tweak, and nothing in epaint or egui ever calls
-    // ab_glyph's set_variation, so a variable file would render at its default
-    // instance forever. Unhinted, because ttf-parser (via ab_glyph) has no
-    // hinting interpreter at all, so the ~190 KB of hinting per file cannot
-    // change a single rendered pixel here.
+    // Static, not variable, and unhinted: chosen when epaint drew text with
+    // ab_glyph, which could set no variation and had no hinting interpreter.
+    // Since egui 0.34 epaint draws with skrifa, which hints (the font's own
+    // instructions, or its automatic hinter for a file without them, which is
+    // what this one gets), and since 0.37 a variable file's axes can be set
+    // (`FontTweak::coords`). Whether a hinted or a variable Noto Sans would
+    // read better is a choice those open, not made here (the 2026-12-07 egui
+    // upgrade).
     //
     // Ubuntu-Light stays in the chain below rather than being removed: it
     // carries U+221E and a few other symbols Noto Sans does not, and it is
@@ -442,9 +432,9 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn every_translation_draws_with_this_windows_pcs_fonts() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         ctx.set_fonts(build_font_definitions());
-        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
         let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n");
         let mut checked = 0;
         for entry in std::fs::read_dir(dir).expect("data/i18n is in the repo") {
@@ -456,7 +446,7 @@ mod tests {
             let mut chars: Vec<char> = text.chars().filter(|c| !c.is_control() && *c != '\u{25FB}').collect();
             chars.sort_unstable();
             chars.dedup();
-            let missing: String = ctx.fonts(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
+            let missing: String = ctx.fonts_mut(|f| chars.iter().filter(|c| !f.has_glyph(&egui::FontId::proportional(14.0), **c)).collect());
             assert!(missing.is_empty(), "{}: {} characters have no glyph on this PC: {missing}", path.display(), missing.chars().count());
             checked += 1;
         }
@@ -467,25 +457,25 @@ mod tests {
     /// screen's context copied the system CJK and emoji files (owned bytes, which egui copies again
     /// on a context's first frame to parse them), the bulk of every screen's first-frame cost
     /// before its page drew anything. With reuse on, two contexts' definitions are the same
-    /// borrowed bytes, and they are the very fonts and chains a context built afresh gets (the Dev
+    /// shared bytes, and they are the very fonts and chains a context built afresh gets (the Dev
     /// page's switch off), byte for byte.
     ///
     /// Seen red 2026-10-31 with `font_definitions` building afresh whatever the switch said (as
-    /// before): "system_cjk is a copy of its own".
+    /// before): "system_cjk is a copy of its own" (an assert egui 0.37's shared bytes retired; the
+    /// pointer check below fails the same way).
     #[test]
     fn every_context_borrows_one_copy_of_the_font_files() {
         let (a, b) = (font_definitions(true), font_definitions(true));
         for (name, data) in &a.font_data {
-            assert!(matches!(data.font, std::borrow::Cow::Borrowed(_)), "{name} is a copy of its own");
-            assert_eq!(data.font.as_ptr(), b.font_data[name].font.as_ptr(), "{name}: two contexts read one copy of its bytes");
+            assert_eq!(data.bytes().as_ptr(), b.font_data[name].bytes().as_ptr(), "{name}: two contexts read one copy of its bytes");
         }
         let fresh = font_definitions(false);
         assert_eq!(fresh.families, a.families, "the same fallback chains");
         assert_eq!(fresh.font_data.keys().collect::<Vec<_>>(), a.font_data.keys().collect::<Vec<_>>(), "the same fonts");
         for (name, data) in &fresh.font_data {
             let shared = &a.font_data[name];
-            assert!(*data.font == *shared.font, "{name}: the same bytes");
-            assert_eq!((data.index, data.tweak), (shared.index, shared.tweak), "{name}: the same face and tweak");
+            assert!(data.bytes() == shared.bytes(), "{name}: the same bytes");
+            assert_eq!((data.index, &data.tweak), (shared.index, &shared.tweak), "{name}: the same face and tweak");
         }
     }
 
@@ -505,9 +495,9 @@ mod tests {
         for chain in defs.families.values_mut() {
             chain.retain(|name| !name.starts_with("system_"));
         }
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         ctx.set_fonts(defs);
-        let _ = ctx.run(egui::RawInput::default(), |_| {});
+        let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
         let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/emoji/openmoji");
         let mut firsts: Vec<char> = std::fs::read_dir(dir)
             .expect("the pack's pictures are in the repo")
@@ -526,7 +516,7 @@ mod tests {
         firsts.retain(|c| *c != '\u{25FB}');
         assert!(firsts.len() > 1_000, "the pack's names were read ({} first characters)", firsts.len());
         for font_id in [egui::FontId::proportional(14.0), egui::FontId::monospace(14.0)] {
-            let missing: Vec<String> = ctx.fonts(|f| {
+            let missing: Vec<String> = ctx.fonts_mut(|f| {
                 firsts.iter().filter(|c| !f.has_glyph(&font_id, **c)).map(|c| format!("U+{:04X}", *c as u32)).collect()
             });
             assert!(

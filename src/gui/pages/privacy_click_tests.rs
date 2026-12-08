@@ -59,7 +59,7 @@ impl World {
     /// the world entered and running.
     fn new() -> Self {
         crate::config::keep_saves_off_disk();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -87,7 +87,7 @@ impl World {
             ..Default::default()
         };
         let (theme, state) = (&self.theme, &mut self.state);
-        self.ctx.run(input, |ctx| {
+        self.ctx.run_pass(input, |ctx| {
             crate::gui::history::frame(ctx, state);
             crate::gui::bottom_strip::draw(ctx, theme, state);
             if state.active_page == GuiPage::None && state.show_hud {
@@ -97,8 +97,8 @@ impl World {
             first_connect_prompt(ctx, theme, state);
             crate::gui::pages::safety_protected::draw_pin_prompt(ctx, theme, state);
             if crate::gui::pages::hud::crosshair_visible(state) {
-                let painter = crate::gui::layers::painter(ctx, egui::Id::new("crosshair"), crate::gui::layers::Layer::Page);
-                painter.circle_filled(ctx.screen_rect().center(), 3.0, theme.info());
+                let painter = crate::gui::layers::painter(ctx, egui::Id::unique("crosshair"), crate::gui::layers::Layer::Page);
+                painter.circle_filled(ctx.content_rect().center(), 3.0, theme.info());
             }
             crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
             crate::gui::pages::diagnostics::draw(ctx, theme, state);

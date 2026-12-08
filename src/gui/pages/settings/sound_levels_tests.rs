@@ -16,7 +16,7 @@ fn section() -> SoundLevelsUi {
 }
 
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -28,12 +28,12 @@ fn headless() -> (egui::Context, Theme) {
 /// egui's memory, handed in from `s` and read back into it), tall enough that every row is on
 /// screen; its output and whether a level changed.
 fn frame(ctx: &egui::Context, theme: &Theme, s: &mut SoundLevelsUi, events: Vec<egui::Event>) -> (egui::FullOutput, bool) {
-    let id = egui::Id::new(KEPT_ID);
+    let id = egui::Id::unique(KEPT_ID);
     ctx.data_mut(|d| d.insert_temp(id, s.clone()));
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2600.0))), events, ..Default::default() };
     let mut dirty = false;
-    let out = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| dirty |= draw_kept(ui, theme, HintDisplay::Full, theme.accent()));
+    let out = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| dirty |= draw_kept(ui, theme, HintDisplay::Full, theme.accent())));
     });
     *s = ctx.data(|d| d.get_temp::<SoundLevelsUi>(id)).expect("the section keeps its state in egui's memory");
     (out, dirty)
@@ -142,7 +142,7 @@ fn play_previews_at_the_sliders_level() {
     let out = settled(&ctx, &theme, &mut s);
     let name = at(&out, "Button click");
     // The slider starts right after the row's label column; its left end is -24 dB.
-    let x = name.left() + theme.settings_label_width + ctx.style().spacing.item_spacing.x + 2.0;
+    let x = name.left() + theme.settings_label_width + ctx.global_style().spacing.item_spacing.x + 2.0;
     let changed = click_at(&ctx, &theme, &mut s, egui::pos2(x, name.center().y));
     assert!(changed, "moving the slider asks for a save");
     assert_eq!(sl::level_db("sfx.button_click"), sl::MIN_DB, "a press at the slider's left end is -24 dB");
@@ -156,7 +156,7 @@ fn play_previews_at_the_sliders_level() {
     audio.set_data_dir(&repo().join("data"));
     // The engine's half, as lib.rs's audio stage calls it: the ask taken from egui's memory.
     let heard = play_preview(&ctx, &mut audio, &catalog).expect("the engine plays it");
-    let kept = ctx.data(|d| d.get_temp::<SoundLevelsUi>(egui::Id::new(KEPT_ID))).unwrap();
+    let kept = ctx.data(|d| d.get_temp::<SoundLevelsUi>(egui::Id::unique(KEPT_ID))).unwrap();
     assert!(kept.preview.is_none(), "and the ask is used up");
     assert!(play_preview(&ctx, &mut audio, &catalog).is_none(), "so the next frame plays nothing");
     // The game's own call: the catalogue's path and its volume as the catalogue gives it

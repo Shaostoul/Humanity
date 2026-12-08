@@ -32,7 +32,7 @@ struct Bench {
 impl Bench {
     fn new() -> Self {
         crate::config::keep_saves_off_disk();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -53,12 +53,12 @@ impl Bench {
         };
         let theme = &self.theme;
         let mut clicked = false;
-        let _ = self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+        let _ = self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
                 if let Some(at) = button {
                     clicked = ui.put(at, egui::Button::new("under")).clicked();
                 }
-            });
+            }));
             overlay(ctx, theme);
             crate::gui::layers::arrange(ctx);
         });
@@ -110,7 +110,7 @@ fn a_press_goes_through_the_diagnostics_readouts() {
     state.show_system_overlay = true;
     state.fps = 58.0;
     state.frame_times = vec![14.0, 17.5, 40.0, 16.0];
-    let (rect, clicked) = b.press_under(egui::Id::new("diagnostics_overlay"), &mut |ctx, theme| crate::gui::pages::diagnostics::draw(ctx, theme, &state));
+    let (rect, clicked) = b.press_under(egui::Id::unique("diagnostics_overlay"), &mut |ctx, theme| crate::gui::pages::diagnostics::draw(ctx, theme, &state));
     assert!(near(rect.right(), W - 8.0) && near(rect.top(), 44.0), "the readouts stand in the top-right corner: {rect:?}");
     assert!(clicked, "the press landed on the button under the F2/F3/F4 readouts: {clicked}");
 }
@@ -120,7 +120,7 @@ fn a_press_goes_through_the_diagnostics_readouts() {
 #[test]
 fn a_press_goes_through_the_planet_card() {
     let mut b = Bench::new();
-    let (rect, clicked) = b.press_under(egui::Id::new("planet_info_tooltip"), &mut |ctx, theme| {
+    let (rect, clicked) = b.press_under(egui::Id::unique("planet_info_tooltip"), &mut |ctx, theme| {
         crate::gui::pages::hud::planet_card::draw(ctx, theme, "Mars", "Iron oxide, water ice", "Uncolonized");
     });
     assert!(near(rect.center().x, W / 2.0) && near(rect.bottom(), H - 60.0), "the card stands centred above the bottom: {rect:?}");
@@ -134,7 +134,7 @@ fn a_press_goes_through_the_drop_overlay() {
     let mut b = Bench::new();
     b.hovered = vec![PathBuf::from("C:/somewhere/holiday.jpg"), PathBuf::from("C:/somewhere/notes.txt")];
     let mut state = GuiState::default();
-    let (rect, clicked) = b.press_under(egui::Id::new("hos_drop_overlay_card"), &mut |ctx, theme| {
+    let (rect, clicked) = b.press_under(egui::Id::unique("hos_drop_overlay_card"), &mut |ctx, theme| {
         crate::gui::drop_files::begin_frame(ctx);
         crate::gui::drop_files::finish(ctx, theme, &mut state);
     });
@@ -148,7 +148,7 @@ fn a_press_goes_through_the_drop_note() {
     let mut b = Bench::new();
     let mut said = false;
     let mut state = GuiState::default();
-    let (rect, clicked) = b.press_under(egui::Id::new("hos_drop_note"), &mut |ctx, theme| {
+    let (rect, clicked) = b.press_under(egui::Id::unique("hos_drop_note"), &mut |ctx, theme| {
         if !said {
             crate::gui::drop_files::say(ctx, "Nothing here takes files. Open the chat or Files and drop them there.");
             said = true;
@@ -166,7 +166,7 @@ fn a_press_goes_through_the_drop_note() {
 fn a_press_goes_through_the_chat_full_timestamp() {
     let mut b = Bench::new();
     let at = egui::pos2(1200.0, 600.0);
-    let id = egui::Id::new(("pill_ts_expand", 1_763_238_989_000_u64));
+    let id = egui::Id::unique(("pill_ts_expand", 1_763_238_989_000_u64));
     let (rect, clicked) = b.press_under(id, &mut |ctx, theme| {
         crate::gui::pages::chat::rows::draw_full_timestamp(ctx, theme, id, at, "2026-11-15 20:36:29 UTC");
     });
@@ -196,20 +196,20 @@ fn a_press_goes_through_the_tip_above_a_bar() {
         };
         let theme = &b.theme;
         let mut clicked = false;
-        let _ = b.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+        let _ = b.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
                 if let Some(at) = under {
                     clicked = ui.put(at, egui::Button::new("under")).clicked();
                 }
                 ui.scope_builder(egui::UiBuilder::new().max_rect(a), |ui| {
                     crate::gui::widgets::Button::secondary("Find").tooltip_above(tip_words, bar_top).show(ui, theme);
                 });
-            });
+            }));
             crate::gui::layers::arrange(ctx);
         });
         clicked
     };
-    let tip = |b: &Bench| b.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(crate::gui::widgets::button::TIP_ABOVE_LAST)));
+    let tip = |b: &Bench| b.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(crate::gui::widgets::button::TIP_ABOVE_LAST)));
     page(&mut b, vec![egui::Event::PointerMoved(a.center())], None);
     for _ in 0..30 {
         page(&mut b, Vec::new(), under);

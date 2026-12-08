@@ -79,7 +79,7 @@ fn columns(ui: &Ui, theme: &Theme) -> usize {
     let font = egui::FontId::monospace(theme.font_size_body);
     let cell = [format!("24. {COVERED_WORD}"), "24. wwwwwwww".to_string()]
         .into_iter()
-        .map(|text| ui.fonts(|f| f.layout_no_wrap(text, font.clone(), egui::Color32::PLACEHOLDER).size().x))
+        .map(|text| ui.fonts_mut(|f| f.layout_no_wrap(text, font.clone(), egui::Color32::PLACEHOLDER).size().x))
         .fold(0.0_f32, f32::max);
     let fit = ((ui.available_width() + COLUMN_GAP) / (cell + COLUMN_GAP)).floor() as usize;
     match fit {
@@ -95,10 +95,10 @@ fn columns(ui: &Ui, theme: &Theme) -> usize {
 /// so each place covers on its own. True while they are shown: a Copy button beside them is drawn only then (BUG-214), so a stray click
 /// on covered words cannot put them on the clipboard.
 pub fn words(ui: &mut Ui, theme: &Theme, id_salt: &str, phrase: &str) -> bool {
-    let id = egui::Id::new(id_salt).with("phrase_cover");
+    let id = egui::Id::unique(id_salt).with("phrase_cover");
     let mut up = lifted(ui, id);
     let across = columns(ui, theme);
-    egui::Grid::new(egui::Id::new(id_salt).with("phrase_cover_grid"))
+    egui::Grid::new(egui::Id::unique(id_salt).with("phrase_cover_grid"))
         .num_columns(across)
         .spacing([COLUMN_GAP, 4.0])
         .show(ui, |ui| {
@@ -130,7 +130,7 @@ pub fn words(ui: &mut Ui, theme: &Theme, id_salt: &str, phrase: &str) -> bool {
 /// A code that carries the account (the device-link QR), drawn by `draw`, covered until the person
 /// presses Show the code: in its place a blank square `side` points across.
 pub fn code(ui: &mut Ui, theme: &Theme, id_salt: &str, side: f32, draw: impl FnOnce(&mut Ui)) {
-    let id = egui::Id::new(id_salt).with("code_cover");
+    let id = egui::Id::unique(id_salt).with("code_cover");
     let mut up = lifted(ui, id);
     if up {
         draw(ui);

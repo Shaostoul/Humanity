@@ -40,7 +40,7 @@ fn two_servers(active: &str) -> GuiState {
 /// A sidebar (`draw`: the left one, or the member list) drawn at a Font Size, in a window 420
 /// points across, settled over three passes.
 fn draw_at(state: &mut GuiState, percent: f32, draw: fn(&mut egui::Ui, &Theme, &mut GuiState)) -> (Vec<egui::epaint::ClippedShape>, f32) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -50,8 +50,8 @@ fn draw_at(state: &mut GuiState, percent: f32, draw: fn(&mut egui::Ui, &Theme, &
     for _ in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(420.0, 900.0))), ..Default::default() };
         crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size);
-        out = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, state));
+        out = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state)));
         }));
     }
     (out.expect("three passes ran").shapes, ctx.pixels_per_point())

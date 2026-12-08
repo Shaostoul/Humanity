@@ -774,7 +774,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if state.music_dev.readout.score.is_some() || state.music_dev.readout.written_piece.is_some() {
         ctx.request_repaint_after(std::time::Duration::from_millis(33));
     }
-    egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         view::ensure_sheet(state);
         // The choice as the page shows it; the bar, Explore and Tune change `sh`, written back below.
         let before = shown(&state.settings.music, &state.music_dev.readout);
@@ -782,7 +782,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // The page's keyboard shortcuts (never while a text box has the keyboard: keys.rs).
         keys::handle(ctx, state, &mut sh);
         let wide = ui.available_width() >= WIDE_POINTS;
-        egui::TopBottomPanel::top("music_page_top").frame(Frame::NONE).show_separator_line(false).show_inside(ui, |ui| {
+        egui::Panel::top("music_page_top").frame(Frame::NONE).show_separator_line(false).show(ui, |ui| {
             ui.label(RichText::new(t("music_page.title")).size(theme.font_size_title).color(theme.text_primary()));
             keys::help(ui, theme);
             ui.add_space(theme.spacing_xs);
@@ -801,18 +801,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // open; then, on a wide page, the piano roll above them and on Now playing the parts row above
         // the roll: the operator's layout from the bottom up (section 28.7).
         let gap = Frame::NONE.inner_margin(egui::Margin { top: 8, ..Default::default() });
-        egui::TopBottomPanel::bottom("music_page_transport").frame(gap).show_separator_line(false).resizable(false).show_inside(ui, |ui| transport::bar(ui, theme, state, &mut sh, wide));
+        egui::Panel::bottom("music_page_transport").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| transport::bar(ui, theme, state, &mut sh, wide));
         if state.music_page.up_next_open {
             let most = ui.available_height() * 0.45;
-            egui::TopBottomPanel::bottom("music_page_up_next").frame(gap).show_separator_line(false).resizable(false).show_inside(ui, |ui| {
+            egui::Panel::bottom("music_page_up_next").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| {
                 ScrollArea::vertical().id_salt("music_page_up_next_scroll").max_height(most).show(ui, |ui| transport::up_next_panel(ui, theme, state));
             });
         }
         if wide {
             let h = (ui.available_height() * 0.3).clamp(240.0, 460.0);
-            egui::TopBottomPanel::bottom("music_page_roll").frame(gap).show_separator_line(false).resizable(false).exact_height(h).show_inside(ui, |ui| roll::panel(ui, theme, state, accent));
+            egui::Panel::bottom("music_page_roll").frame(gap).show_separator_line(false).resizable(false).exact_size(h).show(ui, |ui| roll::panel(ui, theme, state, accent));
             if state.music_page.tab == Tab::NowPlaying {
-                egui::TopBottomPanel::bottom("music_page_parts").frame(gap).show_separator_line(false).resizable(false).show_inside(ui, |ui| parts::parts_row(ui, theme, state, &mut sh.tune, true));
+                egui::Panel::bottom("music_page_parts").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| parts::parts_row(ui, theme, state, &mut sh.tune, true));
             }
         }
         ScrollArea::vertical().id_salt("music_page_scroll").auto_shrink([false, false]).show(ui, |ui| match state.music_page.tab {
@@ -845,7 +845,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         if state.music_page.queue.observe(&mut state.settings.music, e) {
             state.music_page.save_queue();
         }
-    });
+    }));
     // An import's file picker or an export's folder picker, over the page.
     files::pickers(ctx, theme, state);
 }

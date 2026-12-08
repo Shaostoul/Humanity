@@ -7,7 +7,7 @@ use crate::engine::frame_prelude::*;
 
 /// Acquires this frame's surface and records the world's passes into it (or clears it when a page
 /// covers the world).
-pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
+pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), crate::renderer::surface::SurfaceError> {
     let page_active = f.page_active;
     humanity_core::frame_costs::span("cpu.span.world_passes");
     let scene_result = if page_active {
@@ -87,7 +87,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                             label: Some("Star Pass"),
                             timestamp_writes: gpu!(state).renderer.pass_timer("gpu.stars"),
                             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                                view: &view,
+                                view: &view, depth_slice: None,
                                 resolve_target: None,
                                 ops: wgpu::Operations {
                                     load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),

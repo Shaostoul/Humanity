@@ -27,7 +27,7 @@ const KEYBOARD_DOWN: Covered = Covered { left: 0.0, top: 24.0, right: 0.0, botto
 const HALF_TYPED: &str = "legal winner thank year wave sausage abandn ocean country dumb snake trial";
 
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -51,7 +51,7 @@ fn frame_on(screen: egui::Vec2, ctx: &egui::Context, theme: &Theme, state: &mut 
         ..Default::default()
     };
     visible_area::apply(ctx, &mut input, if ignore { Covered::default() } else { covered });
-    ctx.run(input, |ctx| draw_onboarding(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw_onboarding(ctx, theme, state))
 }
 
 /// The person taps the phrase box with the keyboard down, then the keyboard comes up; the box's
@@ -76,7 +76,7 @@ fn scene_on(screen: egui::Vec2, down: Covered, up: Covered, typed: &str, ignore:
         frame_on(screen, &ctx, &theme, &mut state, down, ignore);
     }
     if focus {
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(PHRASE_BOX_ID)));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(PHRASE_BOX_ID)));
     }
     for _ in 0..2 {
         frame_on(screen, &ctx, &theme, &mut state, down, ignore);
@@ -85,7 +85,7 @@ fn scene_on(screen: egui::Vec2, down: Covered, up: Covered, typed: &str, ignore:
     for _ in 0..40 {
         out = Some(frame_on(screen, &ctx, &theme, &mut state, up, ignore));
     }
-    let resp = ctx.read_response(egui::Id::new(PHRASE_BOX_ID)).expect("the phrase box was drawn");
+    let resp = ctx.read_response(egui::Id::unique(PHRASE_BOX_ID)).expect("the phrase box was drawn");
     (resp.rect, resp.has_focus(), out.expect("frames ran"))
 }
 
@@ -165,10 +165,10 @@ fn the_typed_words_are_numbered_under_the_box() {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(PHONE.x, 1600.0))),
             ..Default::default()
         };
-        out = Some(ctx.run(input, |ctx| draw_onboarding(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| draw_onboarding(ctx, &theme, &mut state)));
     }
     let out = out.expect("frames ran");
-    let box_rect = ctx.read_response(egui::Id::new(PHRASE_BOX_ID)).expect("the phrase box was drawn").rect;
+    let box_rect = ctx.read_response(egui::Id::unique(PHRASE_BOX_ID)).expect("the phrase box was drawn").rect;
     let shapes = &out.shapes;
     let find = |text: &str| crate::gui::screen_surface::find_text_in_shapes(shapes, text).filter(|f| f.text == text);
     for (n, word) in HALF_TYPED.split_whitespace().enumerate() {
@@ -214,12 +214,12 @@ fn the_recovery_phrase_card_fits_a_phone() {
     for _ in 0..4 {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), ..Default::default() };
         visible_area::apply(&ctx, &mut input, KEYBOARD_DOWN);
-        let _ = ctx.run(input, |ctx| {
-            visible = ctx.screen_rect();
+        let _ = ctx.run_pass(input, |ctx| {
+            visible = ctx.content_rect();
             draw_onboarding(ctx, &theme, &mut state);
         });
     }
-    let card = ctx.memory(|m| m.area_rect(egui::Id::new("onboarding"))).expect("the card was drawn");
+    let card = ctx.memory(|m| m.area_rect(egui::Id::unique("onboarding"))).expect("the card was drawn");
     assert!(visible.expand(0.5).contains_rect(card), "the recovery phrase card {card:?} is not inside the visible area {visible:?}");
     assert!((card.center().x - visible.center().x).abs() < 1.0, "the card {card:?} is not centred in {visible:?}");
 }

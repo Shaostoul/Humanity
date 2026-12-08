@@ -142,7 +142,7 @@ fn headless() -> (egui::Context, Theme) {
     // of the scenes near Settings > Data from run to run, once those scenes were laid out within the
     // phone).
     crate::gui::pages::settings::data_folder::not_used_here(Some(crate::gui::pages::settings::data_folder::not_used_sample()));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -162,7 +162,7 @@ fn standin_key() -> humanity_core::test_temp::TempPath {
 fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, scene: &Scene, view: View, covered: Covered) -> egui::FullOutput {
     let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, view.screen)), ..Default::default() };
     visible_area::apply(ctx, &mut input, covered);
-    ctx.run(input, |ctx| (scene.draw)(ctx, theme, state))
+    ctx.run_pass(input, |ctx| (scene.draw)(ctx, theme, state))
 }
 
 /// A page as the app draws it: the top menu, the bottom strip, the page (engine/frame_ui_run.rs).
@@ -334,13 +334,13 @@ fn scenes() -> Vec<Scene> {
         // Held as Settings holds its sections (pages/settings.rs): a panel with a 16-point margin, one
         // vertical scroll, each section in a frame with the card's padding.
         draw: Box::new(move |ctx, theme, state| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     egui::Frame::NONE.inner_margin(theme.card_padding).show(ui, |ui| {
                         crate::gui::pages::settings::release_hold::form(ui, theme, state, vault.to_path_buf());
                     });
                 });
-            });
+            }));
         }),
     });
     // The chat's People list and My code (2026-11-30, chat/people.rs, docs/design/chat-layout.md,
@@ -410,11 +410,11 @@ fn scenes() -> Vec<Scene> {
                 s.admin_console.operator.keeps_open = filled;
             }),
             draw: Box::new(|ctx, theme, state| {
-                egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+                ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         crate::gui::pages::server_settings::operator::draw(ui, theme, state, "owner");
                     });
-                });
+                }));
             }),
         });
     }
@@ -476,13 +476,13 @@ fn scenes() -> Vec<Scene> {
             }
         }),
         draw: Box::new(|ctx, theme, state| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     crate::gui::pages::send_log::open_for_test(true);
                     crate::gui::widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
                     crate::gui::pages::send_log::open_for_test(false);
                 });
-            });
+            }));
         }),
     });
     out
@@ -591,7 +591,7 @@ fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rec
             faults.push(format!("FIT: {name:?} at x {:.0}..{:.0} is cut off at {:.0}..{:.0}", r.min.x, r.max.x, shown_x.min.x, shown_x.max.x));
         }
     }
-    let bar = ctx.style().spacing.scroll.bar_width + 1.0;
+    let bar = ctx.global_style().spacing.scroll.bar_width + 1.0;
     for t in &all {
         let in_rows = t.rect.max.y <= below + 0.5;
         // A scroll bar: a finger scrolls by dragging what is in the area (egui's drag to scroll),
@@ -618,7 +618,8 @@ fn layout_faults(ctx: &egui::Context, out: &egui::FullOutput, visible: egui::Rec
 }
 
 /// The KEYBOARD faults of a scene on a view: each text box (at most the four lowest), tapped with
-/// the keyboard down and the keyboard then coming up, must lie above the keyboard once settled.
+/// the keyboard down and the keyboard then coming up, must keep the focus and lie above the keyboard
+/// once settled.
 fn keyboard_faults(scene: &Scene, view: View) -> Vec<String> {
     let (ctx, mut theme) = headless();
     let mut state = GuiState::default();
@@ -644,11 +645,17 @@ fn keyboard_faults(scene: &Scene, view: View) -> Vec<String> {
         let mut visible = egui::Rect::NOTHING;
         for _ in 0..30 {
             frame(&ctx, &mut theme, &mut state, scene, view, view.keyboard);
-            visible = ctx.screen_rect();
+            visible = ctx.content_rect();
         }
+        // The box went away (a step that hides it): nothing to keep in view.
         let Some(resp) = ctx.read_response(id) else { continue };
         if !resp.has_focus() {
-            continue; // the box went away (a step that hides it): nothing to keep in view
+            // Still drawn, but the focus is gone: the keyboard would go down as soon as it came up.
+            // This used to be skipped like a box that went away, so on 2026-12-06 (egui 0.34) every
+            // page passed while no box kept the focus a frame: the strip stepping aside renumbered
+            // the page's boxes (bottom_strip.rs `step_aside`) and the check measured nothing.
+            faults.push(format!("KEYBOARD: the text box {id:?} lost the focus as the keyboard came up"));
+            continue;
         }
         if !visible.expand(1.0).contains_rect(resp.rect) {
             faults.push(format!("KEYBOARD: the text box {id:?} at {:?} is not above the keyboard (visible {:?})", resp.rect, visible));
@@ -678,7 +685,7 @@ fn scene_faults(scene: &Scene) -> Vec<String> {
             out = Some(frame(&ctx, &mut theme, &mut state, scene, view, view.bars));
         }
         let out = out.expect("frames ran");
-        let visible = ctx.screen_rect();
+        let visible = ctx.content_rect();
         let below = if matches!(state.active_page, GuiPage::MainMenu) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
         for f in layout_faults(&ctx, &out, visible, below, theme.touch_target) {
             faults.push(format!("{}: {f}", view.name));
@@ -776,7 +783,7 @@ fn every_page_on_the_testers_path_fits_a_phone() {
 fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
     let _phone = PhoneHere;
     let key = standin_key();
-    let passphrase_box = egui::Id::new(crate::gui::pages::settings::release_hold::PASSPHRASE_BOX).with("secret_field");
+    let passphrase_box = egui::Id::unique(crate::gui::pages::settings::release_hold::PASSPHRASE_BOX).with("secret_field");
     let scene = Scene {
         name: "settings_updates_release_key".into(),
         held: false,
@@ -802,36 +809,55 @@ fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
 }
 
 /// SETTINGS IS LAID OUT NO WIDER THAN A PHONE (BUG-432, 2026-11-29): its scroll content, the tallest
-/// thing the page lays out, ends inside the screen upright. Before, Settings > Graphics' grids laid a
-/// level's long description on one line, egui's grid remembered that width from frame to frame, and
-/// the whole page was laid out 1,383 points wide on a 412-point phone (880 with the grids fixed, from
-/// the colour rows' long names and the Widgets section's two columns), every line of every section cut
-/// off at the edge; the sweep counted only what each scene's scroll position showed. Measured on the
-/// first section, Account, where the page starts.
+/// thing the page lays out, ends inside the screen, upright and sideways. Before, Settings > Graphics'
+/// grids laid a level's long description on one line, egui's grid remembered that width from frame to
+/// frame, and the whole page was laid out 1,383 points wide on a 412-point phone (880 with the grids
+/// fixed, from the colour rows' long names and the Widgets section's two columns), every line of every
+/// section cut off at the edge; the sweep counted only what each scene's scroll position showed.
+/// Sideways (2026-12-06), the Animations rows' choice buttons ran past a 610-point column beside their
+/// labels (`widgets::settings_row`'s wide form did not wrap them), and every row after them was laid
+/// out to x 1,068 on an 867-point screen. Measured on the first section, Account, where the page starts.
+/// When it fails, it names the topmost thing past the edge: one row laid out wider than the room
+/// widens egui's region for every row after it, so the first is the one to fix.
 ///
 /// Seen red 2026-11-29 with the grids, the colour rows and the Widgets columns as they were: "Settings
-/// is laid out 1383 points wide on a 412-point phone".
+/// is laid out 1383 points wide on a 412-point phone". Measured red 2026-12-06 sideways with
+/// `settings_row`'s controls not wrapping: the same tallest rectangle, the scroll content, at x
+/// 196..1068 on the 867-point screen.
 #[test]
 fn settings_is_laid_out_no_wider_than_a_phone() {
     let _phone = PhoneHere;
     let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: page_draw(GuiPage::Settings) };
-    let view = VIEWS[0];
-    let (ctx, mut theme) = headless();
-    let mut state = GuiState::default();
-    for _ in 0..SETTLE {
-        frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
-    }
-    let visible = ctx.screen_rect();
-    let mut content = egui::Rect::NOTHING;
-    ctx.viewport(|v| {
-        for (_layer, rects) in v.prev_pass.widgets.layers() {
-            for w in rects {
-                if w.rect.height() > content.height() {
-                    content = w.rect;
+    for view in VIEWS {
+        let (ctx, mut theme) = headless();
+        let mut state = GuiState::default();
+        for _ in 0..SETTLE {
+            frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
+        }
+        let visible = ctx.content_rect();
+        let mut content = egui::Rect::NOTHING;
+        let mut past = Vec::new();
+        ctx.viewport(|v| {
+            for (_layer, rects) in v.prev_pass.widgets.layers() {
+                for w in rects {
+                    if w.rect.height() > content.height() {
+                        content = w.rect;
+                    }
+                    if w.rect.max.x > visible.max.x + 1.0 && w.rect.height() < visible.height() {
+                        past.push(w.rect);
+                    }
                 }
             }
-        }
-    });
-    assert!(content.height() > visible.height(), "the measure did not find the page's scroll content: {content:?}");
-    assert!(content.max.x <= visible.max.x + 1.0, "Settings is laid out {:.0} points wide on a {:.0}-point phone", content.max.x, visible.width());
+        });
+        past.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
+        assert!(content.height() > visible.height(), "{}: the measure did not find the page's scroll content: {content:?}", view.name);
+        assert!(
+            content.max.x <= visible.max.x + 1.0,
+            "{}: Settings is laid out {:.0} points wide on a {:.0}-point screen; the topmost thing past the edge: {:?}",
+            view.name,
+            content.max.x,
+            visible.width(),
+            past.first()
+        );
+    }
 }

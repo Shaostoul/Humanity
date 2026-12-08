@@ -25,15 +25,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
     // A full-screen popup (gui/layers.rs): its shade, darker than the help modal's to make the
     // photo pop, covers the menus and the warning; a click on it, Back and Escape close it.
-    let screen = ctx.screen_rect();
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new(VIEWER), crate::gui::layers::Close::Any, Color32::from_rgba_unmultiplied(0, 0, 0, 230)); // theme-exempt: full-screen image lightbox always dims to near-black so the photo pops, regardless of theme
+    let screen = ctx.content_rect();
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique(VIEWER), crate::gui::layers::Close::Any, Color32::from_rgba_unmultiplied(0, 0, 0, 230)); // theme-exempt: full-screen image lightbox always dims to near-black so the photo pops, regardless of theme
     if shade.wants_close() {
         state.image_viewer_url = None;
         return;
     }
 
     // Image + controls window
-    let window = crate::gui::layers::window(ctx, egui::Id::new(VIEWER), "Image", crate::gui::layers::Layer::PopupWindow)
+    let window = crate::gui::layers::window(ctx, egui::Id::unique(VIEWER), "Image", crate::gui::layers::Layer::PopupWindow)
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
@@ -204,7 +204,7 @@ mod tests {
             events,
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| super::draw(ctx, theme, state));
+        let _ = ctx.run_pass(input, |ctx| super::draw(ctx, theme, state));
     }
 
     fn click(at: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
@@ -220,7 +220,7 @@ mod tests {
     /// the backdrop's layer at the centre of the screen.
     #[test]
     fn the_next_picture_opens_above_the_dimmed_screen() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let mut state = GuiState::default();
         state.image_viewer_url = Some("https://example.com/first.png".into());
@@ -236,6 +236,6 @@ mod tests {
             frame(&ctx, &theme, &mut state, vec![]);
         }
         let top = ctx.layer_id_at(egui::pos2(640.0, 400.0));
-        assert_eq!(top.map(|l| l.id), Some(egui::Id::new("hos_image_viewer_window")), "the second picture's window is on top: {top:?}");
+        assert_eq!(top.map(|l| l.id), Some(egui::Id::unique("hos_image_viewer_window")), "the second picture's window is on top: {top:?}");
     }
 }

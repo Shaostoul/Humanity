@@ -186,6 +186,7 @@
     "confirm": "Confirm",
     "close": "Close",
     "refresh": "Refresh",
+    "panel_edge_hint": "The edge of this panel. Drag it with the mouse to make the panel wider or narrower.",
     "real": "Real",
     "sim": "Sim",
     "search_label": "Search:",
@@ -2713,6 +2714,11 @@
     "and_separator": " and ",
     "build": "Build",
     "build_hint": "Puts this piece in your hands so you can place it in the world.",
+    "pane_categories_hint": "Shows the kinds of recipe. Tap one to see its recipes.",
+    "pane_details": "Details",
+    "pane_details_hint": "Shows what the chosen recipe needs and makes, and its Craft button.",
+    "pane_recipes": "Recipes",
+    "pane_recipes_hint": "Shows the recipes of the kind chosen, and a box to find one by name.",
     "placing": "Placing {{name}}...",
     "seconds": "{{n}}s",
     "col_recipe": "Recipe",
@@ -9349,6 +9355,14 @@
     "refused": "That link could not be opened: it is not a HumanityOS link, or part of it is missing or damaged.",
     "unknown": "That link is for a newer version of HumanityOS. Update the app, then open the link again."
   },
+  "maps": {
+    "pane_bodies": "Bodies",
+    "pane_bodies_hint": "Shows the Sun, the planets and their moons as a list. Tap one to choose it.",
+    "pane_details": "Details",
+    "pane_details_hint": "Shows the facts about the body you chose.",
+    "pane_map": "Map",
+    "pane_map_hint": "Shows the map itself."
+  },
   "maps_planet": {
     "no_packs_title": "No map packs installed",
     "no_packs_body": "The Planet view draws the whole-Earth map packs in data/maps/packs. The app ships with the packs around home (Silverdale and Seattle Center); developers build more from the OpenStreetMap, GEDTM30 and WorldCover sources with:",
@@ -10256,6 +10270,14 @@
     "world_hint": "Where the lift happens. The load weighs its mass times this world's gravity, so the same load on the Moon needs about a sixth of the pull it needs on Earth. The ship's rim is where its spin makes the floor's gravity.",
     "world_choice": "{{world}} ({{pct}}% of Earth's gravity)",
     "world_ship_rim": "The ship's habitat rim (its spin)"
+  },
+  "studio": {
+    "pane_preview": "Preview",
+    "pane_preview_hint": "Shows the picture you are about to send, and the buttons that start and stop it.",
+    "pane_scenes": "Scenes",
+    "pane_scenes_hint": "Shows your scenes and what is in each one.",
+    "pane_stream": "Stream",
+    "pane_stream_hint": "Shows where your stream goes and how it is sent."
   },
   "talk": {
     "doing": "Now: {{activity}}",

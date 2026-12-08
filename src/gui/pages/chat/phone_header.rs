@@ -146,10 +146,10 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
     let mut asked = Asked::default();
     let open = open_of(state);
     let words = title_words(theme, state, &open);
-    let panel = egui::TopBottomPanel::top("chat_phone_header")
+    let panel = ctx.root_ui(|root| egui::Panel::top("chat_phone_header")
         .frame(egui::Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(egui::Margin::same(theme.spacing_xs as i8)))
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let side = theme.touch_target;
             let (row, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), side), Sense::hover());
             let gap = theme.spacing_xs;
@@ -167,8 +167,8 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
             }
 
             // The title: the server and the room, the description under it.
-            let title = ui.interact(title_r, Id::new("chat_phone_title"), Sense::click());
-            title.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, words.line.clone()));
+            let title = ui.interact(title_r, Id::unique("chat_phone_title"), Sense::click());
+            title.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words.line.clone()));
             if title.hovered() || title.has_focus() {
                 ui.painter().rect_filled(title_r, theme.border_radius, theme.bg_secondary());
             }
@@ -176,7 +176,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
             widgets::focus_ring(ui, theme, &title);
             note_drawn(ui.ctx(), "title", title_r);
             if title.hint("chat.phone.title_hint").clicked() && words.has_info {
-                ui.ctx().data_mut(|d| d.insert_temp(Id::new(INFO_OPEN_ID), true));
+                ui.ctx().data_mut(|d| d.insert_temp(Id::unique(INFO_OPEN_ID), true));
             }
 
             // The People button: who is here, friends, the server's members, and My code.
@@ -191,13 +191,10 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
             let menu = square_button(ui, theme, menu_r, "chat_phone_room_menu", t("chat.phone.menu"), "chat.phone.menu_hint");
             widgets::icons::paint_dots_vertical(ui.painter(), menu_r.shrink(side * 0.25), theme.text_primary());
             note_drawn(ui.ctx(), "room_menu", menu_r);
-            let list = Id::new(MENU_ID);
-            if menu.clicked() {
-                ui.memory_mut(|m| m.toggle_popup(list));
-            }
+            let list = Id::unique(MENU_ID);
             // A long menu (a room's notification setting) scrolls inside the room under the row.
-            let room_under = ui.ctx().screen_rect().bottom() - menu_r.bottom() - 2.0 * theme.spacing_md;
-            egui::popup_below_widget(ui, list, &menu, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+            let room_under = ui.ctx().content_rect().bottom() - menu_r.bottom() - 2.0 * theme.spacing_md;
+            widgets::drop_down::drop_down(&menu, list, false, egui::PopupCloseBehavior::CloseOnClick, |ui| {
                 ui.set_min_width(240.0);
                 egui::ScrollArea::vertical().max_height(room_under.max(2.0 * side)).show(ui, |ui| {
                     if menu_items(ui, theme, state, &open) {
@@ -205,7 +202,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
                     }
                 });
             });
-        });
+        }));
     note_drawn(ctx, "header", panel.response.rect);
     asked
 }
@@ -213,8 +210,8 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
 /// A square control a finger wide at `rect`, its hover ground painted; `name` is what a screen
 /// reader says for it, `hint` the key of its plain-language hint.
 fn square_button(ui: &mut egui::Ui, theme: &Theme, rect: Rect, id: &str, name: &str, hint: &'static str) -> egui::Response {
-    let resp = ui.interact(rect, Id::new(id), Sense::click()).hint(hint);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
+    let resp = ui.interact(rect, Id::unique(id), Sense::click()).hint(hint);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     if resp.hovered() || resp.has_focus() {
         ui.painter().rect_filled(rect, theme.border_radius, theme.bg_tertiary());
     }
@@ -239,12 +236,12 @@ fn paint_title(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, words
         job.append(server_part, 0.0, egui::TextFormat { font_id: body.clone(), color: theme.text_secondary(), ..Default::default() });
     }
     job.append(room_part, 0.0, egui::TextFormat { font_id: body, color: words.ink, ..Default::default() });
-    let line = ui.fonts(|f| f.layout_job(job));
+    let line = ui.fonts_mut(|f| f.layout_job(job));
 
     let desc = (!keyboard && !words.desc.is_empty()).then(|| {
         let mut job = egui::text::LayoutJob::single_section(words.desc.clone(), egui::TextFormat { font_id: small, color: theme.text_muted(), ..Default::default() });
         job.wrap = one_line(rect.width());
-        ui.fonts(|f| f.layout_job(job))
+        ui.fonts_mut(|f| f.layout_job(job))
     });
     let block_h = line.size().y + desc.as_ref().map_or(0.0, |d| d.size().y);
     let top = rect.center().y - block_h / 2.0;
@@ -270,7 +267,7 @@ fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &Ope
     };
     let info_item = |ui: &mut egui::Ui| {
         if ui.button(t("chat.phone.room_info")).hint("chat.phone.room_info_hint").clicked() {
-            ui.ctx().data_mut(|d| d.insert_temp(Id::new(INFO_OPEN_ID), true));
+            ui.ctx().data_mut(|d| d.insert_temp(Id::unique(INFO_OPEN_ID), true));
         }
     };
     match open {
@@ -319,7 +316,7 @@ fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &Ope
 /// can read and post in it, with Close.
 pub(super) fn draw_room_info(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use crate::gui::widgets::window_fit::Fitted;
-    let id = Id::new(INFO_OPEN_ID);
+    let id = Id::unique(INFO_OPEN_ID);
     let mut open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     if !open {
         return;
@@ -337,7 +334,7 @@ pub(super) fn draw_room_info(ctx: &egui::Context, theme: &Theme, state: &mut Gui
     };
     let server = crate::gui::pages::server_strip::short_label(state);
     let mut close = false;
-    crate::gui::layers::window(ctx, Id::new(INFO_WINDOW_ID), name.clone(), crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, Id::unique(INFO_WINDOW_ID), name.clone(), crate::gui::layers::Layer::PageFloat)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)

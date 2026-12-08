@@ -566,8 +566,8 @@ pub fn build_particle_pipelines(
     });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("Particle Pipeline Layout"),
-        bind_group_layouts: &[camera_bgl, &frame_bgl],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[Some(camera_bgl), Some(&frame_bgl)],
+        immediate_size: 0,
     });
     let build = |label: &str, blend: wgpu::BlendState| {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -576,7 +576,7 @@ pub fn build_particle_pipelines(
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[ParticleVertexData::instance_layout()],
+                buffers: &[Some(ParticleVertexData::instance_layout())],
                 compilation_options: Default::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -597,13 +597,13 @@ pub fn build_particle_pipelines(
             // never write (particles must not occlude each other).
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Greater,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::Greater),
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     };

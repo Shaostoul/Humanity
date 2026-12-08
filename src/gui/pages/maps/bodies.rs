@@ -106,14 +106,15 @@ pub fn icon_lit_linear(c: [u8; 3]) -> [f32; 3] {
 }
 
 /// `c` (a theme colour, read unmultiplied) at `f` times its own opacity,
-/// premultiplied in GAMMA space. egui's `from_rgba_unmultiplied`
-/// premultiplies in linear light, so a faint point keeps most of its
-/// brightness on screen (sRGB 209 at 8% opacity adds 63 of 255, a quarter);
-/// thousands of faint dust points or the faded end of a trail then add up to
-/// a solid blob (the 60 AU overview's main belt, 2026-10-21). Premultiplied
-/// here, 8% opacity adds 8% of the colour, as a fade is meant to.
+/// premultiplied in GAMMA space. The app's see-through colours
+/// (`theme::translucent`, egui 0.31's mix) premultiply in linear light, so a
+/// faint point keeps most of its brightness on screen (sRGB 209 at 8% opacity
+/// adds 63 of 255, a quarter); thousands of faint dust points or the faded end
+/// of a trail then add up to a solid blob (the 60 AU overview's main belt,
+/// 2026-10-21). Premultiplied here, 8% opacity adds 8% of the colour, as a
+/// fade is meant to.
 pub fn faded(c: Color32, f: f32) -> Color32 {
-    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    let [r, g, b, a] = crate::gui::theme::unmultiplied(c);
     let k = (a as f32 / 255.0 * f).clamp(0.0, 1.0);
     let m = |v: u8| (v as f32 * k).round() as u8;
     Color32::from_rgba_premultiplied(m(r), m(g), m(b), (k * 255.0).round() as u8)
@@ -145,7 +146,7 @@ const NIGHT: f32 = 0.10;
 const FEATHER: f32 = 0.8;
 
 fn color(l: [f32; 3], a: f32) -> Color32 {
-    Color32::from_rgba_unmultiplied(srgb(l[0]), srgb(l[1]), srgb(l[2]), (a.clamp(0.0, 1.0) * 255.0).round() as u8)
+    crate::gui::theme::translucent(Color32::from_rgb(srgb(l[0]), srgb(l[1]), srgb(l[2])), (a.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
 /// Rings and segments for a disc of radius `r` px: more for a big one.

@@ -118,7 +118,7 @@ pub fn fractions(slices: &[PieSlice]) -> Vec<f32> {
 pub fn pie(ui: &mut Ui, theme: &Theme, spec: &PieSpec) -> Option<usize> {
     // The legend row the pointer was over last frame lifts its wedge this frame (the legend is
     // laid out after the donut, so its hover is known only once the donut is painted).
-    let hover_id = egui::Id::new(("pie_legend_hover", spec.title.as_str()));
+    let hover_id = egui::Id::unique(("pie_legend_hover", spec.title.as_str()));
     let legend_hover: Option<usize> = ui.ctx().data(|d| d.get_temp::<Option<usize>>(hover_id)).flatten();
     let mut wedge_hover: Option<usize> = None;
     let mut row_hover: Option<usize> = None;
@@ -249,7 +249,7 @@ impl Legend {
     /// The widths the rows' words need, unwrapped.
     fn measure(ui: &Ui, theme: &Theme, spec: &PieSpec, fracs: &[f32]) -> Self {
         let font = Self::font(theme);
-        let width = |s: &str| ui.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE).size().x);
+        let width = |s: &str| ui.fonts_mut(|f| f.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE).size().x);
         let names: Vec<String> = spec
             .slices
             .iter()
@@ -289,9 +289,9 @@ impl Legend {
         for (i, s) in spec.slices.iter().enumerate() {
             let lit = highlight == Some(i);
             let name_color = if lit { theme.text_primary() } else { theme.text_secondary() };
-            let name: Arc<Galley> = ui.fonts(|f| f.layout(self.names[i].clone(), font.clone(), name_color, self.name_w));
-            let share = ui.fonts(|f| f.layout_no_wrap(self.shares[i].clone(), font.clone(), theme.accent()));
-            let value = ui.fonts(|f| f.layout_no_wrap(s.display.clone(), font.clone(), theme.text_primary()));
+            let name: Arc<Galley> = ui.fonts_mut(|f| f.layout(self.names[i].clone(), font.clone(), name_color, self.name_w));
+            let share = ui.fonts_mut(|f| f.layout_no_wrap(self.shares[i].clone(), font.clone(), theme.accent()));
+            let value = ui.fonts_mut(|f| f.layout_no_wrap(s.display.clone(), font.clone(), theme.text_primary()));
             let h = name.size().y.max(share.size().y).max(SWATCH);
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(self.width(), h), Sense::hover());
             if ui.is_rect_visible(rect) {
@@ -311,7 +311,7 @@ impl Legend {
                 p.galley(egui::pos2(rect.left() + self.columns_w(), rect.top()), name, name_color);
             }
             let words = tf("performance.pie_row_label", &[("name", &self.names[i]), ("share", &self.shares[i]), ("value", &s.display)]);
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, &words));
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &words));
             if resp.hovered() {
                 under = Some(i);
             }

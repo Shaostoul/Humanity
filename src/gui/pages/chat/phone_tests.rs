@@ -11,7 +11,7 @@ const PHONE: egui::Vec2 = egui::vec2(412.0, 915.0);
 const DESKTOP: egui::Vec2 = egui::vec2(1280.0, 800.0);
 
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -23,7 +23,7 @@ fn frames(ctx: &egui::Context, screen: egui::Vec2, mut draw: impl FnMut(&egui::C
     let mut out = None;
     for _ in 0..4 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() };
-        out = Some(ctx.run(input, |ctx| draw(ctx)));
+        out = Some(ctx.run_pass(input, |ctx| draw(ctx)));
     }
     out.expect("frames ran")
 }
@@ -64,9 +64,9 @@ fn the_chat_page_has_no_go_live_or_open_studio() {
     }
     for rooms in [true, false] {
         let (ctx, theme) = headless();
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), rooms));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), rooms));
         let phone = frames(&ctx, PHONE, |ctx| {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), rooms));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), rooms));
             super::phone::columns(ctx, &theme, &mut state);
         });
         for word in ["Go Live", "Open Studio", "End Stream"] {
@@ -96,7 +96,7 @@ fn the_channel_description_stops_before_the_room_menu() {
     }];
     state.chat_active_channel = "general".into();
     let out = frames(&ctx, PHONE, |ctx| {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), false));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), false));
         super::phone::columns(ctx, &theme, &mut state);
     });
     let menu = super::phone::drawn(&ctx, "room_menu").expect("the room menu is drawn");
@@ -118,7 +118,7 @@ fn the_channel_description_stops_before_the_room_menu() {
 #[test]
 fn the_corner_buttons_stay_in_the_primary_row() {
     let (ctx, theme) = headless();
-    ctx.style_mut(|s| s.spacing.interact_size.y = s.spacing.interact_size.y.max(theme.touch_target));
+    ctx.global_style_mut(|s| s.spacing.interact_size.y = s.spacing.interact_size.y.max(theme.touch_target));
     let mut state = GuiState::default();
     state.go(crate::gui::GuiPage::Chat, crate::gui::How::Replace);
     let now = crate::notifications::now_secs();
@@ -129,14 +129,14 @@ fn the_corner_buttons_stay_in_the_primary_row() {
     let row = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(PHONE.x, theme.nav_primary_height));
     for frame in 1..=4 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), ..Default::default() };
-        let out = ctx.run(input, |ctx| {
+        let out = ctx.run_pass(input, |ctx| {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, &mut state);
             crate::gui::pages::server_strip::draw(ctx, &theme, &mut state);
             crate::gui::pages::keymap::draw_help_toggle(ctx, &theme, &mut state);
         });
         let switch = drawn(&out, crate::gui::pages::server_strip::SWITCH);
         for (what, id) in [("help", "help_toggle_button"), ("the bell", "notice_bell_button")] {
-            let r = ctx.memory(|m| m.area_rect(egui::Id::new(id))).unwrap_or_else(|| panic!("{what} is drawn"));
+            let r = ctx.memory(|m| m.area_rect(egui::Id::unique(id))).unwrap_or_else(|| panic!("{what} is drawn"));
             assert!(row.expand(0.5).contains_rect(r), "on frame {frame} {what} {r:?} is not inside the primary row {row:?}");
             if let Some(s) = switch {
                 assert!(!r.intersects(s), "on frame {frame} {what} {r:?} lies over Switch {s:?}");
@@ -154,7 +154,7 @@ fn tap(at: egui::Pos2) -> Vec<egui::Event> {
 /// One headless frame of the phone's columns with `events` arriving.
 fn phone_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), events, ..Default::default() };
-    ctx.run(input, |ctx| super::phone::columns(ctx, theme, state))
+    ctx.run_pass(input, |ctx| super::phone::columns(ctx, theme, state))
 }
 
 fn rooms_state() -> GuiState {
@@ -220,7 +220,7 @@ fn tapping_the_selected_room_opens_it() {
     let (ctx, theme) = headless();
     let mut state = rooms_state();
     state.chat_active_channel = "scratchpad".into();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), true));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), true));
     let out = settle(&ctx, &theme, &mut state);
     assert!(super::phone::drawn(&ctx, "rooms").is_none(), "the list is up to begin with");
     // The scratchpad is a room row that is always listed (a server's rooms need a saved, connected
@@ -243,7 +243,7 @@ fn the_rooms_list_has_a_close_button() {
     let (ctx, theme) = headless();
     let mut state = rooms_state();
     state.chat_active_channel = "garden".into();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("chat_phone_shows_rooms"), true));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("chat_phone_shows_rooms"), true));
     let out = settle(&ctx, &theme, &mut state);
     let close = drawn(&out, humanity_core::i18n::t("chat.phone.close")).expect("the rooms list draws no Close button");
     phone_frame(&ctx, &theme, &mut state, tap(close.center()));
@@ -267,9 +267,9 @@ fn no_shortcuts_help_button_on_a_phone() {
         state.go(crate::gui::GuiPage::Chat, crate::gui::How::Replace);
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), ..Default::default() };
-            let _ = ctx.run(input, |ctx| crate::gui::pages::keymap::draw_help_toggle_as(ctx, &theme, &mut state, phone));
+            let _ = ctx.run_pass(input, |ctx| crate::gui::pages::keymap::draw_help_toggle_as(ctx, &theme, &mut state, phone));
         }
-        let drawn_help = ctx.memory(|m| m.area_rect(egui::Id::new("help_toggle_button"))).is_some();
+        let drawn_help = ctx.memory(|m| m.area_rect(egui::Id::unique("help_toggle_button"))).is_some();
         assert_eq!(drawn_help, !phone, "the help button is drawn: {drawn_help} (phone: {phone})");
         let slot = crate::gui::pages::escape_menu::bell_slot(phone);
         assert_eq!(slot, if phone { 0 } else { 1 }, "the bell stands in the help button's place on a phone");

@@ -322,7 +322,7 @@ impl GpuTimers {
     }
 
     /// Frame boundary: harvest whatever finished, then kick off the resolve of
-    /// the frame that just ended. Never blocks - `Maintain::Poll` only drains
+    /// the frame that just ended. Never blocks - `PollType::Poll` only drains
     /// callbacks that are already complete.
     ///
     /// `world` says whether the frame that is STARTING renders the 3D world
@@ -334,7 +334,7 @@ impl GpuTimers {
     /// slots and the readback are handled identically for both kinds; only
     /// the publish differs.
     pub fn begin_frame(&self, device: &wgpu::Device, queue: &wgpu::Queue, world: bool) {
-        let _ = device.poll(wgpu::Maintain::Poll);
+        let _ = device.poll(wgpu::PollType::Poll);
         let mut st = match self.state.lock() {
             Ok(s) => s,
             Err(_) => return,
@@ -346,12 +346,15 @@ impl GpuTimers {
             let mut samples: Vec<(&'static str, f32)> = Vec::new();
             {
                 let view = self.read_buf.slice(..).get_mapped_range();
+                // wgpu 30 returns the view as a Result: one that did not map reads as no ticks,
+                // so the batch gives no samples (the next one is measured as usual).
+                let bytes: &[u8] = view.as_deref().unwrap_or(&[]);
                 // Read each 8-byte tick by hand rather than casting the slice:
                 // a mapped range carries no alignment guarantee, and a
                 // bytemuck cast would panic on an unaligned one.
                 let tick = |i: usize| -> Option<u64> {
                     let o = i * 8;
-                    view.get(o..o + 8)
+                    bytes.get(o..o + 8)
                         .map(|b| u64::from_le_bytes(b.try_into().unwrap()))
                 };
                 for (id, begin) in batch.iter() {
@@ -812,7 +815,7 @@ mod tests {
                 let _pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("timestamp test pass"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
+                        view: &view, depth_slice: None,
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color::BLUE),
@@ -821,7 +824,7 @@ mod tests {
                     })],
                     depth_stencil_attachment: None,
                     timestamp_writes: timers.writes("gpu.test_pass"),
-                    occlusion_query_set: None,
+                    occlusion_query_set: None, multiview_mask: None,
                 });
             }
             queue.submit(std::iter::once(enc.finish()));
@@ -832,11 +835,11 @@ mod tests {
         for _ in 0..4 {
             timers.begin_frame(&device, &queue, true);
             world_frame(&timers, &mut particles);
-            let _ = device.poll(wgpu::Maintain::Wait);
+            let _ = device.poll(wgpu::PollType::wait_indefinitely());
         }
         // One more boundary so the last frame's readback is harvested.
         timers.begin_frame(&device, &queue, true);
-        let _ = device.poll(wgpu::Maintain::Wait);
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
         timers.begin_frame(&device, &queue, true);
 
         let snap = snapshot();
@@ -882,7 +885,7 @@ mod tests {
                 let _pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ui-only clear"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
+                        view: &view, depth_slice: None,
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
@@ -891,11 +894,11 @@ mod tests {
                     })],
                     depth_stencil_attachment: None,
                     timestamp_writes: timers.writes("gpu.clear"),
-                    occlusion_query_set: None,
+                    occlusion_query_set: None, multiview_mask: None,
                 });
             }
             queue.submit(std::iter::once(enc.finish()));
-            let _ = device.poll(wgpu::Maintain::Wait);
+            let _ = device.poll(wgpu::PollType::wait_indefinitely());
         }
         let after = snapshot();
         assert_eq!(

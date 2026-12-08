@@ -87,7 +87,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
     let pad = theme.spacing_xs;
     let height = THUMB.y + 2.0 * pad;
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().max(THUMB.x * 2.0), height), Sense::hover());
-    let resp = ui.interact(rect, egui::Id::new(("media_row", salt, item.id)), Sense::click());
+    let resp = ui.interact(rect, egui::Id::unique(("media_row", salt, item.id)), Sense::click());
     ui.add_space(theme.spacing_xs);
     // Nothing is asked for or painted for a row out of sight (a long list stays cheap).
     if !ui.is_rect_visible(rect) {
@@ -119,7 +119,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
     let picture = (show == tiles::Show::Load).then(|| if item.cover.is_some() { Some(tiles::cover_key(state, item)) } else { (item.kind == "picture").then(|| tiles::cache_key(state, item)) }).flatten();
     let mut drawn = false;
     if let Some(tex) = picture.as_deref().and_then(|key| state.image_cache.get_texture(key)) {
-        let [w, h] = tex.size();
+        let [w, h] = tex.resolution();
         let fitted = fit(thumb, w as f32 / h.max(1) as f32);
         let mut mesh = egui::Mesh::with_texture(tex.id());
         mesh.add_rect_with_uv(fitted, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
@@ -146,7 +146,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
         let font = egui::FontId::proportional(size);
         let mut job = egui::text::LayoutJob::single_section(text.to_string(), egui::TextFormat { font_id: font, color, ..Default::default() });
         job.wrap = egui::text::TextWrapping::truncate_at_width(width);
-        let galley = ui.fonts(|f| f.layout_job(job));
+        let galley = ui.fonts_mut(|f| f.layout_job(job));
         let h = galley.size().y;
         painter.galley(egui::pos2(left, y), galley, color);
         y += h + 1.0;

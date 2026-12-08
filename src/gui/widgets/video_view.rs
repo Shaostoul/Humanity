@@ -330,7 +330,7 @@ impl VideoView {
         let mut play_here = false;
         let small = |s: &str| RichText::new(s).size(theme.font_size_small).color(theme.text_muted());
         if let (Some(tex), Some(player)) = (self.texture.as_ref(), self.player.as_mut()) {
-            let [w, h] = tex.size();
+            let [w, h] = tex.resolution();
             let aspect = w.max(1) as f32 / h.max(1) as f32;
             let room = ui.available_width().min(max.x);
             let controls = theme.button_height + theme.spacing_sm * 2.0;
@@ -468,7 +468,7 @@ pub fn clock(seconds: f64) -> String {
 pub fn small_picture(rgba: &[u8], width: usize, height: usize, max_width: usize) -> egui::ColorImage {
     let (width, height) = (width.max(1), height.max(1));
     if rgba.len() < width * height * 4 {
-        return egui::ColorImage::new([1, 1], egui::Color32::TRANSPARENT);
+        return egui::ColorImage::filled([1, 1], egui::Color32::TRANSPARENT);
     }
     let max_width = max_width.max(1);
     if width <= max_width {
@@ -515,13 +515,13 @@ pub enum TrackReport {
 /// Returns where it was put, 0 to 1 (see [`TrackReport`]); nothing while `enabled` is false. The
 /// website's twin is the browser's own `<video controls>` bar.
 #[allow(clippy::too_many_arguments)]
-pub fn track_bar(ui: &mut egui::Ui, theme: &Theme, id_salt: impl std::hash::Hash, value: f32, width: f32, enabled: bool, report: TrackReport, hint_key: &'static str) -> Option<f32> {
+pub fn track_bar(ui: &mut egui::Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: f32, width: f32, enabled: bool, report: TrackReport, hint_key: &'static str) -> Option<f32> {
     track_bar_at(ui, theme, id_salt, value, width, enabled, report, hint_key).0
 }
 
 /// [`track_bar`], and where it was laid out (a test aims a press at it: a screen's volume bar).
 #[allow(clippy::too_many_arguments)]
-pub fn track_bar_at(ui: &mut egui::Ui, theme: &Theme, id_salt: impl std::hash::Hash, value: f32, width: f32, enabled: bool, report: TrackReport, hint_key: &'static str) -> (Option<f32>, egui::Rect) {
+pub fn track_bar_at(ui: &mut egui::Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: f32, width: f32, enabled: bool, report: TrackReport, hint_key: &'static str) -> (Option<f32>, egui::Rect) {
     use crate::gui::widgets::hint::Hint;
     let knob = theme.slider_thumb_radius;
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width.max(knob * 4.0), knob * 2.0 + 4.0), egui::Sense::hover());
@@ -581,7 +581,7 @@ pub fn volume_settings_mark(ui: &mut egui::Ui, theme: &Theme) -> bool {
     let size = theme.font_size_small + 4.0;
     let (rect, resp) = crate::gui::widgets::icons::icon_button(ui, size);
     let resp = resp.hint("chat_video.volume_settings_hint");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, t("chat_video.volume_settings")));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("chat_video.volume_settings")));
     if ui.is_rect_visible(rect) {
         let color = if resp.hovered() || resp.has_focus() { theme.text_primary() } else { theme.text_muted() };
         crate::gui::widgets::icons::paint_cog(ui.painter(), rect.shrink(2.0), color);

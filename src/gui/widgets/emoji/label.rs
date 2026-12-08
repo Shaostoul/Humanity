@@ -1,7 +1,7 @@
 //! Names and other labels with their emoji drawn as pictures (2026-12-05, docs/design/emoji.md
 //! "Names in labels").
 //!
-//! egui's `Label` and `SelectableLabel` lay their text out inside themselves, where
+//! egui's `Label` and selectable label (`Button::selectable`) lay their text out inside themselves, where
 //! `inline::layout` cannot reach, so a person's chosen name, or a channel's, a group's, a server's
 //! or an organisation's, showed its emoji as the fonts' one-colour glyph (on Android a grey shape or
 //! an empty box) while the same name in a message's line showed the picture. [`Label`] is egui's
@@ -30,9 +30,9 @@ use std::sync::Arc;
 
 use egui::text::{Galley, LayoutJob, LayoutSection, TextFormat, TextWrapping};
 use egui::text_selection::LabelSelectionState;
-use egui::{Align, Color32, Direction, FontSelection, Pos2, Response, Sense, Stroke, TextStyle, TextWrapMode, Ui, Widget, WidgetInfo, WidgetText, WidgetType};
+use egui::{Align, Color32, Direction, FontSelection, Pos2, Response, Role, Sense, Stroke, TextStyle, TextWrapMode, Ui, Widget, WidgetInfo, WidgetText};
 
-use super::inline::{self, drawn_as_nothing, Placed};
+use super::inline::{self, bytes, drawn_as_nothing, plain, Placed};
 
 /// Would laying `text` out through `inline::layout` change it: an emoji the installed pictures may
 /// draw, or a mark drawn as nothing (`inline::drawn_as_nothing`)? Text that is all ASCII never does.
@@ -126,7 +126,9 @@ impl Label {
             select_sense -= Sense::FOCUSABLE;
             sense = sense.union(select_sense);
         }
-        let mut job = self.text.into_layout_job(ui.style(), FontSelection::Default, ui.text_valign());
+        // egui 0.32 hands the job back shared; this one is changed, so it is taken out (a copy only
+        // when something else holds it).
+        let mut job = Arc::unwrap_or_clone(self.text.into_layout_job(ui.style(), FontSelection::Default, ui.text_valign()));
         let available_width = ui.available_width();
         let wrap_mode = self.wrap_mode.unwrap_or_else(|| ui.wrap_mode());
         if wrap_mode == TextWrapMode::Wrap && ui.layout().main_dir() == Direction::LeftToRight && ui.layout().main_wrap() && available_width.is_finite() {
@@ -142,9 +144,9 @@ impl Label {
             }
             let (galley, placed) = inline::layout(ui.ctx(), job);
             let pos = egui::pos2(ui.max_rect().left(), ui.cursor().top());
-            let mut response = ui.allocate_rect(galley.rows[0].rect.translate(pos.to_vec2()), sense);
+            let mut response = ui.allocate_rect(galley.rows[0].rect().translate(pos.to_vec2()), sense);
             for row in galley.rows.iter().skip(1) {
-                response |= ui.allocate_rect(row.rect.translate(pos.to_vec2()), sense);
+                response |= ui.allocate_rect(row.rect().translate(pos.to_vec2()), sense);
             }
             return (pos, galley, placed, false, response);
         }
@@ -180,7 +182,7 @@ impl Widget for Label {
         let selectable = self.selectable.unwrap_or_else(|| ui.style().interaction.selectable_labels);
         let words = self.text.text().to_owned();
         let (pos, galley, placed, shortened, mut response) = self.layout_in_ui(ui);
-        response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, ui.is_enabled(), &words));
+        response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &words));
         if ui.is_rect_visible(response.rect) {
             if shortened {
                 response = response.on_hover_text(&words);
@@ -203,28 +205,30 @@ pub fn label(ui: &mut Ui, text: impl Into<WidgetText>) -> Response {
     ui.add(Label::new(text))
 }
 
-/// `ui.selectable_label(selected, text)` with the text's emoji drawn as pictures: egui's
-/// `SelectableLabel`, line for line, laid out through `inline::layout`.
+/// `ui.selectable_label(selected, text)` with the text's emoji drawn as pictures: what egui draws for
+/// it (since 0.32 `Button::selectable`, which replaced `SelectableLabel`), laid out through
+/// `inline::layout`. Its frame shows when selected, hovered, pressed or focused, as egui's does; it
+/// tells a screen reader it is selected, which egui's button does not.
 pub fn selectable_label(ui: &mut Ui, selected: bool, text: impl Into<WidgetText>) -> Response {
     let text = text.into();
     if matches!(text, WidgetText::Galley(_)) || !changes(ui.ctx(), text.text()) {
-        return ui.add(egui::SelectableLabel::new(selected, text)); // hint-exempt: the caller's own control, its hint follows this call
+        return ui.add(egui::Button::selectable(selected, text)); // hint-exempt: the caller's own control, its hint follows this call
     }
     let button_padding = ui.spacing().button_padding;
     let total_extra = button_padding + button_padding;
     let wrap_width = ui.available_width() - total_extra.x;
     let words = text.text().to_owned();
-    let mut job = text.into_layout_job(ui.style(), TextStyle::Button.into(), ui.text_valign());
+    let mut job = Arc::unwrap_or_clone(text.into_layout_job(ui.style(), TextStyle::Button.into(), ui.text_valign()));
     job.wrap = TextWrapping::from_wrap_mode_and_width(ui.wrap_mode(), wrap_width);
     let (galley, placed, _) = lay_out(ui.ctx(), job);
     let mut desired_size = total_extra + galley.size();
     desired_size.y = desired_size.y.max(ui.spacing().interact_size.y);
     let (rect, response) = ui.allocate_at_least(desired_size, Sense::click()); // hint-exempt: the caller's own control, its hint follows this call
-    response.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), selected, &words));
+    response.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), selected, &words));
     if ui.is_rect_visible(response.rect) {
         let text_pos = ui.layout().align_size_within_rect(galley.size(), rect.shrink2(button_padding)).min;
         let visuals = ui.style().interact_selectable(&response, selected);
-        if selected || response.hovered() || response.highlighted() || response.has_focus() {
+        if selected || response.hovered() || response.is_pointer_button_down_on() || response.has_focus() {
             ui.painter().rect(rect.expand(visuals.expansion), visuals.corner_radius, visuals.weak_bg_fill, visuals.bg_stroke, egui::StrokeKind::Inside);
         }
         ui.painter().galley(text_pos, galley.clone(), visuals.text_color());
@@ -253,16 +257,17 @@ pub fn lay_out(ctx: &egui::Context, job: LayoutJob) -> (Arc<Galley>, Vec<Placed>
 /// Does egui's own cut of a shortened galley show: its "…" in a format that draws (not a picture's
 /// placeholder or a mark drawn as nothing), and no picture's placeholder cut part-way?
 fn cut_shows(galley: &Galley, placed: &[Placed]) -> bool {
-    let glyphs = || galley.rows.iter().flat_map(|r| r.glyphs.iter());
-    if galley.job.wrap.overflow_character.is_some() {
-        if let Some(last) = galley.rows.last().and_then(|r| r.glyphs.last()) {
-            if galley.job.sections[last.section_index as usize].format.color == Color32::TRANSPARENT {
-                return false;
-            }
+    let sources: Vec<inline::GlyphSource> = inline::glyph_sources(galley).into_iter().flatten().collect();
+    let hidden = |section: usize| galley.job.sections[section].format.color == Color32::TRANSPARENT;
+    if let [.., before, last] | [before @ last] = sources.as_slice() {
+        // The "…" is drawn in the format of the character it replaced or of the one before it
+        // (`inline::GlyphSource`); either drawn as nothing may hide it, so the hand cut is used.
+        if last.overflow && (hidden(last.section) || hidden(before.section)) {
+            return false;
         }
     }
     placed.iter().all(|p| {
-        let kept = glyphs().filter(|g| g.section_index as usize == p.section).count();
+        let kept = sources.iter().filter(|s| !s.overflow && s.section == p.section).count();
         kept == 0 || kept == galley.job.text[p.range.clone()].chars().count()
     })
 }
@@ -282,14 +287,15 @@ fn cut_before_a_whole_emoji(ctx: &egui::Context, job: &LayoutJob) -> (Arc<Galley
     let row = &galley.rows[0];
     let starts: Vec<usize> = job.text[..line_end].char_indices().map(|(b, _)| b).chain([line_end]).collect();
     let n = row.glyphs.len().min(starts.len() - 1);
-    let x_at = |k: usize| if k < n { row.glyphs[k].pos.x } else { row.glyphs[..n].last().map_or(0.0, |g| g.pos.x + g.advance_width) };
+    // A glyph sits relative to its row (epaint 0.32), the row relative to the galley.
+    let x_at = |k: usize| row.pos.x + if k < n { row.glyphs[k].pos.x } else { row.glyphs[..n].last().map_or(0.0, |g| g.pos.x + g.advance_width) };
     for k in (1..=n).rev() {
         let cut = starts[k];
         if placed.iter().any(|p| p.range.start < cut && cut < p.range.end) {
             continue; // inside an emoji's picture
         }
         let format = format_before(job, cut);
-        let dots_w = dots.map_or(0.0, |c| ctx.fonts(|f| f.glyph_width(&format.font_id, c)));
+        let dots_w = dots.map_or(0.0, |c| ctx.fonts_mut(|f| f.glyph_width(&format.font_id, c)));
         if x_at(k) + dots_w > job.wrap.max_width {
             continue;
         }
@@ -304,17 +310,19 @@ fn cut_before_a_whole_emoji(ctx: &egui::Context, job: &LayoutJob) -> (Arc<Galley
 /// The format of the text just before byte `at` of `job` (the first section's at its start).
 fn format_before(job: &LayoutJob, at: usize) -> TextFormat {
     let b = at.saturating_sub(1);
-    job.sections.iter().find(|s| s.byte_range.contains(&b)).or(job.sections.first()).map(|s| s.format.clone()).unwrap_or_default()
+    job.sections.iter().find(|s| plain(&s.byte_range).contains(&b)).or(job.sections.first()).map(|s| s.format.clone()).unwrap_or_default()
 }
 
 /// `job`'s text up to byte `cut`, then `dots` in `format`.
 fn shortened(job: &LayoutJob, cut: usize, dots: Option<char>, format: TextFormat) -> LayoutJob {
     let mut out = job.clone();
     out.text.truncate(cut);
-    out.sections = job.sections.iter().filter(|s| s.byte_range.start < cut).map(|s| LayoutSection { byte_range: s.byte_range.start..s.byte_range.end.min(cut), ..s.clone() }).collect();
+    out.sections = job.sections.iter().filter(|s| s.byte_range.start.0 < cut).map(|s| LayoutSection { byte_range: bytes(s.byte_range.start.0..s.byte_range.end.0.min(cut)), ..s.clone() }).collect();
     if let Some(c) = dots {
         let leading_space = if out.sections.is_empty() { job.sections.first().map_or(0.0, |s| s.leading_space) } else { 0.0 };
-        out.sections.push(LayoutSection { leading_space, byte_range: cut..cut + c.len_utf8(), format });
+        // The hanging indent (egui 0.38) of the paragraph the dots end.
+        let wrap_indent = out.sections.last().or(job.sections.first()).map_or(0.0, |s| s.wrap_indent);
+        out.sections.push(LayoutSection { leading_space, wrap_indent, byte_range: bytes(cut..cut + c.len_utf8()), format });
         out.text.push(c);
     }
     out

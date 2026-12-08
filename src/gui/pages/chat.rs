@@ -360,48 +360,48 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// the lock buttons on the open room's top corners. A phone draws `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── LEFT PANEL ──
-    let left_panel = egui::SidePanel::left("chat_left_panel")
+    let left_panel = egui::Panel::left("chat_left_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .width_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
     let left_panel = if state.chat_left_panel_locked {
-        left_panel.exact_width(state.chat_left_panel_width).resizable(false)
+        left_panel.exact_size(state.chat_left_panel_width).resizable(false)
     } else {
-        left_panel.default_width(state.chat_left_panel_width).resizable(true)
+        left_panel.default_size(state.chat_left_panel_width).resizable(true)
     };
     // Panel lock buttons MOVED to center panel header in v0.188.0.
     // The sidebar panels just render their content; the lock toggle is a
     // small button on the chat header alongside the channel name. This
     // keeps the sidebars clean and puts the controls where the user is
     // most likely already looking.
-    let left_response = left_panel.show(ctx, |ui| {
+    let left_response = ctx.root_ui(|root| left_panel.show(root, |ui| {
         draw_left_panel(ui, theme, state);
-    });
+    }));
     if !state.chat_left_panel_locked {
         state.chat_left_panel_width = left_response.response.rect.width();
     }
 
     // ── RIGHT PANEL ──
-    let right_panel = egui::SidePanel::right("chat_right_panel")
+    let right_panel = egui::Panel::right("chat_right_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .width_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
     let right_panel = if state.chat_right_panel_locked {
-        right_panel.exact_width(state.chat_right_panel_width).resizable(false)
+        right_panel.exact_size(state.chat_right_panel_width).resizable(false)
     } else {
-        right_panel.default_width(state.chat_right_panel_width).resizable(true)
+        right_panel.default_size(state.chat_right_panel_width).resizable(true)
     };
-    let right_response = right_panel.show(ctx, |ui| {
+    let right_response = ctx.root_ui(|root| right_panel.show(root, |ui| {
         draw_right_panel(ui, theme, state);
-    });
+    }));
     if !state.chat_right_panel_locked {
         state.chat_right_panel_width = right_response.response.rect.width();
     }
 
     // ── CENTER PANEL ──
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             draw_center_panel(ui, theme, state);
-        });
+        }));
 
     // ── FLOATING LOCK OVERLAYS (v0.190.0) ──
     // Pinned to the EXACT top corners of the center panel with zero
@@ -419,7 +419,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // The lock buttons are part of the page (41+, gui/layers.rs): on its panels' edges, under
     // every floating thing (they were egui's Foreground, over an open dialog's shade).
-    crate::gui::layers::area(ctx, egui::Id::new("chat_left_lock_overlay"), crate::gui::layers::Layer::Page)
+    crate::gui::layers::area(ctx, egui::Id::unique("chat_left_lock_overlay"), crate::gui::layers::Layer::Page)
         .fixed_pos(egui::pos2(left_panel_right, header_top))
         .interactable(true)
         .show(ctx, |ui| {
@@ -431,7 +431,7 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 crate::config::AppConfig::from_gui_state(state).save();
             }
         });
-    crate::gui::layers::area(ctx, egui::Id::new("chat_right_lock_overlay"), crate::gui::layers::Layer::Page)
+    crate::gui::layers::area(ctx, egui::Id::unique("chat_right_lock_overlay"), crate::gui::layers::Layer::Page)
         .fixed_pos(egui::pos2(right_panel_left - LOCK_PX, header_top))
         .interactable(true)
         .show(ctx, |ui| {
@@ -641,7 +641,7 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // row (it puts the offset back at the end every frame the list was at its end).
     let going_to_row = state.chat_video.go_to.is_some();
     let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
-    let list = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
+    let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
         crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {
                 rows::draw(ui, theme, state, &active_channel, None);
             })
@@ -649,7 +649,7 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     // The list's rectangle as egui drew it, for the layout tests (chat/phone_layout_tests.rs: the
     // rows above it and the bar under it are measured against it).
-    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(phone::MESSAGES_RECT_ID), list.inner));
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(phone::MESSAGES_RECT_ID), list.inner));
 
     // ── Input bar ──
     let input_rect = egui::Rect::from_min_size(
@@ -850,7 +850,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
     let group_open = active.starts_with("p2pgroup:") || active.starts_with("group:");
 
     // In the world, the chat panel stands where a page's floats do (layer 40, gui/layers.rs).
-    let area = crate::gui::layers::area(ctx, egui::Id::new("ingame_chat_panel"), crate::gui::layers::Layer::PageFloat)
+    let area = crate::gui::layers::area(ctx, egui::Id::unique("ingame_chat_panel"), crate::gui::layers::Layer::PageFloat)
         .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(12.0, -12.0))
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style())
@@ -1239,7 +1239,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             let edit = egui::TextEdit::singleline(&mut state.chat_input)
                                 // Stable id (v0.972): same focus-loss
                                 // protection as the main composer.
-                                .id(egui::Id::new("chat_overlay_input"))
+                                .id(egui::Id::unique("chat_overlay_input"))
                                 .desired_width(390.0)
                                 .hint_text("Message... (Enter to send, Esc to close)");
                             let edit = match over_limit.as_mut() {
@@ -1726,7 +1726,7 @@ fn tinted_section_header_with_buttons(
         egui::pos2(full_rect.left(), full_rect.top()),
         Vec2::new(arrow_size + 16.0, header_height), // wider click target for the collapse area
     );
-    let arrow_resp = ui.interact(arrow_click_rect, ui.id().with(label).with("arrow"), egui::Sense::click());
+    let arrow_resp = ui.interact(arrow_click_rect, ui.scope_id().with(label).with("arrow"), egui::Sense::click());
 
     // Draw the arrow
     let arrow_rect = egui::Rect::from_min_size(
@@ -1845,7 +1845,7 @@ fn draw_role_badges(
         .color(Color32::WHITE)
         .strong();
 
-    let galley = ui.fonts(|f| f.layout_no_wrap(badge_char.clone(), egui::FontId::proportional(theme.font_size_small - 2.0), Color32::WHITE));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(badge_char.clone(), egui::FontId::proportional(theme.font_size_small - 2.0), Color32::WHITE));
     let badge_width = galley.size().x + 8.0;
     let badge_height = 16.0;
 
@@ -1972,7 +1972,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     ui.painter().rect_filled(
                         row_rect,
                         0.0,
-                        Color32::from_rgba_unmultiplied(acc.r(), acc.g(), acc.b(), 60),
+                        crate::gui::theme::translucent(acc, 60),
                     );
                     let bar = egui::Rect::from_min_size(
                         row_rect.min,
@@ -2012,7 +2012,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 // relay this room, at a glance -- each dot matches the color
                 // chip on that server's row. Hover names them.
                 {
-                    let name_w = ui.fonts(|f| {
+                    let name_w = ui.fonts_mut(|f| {
                         f.layout_no_wrap(
                             name_str.clone(),
                             egui::FontId::proportional(theme.font_size_body),
@@ -2036,7 +2036,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     );
                     let dots_resp = ui.interact(
                         dots_rect,
-                        ui.id().with(("commons_dots", &room.name)),
+                        ui.scope_id().with(("commons_dots", &room.name)),
                         egui::Sense::hover(),
                     );
                     dots_resp.on_hover_text(format!(
@@ -2112,7 +2112,7 @@ fn compute_pill_width(
     reactions: &std::collections::HashMap<String, Vec<String>>,
 ) -> f32 {
     let ts_clean = timestamp.trim().trim_end_matches(" UTC").trim().to_string();
-    let ts_w = ctx.fonts(|f| {
+    let ts_w = ctx.fonts_mut(|f| {
         f.layout_no_wrap(
             ts_clean,
             egui::FontId::proportional(theme.small_size),
@@ -2120,7 +2120,7 @@ fn compute_pill_width(
         )
     }).size().x;
 
-    let thorn_w = ctx.fonts(|f| {
+    let thorn_w = ctx.fonts_mut(|f| {
         f.layout_no_wrap(
             "Þ".to_string(),
             egui::FontId::proportional(theme.font_size_body),
@@ -2209,7 +2209,7 @@ fn paint_timestamp_pill(
     let mut x = rect.left() + 6.0; // left pad — must match compute_pill_width
 
     // Timestamp text
-    let ts_galley = ui.fonts(|f| {
+    let ts_galley = ui.fonts_mut(|f| {
         f.layout_no_wrap(
             ts_clean.to_string(),
             egui::FontId::proportional(theme.small_size),
@@ -2238,7 +2238,7 @@ fn paint_timestamp_pill(
     } else {
         theme.accent()
     };
-    let thorn_galley = ui.fonts(|f| {
+    let thorn_galley = ui.fonts_mut(|f| {
         f.layout_no_wrap(
             "Þ".to_string(),
             egui::FontId::proportional(theme.font_size_body),
@@ -2293,7 +2293,7 @@ fn paint_timestamp_pill(
             if badge_rect.right() > rect.right() - 2.0 { break; }
             let badge_bg = if i_reacted {
                 let a = theme.accent();
-                Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 60)
+                crate::gui::theme::translucent(a, 60)
             } else {
                 Color32::TRANSPARENT
             };
@@ -2306,7 +2306,7 @@ fn paint_timestamp_pill(
             // the correct entry — don't substitute the cleaned display string.
             let resp = ui.interact(
                 badge_rect,
-                egui::Id::new(("react_pill_inline", msg_ts_ms, emoji.clone())),
+                egui::Id::unique(("react_pill_inline", msg_ts_ms, emoji.clone())),
                 egui::Sense::click(),
             );
             if resp.clicked() {
@@ -2727,8 +2727,8 @@ mod scratchpad_tests {
     fn click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) {
         let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(320.0, 900.0))), events, ..Default::default() };
-            ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_left_panel(ui, theme, state));
+            ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_left_panel(ui, theme, state)));
             })
         };
         let out = frame(state, Vec::new());
@@ -2760,7 +2760,7 @@ mod scratchpad_tests {
         state.block_list = Some(crate::net::block_list::BlockList::in_temp(&[171u8; 32], &state.profile_public_key, "scratch"));
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.ws_client = Some(client);
-        let (ctx, theme) = (egui::Context::default(), crate::gui::theme::load_theme());
+        let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());
         crate::gui::fonts::install_font_fallbacks(&ctx);
         theme.apply_to_egui(&ctx);
 

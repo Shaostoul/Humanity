@@ -25,7 +25,7 @@ struct Rows {
 
 impl Rows {
     fn new(size: Vec2) -> Self {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         let theme = load_theme();
         theme.apply_to_egui(&ctx);
@@ -47,7 +47,7 @@ impl Rows {
         let (theme, state, with_page, hints) = (&mut self.theme, &mut self.state, self.with_page, self.hints);
         let mode = if hints { crate::gui::HintDisplay::Full } else { crate::gui::HintDisplay::Off };
         state.settings.hint_display = mode;
-        self.ctx.run(input, |ctx| {
+        self.ctx.run_pass(input, |ctx| {
             crate::gui::widgets::hint::set_mode(ctx, mode);
             draw_nav_bar(ctx, theme, state);
             if hints {
@@ -356,7 +356,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
 /// the window's width in points, and the right edge of the rightmost word.
 fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<String>, Vec<String>, f32, f32, Vec<f32>) {
     let theme = load_theme();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -367,7 +367,7 @@ fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<Str
     for i in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), time: Some(i as f64 / 60.0), ..Default::default() };
         crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size);
-        out = Some(ctx.run(input, |ctx| draw_nav_bar(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| draw_nav_bar(ctx, &theme, &mut state)));
     }
     let out = out.expect("ran");
     let all = texts(&out);
@@ -379,7 +379,7 @@ fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<Str
         }
     }
     let right = all.iter().map(|(_, r)| r.right()).fold(0.0, f32::max);
-    (primary(&out, &theme), secondary(&out, &theme), ctx.screen_rect().width(), right, tops)
+    (primary(&out, &theme), secondary(&out, &theme), ctx.content_rect().width(), right, tops)
 }
 
 /// MORE TAKES WHAT DOES NOT FIT, NEVER A THIRD ROW (section 4.1; BUG-225's sizes): on the
@@ -500,7 +500,7 @@ fn a_hint_never_covers_the_secondary_row() {
             r.wait(0.8);
             let tips = hint_rects(&r.ctx);
             assert!(!tips.is_empty(), "at {}x{} a rest on {name:?} brings up its hint", size.x, size.y);
-            let row: Rect = r.ctx.data(|d| d.get_temp(Id::new(SECONDARY_RECT_ID))).expect("the secondary row's rect");
+            let row: Rect = r.ctx.data(|d| d.get_temp(Id::unique(SECONDARY_RECT_ID))).expect("the secondary row's rect");
             for tip in tips {
                 assert!(!tip.intersect(row).is_positive(), "at {}x{} the hint on {name:?} covers the secondary row: hint {tip:?}, row {row:?}", size.x, size.y);
             }
@@ -557,12 +557,17 @@ fn the_snapshots_pinned_preview_shows_the_previewed_row() {
 /// near 0.1 ms a frame is a finding"). The frame costs never see the menu (it draws only on frames
 /// a page covers, which they discard), so it is timed here: 300 frames of the rows alone on the
 /// operator's screen, the pointer resting on a category (the preview showing), the median and the
-/// worst printed for the record (`-- --nocapture`). This is a test build (our code unoptimised,
-/// egui optimised, Cargo.toml's dev profile), so the release exe is cheaper still. The bound is on
+/// worst printed for the record (`-- --nocapture`). This is a test build (our code and egui both
+/// unoptimised: Cargo.toml's dev profile optimises only the short list of libraries the suite
+/// spends its time in), so the release exe is cheaper still. The bound is on
 /// the FASTEST of the 300 frames, which other work on the machine (the other tests running beside
 /// it, a build) can only slow, never speed: a guard against a blow-up, not the budget. Measured
 /// 2026-11-03: fastest 0.31 ms, median 0.32 to 0.34, and with the menu file read and parsed every
 /// frame (`navigation::load` in place of `menu()`) median 1.04 ms, which this bound catches.
+/// Measured again 2026-12-07 on egui 0.36 (the 0.31 to 0.38 upgrade; egui 0.35 shapes text with
+/// harfrust): fastest 0.43 ms run alone, and 0.62 and 0.65 ms beside the whole suite, over the
+/// 0.6 ms this bound had (twice the 0.31), so it failed every full run. The bound is twice the new
+/// fastest, 0.85 ms, which the file read every frame still crosses (seen red below).
 ///
 /// Seen red 2026-11-03 with the file read every frame: "the rows took 1.024 ms on their
 /// fastest frame of 300 (median 1.034): a blow-up".
@@ -578,7 +583,7 @@ fn the_two_rows_cost_a_small_part_of_a_frame() {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, r.size)), time: Some(r.t), ..Default::default() };
         let (theme, state) = (&mut r.theme, &mut r.state);
         let mut took = 0.0;
-        let _ = r.ctx.run(input, |ctx| {
+        let _ = r.ctx.run_pass(input, |ctx| {
             let t0 = std::time::Instant::now();
             draw_nav_bar(ctx, theme, state);
             took = t0.elapsed().as_secs_f64() * 1000.0;
@@ -588,7 +593,7 @@ fn the_two_rows_cost_a_small_part_of_a_frame() {
     ms.sort_by(f64::total_cmp);
     let (best, median, worst) = (ms[0], ms[ms.len() / 2], ms[ms.len() - 1]);
     println!("the two rows, 2560x1440, previewing: fastest {best:.3} ms a frame, median {median:.3}, worst {worst:.3} (test build)");
-    assert!(best < 0.6, "the rows took {best:.3} ms on their fastest frame of 300 (median {median:.3}): a blow-up");
+    assert!(best < 0.85, "the rows took {best:.3} ms on their fastest frame of 300 (median {median:.3}): a blow-up");
 }
 
 /// THE MENU ASKS FOR FRAMES ONLY WHILE IT MOVES, AND HOLDS STILL ON A PHONE (2026-11-20, Android rung

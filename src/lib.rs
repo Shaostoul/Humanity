@@ -1040,9 +1040,7 @@ mod native_app {
             let mut egui_renderer = egui_wgpu::Renderer::new(
                 &renderer.device,
                 renderer.surface_format(), // display-format: egui draws on the swapchain, after the present pass
-                None,
-                1,
-                false,
+                egui_wgpu::RendererOptions { msaa_samples: 1, dithering: false, ..Default::default() },
             );
             // The 3D model viewer's pipelines (gui/model_view/gpu.rs): its paint callback finds them here.
             egui_renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(
@@ -1201,19 +1199,19 @@ mod native_app {
                             crate::engine::frame_ui_paint::run(state, full_output, &view);
                             crate::engine::frame_tail::run(state, &mut f, surface_texture);
                         }
-                        Err(wgpu::SurfaceError::Lost) => {
+                        Err(crate::renderer::surface::SurfaceError::Lost) => {
                             let size = gpu!(state).window.inner_size();
                             gpu!(state).renderer.resize(size.width, size.height);
-                        }
-                        Err(wgpu::SurfaceError::OutOfMemory) => {
-                            log::error!("Out of GPU memory");
-                            // The world lives on the CPU: saved on the way out (engine/quit.rs).
-                            crate::engine::quit::save_before_exit(state);
-                            event_loop.exit();
                         }
                         Err(e) => {
                             log::warn!("Render error: {:?}", e);
                         }
+                    }
+                    // A lost GPU (out of video memory, a driver reset: renderer/surface.rs).
+                    if let Some(why) = crate::renderer::surface::gpu_lost() {
+                        log::error!("The GPU was lost ({why}): saving and closing");
+                        crate::engine::quit::save_before_exit(state);
+                        event_loop.exit();
                     }
                     // The rigs' verbs, every frame, presented or not (increment 3; frame_tail.rs).
                     humanity_core::frame_costs::lap("lap.showcase_poll");

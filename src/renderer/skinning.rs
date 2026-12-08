@@ -1111,8 +1111,8 @@ impl Skinning {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Compute Skinning Pipeline Layout"),
-            bind_group_layouts: &[&compute_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&compute_layout)],
+            immediate_size: 0,
         });
         let compute = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("Compute Skinning Pipeline"),
@@ -1278,8 +1278,8 @@ impl Skinning {
                 });
                 let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                     label: Some("PBR-lite Skinned Pipeline Layout"),
-                    bind_group_layouts: &[&camera, &object, &material, &texture],
-                    push_constant_ranges: &[],
+                    bind_group_layouts: &[Some(&camera), Some(&object), Some(&material), Some(&texture)],
+                    immediate_size: 0,
                 });
                 let pipeline = pipeline::Pipeline::build_skinned_surface_pso(&device, format, &module, &layout, &SKINNED_ATTRS, SKINNED_STRIDE, atlas);
                 // Its two shadow twins (2026-11-10, renderer/local_shadows.rs), from the same module.

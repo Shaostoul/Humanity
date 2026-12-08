@@ -63,7 +63,7 @@ pub(crate) fn friends(state: &GuiState, key: &str) -> bool {
 }
 
 fn status_id(key: &str) -> Id {
-    Id::new(("chat_card_add_status", key))
+    Id::unique(("chat_card_add_status", key))
 }
 
 /// Send `key` the contact request (Add's tap): the answer to show under the card's buttons.
@@ -134,7 +134,7 @@ pub(crate) fn draw_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, key:
 }
 
 fn invite_open_id(key: &str) -> Id {
-    Id::new(("chat_card_invite_open", key))
+    Id::unique(("chat_card_invite_open", key))
 }
 
 /// Invite to a group or room, for a friend: the button, and under it while open your groups and

@@ -211,7 +211,7 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), |ui| {
             ui.spacing_mut().item_spacing.y = theme.spacing_sm;
             cell(ui, theme, w, t("music_page.written_search"), |ui, w| {
-                ui.add(egui::TextEdit::singleline(&mut q.text).id(egui::Id::new(SEARCH_ID)).desired_width(w - 8.0)).hint("music_page.written_search_hint");
+                ui.add(egui::TextEdit::singleline(&mut q.text).id(egui::Id::unique(SEARCH_ID)).desired_width(w - 8.0)).hint("music_page.written_search_hint");
             });
             cell(ui, theme, w, t("music_page.written_sort"), |ui, w| {
                 egui::ComboBox::from_id_salt("music_page_written_sort")

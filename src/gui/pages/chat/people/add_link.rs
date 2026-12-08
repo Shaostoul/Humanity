@@ -164,7 +164,7 @@ pub(crate) fn open_code(ctx: &egui::Context, state: &mut GuiState, code: &str) {
             *slot = Some(got);
         }
     });
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(LOOKUP_ID), lookup));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(LOOKUP_ID), lookup));
     state.toast(t("chat.add_link.looking"), ToastKind::Info, now);
 }
 
@@ -201,7 +201,7 @@ pub(crate) fn key_of_resolution(answer: &serde_json::Value) -> Option<String> {
 
 /// Each frame (the Chat page): a lookup's answer, once it has come, opens the card or says why not.
 pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
-    let id = egui::Id::new(LOOKUP_ID);
+    let id = egui::Id::unique(LOOKUP_ID);
     let Some(lookup) = ctx.data(|d| d.get_temp::<Lookup>(id)) else { return };
     let got = lookup.answer.lock().ok().and_then(|mut slot| slot.take());
     let Some(got) = got else {
@@ -222,12 +222,12 @@ pub(crate) fn poll(ctx: &egui::Context, state: &mut GuiState) {
 /// Open `key`'s card, marked as opened from their code.
 fn open_card(ctx: &egui::Context, state: &mut GuiState, key: &str, name: &str) {
     super::super::modals::open_profile(state, key, name);
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(FROM_CODE_ID), key.to_string()));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(FROM_CODE_ID), key.to_string()));
 }
 
 /// Whether `key`'s card, open now, was opened from their code.
 pub(crate) fn card_from_code(ctx: &egui::Context, key: &str) -> bool {
-    ctx.data(|d| d.get_temp::<String>(egui::Id::new(FROM_CODE_ID))).is_some_and(|k| k == key)
+    ctx.data(|d| d.get_temp::<String>(egui::Id::unique(FROM_CODE_ID))).is_some_and(|k| k == key)
 }
 
 #[cfg(test)]

@@ -581,7 +581,7 @@ fn opening_inventory_status_finishes_the_vitals_step() {
     let mut gui = crate::gui::GuiState::default();
     gui.active_page = crate::gui::GuiPage::Inventory;
     let draw = |gui: &mut crate::gui::GuiState| {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         for _ in 0..2 {
@@ -589,7 +589,7 @@ fn opening_inventory_status_finishes_the_vitals_step() {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 3000.0))),
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| crate::gui::pages::inventory::draw(ctx, &theme, gui));
+            let _ = ctx.run_pass(input, |ctx| crate::gui::pages::inventory::draw(ctx, &theme, gui));
         }
     };
     let frame = |gui: &mut crate::gui::GuiState, data: &mut DataStore| {

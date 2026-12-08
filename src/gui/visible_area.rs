@@ -139,7 +139,7 @@ pub fn covered(ctx: &Context) -> Covered {
 }
 
 fn edges_id() -> Id {
-    Id::new("visible_area_covered")
+    Id::unique("visible_area_covered")
 }
 
 /// Keep a focused text box where it can be seen: when it gains focus, or when the visible area
@@ -157,7 +157,7 @@ pub fn keep_in_view(ui: &egui::Ui, response: &egui::Response) {
         return;
     }
     let seen_id = response.id.with("visible_area_seen");
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let seen = ctx.data(|d| d.get_temp::<Rect>(seen_id));
     if !response.has_focus() {
         if seen.is_some() {
@@ -180,7 +180,7 @@ pub fn add_kept(ui: &mut egui::Ui, text_box: egui::TextEdit<'_>) -> egui::Respon
     // Drawn through the emoji helper, so a box given an emoji layouter (`.layouter(&mut
     // emoji::text_box::one_line)`, docs/design/emoji.md rung 5) paints its pictures; any other box
     // is drawn exactly as `ui.add` drew it.
-    let response = crate::gui::widgets::emoji::text_box::show(text_box.touch(ui), ui).response;
+    let response = crate::gui::widgets::emoji::text_box::show(text_box.touch(ui), ui).response.response;
     keep_in_view(ui, &response);
     response
 }
@@ -294,14 +294,19 @@ static LAST: std::sync::Mutex<Option<CoveredPx>> = std::sync::Mutex::new(None);
 /// until 2026-12-04; since then the keyboard bridge, gui/text_input.rs, BUG-461). Back hides the
 /// keyboard without egui knowing, the box keeps the focus, and a tap on it changed nothing that was
 /// watched. True when this frame's tap (a press and release that did not drag) landed on the text
-/// box that has the focus, whichever box it is: egui says where that box is in the frame's IME
-/// output. The bridge then asks `TextInput.java` to show the keyboard again (`Ask::Show`).
+/// box that has the focus, whichever box it is: the frame's IME output says a text box has it, and
+/// that widget's rect is where it is (egui 0.34 on puts only the text's own extent in the IME rect,
+/// so a tap on a box's empty part would miss). The bridge then asks `TextInput.java` to show the
+/// keyboard again (`Ask::Show`).
 pub fn tapped_focused_text_box(ctx: &egui::Context, out: &egui::PlatformOutput) -> bool {
-    let Some(ime) = &out.ime else { return false };
+    if out.ime.is_none() {
+        return false;
+    }
+    let Some(rect) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)).map(|r| r.rect) else { return false };
     ctx.input(|i| {
         i.pointer.primary_clicked()
             && i.raw.events.iter().any(|e| {
-                matches!(e, egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, .. } if ime.rect.contains(*pos))
+                matches!(e, egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, .. } if rect.contains(*pos))
             })
     })
 }

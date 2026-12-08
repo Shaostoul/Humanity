@@ -58,7 +58,7 @@ impl Frames {
     fn new() -> Self {
         let (world, data, runner, tomato) = home();
         let theme = load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         theme.apply_to_egui(&ctx);
         Self { ctx, theme, world, data, runner, tomato }
     }
@@ -72,7 +72,7 @@ impl Frames {
                 ..Default::default()
             };
             let theme = &self.theme;
-            let _ = self.ctx.run(input, |ctx| crate::gui::widgets::draw_toasts(ctx, theme, gui));
+            let _ = self.ctx.run_pass(input, |ctx| crate::gui::widgets::draw_toasts(ctx, theme, gui));
         }
     }
 

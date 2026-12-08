@@ -166,7 +166,7 @@ pub fn vertical<R>(
             ui.ctx().request_repaint();
         }
     }
-    let mut area = area.id_salt(salt).drag_to_scroll(false);
+    let mut area = area.id_salt(salt).scroll_source(egui::scroll_area::ScrollSource { drag: egui::scroll_area::DragScroll::Never, ..egui::scroll_area::ScrollSource::ALL });
     let asked = (st.offset + change).max(0.0);
     if change != 0.0 {
         // Not held to its end while the finger or a fling moves it (egui puts a list that sticks to
@@ -176,10 +176,11 @@ pub fn vertical<R>(
     }
     let out = area.show(ui, add);
     // An end of the list stops the fling (egui held the offset short of what was asked).
-    if change != 0.0 && (out.state.offset.y - asked).abs() > 0.5 {
+    // (The offset in range: egui 0.37 lets a trackpad pull a list past its end, rubber-banding back.)
+    if change != 0.0 && (out.state.clamped_offset().y - asked).abs() > 0.5 {
         st.speed = 0.0;
     }
-    st.offset = out.state.offset.y;
+    st.offset = out.state.clamped_offset().y;
     st.rect = Some(out.inner_rect);
     ui.ctx().data_mut(|d| d.insert_temp(key, st));
     out

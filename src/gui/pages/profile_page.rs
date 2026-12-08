@@ -34,17 +34,17 @@ use humanity_core::i18n::t;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── Unified left section-nav sidebar (the TOC) ──
-    egui::SidePanel::left("profile_section_nav")
-        .default_width(210.0)
-        .min_width(170.0)
-        .max_width(280.0)
+    ctx.root_ui(|root| egui::Panel::left("profile_section_nav")
+        .default_size(210.0)
+        .min_size(170.0)
+        .max_size(280.0)
         .frame(
             Frame::NONE
                 .fill(theme.bg_sidebar())
                 .inner_margin(egui::Margin::symmetric(8, 12))
                 .stroke(Stroke::new(1.0_f32, theme.border())),
         )
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let belongings = theme.warning(); // your stuff
             let life = theme.info(); // your activities
             // Privacy-tier dots from theme tokens (were profile.rs consts): private=red,
@@ -95,7 +95,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             {
                 state.active_profile_section = clicked;
             }
-        });
+        }));
 
     // ── Content: delegate to the selected section ──
     // Clone the id so the match doesn't hold a borrow of `state` while the
@@ -108,13 +108,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // Anything else is a Profile section — point Profile at it + render.
         other => {
             state.profile_section = profile::section_from_id(other);
-            egui::CentralPanel::default()
+            ctx.root_ui(|root| egui::CentralPanel::default()
                 .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-                .show(ctx, |ui| {
+                .show(root, |ui| {
                     ScrollArea::vertical().show(ui, |ui| {
                         profile::draw_section_content(ui, theme, state);
                     });
-                });
+                }));
         }
     }
 }

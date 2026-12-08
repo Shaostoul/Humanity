@@ -9,8 +9,8 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
         events,
         ..Default::default()
     };
-    let _ = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_section_content(ui, theme, state));
+    let _ = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section_content(ui, theme, state)));
     });
 }
 
@@ -44,7 +44,7 @@ fn text_boxes(ctx: &egui::Context) -> Vec<egui::Id> {
 #[test]
 fn every_box_keeps_what_is_typed() {
     use crate::gui::pages::files::in_messages::ServerProfile;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -88,7 +88,7 @@ fn every_box_keeps_what_is_typed() {
 /// the words are not saved".
 #[test]
 fn a_failed_write_is_said_on_the_page() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -97,8 +97,8 @@ fn a_failed_write_is_said_on_the_page() {
     state.profile_section = ProfileSection::PrivateNotes;
     let words = |ctx: &egui::Context, theme: &Theme, state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0))), ..Default::default() };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_section_content(ui, theme, state));
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section_content(ui, theme, state)));
         });
         out.shapes
     };
@@ -118,7 +118,7 @@ fn a_failed_write_is_said_on_the_page() {
 #[test]
 fn a_link_typed_into_social_links_and_added_reaches_the_save() {
     use crate::gui::pages::files::in_messages::ServerProfile;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();
@@ -145,7 +145,7 @@ fn a_link_typed_into_social_links_and_added_reaches_the_save() {
 /// and say why, rather than taking words they would lose.
 #[test]
 fn locked_the_private_boxes_take_no_words() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = GuiState::default();

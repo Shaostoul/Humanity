@@ -49,6 +49,7 @@ mod labels;
 mod night_sky;
 mod orbits;
 pub mod overlays;
+mod panes;
 mod planet_view;
 mod room_names;
 mod scene;
@@ -132,33 +133,39 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // and don't have a discrete object hierarchy worth browsing.
     let in_system_view = state.maps.view == MapView::System;
 
-    if in_system_view {
-        // Left: collapsible body browser tree.
-        egui::SidePanel::left("maps_body_browser")
-            .resizable(true)
-            .min_width(220.0)
-            .max_width(360.0)
-            .default_width(260.0)
-            .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_sm))
-            .show(ctx, |ui| {
-                body_list::draw_body_browser(ui, theme, state);
-            });
-
-        // Right: details for the selected body.
-        egui::SidePanel::right("maps_body_details")
-            .resizable(true)
-            .min_width(260.0)
-            .max_width(420.0)
-            .default_width(300.0)
-            .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_md))
-            .show(ctx, |ui| {
-                body_list::draw_body_details(ui, theme, state);
-            });
+    // Where the three columns do not fit side by side, one at a time (maps/panes.rs).
+    let one_pane = if in_system_view { panes::one_at_a_time(ctx, theme, state) } else { None };
+    if one_pane == Some(true) {
+        return;
     }
 
-    egui::CentralPanel::default()
+    if in_system_view && one_pane.is_none() {
+        // Left: collapsible body browser tree.
+        ctx.root_ui(|root| egui::Panel::left("maps_body_browser")
+            .resizable(true)
+            .min_size(220.0)
+            .max_size(360.0)
+            .default_size(260.0)
+            .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_sm))
+            .show(root, |ui| {
+                body_list::draw_body_browser(ui, theme, state);
+            }));
+
+        // Right: details for the selected body.
+        ctx.root_ui(|root| egui::Panel::right("maps_body_details")
+            .resizable(true)
+            .min_size(260.0)
+            .max_size(420.0)
+            .default_size(300.0)
+            .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_md))
+            .show(root, |ui| {
+                body_list::draw_body_details(ui, theme, state);
+            }));
+    }
+
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(Color32::from_rgb(8, 8, 14)).inner_margin(0.0))  // theme-exempt: deep-space backdrop — domain aesthetic, not theme
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // Header bar with view tabs + scale info.
             ui.horizontal(|ui| {
                 ui.add_space(theme.spacing_md);
@@ -211,7 +218,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 MapView::Galactic  => galaxy_view::draw_galactic_view(ui, theme, state),
                 MapView::NightSky  => night_sky::draw_night_sky_view(ui, theme, state),
             }
-        });
+        }));
 }
 
 fn format_km(km: f64) -> String {

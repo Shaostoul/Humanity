@@ -116,7 +116,7 @@ pub(crate) fn draw_filters(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 pub(crate) fn wrap_before(ui: &mut egui::Ui, text: &str) {
     let font = egui::TextStyle::Button.resolve(ui.style());
     let color = ui.visuals().text_color();
-    let text_w = ui.fonts(|f| f.layout_no_wrap(text.to_string(), font, color)).size().x;
+    let text_w = ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font, color)).size().x;
     let s = ui.spacing();
     let need = (text_w + s.icon_spacing + s.icon_width).max(s.combo_width) + 2.0 * s.button_padding.x + s.item_spacing.x;
     if ui.available_size_before_wrap().x < need {

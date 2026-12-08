@@ -26,7 +26,7 @@ const ANN: &str = "ann-key-1111111111111111";
 const CY: &str = "cy-key-2222222222222222";
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -44,7 +44,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, later: f64, e
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| market::draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| market::draw(ctx, theme, state))
 }
 
 fn settled(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {

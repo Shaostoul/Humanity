@@ -77,11 +77,11 @@ fn the_section_shows_the_kinds_the_marks_and_its_buttons() {
     let d = fixture("draw");
     let snap = read_snapshot(&d, &kinds());
     let theme = crate::gui::theme::load_theme();
-    let ctx = egui::Context::default();
-    let out = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 900.0))), ..Default::default() }, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let ctx = crate::gui::headless::context();
+    let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 900.0))), ..Default::default() }, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             let _ = draw_section(ui, &theme, Some(&d), &snap);
-        });
+        }));
     });
     let mut texts = Vec::new();
     for clipped in &out.shapes {
@@ -105,10 +105,10 @@ fn the_section_shows_the_kinds_the_marks_and_its_buttons() {
     }
     assert!(all.contains("#2") && all.contains("Kitchen"), "the newest mark and its room: {all}");
     // Without a running journal the section says so and offers nothing to press.
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             assert_eq!(draw_section(ui, &theme, None, &Snapshot::default()), None);
-        });
+        }));
     });
     let none: Vec<String> = out.shapes.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { Some(t.galley.text().to_string()) } else { None }).collect();
     assert!(none.iter().any(|s| s == t("dev_journal.not_running")), "{none:?}");

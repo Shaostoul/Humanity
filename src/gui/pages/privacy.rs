@@ -199,7 +199,7 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
         })
         .response;
     let clicked = ui
-        .interact(resp.rect, ui.id().with(&tier.id), egui::Sense::click())
+        .interact(resp.rect, ui.scope_id().with(&tier.id), egui::Sense::click())
         .hint("privacy.tier_card_hint")
         .clicked();
     if clicked {
@@ -259,13 +259,13 @@ pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut G
     let mut applied: Option<String> = None;
     // A popup asking for a decision (gui/layers.rs): its shade covers the menus, and Back and Escape
     // leave it alone (the page under it does not move) until a level is chosen.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new("privacy_tier_modal"), crate::gui::layers::Close::Decide, Theme::c32(&theme.bg_modal));
-    let window = crate::gui::layers::window(ctx, egui::Id::new("privacy_tier_modal"), t("privacy.modal_window"), crate::gui::layers::Layer::PopupWindow)
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique("privacy_tier_modal"), crate::gui::layers::Close::Decide, Theme::c32(&theme.bg_modal));
+    let window = crate::gui::layers::window(ctx, egui::Id::unique("privacy_tier_modal"), t("privacy.modal_window"), crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size(Vec2::new(460.0, 0.0))
-        .frame(Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.add_space(theme.spacing_sm);
             ui.label(
@@ -423,7 +423,7 @@ mod tests {
     /// stands just left of the label on its row; an unticked box has none. The pixels, not the
     /// field the box binds, so a box drawn from something else would be caught too.
     fn drawn_switches(state: &mut GuiState) -> (bool, bool) {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -433,8 +433,8 @@ mod tests {
         };
         let mut out = None;
         for _ in 0..2 {
-            out = Some(ctx.run(input(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_privacy_content(ui, &theme, state));
+            out = Some(ctx.run_pass(input(), |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_privacy_content(ui, &theme, state)));
             }));
         }
         let shapes = out.expect("a frame").shapes;
@@ -549,15 +549,15 @@ mod tests {
     fn the_save_note_shows_beside_the_directory_switch() {
         let mut gs = GuiState::default();
         gs.profile_network_saved_note = crate::gui::pages::own_profile::NOT_TAKEN.to_string();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 2400.0))), ..Default::default() };
         let mut out = None;
         for _ in 0..2 {
-            out = Some(ctx.run(input(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_privacy_content(ui, &theme, &mut gs));
+            out = Some(ctx.run_pass(input(), |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_privacy_content(ui, &theme, &mut gs)));
             }));
         }
         let shapes = out.expect("a frame").shapes;

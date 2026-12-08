@@ -197,7 +197,7 @@ fn a_film_in_a_view_of_another_size_records_no_coverage_and_no_validation_error(
         let mut enc = device.create_command_encoder(&Default::default());
         let recorded = blur.encode_coverage(&queue, &mut enc, &pyr, &view, (dw, dh), &identity, &films, None);
         queue.submit(Some(enc.finish()));
-        device.poll(wgpu::Maintain::Wait);
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
         recorded
     };
     // An off-screen view's depth: nothing recorded, no validation error (the handler would panic).
@@ -215,8 +215,8 @@ fn a_film_in_a_view_of_another_size_records_no_coverage_and_no_validation_error(
     queue.submit(Some(enc.finish()));
     let slice = buf.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::Maintain::Wait);
-    let bytes = slice.get_mapped_range().to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let bytes = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     for y in 0..h as usize {
         for x in 0..w as usize {
             let m = bytes[y * row as usize + x];
@@ -261,8 +261,8 @@ fn read_level(device: &wgpu::Device, queue: &wgpu::Queue, pyr: &Pyramid, lvl: u3
     queue.submit(Some(enc.finish()));
     let slice = buf.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::Maintain::Wait);
-    let bytes = slice.get_mapped_range().to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let bytes = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     let mut out = Vec::with_capacity((w * h) as usize);
     for y in 0..h as usize {
         for x in 0..w as usize {

@@ -21,15 +21,15 @@ struct Frames {
 
 impl Frames {
     fn new() -> Frames {
-        Frames { ctx: egui::Context::default(), time: 0.0 }
+        Frames { ctx: crate::gui::headless::context(), time: 0.0 }
     }
 
     /// One frame with `events`, `draw` in a panel `w` points wide (its content `w - 16` wide).
     fn run(&mut self, events: Vec<Event>, w: f32, mut draw: impl FnMut(&mut egui::Ui)) -> egui::FullOutput {
         self.time += 0.25;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(w, 400.0))), time: Some(self.time), events, ..Default::default() };
-        self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw(ui));
+        self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui)));
         })
     }
 
@@ -88,7 +88,7 @@ fn a_label_with_an_emoji_paints_its_picture_on_the_placeholder() {
         let pic = pics[0];
         assert!((pic.width() - 1.2 * 16.0).abs() < 0.01, "the picture is 1.2 em square: {pic:?}");
         assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
-        let row_rect = galley.rows[row].rect.translate(pos.to_vec2());
+        let row_rect = galley.rows[row].rect().translate(pos.to_vec2());
         assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "centred on its line: {pic:?} in {row_rect:?}");
         // Across, inside the label's rectangle; up and down, centred on it (a 1.2 em picture is a
         // little taller than its line, which never grows for it: rung 3, as in messages).
@@ -214,10 +214,11 @@ fn a_shortened_label_cuts_before_a_whole_emoji_and_shows_its_dots() {
         }
         shortened_at.get_or_insert(w);
         assert_eq!(last.chr, '\u{2026}', "at {w} points a shortened name ends in its dots");
-        let format = &galley.job.sections[last.section_index as usize].format;
+        let last_source = *super::inline::glyph_sources(&galley)[0].last().expect("a glyph");
+        let format = &galley.job.sections[last_source.section].format;
         assert_eq!(format.color, grey, "at {w} points the \"\u{2026}\" is drawn in the name's colour");
         assert_eq!(format.font_id.size, 16.0, "at {w} points the \"\u{2026}\" is the name's size");
-        let dots = Rect::from_min_size(pos + egui::vec2(last.pos.x, 0.0), egui::vec2(last.advance_width, galley.size().y));
+        let dots = Rect::from_min_size(pos + egui::vec2(row.pos.x + last.pos.x, 0.0), egui::vec2(last.advance_width, galley.size().y));
         for pic in &pics {
             assert!(pic.right() <= dots.left() + 0.5, "at {w} points no picture {pic:?} lies over the dots {dots:?}");
         }
@@ -247,7 +248,8 @@ fn a_shortened_label_cuts_before_a_whole_emoji_and_shows_its_dots() {
 
 /// MARKS DRAW NOTHING: U+FE0E (asks for the text look) and a U+FE0F that is no part of a picture take
 /// no room and draw no glyph, with nothing installed and with the pictures; the text keeps them (what
-/// copying gives); a U+FE0F inside a picture stays part of its placeholder.
+/// copying gives); a U+FE0F inside a picture stays part of its placeholder. Since egui 0.33 "no room"
+/// is a ten-thousandth of a point, and the glyph one transparent pixel at most.
 ///
 /// Seen red 2026-12-05 with `drawn_as_nothing` answering false for every character (the marks laid
 /// out as before): "\"a\\u{fe0e}b\" is as wide as \"ab\" (nothing installed: true): 34.375 for
@@ -274,10 +276,11 @@ fn marks_draw_nothing() {
             let (_, p) = drawn(&out, plain);
             assert!((m.size().x - p.size().x).abs() < 0.01, "{marked:?} is as wide as {plain:?} (nothing installed: {}): {} for {}", !installed, m.size().x, p.size().x);
             assert_eq!(m.job.text, marked, "the text keeps its mark");
-            let mark = m.rows[0].glyphs.iter().find(|g| super::drawn_as_nothing(g.chr)).expect("the mark is a glyph of the text");
-            assert_eq!(mark.advance_width, 0.0, "{marked:?}: the mark takes no room");
-            assert_eq!(m.job.sections[mark.section_index as usize].format.color, Color32::TRANSPARENT, "{marked:?}: the mark draws nothing");
-            assert!(mark.uv_rect.is_nothing(), "{marked:?}: no glyph is drawn for the mark");
+            let at = m.rows[0].glyphs.iter().position(|g| super::drawn_as_nothing(g.chr)).expect("the mark is a glyph of the text");
+            let mark = &m.rows[0].glyphs[at];
+            assert_eq!(m.job.sections[super::inline::glyph_sources(&m)[0][at].section].format.color, Color32::TRANSPARENT, "{marked:?}: the mark draws nothing");
+            assert!(mark.advance_width < 0.001, "{marked:?}: the mark takes no room: {}", mark.advance_width);
+            assert!(mark.uv_rect.size.max_elem() <= 1.0, "{marked:?}: the mark's glyph is a pixel at most: {:?}", mark.uv_rect.size);
         }
     }
     // A U+FE0F inside a picture is its placeholder's, not cut out on its own.

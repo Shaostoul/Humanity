@@ -56,10 +56,10 @@ pub fn on_start_in(state: &mut GuiState, dir: &std::path::Path) {
 /// Draw the offer while there is one.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(offer) = state.identity_restore.clone() else { return };
-    let id = egui::Id::new(ID);
+    let id = egui::Id::unique(ID);
     let shade = layers::shade(ctx, id, layers::Close::Decide, Theme::c32(&theme.bg_modal));
     // As wide as the passphrase window, or the visible width less the margins on a phone.
-    let w = (ctx.screen_rect().width() - 56.0).clamp(200.0, 420.0);
+    let w = (ctx.content_rect().width() - 56.0).clamp(200.0, 420.0);
     let now = ctx.input(|i| i.time);
     let date = crate::gui::pages::chat::format_date_minute(offer.kept_ms);
     let window = layers::window(ctx, id, t("identity_restore.title"), layers::Layer::PopupWindow)
@@ -67,7 +67,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size(egui::vec2(w, 0.0))
-        .frame(Frame::window(&ctx.style())
+        .frame(Frame::window(&ctx.global_style())
             .fill(theme.bg_card())
             .corner_radius(CornerRadius::same(8))
             .stroke(Stroke::new(1.0_f32, theme.accent()))
@@ -153,14 +153,14 @@ mod tests {
                 _ => {}
             }
         }
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         // A phone's screen (the OnePlus 9 Pro the pilot tests on, 412 x 915 points), and two
         // frames: a window lays itself out on its first.
         let phone = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(412.0, 915.0));
         let input = || egui::RawInput { screen_rect: Some(phone), ..Default::default() };
-        let _ = ctx.run(input(), |ctx| draw(ctx, &theme, &mut state));
-        let out = ctx.run(input(), |ctx| draw(ctx, &theme, &mut state));
+        let _ = ctx.run_pass(input(), |ctx| draw(ctx, &theme, &mut state));
+        let out = ctx.run_pass(input(), |ctx| draw(ctx, &theme, &mut state));
         let mut drawn = Vec::new();
         out.shapes.iter().for_each(|c| words(&c.shape, &mut drawn));
         for key in ["identity_restore.restore", "identity_restore.fresh"] {

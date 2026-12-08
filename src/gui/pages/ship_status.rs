@@ -136,11 +136,11 @@ fn air_rows(gs: &GuiState) -> Vec<Row> {
 
 /// The page.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         ScrollArea::vertical().id_salt("ship_status_page").auto_shrink([false, false]).show(ui, |ui| {
             draw_page(ui, theme, state);
         });
-    });
+    }));
 }
 
 fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

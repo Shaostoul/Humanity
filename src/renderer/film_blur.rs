@@ -456,7 +456,7 @@ impl FilmBlur {
                 primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
                 multisample: wgpu::MultisampleState::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
@@ -479,8 +479,8 @@ impl FilmBlur {
                 module: &module,
                 entry_point: Some("vs_cover"),
                 buffers: &[
-                    wgpu::VertexBufferLayout { array_stride: std::mem::size_of::<humanity_core::vertex::Vertex>() as u64, step_mode: wgpu::VertexStepMode::Vertex, attributes: &position },
-                    wgpu::VertexBufferLayout { array_stride: COVER_INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance_attrs },
+                    Some(wgpu::VertexBufferLayout { array_stride: std::mem::size_of::<humanity_core::vertex::Vertex>() as u64, step_mode: wgpu::VertexStepMode::Vertex, attributes: &position }),
+                    Some(wgpu::VertexBufferLayout { array_stride: COVER_INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance_attrs }),
                 ],
                 compilation_options: Default::default(),
             },
@@ -490,13 +490,13 @@ impl FilmBlur {
             // The scene's depth tested as the films' own near faces test it (reverse-Z), never written.
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Greater,
+                depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::Greater),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         let clamp = wgpu::AddressMode::ClampToEdge;
@@ -514,7 +514,7 @@ impl FilmBlur {
             address_mode_v: clamp,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -703,7 +703,7 @@ impl FilmBlur {
                 })
             };
             let clear = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
-            let attach = |view| Some(wgpu::RenderPassColorAttachment { view, resolve_target: None, ops: clear });
+            let attach = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: clear });
             let colour = [attach(target), attach(&pyr.depth_base)];
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some(if lvl == 0 { "Film Blur Base Pass" } else { "Film Blur Pyramid Pass" }),
@@ -742,7 +742,7 @@ impl FilmBlur {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Film Coverage Pass"),
             timestamp_writes: timer,
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &pyr.mask, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &pyr.mask, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: depth, depth_ops: None, stencil_ops: None }),
             ..Default::default()
         });
@@ -886,7 +886,7 @@ impl Renderer {
                 label: Some("Film Far Side Pass"),
                 timestamp_writes: self.pass_timer("gpu.film_far"),
                 color_attachments: &[
-                    Some(wgpu::RenderPassColorAttachment { view, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } }),
+                    Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } }),
                     self.motion_attachment(taa::MotionLoad::Load),
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {

@@ -59,7 +59,7 @@ fn the_empty_piece_never_reads_the_file() {
 /// its upload started, ...").
 #[test]
 fn carry_on_finishes_from_the_servers_copy_whatever_the_local_file() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     let path = humanity_core::test_temp::file("media_r4_gone", "webm");
@@ -164,7 +164,7 @@ fn a_cancel_the_server_did_not_confirm_is_said_and_kept() {
 /// it stays on the server.").
 #[test]
 fn cancelling_an_upload_that_is_up_needs_no_signature() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     assert!(state.private_key_bytes.is_none(), "no identity unlocked: no signature");
@@ -216,7 +216,7 @@ fn an_unfinished_upload_stays_listed_until_the_server_confirms_its_cancel() {
     let m = egui::Modifiers::default();
     let input = |events| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
     for events in [vec![egui::Event::PointerMoved(pos)], vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }], vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]] {
-        let _ = ctx.run(input(events), |ctx| draw(ctx, &theme, &mut state));
+        let _ = ctx.run_pass(input(events), |ctx| draw(ctx, &theme, &mut state));
     }
     // The server answered busy; the page waits a moment before asking again.
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -272,7 +272,7 @@ fn until_no_uploads(ctx: &egui::Context, state: &mut GuiState) {
 /// got): "said in the server's words" (left: "Cancelled: nothing of it stays on the server.").
 #[test]
 fn a_cancelled_publish_is_said_cancelled_only_when_taken_off() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (base, seen) = http_server(vec![
         (Duration::from_millis(400), 200, r#"{"ok":true,"item":{"id":50,"url":"/uploads/1700_clip.webm"}}"#),
         (Duration::ZERO, 500, "storage: disk full"),
@@ -293,7 +293,7 @@ fn a_cancelled_publish_is_said_cancelled_only_when_taken_off() {
 /// server.").
 #[test]
 fn a_publish_with_no_signature_to_take_it_off_says_so() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (base, seen) = http_server(vec![(Duration::ZERO, 200, r#"{"ok":true,"item":{"id":51,"url":"/uploads/1700_clip.webm"}}"#)]);
     let (mut state, local, _f) = publishing_upload(&ctx, &base, "r4_locked");
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -318,7 +318,7 @@ fn a_publish_with_no_signature_to_take_it_off_says_so() {
 /// server address abandons no upload (left: 0 / right: 1)".
 #[test]
 fn typing_a_server_address_never_abandons_uploads() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.connected_server_url = SERVER.to_string();
     state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
@@ -397,7 +397,7 @@ fn a_stale_resume_never_cuts_an_allowances_wait_short() {
 /// timed out with no upload for it.
 #[test]
 fn files_chosen_with_the_first_are_added_to_the_item_once_it_is_published() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (base, _seen) = http_server(vec![(Duration::ZERO, 200, r#"{"ok":true,"item":{"id":52,"url":"/uploads/1700_clip.webm"}}"#)]);
     let mut state = page_state(demo_answer(), true);
     state.server_url = base.to_string();

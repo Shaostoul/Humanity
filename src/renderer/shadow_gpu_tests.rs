@@ -93,29 +93,30 @@ fn the_gpu_test_keeps_exactly_the_casters_the_processor_rule_keeps() {
     assert!(kept > 100 && out > 100 && culled > 0, "the scene must exercise every branch: kept {kept}, out {out}, culled by the shadow-caster cull {culled}");
 }
 
-/// THE FALLBACK RUNS WHEN A FEATURE IS MISSING: without any one of the three features the path is
-/// the per-draw loop, and the notice names what is missing; with all three the GPU draws, unless
-/// the showcase pin asks for the old loop. Seen red 2026-11-13 with `draw_path` checking only
-/// MULTI_DRAW_INDIRECT: "without indirect_count: Gpu".
+/// THE FALLBACK RUNS WHEN A FEATURE IS MISSING: without any one of the three (indirect execution,
+/// a downlevel flag since wgpu 27, and two features) the path is the per-draw loop, and the notice
+/// names what is missing; with all three the GPU draws, unless the showcase pin asks for the old
+/// loop. Seen red 2026-11-13 with `draw_path` checking only MULTI_DRAW_INDIRECT: "without
+/// indirect_count: Gpu".
 #[test]
 fn the_per_draw_loop_runs_when_the_device_lacks_a_feature() {
-    let all = required_features();
+    let all = Granted::all();
     assert_eq!(draw_path(all, false), DrawPath::Gpu);
     assert_eq!(draw_path(all, true), DrawPath::CpuPinned);
-    assert_eq!(draw_path(all | wgpu::Features::TIMESTAMP_QUERY, false), DrawPath::Gpu);
+    let more = Granted { features: all.features | wgpu::Features::TIMESTAMP_QUERY, downlevel: wgpu::DownlevelFlags::all() };
+    assert_eq!(draw_path(more, false), DrawPath::Gpu);
     assert!(missing_features(all).is_empty());
-    for (f, word) in [
-        (wgpu::Features::MULTI_DRAW_INDIRECT, "multi_draw_indirect"),
-        (wgpu::Features::MULTI_DRAW_INDIRECT_COUNT, "indirect_count"),
-        (wgpu::Features::INDIRECT_FIRST_INSTANCE, "first_instance"),
+    for (granted, word) in [
+        (Granted { downlevel: wgpu::DownlevelFlags::empty(), ..all }, "multi_draw_indirect"),
+        (Granted { features: all.features - wgpu::Features::MULTI_DRAW_INDIRECT_COUNT, ..all }, "indirect_count"),
+        (Granted { features: all.features - wgpu::Features::INDIRECT_FIRST_INSTANCE, ..all }, "first_instance"),
     ] {
-        let granted = all - f;
         assert_eq!(draw_path(granted, false), DrawPath::CpuNoFeature, "without {word}: {:?}", draw_path(granted, false));
         assert_eq!(draw_path(granted, true), DrawPath::CpuNoFeature, "the pin cannot turn on what the device lacks");
         assert_eq!(missing_features(granted), vec![word]);
         assert_eq!(mask_ids(missing_mask(granted)), vec![word]);
     }
-    assert_eq!(draw_path(wgpu::Features::empty(), false), DrawPath::CpuNoFeature);
+    assert_eq!(draw_path(Granted::none(), false), DrawPath::CpuNoFeature);
 }
 
 /// THE ARENA COPIES A MESH AGAIN WHEN IT CHANGES: kept while its serial holds (nothing copied), a
@@ -296,8 +297,8 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer, off
     queue.submit(Some(enc.finish()));
     let slice = staging.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::Maintain::Wait);
-    let out = slice.get_mapped_range().to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     staging.unmap();
     out
 }
@@ -324,7 +325,7 @@ fn the_gpu_cull_writes_the_draws_the_old_loop_made() {
     let tri = crate::renderer::mesh::Mesh::from_vertices(&device, &tri_v, &[0, 1, 2, 2, 1, 3, 3, 1, 4]);
     let meshes = vec![tri, cube];
     let (vl, tl) = layouts(&device);
-    let mut gpu = GpuCasters::new(&device, &vl, &tl);
+    let mut gpu = GpuCasters::new(&device, opened.downlevel, &vl, &tl);
     assert!(gpu.available);
     gpu.book.begin_frame(true);
     let slots: Vec<ArenaSlot> = meshes.iter().enumerate().map(|(id, m)| gpu.place(&device, id, id as u64 + 1, m).expect("placed")).collect();
@@ -432,7 +433,7 @@ fn each_new_caster_class_is_culled_by_the_processor_rule() {
     let tri = crate::renderer::mesh::Mesh::from_vertices(&device, &tri_v, &[0, 1, 2, 2, 1, 3, 3, 1, 4]);
     let meshes = vec![tri, cube];
     let (vl, tl) = layouts(&device);
-    let mut gpu = GpuCasters::new(&device, &vl, &tl);
+    let mut gpu = GpuCasters::new(&device, opened.downlevel, &vl, &tl);
     gpu.book.begin_frame(true);
     let slots: Vec<ArenaSlot> = meshes.iter().enumerate().map(|(id, m)| gpu.place(&device, id, id as u64 + 1, m).expect("placed")).collect();
     // The batches, set by set: (set, mesh) -> batch; set 1 reads the meshes' own ranges.
@@ -539,7 +540,7 @@ fn a_skinned_body_casts_from_the_vertices_skinned_this_frame() {
     let Some(opened) = device() else { return };
     let (device, queue) = (&opened.device, &opened.queue);
     let (vl, tl) = layouts(&device);
-    let mut gpu = GpuCasters::new(&device, &vl, &tl);
+    let mut gpu = GpuCasters::new(&device, opened.downlevel, &vl, &tl);
     let quad = |x0: f32| -> Vec<humanity_core::vertex::Vertex> {
         [(x0, -0.5), (x0 + 0.5, -0.5), (x0, 0.5), (x0 + 0.5, 0.5)].iter().map(|&(x, y)| humanity_core::vertex::Vertex { position: [x, y, 0.0], normal: [0.0, 0.0, 1.0], uv: [0.0, 0.0] }).collect()
     };
@@ -601,8 +602,8 @@ fn a_skinned_body_casts_from_the_vertices_skinned_this_frame() {
         queue.submit(Some(enc.finish()));
         let slice = buf.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        device.poll(wgpu::Maintain::Wait);
-        let bytes = slice.get_mapped_range().to_vec();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let bytes = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
         let (mut left, mut right) = (0, 0);
         for y in 0..side as usize {
             for x in 0..side as usize {
@@ -718,7 +719,7 @@ fn the_sway_set_bends_with_the_wind_and_cuts_by_the_albedo() {
     let Some(opened) = device() else { return };
     let (device, queue) = (&opened.device, &opened.queue);
     let (vl, tl) = layouts(&device);
-    let mut gpu = GpuCasters::new(&device, &vl, &tl);
+    let mut gpu = GpuCasters::new(&device, opened.downlevel, &vl, &tl);
     let quad: Vec<humanity_core::vertex::Vertex> = [(-0.05f32, 0.0f32, 0.0f32), (0.05, 0.0, 1.0), (-0.05, 1.0, 0.0), (0.05, 1.0, 1.0)].iter().map(|&(x, y, u)| humanity_core::vertex::Vertex { position: [x, y, 0.0], normal: [0.0, 0.0, 1.0], uv: [u, y] }).collect();
     let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("stem"), contents: bytemuck::cast_slice(&quad), usage });
@@ -794,8 +795,8 @@ fn the_sway_set_bends_with_the_wind_and_cuts_by_the_albedo() {
         queue.submit(Some(enc.finish()));
         let slice = buf.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        device.poll(wgpu::Maintain::Wait);
-        let bytes = slice.get_mapped_range().to_vec();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let bytes = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
         let mut covered = Vec::new();
         for y in 0..side as usize {
             for x in 0..side as usize {

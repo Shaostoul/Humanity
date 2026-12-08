@@ -32,7 +32,7 @@ pub const HELP: [(&str, &str); 11] = [
 /// Act on the shortcuts pressed this frame (taking each key, so nothing else acts on it too). `sh` is
 /// the piece as the page shows it (Previous, Next and Like change or keep it).
 pub(super) fn handle(ctx: &egui::Context, state: &mut GuiState, sh: &mut Shown) {
-    if ctx.wants_keyboard_input() || state.music_page.import_picker.is_some() || state.music_page.export_picker.is_some() {
+    if ctx.egui_wants_keyboard_input() || state.music_page.import_picker.is_some() || state.music_page.export_picker.is_some() {
         return;
     }
     let pressed = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
@@ -78,7 +78,7 @@ pub(super) fn handle(ctx: &egui::Context, state: &mut GuiState, sh: &mut Shown) 
     }
     if pressed(Key::Slash) {
         state.music_page.tab = Tab::Written;
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(super::written::SEARCH_ID)));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(super::written::SEARCH_ID)));
     }
 }
 

@@ -42,9 +42,11 @@
 //! falls in, a handful a frame. A mesh whose buffers cannot be copied (made without `COPY_SRC`)
 //! stays on the old loop too, and the log line counts all of them.
 //!
-//! THE FALLBACK. The path needs three device features (`required_features`): multi-draw indirect,
-//! its count variant and a first instance in indirect draws. A device without them (Metal in wgpu
-//! 24, some older cards) draws every caster through the per-draw loop exactly as before
+//! THE FALLBACK. The path needs three things of a device (`Granted`): indirect draws at all (wgpu's
+//! `INDIRECT_EXECUTION` downlevel flag, which since wgpu 27 is all a multi-draw needs: the
+//! MULTI_DRAW_INDIRECT feature was folded into it), the multi-draw's count variant and a first
+//! instance in indirect draws (two features). A device without them (Metal in wgpu 24, some older
+//! cards) draws every caster through the per-draw loop exactly as before
 //! (`DrawPath::CpuNoFeature`), and Settings > Graphics says so in words under Room light shadows
 //! (the hardware-notice rule). Showcase `shadow_gpu` "0" forces the old loop on any device: the red
 //! twin, whose picture must equal this path's.
@@ -75,9 +77,29 @@ pub const INSTANCE_BYTES: u64 = 80;
 /// The compute shader's workgroup width.
 const WORKGROUP: u32 = 64;
 
-/// The device features the GPU-driven path needs.
+/// The device features the GPU-driven path needs (with indirect execution, `Granted`).
 pub fn required_features() -> wgpu::Features {
-    wgpu::Features::MULTI_DRAW_INDIRECT | wgpu::Features::MULTI_DRAW_INDIRECT_COUNT | wgpu::Features::INDIRECT_FIRST_INSTANCE
+    wgpu::Features::MULTI_DRAW_INDIRECT_COUNT | wgpu::Features::INDIRECT_FIRST_INSTANCE
+}
+
+/// What a device offers the path: the features it was granted, and its adapter's downlevel flags
+/// (a device cannot be asked for those, so the renderer carries them from the adapter).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Granted {
+    pub features: wgpu::Features,
+    pub downlevel: wgpu::DownlevelFlags,
+}
+
+impl Granted {
+    /// Everything the path needs.
+    pub fn all() -> Self {
+        Granted { features: required_features(), downlevel: wgpu::DownlevelFlags::INDIRECT_EXECUTION }
+    }
+
+    /// Nothing the path needs.
+    pub fn none() -> Self {
+        Granted { features: wgpu::Features::empty(), downlevel: wgpu::DownlevelFlags::empty() }
+    }
 }
 
 /// Which way the shadow atlas's plain casters are drawn.
@@ -92,9 +114,9 @@ pub enum DrawPath {
     CpuPinned,
 }
 
-/// The path a device with `granted` features draws by, with the showcase pin.
-pub fn draw_path(granted: wgpu::Features, pinned_off: bool) -> DrawPath {
-    if !granted.contains(required_features()) {
+/// The path a device offering `granted` draws by, with the showcase pin.
+pub fn draw_path(granted: Granted, pinned_off: bool) -> DrawPath {
+    if missing_mask(granted) != 0 {
         DrawPath::CpuNoFeature
     } else if pinned_off {
         DrawPath::CpuPinned
@@ -103,26 +125,31 @@ pub fn draw_path(granted: wgpu::Features, pinned_off: bool) -> DrawPath {
     }
 }
 
-/// The three features, each with its id: the log names it, and the Settings notice reads its words
-/// at `graphics.local_shadows_feature.<id>`.
-pub const FEATURES: [(wgpu::Features, &str); 3] = [
-    (wgpu::Features::MULTI_DRAW_INDIRECT, "multi_draw_indirect"),
-    (wgpu::Features::MULTI_DRAW_INDIRECT_COUNT, "indirect_count"),
-    (wgpu::Features::INDIRECT_FIRST_INSTANCE, "first_instance"),
+/// The three things the path needs, each a feature or a downlevel flag, with its id: the log names
+/// it, and the Settings notice reads its words at `graphics.local_shadows_feature.<id>`
+/// ("multi_draw_indirect" is indirect execution since wgpu 27, which folded the feature into it).
+pub const FEATURES: [(wgpu::Features, wgpu::DownlevelFlags, &str); 3] = [
+    (wgpu::Features::empty(), wgpu::DownlevelFlags::INDIRECT_EXECUTION, "multi_draw_indirect"),
+    (wgpu::Features::MULTI_DRAW_INDIRECT_COUNT, wgpu::DownlevelFlags::empty(), "indirect_count"),
+    (wgpu::Features::INDIRECT_FIRST_INSTANCE, wgpu::DownlevelFlags::empty(), "first_instance"),
 ];
 
-/// The features a device lacks for the path, one bit each in `FEATURES`' order (0 = it has them all).
-pub fn missing_mask(granted: wgpu::Features) -> u8 {
-    FEATURES.iter().enumerate().filter(|(_, (f, _))| !granted.contains(*f)).fold(0u8, |m, (i, _)| m | 1 << i)
+/// What a device lacks for the path, one bit each in `FEATURES`' order (0 = it has them all).
+pub fn missing_mask(granted: Granted) -> u8 {
+    FEATURES
+        .iter()
+        .enumerate()
+        .filter(|(_, (f, d, _))| !(granted.features.contains(*f) && granted.downlevel.contains(*d)))
+        .fold(0u8, |m, (i, _)| m | 1 << i)
 }
 
 /// The ids of the features in `mask` (`missing_mask`).
 pub fn mask_ids(mask: u8) -> Vec<&'static str> {
-    FEATURES.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, (_, id))| *id).collect()
+    FEATURES.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, (_, _, id))| *id).collect()
 }
 
-/// The ids of the features a device lacks for the path, for the log (empty when it has them all).
-pub fn missing_features(granted: wgpu::Features) -> Vec<&'static str> {
+/// The ids of what a device lacks for the path, for the log (empty when it has them all).
+pub fn missing_features(granted: Granted) -> Vec<&'static str> {
     mask_ids(missing_mask(granted))
 }
 
@@ -534,7 +561,7 @@ const ARENA_I0: u32 = 1 << 22;
 
 /// The GPU-driven casters' buffers and pipelines.
 pub struct GpuCasters {
-    /// The device has the features (`required_features`).
+    /// The device has everything the path needs (`Granted::all`).
     pub available: bool,
     pub missing: Vec<&'static str>,
     pub missing_mask: u8,
@@ -599,9 +626,9 @@ impl DrawPipes {
             wgpu::VertexAttribute { offset: 0, shader_location: 0, format: wgpu::VertexFormat::Float32x3 },
             wgpu::VertexAttribute { offset: 24, shader_location: 6, format: wgpu::VertexFormat::Float32x2 },
         ];
-        let make = |label: &str, src: &str, vs: &str, fs: Option<&str>, layouts: &[&wgpu::BindGroupLayout], vertex: &[wgpu::VertexAttribute], instance: &[wgpu::VertexAttribute]| {
+        let make = |label: &str, src: &str, vs: &str, fs: Option<&str>, layouts: &[Option<&wgpu::BindGroupLayout>], vertex: &[wgpu::VertexAttribute], instance: &[wgpu::VertexAttribute]| {
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(src.into()) });
-            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: layouts, push_constant_ranges: &[] });
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: layouts, immediate_size: 0 });
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&layout),
@@ -609,8 +636,8 @@ impl DrawPipes {
                     module: &module,
                     entry_point: Some(vs),
                     buffers: &[
-                        wgpu::VertexBufferLayout { array_stride: VERTEX_BYTES, step_mode: wgpu::VertexStepMode::Vertex, attributes: vertex },
-                        wgpu::VertexBufferLayout { array_stride: INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: instance },
+                        Some(wgpu::VertexBufferLayout { array_stride: VERTEX_BYTES, step_mode: wgpu::VertexStepMode::Vertex, attributes: vertex }),
+                        Some(wgpu::VertexBufferLayout { array_stride: INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: instance }),
                     ],
                     compilation_options: Default::default(),
                 },
@@ -620,13 +647,13 @@ impl DrawPipes {
                 primitive: wgpu::PrimitiveState { cull_mode: None, ..Default::default() },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
-                    depth_write_enabled: true,
-                    depth_compare: wgpu::CompareFunction::Less,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
                 multisample: Default::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
@@ -642,9 +669,9 @@ impl DrawPipes {
         let sway_params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("Shadow GPU Sway Wind"), size: 32, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let sway_group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("Shadow GPU Sway Wind BG"), layout: &sway_layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: sway_params.as_entire_binding() }] });
         DrawPipes {
-            plain: make("Shadow GPU Plain Pipeline", PLAIN_WGSL, "vs_shadow_instanced", None, &[view_layout], &plain_vertex, &instance_attrs[..4]),
-            cutout: make("Shadow GPU Cutout Pipeline", CUTOUT_WGSL, "vs_cutout", Some("fs_cutout"), &[view_layout, texture_layout], &cut_vertex, &instance_attrs),
-            sway: make("Shadow GPU Sway Pipeline", SWAY_WGSL, "vs_sway", Some("fs_sway"), &[view_layout, texture_layout, &sway_layout], &cut_vertex, &instance_attrs),
+            plain: make("Shadow GPU Plain Pipeline", PLAIN_WGSL, "vs_shadow_instanced", None, &[Some(view_layout)], &plain_vertex, &instance_attrs[..4]),
+            cutout: make("Shadow GPU Cutout Pipeline", CUTOUT_WGSL, "vs_cutout", Some("fs_cutout"), &[Some(view_layout), Some(texture_layout)], &cut_vertex, &instance_attrs),
+            sway: make("Shadow GPU Sway Pipeline", SWAY_WGSL, "vs_sway", Some("fs_sway"), &[Some(view_layout), Some(texture_layout), Some(&sway_layout)], &cut_vertex, &instance_attrs),
             sway_params,
             sway_group,
         }
@@ -701,7 +728,7 @@ impl CullPipes {
             label: Some("Shadow Cull Layout"),
             entries: &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, ro), entry(2, ro), entry(3, ro), entry(4, rw), entry(5, rw), entry(6, rw), entry(7, rw)],
         });
-        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Cull Pipeline Layout"), bind_group_layouts: &[&layout], push_constant_ranges: &[] });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Cull Pipeline Layout"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let pipe = |entry: &str| {
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some(entry),
@@ -728,11 +755,12 @@ fn ensure(device: &wgpu::Device, have: &mut Option<wgpu::Buffer>, bytes: u64, la
 }
 
 impl GpuCasters {
-    /// `view_layout` is the fast path's views group (the sets' group 0), `texture_layout` the
-    /// megashader's group 3 (a material's albedo, the cutout sets' group 1).
-    pub fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout, texture_layout: &wgpu::BindGroupLayout) -> Self {
-        let granted = device.features();
-        let available = granted.contains(required_features());
+    /// `downlevel` is the adapter's downlevel flags, `view_layout` the fast path's views group
+    /// (the sets' group 0), `texture_layout` the megashader's group 3 (a material's albedo, the
+    /// cutout sets' group 1).
+    pub fn new(device: &wgpu::Device, downlevel: wgpu::DownlevelFlags, view_layout: &wgpu::BindGroupLayout, texture_layout: &wgpu::BindGroupLayout) -> Self {
+        let granted = Granted { features: device.features(), downlevel };
+        let available = missing_mask(granted) == 0;
         let max = device.limits().max_buffer_size;
         GpuCasters {
             available,

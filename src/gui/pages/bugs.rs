@@ -360,9 +360,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     });
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // The whole page scrolls, its header too, the way the website's Bugs page does
             // (2026-11-27). Turned sideways on a phone with the keyboard up, the visible area is about
             // 198 points high; the top menu's rows took 89 of them and a header held above the scroll
@@ -418,7 +418,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint_text(t("bugs.title_placeholder"))
                                 .layouter(&mut widgets::emoji::text_box::one_line),
                             ui,
-                        ).response.hint("bugs.title_hint");
+                        ).response.response.hint("bugs.title_hint");
                         // Above the phone's keyboard once tapped (gui/visible_area.rs).
                         crate::gui::visible_area::keep_in_view(ui, &title_box);
                         ui.add_space(theme.spacing_xs);
@@ -432,7 +432,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint_text(t("bugs.description_placeholder"))
                                 .layouter(&mut widgets::emoji::text_box::lines),
                             ui,
-                        ).response.hint("bugs.description_hint");
+                        ).response.response.hint("bugs.description_hint");
                         crate::gui::visible_area::keep_in_view(ui, &description_box);
                         ui.add_space(theme.spacing_xs);
 
@@ -610,5 +610,5 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 });
             });
-        });
+        }));
 }

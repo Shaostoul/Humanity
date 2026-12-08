@@ -197,12 +197,12 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
 fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;
-    egui::TopBottomPanel::top("settings_sections_narrow")
+    ctx.root_ui(|root| egui::Panel::top("settings_sections_narrow")
         .frame(Frame::NONE
             .fill(theme.bg_sidebar())
             .inner_margin(egui::Margin::symmetric(8, 6))
             .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
                 let current = SECTIONS.iter().find(|(_, c)| *c == state.settings.category).map_or("", |(l, _)| *l);
@@ -223,7 +223,7 @@ fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                     state.go_to(crate::gui::history::Place::settings(cat), crate::gui::How::Beside);
                 }
             });
-        });
+        }));
 }
 
 pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
@@ -231,20 +231,23 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
     // sections are one list at the top instead of a column beside them, so each section gets the
     // whole width (2026-11-27, docs/design/phone-tester-path.md: at 412 points the column left the
     // sections about 200, and their words ran past the right edge).
-    let narrow = ctx.screen_rect().width() < crate::gui::widgets::window_fit::SMALL;
+    let narrow = ctx.content_rect().width() < crate::gui::widgets::window_fit::SMALL;
     if narrow {
         draw_sections_narrow(ctx, theme, state);
     }
-    // Left sidebar: Table of Contents with jump links
-    egui::SidePanel::left("settings_sidebar")
-        .default_width(180.0)
-        .min_width(140.0)
-        .max_width(240.0)
+    // Left sidebar: Table of Contents with jump links. Shown whenever the window is wide enough: since
+    // egui 0.35 a collapsible panel can be dragged shut by its edge, but its open flag here is made
+    // fresh each frame from the window's width, so a drag never hides it for good.
+    let mut wide = !narrow;
+    ctx.root_ui(|root| egui::Panel::left("settings_sidebar")
+        .default_size(180.0)
+        .min_size(140.0)
+        .max_size(240.0)
         .frame(Frame::NONE
             .fill(theme.bg_sidebar())
             .inner_margin(egui::Margin::symmetric(8, 12))
             .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show_animated(ctx, !narrow, |ui| {
+        .show_collapsible(root, &mut wide, |ui| {
             ui.label(RichText::new("Settings").size(theme.font_size_heading).color(theme.text_primary()));
             ui.add_space(theme.spacing_md);
 
@@ -265,7 +268,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                 let text_color = if is_active { Color32::WHITE } else { accent };
                 let a = accent;
                 let bg = if is_active {
-                    Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 34)
+                    crate::gui::theme::translucent(a, 34)
                 } else {
                     Color32::TRANSPARENT
                 };
@@ -294,12 +297,12 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     state.go_to(crate::gui::history::Place::settings(*cat), crate::gui::How::Beside);
                 }
             }
-        });
+        }));
 
     // Right content area: all sections in one infinite scroll
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
             let reduce = state.settings.reduce_motion;
             crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
@@ -359,8 +362,8 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                         // existing theme tokens (see `section_accent`), so they
                         // stay editable and adjacent sections differ at a glance.
                         let accent = section_accent(*cat, theme);
-                        let tint = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 12);
-                        let edge = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 110);
+                        let tint = crate::gui::theme::translucent(accent, 12);
+                        let edge = crate::gui::theme::translucent(accent, 110);
                         let mut heading_rect = egui::Rect::NOTHING;
                         Frame::NONE
                             .fill(tint)
@@ -413,7 +416,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     }
                     state.settings.category = active_section;
                 });
-        });
+        }));
 }
 
 /// How many frames a jump to a section holds that section at the top while the page settles.
@@ -429,7 +432,7 @@ const SECTION_HOLD_FRAMES: u8 = 30;
 /// moves under it), with a frame asked for each time so a phone drawing only on change keeps
 /// drawing, and the person's first touch or scroll lets go of it at once.
 fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
-    let id = egui::Id::new("settings_section_hold");
+    let id = egui::Id::unique("settings_section_hold");
     let fresh = if ui.ctx().will_discard() { None } else { state.settings.scroll_to_section.take() };
     if let Some(target) = fresh {
         ui.ctx().data_mut(|d| d.insert_temp(id, (target, SECTION_HOLD_FRAMES)));
@@ -437,7 +440,8 @@ fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(Se
     let Some((target, left)) = ui.ctx().data(|d| d.get_temp::<(SettingsCategory, u8)>(id)) else { return };
     // Not on the frame the jump is asked for: the tap that chose a section (the narrow section box,
     // whose press and release a phone can hand over in one frame) is not the person scrolling away.
-    let person = fresh.is_none() && ui.input(|i| i.pointer.any_pressed() || i.raw_scroll_delta != Vec2::ZERO);
+    let person = fresh.is_none()
+        && ui.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. })));
     if person || left == 0 {
         ui.ctx().data_mut(|d| d.remove::<(SettingsCategory, u8)>(id));
         return;
@@ -942,7 +946,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 // via alpha rather than a hardcoded brown.
                 let w = theme.warning();
                 egui::Frame::NONE
-                    .fill(Color32::from_rgba_unmultiplied(w.r(), w.g(), w.b(), 40))
+                    .fill(crate::gui::theme::translucent(w, 40))
                     .corner_radius(CornerRadius::same(4))
                     .inner_margin(8.0)
                     .stroke(Stroke::new(1.0_f32, theme.warning()))
@@ -1021,7 +1025,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                         if let Some((_, tex)) = &state.link_device_qr {
                             ui.add_space(theme.spacing_xs);
                             // The code carries the account: covered until shown, like the words.
-                            let side = tex.size_vec2().x;
+                            let side = tex.resolution_vec2().x;
                             widgets::phrase_cover::code(ui, theme, "link_device_qr", side, |ui| {
                                 ui.image(egui::load::SizedTexture::from_handle(tex));
                             });
@@ -1048,7 +1052,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.add_space(theme.spacing_xs);
             ui.label(RichText::new("Generate a brand-new identity (a new recovery phrase and keys) on this device, replacing the current one, for moving away from a key that was exposed. Write down your current recovery phrase above first if you still need it.").color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
-            let regen_id = egui::Id::new("regen_identity_confirm");
+            let regen_id = egui::Id::unique("regen_identity_confirm");
             let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
             if !regen_confirming {
                 if widgets::secondary_button(ui, theme, "Generate New Identity (replace current)") {
@@ -2565,8 +2569,8 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     ui.add_space(theme.spacing_sm);
 
     let now = ui.input(|i| i.time);
-    let flash_t_id = egui::Id::new("widget_bench_flash_t");
-    let flash_l_id = egui::Id::new("widget_bench_flash_l");
+    let flash_t_id = egui::Id::unique("widget_bench_flash_t");
+    let flash_l_id = egui::Id::unique("widget_bench_flash_l");
 
     // Buttons: every variant, inert.
     ui.label(RichText::new("Buttons").size(theme.body_size).strong().color(theme.text_primary()));
@@ -2585,7 +2589,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     // Toggle: state parked in egui memory so it survives frames without a
     // GuiState field (it's a demo, not a real setting).
     ui.label(RichText::new("Toggle").size(theme.body_size).strong().color(theme.text_primary()));
-    let toggle_id = egui::Id::new("widget_bench_toggle");
+    let toggle_id = egui::Id::unique("widget_bench_toggle");
     let mut demo_on = ui.ctx().data_mut(|d| d.get_temp(toggle_id).unwrap_or(false));
     if widgets::toggle(ui, theme, "Sample toggle (inert)", &mut demo_on) {
         ui.ctx().data_mut(|d| d.insert_temp(toggle_id, demo_on));
@@ -2596,7 +2600,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     ui.label(RichText::new("Press-and-hold confirm").size(theme.body_size).strong().color(theme.text_primary()));
     widgets::body_hint(ui, theme, "The gate on destructive actions. Hold to the end to fire; release early to cancel.");
     if crate::gui::pages::chat::hold_to_confirm_button(
-        ui, theme, egui::Id::new("bench_hold_3s"),
+        ui, theme, egui::Id::unique("bench_hold_3s"),
         "Hold-to-confirm ring (3s)", "Hold to fire…", 3.0,
         "Demo only - completing this fires nothing.",
     ) {
@@ -2604,7 +2608,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     }
     ui.add_space(theme.spacing_xs);
     if crate::gui::pages::chat::hold_to_confirm_button(
-        ui, theme, egui::Id::new("bench_hold_5s"),
+        ui, theme, egui::Id::unique("bench_hold_5s"),
         "Hold-to-confirm ring (5s)", "Hold to fire…", 5.0,
         "Demo only - completing this fires nothing.",
     ) {
@@ -2614,7 +2618,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     // The icon-sized pinwheel variant (used e.g. on the forget-server X).
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Pinwheel (2s):").size(theme.font_size_small).color(theme.text_muted()));
-        if widgets::hold_to_confirm(ui, theme, egui::Id::new("bench_hold_wheel"), "\u{00B7}", 2.0, "Demo pinwheel - fires nothing.") {
+        if widgets::hold_to_confirm(ui, theme, egui::Id::unique("bench_hold_wheel"), "\u{00B7}", 2.0, "Demo pinwheel - fires nothing.") {
             ui.ctx().data_mut(|d| { d.insert_temp(flash_t_id, now); d.insert_temp(flash_l_id, "Pinwheel (2s)".to_string()); });
         }
     });
@@ -2647,10 +2651,10 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
     ui.label(RichText::new("Cistercian numerals (experimental)").size(theme.body_size).strong().color(theme.text_primary()));
     widgets::body_hint(ui, theme, "One glyph = a number 0-9999 (a digit in each corner: units top-right, tens top-left, hundreds bottom-right, thousands bottom-left). Bigger numbers chain in base-10000. Shown beside decimal and binary, with a 0-9 key. Retheme in Appearance to recolour it live.");
 
-    let cis_id = egui::Id::new("bench_cistercian_n");
-    let cis_dec_id = egui::Id::new("bench_cistercian_dec");
-    let cis_bin_id = egui::Id::new("bench_cistercian_bin");
-    let cis_key_id = egui::Id::new("bench_cistercian_key");
+    let cis_id = egui::Id::unique("bench_cistercian_n");
+    let cis_dec_id = egui::Id::unique("bench_cistercian_dec");
+    let cis_bin_id = egui::Id::unique("bench_cistercian_bin");
+    let cis_key_id = egui::Id::unique("bench_cistercian_key");
     let mut cis_n: i64 = ui.ctx().data_mut(|d| d.get_temp(cis_id).unwrap_or(1988));
     let mut cis_dec: bool = ui.ctx().data_mut(|d| d.get_temp(cis_dec_id).unwrap_or(true));
     let mut cis_bin: bool = ui.ctx().data_mut(|d| d.get_temp(cis_bin_id).unwrap_or(true));
@@ -3907,9 +3911,9 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // The listing reads a folder per save slot plus each file's size, so it
     // is re-read every 2 seconds (and right after any action here), not on
     // every frame the page is open.
-    let cache_id = egui::Id::new("save_snapshots_listing");
-    let result_id = egui::Id::new("save_snapshots_result");
-    let confirm_id = egui::Id::new("save_snapshots_confirm");
+    let cache_id = egui::Id::unique("save_snapshots_listing");
+    let result_id = egui::Id::unique("save_snapshots_result");
+    let confirm_id = egui::Id::unique("save_snapshots_confirm");
     let now_t = ui.input(|i| i.time);
     let cached = ui.data_mut(|d| d.get_temp::<SnapshotListing>(cache_id));
     let slots = match cached {
@@ -4135,13 +4139,13 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // WITH the file migration, in-app. Copy-first, commit-last, originals
         // kept — see storage.rs's migration safety contract. Two-click confirm;
         // the result line persists in egui temp memory until the next attempt.
-        let migrate_result_id = egui::Id::new("storage_migrate_result");
-        let confirm_id = egui::Id::new("storage_migrate_confirm");
+        let migrate_result_id = egui::Id::unique("storage_migrate_result");
+        let confirm_id = egui::Id::unique("storage_migrate_confirm");
         // ONE migration per session (adversarial-review hardening): after a
         // successful move the switch button is replaced by the restart note,
         // so the mode can't be toggled back and forth against half-reloaded
         // session state. The flag is session-memory; a restart clears it.
-        let migrated_id = egui::Id::new("storage_migrated_this_session");
+        let migrated_id = egui::Id::unique("storage_migrated_this_session");
         let migrated = ui.data_mut(|d| d.get_temp::<bool>(migrated_id).unwrap_or(false));
         let target: Option<(&str, &str)> = match humanity_core::storage::mode() {
             humanity_core::storage::StorageMode::Installed

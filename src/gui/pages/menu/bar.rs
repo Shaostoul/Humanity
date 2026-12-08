@@ -51,12 +51,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
     let path = crumbs::crumbs(&menu, state.active_page, &state.active_dev_section);
     let sep = super::prefs::separator_text(&menu, &state.nav.separator).to_string();
-    egui::TopBottomPanel::top("nav_menu_bar")
-        .exact_height(em::primary_height(ctx, theme))
+    ctx.root_ui(|root| egui::Panel::top("nav_menu_bar")
+        .exact_size(em::primary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 0)))
         // The RGB line under the bar is the divider; the panel's own grey line would double it.
         .show_separator_line(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let full = ui.max_rect();
             let bh = em::primary_button_height(ctx, theme);
             let top = full.center().y - bh / 2.0;
@@ -71,7 +71,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             x = r.right() + GAP + SEP_PAD;
             let right = full.right() - em::corner_size(ctx, theme) - BELL_ROOM;
             breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
-        });
+        }));
     em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.attack_pulse_active);
 }
 
@@ -88,7 +88,7 @@ fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2,
     }
     .max(em::least_width(ui.ctx()));
     let r = Rect::from_min_size(at, Vec2::new(w, bh));
-    let id = Id::new(MENU_BUTTON_ID);
+    let id = Id::unique(MENU_BUTTON_ID);
     let resp = em::named(ui.interact(r, id, Sense::click()), true, None, t("nav.menu_name"));
     if super::take_return_focus(ui.ctx()) {
         resp.request_focus();
@@ -257,7 +257,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
             }
             Piece::Ellipsis(w) => {
                 let r = Rect::from_min_size(egui::pos2(x, top), Vec2::new(w, bh));
-                let resp = em::named(ui.interact(r, Id::new("nav_crumb_more"), Sense::click()), true, None, t("nav.breadcrumb_more"));
+                let resp = em::named(ui.interact(r, Id::unique("nav_crumb_more"), Sense::click()), true, None, t("nav.breadcrumb_more"));
                 paint_button(ui, theme, r, resp.hovered());
                 ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "\u{2026}", FontId::proportional(theme.font_size_body), theme.text_primary());
                 if resp.hint_below(rows, "nav.breadcrumb_more_hint").clicked() {
@@ -272,15 +272,15 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
                     // The page on screen: words that are not a button, named for screen readers as
                     // the current page, the whole path with it (section 2, item 6).
                     let name = tf("nav.breadcrumb_current", &[("page", &crumb_words(c)), ("path", &full_path)]);
-                    let resp = ui.interact(r, Id::new("nav_crumb_current"), Sense::hover());
-                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, &name));
+                    let resp = ui.interact(r, Id::unique("nav_crumb_current"), Sense::hover());
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &name));
                     paint_level(ui, theme, mode, c, r, theme.text_strong(), w < widths[i]);
                 } else {
                     let (id, words, hint) = match c.role {
                         Role::Home => ("nav_crumb_home", t("nav.breadcrumb_home"), "nav.breadcrumb_home_hint"),
                         _ => ("nav_crumb_parent", t_dyn(&c.button.label), "nav.breadcrumb_parent_hint"),
                     };
-                    let resp = em::named(ui.interact(r, Id::new(id), Sense::click()), true, None, words);
+                    let resp = em::named(ui.interact(r, Id::unique(id), Sense::click()), true, None, words);
                     paint_button(ui, theme, r, resp.hovered());
                     paint_level(ui, theme, mode, c, r, theme.text_primary(), false);
                     if resp.hint_below(rows, hint).clicked() {
@@ -322,7 +322,7 @@ fn paint_level(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, c: &Crumb, r:
     if cut {
         job.wrap = egui::text::TextWrapping { max_width: room, max_rows: 1, break_anywhere: true, overflow_character: Some('\u{2026}') };
     }
-    let g = ui.fonts(|f| f.layout_job(job));
+    let g = ui.fonts_mut(|f| f.layout_job(job));
     p.galley(egui::pos2(x, r.center().y - g.size().y / 2.0), g, ink);
 }
 

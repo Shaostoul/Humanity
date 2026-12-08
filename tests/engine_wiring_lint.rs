@@ -386,7 +386,7 @@ fn sky_and_lens_call_sites_use_their_shared_rules() {
     }
 
     // 3. The crosshair.
-    let dot = lib.find("egui::Id::new(\"crosshair\")").expect("the crosshair painter is gone from lib.rs");
+    let dot = lib.find("egui::Id::unique(\"crosshair\")").expect("the crosshair painter is gone from lib.rs");
     let before = &lib[..dot];
     let gate = before.rfind("if ").map(|i| &before[i..]).unwrap_or("");
     assert!(

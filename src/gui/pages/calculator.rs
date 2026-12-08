@@ -52,9 +52,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
     });
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(
                 RichText::new(t("calculator.title"))
                     .size(theme.font_size_title)
@@ -241,7 +241,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 });
             });
-        });
+        }));
 }
 
 /// The hint key for a keypad key, by what the key does. The key labels are

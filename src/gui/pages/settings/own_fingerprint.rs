@@ -77,13 +77,13 @@ pub(crate) fn seen_on_own_screen(key: &str) -> Vec<String> {
     let mut state = GuiState::default();
     state.profile_public_key = key.to_string();
     let theme = crate::gui::theme::load_theme();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 12000.0))),
         ..Default::default()
     };
-    let out = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| super::draw_account_content(ui, &theme, &mut state));
+    let out = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::draw_account_content(ui, &theme, &mut state)));
     });
     let words = texts(&out);
     let prefix = t("owner.my_fp").split("{{").next().unwrap_or_default().to_string();
@@ -119,10 +119,10 @@ mod tests {
         let mut state = GuiState::default();
         state.profile_public_key = key_of(7);
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 12000.0))), ..Default::default() };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| super::super::draw_account_content(ui, &theme, &mut state));
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::draw_account_content(ui, &theme, &mut state)));
         });
         let words = texts(&out);
         let at = |w: &str| words.iter().position(|x| x == w);

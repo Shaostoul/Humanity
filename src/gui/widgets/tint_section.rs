@@ -139,8 +139,9 @@ pub fn text_starts_at(out: &egui::FullOutput, prefix: &str) -> Option<f32> {
     fn walk(s: &egui::Shape, prefix: &str) -> Option<f32> {
         match s {
             egui::Shape::Text(t) if t.galley.text().starts_with(prefix) => {
-                let first = t.galley.rows.first()?.glyphs.first()?;
-                Some(t.pos.x + first.pos.x)
+                let row = t.galley.rows.first()?;
+                let first = row.glyphs.first()?;
+                Some(t.pos.x + row.pos.x + first.pos.x)
             }
             egui::Shape::Vec(v) => v.iter().find_map(|x| walk(x, prefix)),
             _ => None,

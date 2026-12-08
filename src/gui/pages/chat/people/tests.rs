@@ -87,7 +87,7 @@ fn each_person_once_and_the_conversation_first() {
 }
 
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -102,7 +102,7 @@ fn tap(at: egui::Pos2) -> Vec<egui::Event> {
 /// One headless phone frame of `draw` with `events` arriving.
 fn frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&egui::Context)) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), events, ..Default::default() };
-    ctx.run(input, |ctx| draw(ctx))
+    ctx.run_pass(input, |ctx| draw(ctx))
 }
 
 fn settle(ctx: &egui::Context, draw: &mut dyn FnMut(&egui::Context)) -> egui::FullOutput {
@@ -202,7 +202,7 @@ fn add_sends_the_request_only_when_tapped() {
     s.ws_client = Some(client);
     let (ctx, theme) = headless();
     let code = add_link::code_of_key(&ben).unwrap();
-    let _ = ctx.run(egui::RawInput::default(), |ctx| add_link::open_code(ctx, &mut s, &code));
+    let _ = ctx.run_pass(egui::RawInput::default(), |ctx| add_link::open_code(ctx, &mut s, &code));
     assert!(s.chat_user_modal_open && s.chat_user_modal_key == ben, "Ben's code opens his card");
 
     let puts = |sent: &std::sync::mpsc::Receiver<String>| -> Vec<serde_json::Value> {
@@ -253,10 +253,10 @@ fn a_group_invitation_shows_join_never_its_ticket() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), ..Default::default() };
-            out = Some(ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            out = Some(ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     joined |= group_invite::draw(ui, &theme, &s, &inv, "Ana", mine, theme.bg_panel());
-                });
+                }));
             }));
         }
         let out = out.unwrap();

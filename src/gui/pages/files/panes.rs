@@ -122,7 +122,7 @@ pub(crate) fn show_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
     let three = state.settings.files_layout.shares(arrange);
     let d3 = defaults(arrange);
     let (mut shares, defs) = if n == 3 { (three.clone(), d3.to_vec()) } else { (vec![three[0], three[1] + three[2]], vec![d3[0], d3[1] + d3[2]]) };
-    let moved = widgets::panes::show(ui, theme, egui::Id::new("media_panes"), arrange, &mut shares, &defs, min, |ui, i, card| {
+    let moved = widgets::panes::show(ui, theme, egui::Id::unique("media_panes"), arrange, &mut shares, &defs, min, |ui, i, card| {
         if i == 0 {
             // Stacked, the left pane is short: the places a line per group.
             super::places::draw(ui, theme, state, arrange == Arrange::Down);

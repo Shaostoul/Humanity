@@ -213,10 +213,10 @@ mod tests {
         image::RgbaImage::from_fn(400, 200, |x, _| image::Rgba([(x % 255) as u8, 90, 160, 255])).save(&png).unwrap();
         let bad = dir.join("broken.png");
         std::fs::write(&bad, b"not a png").unwrap();
-        let ctx = Context::default();
+        let ctx = crate::gui::headless::context();
         let mut got = None;
         for _ in 0..400 {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
                 got = get(ctx, &png, 100.0);
                 let _ = get(ctx, &bad, 100.0);
             });

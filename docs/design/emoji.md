@@ -282,8 +282,12 @@ left over outside a picture (an emoji with no picture, or a stray one) and the t
 subdivision flag (U+E0020 to U+E007F) when the flag is no picture are format characters a browser
 draws as nothing; egui draws its replacement box for any character no font has, and on Android no
 font the app has holds these (the finding above). `inline::layout` now gives each such mark its own
-section: transparent, at epaint's smallest font size (0.1 point, whose glyphs round to zero pixels
-wide up to about 3.5 pixels a point, one pixel above that), no taller than the line. The character
+section: transparent, at a ten-thousandth of a point, no taller than the line. Until egui 0.33 it
+was 0.1 point, whose glyphs rounded to zero pixels; since 0.33 a glyph advances by its exact width,
+so a mark takes a ten-thousandth of a point of room and its glyph is one transparent pixel (epaint
+refuses a size of zero). A font family with no faces would take no room and draw no glyph at all,
+but epaint 0.33 places such a glyph at the start of its line, so the cursor beside the mark jumped
+there (tried and dropped, 2026-12-06). The character
 stays in the text, so a text box's cursor counts it, a selection holds it and Copy gives it; only
 its drawing goes. A U+FE0F inside a picture stays part of that picture's placeholder. It works with
 no pictures installed as well (the phone without the pack), and everywhere `inline::layout` lays

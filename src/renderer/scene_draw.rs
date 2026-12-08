@@ -107,20 +107,20 @@ impl Renderer {
     }
 
     /// Render a frame with the given camera and objects.
-    pub fn render(&self, camera: &Camera, objects: &[RenderObject]) -> Result<(), wgpu::SurfaceError> {
+    pub fn render(&self, camera: &Camera, objects: &[RenderObject]) -> Result<(), surface::SurfaceError> {
         let (output, _view) = self.render_scene(camera, objects)?;
-        output.present();
+        self.queue.present(output);
         Ok(())
     }
 
     /// Render the 3D scene and return the surface texture + view for further
-    /// overlay rendering (e.g., egui). Caller must call `output.present()`
+    /// overlay rendering (e.g., egui). Caller must present it (`queue.present(output)`, wgpu 30)
     /// after all overlay passes are complete.
     pub fn render_scene(
         &self,
         camera: &Camera,
         objects: &[RenderObject],
-    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
+    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), surface::SurfaceError> {
         // Update camera uniforms
         self.queue.write_buffer(
             &self.camera_buffer,
@@ -128,7 +128,7 @@ impl Renderer {
             bytemuck::bytes_of(&self.colour_uniform(camera)),
         );
 
-        let output = self.live_surface()?.get_current_texture()?;
+        let output = surface::next_texture(self.live_surface()?)?;
         let view = output
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -144,7 +144,7 @@ impl Renderer {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view: &view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color {
@@ -326,7 +326,7 @@ impl Renderer {
                 label: Some("Scene Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load, // preserve star background
@@ -414,7 +414,7 @@ impl Renderer {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load, // blend over the scene
@@ -522,7 +522,7 @@ impl Renderer {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                 }), self.motion_attachment(taa::MotionLoad::Load)],

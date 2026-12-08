@@ -62,15 +62,21 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, asi
     state.updater.set_waker(ctx);
     draw_whats_new(ctx, theme, state);
     let (main, left_out) = (state.updater.offer_shown(), state.updater.left_out_on_line());
-    if aside || !(main || left_out) {
+    if !(main || left_out) {
         return 0.0;
     }
-    let panel = egui::TopBottomPanel::bottom(PANEL)
+    if aside {
+        // Stepped aside, it still counts as one panel for the widgets after it (bottom_strip.rs
+        // `step_aside`).
+        super::step_aside(ctx);
+        return 0.0;
+    }
+    let panel = ctx.root_ui(|root| egui::Panel::bottom(PANEL)
         .frame(egui::Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 4)))
         // Its own edge in the accent colour, not the panel's grey separator.
         .show_separator_line(false)
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let edge = ui.max_rect().expand2(egui::vec2(8.0, 4.0));
             ui.painter().hline(edge.x_range(), edge.top() + 0.5, Stroke::new(1.0_f32, theme.accent()));
             if main {
@@ -90,7 +96,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, asi
             if left_out {
                 left_out_row(ui, theme, state);
             }
-        });
+        }));
     panel.response.rect.height()
 }
 

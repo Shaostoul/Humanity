@@ -196,7 +196,7 @@ pub fn draw(
 
     // A full-screen popup (gui/layers.rs): its shade covers the menus and the warning; a click on
     // it, Back and Escape close it (Escape and Back through layers::close_nearest).
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new("hos_help_modal"), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique("hos_help_modal"), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
         *active_topic = None;
         return;
@@ -204,7 +204,7 @@ pub fn draw(
 
     // Modal window
     let modal_w = theme.modal_width;
-    let window = crate::gui::layers::window(ctx, egui::Id::new("hos_help_modal"), &topic.title, crate::gui::layers::Layer::PopupWindow)
+    let window = crate::gui::layers::window(ctx, egui::Id::unique("hos_help_modal"), &topic.title, crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)

@@ -47,10 +47,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     draw_palette(ctx, theme, state);
 
     // ── LEFT: the room tree / table of contents for the home (the "main room") ──
-    egui::SidePanel::left("construction_rooms")
+    ctx.root_ui(|root| egui::Panel::left("construction_rooms")
         .resizable(true)
-        .default_width(190.0)
-        .show(ctx, |ui| {
+        .default_size(190.0)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             // The top-level container is a STRUCTURE (a home / mall / ship / base); it contains
             // Rooms. (terminology locked with the operator, v0.468.)
@@ -130,13 +130,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     state.construction_dirty = true;
                 }
             });
-        });
+        }));
 
     // ── RIGHT: details for the selected room + home-level controls ──
-    egui::SidePanel::right("construction_details")
+    ctx.root_ui(|root| egui::Panel::right("construction_details")
         .resizable(true)
-        .default_width(300.0)
-        .show(ctx, |ui| {
+        .default_size(300.0)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(RichText::new("Construction").size(theme.font_size_body).strong().color(theme.text_primary()));
             ui.label(
@@ -614,7 +614,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 "Outside the Dev mode this fallback layout's changes are not kept."
             };
             ui.label(RichText::new(where_to).size(theme.font_size_small).color(theme.text_muted()));
-        });
+        }));
 
     // Apply a deferred delete after both panels (the index stays valid through the closures).
     if let Some(ri) = state.construction_remove.take() {
@@ -640,11 +640,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
     // ── CENTER: top-down plan overlay (optional; default OFF so the orbit cam is primary) ──
     if state.construction_plan_view {
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(egui::Color32::from_black_alpha(150)))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 draw_floorplan_canvas(ui, theme, state);
-            });
+            }));
     }
 }
 
@@ -691,16 +691,16 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     draw_palette(ctx, theme, state);
 
     // ── LEFT: the fixed box, the interior-wall list, and the wall-drawing tool ──
-    egui::SidePanel::left("home_structure_walls")
+    ctx.root_ui(|root| egui::Panel::left("home_structure_walls")
         .resizable(true)
-        .default_width(238.0)
-        .show(ctx, |ui| {
+        .default_size(238.0)
+        .show(root, |ui| {
             // Pin Save/Close at the BOTTOM so they never get pushed off-screen no matter how many
             // walls/machines/connections the home has (operator, v0.569). Declared before the scroll
             // so egui reserves its space; the scrollable content fills what remains above it.
-            egui::TopBottomPanel::bottom("hs_left_actions")
+            egui::Panel::bottom("hs_left_actions")
                 .frame(egui::Frame::NONE)
-                .show_inside(ui, |ui| {
+                .show(ui, |ui| {
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     ui.add_space(theme.spacing_xs);
@@ -890,13 +890,13 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
             });
-        });
+        }));
 
     // ── RIGHT: the selected wall's corners + openings (doors/windows with animation styles) ──
-    egui::SidePanel::right("home_structure_wall_details")
+    ctx.root_ui(|root| egui::Panel::right("home_structure_wall_details")
         .resizable(true)
-        .default_width(252.0)
-        .show(ctx, |ui| {
+        .default_size(252.0)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             // HELD building / structure to place takes the panel (v0.602): show its details +
             // connection points BEFORE you drop it (operator: "click a building to build... bring up
@@ -1255,7 +1255,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             if changed {
                 state.construction_structure_dirty = true;
             }
-        });
+        }));
 }
 
 /// Machines + connections for the wall editor (v0.536). Lists the machines placed in the box (place
@@ -3617,12 +3617,12 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // When the category tabs wrap onto extra rows, the panel grows by exactly
     // that much (measured last frame, below), so the item grid keeps its rows
     // instead of being squeezed under the tabs.
-    let tabs_extra_id = egui::Id::new("construction_palette_tabs_extra");
+    let tabs_extra_id = egui::Id::unique("construction_palette_tabs_extra");
     let tabs_extra: f32 = ctx.data(|d| d.get_temp(tabs_extra_id)).unwrap_or(0.0);
     let panel_h = if expanded { 210.0 } else { 96.0 } + tabs_extra;
-    egui::TopBottomPanel::bottom("construction_palette")
-        .exact_height(panel_h)
-        .show(ctx, |ui| {
+    ctx.root_ui(|root| egui::Panel::bottom("construction_palette")
+        .exact_size(panel_h)
+        .show(root, |ui| {
             ui.add_space(theme.spacing_xs);
             // Category tabs + the expand toggle (right-aligned).
             let is_structure = state.construction_palette_category == "Structure";
@@ -3753,7 +3753,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
             });
-        });
+        }));
 }
 
 /// The whole-home buildability report (v0.524, home-design Stage 3): a power source exists for
@@ -3922,14 +3922,12 @@ fn draw_floorplan_canvas(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
             to_canvas(p[0], p[2]),
             to_canvas(p[0] + r.dimensions[0], p[2] + r.dimensions[2]),
         );
-        let fill = egui::Color32::from_rgba_unmultiplied(
-            (r.color[0] * 255.0) as u8,
-            (r.color[1] * 255.0) as u8,
-            (r.color[2] * 255.0) as u8,
+        let fill = crate::gui::theme::translucent(
+            egui::Color32::from_rgb((r.color[0] * 255.0) as u8, (r.color[1] * 255.0) as u8, (r.color[2] * 255.0) as u8),
             205,
         );
         painter.rect_filled(room_rect, egui::CornerRadius::same(2), fill);
-        let resp = ui.interact(room_rect, egui::Id::new(("plan_room", ri)), egui::Sense::click_and_drag());
+        let resp = ui.interact(room_rect, egui::Id::unique(("plan_room", ri)), egui::Sense::click_and_drag());
         let selected = state.construction_selected_room == Some(ri);
         let stroke = if selected {
             egui::Stroke::new(2.5_f32, theme.accent())

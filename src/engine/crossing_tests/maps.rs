@@ -13,7 +13,7 @@ use crate::gui::pages::maps::tests::drawn_texts;
 #[test]
 fn the_page_names_the_ship_and_its_real_height_never_400_km_leo() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -24,7 +24,7 @@ fn the_page_names_the_ship_and_its_real_height_never_400_km_leo() {
         screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
         ..Default::default()
     };
-    let out = ctx.run(input, |ctx| crate::gui::pages::maps::draw(ctx, &theme, &mut state));
+    let out = ctx.run_pass(input, |ctx| crate::gui::pages::maps::draw(ctx, &theme, &mut state));
     crate::gui::pages::maps::set_clock_for_snapshot(None);
     let all = drawn_texts(&out);
     assert!(!all.iter().any(|t| t.contains("400 km") || t.contains("LEO")), "the page still says 400 km LEO: {all:?}");

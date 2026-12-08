@@ -107,7 +107,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // them), for the world preparation's long-gap lines (engine/world_prep.rs `note_frame_end`).
     humanity_core::frame_costs::lap("lap.present");
     let present_t0 = Instant::now();
-    surface_texture.present();
+    // wgpu 30: the queue presents the texture (`SurfaceTexture::present` is gone).
+    gpu!(state).renderer.queue.present(surface_texture);
     humanity_core::frame_costs::lap("lap.after_present");
     // The draw lists' memory, kept for the next frame (DrawBufs, S3). Taken out of the frame's
     // FrameVars, which ends with this frame.

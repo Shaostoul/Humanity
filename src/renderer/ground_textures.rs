@@ -1173,7 +1173,7 @@ pub fn upload(device: &wgpu::Device, queue: &wgpu::Queue, baked_ground: BakedGro
         address_mode_w: wgpu::AddressMode::Repeat,
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
-        mipmap_filter: wgpu::FilterMode::Linear,
+        mipmap_filter: wgpu::MipmapFilterMode::Linear,
         // x16, raised from x8 (v0.1108.2). Engaged at all because the shader
         // samples with textureSampleGrad; the old explicit-LOD path bypassed
         // aniso entirely (the grazing smear).

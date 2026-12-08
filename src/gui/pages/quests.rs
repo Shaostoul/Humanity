@@ -75,9 +75,9 @@ pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.set_max_width(CONTENT_MAX_WIDTH);
@@ -102,7 +102,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     draw_game_quests(ui, theme, state);
                 });
             });
-        });
+        }));
     chain_window::draw(ctx, theme, state);
 }
 

@@ -35,7 +35,7 @@ fn two_items(ctx: &egui::Context) -> GuiState {
 /// Draw the page once in a screen of `size`.
 fn frame_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, size: egui::Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), size)), events, ..Default::default() };
-    ctx.run(input, |ctx| draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
 
 /// The rect the text exactly `text` is drawn in, the last drawn.
@@ -220,7 +220,7 @@ fn edit_in_place_saves_cancels_and_asks_before_changes_are_lost() {
     state.active_page = crate::gui::GuiPage::Chat;
     let away = |state: &mut GuiState, events: Vec<egui::Event>| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
-        ctx.run(input, |ctx| draw_item_window(ctx, &theme, state))
+        ctx.run_pass(input, |ctx| draw_item_window(ctx, &theme, state))
     };
     let mut out = away(&mut state, Vec::new());
     for _ in 0..3 {
@@ -321,7 +321,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
     let tex = state.image_cache.get_texture(&tiles::cache_key(&state, &own_picture())).expect("the texture").id();
     let run = |state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), ..Default::default() };
-        ctx.run(input, |ctx| draw_item_window(ctx, &theme, state))
+        ctx.run_pass(input, |ctx| draw_item_window(ctx, &theme, state))
     };
     let mut out = run(&mut state);
     for _ in 0..3 {
@@ -348,7 +348,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
 /// gives way there.
 #[test]
 fn the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size() {
-    use crate::gui::model_view::tests::{inside, painted_button, screens_and_font_sizes};
+    use crate::gui::model_view::tests::{inside, measured_screen, painted_button, screens_and_font_sizes};
     let cube = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/model-cube.glb")).expect("the cube fixture");
     let model = crate::gui::model_view::load::load("cube.glb", &cube).expect("reads");
     let mut bad = Vec::new();
@@ -359,13 +359,12 @@ fn the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size() {
         item_view::open(&mut state, &item);
         let name = "Samsung_A16_5g phone case, version 2, with the camera cut-out.glb";
         state.files.open.as_mut().expect("the item's transfers").viewer = Some(crate::gui::model_view::Viewer::with_model(name, model.clone()));
-        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, px / (percent / 100.0));
         let mut size = percent;
         let mut out = None;
         for _ in 0..4 {
-            let mut input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
             crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
-            out = Some(ctx.run(input, |ctx| draw(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state)));
         }
         let out = out.expect("four passes ran");
         match painted_button(&out, crate::gui::model_view::CLOSE) {

@@ -95,14 +95,14 @@ pub(crate) fn short_label(state: &GuiState) -> String {
 pub(crate) fn draw_folded(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, open_at: Option<egui::Rect>) {
     let here = state.active_server();
     learn_name(ctx, state, &here);
-    let anchor_id = Id::new("server_strip_folded_anchor");
+    let anchor_id = Id::unique("server_strip_folded_anchor");
     let mut open: bool = ctx.data(|d| d.get_temp(open_id())).unwrap_or(false);
     if let Some(r) = open_at {
         open = true;
         ctx.data_mut(|d| d.insert_temp(anchor_id, r));
     }
     if open {
-        let anchor = ctx.data(|d| d.get_temp::<egui::Rect>(anchor_id)).unwrap_or(egui::Rect::from_min_size(ctx.screen_rect().right_top(), egui::Vec2::ZERO));
+        let anchor = ctx.data(|d| d.get_temp::<egui::Rect>(anchor_id)).unwrap_or(egui::Rect::from_min_size(ctx.content_rect().right_top(), egui::Vec2::ZERO));
         open = draw_list(ctx, theme, state, &here, anchor, open_at.is_some());
     }
     ctx.data_mut(|d| d.insert_temp(open_id(), open));
@@ -215,15 +215,15 @@ struct NameAsk {
 }
 
 fn open_id() -> Id {
-    Id::new("server_strip_open")
+    Id::unique("server_strip_open")
 }
 
 fn asked_id() -> Id {
-    Id::new("server_strip_asked")
+    Id::unique("server_strip_asked")
 }
 
 fn name_ask_id() -> Id {
-    Id::new("server_strip_name_ask")
+    Id::unique("server_strip_name_ask")
 }
 
 /// Land the server's own name when its answer came, and ask for it once per server, only once
@@ -279,10 +279,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let margin = egui::Margin::symmetric(theme.spacing_md as i8, theme.spacing_xs as i8);
     let mut switch_rect = egui::Rect::NOTHING;
     let mut switch_pressed = false;
-    egui::TopBottomPanel::top(STRIP_ID)
+    ctx.root_ui(|root| egui::Panel::top(STRIP_ID)
         .frame(egui::Frame::NONE.fill(theme.bg_secondary()).inner_margin(margin))
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let switch = ui.scope(|ui| {
                     widgets::Button::secondary(SWITCH).size(widgets::ButtonSize::Small).tooltip(SWITCH_HINT).show(ui, theme)
@@ -305,7 +305,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add(egui::Label::new(job).truncate());
                 });
             });
-        });
+        }));
     if switch_pressed {
         open = !open;
     }
@@ -327,7 +327,7 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
     let locked = state.private_key_bytes.is_none();
     let servers: Vec<(String, String)> = state.chat_servers.iter().map(|s| (norm_server_url(&s.url), s.name.clone())).collect();
     // The page's own drop-down (layer 40, gui/layers.rs).
-    let area = crate::gui::layers::area(ctx, Id::new("server_strip_list"), crate::gui::layers::Layer::PageFloat)
+    let area = crate::gui::layers::area(ctx, Id::unique("server_strip_list"), crate::gui::layers::Layer::PageFloat)
         .pivot(Align2::RIGHT_TOP)
         .fixed_pos(egui::pos2(anchor.right(), anchor.bottom() + 4.0))
         .show(ctx, |ui| {
@@ -349,7 +349,7 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
                     // A stable id per server (docs/design/ui-system.md, interaction tests): a click
                     // pressed on one frame and released on the next lands on the same row.
                     let sense = if locked || current { Sense::hover() } else { Sense::click() };
-                    let resp = ui.interact(rect, Id::new(("server_strip_pick", url.as_str())), sense);
+                    let resp = ui.interact(rect, Id::unique(("server_strip_pick", url.as_str())), sense);
                     if resp.hovered() && !locked && !current {
                         ui.painter().rect_filled(rect, theme.border_radius, theme.bg_tertiary());
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);

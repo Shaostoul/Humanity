@@ -139,11 +139,11 @@ impl Domain {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
         egui::ScrollArea::vertical().id_salt("your_home_page").auto_shrink([false, false]).show(ui, |ui| {
             draw_and_send(ui, theme, state);
         });
-    });
+    }));
 }
 
 /// Draw the page and send what its controls set, each with the version of the view it was pressed
@@ -284,7 +284,7 @@ fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, d: Dom
 /// page is two columns wide, closed on a phone, where the headers alone are the glance.
 fn header(ui: &mut Ui, theme: &Theme, d: Domain, words: &str, s: Standing, wide: bool) -> bool {
     let id = ui.make_persistent_id(("your_home_open", d.id()));
-    let first = ui.ctx().data(|m| m.get_temp::<bool>(egui::Id::new(OPEN_ALL))).unwrap_or(wide);
+    let first = ui.ctx().data(|m| m.get_temp::<bool>(egui::Id::unique(OPEN_ALL))).unwrap_or(wide);
     let mut open = ui.data_mut(|m| *m.get_temp_mut_or(id, first));
     let least = widgets::touch::min(ui).y;
     let block = ui.vertical(|ui| {
@@ -322,8 +322,8 @@ const OPEN_ALL: &str = "your_home_open_all";
 /// app's way): a snapshot shows the detail on a phone, a test measures it.
 pub fn open_all(ctx: &egui::Context, open: Option<bool>) {
     ctx.data_mut(|m| match open {
-        Some(o) => m.insert_temp(egui::Id::new(OPEN_ALL), o),
-        None => m.remove::<bool>(egui::Id::new(OPEN_ALL)),
+        Some(o) => _ = m.insert_temp(egui::Id::unique(OPEN_ALL), o),
+        None => m.remove::<bool>(egui::Id::unique(OPEN_ALL)),
     });
 }
 

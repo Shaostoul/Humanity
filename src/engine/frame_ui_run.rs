@@ -45,7 +45,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
-    let full_output = state.egui_ctx.run(raw_input, |ctx| {
+    let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the
@@ -344,14 +344,14 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Crosshair (small dot at screen center when in game,
         // hidden with the HUD: hud::crosshair_visible)
         if hud::crosshair_visible(&state.gui_state) {
-            let screen = ctx.screen_rect();
+            let screen = ctx.content_rect();
             let center = screen.center();
             // Part of the world's picture (41+, gui/layers.rs): under every popup.
-            let painter = crate::gui::layers::painter(ctx, egui::Id::new("crosshair"), crate::gui::layers::Layer::Page);
+            let painter = crate::gui::layers::painter(ctx, egui::Id::unique("crosshair"), crate::gui::layers::Layer::Page);
             let color = if state.targeted_planet.is_some() {
                 state.theme.info() // targeting highlight - the theme's blue info token
             } else {
-                egui::Color32::from_white_alpha(180)
+                crate::gui::theme::translucent(egui::Color32::WHITE, 180)
             };
             painter.circle_filled(center, 3.0, color);
             // In-world screens' aim assist (2026-11-06): the outline round

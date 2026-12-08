@@ -386,7 +386,7 @@ fn show_tip_above(ui: &Ui, response: &egui::Response, text: &str, bar_top: f32) 
             crate::gui::layers::Layer::Tooltip,
             super::painted_card::Place::At(egui::pos2(response.rect.left(), bar_top - 4.0), egui::Align2::LEFT_BOTTOM),
         );
-    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(TIP_ABOVE_LAST), shown));
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(TIP_ABOVE_LAST), shown));
 }
 
 // ─── Backward-compatibility free functions ──────────────────────────────

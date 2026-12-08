@@ -330,8 +330,8 @@ fn garden_edit_modal(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let medium = state.grow_media.iter().find(|m| m.matches(&machine_id)).cloned();
     // A real modal: egui::Modal dims the inventory behind it and closes on a
     // backdrop click or Escape, so it reads as a focused popup, not a floating window.
-    let modal = egui::Modal::new(egui::Id::new(("garden_edit", &machine_id)))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+    let modal = egui::Modal::new(egui::Id::unique(("garden_edit", &machine_id)))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show(ctx, |ui| {
             ui.set_min_width(460.0);
             ui.horizontal(|ui| {
@@ -579,14 +579,11 @@ fn item_tile(
 fn drag_feedback(ui: &egui::Ui, theme: &Theme, name: &str, qty: u32) {
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     let text = if qty > 1 { format!("Moving {qty}x {name}") } else { format!("Moving {name}") };
-    egui::show_tooltip_at_pointer(
-        ui.ctx(),
-        ui.layer_id(),
-        egui::Id::new("inv_drag_feedback"),
-        |ui| {
+    egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), egui::Id::unique("inv_drag_feedback"), egui::PopupAnchor::Pointer)
+        .gap(12.0)
+        .show(|ui| {
             ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_primary()));
-        },
-    );
+        });
 }
 
 /// Clicks the nested-container renderer recorded this frame: a live backpack tile (by
@@ -654,7 +651,7 @@ fn draw_container(
     }
     let hint = hint_parts.join(", ");
 
-    let open_id = egui::Id::new(("place_open", path));
+    let open_id = egui::Id::unique(("place_open", path));
     let mut open = ui.data_mut(|d| d.get_temp::<bool>(open_id).unwrap_or(depth < 2));
 
     widgets::card(ui, theme, |ui| {
@@ -703,7 +700,7 @@ fn draw_container(
         // dependent; a stable one also lets the headless interaction harness drive it).
         let row = ui.interact(
             header.response.rect,
-            egui::Id::new(("place_header", path)),
+            egui::Id::unique(("place_header", path)),
             egui::Sense::click(),
         );
         #[cfg(test)]
@@ -770,7 +767,7 @@ fn draw_container(
                 // off the right edge with no way to reach the tail (operator
                 // field report 2026-07-04). Clamp the wrap width to what is
                 // actually on screen from this row's left edge.
-                let visible_w = (ui.ctx().screen_rect().width() - ui.min_rect().left() - 24.0)
+                let visible_w = (ui.ctx().content_rect().width() - ui.min_rect().left() - 24.0)
                     .max(ITEM_TILE_W * 2.0);
                 // MANUAL row chunking (v0.687): horizontal_wrapped never wrapped
                 // here because the tree content Ui is width-unbounded, so a full
@@ -813,7 +810,6 @@ fn draw_container(
                                             for (p, label) in containers {
                                                 if ui.button(label.as_str()).clicked() {
                                                     out.stash_slot = Some((i, p.clone()));
-                                                    ui.close_menu();
                                                 }
                                             }
                                         });
@@ -845,7 +841,6 @@ fn draw_container(
                                 resp.context_menu(|ui| {
                                     if ui.button("Take to backpack").clicked() {
                                         out.take_placed = Some(idx);
-                                        ui.close_menu();
                                     }
                                     let others =
                                         containers.iter().filter(|(p, _)| *p != pi.container);
@@ -862,7 +857,6 @@ fn draw_container(
                                         }
                                         if ui.button(label.as_str()).clicked() {
                                             out.move_placed = Some((idx, p.clone()));
-                                            ui.close_menu();
                                         }
                                     }
                                 });
@@ -1209,8 +1203,8 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut draft = with_mining_edit(|m| m.draft.entry(ast_id.clone()).or_default().clone());
     let mut launch = false;
     let mut cancel = false;
-    let modal = egui::Modal::new(egui::Id::new(("mining_edit", &ast_id)))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+    let modal = egui::Modal::new(egui::Id::unique(("mining_edit", &ast_id)))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show(ctx, |ui| {
             ui.set_min_width(440.0);
             ui.horizontal(|ui| {
@@ -1775,7 +1769,7 @@ pub(crate) fn draw_garden_section(
         let section_key = widgets::offscreen::style_key(
             ui,
             &[theme.font_size_small, theme.font_size_body, theme.font_size_heading],
-            &[theme.spacing_xs, theme.spacing_sm, theme.compact_button_height, ui.ctx().screen_rect().width()],
+            &[theme.spacing_xs, theme.spacing_sm, theme.compact_button_height, ui.ctx().content_rect().width()],
         );
         // Each slot tile's key, and the crop in each slot of a tower or bed, for the group being
         // drawn (kept between groups so they are allocated once a frame, not once a group).
@@ -1899,7 +1893,7 @@ pub(crate) fn draw_garden_section(
             // read the way the row itself reads them, before deciding.
             let grp_id = ui.make_persistent_id(("garden_grp", gi));
             let memo_id = grp_id.with("offscreen");
-            let sel_id = egui::Id::new(("garden_sel_slot", gi));
+            let sel_id = egui::Id::unique(("garden_sel_slot", gi));
             let sel_before: Option<usize> = ui.data_mut(|d| d.get_temp::<Option<usize>>(sel_id)).flatten();
             let mut grp_state =
                 egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), grp_id, tree_default_open);
@@ -2179,7 +2173,7 @@ pub(crate) fn draw_garden_section(
                         .flatten();
                     // Wrap by the VISIBLE width (same fix as the backpack
                     // grid: the tree content Ui is width-unbounded).
-                    let visible_w = (ui.ctx().screen_rect().width()
+                    let visible_w = (ui.ctx().content_rect().width()
                         - ui.min_rect().left()
                         - 24.0)
                         .max(140.0);
@@ -2728,9 +2722,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     //    read as stair-stepped). Everything in one CentralPanel + a vertical scroll,
     //    widgets aligned, the status bars capped at theme.status_bar_width. The
     //    detail block shows only when something is selected. ──
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
         ScrollArea::vertical().show(ui, |ui| {
             ui.label(RichText::new(t("nav.inventory")).size(theme.font_size_title).color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
@@ -3416,7 +3410,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                 } // ── end Vehicles ──
         }); // close the single-panel ScrollArea
-        }); // close the single CentralPanel
+        })); // close the single CentralPanel
 
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
@@ -3545,7 +3539,7 @@ mod drone_row_tests {
     use crate::gui::screen_surface::find_text_in_shapes;
 
     fn ctx_and_theme() -> (egui::Context, Theme) {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3556,8 +3550,8 @@ mod drone_row_tests {
     fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 400.0));
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_drone_rows(ui, theme, state, None));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_drone_rows(ui, theme, state, None)));
         })
     }
 

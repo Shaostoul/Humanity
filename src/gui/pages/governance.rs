@@ -463,9 +463,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let now = now_ms();
     let mut vote_click: Option<(String, String)> = None;
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 // Heading = the nav label; the old "Civic Participation"
                 // phrase survives as the subtitle (naming rule 2026-08-16).
@@ -529,7 +529,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::glossary_words(ui, theme, t_marked("governance.unlock_to_propose"), theme.font_size_small, theme.warning());
                         }
                         ui.label(RichText::new(t("governance.title_label")).color(theme.text_secondary()).size(theme.font_size_small));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.governance_new_title).desired_width(420.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                             .hint("governance.title_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.label(RichText::new(t("governance.body_label")).color(theme.text_secondary()).size(theme.font_size_small));
@@ -540,7 +540,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .layouter(&mut widgets::emoji::text_box::lines),
                             ui,
                         )
-                        .response
+                        .response.response
                         .hint("governance.body_hint");
                         ui.add_space(theme.spacing_xs);
                         ui.horizontal(|ui| {
@@ -806,7 +806,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .size(theme.font_size_small),
                 );
             });
-        });
+        }));
 
     // Spawn the vote submission decided during rendering (kept outside the
     // closures so the borrow of the cloned proposal list has ended). Gated on

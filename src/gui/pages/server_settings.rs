@@ -101,9 +101,9 @@ const CHANNEL_COL_WIDTHS: [f32; 8] = [
 ];
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
@@ -156,7 +156,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                     ui.add_space(theme.spacing_xl);
                 });
-        });
+        }));
     // The Members tab's erase confirm (10i), a window over the page while it is open.
     admin_erase::draw_confirm(ctx, theme, state);
 }
@@ -3115,8 +3115,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_roles_admin(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_roles_admin(ui, theme, state)));
         })
     }
 
@@ -3139,7 +3139,7 @@ mod tests {
     /// gives the role the rank in its draft / left: Some(false) / right: Some(true)".
     #[test]
     fn the_roles_grid_has_an_edit_ship_column_whose_box_changes_the_role() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3175,8 +3175,8 @@ mod tests {
     /// One headless frame of the Members tab, tall enough for every row it draws.
     fn members_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2400.0))), ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_members_tab(ui, theme, state, true));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_members_tab(ui, theme, state, true)));
         })
     }
 
@@ -3187,7 +3187,7 @@ mod tests {
     /// ignored): "the search finds the 100th member" failed.
     #[test]
     fn the_member_list_finds_anyone_past_the_rows_it_draws() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3223,8 +3223,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_channels_admin(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_channels_admin(ui, theme, state)));
         })
     }
 
@@ -3249,7 +3249,7 @@ mod tests {
     #[test]
     fn the_channels_table_sets_who_can_read_and_who_can_post() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3285,7 +3285,7 @@ mod tests {
     /// Seen red 2026-11-04 with the scope as it was: "the page never offers to leave a group".
     #[test]
     fn server_settings_is_always_the_servers_whatever_card_was_open() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3299,7 +3299,7 @@ mod tests {
         state.chat_user_modal_key = "g1".into();
         let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2000.0))), events, ..Default::default() };
-            ctx.run(input, |ctx| draw(ctx, &theme, state))
+            ctx.run_pass(input, |ctx| draw(ctx, &theme, state))
         };
         for _ in 0..3 {
             frame(&mut state, Vec::new());

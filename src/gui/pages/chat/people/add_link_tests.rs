@@ -125,14 +125,14 @@ fn a_lookup_opens_only_the_key_of_its_code() {
     let f = fixture();
     let (ana, ben) = (key_of(&f["keys"][0]), key_of(&f["keys"][1]));
     for (answer, opens) in [(ana.clone(), true), (ben.clone(), false)] {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let mut state = GuiState::default();
         let lookup = Lookup { code: "2gbQypG7iyWWdpwEJyFu7e".into(), answer: Arc::new(Mutex::new(Some(Ok((answer.clone(), "Ana".into()))))) };
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(LOOKUP_ID), lookup));
-        let _ = ctx.run(egui::RawInput::default(), |ctx| poll(ctx, &mut state));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(LOOKUP_ID), lookup));
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| poll(ctx, &mut state));
         if opens {
             assert!(state.chat_user_modal_open && state.chat_user_modal_key == ana, "the asked code's own key opens its card");
-            assert!(ctx.data(|d| d.get_temp::<String>(egui::Id::new(FROM_CODE_ID))).is_some_and(|k| k == ana), "marked as opened from the code");
+            assert!(ctx.data(|d| d.get_temp::<String>(egui::Id::unique(FROM_CODE_ID))).is_some_and(|k| k == ana), "marked as opened from the code");
         } else {
             assert!(!state.chat_user_modal_open, "a key whose code is not the one asked opened a card");
         }

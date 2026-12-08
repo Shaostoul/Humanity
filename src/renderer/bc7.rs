@@ -470,8 +470,8 @@ mod tests {
         queue.submit([enc.finish()]);
         let slice = read.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = device.poll(wgpu::Maintain::Wait);
-        let gpu = slice.get_mapped_range().to_vec();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let gpu = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
         let ours = decode_level(&blocks, w, h).expect("every mode we read decodes");
         let mut wrong = [0usize; 8];
         let mut first = None;

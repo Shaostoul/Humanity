@@ -50,13 +50,13 @@ impl EpicCovers {
     /// `game`'s tile cover, when it came back.
     pub(crate) fn tile_of(&self, game: &Game) -> Option<(egui::TextureId, egui::Vec2)> {
         let url = game.details.art.epic_covers.as_ref()?.tile.as_ref()?;
-        self.textures.get(url).map(|t| (t.id(), t.size_vec2()))
+        self.textures.get(url).map(|t| (t.id(), t.resolution_vec2()))
     }
 
     /// `game`'s banner, when it came back (its tile's picture when it has no banner of its own).
     pub(crate) fn banner_of(&self, game: &Game) -> Option<(egui::TextureId, egui::Vec2)> {
         let covers = game.details.art.epic_covers.as_ref()?;
-        covers.banner.as_ref().or(covers.tile.as_ref()).and_then(|url| self.textures.get(url)).map(|t| (t.id(), t.size_vec2()))
+        covers.banner.as_ref().or(covers.tile.as_ref()).and_then(|url| self.textures.get(url)).map(|t| (t.id(), t.resolution_vec2()))
     }
 
     /// Whether `game` has covers to fetch (an Epic game the catalog lists).

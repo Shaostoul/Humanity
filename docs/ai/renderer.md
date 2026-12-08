@@ -10,9 +10,11 @@ version of each rule.
 **What the renderer lacks and the order to build it** (anti-aliasing and upscaling first, then
 reflections, then skin and cloth): `docs/design/renderer-roadmap.md`. Its section 1 lists the limits
 every new pass lives in: 14 of the 16 sampled textures a stage already bound in the megashader, 6 of
-8 storage buffers, 32 bytes of colour targets a pass, no sampler LOD bias in wgpu, ray queries in
-wgpu 24 on Vulkan only while Windows runs DirectX 12, and the scene pass clearing depth (so motion
-vectors must come from every pass, not from one depth buffer).
+8 storage buffers, 32 bytes of colour targets a pass, no sampler LOD bias in wgpu, ray queries
+only behind wgpu's experimental feature (wgpu 30 offers `EXPERIMENTAL_RAY_QUERY` on DirectX 12 too,
+given ray tracing tier 1.1 and shader model 6.5: wgpu-hal 30.0.2 `dx12/adapter.rs`; wgpu 24 had it
+on Vulkan only), and the scene pass clearing depth (so motion vectors must come from every pass,
+not from one depth buffer).
 
 ## The PBR shader files
 
@@ -60,9 +62,10 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   bundles into the command list draw by draw, and the D3D12 calls per draw are the cost, not wgpu's
   validation). Only FEWER draws cut the CPU: the shadow-caster cull (`shadow_reaches_view`, a
   caster drawn only if its shadow can reach the view; showcase `shadow_cull` "0" is its red twin),
-  and later rung 2's kept static depth. wgpu 24 has no clip distances (`enable clip_distances` is
-  unimplemented in naga 24, no `CLIP_DISTANCES` feature), so "one draw per light with clip planes"
-  waits for a wgpu upgrade.
+  and later rung 2's kept static depth. wgpu 30 has clip distances (`Features::CLIP_DISTANCES`) on
+  Vulkan, Metal and GL but not on DirectX 12, which the game runs on Windows (wgpu-hal 30.0.2's
+  dx12 adapter never sets the feature; wgpu 24 had none anywhere), so "one draw per light with clip
+  planes" still waits for a wgpu that offers it there.
 - **The plain casters are GPU-DRIVEN since 2026-11-13** (`renderer/shadow_gpu.rs`,
   `assets/shaders/shadow_cull.wgsl`; `docs/design/local-light-shadows.md` section 10): their meshes
   live in ONE arena (copied on the GPU from each mesh's own buffers, which is why

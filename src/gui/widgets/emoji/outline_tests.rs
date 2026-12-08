@@ -27,7 +27,7 @@ fn shipped_tokens() -> Tokens {
 /// without and with it.
 fn ring(plain: &ColorImage, outlined: &ColorImage) -> (usize, [f32; 3], f32) {
     let (mut n, mut sum, mut alpha) = (0usize, [0f32; 3], 0f32);
-    for (p, o) in plain.pixels.iter().zip(&outlined.pixels) {
+    for (p, o) in plain.pixels().iter().zip(outlined.pixels()) {
         if p.a() == 0 && o.a() > 0 {
             n += 1;
             let a = o.a() as f32;
@@ -43,7 +43,7 @@ fn ring(plain: &ColorImage, outlined: &ColorImage) -> (usize, [f32; 3], f32) {
 
 /// The pixels where the picture itself is fully opaque.
 fn opaque(image: &ColorImage) -> Vec<usize> {
-    image.pixels.iter().enumerate().filter(|(_, p)| p.a() == 255).map(|(i, _)| i).collect()
+    image.pixels().iter().enumerate().filter(|(_, p)| p.a() == 255).map(|(i, _)| i).collect()
 }
 
 /// A DARK-OUTLINED PICTURE GETS THE OUTLINE'S COLOUR ROUND IT ON THE DARK THEME, AND NONE WHEN THE
@@ -71,14 +71,14 @@ fn a_dark_outlined_picture_gets_the_outline_colour_round_it_and_none_when_off() 
             assert!((colour[c] - want[c]).abs() <= 6.0, "{what}: the ring is the outline's colour: {colour:?}, the token's {want:?}");
         }
         for i in opaque(&plain) {
-            assert_eq!(plain.pixels[i], outlined.pixels[i], "{what}: the picture's own opaque pixels are unchanged (pixel {i})");
+            assert_eq!(plain.pixels()[i], outlined.pixels()[i], "{what}: the picture's own opaque pixels are unchanged (pixel {i})");
         }
         // Off: the width at 0, or a colour with no opacity, draws exactly the plain picture.
         let off_width = Tokens { width_pt: 0.0, ..tokens };
         let off_colour = Tokens { rgba: [tokens.rgba[0], tokens.rgba[1], tokens.rgba[2], 0], ..tokens };
         for off in [off_width, off_colour] {
             assert_eq!(off.at(1.0), Outline::NONE, "{what}: {off:?} is no outline");
-            assert!(rasterise(&bytes, px, off.at(1.0)).expect("draws").pixels == plain.pixels, "{what}: with the token off the picture is exactly the plain one");
+            assert!(rasterise(&bytes, px, off.at(1.0)).expect("draws").pixels() == plain.pixels(), "{what}: with the token off the picture is exactly the plain one");
         }
     }
 }
@@ -162,7 +162,7 @@ fn a_theme_change_draws_the_pictures_again() {
             super::EmojiPictures::picture(&*self.0, set, file, px, outline)
         }
     }
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let counter = Arc::new(PackPictures::new(pack_dir(), ctx.tex_manager()));
     let index = super::EmojiIndex::load(&pack_dir().join("index.json")).expect("the pack's list");
     super::install(&ctx, Some(Arc::new(super::EmojiSource { index, pictures: Box::new(Shared(counter.clone())), pack: None })));
@@ -171,7 +171,7 @@ fn a_theme_change_draws_the_pictures_again() {
     // One frame laying out a line with the seedling (egui's fonts exist only inside a frame).
     let line = |ctx: &egui::Context| {
         let mut texture = None;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
             let (_, placed) = super::layout_singleline(ctx, "\u{1F331}".to_string(), egui::FontId::proportional(16.0), egui::Color32::WHITE);
             texture = placed.first().map(|p| p.texture);
         });
@@ -215,7 +215,7 @@ fn write_the_outline_comparison_pictures() {
         for (n, pic) in pics.iter().enumerate() {
             for y in 0..px * scale {
                 for x in 0..px * scale {
-                    let p = pic.pixels[((y / scale) * px + x / scale) as usize];
+                    let p = pic.pixels()[((y / scale) * px + x / scale) as usize];
                     let k = 255 - p.a() as u32;
                     let over = |c: u8, g: u8| (c as u32 + g as u32 * k / 255).min(255) as u8;
                     let at = n as u32 * (px * scale + scale) + x;

@@ -155,7 +155,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         if item.kind == "video" {
             pressed.play = opened.video.draw_fit(ui, theme, egui::vec2(area.x, row_h * 3.0));
         } else {
-            centred_row(ui, egui::Id::new(("media_viewer_buttons", item.id)), |ui| {
+            centred_row(ui, egui::Id::unique(("media_viewer_buttons", item.id)), |ui| {
                 if crate::gui::model_view::load::viewable(&name) {
                     let tip = crate::gui::model_view::view_tip(&api::size_words(own.size_bytes));
                     if widgets::Button::primary(crate::gui::model_view::VIEW_IN_3D).tooltip(&tip).show(ui, theme) {
@@ -228,7 +228,7 @@ fn centred(ui: &mut egui::Ui, theme: &Theme, add: impl FnOnce(&mut egui::Ui)) {
 fn picture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, size: Vec2) -> Option<egui::Response> {
     let size = egui::vec2(size.x.max(1.0), size.y.max(theme.button_height));
     if let Some(tex) = state.image_cache.get_texture(key) {
-        let [w, h] = tex.size();
+        let [w, h] = tex.resolution();
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
         let fitted = list::fit(rect, w as f32 / h.max(1) as f32);
         egui::Image::new((tex.id(), fitted.size())).paint_at(ui, fitted);

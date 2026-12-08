@@ -550,7 +550,7 @@ impl Renderer {
             MotionLoad::Load => false,
         };
         Some(wgpu::RenderPassColorAttachment {
-            view: &self.motion_view,
+            view: &self.motion_view, depth_slice: None,
             resolve_target: None,
             ops: wgpu::Operations {
                 load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load },
@@ -631,7 +631,7 @@ impl Renderer {
                 primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
                 multisample: wgpu::MultisampleState::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             });
             self.taa.sharpen_pso = Some((pso, fmt));
@@ -711,7 +711,7 @@ impl Renderer {
                 label: Some("TAA Sharpen Pass"),
                 timestamp_writes: self.pass_timer("gpu.taa"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: self.scene.view(),
+                    view: self.scene.view(), depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                 })],

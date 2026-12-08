@@ -146,3 +146,57 @@ operator's call. A newer release may already have it.
 **Going back to crates.io.** When a release has `-0x8000` (or the named
 constant) at those six sites: delete `vendor/unsafe-libopus/`, delete its line
 under `[patch.crates-io]` in `Cargo.toml`, and run `just test-lib net::voice`.
+
+## egui and epaint 0.38.0 (`vendor/egui/`, `vendor/epaint/`)
+
+**What they are.** egui, the immediate-mode GUI library the desktop app draws
+every page with, and epaint, its text layout and painting
+(<https://github.com/emilk/egui>), MIT OR Apache-2.0. The published packages ship
+no licence files, so `LICENSE-MIT` and `LICENSE-APACHE` here are the
+repository's own, taken at the release's tag. Copied from the crates.io
+releases, unchanged except below (and the package's `Cargo.lock`, which a
+dependency never reads). egui-wgpu and egui-winit stay the published crates and
+build against these copies. Copied 2026-12-06 (0.35.0) and 2026-12-07 (0.36.2,
+0.37.0, 0.38.0) during the egui 0.31 to 0.38 upgrade, by a script that applies the
+patch to each release in turn.
+
+**The patch: egui PR #8698, open upstream, every change marked "HumanityOS
+patch".** Since 0.35 epaint shapes text with harfrust, and harfrust hands a
+right-to-left run (Arabic, Hebrew) back in visual order. The published code
+gives each character one glyph, as every caret and selection routine assumes,
+but it counted a run's characters assuming its glyphs come in reading order,
+so a right-to-left run of `n` characters came out with `2n - 1` glyphs (egui
+issue #8576). A text box's caret could then stand past the end of its text,
+and Ctrl+Left from there subtracted past zero: a panic in our debug and test
+builds, which check arithmetic (the PR reports that without the check the caret
+jumps to the start and Ctrl+Backspace deletes the whole text). In `epaint/src/text/text_layout.rs`
+the shaper's direction is handed to the glyph loop, which ends a right-to-left
+cluster where the one before it began. In
+`egui/src/text_selection/text_cursor_state.rs` the previous-word step clamps a
+caret past the end first, which also covers the other way a row gets more
+glyphs than characters (the split vowels of Bengali, Tamil and Malayalam,
+egui PR #8990, not carried). Both files also get the PR's own tests.
+
+**Upstream fixes the earlier copies took ahead of their release.** The 0.35 to
+0.37 copies also dropped `use core::f32;` from `egui/src/containers/scene.rs`
+(it made `f32::EPSILON` the deprecated module constant, a warning in every
+build), and the 0.35 and 0.36 copies took 0.37.0's `has_glyph`, which asks the
+face a character falls to whether it has it (before, every character the
+replacement character's face really has counted as missing: the arrows and
+squares our font checks look for). 0.38.0 has both, so the script leaves them
+alone and this copy is the published code everywhere but the patch above.
+
+**Measured, 2026-12-06.** `gui::widgets::emoji::text_box_tests::mixed_direction_text_moves_the_caret_without_a_crash`
+(every kind of text box, "Aurora بب", "שלום 42 עולם" and "a אבג b", End,
+Ctrl+Left, Ctrl+Backspace): on the published 0.35.0 "Aurora بب" lays out 10
+glyphs for its 9 characters and the test fails; with these copies it passes.
+
+**Not carried.** The rest of the bidi work waiting upstream (PR #8577: lines
+mixing directions laid out in reading order; PR #8990: split vowels) is the
+next pass of the all-scripts research,
+`docs/reference/research/2026-12-06-all-scripts/README.md`, section 5.
+
+**Going back to crates.io.** When an egui release carries #8698 (check
+`ccursor_previous_word` and `layout_shaped_run` at its tag): delete
+`vendor/egui/` and `vendor/epaint/`, delete their two lines under
+`[patch.crates-io]` in `Cargo.toml`, and run `just test-lib mixed_direction`.

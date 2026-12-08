@@ -46,7 +46,7 @@ pub const CARD_TINTS: [Tint; 5] = [Tint::Red, Tint::Green, Tint::Blue, Tint::Cya
 const MAX_COLUMNS: usize = 3;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             widgets::section_header(ui, theme, t("nav.play"));
             ui.label(RichText::new(t("play.hub.lead")).size(theme.font_size_small).color(theme.text_muted()));
@@ -88,7 +88,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 open_card(state, &b);
             }
         });
-    });
+    }));
 }
 
 /// The hub's cards: Play's row in the menu file, each item that opens something (a page, or the

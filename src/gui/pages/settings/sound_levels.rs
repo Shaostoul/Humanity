@@ -145,7 +145,7 @@ fn matches(row: &SoundRow, words: &str) -> bool {
 /// Draw Settings > Audio > Sound levels with the state kept in egui's memory (`KEPT_ID`), as the
 /// Settings page does. True when a level changed (the caller saves the settings).
 pub(crate) fn draw_kept(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, accent: egui::Color32) -> bool {
-    let id = egui::Id::new(KEPT_ID);
+    let id = egui::Id::unique(KEPT_ID);
     let mut s = ui.ctx().data(|d| d.get_temp::<SoundLevelsUi>(id)).unwrap_or_default();
     let dirty = draw(ui, theme, &mut s, hint, accent);
     ui.ctx().data_mut(|d| d.insert_temp(id, s));
@@ -234,7 +234,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, name: &str,
 pub(crate) fn play_preview<B: kira::backend::Backend>(ctx: &egui::Context, audio: &mut humanity_core::audio::AudioManager<B>, catalog: &SoundCatalog) -> Option<f64> {
     // Taken in place: nothing is copied on the frames (nearly all) with no Play asked for.
     let (id, assets_dir) = ctx.data_mut(|d| {
-        let s = d.get_temp_mut_or_default::<SoundLevelsUi>(egui::Id::new(KEPT_ID));
+        let s = d.get_temp_mut_or_default::<SoundLevelsUi>(egui::Id::unique(KEPT_ID));
         s.preview.take().map(|id| (id, s.assets_dir.clone()))
     })?;
     play(&id, &assets_dir, audio, catalog)

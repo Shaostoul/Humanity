@@ -661,7 +661,7 @@ impl<'a> PageDraw<'a> {
         match self.images.status(src) {
             ImageStatus::Ready { .. } => {
                 if let Some(tex) = self.images.get_texture(src) {
-                    let [w, h] = tex.size();
+                    let [w, h] = tex.resolution();
                     let (w, h) = (w as f32, h as f32);
                     // Fit the reading column; never upscale a small image.
                     let scale = (ui.available_width() / w.max(1.0)).min(1.0);

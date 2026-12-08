@@ -203,9 +203,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     };
     let mut want_back = false;
     let mut guide_read: Option<String> = None;
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(RichText::new("Library").size(theme.font_size_title).color(theme.text_primary()));
             ui.label(
                 RichText::new("The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or help services? Those are on the Apps page.")
@@ -835,7 +835,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let hit = gl.lookup_word(&word).cloned();
                                 let mut open = true;
                                 // The page's own window (layer 40, gui/layers.rs), beside the word.
-                                crate::gui::layers::window(ui.ctx(), egui::Id::new("library_define_popup"), RichText::new("Definition").strong(), crate::gui::layers::Layer::PageFloat)
+                                crate::gui::layers::window(ui.ctx(), egui::Id::unique("library_define_popup"), RichText::new("Definition").strong(), crate::gui::layers::Layer::PageFloat)
                                     .collapsible(false)
                                     .resizable(false)
                                     .open(&mut open)
@@ -1154,7 +1154,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 }
             }
-        });
+        }));
     if want_back {
         state.back();
     }

@@ -238,7 +238,7 @@ pub fn paint_pill_overlays(
     let mut clicked_id: Option<String> = None;
 
     for pp in &layout.placed {
-        let pill_id = ui.id().with((interact_id_salt, pp.id.as_str()));
+        let pill_id = ui.scope_id().with((interact_id_salt, pp.id.as_str()));
         let pill_response = ui.interact(pp.rect, pill_id, Sense::click());
         let pill_hovered = pill_response.hovered();
 

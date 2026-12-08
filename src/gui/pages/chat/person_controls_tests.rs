@@ -43,7 +43,7 @@ fn tidy(gs: &GuiState) {
 /// A context set up as the app's (its fonts and theme) with animations off: a window still fading
 /// in takes no clicks, and a headless run has no clock to finish the fade.
 fn card_ctx() -> egui::Context {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     crate::gui::theme::load_theme().apply_to_egui(&ctx);
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
@@ -75,7 +75,7 @@ fn frame(ctx: &egui::Context, gs: &mut GuiState, events: Vec<egui::Event>) -> Ve
         events,
         ..Default::default()
     };
-    let out = ctx.run(input, |ctx| crate::gui::pages::chat::draw_user_modal(ctx, &theme, gs));
+    let out = ctx.run_pass(input, |ctx| crate::gui::pages::chat::draw_user_modal(ctx, &theme, gs));
     texts_of(&out)
 }
 

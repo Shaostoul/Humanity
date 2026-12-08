@@ -63,7 +63,12 @@ thiserror = "2"
 getrandom = "0.4"
 notify = { version = "9" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "signal"] }
-egui = { version = "0.31" }
+# Since egui 0.37 the app chooses the bundled fonts itself (no default features). default_fonts is
+# Ubuntu-Light and Hack, which gui/fonts.rs builds its chains on; monochrome_emoji_fonts keeps egui's
+# one-colour emoji faces in front of OpenMoji Black, the chain egui 0.31 to 0.36 had. color_fonts
+# (colour emoji glyphs from a system font) stays off: the emoji pack draws emoji as pictures.
+# experimental makes egui's widget themes public, for the text box of before (gui/widgets/text_box_style.rs).
+egui = { version = "0.38", features = ["default_fonts", "monochrome_emoji_fonts", "experimental"] }
 memory-stats = { version = "1" }
 # 4 (2026-12-06, the dependency pass), its `v1` default: the same stores keyring 3 wrote to, under
 # the same names and in the same form, so a key remembered before the update is still found
@@ -175,7 +180,7 @@ humanity-ai-protocol = { path = "crates/humanity-ai-protocol", optional = true }
 # on one core, which put the practical ceiling near 50k particles at 120 fps.
 rayon = "1"
 # Rendering
-wgpu = "24"
+wgpu = "30"
 bytemuck = { workspace = true }
 # ECS
 hecs = { workspace = true }
@@ -220,8 +225,8 @@ pollster = { version = "1", optional = true }
 env_logger = { version = "0.11", optional = true }
 tokio = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
-egui-wgpu = { version = "0.31", optional = true }
-egui-winit = { version = "0.31", optional = true }
+egui-wgpu = { version = "0.38", optional = true }
+egui-winit = { version = "0.38", optional = true }
 # The emoji pictures in the desktop app (docs/design/emoji.md, rung 2): resvg draws each OpenMoji
 # SVG of assets/emoji/ at the text's pixel size into an egui texture. Chosen and its licences quoted
 # in docs/reference/findings/2026-11-20-svg-rasteriser.md (resvg and usvg Apache-2.0 OR MIT,
@@ -674,6 +679,13 @@ ndk = { path = "vendor/ndk" }
 # came out at full scale (a blast instead of a patch), which call audio rung 2 would have played on
 # every lost packet. vendor/README.md.
 unsafe-libopus = { path = "vendor/unsafe-libopus" }
+# egui and epaint: the published releases with egui PR #8698 (open upstream). epaint's shaper hands a
+# right-to-left run back in visual order and the published code then gave it 2n - 1 glyphs for n
+# characters, so a text box's caret could stand past its text and Ctrl+Left there overflowed: a crash
+# in our dev and test builds for anyone typing Arabic or Hebrew. vendor/README.md; drop both the day
+# an egui release carries the fix.
+egui = { path = "vendor/egui" }
+epaint = { path = "vendor/epaint" }
 
 # NOTE: a UI-snapshot harness (render egui pages to PNGs for review/regression,
 # v0.495) lives in src/gui/ui_snapshots.rs. It uses the app's OWN egui + egui-wgpu

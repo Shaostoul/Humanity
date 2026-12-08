@@ -144,7 +144,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
         egui::TextEdit::singleline(reason)
             .desired_width(f32::INFINITY)
             .char_limit(500)
-            .id(egui::Id::new(("held_reason", item.id)))
+            .id(egui::Id::unique(("held_reason", item.id)))
             .hint_text(t("held.reason")),
     )
     .hint("held.reason_hint");
@@ -165,7 +165,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
                     state.reports.held.status = t("held.reason_needed").to_string(); // asked before the chooser, not after
                 } else {
                     let picker = FilePickerState::new_dir_picker(None).with_pick_verb(t("held.export_pick_verb"));
-                    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(PICKER_SLOT), (item.id, picker)));
+                    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(PICKER_SLOT), (item.id, picker)));
                 }
             }
             if widgets::Button::secondary(t("held.restore")).hint("held.restore_hint").disabled(busy).show(ui, theme) {
@@ -204,11 +204,11 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Held
 
 /// The Export folder chooser, while it is open: its title says what the folder is for.
 fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, items: &[HeldItem]) {
-    let slot = egui::Id::new(PICKER_SLOT);
+    let slot = egui::Id::unique(PICKER_SLOT);
     let Some((id, mut picker)) = ctx.data_mut(|d| d.get_temp::<(i64, FilePickerState)>(slot)) else { return };
     let title = tf("held.export_picker_title", &[("id", &id)]);
     match file_picker_modal(ctx, theme, &mut picker, &title) {
-        FilePickerResult::Open => ctx.data_mut(|d| d.insert_temp(slot, (id, picker))),
+        FilePickerResult::Open => _ = ctx.data_mut(|d| d.insert_temp(slot, (id, picker))),
         FilePickerResult::Cancelled => ctx.data_mut(|d| d.remove::<(i64, FilePickerState)>(slot)),
         FilePickerResult::Picked(paths) => {
             ctx.data_mut(|d| d.remove::<(i64, FilePickerState)>(slot));

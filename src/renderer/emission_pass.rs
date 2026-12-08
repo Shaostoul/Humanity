@@ -320,7 +320,7 @@ impl Renderer {
             label: Some("Emission Pass"),
             timestamp_writes: self.pass_timer("gpu.aurora"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view,
+                view, depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,

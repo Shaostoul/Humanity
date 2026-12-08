@@ -28,7 +28,7 @@ type Frame = fn(&egui::Context, &Theme, &mut GuiState, Vec<egui::Event>) -> egui
 
 fn run(ctx: &egui::Context, size: egui::Vec2, events: Vec<egui::Event>, draw_it: impl FnMut(&egui::Context)) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), size)), events, ..Default::default() };
-    ctx.run(input, draw_it)
+    ctx.run_pass(input, draw_it)
 }
 
 /// The Files page, in a screen the size of an ordinary window.
@@ -171,7 +171,7 @@ fn long_list() -> ListAnswer {
 fn scroll_to_the_end(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     files_frame(ctx, theme, state, vec![egui::Event::PointerMoved(egui::pos2(150.0, 600.0))]);
     for _ in 0..60 {
-        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -400.0), modifiers: egui::Modifiers::default() };
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -400.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::default() };
         files_frame(ctx, theme, state, vec![wheel]);
     }
 }
@@ -399,9 +399,9 @@ fn the_feature_choice_sends_the_place_picked() {
     fn choice_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let it = state.files.list.items[0].clone();
         run(ctx, egui::vec2(800.0, 600.0), events, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 filters::draw_feature_choice(ui, theme, state, &it);
-            });
+            }));
         })
     }
     let (ctx, theme) = ctx_and_theme();

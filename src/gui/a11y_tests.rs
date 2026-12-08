@@ -6,7 +6,8 @@
 //!  - REACHABLE (2.1.1): Tab stops on the page's controls at all, and comes back
 //!    round to the first one (no trap, 2.1.2).
 //!  - NAMED (4.1.2): each stop tells assistive technology what it is
-//!    (`OutputEvent::FocusGained` with a label). A text box is named by the
+//!    (`OutputEvent::FocusGained` with a label, or, for a ComboBox with a label
+//!    since egui 0.33, the label AccessKit names it by). A text box is named by the
 //!    label beside it, which egui exposes only through AccessKit, so text boxes
 //!    are counted apart.
 //!  - HINTED ON FOCUS (1.4.13, and the ELI5 mandate): the control's plain-language
@@ -21,7 +22,7 @@ use crate::gui::{GuiPage, GuiState};
 
 struct Stop {
     id: egui::Id,
-    typ: Option<egui::WidgetType>,
+    role: Option<egui::Role>,
     label: String,
     hinted: bool,
 }
@@ -36,17 +37,19 @@ fn tab_walk(page: GuiPage, max: usize) -> Vec<Stop> {
 fn tab_walk_of(max: usize, state: GuiState, mut draw: impl FnMut(&egui::Context, &mut crate::gui::theme::Theme, &mut GuiState)) -> Vec<Stop> {
     let mut state = state;
     let mut theme = load_theme();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
-    ctx.style_mut(|s| {
+    // The screen-reader tree, for the names egui gives only there (`labelled_name`).
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|s| {
         s.interaction.tooltip_delay = 0.0;
         s.interaction.show_tooltips_only_when_still = false;
     });
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 1000.0));
     let mut frame = |events: Vec<egui::Event>, state: &mut GuiState| -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-        ctx.run(input, |ctx| {
+        ctx.run_pass(input, |ctx| {
             draw(ctx, &mut theme, state);
         })
     };
@@ -70,17 +73,29 @@ fn tab_walk_of(max: usize, state: GuiState, mut draw: impl FnMut(&egui::Context,
             egui::output::OutputEvent::FocusGained(i) => Some(i.clone()),
             _ => None,
         });
+        let label = info.as_ref().and_then(|i| i.label.clone()).filter(|l| !l.trim().is_empty()).unwrap_or_else(|| labelled_name(&out, id));
         // One quiet frame for the hint to come up under focus.
         frame(Vec::new(), &mut state);
         let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
         stops.push(Stop {
             id,
-            typ: info.as_ref().map(|i| i.typ),
-            label: info.and_then(|i| i.label).unwrap_or_default(),
+            role: info.as_ref().map(|i| i.role),
+            label,
             hinted,
         });
     }
     stops
+}
+
+/// The name the screen-reader tree gives widget `id` through the labels it is labelled by: since
+/// egui 0.33 a ComboBox with a label (`ComboBox::new(id, label)`) is named only that way, its own
+/// `WidgetInfo` carrying just the chosen value. Empty when it has none.
+fn labelled_name(out: &egui::FullOutput, id: egui::Id) -> String {
+    let Some(update) = &out.platform_output.accesskit_update else { return String::new() };
+    let node = |n: egui::accesskit::NodeId| update.nodes.iter().find(|(k, _)| *k == n).map(|(_, node)| node);
+    let Some(widget) = node(id.accesskit_id()) else { return String::new() };
+    let names: Vec<&str> = widget.labelled_by().iter().filter_map(|&l| node(l)).filter_map(|l| l.value().or(l.label())).collect();
+    names.join(" ")
 }
 
 /// The pages the ELI5 pass converted (words by key, a hint on every control).
@@ -108,18 +123,11 @@ const CONVERTED: &[GuiPage] = &[
 /// prints the number to lower it to. A page not listed has none.
 const UNNAMED_TODAY: &[(GuiPage, usize)] = &[
     (GuiPage::BugReport, 2),
-    // The day cells are named since 2026-11-28 (BUG-429: 32, one per day of the month and more, and
-    // a count that would have followed the month once the page opened on today's).
-    (GuiPage::Calendar, 1),
-    (GuiPage::Crafting, 1),
-    (GuiPage::Humanity, 2),
-    (GuiPage::Laws, 191),
-    (GuiPage::Market, 1),
-    // Two stops egui reports with no widget type and no name (2026-11-13); every control the page
-    // builds is named and hinted.
-    (GuiPage::Music, 2),
-    (GuiPage::Notes, 1),
-    (GuiPage::Tasks, 2),
+    // Calendar, Crafting, Humanity, Market, Music and Notes left the list on 2026-12-07, and Laws
+    // went from 191 to 189: their unnamed stops were the edges of resizable panels, which egui
+    // reported with no type and no name until 0.37 named them "Resize panel" (role Splitter).
+    // Calendar's day cells are named since 2026-11-28 (BUG-429).
+    (GuiPage::Laws, 189),
 ];
 
 /// Pages whose controls all come from data a test's fresh GuiState does not load
@@ -131,13 +139,13 @@ fn a11y_converted_pages_are_reachable_named_and_hinted_by_keyboard() {
     let mut bad = Vec::new();
     for &page in CONVERTED {
         let stops = tab_walk(page, 400);
-        let text_boxes = stops.iter().filter(|s| s.typ == Some(egui::WidgetType::TextEdit)).count();
-        let unnamed: Vec<&Stop> = stops.iter().filter(|s| s.typ != Some(egui::WidgetType::TextEdit) && s.label.trim().is_empty()).collect();
+        let text_boxes = stops.iter().filter(|s| s.role == Some(egui::Role::TextInput)).count();
+        let unnamed: Vec<&Stop> = stops.iter().filter(|s| s.role != Some(egui::Role::TextInput) && s.label.trim().is_empty()).collect();
         // A text box keeps the keyboard for typing, so its hint shows under the pointer only
         // (widgets::hint::show_on_focus); it is named by the row beside it.
         let unhinted: Vec<&Stop> = stops
             .iter()
-            .filter(|s| s.typ != Some(egui::WidgetType::TextEdit) && !s.label.trim().is_empty() && !s.hinted)
+            .filter(|s| s.role != Some(egui::Role::TextInput) && !s.label.trim().is_empty() && !s.hinted)
             .collect();
         println!(
             "{page:?}: {} Tab stops, {} text boxes, {} unnamed, {} without a hint on focus",
@@ -151,7 +159,7 @@ fn a11y_converted_pages_are_reachable_named_and_hinted_by_keyboard() {
         }
         let budget = UNNAMED_TODAY.iter().find(|(p, _)| *p == page).map_or(0, |(_, n)| *n);
         if unnamed.len() > budget {
-            let kinds: Vec<String> = unnamed.iter().map(|s| format!("{:?}", s.typ)).collect();
+            let kinds: Vec<String> = unnamed.iter().map(|s| format!("{:?}", s.role)).collect();
             bad.push(format!("{page:?}: {} stops have no name, {budget} allowed ({})", unnamed.len(), kinds.join(", ")));
         } else if unnamed.len() < budget {
             println!("  RATCHET: {page:?} has {} unnamed stops; lower UNNAMED_TODAY to {}", unnamed.len(), unnamed.len());
@@ -238,7 +246,7 @@ fn a11y_the_one_row_bar_and_the_menu_page_name_and_hint_every_stop() {
     });
     let menu = crate::gui::navigation::menu();
     let pages: usize = menu.desktop.iter().map(|c| 1 + c.items.len()).sum();
-    let unnamed_kinds: Vec<String> = stops.iter().enumerate().filter(|(_, s)| s.label.trim().is_empty()).map(|(i, s)| format!("stop {i} after {:?}: {:?}", stops.get(i.wrapping_sub(1)).map(|p| p.label.as_str()), s.typ)).collect();
+    let unnamed_kinds: Vec<String> = stops.iter().enumerate().filter(|(_, s)| s.label.trim().is_empty()).map(|(i, s)| format!("stop {i} after {:?}: {:?}", stops.get(i.wrapping_sub(1)).map(|p| p.label.as_str()), s.role)).collect();
     let unnamed = unnamed_kinds.len();
     let unhinted: Vec<&str> = stops.iter().filter(|s| !s.hinted).map(|s| s.label.as_str()).collect();
     println!("the Menu page: {} Tab stops for {pages} pages", stops.len());

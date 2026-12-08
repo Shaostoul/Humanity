@@ -218,7 +218,7 @@ fn every_link_in_the_details_opens_exactly_its_address() {
     click_at(&ctx, &theme, &mut state, folders[2].center());
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(fx.steam.root.join("steamapps").join("workshop").join("content").join("1000010"))], "the mods' folder");
 
-    let out = ctx.run(egui::RawInput::default(), |ctx| apply(ctx, &mut state, Act::OpenWeb("https://evil.example/app/1".into())));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| apply(ctx, &mut state, Act::OpenWeb("https://evil.example/app/1".into())));
     assert!(opened(&out).is_empty(), "a host not listed is not opened");
     assert!(state.apps.status.as_ref().is_some_and(|(_, problem)| *problem), "and the page says so");
 }

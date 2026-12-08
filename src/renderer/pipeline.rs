@@ -4,7 +4,6 @@ use super::camera::CameraUniforms;
 use super::deferred_build::{Deferred, Polled};
 use super::mesh::{instance_layout, prev_position_layout, vertex_layout};
 use bytemuck::{Pod, Zeroable};
-use std::collections::HashMap;
 
 /// GPU-side object transform uniforms (matches shader ObjectUniforms).
 #[repr(C)]
@@ -308,9 +307,9 @@ impl Pipeline {
         if clouds_off {
             log::warn!(
                 "[Pipelines] clouds are OFF for this run: shaders compile with FXC here (no \
-                 dxcompiler.dll + dxil.dll beside the exe), and FXC cannot compile the cloud march \
-                 (it overflowed a 64 MiB thread stack after about 8 minutes, 2026-10-18). Put the \
-                 two DXC dlls beside the exe for clouds; HUMANITY_FXC_CLOUDS=1 tries FXC anyway."
+                 dxcompiler.dll beside the exe), and FXC cannot compile the cloud march (it \
+                 overflowed a 64 MiB thread stack after about 8 minutes, 2026-10-18). Put \
+                 dxcompiler.dll beside the exe for clouds; HUMANITY_FXC_CLOUDS=1 tries FXC anyway."
             );
         }
         // Group 0: Camera uniforms + the UNCAPPED light list (v0.782). Lights
@@ -785,12 +784,12 @@ impl Pipeline {
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("PBR-lite Pipeline Layout"),
             bind_group_layouts: &[
-                &camera_bind_group_layout,
-                &object_bind_group_layout,
-                &material_bind_group_layout,
-                &texture_bind_group_layout,
+                Some(&camera_bind_group_layout),
+                Some(&object_bind_group_layout),
+                Some(&material_bind_group_layout),
+                Some(&texture_bind_group_layout),
             ],
-            push_constant_ranges: &[],
+            immediate_size: 0,
         });
         let emission_pipeline_layout =
             Self::emission_pipeline_layout(device, &camera_bind_group_layout, &emission_bind_group_layout);
@@ -798,12 +797,12 @@ impl Pipeline {
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Patch Batch Pipeline Layout"),
                 bind_group_layouts: &[
-                    &camera_bind_group_layout,
-                    &patch_bind_group_layout,
-                    &material_bind_group_layout,
-                    &texture_bind_group_layout,
+                    Some(&camera_bind_group_layout),
+                    Some(&patch_bind_group_layout),
+                    Some(&material_bind_group_layout),
+                    Some(&texture_bind_group_layout),
                 ],
-                push_constant_ranges: &[],
+                immediate_size: 0,
             });
 
         let (
@@ -932,8 +931,8 @@ impl Pipeline {
     ) -> wgpu::PipelineLayout {
         device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Emission Pass Pipeline Layout"),
-            bind_group_layouts: &[camera_bind_group_layout, emission_bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(camera_bind_group_layout), Some(emission_bind_group_layout)],
+            immediate_size: 0,
         })
     }
 
@@ -990,7 +989,7 @@ impl Pipeline {
             },
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1039,7 +1038,7 @@ impl Pipeline {
             },
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1121,23 +1120,23 @@ impl Pipeline {
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("PBR-lite Pipeline Layout (hot-reload)"),
             bind_group_layouts: &[
-                &self.camera_bind_group_layout,
-                &self.object_bind_group_layout,
-                &self.material_bind_group_layout,
-                &self.texture_bind_group_layout,
+                Some(&self.camera_bind_group_layout),
+                Some(&self.object_bind_group_layout),
+                Some(&self.material_bind_group_layout),
+                Some(&self.texture_bind_group_layout),
             ],
-            push_constant_ranges: &[],
+            immediate_size: 0,
         });
         let patch_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Patch Batch Pipeline Layout (hot-reload)"),
                 bind_group_layouts: &[
-                    &self.camera_bind_group_layout,
-                    &self.patch_bind_group_layout,
-                    &self.material_bind_group_layout,
-                    &self.texture_bind_group_layout,
+                    Some(&self.camera_bind_group_layout),
+                    Some(&self.patch_bind_group_layout),
+                    Some(&self.material_bind_group_layout),
+                    Some(&self.texture_bind_group_layout),
                 ],
-                push_constant_ranges: &[],
+                immediate_size: 0,
             });
         let emission_pipeline_layout = Self::emission_pipeline_layout(
             device,
@@ -1462,13 +1461,13 @@ impl Pipeline {
         let scene_format = self.scene_format;
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("PBR-lite Pipeline Layout (shadow atlas variant)"),
-            bind_group_layouts: &[&self.camera_bind_group_layout, &self.object_bind_group_layout, &self.material_bind_group_layout, &self.texture_bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&self.camera_bind_group_layout), Some(&self.object_bind_group_layout), Some(&self.material_bind_group_layout), Some(&self.texture_bind_group_layout)],
+            immediate_size: 0,
         });
         let patch_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Patch Batch Pipeline Layout (shadow atlas variant)"),
-            bind_group_layouts: &[&self.camera_bind_group_layout, &self.patch_bind_group_layout, &self.material_bind_group_layout, &self.texture_bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&self.camera_bind_group_layout), Some(&self.patch_bind_group_layout), Some(&self.material_bind_group_layout), Some(&self.texture_bind_group_layout)],
+            immediate_size: 0,
         });
         let spawned = std::thread::Builder::new().name("shadow-atlas-variant".into()).stack_size(COMPILE_STACK_BYTES).spawn(move || {
             let t = std::time::Instant::now();
@@ -1569,7 +1568,7 @@ impl Pipeline {
             vertex: wgpu::VertexState {
                 module: batch_shader,
                 entry_point: Some("vs_main"),
-                buffers: &[vertex_layout(), instance_layout(), prev_position_layout()],
+                buffers: &[Some(vertex_layout()), Some(instance_layout()), Some(prev_position_layout())],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -1599,8 +1598,8 @@ impl Pipeline {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Greater, // reverse-Z
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Greater), // reverse-Z
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -1609,7 +1608,7 @@ impl Pipeline {
                 mask: !0,
                 alpha_to_coverage_enabled: false,
             },
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1645,7 +1644,7 @@ impl Pipeline {
             vertex: wgpu::VertexState {
                 module: batch_shader,
                 entry_point: Some("vs_main"),
-                buffers: &[vertex_layout(), instance_layout(), prev_position_layout()],
+                buffers: &[Some(vertex_layout()), Some(instance_layout()), Some(prev_position_layout())],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -1666,13 +1665,13 @@ impl Pipeline {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1705,7 +1704,7 @@ impl Pipeline {
             vertex: wgpu::VertexState {
                 module: shader,
                 entry_point: Some("vs_main"),
-                buffers: &[vertex_layout(), instance_layout(), prev_position_layout()],
+                buffers: &[Some(vertex_layout()), Some(instance_layout()), Some(prev_position_layout())],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -1733,8 +1732,8 @@ impl Pipeline {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: depth_write,
-                depth_compare: wgpu::CompareFunction::Greater, // reverse-Z for far-field precision
+                depth_write_enabled: Some(depth_write),
+                depth_compare: Some(wgpu::CompareFunction::Greater), // reverse-Z for far-field precision
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -1743,7 +1742,7 @@ impl Pipeline {
                 mask: !0,
                 alpha_to_coverage_enabled: false,
             },
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1775,11 +1774,11 @@ impl Pipeline {
             vertex: wgpu::VertexState {
                 module: shader,
                 entry_point: Some("vs_skinned"),
-                buffers: &[wgpu::VertexBufferLayout {
+                buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: stride,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes,
-                }],
+                })],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -1806,8 +1805,8 @@ impl Pipeline {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: depth_write,
-                depth_compare: wgpu::CompareFunction::Greater, // reverse-Z, as every scene PSO
+                depth_write_enabled: Some(depth_write),
+                depth_compare: Some(wgpu::CompareFunction::Greater), // reverse-Z, as every scene PSO
                 stencil: wgpu::StencilState::default(),
                 bias: wgpu::DepthBiasState::default(),
             }),
@@ -1816,7 +1815,7 @@ impl Pipeline {
                 mask: !0,
                 alpha_to_coverage_enabled: false,
             },
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -1844,11 +1843,11 @@ impl Pipeline {
             vertex: wgpu::VertexState {
                 module: shader,
                 entry_point: Some("vs_skinned"),
-                buffers: &[wgpu::VertexBufferLayout {
+                buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: stride,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes,
-                }],
+                })],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -1869,13 +1868,13 @@ impl Pipeline {
             },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
     }
@@ -2060,7 +2059,7 @@ impl Pipeline {
                 vertex: wgpu::VertexState {
                     module: shader,
                     entry_point: Some("vs_main"),
-                    buffers: &[vertex_layout(), instance_layout(), prev_position_layout()],
+                    buffers: &[Some(vertex_layout()), Some(instance_layout()), Some(prev_position_layout())],
                     compilation_options: wgpu::PipelineCompilationOptions {
                         constants: &constants,
                         ..Default::default()
@@ -2081,13 +2080,13 @@ impl Pipeline {
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
-                    depth_write_enabled: true,
-                    depth_compare: wgpu::CompareFunction::Less,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
                 multisample: Default::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
@@ -2982,18 +2981,19 @@ fn twin_base(label: &str) -> Option<&'static str> {
     ATLAS_TWINS.iter().find(|(_, twin)| *twin == label).map(|(base, _)| *base)
 }
 
-/// The pipeline-constant map for one registered PSO: each dead branch's
+/// The pipeline constants for one registered PSO: each dead branch's
 /// switch set to 0.0 (wgpu carries every override value as an f64; naga maps
 /// it onto a `bool` override as `value != 0.0`). Switches not named in the
-/// map keep the shader's `= true` default. A shadow atlas twin's map is its
-/// base row's plus `HAS_SHADOW_ATLAS` off. Panics on an unregistered label
-/// (see `pso_row`).
-pub fn pso_constants(label: &str) -> HashMap<String, f64> {
-    let mut map: HashMap<String, f64> = pso_row(label).dead.iter().map(|name| ((*name).to_string(), 0.0)).collect();
+/// list keep the shader's `= true` default. A shadow atlas twin's list is its
+/// base row's plus `HAS_SHADOW_ATLAS` off. A list of (name, value) pairs, the
+/// shape wgpu 25 takes them in (`PipelineCompilationOptions::constants`).
+/// Panics on an unregistered label (see `pso_row`).
+pub fn pso_constants(label: &str) -> Vec<(&'static str, f64)> {
+    let mut list: Vec<(&'static str, f64)> = pso_row(label).dead.iter().map(|name| (*name, 0.0)).collect();
     if twin_base(label).is_some() {
-        map.insert(FEATURE_SHADOW_ATLAS.to_string(), 0.0);
+        list.push((FEATURE_SHADOW_ATLAS, 0.0));
     }
-    map
+    list
 }
 
 /// The fragment entry one registered PSO compiles: its class's entry, the
@@ -3681,7 +3681,7 @@ mod permutation_tests {
             assert_eq!(map.len(), row.dead.len(), "{label}: one constant per dead branch");
             for name in row.dead {
                 assert!(ALL_SWITCHES.contains(name), "{label}: {name} is not a declared switch");
-                assert_eq!(map.get(*name), Some(&0.0), "{label}: {name} must be switched OFF (0.0)");
+                assert_eq!(map.iter().find(|(n, _)| n == name).map(|(_, v)| *v), Some(0.0), "{label}: {name} must be switched OFF (0.0)");
             }
         }
         // The opaque classes all compile every SHELL branch out: an opaque
@@ -3698,7 +3698,7 @@ mod permutation_tests {
         ] {
             let map = pso_constants(label);
             assert_eq!(map.len(), dead.len(), "{label}: {dead:?} off");
-            assert!(dead.iter().all(|d| map.contains_key(*d)), "{label}: {dead:?} off");
+            assert!(dead.iter().all(|d| map.iter().any(|(n, _)| n == d)), "{label}: {dead:?} off");
         }
         // Every class that draws opaque has an opaque row and vice versa.
         for class in ShaderClass::ALL {
@@ -3940,8 +3940,8 @@ mod permutation_tests {
             assert_eq!(pso_row(twin), pso_row(base), "{twin}: its row is its base's");
             assert_eq!(pso_fragment_entry(twin), pso_fragment_entry(base), "{twin}: the same fragment entry");
             let mut want = pso_constants(base);
-            assert!(!want.contains_key(FEATURE_SHADOW_ATLAS), "{base}: the base keeps the atlas");
-            want.insert(FEATURE_SHADOW_ATLAS.to_string(), 0.0);
+            assert!(!want.iter().any(|(n, _)| *n == FEATURE_SHADOW_ATLAS), "{base}: the base keeps the atlas");
+            want.push((FEATURE_SHADOW_ATLAS, 0.0));
             assert_eq!(pso_constants(twin), want, "{twin}: its base's constants plus the atlas off");
         }
     }

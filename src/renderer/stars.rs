@@ -369,8 +369,8 @@ impl StarRenderer {
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Star Pipeline Layout"),
-            bind_group_layouts: &[&camera_bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&camera_bind_group_layout)],
+            immediate_size: 0,
         });
 
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -379,7 +379,7 @@ impl StarRenderer {
             vertex: wgpu::VertexState {
                 module: &shader_module,
                 entry_point: Some("vs_main"),
-                buffers: &[wgpu::VertexBufferLayout {
+                buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<StarVertex>() as u64, // 12 B packed
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &[
@@ -399,7 +399,7 @@ impl StarRenderer {
                             format: wgpu::VertexFormat::Unorm8x4,
                         },
                     ],
-                }],
+                })],
                 compilation_options: Default::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -426,7 +426,7 @@ impl StarRenderer {
             // No depth testing for stars (they are at infinity, behind everything)
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
 
@@ -449,7 +449,7 @@ impl StarRenderer {
                     vertex: wgpu::VertexState {
                         module: &shader_module,
                         entry_point: Some("vs_main"),
-                        buffers: &[wgpu::VertexBufferLayout {
+                        buffers: &[Some(wgpu::VertexBufferLayout {
                             array_stride: std::mem::size_of::<StarVertex>() as u64, // 12 B packed
                             step_mode: wgpu::VertexStepMode::Vertex,
                             attributes: &[
@@ -466,7 +466,7 @@ impl StarRenderer {
                                     format: wgpu::VertexFormat::Unorm8x4,
                                 },
                             ],
-                        }],
+                        })],
                         compilation_options: Default::default(),
                     },
                     fragment: Some(wgpu::FragmentState {
@@ -492,7 +492,7 @@ impl StarRenderer {
                     },
                     depth_stencil: None,
                     multisample: wgpu::MultisampleState::default(),
-                    multiview: None,
+                    multiview_mask: None,
                     cache: None,
                 });
                 log::info!(
@@ -558,7 +558,7 @@ impl StarRenderer {
                 vertex: wgpu::VertexState {
                     module: &halo_module,
                     entry_point: Some("vs_main"),
-                    buffers: &[wgpu::VertexBufferLayout {
+                    buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: std::mem::size_of::<HaloVertex>() as u64, // 40 B
                         step_mode: wgpu::VertexStepMode::Vertex,
                         attributes: &[
@@ -593,7 +593,7 @@ impl StarRenderer {
                                 format: wgpu::VertexFormat::Float32,
                             },
                         ],
-                    }],
+                    })],
                     compilation_options: Default::default(),
                 },
                 fragment: Some(wgpu::FragmentState {
@@ -625,7 +625,7 @@ impl StarRenderer {
                 // Depthless like the whole star pass (the sky is behind everything).
                 depth_stencil: None,
                 multisample: wgpu::MultisampleState::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             });
             log::info!(
@@ -1054,7 +1054,7 @@ fn build_glow_layer(
         address_mode_w: wgpu::AddressMode::ClampToEdge,
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
-        mipmap_filter: wgpu::FilterMode::Nearest,
+        mipmap_filter: wgpu::MipmapFilterMode::Nearest,
         ..Default::default()
     });
 
@@ -1127,8 +1127,8 @@ fn build_glow_layer(
 
     let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("Galaxy Glow Pipeline Layout"),
-        bind_group_layouts: &[camera_bind_group_layout, &glow_bgl],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[Some(camera_bind_group_layout), Some(&glow_bgl)],
+        immediate_size: 0,
     });
     let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some("Galaxy Glow Pipeline"),
@@ -1136,7 +1136,7 @@ fn build_glow_layer(
         vertex: wgpu::VertexState {
             module: &shader_module,
             entry_point: Some("vs_main"),
-            buffers: &[wgpu::VertexBufferLayout {
+            buffers: &[Some(wgpu::VertexBufferLayout {
                 array_stride: std::mem::size_of::<GlowVertex>() as u64,
                 step_mode: wgpu::VertexStepMode::Vertex,
                 attributes: &[wgpu::VertexAttribute {
@@ -1144,7 +1144,7 @@ fn build_glow_layer(
                     shader_location: 0,
                     format: wgpu::VertexFormat::Float32x3,
                 }],
-            }],
+            })],
             compilation_options: Default::default(),
         },
         fragment: Some(wgpu::FragmentState {
@@ -1178,7 +1178,7 @@ fn build_glow_layer(
         // Depthless, like the whole star pass (the sky is behind everything).
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
-        multiview: None,
+        multiview_mask: None,
         cache: None,
     });
 

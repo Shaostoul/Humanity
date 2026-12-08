@@ -161,7 +161,7 @@ fn a_notices_extras_reach_the_conversation_they_name() {
     arrive(&mut state, tap.clone());
     assert_eq!(state.chat_active_channel, "general", "nothing opens before the app is ready");
     state.passphrase_needed = false;
-    pump(&egui::Context::default(), &mut state, true);
+    pump(&crate::gui::headless::context(), &mut state, true);
     assert_eq!(state.chat_active_channel, "garden", "the held tap opens its room once the app is ready");
     assert_eq!(state.active_page, crate::gui::GuiPage::Chat);
 
@@ -205,7 +205,7 @@ fn the_router_reads_a_persons_add_link_in_both_forms() {
 /// "a server not saved here: the join question first".
 #[test]
 fn an_add_link_opens_on_a_saved_server_and_asks_to_join_any_other() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = ready_state();
     state.server_url = "https://home.example".into();
     state.passphrase_needed = true;

@@ -364,12 +364,12 @@ pub fn file_picker_modal(
     // 2026-10-17): a full-screen popup's shade (gui/layers.rs), over the menus and the warning too.
     // A click on it is Cancel, as on the app's other dialogs (widgets/dialog.rs), and so are Back
     // and Escape.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new(PICKER_ID), crate::gui::layers::Close::Any, egui::Color32::from_black_alpha(BACKDROP_ALPHA));
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique(PICKER_ID), crate::gui::layers::Close::Any, egui::Color32::from_black_alpha(BACKDROP_ALPHA));
     if shade.wants_close() {
         return FilePickerResult::Cancelled;
     }
 
-    let window = crate::gui::layers::window(ctx, egui::Id::new(PICKER_ID), RichText::new(title).color(theme.text_primary()).strong(), crate::gui::layers::Layer::PopupWindow)
+    let window = crate::gui::layers::window(ctx, egui::Id::unique(PICKER_ID), RichText::new(title).color(theme.text_primary()).strong(), crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(true)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
@@ -480,7 +480,7 @@ pub fn file_picker_modal(
             // Entry list.
             // As tall as the screen leaves room for, so Choose stays on screen: the Pictures view up to
             // 640 points, a list up to 300.
-            let room = ui.ctx().screen_rect().height() - 480.0;
+            let room = ui.ctx().content_rect().height() - 480.0;
             let list_height = if view == memory::PickerView::Pictures { room.clamp(180.0, 640.0) } else { room.clamp(180.0, 300.0) };
             egui::ScrollArea::vertical()
                 .id_salt("file_picker_list")
@@ -665,7 +665,7 @@ mod tests {
             ..Default::default()
         };
         let mut result = FilePickerResult::Open;
-        let out = ctx.run(input, |ctx| result = file_picker_modal(ctx, theme, state, "Pick"));
+        let out = ctx.run_pass(input, |ctx| result = file_picker_modal(ctx, theme, state, "Pick"));
         (out, result)
     }
 
@@ -703,7 +703,7 @@ mod tests {
     /// drawn" found no such button.
     #[test]
     fn favorites_and_the_next_picker_opens_where_the_last_file_was_picked() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let root = tmp("favorites");
@@ -871,7 +871,7 @@ mod tests {
     /// in the order ticked" got one.
     #[test]
     fn several_files_are_chosen_across_folders_and_picked_together() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let root = tmp("multiple");
@@ -926,17 +926,17 @@ mod tests {
     /// got Open.
     #[test]
     fn the_picker_opens_over_a_dimmed_screen_that_cancels_it() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut picker = FilePickerState::new(&[], 0);
         picker.current_dir = tmp("backdrop").to_path_buf();
         picker_frame(&ctx, &theme, &mut picker, vec![]);
         picker_frame(&ctx, &theme, &mut picker, vec![]);
-        let window = ctx.memory(|m| m.area_rect(egui::Id::new(PICKER_ID))).expect("drawn");
+        let window = ctx.memory(|m| m.area_rect(egui::Id::unique(PICKER_ID))).expect("drawn");
         let top = ctx.layer_id_at(window.center()).map(|l| l.id);
-        assert_eq!(top, Some(egui::Id::new(PICKER_ID)), "the window is above its backdrop");
-        assert_eq!(ctx.layer_id_at(egui::pos2(5.0, 5.0)).map(|l| l.id), Some(egui::Id::new(PICKER_ID).with("shade")), "the screen around it is the backdrop");
+        assert_eq!(top, Some(egui::Id::unique(PICKER_ID)), "the window is above its backdrop");
+        assert_eq!(ctx.layer_id_at(egui::pos2(5.0, 5.0)).map(|l| l.id), Some(egui::Id::unique(PICKER_ID).with("shade")), "the screen around it is the backdrop");
         let at = egui::pos2(5.0, 5.0);
         let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
         picker_frame(&ctx, &theme, &mut picker, vec![egui::Event::PointerMoved(at), button(true)]);

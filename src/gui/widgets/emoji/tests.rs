@@ -136,7 +136,7 @@ impl EmojiPictures for NoPictures {
 
 /// The stand-in texture (kept alive by the handle) and the source that draws every emoji with it.
 pub(crate) fn stand_in(ctx: &egui::Context) -> (egui::TextureHandle, Arc<EmojiSource>) {
-    let handle = ctx.load_texture("emoji-stand-in", egui::ColorImage::new([16, 16], Color32::WHITE), egui::TextureOptions::LINEAR);
+    let handle = ctx.load_texture("emoji-stand-in", egui::ColorImage::filled([16, 16], Color32::WHITE), egui::TextureOptions::LINEAR);
     let source = Arc::new(EmojiSource { index: shipped(), pictures: Box::new(StandIn(handle.id())), pack: None });
     (handle, source)
 }
@@ -161,14 +161,17 @@ pub(crate) fn galleys_of(out: &egui::FullOutput) -> Vec<(Pos2, Arc<egui::Galley>
 /// spaces): which row holds its first glyph, and its run's left and right edge, on screen.
 pub(crate) fn placeholders(pos: Pos2, galley: &egui::Galley) -> Vec<(usize, f32, f32)> {
     let job = &galley.job;
+    let sources = super::inline::glyph_sources(galley);
     let mut out = Vec::new();
     for (si, sec) in job.sections.iter().enumerate() {
-        if sec.format.color != Color32::TRANSPARENT || job.text[sec.byte_range.clone()].trim().is_empty() {
+        if sec.format.color != Color32::TRANSPARENT || job.text[super::inline::plain(&sec.byte_range)].trim().is_empty() {
             continue;
         }
-        let Some((ri, row)) = galley.rows.iter().enumerate().find(|(_, r)| r.glyphs.iter().any(|g| g.section_index as usize == si)) else { continue };
-        let glyphs = row.glyphs.iter().filter(|g| g.section_index as usize == si);
-        let (l, r) = glyphs.fold((f32::INFINITY, f32::NEG_INFINITY), |(l, r), g| (l.min(g.pos.x), r.max(g.pos.x + g.advance_width)));
+        let of = |s: &super::inline::GlyphSource| !s.overflow && s.section == si;
+        let Some((ri, (row, sources))) = galley.rows.iter().zip(&sources).enumerate().find(|(_, (_, s))| s.iter().any(of)) else { continue };
+        // A glyph sits relative to its row (epaint 0.32), the row relative to the galley.
+        let glyphs = row.glyphs.iter().zip(sources).filter(|(_, s)| of(s)).map(|(g, _)| g);
+        let (l, r) = glyphs.fold((f32::INFINITY, f32::NEG_INFINITY), |(l, r), g| (l.min(row.pos.x + g.pos.x), r.max(row.pos.x + g.pos.x + g.advance_width)));
         out.push((ri, pos.x + l, pos.x + r));
     }
     out
@@ -178,10 +181,10 @@ pub(crate) fn placeholders(pos: Pos2, galley: &egui::Galley) -> Vec<(usize, f32,
 fn draw_row(ctx: &egui::Context, content: &str, width: f32) -> egui::FullOutput {
     let theme = crate::gui::theme::load_theme();
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 400.0))), ..Default::default() };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             crate::gui::widgets::row::message_row(ui, &theme, 'A', theme.accent(), "Ann", "09:20", content, true, theme.bg_card(), false, 0.0, &[], &[]);
-        });
+        }));
     })
 }
 
@@ -206,7 +209,7 @@ fn painted(out: &egui::FullOutput, texture: TextureId) -> Vec<Rect> {
 /// drawn" (the drawn line no longer held the message).
 #[test]
 fn a_picture_sits_on_its_placeholder_and_the_text_stays_the_emoji() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (handle, source) = stand_in(&ctx);
     install(&ctx, Some(source));
     let content = "hi \u{1F600} there";
@@ -224,7 +227,7 @@ fn a_picture_sits_on_its_placeholder_and_the_text_stays_the_emoji() {
     let pic = pics[0];
     assert!((pic.width() - 1.2 * em).abs() < 0.01 && (pic.height() - 1.2 * em).abs() < 0.01, "the picture is 1.2 em square: {pic:?}");
     assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
-    let row_rect = galley.rows[row].rect.translate(pos.to_vec2());
+    let row_rect = galley.rows[row].rect().translate(pos.to_vec2());
     assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "the picture is centred on its row: {pic:?} in {row_rect:?}");
     // The first glyph after the emoji (the space before "there") starts past the picture.
     let after = galley.job.text.find(" there").unwrap();
@@ -239,7 +242,7 @@ fn a_picture_sits_on_its_placeholder_and_the_text_stays_the_emoji() {
 /// with '?' written over each emoji's bytes, the message was no longer found in the drawn text.
 #[test]
 fn a_picture_wraps_onto_the_line_its_emoji_wraps_onto() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (handle, source) = stand_in(&ctx);
     install(&ctx, Some(source));
     let content = "words that fill a narrow line before the picture \u{1F44D} and after it";
@@ -253,7 +256,7 @@ fn a_picture_wraps_onto_the_line_its_emoji_wraps_onto() {
     assert_eq!(holes.len(), 1, "one placeholder");
     let (row, left, right) = holes[0];
     assert!(row >= 1, "the emoji wrapped onto a later line (row {row} of {})", galley.rows.len());
-    let row_rect = galley.rows[row].rect.translate(pos.to_vec2());
+    let row_rect = galley.rows[row].rect().translate(pos.to_vec2());
     let pic = pics[0];
     assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
     assert!((pic.center().y - row_rect.center().y).abs() < 0.5, "the picture is on the emoji's line: {pic:?} in {row_rect:?}");
@@ -269,11 +272,11 @@ fn a_picture_wraps_onto_the_line_its_emoji_wraps_onto() {
 #[test]
 fn without_a_picture_the_line_is_drawn_as_before() {
     let content = "hi \u{1F600} there \u{2764}";
-    let plain = egui::Context::default();
+    let plain = crate::gui::headless::context();
     draw_row(&plain, content, 600.0);
     let before = draw_row(&plain, content, 600.0);
     let (_, plain_galley) = body_galley(&before, content);
-    let none = egui::Context::default();
+    let none = crate::gui::headless::context();
     install(&none, Some(Arc::new(EmojiSource { index: shipped(), pictures: Box::new(NoPictures), pack: None })));
     draw_row(&none, content, 600.0);
     let after = draw_row(&none, content, 600.0);

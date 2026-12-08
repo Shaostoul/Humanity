@@ -253,13 +253,13 @@ fn the_web_shows_the_players_ledger_in_the_same_words() {
 /// One headless frame of the fleet section in a plain panel.
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 1100.0))), ..Default::default() };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_section(ui, theme, state));
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section(ui, theme, state)));
     })
 }
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -376,8 +376,8 @@ fn a_server_switch_forgets_the_old_servers_ledger() {
 /// One headless frame of the admin's Fleet supply section, with `events`.
 fn admin_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 800.0))), events, ..Default::default() };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_admin(ui, theme, state));
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_admin(ui, theme, state)));
     })
 }
 

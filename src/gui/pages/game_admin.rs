@@ -340,8 +340,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_plot_release(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_plot_release(ui, theme, state)));
         })
     }
 
@@ -354,7 +354,7 @@ mod tests {
     /// form's way): "with no connection the form says: Asked the server to release that plot.".
     #[test]
     fn release_plot_with_no_connection_says_so_and_keeps_what_was_typed() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

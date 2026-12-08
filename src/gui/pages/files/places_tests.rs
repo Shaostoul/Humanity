@@ -103,9 +103,9 @@ fn launcher(ctx: &egui::Context, theme: &Theme) -> egui::FullOutput {
     gs.character_name = "Wanderer".into();
     gs.launcher_where_kind = crate::gui::LauncherWhere::Server;
     let raw = |_: ()| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 3000.0))), ..Default::default() };
-    let mut out = ctx.run(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
+    let mut out = ctx.run_pass(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
     for _ in 0..2 {
-        out = ctx.run(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
+        out = ctx.run_pass(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
     }
     out
 }

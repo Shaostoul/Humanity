@@ -643,8 +643,8 @@ impl Renderer {
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("billboard_bake_layout"),
-                bind_group_layouts: &[&bgl],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(&bgl)],
+                immediate_size: 0,
             });
         let pipeline = self
             .device
@@ -654,7 +654,7 @@ impl Renderer {
                 vertex: wgpu::VertexState {
                     module: &shader,
                     entry_point: Some("vs_main"),
-                    buffers: &[super::mesh::vertex_layout()],
+                    buffers: &[Some(super::mesh::vertex_layout())],
                     compilation_options: Default::default(),
                 },
                 fragment: Some(wgpu::FragmentState {
@@ -673,13 +673,13 @@ impl Renderer {
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
-                    depth_write_enabled: true,
-                    depth_compare: wgpu::CompareFunction::Less,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
                 multisample: Default::default(),
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             });
         let sampler = self.device.create_sampler(&wgpu::SamplerDescriptor {
@@ -883,7 +883,7 @@ impl Renderer {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("billboard_bake_pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &targets.color_view,
+                    view: &targets.color_view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         // Transparent background: alpha 0 everywhere the
@@ -902,7 +902,7 @@ impl Renderer {
                     stencil_ops: None,
                 }),
                 timestamp_writes: None,
-                occlusion_query_set: None,
+                occlusion_query_set: None, multiview_mask: None,
             });
             pass.set_pipeline(&rig.pipeline);
             for (vb, ib, n, bg, _tex, _ubuf) in &draws {
@@ -1077,7 +1077,7 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             // wgpu requires all three filters Linear when anisotropy_clamp > 1,
             // and a real chain to filter between - which this has.
-            mipmap_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             anisotropy_clamp: 8,
             ..Default::default()
         });
@@ -1135,8 +1135,15 @@ impl Renderer {
         self.queue.submit([encoder.finish()]);
         let slice = buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = self.device.poll(wgpu::Maintain::Wait);
-        let data = slice.get_mapped_range();
+        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        // wgpu 30 says when the buffer did not map (a lost device) instead of panicking.
+        let data = match slice.get_mapped_range() {
+            Ok(data) => data,
+            Err(e) => {
+                log::warn!("[Bake] the sprite readback did not map: {e}");
+                return None;
+            }
+        };
         let bgra = matches!(
             self.config.format, // display-format: the bake target readback swizzle
             wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb

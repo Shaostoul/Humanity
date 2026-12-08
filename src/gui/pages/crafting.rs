@@ -105,159 +105,222 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         local.queue.retain(|item| item.elapsed < item.craft_time);
     });
 
+    // Where the three columns do not fit side by side (a phone held upright), one at a time across
+    // the whole width, with the craft queue still along the bottom (widgets/one_pane.rs).
+    if let Some(pane) = widgets::one_pane::chosen(ctx, theme, PANES_PAGE, &PANES, &COLUMNS, 1) {
+        draw_queue_panel(ctx, theme, state);
+        let (category_before, recipe_before) = (state.craft_selected_category.clone(), state.craft_selected);
+        let frame = if pane == 0 {
+            Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.panel_margin)
+        } else {
+            Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding)
+        };
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(frame).show(root, |ui| match pane {
+            0 => draw_categories(ui, theme, state),
+            1 => draw_recipes(ui, theme, state),
+            _ => draw_detail(ui, theme, state),
+        }));
+        // A kind chosen opens its recipes, and a recipe chosen opens its details.
+        if pane == 0 && state.craft_selected_category != category_before {
+            widgets::one_pane::show_pane(ctx, PANES_PAGE, 1);
+        } else if pane == 1 && state.craft_selected.is_some() && state.craft_selected != recipe_before {
+            widgets::one_pane::show_pane(ctx, PANES_PAGE, 2);
+        }
+        repaint_while_crafting(ctx);
+        return;
+    }
+
     // Left sidebar: recipe categories
-    egui::SidePanel::left("craft_categories")
-        .default_width(160.0)
+    ctx.root_ui(|root| egui::Panel::left("craft_categories")
+        .default_size(160.0)
         .resizable(false)
         .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.panel_margin))
-        .show(ctx, |ui| {
-            ui.label(
-                RichText::new(t("crafting.categories"))
-                    .size(theme.font_size_heading)
-                    .color(theme.text_primary()),
-            );
-            ui.add_space(theme.spacing_xs);
-            ui.horizontal(|ui| {
-                if widgets::Button::ghost(t("crafting.expand_all"))
-                    .size(widgets::ButtonSize::Small)
-                    .hint("crafting.expand_all_hint")
-                    .show(ui, theme)
-                {
-                    with_local(|l| l.force_groups_open = Some(true));
-                }
-                if widgets::Button::ghost(t("crafting.collapse_all"))
-                    .size(widgets::ButtonSize::Small)
-                    .hint("crafting.collapse_all_hint")
-                    .show(ui, theme)
-                {
-                    with_local(|l| l.force_groups_open = Some(false));
-                }
-            });
-            ui.add_space(theme.spacing_xs);
-
-            ScrollArea::vertical().show(ui, |ui| {
-                // Data-driven collapsible group -> category tree (from
-                // data/crafting/categories.json). Snapshot the current selection into
-                // a local + defer the new selection, so no `state` borrow straddles
-                // the nested collapsing-header closures.
-                let current = state.craft_selected_category.clone();
-                let groups = state.crafting_category_groups.clone();
-                let mut newly_selected: Option<Option<String>> = None;
-
-                if ui
-                    .selectable_label(
-                        current.is_none(),
-                        RichText::new(t("crafting.all"))
-                            .size(theme.font_size_body)
-                            .color(theme.text_primary()),
-                    )
-                    .hint("crafting.all_hint")
-                    .clicked()
-                {
-                    newly_selected = Some(None);
-                }
-                // Structures (v0.746, ladder rung 2): blueprint BUILDING —
-                // timed, material-consuming construction in the world, not an
-                // inventory recipe. Sentinel category; the center panel branches.
-                if ui
-                    .selectable_label(
-                        current.as_deref() == Some(STRUCTURES_CATEGORY),
-                        RichText::new(t("crafting.structures"))
-                            .size(theme.font_size_body)
-                            .color(theme.text_primary()),
-                    )
-                    .hint("crafting.structures_hint")
-                    .clicked()
-                {
-                    newly_selected = Some(Some(STRUCTURES_CATEGORY.to_string()));
-                }
-                ui.add_space(theme.spacing_xs);
-
-                // Expand-all / Collapse-all: consume the one-shot flag so it forces
-                // every group this frame, then reverts to user control.
-                let force_open = with_local(|l| l.force_groups_open.take());
-                for group in &groups {
-                    egui::CollapsingHeader::new(
-                        RichText::new(&group.name)
-                            .size(theme.font_size_small)
-                            .color(theme.text_secondary()),
-                    )
-                    .id_salt(&group.name)
-                    .open(force_open)
-                    .default_open(true)
-                    .show(ui, |ui| {
-                        for cat in &group.categories {
-                            let selected = current.as_deref() == Some(cat.as_str());
-                            if ui
-                                .selectable_label(
-                                    selected,
-                                    RichText::new(cat)
-                                        .size(theme.font_size_body)
-                                        .color(theme.text_primary()),
-                                )
-                                .hint("crafting.category_hint")
-                                .clicked()
-                            {
-                                newly_selected = Some(Some(cat.clone()));
-                            }
-                        }
-                    })
-                    .header_response
-                    .hint("crafting.group_hint");
-                }
-
-                if let Some(sel) = newly_selected {
-                    state.craft_selected_category = sel;
-                    state.craft_selected = None;
-                }
-            });
-        });
-
-    // Owned filter/search captured before the panels so the immutable borrows of
-    // `state` don't straddle the mutable closures below. `craft_selected_category`
-    // = None means "All" (no category filter).
-    let filter_cat: Option<String> = state.craft_selected_category.clone();
-    let search_term = with_local(|local| local.search.to_lowercase());
+        .show(root, |ui| {
+            draw_categories(ui, theme, state);
+        }));
 
     // ── Right panel: selected recipe detail (full height, resizable) ──
     // A SidePanel has a real bounded height, so the detail fills the screen instead
     // of collapsing to its content height (the old in-CentralPanel layout relied on
     // ui.available_height(), which came back tiny and cramped everything).
-    egui::SidePanel::right("craft_detail_panel")
-        .default_width(480.0)
-        .min_width(300.0)
+    ctx.root_ui(|root| egui::Panel::right("craft_detail_panel")
+        .default_size(480.0)
+        .min_size(300.0)
         .resizable(true)
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
-            ScrollArea::vertical()
-                .id_salt("craft_detail")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    if let Some(idx) = state.craft_selected {
-                        if let Some(recipe) = state.craft_recipes.get(idx).cloned() {
-                            draw_recipe_detail(ui, theme, state, &recipe);
-                        } else {
-                            state.craft_selected = None;
-                        }
-                    } else {
-                        ui.add_space(theme.spacing_xl);
-                        ui.centered_and_justified(|ui| {
-                            ui.label(
-                                RichText::new(t("crafting.select_recipe"))
-                                    .size(theme.font_size_body)
-                                    .color(theme.text_muted()),
-                            );
-                        });
-                    }
-                });
-        });
+        .show(root, |ui| {
+            draw_detail(ui, theme, state);
+        }));
 
+    draw_queue_panel(ctx, theme, state);
+
+    // ── Center: recipe list (fills the remaining space) ──
+    ctx.root_ui(|root| egui::CentralPanel::default()
+        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
+        .show(root, |ui| {
+            draw_recipes(ui, theme, state);
+        }));
+
+    repaint_while_crafting(ctx);
+}
+
+/// The columns, for a window too narrow for them side by side: their words and hints (keys).
+const PANES: [widgets::one_pane::Pane; 3] = [
+    widgets::one_pane::Pane { word: "crafting.categories", hint: "crafting.pane_categories_hint" },
+    widgets::one_pane::Pane { word: "crafting.pane_recipes", hint: "crafting.pane_recipes_hint" },
+    widgets::one_pane::Pane { word: "crafting.pane_details", hint: "crafting.pane_details_hint" },
+];
+const PANES_PAGE: &str = "crafting";
+/// The narrowest each column can be read at side by side: the categories panel, the recipe list
+/// and the chosen recipe (its panel's least width).
+const COLUMNS: [f32; 3] = [160.0, 300.0, 300.0];
+
+/// Ask for frames while something is being crafted, so its progress bar moves.
+fn repaint_while_crafting(ctx: &egui::Context) {
+    with_local(|local| {
+        if !local.queue.is_empty() {
+            ctx.request_repaint();
+        }
+    });
+}
+
+/// The categories column: All, Structures and the data-driven groups of categories.
+fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    ui.label(
+        RichText::new(t("crafting.categories"))
+            .size(theme.font_size_heading)
+            .color(theme.text_primary()),
+    );
+    ui.add_space(theme.spacing_xs);
+    ui.horizontal(|ui| {
+        if widgets::Button::ghost(t("crafting.expand_all"))
+            .size(widgets::ButtonSize::Small)
+            .hint("crafting.expand_all_hint")
+            .show(ui, theme)
+        {
+            with_local(|l| l.force_groups_open = Some(true));
+        }
+        if widgets::Button::ghost(t("crafting.collapse_all"))
+            .size(widgets::ButtonSize::Small)
+            .hint("crafting.collapse_all_hint")
+            .show(ui, theme)
+        {
+            with_local(|l| l.force_groups_open = Some(false));
+        }
+    });
+    ui.add_space(theme.spacing_xs);
+
+    ScrollArea::vertical().show(ui, |ui| {
+        // Data-driven collapsible group -> category tree (from
+        // data/crafting/categories.json). Snapshot the current selection into
+        // a local + defer the new selection, so no `state` borrow straddles
+        // the nested collapsing-header closures.
+        let current = state.craft_selected_category.clone();
+        let groups = state.crafting_category_groups.clone();
+        let mut newly_selected: Option<Option<String>> = None;
+
+        if ui
+            .selectable_label(
+                current.is_none(),
+                RichText::new(t("crafting.all"))
+                    .size(theme.font_size_body)
+                    .color(theme.text_primary()),
+            )
+            .hint("crafting.all_hint")
+            .clicked()
+        {
+            newly_selected = Some(None);
+        }
+        // Structures (v0.746, ladder rung 2): blueprint BUILDING —
+        // timed, material-consuming construction in the world, not an
+        // inventory recipe. Sentinel category; the center panel branches.
+        if ui
+            .selectable_label(
+                current.as_deref() == Some(STRUCTURES_CATEGORY),
+                RichText::new(t("crafting.structures"))
+                    .size(theme.font_size_body)
+                    .color(theme.text_primary()),
+            )
+            .hint("crafting.structures_hint")
+            .clicked()
+        {
+            newly_selected = Some(Some(STRUCTURES_CATEGORY.to_string()));
+        }
+        ui.add_space(theme.spacing_xs);
+
+        // Expand-all / Collapse-all: consume the one-shot flag so it forces
+        // every group this frame, then reverts to user control.
+        let force_open = with_local(|l| l.force_groups_open.take());
+        for group in &groups {
+            egui::CollapsingHeader::new(
+                RichText::new(&group.name)
+                    .size(theme.font_size_small)
+                    .color(theme.text_secondary()),
+            )
+            .id_salt(&group.name)
+            .open(force_open)
+            .default_open(true)
+            .show(ui, |ui| {
+                for cat in &group.categories {
+                    let selected = current.as_deref() == Some(cat.as_str());
+                    if ui
+                        .selectable_label(
+                            selected,
+                            RichText::new(cat)
+                                .size(theme.font_size_body)
+                                .color(theme.text_primary()),
+                        )
+                        .hint("crafting.category_hint")
+                        .clicked()
+                    {
+                        newly_selected = Some(Some(cat.clone()));
+                    }
+                }
+            })
+            .header_response
+            .hint("crafting.group_hint");
+        }
+
+        if let Some(sel) = newly_selected {
+            state.craft_selected_category = sel;
+            state.craft_selected = None;
+        }
+    });
+}
+
+/// The chosen recipe's column (its details and its Craft button), or a line asking for one.
+fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    ScrollArea::vertical()
+        .id_salt("craft_detail")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            if let Some(idx) = state.craft_selected {
+                if let Some(recipe) = state.craft_recipes.get(idx).cloned() {
+                    draw_recipe_detail(ui, theme, state, &recipe);
+                } else {
+                    state.craft_selected = None;
+                }
+            } else {
+                ui.add_space(theme.spacing_xl);
+                ui.centered_and_justified(|ui| {
+                    ui.label(
+                        RichText::new(t("crafting.select_recipe"))
+                            .size(theme.font_size_body)
+                            .color(theme.text_muted()),
+                    );
+                });
+            }
+        });
+}
+
+/// The craft queue along the bottom of the page.
+fn draw_queue_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── Bottom strip: craft queue ──
-    egui::TopBottomPanel::bottom("craft_queue")
+    ctx.root_ui(|root| egui::Panel::bottom("craft_queue")
         .resizable(false)
-        .min_height(72.0)
+        .min_size(72.0)
         .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(
                 RichText::new(t("crafting.craft_queue"))
                     .size(theme.font_size_heading)
@@ -298,306 +361,305 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .color(theme.success()),
                 );
             }
-        });
+        }));
+}
 
-    // ── Center: recipe list (fills the remaining space) ──
-    egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+/// The recipe list: the title, the filter box, then the chosen category's recipes (or the
+/// blueprints, for Structures).
+fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    // Owned filter/search read first, so no borrow of `state` straddles the mutable closures
+    // below. `craft_selected_category` = None means "All" (no category filter).
+    let filter_cat: Option<String> = state.craft_selected_category.clone();
+    let search_term = with_local(|local| local.search.to_lowercase());
+
+    ui.label(
+        RichText::new(t("crafting.title"))
+            .size(theme.font_size_title)
+            .color(theme.text_primary()),
+    );
+    ui.add_space(theme.spacing_sm);
+    with_local(|local| {
+        with_hint(ui, "crafting.filter_hint", |ui| widgets::search_bar(ui, theme, &mut local.search, t("crafting.filter_placeholder")));
+    });
+    // Dev/creative provisioning (the "develop as if 100% unlocked" posture):
+    // stock the player with one stack of every recipe input (raws AND
+    // intermediates) so EVERY recipe is craftable in one click right now.
+    // Dev play mode + cheats switch, both required (task #50 gate).
+    if state.dev_cheats_active(theme)
+        && widgets::Button::primary(t("crafting.dev_stock")).hint("crafting.dev_stock_hint").show(ui, theme)
+    {
+        state.dev_stock_materials = true;
+        state.craft_status = t("crafting.dev_stocking").to_string();
+    }
+    if state.dev_cheats_active(theme) {
+        ui.add_space(theme.spacing_sm);
+    }
+
+    // ── Structures (v0.746, ladder rung 2): the blueprint-building
+    // branch. Each blueprint lists its material cost (have/need, the
+    // backpack and, at the home, its storage) and a Build button
+    // that puts the piece in hand for placing in the world (2026-09-27,
+    // engine/build_place.rs). ConstructionSystem's status line shows above.
+    if filter_cat.as_deref() == Some(STRUCTURES_CATEGORY) {
+        // How placing works (2026-09-27, engine/build_place.rs), with
+        // the player's own keys.
+        let key = |a| humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(a).0);
+        ui.label(
+            RichText::new(tf(
+                "crafting.build_help",
+                &[
+                    ("turn", &key(humanity_core::input::bindings::GameAction::ToggleRoof)),
+                    ("build", &key(humanity_core::input::bindings::GameAction::Interact)),
+                    ("remove", &key(humanity_core::input::bindings::GameAction::AttackSwing)),
+                ],
+            ))
+            .size(theme.font_size_small)
+            .color(theme.text_secondary()),
+        );
+        ui.add_space(theme.spacing_xs);
+        if !state.build_status.is_empty() {
             ui.label(
-                RichText::new(t("crafting.title"))
-                    .size(theme.font_size_title)
-                    .color(theme.text_primary()),
-            );
-            ui.add_space(theme.spacing_sm);
-            with_local(|local| {
-                with_hint(ui, "crafting.filter_hint", |ui| widgets::search_bar(ui, theme, &mut local.search, t("crafting.filter_placeholder")));
-            });
-            // Dev/creative provisioning (the "develop as if 100% unlocked" posture):
-            // stock the player with one stack of every recipe input (raws AND
-            // intermediates) so EVERY recipe is craftable in one click right now.
-            // Dev play mode + cheats switch, both required (task #50 gate).
-            if state.dev_cheats_active(theme)
-                && widgets::Button::primary(t("crafting.dev_stock")).hint("crafting.dev_stock_hint").show(ui, theme)
-            {
-                state.dev_stock_materials = true;
-                state.craft_status = t("crafting.dev_stocking").to_string();
-            }
-            if state.dev_cheats_active(theme) {
-                ui.add_space(theme.spacing_sm);
-            }
-
-            // ── Structures (v0.746, ladder rung 2): the blueprint-building
-            // branch. Each blueprint lists its material cost (have/need, the
-            // backpack and, at the home, its storage) and a Build button
-            // that puts the piece in hand for placing in the world (2026-09-27,
-            // engine/build_place.rs). ConstructionSystem's status line shows above.
-            if filter_cat.as_deref() == Some(STRUCTURES_CATEGORY) {
-                // How placing works (2026-09-27, engine/build_place.rs), with
-                // the player's own keys.
-                let key = |a| humanity_core::input::bindings::pretty_key_name(state.keybinds.pair(a).0);
-                ui.label(
-                    RichText::new(tf(
-                        "crafting.build_help",
-                        &[
-                            ("turn", &key(humanity_core::input::bindings::GameAction::ToggleRoof)),
-                            ("build", &key(humanity_core::input::bindings::GameAction::Interact)),
-                            ("remove", &key(humanity_core::input::bindings::GameAction::AttackSwing)),
-                        ],
-                    ))
+                RichText::new(&state.build_status)
                     .size(theme.font_size_small)
-                    .color(theme.text_secondary()),
-                );
-                ui.add_space(theme.spacing_xs);
-                if !state.build_status.is_empty() {
+                    .color(theme.success()),
+            );
+            ui.add_space(theme.spacing_xs);
+        }
+        let blueprints = state.blueprints.clone();
+        ScrollArea::vertical()
+            .id_salt("build_blueprint_list")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if blueprints.is_empty() {
                     ui.label(
-                        RichText::new(&state.build_status)
-                            .size(theme.font_size_small)
-                            .color(theme.success()),
+                        RichText::new(t("crafting.no_blueprints"))
+                            .color(theme.text_muted()),
                     );
-                    ui.add_space(theme.spacing_xs);
                 }
-                let blueprints = state.blueprints.clone();
-                ScrollArea::vertical()
-                    .id_salt("build_blueprint_list")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        if blueprints.is_empty() {
+                for bp in &blueprints {
+                    if !search_term.is_empty()
+                        && !bp.name.to_lowercase().contains(&search_term)
+                        && !bp.id.to_lowercase().contains(&search_term)
+                    {
+                        continue;
+                    }
+                    let frame = egui::Frame::NONE
+                        .fill(Color32::TRANSPARENT)
+                        .corner_radius(CornerRadius::same(3))
+                        .stroke(Stroke::new(1.0_f32, theme.border()))
+                        .inner_margin(6.0);
+                    frame.show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new(t("crafting.no_blueprints"))
+                                RichText::new(&bp.name)
+                                    .size(theme.font_size_body)
+                                    .color(theme.text_primary()),
+                            );
+                            ui.label(
+                                RichText::new(format!("· {}", bp.category))
+                                    .size(theme.font_size_small)
+                                    .color(theme.text_muted()),
+                            );
+                            if !bp.provides.is_empty() {
+                                ui.label(
+                                    RichText::new(tf("crafting.provides", &[("what", &bp.provides)]))
+                                        .size(theme.font_size_small)
+                                        .color(theme.accent()),
+                                );
+                            }
+                            // What it unlocks once built: the station recipes
+                            // that name these machine types.
+                            if !bp.stations.is_empty() {
+                                ui.label(
+                                    RichText::new(tf(
+                                        "crafting.works_as",
+                                        &[("stations", &bp.stations.join(t("crafting.and_separator")))],
+                                    ))
+                                        .size(theme.font_size_small)
+                                        .color(theme.text_secondary()),
+                                );
+                            }
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if with_hint(ui, "crafting.build_hint", |ui| widgets::compact_button(
+                                        ui,
+                                        theme,
+                                        t("crafting.build"),
+                                        widgets::ButtonVariant::Primary,
+                                    )) {
+                                        state.pending_build = Some(bp.id.clone());
+                                        state.build_status = tf("crafting.placing", &[("name", &bp.name)]);
+                                    }
+                                    ui.label(
+                                        RichText::new(tf("crafting.seconds", &[("n", &bp.build_time)]))
+                                            .size(theme.font_size_small)
+                                            .color(theme.text_muted()),
+                                    );
+                                },
+                            );
+                        });
+                        let mats: String = bp
+                            .materials
+                            .iter()
+                            .map(|(id, qty)| {
+                                let have = count_in_inventory(state, id);
+                                format!("{} {}/{}", id, have, qty)
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        if !mats.is_empty() {
+                            ui.label(
+                                RichText::new(mats)
+                                    .size(theme.font_size_small)
                                     .color(theme.text_muted()),
                             );
                         }
-                        for bp in &blueprints {
-                            if !search_term.is_empty()
-                                && !bp.name.to_lowercase().contains(&search_term)
-                                && !bp.id.to_lowercase().contains(&search_term)
-                            {
-                                continue;
-                            }
-                            let frame = egui::Frame::NONE
-                                .fill(Color32::TRANSPARENT)
-                                .corner_radius(CornerRadius::same(3))
-                                .stroke(Stroke::new(1.0_f32, theme.border()))
-                                .inner_margin(6.0);
-                            frame.show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new(&bp.name)
-                                            .size(theme.font_size_body)
-                                            .color(theme.text_primary()),
-                                    );
-                                    ui.label(
-                                        RichText::new(format!("· {}", bp.category))
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    );
-                                    if !bp.provides.is_empty() {
-                                        ui.label(
-                                            RichText::new(tf("crafting.provides", &[("what", &bp.provides)]))
-                                                .size(theme.font_size_small)
-                                                .color(theme.accent()),
-                                        );
-                                    }
-                                    // What it unlocks once built: the station recipes
-                                    // that name these machine types.
-                                    if !bp.stations.is_empty() {
-                                        ui.label(
-                                            RichText::new(tf(
-                                                "crafting.works_as",
-                                                &[("stations", &bp.stations.join(t("crafting.and_separator")))],
-                                            ))
-                                                .size(theme.font_size_small)
-                                                .color(theme.text_secondary()),
-                                        );
-                                    }
-                                    ui.with_layout(
-                                        egui::Layout::right_to_left(egui::Align::Center),
-                                        |ui| {
-                                            if with_hint(ui, "crafting.build_hint", |ui| widgets::compact_button(
-                                                ui,
-                                                theme,
-                                                t("crafting.build"),
-                                                widgets::ButtonVariant::Primary,
-                                            )) {
-                                                state.pending_build = Some(bp.id.clone());
-                                                state.build_status = tf("crafting.placing", &[("name", &bp.name)]);
-                                            }
-                                            ui.label(
-                                                RichText::new(tf("crafting.seconds", &[("n", &bp.build_time)]))
-                                                    .size(theme.font_size_small)
-                                                    .color(theme.text_muted()),
-                                            );
-                                        },
-                                    );
-                                });
-                                let mats: String = bp
-                                    .materials
-                                    .iter()
-                                    .map(|(id, qty)| {
-                                        let have = count_in_inventory(state, id);
-                                        format!("{} {}/{}", id, have, qty)
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join(", ");
-                                if !mats.is_empty() {
-                                    ui.label(
-                                        RichText::new(mats)
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    );
-                                }
-                            });
-                            ui.add_space(2.0);
-                        }
                     });
-                return;
+                    ui.add_space(2.0);
+                }
+            });
+        return;
+    }
+
+    // Column header (fixed, above the scroll so it stays put). Single-row
+    // columnar layout (operator 2026-07-13): Name / Time / Station / Skill /
+    // Materials (widest, have/need + what it makes).
+    ui.horizontal(|ui| {
+        let h = |ui: &mut egui::Ui, w: f32, label: &str| {
+            col(ui, w, |ui| {
+                ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_muted()).strong());
+            });
+        };
+        h(ui, CRAFT_NAME_W, t("crafting.col_recipe"));
+        h(ui, CRAFT_TIME_W, t("crafting.col_time"));
+        h(ui, CRAFT_STATION_W, t("crafting.col_station"));
+        h(ui, CRAFT_SKILL_W, t("crafting.col_skill"));
+        // What "have" counts (BUG-147): home storage too, at home.
+        let have = if storage_not_here(state).is_none() {
+            t("crafting.have_backpack_home")
+        } else {
+            t("crafting.have_backpack")
+        };
+        // Truncated to the room left, as each row's materials are (whole on hover): on a narrow
+        // window the header ran past the list's edge.
+        ui.add(egui::Label::new(
+            RichText::new(tf("crafting.materials_header", &[("have", &have)]))
+                .size(theme.font_size_small)
+                .color(theme.text_muted())
+                .strong(),
+        ).truncate());
+    });
+    ui.separator();
+
+    ScrollArea::vertical()
+        .id_salt("craft_recipe_list")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let filtered: Vec<(usize, GuiRecipe)> = state
+                .craft_recipes
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| {
+                    filter_cat.as_deref().map_or(true, |f| category_matches(f, &r.category))
+                })
+                .filter(|(_, r)| {
+                    search_term.is_empty()
+                        || r.name.to_lowercase().contains(&search_term)
+                        || r.id.to_lowercase().contains(&search_term)
+                })
+                .map(|(i, r)| (i, r.clone()))
+                .collect();
+
+            if filtered.is_empty() {
+                ui.add_space(theme.spacing_md);
+                ui.label(
+                    RichText::new(t("crafting.no_match"))
+                        .color(theme.text_muted()),
+                );
             }
 
-            // Column header (fixed, above the scroll so it stays put). Single-row
-            // columnar layout (operator 2026-07-13): Name / Time / Station / Skill /
-            // Materials (widest, have/need + what it makes).
-            ui.horizontal(|ui| {
-                let h = |ui: &mut egui::Ui, w: f32, label: &str| {
-                    col(ui, w, |ui| {
-                        ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_muted()).strong());
-                    });
-                };
-                h(ui, CRAFT_NAME_W, t("crafting.col_recipe"));
-                h(ui, CRAFT_TIME_W, t("crafting.col_time"));
-                h(ui, CRAFT_STATION_W, t("crafting.col_station"));
-                h(ui, CRAFT_SKILL_W, t("crafting.col_skill"));
-                // What "have" counts (BUG-147): home storage too, at home.
-                let have = if storage_not_here(state).is_none() {
-                    t("crafting.have_backpack_home")
+            for (idx, recipe) in &filtered {
+                let is_selected = state.craft_selected == Some(*idx);
+                let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
+                let stroke = if is_selected {
+                    Stroke::new(1.0_f32, theme.accent())
                 } else {
-                    t("crafting.have_backpack")
+                    Stroke::NONE
                 };
-                ui.label(
-                    RichText::new(tf("crafting.materials_header", &[("have", &have)]))
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted())
-                        .strong(),
-                );
-            });
-            ui.separator();
 
-            ScrollArea::vertical()
-                .id_salt("craft_recipe_list")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    let filtered: Vec<(usize, GuiRecipe)> = state
-                        .craft_recipes
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, r)| {
-                            filter_cat.as_deref().map_or(true, |f| category_matches(f, &r.category))
-                        })
-                        .filter(|(_, r)| {
-                            search_term.is_empty()
-                                || r.name.to_lowercase().contains(&search_term)
-                                || r.id.to_lowercase().contains(&search_term)
-                        })
-                        .map(|(i, r)| (i, r.clone()))
-                        .collect();
+                let frame = egui::Frame::NONE
+                    .fill(fill)
+                    .corner_radius(CornerRadius::same(3))
+                    .stroke(stroke)
+                    .inner_margin(egui::Margin::symmetric(4, 3));
 
-                    if filtered.is_empty() {
-                        ui.add_space(theme.spacing_md);
-                        ui.label(
-                            RichText::new(t("crafting.no_match"))
-                                .color(theme.text_muted()),
-                        );
-                    }
-
-                    for (idx, recipe) in &filtered {
-                        let is_selected = state.craft_selected == Some(*idx);
-                        let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
-                        let stroke = if is_selected {
-                            Stroke::new(1.0_f32, theme.accent())
-                        } else {
-                            Stroke::NONE
-                        };
-
-                        let frame = egui::Frame::NONE
-                            .fill(fill)
-                            .corner_radius(CornerRadius::same(3))
-                            .stroke(stroke)
-                            .inner_margin(egui::Margin::symmetric(4, 3));
-
-                        // One aligned row per recipe (was two lines). Fixed-width
-                        // columns via `col`; Materials takes the remaining width.
-                        let inner = frame.show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                col(ui, CRAFT_NAME_W, |ui| {
-                                    ui.add(egui::Label::new(
-                                        RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary()),
-                                    ).truncate());
-                                });
-                                col(ui, CRAFT_TIME_W, |ui| {
-                                    ui.label(
-                                        RichText::new(tf("crafting.seconds", &[("n", &recipe.craft_time_sec)]))
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    );
-                                });
-                                col(ui, CRAFT_STATION_W, |ui| {
-                                    let st = if recipe.station_required.is_empty() || recipe.station_required == "none" {
-                                        "-".to_string()
-                                    } else {
-                                        pretty_id(&recipe.station_required)
-                                    };
-                                    ui.add(egui::Label::new(
-                                        RichText::new(st).size(theme.font_size_small).color(theme.text_secondary()),
-                                    ).truncate());
-                                });
-                                col(ui, CRAFT_SKILL_W, |ui| {
-                                    let sk = match &recipe.skill_required {
-                                        Some(s) if recipe.skill_level > 0 => format!("{} {}", pretty_id(s), recipe.skill_level),
-                                        _ => "-".to_string(),
-                                    };
-                                    ui.add(egui::Label::new(
-                                        RichText::new(sk).size(theme.font_size_small).color(theme.text_muted()),
-                                    ).truncate());
-                                });
-                                // Materials (widest, remaining): inputs have/need + output.
-                                let mats = recipe.inputs.iter().map(|(id, qty)| {
-                                    let have = count_in_inventory(state, id);
-                                    format!("{} {}/{}", pretty_id(id), have, qty)
-                                }).collect::<Vec<_>>().join(", ");
-                                let outs = recipe.outputs.iter().map(|(id, qty)| {
-                                    if *qty > 1 {
-                                        tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", qty)])
-                                    } else {
-                                        pretty_id(id)
-                                    }
-                                }).collect::<Vec<_>>().join(", ");
-                                let line = match (mats.is_empty(), outs.is_empty()) {
-                                    (false, false) => tf("crafting.makes_with", &[("materials", &mats), ("outputs", &outs)]),
-                                    (true, false) => tf("crafting.makes", &[("outputs", &outs)]),
-                                    (false, true) => mats,
-                                    (true, true) => String::new(),
-                                };
-                                ui.add(egui::Label::new(
-                                    RichText::new(line).size(theme.font_size_small).color(theme.text_muted()),
-                                ).truncate());
-                            });
+                // One aligned row per recipe (was two lines). Fixed-width
+                // columns via `col`; Materials takes the remaining width.
+                let inner = frame.show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        col(ui, CRAFT_NAME_W, |ui| {
+                            ui.add(egui::Label::new(
+                                RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary()),
+                            ).truncate());
                         });
-                        if inner.response.interact(egui::Sense::click()).hint("crafting.recipe_row_hint").clicked() {
-                            state.craft_selected = Some(*idx);
-                        }
-                        ui.add_space(1.0);
-                    }
+                        col(ui, CRAFT_TIME_W, |ui| {
+                            ui.label(
+                                RichText::new(tf("crafting.seconds", &[("n", &recipe.craft_time_sec)]))
+                                    .size(theme.font_size_small)
+                                    .color(theme.text_muted()),
+                            );
+                        });
+                        col(ui, CRAFT_STATION_W, |ui| {
+                            let st = if recipe.station_required.is_empty() || recipe.station_required == "none" {
+                                "-".to_string()
+                            } else {
+                                pretty_id(&recipe.station_required)
+                            };
+                            ui.add(egui::Label::new(
+                                RichText::new(st).size(theme.font_size_small).color(theme.text_secondary()),
+                            ).truncate());
+                        });
+                        col(ui, CRAFT_SKILL_W, |ui| {
+                            let sk = match &recipe.skill_required {
+                                Some(s) if recipe.skill_level > 0 => format!("{} {}", pretty_id(s), recipe.skill_level),
+                                _ => "-".to_string(),
+                            };
+                            ui.add(egui::Label::new(
+                                RichText::new(sk).size(theme.font_size_small).color(theme.text_muted()),
+                            ).truncate());
+                        });
+                        // Materials (widest, remaining): inputs have/need + output.
+                        let mats = recipe.inputs.iter().map(|(id, qty)| {
+                            let have = count_in_inventory(state, id);
+                            format!("{} {}/{}", pretty_id(id), have, qty)
+                        }).collect::<Vec<_>>().join(", ");
+                        let outs = recipe.outputs.iter().map(|(id, qty)| {
+                            if *qty > 1 {
+                                tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", qty)])
+                            } else {
+                                pretty_id(id)
+                            }
+                        }).collect::<Vec<_>>().join(", ");
+                        let line = match (mats.is_empty(), outs.is_empty()) {
+                            (false, false) => tf("crafting.makes_with", &[("materials", &mats), ("outputs", &outs)]),
+                            (true, false) => tf("crafting.makes", &[("outputs", &outs)]),
+                            (false, true) => mats,
+                            (true, true) => String::new(),
+                        };
+                        ui.add(egui::Label::new(
+                            RichText::new(line).size(theme.font_size_small).color(theme.text_muted()),
+                        ).truncate());
+                    });
                 });
+                if inner.response.interact(egui::Sense::click()).hint("crafting.recipe_row_hint").clicked() {
+                    state.craft_selected = Some(*idx);
+                }
+                ui.add_space(1.0);
+            }
         });
-
-    // Request repaint while queue has items
-    with_local(|local| {
-        if !local.queue.is_empty() {
-            ctx.request_repaint();
-        }
-    });
 }
 
 fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, recipe: &GuiRecipe) {

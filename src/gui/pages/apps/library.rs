@@ -465,7 +465,7 @@ fn game_tile(ui: &mut Ui, theme: &Theme, page: &AppsState, game: &Game, width: f
             clicked |= name.clicked();
             hovered |= name.hovered();
         } else if line_room {
-            let row = ui.fonts(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
+            let row = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
             ui.allocate_exact_size(Vec2::new(w, row), Sense::hover());
         }
         // Where it is from and one number; for what was added (its part says it was), its program.

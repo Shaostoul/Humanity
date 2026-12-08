@@ -374,7 +374,7 @@ fn it_goes_after_the_data_files_time_of_play_and_not_while_the_game_is_closed() 
 /// The HUD as lib.rs draws it, through `cam`, on a 1280 by 900 screen: the second frame's
 /// shapes.
 fn hud_shapes(state: &crate::gui::GuiState, cam: &crate::renderer::camera::Camera) -> Vec<egui::epaint::ClippedShape> {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -385,7 +385,7 @@ fn hud_shapes(state: &crate::gui::GuiState, cam: &crate::renderer::camera::Camer
             ..Default::default()
         };
         shapes = ctx
-            .run(input, |ctx| crate::gui::pages::hud::draw(ctx, &theme, state, cam.yaw, cam.view_projection_matrix(), cam.position))
+            .run_pass(input, |ctx| crate::gui::pages::hud::draw(ctx, &theme, state, cam.yaw, cam.view_projection_matrix(), cam.position))
             .shapes;
     }
     shapes
@@ -512,7 +512,7 @@ fn the_death_screen_says_what_each_mode_costs() {
         let mut state = crate::gui::GuiState::default();
         state.player_death_cause = Some("dehydration".into());
         state.death_pack.note = Some(note);
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -522,7 +522,7 @@ fn the_death_screen_says_what_each_mode_costs() {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
                 ..Default::default()
             };
-            shapes = ctx.run(input, |ctx| crate::gui::pages::hud::draw_death_screen(ctx, &theme, &mut state)).shapes;
+            shapes = ctx.run_pass(input, |ctx| crate::gui::pages::hud::draw_death_screen(ctx, &theme, &mut state)).shapes;
         }
         shapes
     };

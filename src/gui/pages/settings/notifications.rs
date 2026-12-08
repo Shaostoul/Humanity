@@ -39,7 +39,7 @@ fn show_words(s: Show) -> (&'static str, &'static str) {
 /// and later) and starts the service; off stops it. True when a setting changed.
 fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) -> bool {
     use crate::notifications::stay_connected as stay;
-    let refused = egui::Id::new("stay_connected_refused");
+    let refused = egui::Id::unique("stay_connected_refused");
     let s = &mut state.settings.notifications;
     let changed = with_hint(ui, stay::HINT, |ui| widgets::toggle(ui, theme, t(stay::LABEL), &mut s.stay_connected));
     widgets::setting_hint(ui, theme, hint, t(stay::HINT));
@@ -76,7 +76,7 @@ fn phone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crat
 /// optimisation already leaves it alone, and a button to Android's battery optimisation list.
 fn battery_rows(ui: &mut egui::Ui, theme: &Theme) {
     use crate::notifications::stay_connected as stay;
-    let no_screen = egui::Id::new("battery_list_missing");
+    let no_screen = egui::Id::unique("battery_list_missing");
     ui.label(RichText::new(t(stay::BATTERY_LINE)).size(theme.font_size_small).color(theme.text_secondary()));
     ui.label(RichText::new(t(stay::BATTERY_RESTART)).size(theme.font_size_small).color(theme.text_secondary()));
     match stay::battery_exempt() {
@@ -156,7 +156,6 @@ pub(crate) fn mute_choices(ui: &mut egui::Ui) -> Option<u64> {
     for m in &n::data::get().mute_for {
         if ui.button(t_dyn(&m.label)).hint_dyn(&m.hint).clicked() {
             chosen = Some(m.seconds);
-            ui.close_menu();
         }
     }
     chosen
@@ -232,7 +231,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             state.notify.preview_sound = preview;
         }
 
-        let shown_at = egui::Id::new("notify_test_shown_at");
+        let shown_at = egui::Id::unique("notify_test_shown_at");
         if widgets::Button::secondary(t("notifications.test")).hint("notifications.test_hint").show(ui, theme) {
             state.notify.test_requested = true;
             let now_t = ui.ctx().input(|i| i.time);

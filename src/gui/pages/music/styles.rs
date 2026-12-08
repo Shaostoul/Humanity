@@ -95,7 +95,7 @@ pub fn all_written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
     // its name leaves, a long choice cut short with an ellipsis (a phone's 412 points hold both).
     let label = t("music_page.style_all");
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let label_w = ui.fonts(|f| f.layout_no_wrap(label.to_string(), font, theme.text_secondary()).size().x);
+    let label_w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font, theme.text_secondary()).size().x);
     let w = (ui.available_width() - label_w - 3.0 * theme.spacing_md).clamp(100.0, 420.0);
     {
         egui::ComboBox::new("music_page_style_all", RichText::new(label).color(theme.text_secondary()))

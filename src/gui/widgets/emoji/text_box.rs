@@ -55,7 +55,7 @@ struct Noted {
 }
 
 fn noted_id() -> egui::Id {
-    egui::Id::new("hos_emoji_text_box_noted")
+    egui::Id::unique("hos_emoji_text_box_noted")
 }
 
 /// Lay out a text box's `job` with the installed pictures in its emoji (as `inline::layout`), noting
@@ -89,28 +89,37 @@ fn plain_job(ui: &egui::Ui, font: &egui::FontSelection, text: &str, wrap_width: 
         egui::FontSelection::Style(s) => s.resolve(ui.style()),
     };
     let color = ui.visuals().override_text_color.unwrap_or_else(|| ui.visuals().widgets.inactive.text_color());
-    if lines {
+    // Since egui 0.36 its box gives each section the line height the box is sized by: the font's row
+    // height and the style's extra line spacing.
+    let line_height = ui.fonts_mut(|f| f.row_height(&font_id)) + ui.spacing().extra_text_line_spacing;
+    let mut job = if lines {
         LayoutJob::simple(text.to_owned(), font_id, color, wrap_width)
     } else {
         LayoutJob::simple_singleline(text.to_owned(), font_id, color)
+    };
+    // Since egui 0.35 its box keeps the spaces at a line's end, so a space typed last moves the caret.
+    job.keep_trailing_whitespace = true;
+    for section in &mut job.sections {
+        section.format.line_height = Some(line_height);
     }
+    job
 }
 
 /// The layouter for a single-line box (`TextEdit::singleline`): `.layouter(&mut text_box::one_line)`.
-pub fn one_line(ui: &egui::Ui, text: &str, wrap_width: f32) -> Arc<Galley> {
-    layout(ui, plain_job(ui, &egui::FontSelection::Default, text, wrap_width, false))
+pub fn one_line(ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32) -> Arc<Galley> {
+    layout(ui, plain_job(ui, &egui::FontSelection::Default, text.as_str(), wrap_width, false))
 }
 
 /// The layouter for a multi-line box (`TextEdit::multiline`): `.layouter(&mut text_box::lines)`.
-pub fn lines(ui: &egui::Ui, text: &str, wrap_width: f32) -> Arc<Galley> {
-    layout(ui, plain_job(ui, &egui::FontSelection::Default, text, wrap_width, true))
+pub fn lines(ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32) -> Arc<Galley> {
+    layout(ui, plain_job(ui, &egui::FontSelection::Default, text.as_str(), wrap_width, true))
 }
 
 /// The layouter for a box given `.font(font)`: the same as [`one_line`] (`lines` false) or [`lines`]
 /// in that font. Give the box the same font: `.font(f).layouter(&mut text_box::in_font(f, false))`.
-pub fn in_font(font: impl Into<egui::FontSelection>, lines: bool) -> impl FnMut(&egui::Ui, &str, f32) -> Arc<Galley> {
+pub fn in_font(font: impl Into<egui::FontSelection>, lines: bool) -> impl FnMut(&egui::Ui, &dyn egui::TextBuffer, f32) -> Arc<Galley> {
     let font = font.into();
-    move |ui: &egui::Ui, text: &str, wrap_width: f32| layout(ui, plain_job(ui, &font, text, wrap_width, lines))
+    move |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| layout(ui, plain_job(ui, &font, text.as_str(), wrap_width, lines))
 }
 
 /// The pictures noted for `job` on this pass, if any.

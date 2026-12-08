@@ -449,9 +449,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
     // The details first, so the parts take the room that is left.
     let mut acts = detail::panel(ctx, theme, state);
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             egui::ScrollArea::vertical().id_salt("apps_page").auto_shrink([false, false]).show(ui, |ui| {
                 acts.extend(draw_head(ui, theme, state));
                 // A phone app may start only its own code (Android rung A1): say so where the
@@ -466,7 +466,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 library::ensure_orders(state);
                 acts.extend(library::parts(ui, theme, state));
             });
-        });
+        }));
     acts.extend(game_detail::viewer(ctx, theme, state));
     for act in acts {
         apply(ctx, state, act);

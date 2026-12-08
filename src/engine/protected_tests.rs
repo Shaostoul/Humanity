@@ -872,10 +872,10 @@ fn the_desktop_phrase_lock_draws_no_web_directions() {
     let labels = preset(&gs).labels;
     assert!(labels.phrase_needs_pin.contains("In the chat"), "the preset still carries the web's directions (else this test proves nothing)");
     let lock = crate::gui::pages::safety_protected::phrase_lock(&mut gs).expect("on: locked");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| crate::gui::pages::safety_protected::draw_phrase_lock(ui, &theme, &mut gs, &lock));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::safety_protected::draw_phrase_lock(ui, &theme, &mut gs, &lock)));
     });
     let mut drawn = Vec::new();
     fn walk(shape: &egui::Shape, texts: &mut Vec<String>) {
@@ -928,10 +928,10 @@ fn the_phrase_lock_and_the_section_say_only_the_presets_words() {
     broken.protected.preset_failed = true;
     begin(&mut broken);
     assert!(broken.protected.line.is_empty() && broken.protected.step.is_none(), "turning it on says nothing and does not start");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut broken, theme.accent()));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut broken, theme.accent())));
     });
     let mut texts = Vec::new();
     fn walk(shape: &egui::Shape, texts: &mut Vec<String>) {
@@ -960,14 +960,14 @@ fn the_status_and_routes_lines_are_the_files() {
     let file = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/gui/safety_presets.json")).unwrap();
     let on_disk = crate::net::protected::parse_presets(&file).unwrap();
     assert!(on_disk.status_line.contains("direct messages") && on_disk.status_line.contains("starting a group"), "the corrected words");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
-    let out = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 1600.0))), ..Default::default() }, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 1600.0))), ..Default::default() }, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             crate::gui::pages::safety_protected::draw_status_line(ui, &theme, &mut gs);
             crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut gs, theme.accent());
-        });
+        }));
     });
     for (what, line) in [("status line", &on_disk.status_line), ("routes line", &on_disk.routes_line)] {
         assert!(crate::gui::screen_surface::find_text_in_shapes(&out.shapes, line).is_some_and(|f| f.text == *line), "the file's {what} is drawn");

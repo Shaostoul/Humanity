@@ -216,7 +216,7 @@ pub(crate) fn snapshot_state(gs: &mut GuiState) {
 // ── Drawing headlessly ───────────────────────────────────────────────────────────────────────────
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -230,14 +230,14 @@ fn screen(w: f32, h: f32, events: Vec<egui::Event>) -> egui::RawInput {
 /// One frame of the card's body, uncapped, in a tall panel (so every row is on screen).
 fn body_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
     let lengths = hh::load_lengths(std::path::Path::new("data"));
-    ctx.run(screen(1000.0, 4000.0, Vec::new()), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_body(ui, theme, state, &lengths));
+    ctx.run_pass(screen(1000.0, 4000.0, Vec::new()), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_body(ui, theme, state, &lengths)));
     })
 }
 
 /// One frame of the Home page as the app draws it, with `events`.
 fn home_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    ctx.run(screen(1000.0, 1100.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(1000.0, 1100.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
 }
 
 /// Every text drawn, whole (a wrapped label is one text).
@@ -567,8 +567,8 @@ fn the_lengths_come_from_the_data_file() {
     let (mut gs, sent) = on_p2(&[238; 32], "me-key", "lengths");
     friend(&mut gs, "k-lee", "Lee", true);
     let card = |ctx: &egui::Context, gs: &mut GuiState, events: Vec<egui::Event>| {
-        ctx.run(screen(1000.0, 1100.0, events), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_card_from(ui, &theme, gs, &dir));
+        ctx.run_pass(screen(1000.0, 1100.0, events), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_card_from(ui, &theme, gs, &dir)));
         })
     };
     let out = card(&ctx, &mut gs, Vec::new());

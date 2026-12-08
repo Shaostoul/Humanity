@@ -221,8 +221,8 @@ fn read_u32s(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer, wor
     queue.submit(Some(enc.finish()));
     let slice = staging.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::Maintain::Wait);
-    let out = bytemuck::cast_slice(&slice.get_mapped_range()).to_vec();
+    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let out = bytemuck::cast_slice(&slice.get_mapped_range().expect("the readback buffer is mapped")).to_vec();
     staging.unmap();
     out
 }

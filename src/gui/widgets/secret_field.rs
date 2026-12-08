@@ -44,8 +44,8 @@ pub fn is_shown(ctx: &Context, id: Id) -> bool {
 /// Ctrl+Z in a box the caller had emptied brought a passphrase back). Its state goes, undo history
 /// and all. Call it when the caller takes the secret out of the box. (The snapshots' memory is freed,
 /// not overwritten.)
-pub fn forget(ctx: &Context, id_salt: impl std::hash::Hash) {
-    let id = Id::new(id_salt).with("secret_field");
+pub fn forget(ctx: &Context, id_salt: impl egui::AsIdSalt) {
+    let id = Id::unique(id_salt).with("secret_field");
     ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(id));
 }
 
@@ -68,8 +68,8 @@ pub struct SecretField<'t> {
 
 impl<'t> SecretField<'t> {
     /// A box for `text`, named by `id_salt` (each box its own, so showing one shows only it).
-    pub fn new(id_salt: impl std::hash::Hash, text: &'t mut String) -> Self {
-        Self { text, id: Id::new(id_salt).with("secret_field"), hint_text: None, width: None, char_limit: None, rows: None }
+    pub fn new(id_salt: impl egui::AsIdSalt, text: &'t mut String) -> Self {
+        Self { text, id: Id::unique(id_salt).with("secret_field"), hint_text: None, width: None, char_limit: None, rows: None }
     }
 
     /// The words shown in the empty box.
@@ -150,7 +150,7 @@ fn eye_button(ui: &mut Ui, theme: &Theme, id: Id, shown: bool, side: f32) -> Res
     let (_, rect) = ui.allocate_space(Vec2::splat(side));
     let resp = ui.interact(rect, id, Sense::click());
     let (name, hint) = if shown { ("secret_field.hide", "secret_field.hide_hint") } else { ("secret_field.show", "secret_field.show_hint") };
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, t(name)));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t(name)));
     let color = if resp.hovered() { theme.accent() } else { theme.text_secondary() };
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();

@@ -93,14 +93,14 @@ mod tests {
 
     /// Draw the whole Donate page headlessly and say whether `text` is on it.
     fn page_shows(state: &mut GuiState, text: &str) -> bool {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut out = None;
         for _ in 0..2 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run(input, |ctx| crate::gui::pages::donate::draw(ctx, &theme, state)));
+            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::donate::draw(ctx, &theme, state)));
         }
         crate::gui::screen_surface::find_text_in_shapes(&out.expect("two frames ran").shapes, text).is_some()
     }

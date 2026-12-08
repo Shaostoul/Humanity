@@ -138,12 +138,14 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
         if !body.children.is_empty() {
             let expanded = state.maps.expanded_planets.contains(&body.id);
             let chevron = if expanded { "▾" } else { "▸" };
-            let resp = ui.add(egui::Label::new(
+            // A finger's size on a phone (the same label on a desktop), as the name beside it.
+            let resp = widgets::touch::link(
+                ui,
                 RichText::new(chevron)
                     .size(theme.font_size_small)
                     .color(theme.text_muted())
                     .monospace(),
-            ).sense(Sense::click()));
+            );
             if resp.clicked() {
                 if expanded {
                     state.maps.expanded_planets.remove(&body.id);
@@ -152,7 +154,8 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
                 }
             }
         } else {
-            ui.add_space(10.0);
+            // The chevron's room, so the names line up (a touch target wide on a phone).
+            ui.add_space(widgets::touch::min(ui).x.max(10.0));
         }
         // Color dot matching the body's display color.
         let (rect, _r) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
@@ -160,9 +163,7 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
         // Name — clickable to select.
         let selected = state.maps.selected_body.as_deref() == Some(body.id.as_str());
         let label_color = if selected { theme.accent() } else { theme.text_primary() };
-        let resp = ui.add(egui::Label::new(
-            RichText::new(&body.name).size(theme.font_size_small).color(label_color),
-        ).sense(Sense::click()));
+        let resp = widgets::touch::link(ui, RichText::new(&body.name).size(theme.font_size_small).color(label_color));
         if resp.clicked() {
             state.maps.selected_body = Some(body.id.clone());
             // v0.205.0: sidebar clicks also focus the map. The user

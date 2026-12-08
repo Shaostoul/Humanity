@@ -260,7 +260,7 @@ fn draw_scratchpad_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // theme, so a restyle takes the scratchpad with it.
         let sp = theme.scratchpad_accent();
         let bg = if is_active {
-            Color32::from_rgba_unmultiplied(sp.r(), sp.g(), sp.b(), 70)
+            crate::gui::theme::translucent(sp, 70)
         } else if resp.hovered() {
             theme.bg_tertiary()
         } else {
@@ -361,7 +361,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.dm_settings_popup_open {
         if let Some(cog_rect) = cog_rect_cell.get() {
             // The page's own drop-down (layer 40, gui/layers.rs).
-            let popup_resp = crate::gui::layers::area(ui.ctx(), egui::Id::new("dm_settings_popup"), crate::gui::layers::Layer::PageFloat)
+            let popup_resp = crate::gui::layers::area(ui.ctx(), egui::Id::unique("dm_settings_popup"), crate::gui::layers::Layer::PageFloat)
                 .fixed_pos(egui::pos2(cog_rect.left() - 100.0, cog_rect.bottom() + 4.0))
                 .show(ui.ctx(), |ui| {
                     egui::Frame::popup(ui.style())
@@ -374,7 +374,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             if hold_to_confirm_button(
                                 ui,
                                 theme,
-                                egui::Id::new("dm_clear_all_hold"),
+                                egui::Id::unique("dm_clear_all_hold"),
                                 "Clear all DMs (hold)",
                                 "Hold to clear all DMs…",
                                 5.0,
@@ -394,7 +394,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             if hold_to_confirm_button(
                                 ui,
                                 theme,
-                                egui::Id::new("dm_purge_hold"),
+                                egui::Id::unique("dm_purge_hold"),
                                 "Delete my server mailbox (hold)",
                                 "Hold to delete mailbox…",
                                 5.0,
@@ -546,7 +546,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         // A muted conversation (rung 2) shows the server row's muted mark at its end.
                         if let Some(until) = super::mute_menu::person_mute(state, &dm_channel) {
                             let at = egui::pos2(full_rect.right() - 10.0, cy);
-                            super::mute_menu::paint_muted_mark(ui, at, theme.text_muted(), egui::Id::new(("dm_muted_mark", &dm.user_key)), until);
+                            super::mute_menu::paint_muted_mark(ui, at, theme.text_muted(), egui::Id::unique(("dm_muted_mark", &dm.user_key)), until);
                         }
 
                         // The last message's preview: as many lines as the person chose, cut with
@@ -574,7 +574,6 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             // With the name the row shows (BUG-244: this set only the key, so the
                             // card drew no name, or the last person's).
                             super::modals::open_profile(state, &dm.user_key, &dm.user_name);
-                            ui.close_menu();
                         }
                         if ui.button(RichText::new("Close Conversation").color(theme.danger())).clicked() {
                             state.chat_dms.retain(|d| d.user_key != dm.user_key);
@@ -588,7 +587,6 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             if state.chat_active_channel == format!("dm:{}", dm.user_key) {
                                 state.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                             }
-                            ui.close_menu();
                         }
                         // Mute conversation (rung 2, chat/mute_menu.rs): the person, on every server.
                         ui.separator();
@@ -795,20 +793,18 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // opening the group).
                     let cog_resp = ui.interact(
                         cog_rect,
-                        ui.id().with("p2pcog").with(&p.group_id),
+                        ui.scope_id().with("p2pcog").with(&p.group_id),
                         egui::Sense::click(),
                     );
                     if cog_resp.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                     }
-                    let menu_id = ui.id().with("p2pmenu").with(&p.group_id);
+                    let menu_id = ui.scope_id().with("p2pmenu").with(&p.group_id);
                     // The cog opens the menu under itself. A right-click on the row opens the same menu where
                     // the pointer is (BUG-246): it toggled the cog's menu, which egui closes on any click
                     // outside the cog in that same frame, so it never showed.
-                    if cog_resp.clicked() {
-                        ui.memory_mut(|m| m.toggle_popup(menu_id));
-                    }
-                    // Each item closes the menu it is in (a right-click menu stays open until told).
+                    // A pick closes the menu it is in (egui 0.32: menus and these lists close on a
+                    // click); a hold-to-confirm, which no click ends, closes it itself.
                     let mut group_menu = |ui: &mut egui::Ui| {
                         ui.set_min_width(180.0);
                         crate::gui::widgets::emoji::label(ui,
@@ -820,21 +816,20 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         ui.separator();
                         if ui.button("Copy invite ticket").clicked() {
                             p2p_copy_invite = Some((p.group_id.clone(), p.name.clone()));
-                            ui.close_menu();
                         }
                         // 3s hold: a short gate so a stray tap doesn't drop
                         // you from a group; rejoining needs a new invite.
                         if hold_to_confirm_button(
                             ui,
                             theme,
-                            egui::Id::new(("p2p_leave_hold", p.group_id.as_str())),
+                            egui::Id::unique(("p2p_leave_hold", p.group_id.as_str())),
                             "Leave group (hold)",
                             "Hold to leave…",
                             3.0,
                             "Press and HOLD to leave this group. You can rejoin later with a new invite ticket.",
                         ) {
                             p2p_leave_gid = Some(p.group_id.clone());
-                            ui.close_menu();
+                            ui.close();
                         }
                         // Disband: creator only. Press-and-HOLD (5s): this
                         // destroys the group for EVERY member, irreversibly.
@@ -842,7 +837,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             && hold_to_confirm_button(
                                 ui,
                                 theme,
-                                egui::Id::new(("p2p_disband_hold", p.group_id.as_str())),
+                                egui::Id::unique(("p2p_disband_hold", p.group_id.as_str())),
                                 "Disband for everyone (hold)",
                                 "Hold to disband…",
                                 5.0,
@@ -850,10 +845,10 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             )
                         {
                             p2p_disband_gid = Some(p.group_id.clone());
-                            ui.close_menu();
+                            ui.close();
                         }
                     };
-                    egui::popup_below_widget(ui, menu_id, &cog_resp, egui::PopupCloseBehavior::CloseOnClick, |ui| group_menu(ui));
+                    crate::gui::widgets::drop_down::drop_down(&cog_resp, menu_id, false, egui::PopupCloseBehavior::CloseOnClick, |ui| group_menu(ui));
                     row_resp.context_menu(|ui| group_menu(ui));
                     if row_resp.clicked() {
                         super::phone::room_tapped(ui.ctx());
@@ -1304,7 +1299,7 @@ fn draw_server_row(
     let full_w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(full_w, ROW_H), egui::Sense::hover());
     let cy = rect.center().y;
-    let row_id = ui.id().with(("srv_row", &spec.url));
+    let row_id = ui.scope_id().with(("srv_row", &spec.url));
 
     // Background strip: every server reads as its own section.
     let svr_bg = Color32::from_rgba_premultiplied(
@@ -1402,7 +1397,7 @@ fn draw_server_row(
     // "(current)" appears on switch.
     let name_font = egui::FontId::proportional(theme.body_size);
     let tag_reserve = ui
-        .fonts(|f| {
+        .fonts_mut(|f| {
             f.layout_no_wrap(
                 "(all shared)".to_string(),
                 egui::FontId::proportional(theme.small_size),
@@ -1537,8 +1532,8 @@ fn draw_server_row(
 }
 
 /// The active server's menu: under its cog on a click, and where the pointer is on a right-click
-/// of its row (BUG-246). True when Disconnect was chosen. Each item closes the menu it is in (a
-/// right-click menu stays open until told; the cog's closes on any click anyway).
+/// of its row (BUG-246). True when Disconnect was chosen. A pick closes the menu it is in (both
+/// close on a click, egui 0.32).
 fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, svr_name: &str, is_server_admin: bool) -> bool {
     let mut disconnect = false;
     ui.set_min_width(160.0);
@@ -1549,14 +1544,12 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     if ui.button(humanity_core::i18n::t("chat.copy_invite_link")).hint("chat.copy_invite_link_hint").clicked() {
         let url = state.server_url.clone();
         super::channel_link::copy_invite_link(ui.ctx(), state, &url);
-        ui.close_menu();
     }
     if is_server_admin {
         ui.separator();
         if ui.button("Server Settings").clicked() {
             // How::From, so Escape returns to Chat.
             state.go(crate::gui::GuiPage::ServerSettings, crate::gui::How::From);
-            ui.close_menu();
         }
     }
     ui.separator();
@@ -1566,7 +1559,6 @@ fn active_server_menu(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sv
     ui.separator();
     if ui.button(RichText::new("Disconnect").color(theme.danger())).clicked() {
         disconnect = true;
-        ui.close_menu();
     }
     disconnect
 }
@@ -1634,18 +1626,19 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         toggle_server_fold(state, &url, true);
                     }
                     let cog_resp = out.cog;
-                    let menu_id = ui.id().with("svr_menu");
+                    let menu_id = ui.scope_id().with("svr_menu");
                     // The cog opens the menu under itself. A right-click on the row opens the same
                     // menu where the pointer is (BUG-246): it toggled the cog's menu, which egui
                     // closes on any click outside the cog in that same frame, so it never showed.
-                    if cog_resp.clicked() || cog_resp.secondary_clicked() {
-                        ui.memory_mut(|m| m.toggle_popup(menu_id));
+                    // A click toggles it (`drop_down`), and so does a right-click on the cog.
+                    if cog_resp.secondary_clicked() {
+                        egui::Popup::toggle_id(ui.ctx(), menu_id);
                     }
                     let is_server_admin = {
                         let vr = viewer_role(state);
                         crate::net::roles::is_staff_role(&vr) // the owner too (BUG-332)
                     };
-                    egui::popup_below_widget(ui, menu_id, &cog_resp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+                    crate::gui::widgets::drop_down::drop_down(&cog_resp, menu_id, false, egui::PopupCloseBehavior::CloseOnClick, |ui| {
                         svr_disconnect |= active_server_menu(ui, theme, state, &svr_name, is_server_admin);
                     });
                     out.row.context_menu(|ui| {
@@ -1826,7 +1819,7 @@ mod tests {
 
     /// One headless frame (no GPU) of the left panel, as the chat page draws it.
     fn draw_once(state: &mut GuiState) -> egui::FullOutput {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -1836,8 +1829,8 @@ mod tests {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(320.0, 900.0))),
                 ..Default::default()
             };
-            out = Some(ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_left_panel(ui, &theme, state));
+            out = Some(ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_left_panel(ui, &theme, state)));
             }));
         }
         out.expect("two frames ran")

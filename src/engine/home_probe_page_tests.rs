@@ -9,7 +9,7 @@ use crate::gui::GuiState;
 
 /// Every text the page painted, after three settled frames at a wall screen's 1280 x 720.
 fn painted(gs: &mut GuiState) -> Vec<String> {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -23,7 +23,7 @@ fn painted(gs: &mut GuiState) -> Vec<String> {
     let mut last = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), ..Default::default() };
-        last = Some(ctx.run(input, |ctx| crate::gui::pages::ship_status::draw(ctx, &theme, gs)));
+        last = Some(ctx.run_pass(input, |ctx| crate::gui::pages::ship_status::draw(ctx, &theme, gs)));
     }
     let mut found = Vec::new();
     for cs in &last.expect("three frames ran").shapes {

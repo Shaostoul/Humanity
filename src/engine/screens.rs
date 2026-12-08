@@ -919,7 +919,7 @@ fn interactive(state: &EngineState) -> bool {
 /// under the cursor, in which case the world gets no ray at all.
 fn pointing_ray(state: &EngineState) -> Option<(Vec3, Vec3)> {
     if state.cursor_free {
-        if state.egui_ctx.wants_pointer_input() {
+        if state.egui_ctx.egui_wants_pointer_input() {
             return None;
         }
         let sz = gpu_ref!(state).window.inner_size();

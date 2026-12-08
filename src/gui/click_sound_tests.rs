@@ -6,10 +6,10 @@
 
 use super::ui_click_should_sound;
 use egui::output::OutputEvent;
-use egui::{WidgetInfo, WidgetType};
+use egui::{Role, WidgetInfo};
 
 fn clicked_button() -> OutputEvent {
-    OutputEvent::Clicked(WidgetInfo::new(WidgetType::Button))
+    OutputEvent::Clicked(WidgetInfo::new(Role::Button))
 }
 
 /// The whole point of the fix: with NO widget-activation event this frame
@@ -21,8 +21,8 @@ fn no_click_event_means_no_sound() {
     // Events that are NOT a real click: focus + value-change happen without
     // a pointer click, and empty background produces no events at all.
     let not_clicks = [
-        OutputEvent::FocusGained(WidgetInfo::new(WidgetType::TextEdit)),
-        OutputEvent::ValueChanged(WidgetInfo::new(WidgetType::Slider)),
+        OutputEvent::FocusGained(WidgetInfo::new(Role::TextInput)),
+        OutputEvent::ValueChanged(WidgetInfo::new(Role::Slider)),
     ];
     assert!(
         !ui_click_should_sound(&[], true),
@@ -39,7 +39,7 @@ fn no_click_event_means_no_sound() {
 fn real_click_event_makes_sound() {
     assert!(ui_click_should_sound(&[clicked_button()], true));
     assert!(ui_click_should_sound(
-        &[OutputEvent::DoubleClicked(WidgetInfo::new(WidgetType::Button))],
+        &[OutputEvent::DoubleClicked(WidgetInfo::new(Role::Button))],
         true
     ));
 }

@@ -28,8 +28,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     step_chat(state);
     let mut close = false;
-    let screen = ctx.screen_rect();
-    let area = layers::area(ctx, egui::Id::new("npc_talk_card"), layers::Layer::PageFloat)
+    let screen = ctx.content_rect();
+    let area = layers::area(ctx, egui::Id::unique("npc_talk_card"), layers::Layer::PageFloat)
         .fixed_pos(Pos2::new(screen.center().x - WIDTH * 0.5, screen.top() + screen.height() * 0.18))
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
@@ -215,7 +215,7 @@ fn draw_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let busy = state.talk.chat.busy();
         let open = !busy && !matches!(phase, Phase::Unavailable(_));
         // Emoji typed here show as the pack's pictures (docs/design/emoji.md rung 5).
-        let r = crate::gui::widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.talk.chat.input).hint_text(t("talk.ai.say_anything")).desired_width(WIDTH - 90.0).interactive(open).layouter(&mut crate::gui::widgets::emoji::text_box::one_line), ui).response.hint("talk.ai.box_hint");
+        let r = crate::gui::widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.talk.chat.input).hint_text(t("talk.ai.say_anything")).desired_width(WIDTH - 90.0).interactive(open).layouter(&mut crate::gui::widgets::emoji::text_box::one_line), ui).response.response.hint("talk.ai.box_hint");
         state.talk.chat.typing = r.has_focus();
         if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             send = true;

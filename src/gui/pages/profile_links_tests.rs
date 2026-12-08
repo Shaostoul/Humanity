@@ -30,11 +30,11 @@ fn shipped() -> (SitesFile, std::path::PathBuf) {
 
 /// The box the drawn pixels of a picture fill (alpha above half), as (width, height) in pixels.
 fn drawn_box(image: &egui::ColorImage) -> (usize, usize) {
-    let [w, h] = image.size;
+    let [w, h] = image.resolution();
     let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
     for y in 0..h {
         for x in 0..w {
-            if image.pixels[y * w + x].a() >= 128 {
+            if image.pixels()[y * w + x].a() >= 128 {
                 (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
             }
         }
@@ -69,12 +69,12 @@ fn every_logo_is_drawn_the_same_size_in_its_colour_and_no_smaller_than_its_brand
         }
         assert!(matches!(profile_links::mark(&url, Some(s), &file.logo_tile), Mark::Logo(_)), "{}'s logo marks {url}", s.name);
         let image = widgets::logo_tile::draw_logo(&dir, &logo.slug, &logo.color, px).unwrap_or_else(|e| panic!("no file for the logo {}: {e}", logo.slug));
-        assert_eq!(image.size, [px as usize, px as usize], "{}'s picture is the mark's size", s.name);
+        assert_eq!(image.resolution(), [px as usize, px as usize], "{}'s picture is the mark's size", s.name);
         let (w, h) = drawn_box(&image);
         eprintln!("{}: drawn {w} by {h} pixels in its {px}-pixel box (its brand's minimum {} by {})", s.name, logo.min_w, logo.min_h);
         assert!(w.max(h) + 1 >= px as usize, "{}'s logo fills its box on its longer side: {w} by {h} in {px}", s.name);
         assert!(w >= logo.min_w as usize && h >= logo.min_h as usize, "{}'s logo is {w} by {h} pixels, under its {} by {}", s.name, logo.min_w, logo.min_h);
-        let solid = image.pixels.iter().find(|p| p.a() == 255).unwrap_or_else(|| panic!("{} has solid pixels", s.name));
+        let solid = image.pixels().iter().find(|p| p.a() == 255).unwrap_or_else(|| panic!("{} has solid pixels", s.name));
         let want = profile_links::rgb(&logo.color);
         assert_eq!([solid.r(), solid.g(), solid.b()], want, "{} is drawn {:?}, not {}", s.name, [solid.r(), solid.g(), solid.b()], logo.color);
         drawn += 1;
@@ -97,19 +97,19 @@ fn every_logo_is_drawn_the_same_size_in_its_colour_and_no_smaller_than_its_brand
 #[test]
 fn every_mark_takes_the_same_tile() {
     let (file, _) = shipped();
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut sizes = Vec::new();
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 4000.0))), ..Default::default() };
-    let _ = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             for s in &file.sites {
                 let url = format!("https://{}/ann", s.hosts[0]);
                 let m = marked(&url, &file);
                 let r = widgets::logo_tile::show(ui, &theme, &file.logo_tile, &m.mark, &s.name, egui::Sense::hover());
                 sizes.push((s.name.clone(), r.rect, widgets::logo_tile::glyph_rect(r.rect, &file.logo_tile)));
             }
-        });
+        }));
     });
     let (tile, glyph) = (file.logo_tile.tile_px as f32, file.logo_tile.glyph_px as f32);
     assert_eq!(sizes.len(), file.sites.len());

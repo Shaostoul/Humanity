@@ -10,7 +10,7 @@ const SCREEN: egui::Vec2 = egui::vec2(1280.0, 720.0);
 const NOW: i64 = 1_800_000_000;
 
 fn ctx_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -46,11 +46,11 @@ struct Frame {
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> Frame {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), events, ..Default::default() };
     let (mut page_bottom, mut strip_h) = (0.0, 0.0);
-    let out = ctx.run(input, |ctx| {
+    let out = ctx.run_pass(input, |ctx| {
         bottom_strip::draw_at(ctx, theme, state, "0.0.0-test", NOW);
-        page_bottom = ctx.available_rect().bottom();
+        page_bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
         strip_h = bottom_strip::height(ctx);
-        egui::CentralPanel::default().show(ctx, |ui| ui.label("the page"));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| ui.label("the page")));
     });
     Frame { page_bottom, strip_h, out }
 }
@@ -152,7 +152,7 @@ fn unfolded_the_box_is_on_screen_above_the_warning_and_with_it_muted() {
             let footer_bottom = SCREEN.y - warning;
             let footer_top = SCREEN.y - f.strip_h;
             assert!((f.strip_h - warning - height).abs() < 2.0, "unfolded at {height}: the strip is {} with the warning's {warning}", f.strip_h);
-            let r = ctx.read_response(egui::Id::new(composer::INPUT_ID)).expect("the composer is drawn").rect;
+            let r = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).expect("the composer is drawn").rect;
             assert!(r.bottom() <= footer_bottom + 0.5 && r.top() >= footer_top, "the box {r:?} runs outside the footer ({footer_top}..{footer_bottom}, muted {muted}, height {height})");
             assert!(r.height() >= 16.0, "the box is a box ({r:?})");
             // Send, and none of the Chat page's own tools, whose panels are the Chat page's.
@@ -180,7 +180,7 @@ fn a_line_typed_in_the_footer_goes_out_through_the_chat_pages_send_path() {
     s.ws_client = Some(client);
     s.ws_identified = true; // signed in: nothing goes before (chat/outbox.rs, 2026-11-30)
     settle(&ctx, &theme, &mut s);
-    let box_at = ctx.read_response(egui::Id::new(composer::INPUT_ID)).expect("the composer is drawn").rect.center();
+    let box_at = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).expect("the composer is drawn").rect.center();
     let m = egui::Modifiers::default();
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerMoved(box_at)]);
     frame(&ctx, &theme, &mut s, vec![egui::Event::PointerButton { pos: box_at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
@@ -310,7 +310,7 @@ fn windows_stand_on_the_footer() {
     let mut room = egui::Rect::NOTHING;
     for _ in 0..4 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_pass(input, |ctx| {
             bottom_strip::draw_at(ctx, &theme, &mut s, "0.0.0-test", NOW);
             room = bottom_strip::room_above(ctx);
             crate::gui::widgets::draw_toasts(ctx, &theme, &mut s);

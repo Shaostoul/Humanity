@@ -32,21 +32,21 @@ const QR_MOST: f32 = 300.0;
 
 /// Open My code.
 pub(crate) fn open(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(OPEN_ID), true));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(OPEN_ID), true));
 }
 
 /// Close My code (the phone's own Back, pages/menu/mod.rs `phone_back`). True when it was open.
 pub(crate) fn close(ctx: &egui::Context) -> bool {
     let was = is_open(ctx);
     if was {
-        ctx.data_mut(|d| d.insert_temp(Id::new(OPEN_ID), false));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(OPEN_ID), false));
     }
     was
 }
 
 /// Whether My code is open.
 pub(crate) fn is_open(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(Id::new(OPEN_ID))).unwrap_or(false)
+    ctx.data(|d| d.get_temp::<bool>(Id::unique(OPEN_ID))).unwrap_or(false)
 }
 
 /// The My code button (the People list's top, the desktop's people column): opens the window.
@@ -59,7 +59,7 @@ pub(crate) fn button(ui: &mut egui::Ui, theme: &Theme) {
 /// The QR texture for `link`: the one kept in egui's memory when it shows this link (and reuse is
 /// on), else a new one, kept.
 fn qr_for(ctx: &egui::Context, link: &str) -> Option<egui::TextureHandle> {
-    let id = Id::new(QR_ID);
+    let id = Id::unique(QR_ID);
     if humanity_core::reuse::enabled() {
         if let Some((shown, tex)) = ctx.data(|d| d.get_temp::<(String, egui::TextureHandle)>(id)) {
             if shown == link {
@@ -83,7 +83,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut to_safety = false;
     let mine = super::add_link::mine(state);
     let name = if state.user_name.trim().is_empty() { t("chat.my_code.no_name").to_string() } else { state.user_name.clone() };
-    crate::gui::layers::window(ctx, Id::new(WINDOW_ID), t("chat.my_code.title"), crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, Id::unique(WINDOW_ID), t("chat.my_code.title"), crate::gui::layers::Layer::PageFloat)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
@@ -103,7 +103,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let side = ui.available_width().min(QR_MOST).max(120.0);
                     ui.vertical_centered(|ui| {
                         let img = ui.add(egui::Image::new(&tex).fit_to_exact_size(Vec2::splat(side)));
-                        img.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Image, true, t("chat.my_code.qr_label")));
+                        img.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, t("chat.my_code.qr_label")));
                         super::super::phone::note_drawn(ui.ctx(), "my_code_qr", img.rect);
                     });
                 }
@@ -148,6 +148,6 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         close = true;
     }
     if close {
-        ctx.data_mut(|d| d.insert_temp(Id::new(OPEN_ID), false));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(OPEN_ID), false));
     }
 }

@@ -143,6 +143,9 @@ pub use quest_types::*;
 
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
+/// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
+#[cfg(all(test, feature = "native"))]
+pub(crate) mod headless;
 
 /// Current engine version (read from Cargo.toml at compile time).
 #[cfg(feature = "native")]

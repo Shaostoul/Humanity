@@ -22,8 +22,8 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_left_panel(ui, theme, state));
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_left_panel(ui, theme, state)));
     })
 }
 
@@ -47,7 +47,7 @@ fn typing_into_the_empty_server_field_waits_for_connect() {
     state.apply_pq_identity();
     assert!(!state.may_auto_connect(), "a restart with no server dialled one by itself");
 
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -66,7 +66,7 @@ fn typing_into_the_empty_server_field_waits_for_connect() {
 
 /// A context and the app's theme, set up as the app sets them.
 fn headless() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);

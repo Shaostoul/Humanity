@@ -91,7 +91,7 @@ fn two_servers() -> GuiState {
 }
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -111,11 +111,11 @@ enum View {
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, view: View, events: Vec<egui::Event>) -> egui::FullOutput {
     let tall = if matches!(view, View::Settings) { 2000.0 } else { 900.0 };
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, tall))), events, ..Default::default() };
-    ctx.run(input, |ctx| match view {
+    ctx.run_pass(input, |ctx| match view {
         View::Chat => crate::gui::pages::chat::draw(ctx, theme, state),
         View::Settings => crate::gui::pages::server_settings::draw(ctx, theme, state),
         View::Panel => {
-            egui::CentralPanel::default().show(ctx, |ui| left_panel::draw_left_panel(ui, theme, state));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| left_panel::draw_left_panel(ui, theme, state)));
         }
     })
 }
@@ -296,7 +296,7 @@ fn a_right_click_on_a_server_or_group_row_leaves_its_menu_open() {
 /// One frame in which something in the app asks to open `url` in the browser (as a chat message's
 /// link does, chat.rs), then the end of the frame (lib.rs): the links left for the browser.
 fn follow(ctx: &egui::Context, state: &mut GuiState, url: &str) -> Vec<String> {
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
         ctx.open_url(egui::OpenUrl::new_tab(url));
         open_in_app(ctx, state);
     });
@@ -315,7 +315,7 @@ fn follow(ctx: &egui::Context, state: &mut GuiState, url: &str) -> Vec<String> {
 /// right: []).
 #[test]
 fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = two_servers();
     state.active_page = GuiPage::Library;
     let left = follow(&ctx, &mut state, "https://home.example/chat#Fire%20Disciples");
@@ -355,7 +355,7 @@ fn a_link_to_this_or_a_saved_servers_channel_opens_in_the_app() {
 /// list is here" (left: "global", right: "garden-club").
 #[test]
 fn a_link_to_a_server_being_dialled_waits_for_its_channel_list() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = two_servers();
     state.chat_servers.push(ChatServer { name: "Closed".into(), channels: Vec::new(), voice_channels: Vec::new(), id: format!("srv_{CLOSED}"), url: CLOSED.into(), connected: false });
     assert!(follow(&ctx, &mut state, &format!("{CLOSED}/chat#Garden%20Club")).is_empty());

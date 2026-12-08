@@ -63,7 +63,7 @@ pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
     if let Some(fixed) = NOT_USED_HERE.with(|h| h.borrow().clone()) {
         not_used = fixed;
     }
-    let result_id = egui::Id::new("data_folder_result");
+    let result_id = egui::Id::unique("data_folder_result");
     ui.add_space(theme.spacing_lg);
     match draw_view(ui, theme, hint, &view, &not_used) {
         Some(Asked::UseGamesCopy(rel)) => {
@@ -189,11 +189,11 @@ mod tests {
     /// The words drawn for `view`, and what a press would ask for (none: nothing is pressed).
     fn drawn(view: &View, not_used: &[(String, String)]) -> Vec<String> {
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
-        let out = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let ctx = crate::gui::headless::context();
+        let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 draw_view(ui, &theme, HintDisplay::Full, view, not_used);
-            });
+            }));
         });
         out.shapes
             .iter()
@@ -222,18 +222,18 @@ mod tests {
             }
         }
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let view = View { dir: std::path::PathBuf::from("data"), left_alone: Some("it is a source tree's own data folder".into()), version: None, stamped: false, last_update: None };
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 2000.0));
         let (mut out, mut room) = (None, f32::MAX);
         for _ in 0..2 {
-            out = Some(ctx.run(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     room = ui.max_rect().right();
                     draw_view(ui, &theme, HintDisplay::Full, &view, &not_used_sample());
-                });
+                }));
             }));
         }
         let mut texts = Vec::new();

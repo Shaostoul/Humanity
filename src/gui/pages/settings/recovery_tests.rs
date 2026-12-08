@@ -8,7 +8,7 @@ use crate::gui::theme::load_theme;
 use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -46,8 +46,8 @@ fn drawn(state: &mut GuiState, body: impl Fn(&mut egui::Ui, &Theme, &mut GuiStat
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 12000.0))),
             ..Default::default()
         };
-        last = Some(ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| body(ui, &theme, state));
+        last = Some(ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| body(ui, &theme, state)));
         }));
     }
     texts(&last.expect("three frames ran"))

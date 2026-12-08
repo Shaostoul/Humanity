@@ -237,9 +237,9 @@ fn home_outline() -> &'static HomeOutline {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // ONE scroll for the whole page (2026-10-30): the Household card and the animals used to
             // stand still above a scroll of their own, and the Household card had a third, capped
             // one inside it.
@@ -250,7 +250,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     draw_page(ui, theme, state);
                 });
             });
-        });
+        }));
 }
 
 /// The page inside its scroll: who lives here, the animals, then the homestead's own section.

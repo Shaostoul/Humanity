@@ -40,7 +40,7 @@ fn texts(out: &egui::FullOutput) -> Vec<(String, f32)> {
 fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     let _p = Preview;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let mut theme: Theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -55,7 +55,7 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     let mut tick = |events: Vec<egui::Event>| -> egui::FullOutput {
         t += 0.05;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, PHONE)), time: Some(t), events, ..Default::default() };
-        ctx.run(input, |ctx| {
+        ctx.run_pass(input, |ctx| {
             crate::gui::dispatch::draw_tool_page(ctx, page, &mut theme, &mut state);
         })
     };

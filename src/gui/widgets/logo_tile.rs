@@ -101,7 +101,7 @@ struct Drawn {
 /// The texture of `logo` drawn `px` pixels square for `ctx`: kept while the brands folder has not
 /// changed and reuse is on, else drawn again.
 fn texture(ctx: &egui::Context, logo: &Logo, px: u32) -> Option<TextureId> {
-    let id = Id::new("logo_tile_drawn");
+    let id = Id::unique("logo_tile_drawn");
     let version = folder_version();
     let reuse = humanity_core::reuse::enabled();
     let key = (logo.slug.clone(), logo.color.clone(), px);
@@ -161,7 +161,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, tile: &LogoTile, mark: &Mark, name: &str
         }
     }
     let label = name.to_string();
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Image, true, label.clone()));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label.clone()));
     if name.is_empty() {
         response
     } else {

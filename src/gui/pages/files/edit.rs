@@ -282,7 +282,7 @@ pub(crate) fn draw_in_place(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     // Save and Cancel stay in view at the foot (laid out first, from the bottom up); the parts
     // scroll in what is left above them.
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-        super::panes::foot_row(ui, egui::Id::new(("media_edit_foot", item.id)), false, |ui| {
+        super::panes::foot_row(ui, egui::Id::unique(("media_edit_foot", item.id)), false, |ui| {
             ui.add_enabled_ui(!saving, |ui| {
                 pressed.save = widgets::Button::primary(SAVE).show(ui, theme);
             });

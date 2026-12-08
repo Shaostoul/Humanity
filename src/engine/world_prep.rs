@@ -487,7 +487,7 @@ pub(crate) fn view(state: &EngineState) -> Option<View> {
 pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, view: &View, state: &mut WorldPrep) {
     use crate::gui::widgets::hint::Hint;
     use humanity_core::i18n::{t, t_dyn, tf};
-    let area = crate::gui::layers::area(ctx, egui::Id::new("world_prep_card"), crate::gui::layers::Layer::PageFloat)
+    let area = crate::gui::layers::area(ctx, egui::Id::unique("world_prep_card"), crate::gui::layers::Layer::PageFloat)
         .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0));
     area.show(ctx, |ui| {
         crate::gui::widgets::card(ui, theme, |ui| {

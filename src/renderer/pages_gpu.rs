@@ -44,6 +44,10 @@ pub struct PagesGpu {
     pub supports_frame_capture: bool,
     /// Whether the device draws the terrain batch with one indirect multi-draw.
     pub patch_indirect: bool,
+    /// The adapter's downlevel flags: what it can do short of all of WebGPU. A device cannot be
+    /// asked for them, and the indirect paths need `INDIRECT_EXECUTION` (since wgpu 27 that flag
+    /// is all a multi-draw needs; the GPU-driven shadow casters read it, shadow_gpu.rs `Granted`).
+    pub downlevel: wgpu::DownlevelFlags,
     /// Whether the bakes run on background threads (native) or inline (wasm).
     pub background_bakes: bool,
     /// The bakes started with the device, for `build_world` to collect (`None`: not started).
@@ -76,13 +80,16 @@ impl PagesGpu {
         // "[BootPhase]" after any boot.
         let t_phase = std::time::Instant::now();
         #[cfg(not(target_arch = "wasm32"))]
-        let adapters = instance.enumerate_adapters(wgpu::Backends::all());
+        let adapters = instance.enumerate_adapters(wgpu::Backends::all()).await;
         #[cfg(target_arch = "wasm32")]
         let adapters: Vec<wgpu::Adapter> = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
                 compatible_surface: Some(&surface),
+                // wgpu 30: rounding the limits down to shared buckets is for code that hands wgpu
+                // to untrusted content (a browser's pages); ours never does.
+                apply_limit_buckets: false,
             })
             .await
             .into_iter()
@@ -148,6 +155,7 @@ impl PagesGpu {
                         pending_present_mode: None,
                         supports_frame_capture: o.supports_frame_capture,
                         patch_indirect: o.patch_indirect,
+                        downlevel: adapter.get_downlevel_capabilities().flags,
                         background_bakes,
                         bakes,
                         world_drawable,
@@ -197,8 +205,8 @@ impl PagesGpu {
     pub fn acquire_surface_cleared(
         &self,
         clear_color: wgpu::Color,
-    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
-        let surface = self.surface.as_ref().ok_or(wgpu::SurfaceError::Lost)?;
+    ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), super::surface::SurfaceError> {
+        let surface = self.surface.as_ref().ok_or(super::surface::SurfaceError::Lost)?;
         acquire_cleared(surface, &self.device, &self.queue, clear_color, None)
     }
 
@@ -259,13 +267,14 @@ async fn open(adapter: &wgpu::Adapter, surface: &wgpu::Surface<'static>, tier: g
     // Since 2026-11-30 the set comes from the tier (gpu_choice.rs `Tier::limits`): this same
     // standard set, or the light one (WebGL2's) on an adapter short of it, for the pages alone.
     let required_limits = tier.limits(&adapter.limits());
-    // Draw-batching increment 2: request the indirect-draw features IF
-    // the adapter has them (intersection = grantable by construction,
-    // never a boot risk). When granted, the 12k-patch terrain batch
-    // submits as ONE multi_draw_indexed_indirect; when not, the
-    // per-draw loop runs on the exact same buffers and shaders.
-    let indirect_features = wgpu::Features::MULTI_DRAW_INDIRECT
-        | wgpu::Features::INDIRECT_FIRST_INSTANCE;
+    // Draw-batching increment 2: request the indirect-draw feature IF
+    // the adapter has it (intersection = grantable by construction,
+    // never a boot risk). When granted, and the adapter runs indirect
+    // draws at all (INDIRECT_EXECUTION, all a multi-draw needs since
+    // wgpu 27), the 12k-patch terrain batch submits as ONE
+    // multi_draw_indexed_indirect; when not, the per-draw loop runs on
+    // the exact same buffers and shaders.
+    let indirect_features = wgpu::Features::INDIRECT_FIRST_INSTANCE;
     // Same intersection trick for TIMESTAMP_QUERY (resource budgets
     // increment 1): asking for exactly what the adapter reports can never
     // fail device creation, which is the v0.782 boot-killer class. Without
@@ -293,12 +302,13 @@ async fn open(adapter: &wgpu::Adapter, surface: &wgpu::Surface<'static>, tier: g
                 required_limits,
                 ..Default::default()
             },
-            None,
         )
         .await
         .map_err(|e| e.to_string())?;
+    super::surface::watch_device(&device);
     log::info!("[BootPhase] device_request: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
-    let patch_indirect = granted_indirect.contains(indirect_features);
+    let patch_indirect = granted_indirect.contains(indirect_features)
+        && adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::INDIRECT_EXECUTION);
     log::info!(
         "[PatchBatch] indirect multi-draw: {}",
         if patch_indirect { "SUPPORTED (one submit per batch)" } else { "unsupported (per-draw loop)" }
@@ -329,6 +339,11 @@ async fn open(adapter: &wgpu::Adapter, surface: &wgpu::Surface<'static>, tier: g
         desired_maximum_frame_latency: 2,
         alpha_mode: surface_caps.alpha_modes.first().copied().unwrap_or(wgpu::CompositeAlphaMode::Auto),
         view_formats: vec![],
+        // wgpu 30: the colour space is chosen with the format. `Auto` keeps what wgpu always did
+        // (sRGB for our sRGB format), and every format in `formats` above is one `Auto` can show
+        // (a format a driver offers only as wide-gamut or HDR, as some do while Windows is in HDR
+        // mode, is left out of that list).
+        color_space: wgpu::SurfaceColorSpace::Auto,
     };
     surface.configure(&device, &config);
     Ok(Opened { device, queue, config, supports_frame_capture, patch_indirect })
@@ -342,8 +357,8 @@ pub fn acquire_cleared(
     queue: &wgpu::Queue,
     clear_color: wgpu::Color,
     timestamp_writes: Option<wgpu::RenderPassTimestampWrites<'_>>,
-) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), wgpu::SurfaceError> {
-    let output = surface.get_current_texture()?;
+) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), super::surface::SurfaceError> {
+    let output = super::surface::next_texture(surface)?;
     let view = output.texture.create_view(&wgpu::TextureViewDescriptor::default());
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Clear Encoder") });
     {
@@ -351,7 +366,7 @@ pub fn acquire_cleared(
             label: Some("Clear Pass"),
             timestamp_writes,
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &view,
+                view: &view, depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear_color), store: wgpu::StoreOp::Store },
             })],

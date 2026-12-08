@@ -166,7 +166,7 @@ fn load(path: &Path) -> Result<Arc<Notices>, String> {
 
 /// The section, drawn on Settings > Credits below HumanityOS's own licences.
 pub(crate) fn draw_third_party(ui: &mut egui::Ui, theme: &Theme) {
-    let id = ui.id().with("third_party_notices");
+    let id = ui.scope_id().with("third_party_notices");
     let mut view: View = ui.data_mut(|d| d.get_temp(id)).unwrap_or_default();
 
     ui.label(
@@ -339,8 +339,8 @@ mod tests {
     fn frame_after(ctx: &egui::Context, theme: &Theme, later: f64, events: Vec<egui::Event>) -> egui::FullOutput {
         let time = Some(ctx.input(|i| i.time) + later);
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 1600.0))), time, events, ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_third_party(ui, theme));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_third_party(ui, theme)));
         })
     }
 
@@ -364,7 +364,7 @@ mod tests {
     /// passed.
     #[test]
     fn show_the_notices_then_a_package_draws_its_texts() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let before = frame(&ctx, &theme, Vec::new());
         let drawn = |out: &egui::FullOutput| crate::gui::pages::apps::tests::texts(out).into_iter().map(|(t, _)| t).collect::<Vec<_>>();

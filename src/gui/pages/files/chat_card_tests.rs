@@ -130,8 +130,8 @@ fn card_frame(ctx: &egui::Context, state: &mut GuiState) -> egui::FullOutput {
     let theme = crate::gui::theme::load_theme();
     let (views, needs) = views(state, "ann", 1000, &[7]);
     let mut acts = needs;
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw_all(ui, &theme, &views, theme.bg_primary(), &mut acts));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_all(ui, &theme, &views, theme.bg_primary(), &mut acts)));
     });
     state.files.card_acts.extend(acts);
     out
@@ -144,7 +144,7 @@ fn card_frame(ctx: &egui::Context, state: &mut GuiState) -> egui::FullOutput {
 /// the toggle ignored: "opened out: who and what".
 #[test]
 fn the_card_starts_as_one_line_and_opens_out_to_everything() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = with_item();
     let t = texts(&card_frame(&ctx, &mut state));
     assert!(t.contains("Dusk") && t.contains("2 files, 2 MB") && t.contains(OPEN) && t.contains("3D model"), "one line: {t}");
@@ -178,11 +178,11 @@ fn open_brings_up_the_items_full_window_over_the_chat() {
     state.files.card_acts.push(Act::Open(7));
     apply(&mut state);
     assert_eq!(state.files.item.as_ref().map(|p| p.id), Some(7), "Open makes it the open item");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut t = String::new();
     for _ in 0..3 {
-        let out = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 1000.0))), ..Default::default() }, |ctx| {
+        let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 1000.0))), ..Default::default() }, |ctx| {
             crate::gui::pages::files::draw_item_window(ctx, &theme, &mut state);
         });
         t = texts(&out);
@@ -195,7 +195,7 @@ fn open_brings_up_the_items_full_window_over_the_chat() {
 /// with the chat not asking for cards: "the card's title is drawn".
 #[test]
 fn a_message_holding_an_items_address_shows_its_card() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = with_item();
     state.chat_active_channel = "global".into();
@@ -214,7 +214,7 @@ fn a_message_holding_an_items_address_shows_its_card() {
     });
     let mut t = String::new();
     for _ in 0..3 {
-        let out = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() }, |ctx| {
+        let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() }, |ctx| {
             crate::gui::pages::chat::draw(ctx, &theme, &mut state);
         });
         t = texts(&out);

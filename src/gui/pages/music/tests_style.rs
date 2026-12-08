@@ -17,16 +17,16 @@ use crate::gui::GuiState;
 /// output, and the slider rail's width and the gap before a slider's own text, as the page's style
 /// sets them.
 fn frames_at(size: egui::Vec2, state: &mut GuiState, events: Vec<Vec<egui::Event>>) -> (egui::FullOutput, f32, f32) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut out = None;
     for (i, ev) in events.into_iter().enumerate() {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), time: Some(i as f64 / 60.0), events: ev, ..Default::default() };
-        out = Some(ctx.run(input, |ctx| super::draw(ctx, &theme, state)));
+        out = Some(ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state)));
     }
-    let s = ctx.style();
+    let s = ctx.global_style();
     (out.unwrap(), s.spacing.slider_width, s.spacing.item_spacing.x)
 }
 

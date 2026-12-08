@@ -41,7 +41,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut keep = true;
     let title = tf("quests.chain_title", &[("chain", &view.root.name)]);
     widgets::dialog::dialog_scrolling(ctx, theme, "quest_chain_window", &title, &mut keep, |ui| {
-        ui.set_width(WINDOW_WIDTH.min(ctx.screen_rect().width() - 2.0 * SCREEN_MARGIN).max(INDENT * 8.0));
+        ui.set_width(WINDOW_WIDTH.min(ctx.content_rect().width() - 2.0 * SCREEN_MARGIN).max(INDENT * 8.0));
         let intro = if view.reveal == Reveal::All { t("quests.chain_intro_dev") } else { t("quests.chain_intro_learned") };
         ui.add(egui::Label::new(RichText::new(intro).size(theme.font_size_small).color(theme.text_muted())).wrap());
         ui.add_space(theme.spacing_sm);
@@ -60,7 +60,7 @@ const SCROLL_FRAMES: u32 = 3;
 
 /// Where the window keeps which quest it scrolled to, and for how many frames.
 fn scrolled_key() -> egui::Id {
-    egui::Id::new("quest_chain_scrolled")
+    egui::Id::unique("quest_chain_scrolled")
 }
 
 /// Bring the clicked quest into the middle of the window when it opens: a branch sorted last
@@ -221,7 +221,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, focus: bool, q: &ChainQuest) {
 /// One step: a tick when done, a filled dot on the step the player is on, an empty ring (and
 /// muted words) on one not reached yet, which only the Dev view shows.
 fn step_row(ui: &mut egui::Ui, theme: &Theme, s: &ChainStep) {
-    let row_h = ui.fonts(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
+    let row_h = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
     ui.horizontal_top(|ui| {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(STEP_MARK, row_h), egui::Sense::hover());
         let mark = egui::Rect::from_center_size(rect.center(), egui::vec2(STEP_MARK, STEP_MARK));

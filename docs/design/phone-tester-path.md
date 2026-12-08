@@ -143,6 +143,13 @@ is held):
    whole test process, and the data loaders' own tests fill it with their temp folders' broken files
    (19 faults inside `just verify` where the sweep alone counted 8), so until then the section was
    held to no number and its phone layout went unmeasured.
+   Pages made of columns side by side (Crafting, Studio, the Solar System map) show ONE column at a
+   time where their columns do not fit, with a row of buttons along the top naming each
+   (`widgets/one_pane.rs`, 2026-12-07: egui 0.35 stopped a side panel running past the room left
+   for it, so on a phone a column was cut off and the middle one left a sliver). Each scene measures
+   the column the page opens on (the recipe list, the preview, the map), so the others (Crafting's
+   categories and details, Studio's scenes and stream settings, the map's bodies and details) are
+   not measured yet.
 3. **Help on a phone.** The help panel lists a desktop's keys and is not drawn on a phone (no F1,
    2026-11-23); the planned Menu holds help for phones (`docs/design/navigation-redesign.md`).
 4. **Hint mode Hover** shows a control's words only while the pointer rests on it, which a finger

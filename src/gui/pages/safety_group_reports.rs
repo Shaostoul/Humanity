@@ -106,7 +106,7 @@ fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptRepor
     if state.reports.group.confirm_remove.as_deref() == Some(r.id.as_str()) && !r.removed {
         // The web's hold confirm: the sentence, a three-second hold, and Cancel.
         widgets::alert(ui, theme, widgets::AlertKind::Warning, &gr::remove_confirm(&target, &r.group_name));
-        let hold_id = egui::Id::new(("group_report_remove_hold", r.id.as_str()));
+        let hold_id = egui::Id::unique(("group_report_remove_hold", r.id.as_str()));
         if crate::gui::pages::chat::hold_to_confirm_button(ui, theme, hold_id, "Hold to confirm", "Hold to confirm", 3.0, "Press and hold for 3 seconds.") {
             act = Some(Act::Remove(r.id.clone()));
         }
@@ -155,7 +155,7 @@ pub(crate) fn group_count(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     ui.painter().rect_stroke(rect, egui::CornerRadius::same(3), egui::Stroke::new(1.0_f32, theme.danger()), egui::StrokeKind::Inside);
     ui.painter().galley(rect.center() - galley.size() / 2.0, galley, theme.danger());
     // Interacted after the row, so a click here opens Safety rather than the group.
-    let resp = ui.interact(rect, egui::Id::new(("group_report_count", group_id)), egui::Sense::click()).on_hover_text(gr::count_title(n));
+    let resp = ui.interact(rect, egui::Id::unique(("group_report_count", group_id)), egui::Sense::click()).on_hover_text(gr::count_title(n));
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }

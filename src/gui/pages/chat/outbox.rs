@@ -297,7 +297,7 @@ pub(crate) fn draw_mark(ui: &mut egui::Ui, theme: &Theme, pill: Rect, id: egui::
     let rect = Rect::from_center_size(egui::pos2(pill.left() - size * 0.8, pill.center().y), egui::vec2(size * 1.2, size * 1.2));
     let words = humanity_core::i18n::t("chat.sent_mark");
     let resp = ui.interact(rect, id, egui::Sense::hover());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, words));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, words));
     ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, MARK, egui::FontId::proportional(size), theme.text_muted());
     let _ = resp.hint("chat.sent_mark_hint");
 }

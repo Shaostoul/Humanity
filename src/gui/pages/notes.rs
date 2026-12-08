@@ -42,11 +42,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Left sidebar
-    egui::SidePanel::left("notes_sidebar")
-        .default_width(220.0)
+    ctx.root_ui(|root| egui::Panel::left("notes_sidebar")
+        .default_size(220.0)
         .resizable(true)
         .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(8.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(
                 RichText::new(t("notes.title"))
                     .size(theme.font_size_title)
@@ -162,12 +162,12 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
-        });
+        }));
 
     // Main editor panel
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             if let Some(sel_id) = state.notes_selected {
                 if let Some(note) = state.notes.iter_mut().find(|n| n.id == sel_id) {
                     // Toolbar
@@ -183,7 +183,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .layouter(&mut widgets::emoji::text_box::in_font(title_font, false)),
                             ui,
                         )
-                        .response
+                        .response.response
                         .hint("notes.title_hint");
                         if title_resp.changed() {
                             note.modified = current_timestamp();
@@ -261,7 +261,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .layouter(&mut widgets::emoji::text_box::in_font(body_font, true)),
                         ui,
                     )
-                    .response
+                    .response.response
                     .hint("notes.content_hint");
                     if content_resp.changed() {
                         note.modified = current_timestamp();
@@ -311,7 +311,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                 });
             }
-        });
+        }));
 }
 
 fn current_timestamp() -> u64 {

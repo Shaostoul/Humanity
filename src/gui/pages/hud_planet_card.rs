@@ -19,17 +19,17 @@ pub const ID: &str = "planet_info_tooltip";
 
 /// Paint the card for `planet_name` with its `resources` and `status`; where it stood.
 pub fn draw(ctx: &egui::Context, _theme: &Theme, planet_name: &str, resources: &str, status: &str) -> Rect {
-    let style = ctx.style();
+    let style = ctx.global_style();
     // A tooltip's look (egui's popup frame, from the theme through `apply_to_egui`), the heading
     // and body text a `Ui` gives `heading` and `label`.
     let heading = egui::TextStyle::Heading.resolve(&style);
     let body = egui::TextStyle::Body.resolve(&style);
     let color = style.visuals.text_color();
     PaintedCard::new(egui::Frame::popup(&style).inner_margin(egui::Margin::same(12)))
-        .max_width(ctx.screen_rect().width() * 0.6)
+        .max_width(ctx.content_rect().width() * 0.6)
         .text(Words::new(planet_name, heading, color))
         .separator()
         .text(Words::new(tf("hud.planet_resources", &[("resources", &resources)]), body.clone(), color))
         .text(Words::new(tf("hud.planet_status", &[("status", &status)]), body, color))
-        .paint(ctx, Id::new(ID), Layer::Tooltip, Place::Anchor(Align2::CENTER_BOTTOM, egui::vec2(0.0, -60.0)))
+        .paint(ctx, Id::unique(ID), Layer::Tooltip, Place::Anchor(Align2::CENTER_BOTTOM, egui::vec2(0.0, -60.0)))
 }

@@ -1316,7 +1316,7 @@ const INCOMING_CALL: &str = "Incoming call";
 /// Where a call's bar stands in the urgent band: under the incoming call's card while one rings.
 fn call_bar_top(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> f32 {
     let top = layers::urgent_top(ctx, theme, state.active_page);
-    let card = state.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::new(INCOMING_CALL))));
+    let card = state.call_incoming.as_ref().and_then(|_| ctx.memory(|m| m.area_rect(egui::Id::unique(INCOMING_CALL))));
     card.map_or(top, |r| top + r.height() + theme.spacing_sm)
 }
 
@@ -1330,12 +1330,12 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
     // The urgent band (layer 2, gui/layers.rs): at the top centre under the menus, over any popup
     // (the operator, 2026-11-03: "Yes."), never taking its typing; Back and Escape leave it alone.
     let top = layers::urgent_top(ctx, theme, state.active_page);
-    layers::window(ctx, egui::Id::new(INCOMING_CALL), INCOMING_CALL, layers::Layer::Urgent)
+    layers::window(ctx, egui::Id::unique(INCOMING_CALL), INCOMING_CALL, layers::Layer::Urgent)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_TOP, [0.0, top])
         .fixed_size(egui::Vec2::new(340.0, 0.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.add_space(theme.spacing_sm);
             crate::gui::widgets::emoji::label(ui,
@@ -1377,12 +1377,12 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     if let Some((_, peer_name)) = state.call_outgoing.clone() {
         let mut cancel = false;
         let top = call_bar_top(ctx, theme, state);
-        layers::window(ctx, egui::Id::new("call_bar_ringing"), "call_bar_ringing", layers::Layer::Urgent)
+        layers::window(ctx, egui::Id::unique("call_bar_ringing"), "call_bar_ringing", layers::Layer::Urgent)
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_TOP, [0.0, top])
-            .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+            .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
             .show_fitted(ctx, |ui| {
                 ui.horizontal(|ui| {
                     crate::gui::widgets::emoji::label(ui,
@@ -1413,12 +1413,12 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     let mut toggle_mute = false;
     let muted = state.call_muted;
     let top = call_bar_top(ctx, theme, state);
-    layers::window(ctx, egui::Id::new("call_bar"), "call_bar", layers::Layer::Urgent)
+    layers::window(ctx, egui::Id::unique("call_bar"), "call_bar", layers::Layer::Urgent)
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_TOP, [0.0, top])
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.horizontal(|ui| {
                 crate::gui::widgets::emoji::label(ui,

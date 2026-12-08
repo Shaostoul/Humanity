@@ -161,7 +161,7 @@ fn disc(r: f32) -> Vec<(i32, i32, f32)> {
 }
 
 fn tokens_id() -> egui::Id {
-    egui::Id::new("hos_emoji_outline")
+    egui::Id::unique("hos_emoji_outline")
 }
 
 /// Give `ctx` the theme's outline for every picture it draws from now on (`Theme::apply_to_egui`,
@@ -171,7 +171,7 @@ pub fn set_tokens(ctx: &egui::Context, tokens: Tokens) {
 }
 
 /// The outline `ctx` draws pictures with: none until a theme gave it one. Never call it inside
-/// `ctx.fonts`.
+/// `ctx.fonts_mut`.
 pub fn tokens(ctx: &egui::Context) -> Tokens {
     ctx.data(|d| d.get_temp::<Tokens>(tokens_id())).unwrap_or(Tokens::NONE)
 }

@@ -11,9 +11,9 @@ use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 widgets::section_header(ui, theme, "Identity & Credentials");
                 ui.label(
@@ -192,5 +192,5 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .size(theme.font_size_small),
                 );
             });
-        });
+        }));
 }

@@ -12,7 +12,7 @@ const PHONE: egui::Vec2 = egui::vec2(412.0, 915.0);
 const BARS: Covered = Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
 
 fn headless() -> (egui::Context, crate::gui::theme::Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -26,8 +26,8 @@ fn run(ctx: &egui::Context, screen: egui::Vec2, covered: Covered, frames: usize,
     for _ in 0..frames {
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() };
         visible_area::apply(ctx, &mut input, covered);
-        let _ = ctx.run(input, |ctx| {
-            visible = ctx.screen_rect();
+        let _ = ctx.run_pass(input, |ctx| {
+            visible = ctx.content_rect();
             draw(ctx);
         });
     }
@@ -36,7 +36,7 @@ fn run(ctx: &egui::Context, screen: egui::Vec2, covered: Covered, frames: usize,
 
 /// The window `id`'s whole rectangle (its frame included) as egui placed it last frame.
 fn window_rect(ctx: &egui::Context, id: &str) -> egui::Rect {
-    ctx.memory(|m| m.area_rect(egui::Id::new(id))).unwrap_or_else(|| panic!("the window {id:?} was drawn"))
+    ctx.memory(|m| m.area_rect(egui::Id::unique(id))).unwrap_or_else(|| panic!("the window {id:?} was drawn"))
 }
 
 /// `window` lies inside `visible` (half a point of rounding allowed) and, when it is centred,

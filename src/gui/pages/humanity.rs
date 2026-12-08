@@ -65,7 +65,7 @@ fn render_doc_modal(ctx: &egui::Context, theme: &Theme) {
     let mut still_open = true;
     // A full-screen popup (gui/layers.rs): its shade covers the menus; a click beside it, Back and
     // Escape close it.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::new(DOC_VIEWER), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
+    let shade = crate::gui::layers::shade(ctx, egui::Id::unique(DOC_VIEWER), crate::gui::layers::Close::Any, Theme::c32(&theme.bg_modal));
     if shade.wants_close() {
         doc_viewer(|d| d.open = false);
         return;
@@ -73,7 +73,7 @@ fn render_doc_modal(ctx: &egui::Context, theme: &Theme) {
     let window = doc_viewer(|d| {
         crate::gui::layers::window(
             ctx,
-            egui::Id::new(DOC_VIEWER),
+            egui::Id::unique(DOC_VIEWER),
             RichText::new(d.title.as_str())
                 .size(theme.font_size_heading)
                 .strong()
@@ -114,13 +114,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The Mission Dashboard embeds the live community dashboard, so its relay fetch has to be
     // pumped from here (poll_stats needs the Context; draw_mission_dashboard only gets a Ui).
     civilization::poll_stats(ctx, state);
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 draw_mission_dashboard(ui, theme, state);
             });
-        });
+        }));
 
     // In-app document viewer overlay (e.g. the Humanity Accord). Drawn last so it
     // floats over whichever section is showing.

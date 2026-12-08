@@ -236,8 +236,8 @@ fn the_admin_tabs_copyright_section_is_for_admins_only() {
     let (ctx, theme) = ctx_and_theme();
     let draw_section = |ctx: &egui::Context, state: &mut GuiState| {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1100.0, 1600.0))), ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| crate::gui::pages::files::admin::draw_admin(ui, &theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::files::admin::draw_admin(ui, &theme, state)));
         })
     };
 

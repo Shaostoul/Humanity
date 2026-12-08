@@ -64,7 +64,7 @@ fn row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: impl Into<String>) 
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
         egui::ScrollArea::vertical().id_salt("dev_ai_scroll").show(ui, |ui| {
             ui.label(RichText::new(t("dev.ai.title")).size(theme.font_size_title).color(theme.text_primary()));
             widgets::setting_hint(ui, theme, state.settings.hint_display, t("dev.ai.about"));
@@ -75,7 +75,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_sm);
             draw_log(ui, theme);
         });
-    });
+    }));
 }
 
 fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

@@ -237,11 +237,11 @@ fn the_composer_draws_typed_emoji_as_pictures() {
     for (pic, (_, left, right)) in pics.iter().zip(&holes) {
         assert!(pic.left() >= left - 0.5 && pic.right() <= right + 0.5, "the picture {pic:?} sits on its placeholder {left}..{right}");
     }
-    let bar = chat.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(super::phone::INPUT_BAR_RECT_ID))).expect("the input bar was drawn");
+    let bar = chat.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(super::phone::INPUT_BAR_RECT_ID))).expect("the input bar was drawn");
     assert!(pics.iter().all(|p| bar.contains_rect(*p)), "the pictures are inside the input bar {bar:?}: {pics:?}");
 
     // The keyboard types one more into the focused box.
-    chat.ctx.memory_mut(|m| m.request_focus(egui::Id::new(super::composer::INPUT_ID)));
+    chat.ctx.memory_mut(|m| m.request_focus(egui::Id::unique(super::composer::INPUT_ID)));
     chat.frame(Vec::new());
     chat.frame(vec![egui::Event::Text(" \u{1F331}".into())]);
     let out = chat.frame(Vec::new());
@@ -275,8 +275,8 @@ fn the_member_list_draws_pictures_and_what_fifty_cost() {
         let frame = |chat: &mut Chat| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, chat.screen)), ..Default::default() };
             let (ctx, theme, state) = (&chat.ctx, &chat.theme, &mut chat.state);
-            ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw_right_panel(ui, theme, state));
+            ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_right_panel(ui, theme, state)));
             })
         };
         frame(&mut chat);

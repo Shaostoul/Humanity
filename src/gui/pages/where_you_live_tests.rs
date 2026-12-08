@@ -66,7 +66,7 @@ pub(crate) fn server_cabin() -> ActiveHome {
 // ── Drawing headlessly ───────────────────────────────────────────────────────────────────────────
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -79,14 +79,14 @@ fn screen(events: Vec<egui::Event>) -> egui::RawInput {
 
 /// One frame of `draw` in a tall panel (so every row is on screen).
 fn frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&mut egui::Ui)) -> egui::FullOutput {
-    ctx.run(screen(events), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| draw(ui));
+    ctx.run_pass(screen(events), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui)));
     })
 }
 
 /// One frame of the Home page as the app draws it.
 fn home_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-    ctx.run(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
 }
 
 fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {

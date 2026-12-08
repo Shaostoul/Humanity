@@ -31,7 +31,7 @@ fn look_at(p: Pos2) -> Vec3 {
 /// the names of the buttons that reported a click this run.
 fn draw(ctx: &egui::Context) -> Vec<&'static str> {
     let mut clicked = Vec::new();
-    egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
         if ui.put(PLAY, egui::Button::new("Play")).clicked() {
             clicked.push("play");
         }
@@ -44,7 +44,7 @@ fn draw(ctx: &egui::Context) -> Vec<&'static str> {
             }
         });
         ui.put(Rect::from_min_size(egui::pos2(700.0, 500.0), egui::vec2(200.0, 40.0)), egui::Label::new("Now playing").selectable(true));
-    });
+    }));
     clicked
 }
 
@@ -52,7 +52,7 @@ fn draw(ctx: &egui::Context) -> Vec<&'static str> {
 fn scene() -> (ScreenCore, GuiState, Vec<&'static str>) {
     let theme = load_theme();
     let mut state = GuiState::default();
-    let mut core = ScreenCore::new("aim_test", "tasks", PX.0, PX.1, &theme);
+    let mut core = ScreenCore::new_headless("aim_test", "tasks", PX.0, PX.1, &theme);
     let mut clicks = Vec::new();
     for _ in 0..2 {
         core.run_with(&mut state, |ctx, _| clicks.extend(draw(ctx)));

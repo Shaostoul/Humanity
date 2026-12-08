@@ -65,7 +65,7 @@ const WARNING_PANEL: &str = "hos_wip_strip";
 
 /// Where the strip notes its height for the frame it drew in: (the context's pass number, height).
 fn height_key() -> egui::Id {
-    egui::Id::new(WARNING_PANEL).with("height")
+    egui::Id::unique(WARNING_PANEL).with("height")
 }
 
 /// How tall the bottom strip is on this frame, in points: the warning, the update line and the chat
@@ -86,7 +86,7 @@ pub fn height(ctx: &egui::Context) -> f32 {
 
 /// The screen above the bottom strip: where a window kept clear of it may go.
 pub fn room_above(ctx: &egui::Context) -> egui::Rect {
-    let mut r = ctx.screen_rect();
+    let mut r = ctx.content_rect();
     r.max.y -= height(ctx);
     r
 }
@@ -144,9 +144,13 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // On a phone, while a text box is typed in, the keyboard takes half the screen (most of it turned
     // sideways): the warning steps aside until the box is left, so the box shows (2026-11-27,
     // docs/design/phone-tester-path.md; the website's strip does the same, web/shared/theme.css).
-    let typing_on_phone = crate::gui::widgets::touch::target(ctx).is_some() && ctx.wants_keyboard_input();
-    if wip_shown(version) && !muted && !typing_on_phone {
-        draw_warning(ctx, theme, state, version, now);
+    let typing_on_phone = crate::gui::widgets::touch::target(ctx).is_some() && ctx.egui_wants_keyboard_input();
+    if wip_shown(version) && !muted {
+        if typing_on_phone {
+            step_aside(ctx);
+        } else {
+            draw_warning(ctx, theme, state, version, now);
+        }
     }
     // A new version of HumanityOS, when there is one to offer (update_offer.rs, 2026-11-27): on
     // the warning, under the chat footer. On a phone it steps aside with the warning while a text box
@@ -161,7 +165,14 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // state, 2026-11-27): turned sideways with the keyboard up, the folded line took the room the
     // Bugs page's form needed, and its description box showed only 56 of its 72 points.
     let footer_aside = typing_on_phone && state.chat_footer.mode == chat_footer::Mode::Folded;
-    let footer = if footer_aside { 0.0 } else { chat_footer::draw(ctx, theme, state) };
+    let footer = if footer_aside {
+        if chat_footer::shows(state) {
+            step_aside(ctx);
+        }
+        0.0
+    } else {
+        chat_footer::draw(ctx, theme, state)
+    };
     add_height(ctx, footer);
     if details_window_open(ctx) {
         if in_first_run_setup(state) {
@@ -173,18 +184,30 @@ pub(crate) fn draw_at(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     }
 }
 
+/// A panel of the strip stepping aside while a phone's text box is typed in still counts, for the
+/// widgets added after it, as one panel drawn. egui numbers the widgets that carry no id of their
+/// own (most text boxes among them) in the order panels and widgets are added to the window's root
+/// `Ui` (since egui 0.34 every panel stands on that one root), so a panel left out renumbered every
+/// such widget on the page under it: the box typed in lost the keyboard's focus the frame after the
+/// tap, because the box with its number was no longer drawn (2026-12-06, gui/phone_path_tests.rs,
+/// KEYBOARD). A panel takes one number from its parent, and egui's own hidden panels skip that one
+/// (`Panel::show_collapsible`).
+fn step_aside(ctx: &egui::Context) {
+    ctx.root_ui(|root| root.skip_ahead_auto_ids(1));
+}
+
 /// The warning: one line on a dark amber ground across the whole width, its words on the left, What
 /// this means, Mute and the version on the right. On a narrow window the words wrap onto a second
 /// line rather than being cut off, since a warning cut short says less than it should; on a phone
 /// held upright the controls go on a row under the words.
 fn draw_warning(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, version: &str, now: i64) {
     let size = theme.font_size_small;
-    let panel = egui::TopBottomPanel::bottom(WARNING_PANEL)
+    let panel = ctx.root_ui(|root| egui::Panel::bottom(WARNING_PANEL)
         .frame(egui::Frame::NONE.fill(theme.warning_bg()).inner_margin(egui::Margin::symmetric(8, 3)))
         // Its own edge in the warning colour, not the panel's grey separator.
         .show_separator_line(false)
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let edge = ui.max_rect().expand2(egui::vec2(8.0, 3.0));
             ui.painter().hline(edge.x_range(), edge.top() + 0.5, Stroke::new(1.0_f32, theme.warning()));
             // On a narrow window (a phone held upright: under window_fit::SMALL points) the words
@@ -204,7 +227,7 @@ fn draw_warning(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, versio
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| warning_words(ui, theme, size));
                 });
             }
-        });
+        }));
     add_height(ctx, panel.response.rect.height());
 }
 
@@ -254,11 +277,11 @@ fn in_first_run_setup(state: &GuiState) -> bool {
 /// Is the warning's page open in its window over the setup? Kept in egui's memory: it lasts only
 /// while the setup shows, so it is not app state.
 fn details_window_open(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(egui::Id::new(DETAILS_WINDOW))).unwrap_or(false)
+    ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(DETAILS_WINDOW))).unwrap_or(false)
 }
 
 fn close_details_window(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::new(DETAILS_WINDOW)));
+    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique(DETAILS_WINDOW)));
 }
 
 /// The warning's page in a window over the first-run setup (2026-10-30): the Library's document,
@@ -275,7 +298,7 @@ fn draw_details_window(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let mut open = true;
     let mut close = false;
     crate::gui::widgets::dialog::dialog_scrolling(ctx, theme, DETAILS_WINDOW, &title, &mut open, |ui| {
-        ui.set_max_width(640.0_f32.min(ctx.screen_rect().width() - 80.0).max(240.0));
+        ui.set_max_width(640.0_f32.min(ctx.content_rect().width() - 80.0).max(240.0));
         match doc {
             Some(d) => crate::gui::widgets::markdown::render_markdown(ui, theme, &d.body),
             // Only when data/library/ is missing the page (the test keeps it shipped): the line itself.
@@ -306,7 +329,7 @@ pub(crate) fn open_details_for_snapshot(ctx: &egui::Context, state: &mut GuiStat
 /// a way into the whole app before the person has an identity (the seams review, 2026-10-30).
 fn open_details(ctx: &egui::Context, state: &mut GuiState) {
     if in_first_run_setup(state) {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(DETAILS_WINDOW), true));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DETAILS_WINDOW), true));
         return;
     }
     if !crate::gui::pages::library::show_doc(state, DETAILS_SLUG) {
@@ -365,7 +388,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
         let left_for_page = |page: GuiPage, version: &str| -> f32 {
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
@@ -373,9 +396,9 @@ mod tests {
             let mut bottom = 0.0;
             for _ in 0..2 {
                 let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-                let _ = ctx.run(input, |ctx| {
+                let _ = ctx.run_pass(input, |ctx| {
                     draw_for_version(ctx, &theme, &mut state, version);
-                    bottom = ctx.available_rect().bottom();
+                    bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
                 });
             }
             bottom
@@ -399,7 +422,7 @@ mod tests {
         let theme = crate::gui::theme::load_theme();
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
         let run = |page: GuiPage| -> (f32, f32, egui::Rect, egui::Rect) {
-            let ctx = egui::Context::default();
+            let ctx = crate::gui::headless::context();
             crate::gui::install_fonts(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
@@ -408,9 +431,9 @@ mod tests {
             let (mut strip_top, mut h) = (0.0, 0.0);
             for _ in 0..3 {
                 let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-                let _ = ctx.run(input, |ctx| {
+                let _ = ctx.run_pass(input, |ctx| {
                     draw_for_version(ctx, &theme, &mut state, "0.0.0-test");
-                    strip_top = ctx.available_rect().bottom();
+                    strip_top = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
                     h = height(ctx);
                     let mut open = true;
                     crate::gui::widgets::dialog::dialog_scrolling(ctx, &theme, "tall_dialog", "Tall", &mut open, |ui| {
@@ -421,7 +444,7 @@ mod tests {
                     crate::gui::widgets::draw_toasts(ctx, &theme, &mut state);
                 });
             }
-            let dialog = ctx.memory(|m| m.area_rect(egui::Id::new("tall_dialog"))).expect("the dialog drew");
+            let dialog = ctx.memory(|m| m.area_rect(egui::Id::unique("tall_dialog"))).expect("the dialog drew");
             let toast = *crate::gui::widgets::toast_rects(&ctx).first().expect("the toast drew");
             (strip_top, h, dialog, toast)
         };
@@ -452,7 +475,7 @@ mod tests {
         let mut state = GuiState::default();
         state.library = lib.sections;
         state.active_page = GuiPage::Humanity;
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
         assert_eq!(state.active_page, GuiPage::Library);
         assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(DETAILS_SLUG));
@@ -471,7 +494,7 @@ mod tests {
         state.library = lib.sections;
         state.active_page = GuiPage::MainMenu;
         state.onboarding_complete = false;
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
         assert_eq!(state.active_page, GuiPage::MainMenu, "the setup is still what shows");
         assert!(state.history.is_empty(), "and nothing was made a step to come back to");
@@ -483,9 +506,9 @@ mod tests {
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
         for _ in 0..2 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-            let _ = ctx.run(input, |ctx| draw_for_version(ctx, &theme, &mut state, "0.0.0-test"));
+            let _ = ctx.run_pass(input, |ctx| draw_for_version(ctx, &theme, &mut state, "0.0.0-test"));
         }
-        assert!(ctx.memory(|m| m.area_rect(egui::Id::new(DETAILS_WINDOW))).is_some(), "the window drew");
+        assert!(ctx.memory(|m| m.area_rect(egui::Id::unique(DETAILS_WINDOW))).is_some(), "the window drew");
         close_details_window(&ctx);
         assert!(!details_window_open(&ctx));
         // Once the setup is done the link is the Library page again (the test above).
@@ -503,7 +526,7 @@ mod tests {
     fn on_a_phone_held_upright_the_warning_stays_a_few_lines_tall() {
         let theme = crate::gui::theme::load_theme();
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(412.0, 915.0));
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         theme.touch_style(&ctx);
@@ -513,9 +536,9 @@ mod tests {
         let mut bottom = 0.0;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_pass(input, |ctx| {
                 draw_for_version(ctx, &theme, &mut state, "0.1547.0");
-                bottom = ctx.available_rect().bottom();
+                bottom = ctx.root_ui(|r| r.available_rect_before_wrap()).bottom();
             });
         }
         let taken = screen.bottom() - bottom;

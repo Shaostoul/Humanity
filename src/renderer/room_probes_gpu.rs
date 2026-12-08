@@ -334,8 +334,8 @@ impl RoomGi {
         let make = |bgl: &wgpu::BindGroupLayout, entry_point: &str| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Room Probe PL"),
-                bind_group_layouts: &[bgl],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(bgl)],
+                immediate_size: 0,
             });
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some(entry_point),
@@ -1322,8 +1322,8 @@ mod tests {
         );
         queue.submit(std::iter::once(enc.finish()));
         buf.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("map"));
-        device.poll(wgpu::Maintain::Wait);
-        let data = buf.slice(..).get_mapped_range();
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        let data = buf.slice(..).get_mapped_range().expect("the readback buffer is mapped");
         let mut out = Vec::with_capacity((width * rows) as usize);
         for r in 0..rows {
             for x in 0..width {

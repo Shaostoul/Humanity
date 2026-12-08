@@ -52,8 +52,8 @@ pub struct Grid {
 
 impl Grid {
     /// A grid of cards, each at least 320 points wide, as many to a row as fit.
-    pub fn new(id_salt: impl std::hash::Hash) -> Self {
-        Self { id: Id::new(id_salt), min_w: 320.0, max_cols: 8, cards: true, stretch: true, edge: None, gap: None }
+    pub fn new(id_salt: impl egui::AsIdSalt) -> Self {
+        Self { id: Id::unique(id_salt), min_w: 320.0, max_cols: 8, cards: true, stretch: true, edge: None, gap: None }
     }
 
     /// Each card only as tall as its own contents, tops in line (for cards that open to very
@@ -240,8 +240,8 @@ pub fn gauge(ui: &mut Ui, theme: &Theme, have: f32, need: f32, color: Color32) {
 /// A small line that opens the words under it: a painted triangle and `title` in the accent,
 /// closed until clicked, its state kept by `id_salt` (unique on the page). Returns whether it is
 /// open; the caller draws the words when it is. `hint_key` is its hover hint.
-pub fn fold(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, title: &str, hint_key: &str) -> bool {
-    let id = Id::new(("hos_fold", id_salt));
+pub fn fold(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, title: &str, hint_key: &str) -> bool {
+    let id = Id::unique(("hos_fold", id_salt));
     let mut open = ui.data_mut(|d| *d.get_temp_mut_or(id, false));
     let size = theme.font_size_small;
     let row = ui.horizontal(|ui| {
@@ -270,13 +270,13 @@ pub fn fold(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, title: &s
 }
 
 /// Whether the fold `id_salt` is open, and setting it (a snapshot opens one to show its words).
-pub fn fold_is_open(ctx: &egui::Context, id_salt: impl std::hash::Hash) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(Id::new(("hos_fold", id_salt)))).unwrap_or(false)
+pub fn fold_is_open(ctx: &egui::Context, id_salt: impl egui::AsIdSalt) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(Id::unique(("hos_fold", id_salt)))).unwrap_or(false)
 }
 
 /// See [`fold_is_open`].
-pub fn set_fold_open(ctx: &egui::Context, id_salt: impl std::hash::Hash, open: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new(("hos_fold", id_salt)), open));
+pub fn set_fold_open(ctx: &egui::Context, id_salt: impl egui::AsIdSalt, open: bool) {
+    ctx.data_mut(|d| d.insert_temp(Id::unique(("hos_fold", id_salt)), open));
 }
 
 /// `text` cut to `rows` lines at the width there is, ending "..." when cut, with the whole of it
@@ -287,7 +287,7 @@ pub fn clamped(ui: &mut Ui, theme: &Theme, text: &str, size: f32, color: Color32
         egui::TextFormat { font_id: egui::FontId::proportional(size), color, ..Default::default() },
     );
     job.wrap = egui::text::TextWrapping { max_width: ui.available_width(), max_rows: rows.max(1), break_anywhere: false, overflow_character: Some('\u{2026}') };
-    let galley = ui.fonts(|f| f.layout_job(job));
+    let galley = ui.fonts_mut(|f| f.layout_job(job));
     let cut = galley.elided;
     let resp = ui.add(egui::Label::new(galley));
     if cut {
@@ -358,19 +358,19 @@ mod tests {
     /// and the short card's background is as tall as the tall one's.
     #[test]
     fn a_rows_cards_line_up() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let mut rects: Vec<Rect> = Vec::new();
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 800.0))), ..Default::default() };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
                 Grid::new("t").min_width(300.0).show(ui, &theme, 3, |ui, i| {
                     for _ in 0..(1 + i * 3) {
                         ui.label("x");
                     }
                     rects.push(ui.min_rect());
                 });
-            });
+            }));
         });
         assert_eq!(rects.len(), 3);
         let backgrounds: Vec<Rect> = out
@@ -397,13 +397,13 @@ mod tests {
     /// open one's 40 lines.
     #[test]
     fn opened_words_go_under_the_row() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let mut cells: Vec<Rect> = vec![Rect::NOTHING; 4];
         let mut words = Rect::NOTHING;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(700.0, 3000.0))), ..Default::default() };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
                 Grid::new("d").min_width(300.0).show_with_details(
                     ui,
                     &theme,
@@ -420,7 +420,7 @@ mod tests {
                         words = ui.min_rect();
                     },
                 );
-            });
+            }));
         });
         let backgrounds: Vec<Rect> = out
             .shapes

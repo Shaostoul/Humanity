@@ -3150,7 +3150,7 @@ pub(crate) fn render_view_onto_kept(
                 label: Some("View Star Pass"),
                 timestamp_writes: gpu!(state).renderer.pass_timer(sky_gpu),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target,
+                    view: target, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
@@ -4049,8 +4049,8 @@ pub(crate) fn complete_ui_request(state: &mut EngineState) {
         "cloud_dev_collapsed": gui.cloud_dev_collapsed,
         "active_page": format!("{:?}", gui.active_page),
         "world_loaded": state.world_loaded,
-        "wants_pointer_input": state.egui_ctx.wants_pointer_input(),
-        "is_pointer_over_area": state.egui_ctx.is_pointer_over_area(),
+        "wants_pointer_input": state.egui_ctx.egui_wants_pointer_input(),
+        "is_pointer_over_area": state.egui_ctx.is_pointer_over_egui(),
         "pixels_per_point": state.egui_ctx.pixels_per_point(),
     });
     if let Some(flag) = ipc.flag.as_deref() {

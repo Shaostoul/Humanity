@@ -75,7 +75,7 @@ fn the_pages_words_are_all_in_the_words_file() {
 }
 
 fn ctx_and_state(view: View) -> (egui::Context, GuiState) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let mut state = GuiState::default();
     state.how_to.store = RunStore::new(Path::new("target").join("no_such_how_to_runs_test"));
@@ -90,7 +90,7 @@ fn drawn(ctx: &egui::Context, state: &mut GuiState) -> Vec<egui::epaint::Clipped
     let mut shapes = Vec::new();
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 6000.0))), ..Default::default() };
-        shapes = ctx.run(input, |ctx| super::draw(ctx, &theme, state)).shapes;
+        shapes = ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state)).shapes;
     }
     shapes
 }

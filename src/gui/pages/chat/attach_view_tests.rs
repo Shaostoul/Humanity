@@ -79,8 +79,8 @@ fn settle(cache: &mut ImageCache, ctx: &egui::Context, key: &str) -> ImageStatus
 
 /// What one headless frame of `paint` drew: every piece of text, and the texture of every mesh.
 fn painted(ctx: &egui::Context, mut paint: impl FnMut(&mut egui::Ui)) -> (Vec<String>, Vec<egui::TextureId>) {
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| paint(ui));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| paint(ui)));
     });
     fn walk(shape: &egui::Shape, texts: &mut Vec<String>, meshes: &mut Vec<egui::TextureId>) {
         match shape {
@@ -126,7 +126,7 @@ fn a_marker_in_a_group_message_decrypts_and_shows_inline() {
     });
     assert_eq!(opened.expect("the ciphertext opens"), picture, "the opened bytes are the picture");
 
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let key = cache_key(&found);
     let (k, n) = (found.k.clone(), found.n.clone());
@@ -163,7 +163,7 @@ fn a_tampered_key_or_ciphertext_gives_the_failure_line() {
     assert!(open("u", &att.k, "not-a-nonce", fetch(ct.clone())).is_err(), "a broken nonce");
     assert!(open("u", &att.k, &att.n, |_, _| Err("HTTP 404".to_string())).is_err(), "a failed download");
 
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let key = cache_key(&att);
     let (k, n) = (att.k.clone(), att.n.clone());
@@ -218,7 +218,7 @@ fn the_click_to_load_and_protected_setup_rules_apply_to_a_private_picture() {
     assert_eq!(show(&gs, "p2pgroup:g1", "ivy", &att), not_accepted, "a one-way follow is not a friend");
 
     // Waiting for Accept draws the question and fetches nothing.
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let stranger = carrying("p2pgroup:g1", "cy", "Cy", &att);
     let p = plan(&gs, &stranger, &att);
     let (texts, _) = draw_frame(&ctx, &mut gs.image_cache, "Cy", &att, &p);
@@ -306,7 +306,7 @@ fn a_private_file_follows_the_senders_profile_card() {
     assert_eq!(show(&gs, "ann", &small), never, "never: refused, even after a click");
     let p = plan(&gs, &carrying("dm:ann", "ann", "X", &big), &big);
     assert_eq!(p.show, never);
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (texts, _) = draw_frame(&ctx, &mut gs.image_cache, "X", &big, &p);
     assert!(texts.iter().any(|t| t == "You chose not to take files from X."), "{texts:?}");
     assert!(!texts.iter().any(|t| t.starts_with("Click to")), "never: no Accept to press: {texts:?}");
@@ -330,7 +330,7 @@ fn a_file_is_a_card_whose_save_writes_the_decrypted_file() {
     let body = b"%PDF-1.4 route notes".repeat(20);
     let (att, ct) = sealed(&body, "/uploads/ff.enc", "route-notes.pdf", "application/pdf");
     assert!(!is_inline(&att), "a PDF is a card");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/ff.enc".into(), show: Show::AskNotFriend, unchecked: false, kept: None };
     let (texts, _) = draw_frame(&ctx, &mut cache, "Cy", &att, &plan);
@@ -372,7 +372,7 @@ fn a_private_picture_over_16_mb_is_a_card_with_save() {
     let (mut att, _) = sealed(&png(8, 8), "/uploads/big.enc", "panorama.png", "image/png");
     att.size = 20 * 1024 * 1024;
     assert!(is_inline(&att) && !shows_in_place(&att), "a picture, but not one shown in place");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let plan = Plan { key: cache_key(&att), url: "http://127.0.0.1:9/uploads/big.enc".into(), show: Show::Load, unchecked: false, kept: None };
     let (texts, _) = draw_frame(&ctx, &mut cache, "Ann", &att, &plan);
@@ -475,7 +475,7 @@ fn a_private_picture_draws_inline_in_a_dm_a_group_and_the_scratch_pad() {
     let picture = png(32, 20);
     let (att, ct) = sealed(&picture, "/uploads/bb.enc", "garden.png", "image/png");
     let gs = app("view-every-place");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let key = cache_key(&att);
     let (k, n) = (att.k.clone(), att.n.clone());

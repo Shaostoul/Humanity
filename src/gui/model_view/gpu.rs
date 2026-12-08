@@ -146,8 +146,8 @@ impl Gpu {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("model_view"),
-            bind_group_layouts: &[&frame_layout, &material_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&frame_layout), Some(&material_layout)],
+            immediate_size: 0,
         });
         let vertex_layout = wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<Vertex>() as u64,
@@ -158,7 +158,7 @@ impl Gpu {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("model_view"),
                 layout: Some(&layout),
-                vertex: wgpu::VertexState { module: &shader, entry_point: Some("vs_main"), buffers: &[vertex_layout.clone()], compilation_options: Default::default() },
+                vertex: wgpu::VertexState { module: &shader, entry_point: Some("vs_main"), buffers: &[Some(vertex_layout.clone())], compilation_options: Default::default() },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some("fs_main"),
@@ -176,21 +176,21 @@ impl Gpu {
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: !blend,
-                    depth_compare: wgpu::CompareFunction::Less,
+                    depth_write_enabled: Some(!blend),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
                 multisample: wgpu::MultisampleState { count: SAMPLES, ..Default::default() },
-                multiview: None,
+                multiview_mask: None,
                 cache: None,
             })
         };
         let pipelines = [pipeline(false, false), pipeline(false, true), pipeline(true, false), pipeline(true, true)];
         let blit_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("model_view_blit"),
-            bind_group_layouts: &[&blit_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&blit_layout)],
+            immediate_size: 0,
         });
         let blit = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("model_view_blit"),
@@ -206,7 +206,7 @@ impl Gpu {
             primitive: Default::default(),
             depth_stencil: None,
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         let sampler = sampler_for(device, &Sampling::default());
@@ -405,7 +405,7 @@ fn sampler_for(device: &wgpu::Device, s: &Sampling) -> wgpu::Sampler {
         address_mode_v: address(s.wrap[1]),
         mag_filter: filter(s.mag_nearest),
         min_filter: filter(s.min_nearest),
-        mipmap_filter: filter(s.mip_nearest.unwrap_or(true)),
+        mipmap_filter: if s.mip_nearest.unwrap_or(true) { wgpu::MipmapFilterMode::Nearest } else { wgpu::MipmapFilterMode::Linear },
         lod_max_clamp: if s.mip_nearest.is_none() { 0.0 } else { 32.0 },
         anisotropy_clamp: if smooth { 8 } else { 1 },
         ..Default::default()
@@ -492,7 +492,7 @@ impl egui_wgpu::CallbackTrait for Paint {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("model_view"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &t.color,
+                view: &t.color, depth_slice: None,
                 resolve_target: Some(&t.resolve),
                 ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: r as f64, g: g as f64, b: b as f64, a: a as f64 }), store: wgpu::StoreOp::Discard },
             })],

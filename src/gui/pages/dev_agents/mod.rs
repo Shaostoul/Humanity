@@ -326,11 +326,11 @@ pub(crate) fn pin(report: Report) {
 pub fn draw(ctx: &egui::Context, theme: &Theme, _state: &mut GuiState) {
     let report = refresh(ctx);
     let now = read::now_unix();
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| draw_report(ui, theme, &report, now));
-        });
+        }));
     // The "ago" times tick, and a finished job's repaint may land while nothing else moves.
     ctx.request_repaint_after(Duration::from_secs(1));
 }

@@ -16,7 +16,7 @@ fn pass(ctx: &egui::Context, focused: bool, events: Vec<egui::Event>, draw: impl
         events,
         ..Default::default()
     };
-    ctx.run(input, draw)
+    ctx.run_pass(input, draw)
 }
 
 /// Every text drawn, whole.
@@ -81,12 +81,12 @@ fn hold_for(ctx: &egui::Context, pos: egui::Pos2, seconds: f32, mut draw: impl F
 /// found 24.
 #[test]
 fn the_words_are_covered_until_shown_and_cover_themselves_again() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let phrase = phrase();
     let draw = |ctx: &egui::Context| {
-        egui::CentralPanel::default().show(ctx, |ui| words(ui, &theme, "test_phrase", &phrase));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| words(ui, &theme, "test_phrase", &phrase)));
     };
     let shown_after = |ctx: &egui::Context, focused: bool, events: Vec<egui::Event>| words_on_screen(&pass(ctx, focused, events, draw), &phrase);
 
@@ -114,7 +114,7 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
     hold_for(&ctx, at(&out, SHOW), HOLD_SECONDS + 0.2, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 24);
     pass(&ctx, true, vec![], |ctx: &egui::Context| {
-        egui::CentralPanel::default().show(ctx, |ui| ui.label("another screen"));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| ui.label("another screen")));
     });
     assert_eq!(shown_after(&ctx, true, vec![]), 0, "a screen that comes back opens covered");
 
@@ -139,12 +139,12 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
 /// held for 3 seconds shows all 24" found 0.
 #[test]
 fn a_finger_held_for_three_seconds_shows_the_words() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let phrase = phrase();
     let draw = |ctx: &egui::Context| {
-        egui::CentralPanel::default().show(ctx, |ui| words(ui, &theme, "test_phrase_touch", &phrase));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| words(ui, &theme, "test_phrase_touch", &phrase)));
     };
     pass(&ctx, true, vec![], draw);
     let out = pass(&ctx, true, vec![], draw);
@@ -166,17 +166,17 @@ fn a_finger_held_for_three_seconds_shows_the_words() {
 /// while covered" found it drawn.
 #[test]
 fn the_device_link_code_is_covered_until_shown() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let drawn = std::cell::Cell::new(false);
     let draw = |ctx: &egui::Context| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             code(ui, &theme, "test_code", 200.0, |ui| {
                 drawn.set(true);
                 ui.label("THE CODE");
             })
-        });
+        }));
     };
     pass(&ctx, true, vec![], draw);
     let out = pass(&ctx, true, vec![], draw);
@@ -203,7 +203,7 @@ fn the_device_link_code_is_covered_until_shown() {
 /// on the first-run screen" found 24.
 #[test]
 fn first_run_shows_the_backup_card_with_the_words_covered() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut state = crate::gui::GuiState::default();
@@ -238,16 +238,16 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
 /// the 380-point column" (the third column already past it, the fourth wholly off the card).
 #[test]
 fn no_word_is_cut_off_on_a_phone() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let phrase = phrase();
     let column = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(380.0, 900.0));
     let draw = |ctx: &egui::Context| {
-        egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
             ui.set_max_width(column.width());
-            ui.allocate_new_ui(egui::UiBuilder::new().max_rect(column), |ui| words(ui, &theme, "test_phrase_phone", &phrase));
-        });
+            ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| words(ui, &theme, "test_phrase_phone", &phrase));
+        }));
     };
     pass(&ctx, true, vec![], draw);
     let out = pass(&ctx, true, vec![], draw);

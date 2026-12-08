@@ -143,7 +143,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         (egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
     };
     // The help panel is the primary row's drop-down (layer 9, gui/layers.rs): under a popup's shade.
-    crate::gui::layers::area(ctx, egui::Id::new("keymap_overlay"), crate::gui::layers::Layer::PrimaryDrop)
+    crate::gui::layers::area(ctx, egui::Id::unique("keymap_overlay"), crate::gui::layers::Layer::PrimaryDrop)
         .interactable(pinned)
         .anchor(align, offset)
         .show(ctx, |ui| {
@@ -155,7 +155,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // panel across the whole screen. Applies to both modes; the F1 view
                     // has no prose-length problem but the cap is wider than its key grid,
                     // so it changes nothing there.
-                    let screen = ctx.screen_rect();
+                    let screen = ctx.content_rect();
                     ui.set_max_width((screen.width() * 0.45).clamp(320.0, 560.0));
 
                     // The body, drawn either straight (F1) or inside a scroll region
@@ -334,7 +334,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
     // when the window is narrow, so a button placed in it would move. This one cannot.
     // The nav bar reserves the matching width on its right edge so nothing is covered.
     // Part of the primary menu (layer 10, gui/layers.rs): on its row, under any popup's shade.
-    crate::gui::layers::area(ctx, egui::Id::new("help_toggle_button"), crate::gui::layers::Layer::Primary)
+    crate::gui::layers::area(ctx, egui::Id::unique("help_toggle_button"), crate::gui::layers::Layer::Primary)
         // Centred in the top menu's primary row (navigation rung 2), placed from the screen and its
         // size alone (escape_menu::corner_rect: a finger tall on a phone).
         .fixed_pos(crate::gui::pages::escape_menu::corner_rect(ctx, theme, 0).min)
@@ -422,7 +422,7 @@ mod tests {
     /// panel".
     #[test]
     fn the_pinned_help_panel_reports_a_problem() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -433,7 +433,7 @@ mod tests {
         let words = humanity_core::i18n::t("help.report_problem");
         let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0))), events, ..Default::default() };
-            ctx.run(input, |ctx| draw(ctx, &theme, state))
+            ctx.run_pass(input, |ctx| draw(ctx, &theme, state))
         };
         frame(&mut state, Vec::new());
         let out = frame(&mut state, Vec::new());

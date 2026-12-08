@@ -129,8 +129,8 @@ mod tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| super::super::draw_members_tab(ui, theme, state, true));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::draw_members_tab(ui, theme, state, true)));
             draw_confirm(ctx, theme, state);
         })
     }
@@ -157,7 +157,7 @@ mod tests {
     }
 
     fn headless() -> (egui::Context, Theme) {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

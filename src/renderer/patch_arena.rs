@@ -15,8 +15,9 @@
 //!
 //! Increment 2: measurement showed wgpu's ~1.5 us per draw_indexed encoding
 //! still dominated (2,049 draws = 15.8 ms vs 8,718 draws = 25.8 ms, same
-//! scene), so when the device has MULTI_DRAW_INDIRECT +
-//! INDIRECT_FIRST_INSTANCE the whole batch collapses into ONE
+//! scene), so when the device runs indirect draws (INDIRECT_EXECUTION;
+//! MULTI_DRAW_INDIRECT before wgpu 27) with INDIRECT_FIRST_INSTANCE
+//! the whole batch collapses into ONE
 //! multi_draw_indexed_indirect over `indirect_buf`. The per-instance data
 //! deliberately rides an ATTRIBUTE and not the instance_index builtin:
 //! this project's primary DX12 adapter is missing the

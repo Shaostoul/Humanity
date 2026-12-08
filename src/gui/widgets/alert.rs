@@ -67,7 +67,7 @@ fn alert_inner(
 ) {
     let accent = kind.accent(theme);
     // 18% alpha background tint of the accent — readable but unobtrusive.
-    let bg = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 46); // theme-exempt: alpha composite of the kind's theme accent token, not a literal
+    let bg = crate::gui::theme::translucent(accent, 46); // theme-exempt: alpha composite of the kind's theme accent token, not a literal
 
     Frame::NONE
         .fill(bg)

@@ -57,13 +57,13 @@ pub(super) fn note_drawn(ctx: &egui::Context, name: &'static str, rect: egui::Re
     // The pass number first: asking the context for it inside `data_mut` waits on the lock that
     // call holds, for ever (the first run of the layout tests hung there, 2026-11-27).
     let pass = ctx.cumulative_pass_nr();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(("chat_phone_drawn", name)), (pass, rect)));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("chat_phone_drawn", name)), (pass, rect)));
 }
 
 /// Where the phone's control `name` was drawn on the last pass, if it was.
 #[cfg(test)]
 pub(super) fn drawn(ctx: &egui::Context, name: &'static str) -> Option<egui::Rect> {
-    let (pass, rect) = ctx.data(|d| d.get_temp::<(u64, egui::Rect)>(egui::Id::new(("chat_phone_drawn", name))))?;
+    let (pass, rect) = ctx.data(|d| d.get_temp::<(u64, egui::Rect)>(egui::Id::unique(("chat_phone_drawn", name))))?;
     (pass + 1 >= ctx.cumulative_pass_nr()).then_some(rect)
 }
 
@@ -77,8 +77,8 @@ pub(crate) fn keyboard_up(ctx: &egui::Context) -> bool {
 /// bottom strip asks it before it steps its warning aside (a touch screen and a box with the
 /// keyboard's focus, bottom_strip.rs `typing_on_phone`).
 fn strip_key(ctx: &egui::Context) -> egui::Id {
-    let typing = crate::gui::widgets::touch::target(ctx).is_some() && ctx.wants_keyboard_input();
-    egui::Id::new(if typing { STRIP_TYPING_H_ID } else { STRIP_H_ID })
+    let typing = crate::gui::widgets::touch::target(ctx).is_some() && ctx.egui_wants_keyboard_input();
+    egui::Id::unique(if typing { STRIP_TYPING_H_ID } else { STRIP_H_ID })
 }
 
 /// Whether `page` is a phone's Chat being typed in on a screen too short for the top menu's two
@@ -98,7 +98,7 @@ pub(crate) fn typing_on_short_screen(ctx: &egui::Context, theme: &Theme, page: G
     if page != GuiPage::Chat || !humanity_core::platform::device::phone() || !keyboard_up(ctx) {
         return false;
     }
-    let line = ctx.fonts(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body))) + ctx.style().spacing.item_spacing.y;
+    let line = ctx.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body))) + ctx.global_style().spacing.item_spacing.y;
     // The input bar as a phone stacks it (a line of text and the row of tools a finger tall), from
     // the theme, not as last drawn: on a short screen the bar is one row and shorter, and weighing
     // that would answer "not short" the next frame and flip back and forth.
@@ -107,14 +107,14 @@ pub(crate) fn typing_on_short_screen(ctx: &egui::Context, theme: &Theme, page: G
     let strip = ctx.data(|d| d.get_temp::<f32>(key)).unwrap_or(0.0);
     let header = theme.touch_target + 2.0 * theme.spacing_xs;
     let need = crate::gui::pages::escape_menu::rows_height(ctx, theme) + header + bar + strip + 4.0 * line;
-    ctx.screen_rect().height() < need
+    ctx.content_rect().height() < need
 }
 
 /// Close the rooms list when it is up, for the phone's own Back button (pages/menu/mod.rs
 /// `phone_back`, 2026-11-30: question 4 of docs/design/navigation-redesign.md, decided "yes"). True
 /// when it was up, so the press does nothing more.
 pub(crate) fn close_rooms_list(ctx: &egui::Context) -> bool {
-    let id = egui::Id::new(SHOWS_ROOMS);
+    let id = egui::Id::unique(SHOWS_ROOMS);
     let up = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     if up {
         ctx.data_mut(|d| d.insert_temp(id, false));
@@ -126,7 +126,7 @@ pub(crate) fn close_rooms_list(ctx: &egui::Context) -> bool {
 /// that room was already the open one (2026-11-23: the list moved on only when the selection
 /// CHANGED, so tapping #global while #global was selected left the list up over the chat).
 pub(super) fn room_tapped(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(ROOM_TAPPED), true));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ROOM_TAPPED), true));
 }
 
 /// Draw Chat's columns as a phone shows them (the module docs).
@@ -139,7 +139,7 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
         let key = strip_key(ctx);
         ctx.data_mut(|d| d.insert_temp(key, strip));
     }
-    let id = egui::Id::new(SHOWS_ROOMS);
+    let id = egui::Id::unique(SHOWS_ROOMS);
     // A phone opens on a conversation: the room this person had open on this server (kept per
     // server in `chat_active_channel`), else #global, which is that field's default.
     let mut rooms = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
@@ -149,21 +149,21 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
         super::people::draw_sheet(ctx, theme, state);
     } else if rooms {
         let open_before = state.chat_active_channel.clone();
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(ROOM_TAPPED), false));
-        egui::TopBottomPanel::top("chat_phone_close")
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ROOM_TAPPED), false));
+        ctx.root_ui(|root| egui::Panel::top("chat_phone_close")
             .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(theme.spacing_xs))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 if widgets::Button::secondary(t("chat.phone.close")).hint("chat.phone.close_hint").show(ui, theme) {
                     rooms = false;
                 }
-            });
-        egui::CentralPanel::default()
+            }));
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 super::draw_left_panel(ui, theme, state);
-            });
+            }));
         // Picking a room opens it, a different one or the one already open.
-        let tapped = ctx.data(|d| d.get_temp::<bool>(egui::Id::new(ROOM_TAPPED))).unwrap_or(false);
+        let tapped = ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(ROOM_TAPPED))).unwrap_or(false);
         if tapped || state.chat_active_channel != open_before {
             rooms = false;
         }
@@ -177,13 +177,13 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
                 super::people::set_shown(ctx, true);
             }
         }
-        egui::CentralPanel::default()
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 if !super::protected::draws_hidden_room(ui, theme, state) {
                     super::draw_conversation(ui, theme, state);
                 }
-            });
+            }));
     }
     ctx.data_mut(|d| d.insert_temp(id, rooms));
     // The server strip, folded into the header: its Switch list (from the header's menu) and its

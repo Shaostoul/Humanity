@@ -113,7 +113,7 @@ const ONE_ROW_ID: &str = "nav_one_row_bar";
 /// section 4), so there only the bell is drawn, at the same corner of the Menu's header.
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
-    ctx.data_mut(|d| d.insert_temp(Id::new(ONE_ROW_ID), one));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     if state.active_page != GuiPage::Menu {
         if one {
             crate::gui::pages::menu::bar::draw(ctx, theme, state);
@@ -145,15 +145,15 @@ pub fn help_button_shown(state: &GuiState) -> bool {
 /// 10.4, rule 1: Escape closes the nearest thing open). True when it did, so the key does nothing
 /// else (lib.rs).
 pub fn end_preview(ctx: &egui::Context) -> bool {
-    let id = Id::new(HOVER_ID);
+    let id = Id::unique(HOVER_ID);
     let h: Hover = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
-    let more_open = ctx.memory(|m| m.is_popup_open(Id::new(PRIMARY_MORE)) || m.is_popup_open(Id::new(SECONDARY_MORE)));
+    let more_open = egui::Popup::is_id_open(ctx, Id::unique(PRIMARY_MORE)) || egui::Popup::is_id_open(ctx, Id::unique(SECONDARY_MORE));
     if h.preview.is_none() && !more_open {
         return false;
     }
     ctx.data_mut(|d| d.insert_temp(id, Hover::default()));
     if more_open {
-        ctx.memory_mut(|m| m.close_popup());
+        egui::Popup::close_all(ctx);
     }
     true
 }
@@ -173,7 +173,7 @@ pub fn corner_y(ctx: &egui::Context, theme: &Theme, size: f32) -> f32 {
 pub fn rows_height(ctx: &egui::Context, theme: &Theme) -> f32 {
     // The one-row bar has no second row (pages/menu/bar.rs): the choice as last drawn, else a
     // phone's own (the bar) before the first frame.
-    let one = ctx.data(|d| d.get_temp::<bool>(Id::new(ONE_ROW_ID))).unwrap_or_else(humanity_core::platform::device::phone);
+    let one = ctx.data(|d| d.get_temp::<bool>(Id::unique(ONE_ROW_ID))).unwrap_or_else(humanity_core::platform::device::phone);
     let second = if one { 0.0 } else { secondary_height(ctx, theme) };
     primary_height(ctx, theme) + second + theme.nav_separator_height
 }
@@ -223,7 +223,7 @@ pub(crate) fn least_width(ctx: &egui::Context) -> f32 {
 /// primary row. Read from the style's control height rather than the phone switch, so a test lays
 /// out the phone's corner with the phone's style.
 pub fn corner_size(ctx: &egui::Context, theme: &Theme) -> f32 {
-    let control = ctx.style().spacing.interact_size.y;
+    let control = ctx.global_style().spacing.interact_size.y;
     // A phone's row is exactly a finger tall ([`finger`]), so its corner buttons fill it.
     let room = if finger(ctx).is_some() { 0.0 } else { 4.0 };
     control.max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE).min((primary_height(ctx, theme) - room).max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE))
@@ -236,7 +236,7 @@ pub fn corner_size(ctx: &egui::Context, theme: &Theme) -> f32 {
 /// a finger tall, hung below its row.)
 pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
     let size = corner_size(ctx, theme);
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let right = screen.right() - 8.0 - slot as f32 * (size + crate::gui::notice_panel::BELL_GAP);
     Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(ctx, theme, size)), Vec2::splat(size))
 }
@@ -265,14 +265,14 @@ pub(crate) fn corner_reserve(ctx: &egui::Context, theme: &Theme, help: bool) -> 
 /// a Tab stop says what it is (WCAG 4.1.2; the a11y Tab walk holds every stop to it).
 pub(crate) fn named(resp: egui::Response, enabled: bool, selected: Option<bool>, words: &str) -> egui::Response {
     resp.widget_info(|| match selected {
-        Some(s) => egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, s, words),
-        None => egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, words),
+        Some(s) => egui::WidgetInfo::selected(egui::Role::Button, enabled, s, words),
+        None => egui::WidgetInfo::labeled(egui::Role::Button, enabled, words),
     });
     resp
 }
 
 pub(crate) fn tint(c: Color32, a: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+    crate::gui::theme::translucent(c, a)
 }
 
 pub(crate) fn colour(theme: &Theme, cat: &NavCategory) -> Color32 {
@@ -297,7 +297,7 @@ pub(crate) fn open(state: &mut GuiState, b: &NavButton) {
 /// The category whose row docks under the primary row: the page on screen's, else the last one
 /// that had one.
 fn docked(ctx: &egui::Context, menu: &Menu, state: &GuiState) -> (Option<usize>, Option<usize>) {
-    let id = Id::new(DOCKED_ID);
+    let id = Id::unique(DOCKED_ID);
     match menu.place_of(state.active_page, &state.active_dev_section) {
         Some((ci, item)) => {
             ctx.data_mut(|d| d.insert_temp(id, ci));
@@ -351,7 +351,7 @@ fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let timings = menu.file.timings;
     let now = ctx.input(|i| i.time);
     let (docked_cat, docked_item) = docked(ctx, &menu, state);
-    let hover_id = Id::new(HOVER_ID);
+    let hover_id = Id::unique(HOVER_ID);
     let prev: Hover = ctx.data(|d| d.get_temp(hover_id)).unwrap_or_default();
     let shown_before = prev.preview.or(docked_cat);
 
@@ -361,8 +361,8 @@ fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.data_mut(|d| d.insert_temp(hover_id, Hover::default()));
     } else {
         let pointer = ctx.input(|i| i.pointer.hover_pos());
-        let secondary_last: Rect = ctx.data(|d| d.get_temp(Id::new(SECONDARY_RECT_ID))).unwrap_or(Rect::NOTHING);
-        let in_more = ctx.memory(|m| m.is_popup_open(Id::new(SECONDARY_MORE)));
+        let secondary_last: Rect = ctx.data(|d| d.get_temp(Id::unique(SECONDARY_RECT_ID))).unwrap_or(Rect::NOTHING);
+        let in_more = egui::Popup::is_id_open(ctx, Id::unique(SECONDARY_MORE));
         let in_rows = in_more || pointer.is_some_and(|p| primary.rect.contains(p) || secondary_last.contains(p));
         let h = step(prev, now, primary.hovered, in_rows, docked_cat, state.settings.nav_preview, timings.preview_rest_ms as f64 / 1000.0, timings.preview_leave_ms as f64 / 1000.0);
         // The timers ask for a repaint when they end (the row would otherwise wait for input).
@@ -378,7 +378,7 @@ fn draw_rows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let previewing = h.preview.is_some() && !primary.clicked;
     if !menu.desktop.is_empty() {
         let rect = secondary_row(ctx, theme, state, &menu, shown, if previewing { None } else { docked_item }, previewing, primary.first_x);
-        ctx.data_mut(|d| d.insert_temp(Id::new(SECONDARY_RECT_ID), rect));
+        ctx.data_mut(|d| d.insert_temp(Id::unique(SECONDARY_RECT_ID), rect));
     }
     // The RGB line under the two rows (v0.177's design language).
     let attack_pulse = state.attack_pulse_active;
@@ -397,12 +397,12 @@ struct PrimaryOut {
 
 fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &Menu, docked: Option<usize>, preview: Option<usize>) -> PrimaryOut {
     let mut out = PrimaryOut { hovered: None, rect: Rect::NOTHING, first_x: 0.0, clicked: false };
-    egui::TopBottomPanel::top("nav_primary")
-        .exact_height(primary_height(ctx, theme))
+    ctx.root_ui(|root| egui::Panel::top("nav_primary")
+        .exact_size(primary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_card()).inner_margin(egui::Margin::symmetric(8, 0)))
         // The RGB line under both rows is the divider; the panel's own grey line would double it.
         .show_separator_line(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let full = ui.max_rect();
             out.rect = ui.min_rect().union(full).expand2(egui::vec2(8.0, 0.0));
             let cy = full.center().y;
@@ -453,10 +453,10 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 let rest: Vec<(bool, &NavButton)> = menu.desktop.iter().enumerate().skip(fit).map(|(ci, c)| (Some(ci) == docked, &c.button)).collect();
                 // Marked in the page's category's colour when that category is in its list.
                 let col = docked.and_then(|d| menu.desktop.get(d)).map_or(theme.accent(), |c| colour(theme, c));
-                out.clicked |= more_button(ui, theme, state, r, Id::new(PRIMARY_MORE), active.then_some(col), &rest, size);
+                out.clicked |= more_button(ui, theme, state, r, Id::unique(PRIMARY_MORE), active.then_some(col), &rest, size);
             }
 
-            let aa_resp = named(ui.interact(aa, Id::new("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));
+            let aa_resp = named(ui.interact(aa, Id::unique("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));
             let fill = if aa_resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
             ui.painter().rect_filled(aa, CornerRadius::same(6), fill);
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
@@ -465,7 +465,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
                 crate::config::AppConfig::from_gui_state(state).save();
             }
-        });
+        }));
     out
 }
 
@@ -479,7 +479,7 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         (false, true) => ("nav.forward", "nav.forward_hint"),
         (false, false) => ("nav.forward", "nav.forward_none_hint"),
     };
-    let id = Id::new(if back { "nav_back" } else { "nav_forward" });
+    let id = Id::unique(if back { "nav_back" } else { "nav_forward" });
     // Disabled when there is nowhere to go: not a Tab stop and not clickable, its hint still under
     // the pointer (the hint system's disabled hover).
     let resp = ui.add_enabled_ui(can, |ui| named(ui.interact(r, id, Sense::click()), can, None, t(name))).inner;
@@ -506,7 +506,7 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 #[allow(clippy::too_many_arguments)]
 fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect: Rect, cat: &NavCategory, look: Look, mode: NavDisplayMode, row_bottom: f32) -> (bool, bool) {
     let b = &cat.button;
-    let id = Id::new(("nav_primary", cat.id.as_str()));
+    let id = Id::unique(("nav_primary", cat.id.as_str()));
     let words = t_dyn(&b.label);
     // Play's senses a drag too, so a press held past a click's length still reads as a press on
     // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the hub.
@@ -576,11 +576,8 @@ fn more_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, 
     painter.galley(egui::pos2(r.left() + PAD, r.center().y - g.size().y / 2.0), g, ink);
     // Its hint under both rows; the list opens under the button itself.
     let resp = resp.hint_below(rows_height(ui.ctx(), theme), "nav.more_hint");
-    if resp.clicked() {
-        ui.memory_mut(|m| m.toggle_popup(popup));
-    }
     let mut chosen: Option<NavButton> = None;
-    egui::popup_below_widget(ui, popup, &resp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+    crate::gui::widgets::drop_down::drop_down(&resp, popup, false, egui::PopupCloseBehavior::CloseOnClick, |ui| {
         ui.set_min_width(180.0);
         for (is_here, b) in rest {
             let words = RichText::new(t_dyn(&b.label)).size(size);
@@ -590,7 +587,7 @@ fn more_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, 
         }
     });
     if let Some(b) = chosen {
-        ui.memory_mut(|m| m.close_popup());
+        egui::Popup::close_id(ui.ctx(), popup);
         open(state, &b);
         return true;
     }
@@ -604,11 +601,11 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
     let mut rect = Rect::NOTHING;
     let cat = shown.and_then(|ci| menu.desktop.get(ci));
     let col = cat.map_or(theme.text_muted(), |c| colour(theme, c));
-    egui::TopBottomPanel::top("nav_secondary")
-        .exact_height(secondary_height(ctx, theme))
+    ctx.root_ui(|root| egui::Panel::top("nav_secondary")
+        .exact_size(secondary_height(ctx, theme))
         .frame(Frame::NONE.fill(theme.bg_secondary()).inner_margin(egui::Margin::symmetric(8, 0)))
         .show_separator_line(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let full = ui.max_rect();
             rect = full.expand2(egui::vec2(8.0, 0.0));
             ui.painter().rect_filled(rect, CornerRadius::ZERO, tint(col, if previewing { 26 } else { 12 }));
@@ -653,9 +650,9 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(more_w - GAP, bh));
                 let active = here.is_some_and(|i| i >= fit);
                 let rest: Vec<(bool, &NavButton)> = cat.items.iter().enumerate().skip(fit).map(|(ii, b)| (here == Some(ii), b)).collect();
-                more_button(ui, theme, state, r, Id::new(SECONDARY_MORE), active.then_some(col), &rest, size);
+                more_button(ui, theme, state, r, Id::unique(SECONDARY_MORE), active.then_some(col), &rest, size);
             }
-        });
+        }));
     rect
 }
 
@@ -663,7 +660,7 @@ fn secondary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu:
 /// both rows, so it never covers the buttons beside it.
 #[allow(clippy::too_many_arguments)]
 fn secondary_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, b: &NavButton, is_here: bool, col: Color32, size: f32) {
-    let id = Id::new(("nav_secondary", b.id.as_str()));
+    let id = Id::unique(("nav_secondary", b.id.as_str()));
     let words = t_dyn(&b.label);
     let resp = named(ui.interact(r, id, Sense::click()), true, Some(is_here), words);
     let painter = ui.painter();
@@ -685,7 +682,7 @@ fn secondary_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect
 #[cfg(test)]
 pub(crate) fn preview_for_snapshot(ctx: &egui::Context, category: &str) {
     let ci = crate::gui::navigation::menu().desktop.iter().position(|c| c.id == category);
-    ctx.data_mut(|d| d.insert_temp(Id::new(HOVER_ID), Hover { resting: None, preview: ci, left_at: None }));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(HOVER_ID), Hover { resting: None, preview: ci, left_at: None }));
 }
 
 /// Convert HSV to RGB Color32. theme-exempt: pure math helper.
@@ -815,11 +812,11 @@ pub(crate) fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'stat
     use crate::gui::theme::anim;
     if theme.nav_separator_animation == anim::OFF { return; }
 
-    egui::TopBottomPanel::top(panel_id)
+    ctx.root_ui(|root| egui::Panel::top(panel_id)
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
-        .exact_height(theme.nav_separator_height)
+        .exact_size(theme.nav_separator_height)
         .show_separator_line(false)
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             let time = menu_time(ui.ctx(), attack_pulse);
             // Separator's "fallback" solid color is the accent — that's the
             // single color used when SOLID is selected or animations off.
@@ -836,7 +833,7 @@ pub(crate) fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'stat
             };
             let rect = ui.max_rect();
             ui.painter().rect_filled(rect, CornerRadius::ZERO, color);
-        });
+        }));
 }
 
 /// Like `channeling_color` but reads `nav_separator_animation` instead of

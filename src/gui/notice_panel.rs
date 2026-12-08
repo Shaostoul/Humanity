@@ -46,7 +46,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let unseen = state.notify.list.unseen();
     let open = state.notify.panel_open;
     // Part of the primary menu (layer 10, gui/layers.rs): drawn on its row, under any popup's shade.
-    let area = layers::area(ctx, egui::Id::new("notice_bell_button"), Layer::Primary)
+    let area = layers::area(ctx, egui::Id::unique("notice_bell_button"), Layer::Primary)
         // Centred in the top menu's primary row, beside help (navigation rung 2), placed from the
         // screen and its size alone (escape_menu::corner_rect: a finger tall on a phone).
         .fixed_pos(crate::gui::pages::escape_menu::corner_rect(ctx, theme, crate::gui::pages::escape_menu::bell_slot(!crate::gui::pages::escape_menu::help_button_shown(state))).min)
@@ -82,7 +82,7 @@ fn draw_panel(ctx: &Context, theme: &Theme, state: &mut GuiState, anchor: egui::
     let file = n::data::get();
     // The primary row's drop-down (layer 9, gui/layers.rs): under a popup's shade, which used to
     // be the other way round (it was egui's Foreground, over an open dialog's dimmed screen).
-    let area = layers::area(ctx, egui::Id::new("notice_panel"), Layer::PrimaryDrop)
+    let area = layers::area(ctx, egui::Id::unique("notice_panel"), Layer::PrimaryDrop)
         .pivot(egui::Align2::RIGHT_TOP)
         .fixed_pos(egui::pos2(anchor.right(), anchor.bottom() + 4.0))
         .show(ctx, |ui| {
@@ -158,7 +158,7 @@ fn entry_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, file: &n::data:
         })
         .inner
         .response;
-    let resp = ui.interact(resp.rect, egui::Id::new(("notice_entry_click", i)), egui::Sense::click()).hint("notifications.entry_hint");
+    let resp = ui.interact(resp.rect, egui::Id::unique(("notice_entry_click", i)), egui::Sense::click()).hint("notifications.entry_hint");
     if resp.hovered() {
         ui.painter().rect_stroke(resp.rect, egui::CornerRadius::same(theme.border_radius as u8), egui::Stroke::new(1.0_f32, theme.accent()), egui::StrokeKind::Inside);
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);

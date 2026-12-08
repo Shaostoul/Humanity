@@ -785,8 +785,8 @@ impl FastPath {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Shadow Atlas Instanced Layout"),
-            bind_group_layouts: &[&layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
         });
         let instance_attrs = [
             wgpu::VertexAttribute { offset: 0, shader_location: 1, format: wgpu::VertexFormat::Float32x4 },
@@ -803,12 +803,12 @@ impl FastPath {
                 entry_point: Some("vs_shadow_instanced"),
                 buffers: &[
                     // The mesh's own vertices (humanity_core::vertex::Vertex, 32 bytes): the position only.
-                    wgpu::VertexBufferLayout {
+                    Some(wgpu::VertexBufferLayout {
                         array_stride: std::mem::size_of::<humanity_core::vertex::Vertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
                         attributes: &position,
-                    },
-                    wgpu::VertexBufferLayout { array_stride: FAST_INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance_attrs },
+                    }),
+                    Some(wgpu::VertexBufferLayout { array_stride: FAST_INSTANCE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &instance_attrs }),
                 ],
                 compilation_options: Default::default(),
             },
@@ -819,13 +819,13 @@ impl FastPath {
             primitive: wgpu::PrimitiveState { cull_mode: None, ..Default::default() },
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         // Full's worst case: the near sun tile and eight cube lights, 49 views; 16,384 instances (1 MB)
@@ -989,9 +989,10 @@ pub struct LocalShadows {
 }
 
 impl LocalShadows {
-    /// `texture_layout` is the megashader's group 3 (a material's albedo), which the GPU-driven
+    /// `downlevel` is the adapter's downlevel flags (the GPU-driven path needs indirect execution),
+    /// `texture_layout` the megashader's group 3 (a material's albedo), which the GPU-driven
     /// cutout sets bind.
-    pub fn new(device: &wgpu::Device, texture_layout: &wgpu::BindGroupLayout) -> Self {
+    pub fn new(device: &wgpu::Device, downlevel: wgpu::DownlevelFlags, texture_layout: &wgpu::BindGroupLayout) -> Self {
         let dummy = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Shadow Atlas Stand-in"),
             size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
@@ -1013,7 +1014,7 @@ impl LocalShadows {
         let table_rows = 256u64;
         let table = Self::table_buffer(device, table_rows);
         let fast = FastPath::new(device);
-        let gpu = shadow_gpu::GpuCasters::new(device, &fast.layout, texture_layout);
+        let gpu = shadow_gpu::GpuCasters::new(device, downlevel, &fast.layout, texture_layout);
         if gpu.available {
             log::info!("[Shadows] GPU-driven casters: SUPPORTED (the graphics card culls the shadow casters and draws each face from its own list)");
         } else {
@@ -1215,7 +1216,7 @@ impl Renderer {
         if self.ensure_atlas(side) {
             self.rebuild_camera_bind_groups();
         }
-        let path = shadow_gpu::draw_path(if self.local_shadows.gpu.available { shadow_gpu::required_features() } else { wgpu::Features::empty() }, self.local_shadows.gpu_off);
+        let path = shadow_gpu::draw_path(if self.local_shadows.gpu.available { shadow_gpu::Granted::all() } else { shadow_gpu::Granted::none() }, self.local_shadows.gpu_off);
         let Some(level) = level else {
             self.write_shadow_table(&[]);
             let stats = ShadowStats { lookups_compiled, lookups_building, path, gpu_missing: self.local_shadows.gpu.missing_mask, ..ShadowStats::default() };
@@ -1992,7 +1993,7 @@ impl Renderer {
                 label: Some("Partial Caster Shadow Pass"),
                 timestamp_writes: self.pass_timer("gpu.shadow_partial"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: tview,
+                    view: tview, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: 1.0, g: 1.0, b: 1.0, a: shadow_transmit::NOTHING_M as f64 }), store: wgpu::StoreOp::Store },
                 })],

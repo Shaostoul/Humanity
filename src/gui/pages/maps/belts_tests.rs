@@ -82,8 +82,8 @@ fn far_out_the_belts_thin_instead_of_piling_up() {
     cache.update(set, t, false);
     let scene = MapScene::new(None, t, false);
     let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(755.0, 745.0));
-    let rock = Color32::from_rgba_unmultiplied(209, 189, 158, 140); // theme-exempt: fixed test colours, the theme token values
-    let ice = Color32::from_rgba_unmultiplied(158, 189, 224, 140); // theme-exempt: fixed test colours, the theme token values
+    let rock = crate::gui::theme::translucent(Color32::from_rgb(209, 189, 158), 140); // theme-exempt: fixed test colours, the theme token values
+    let ice = crate::gui::theme::translucent(Color32::from_rgb(158, 189, 224), 140); // theme-exempt: fixed test colours, the theme token values
     let main = set.classes.iter().position(|c| c.id == "main").unwrap() as u8;
     // The brightest premultiplied red a main-belt point adds, at a view.
     let brightest = |cam: MapCamera| {
@@ -149,8 +149,8 @@ fn a_still_map_reuses_the_dust_and_a_turned_one_builds_it_again() {
     cache.update(set, t, false);
     let scene = MapScene::new(None, t, false);
     let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(755.0, 745.0));
-    let rock = Color32::from_rgba_unmultiplied(209, 189, 158, 140); // theme-exempt: fixed test colours, the theme token values
-    let ice = Color32::from_rgba_unmultiplied(158, 189, 224, 140); // theme-exempt: fixed test colours, the theme token values
+    let rock = crate::gui::theme::translucent(Color32::from_rgb(209, 189, 158), 140); // theme-exempt: fixed test colours, the theme token values
+    let ice = crate::gui::theme::translucent(Color32::from_rgb(158, 189, 224), 140); // theme-exempt: fixed test colours, the theme token values
     let cam = MapCamera::overview(11.0 * M_PER_AU);
     let proj = MapProjector::new(cam.pose(&scene), rect);
     let mut first = Mesh::default();

@@ -18,9 +18,9 @@ use crate::gui::widgets;
 use crate::gui::{GuiPage, GuiState};
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.set_max_width(1024.0);
@@ -35,7 +35,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                 });
             });
-        });
+        }));
 }
 
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

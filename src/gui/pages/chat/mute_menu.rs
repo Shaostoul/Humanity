@@ -36,7 +36,6 @@ pub(crate) fn server_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
             if ui.button(t("notifications.unmute_server")).hint("notifications.unmute_hint").clicked() {
                 state.settings.notifications.mutes.unmute_server(&key);
                 state.settings_dirty = true;
-                ui.close_menu();
             }
         }
         None => {
@@ -65,7 +64,6 @@ pub(crate) fn room_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
             if ui.button(t("notifications.unmute_room")).hint("notifications.unmute_hint").clicked() {
                 state.settings.notifications.mutes.unmute_room(&key, room);
                 state.settings_dirty = true;
-                ui.close_menu();
             }
         }
         None => {
@@ -89,7 +87,6 @@ pub(crate) fn person_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
             if ui.button(t("notifications.unmute_person")).hint("notifications.unmute_hint").clicked() {
                 state.settings.notifications.mutes.unmute_person(conversation);
                 state.settings_dirty = true;
-                ui.close_menu();
             }
         }
         None => {
@@ -112,7 +109,6 @@ pub(crate) fn person_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         };
         if ui.button(label).hint(hint).clicked() {
             crate::engine::quiet_allow::set(state, key, !on);
-            ui.close_menu();
         }
     }
 }
@@ -136,7 +132,6 @@ pub(crate) fn level_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
         if picked {
             state.settings.notifications.set_room_level(&key, room, choice.id);
             state.settings_dirty = true;
-            ui.close_menu();
         }
     }
 }

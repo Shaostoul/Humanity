@@ -36,9 +36,9 @@ fn kind_chip(ui: &mut egui::Ui, theme: &Theme, label: &str, color: egui::Color32
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let laws = crate::gui::laws::install();
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 widgets::section_header(ui, theme, t("laws.title"));
                 widgets::glossary_words(ui, theme, t_marked("laws.intro"), theme.font_size_small, theme.text_muted());
@@ -275,5 +275,5 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                 }
             });
-        });
+        }));
 }

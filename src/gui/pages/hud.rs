@@ -94,12 +94,12 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
     let lines = death_screen_lines(state.death_pack.note.as_ref(), &state.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
-    let shade = layers::shade(ctx, egui::Id::new("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
+    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
     // Centered card with the cause + the one action, seated on the shade.
-    let card = layers::area(ctx, egui::Id::new("death_card"), layers::Layer::PopupWindow)
+    let card = layers::area(ctx, egui::Id::unique("death_card"), layers::Layer::PopupWindow)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
-            egui::Frame::window(&ctx.style())
+            egui::Frame::window(&ctx.global_style())
                 .fill(theme.bg_card())
                 .inner_margin(egui::Margin::same(24))
                 .show(ui, |ui| {
@@ -170,10 +170,10 @@ pub fn draw(
     view_proj: Mat4,
     cam_pos: Vec3,
 ) {
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
 
     // In the world the HUD stands where a page's floats do (layer 40, gui/layers.rs).
-    layers::area(ctx, egui::Id::new("hud_layer"), layers::Layer::PageFloat)
+    layers::area(ctx, egui::Id::unique("hud_layer"), layers::Layer::PageFloat)
         .fixed_pos([0.0, 0.0])
         // Non-interactable so this full-screen HUD layer never sits in front of an in-world
         // side panel and eats its clicks (the recurring "panel shows but won't click" bug).
@@ -555,7 +555,7 @@ pub fn draw(
                 let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
                 let is_target = state.targeted_machine == Some(i);
                 // Marker dot; the machine you are looking at gets an accent ring.
-                painter.circle_filled(sp, 1.7, Color32::from_white_alpha(220));
+                painter.circle_filled(sp, 1.7, crate::gui::theme::translucent(egui::Color32::WHITE, 220));
                 painter.circle_stroke(
                     sp,
                     if is_target { 5.0 } else { 3.0 },
@@ -607,7 +607,7 @@ pub fn draw(
                 // inverse view-proj is approximate but monotonic - good
                 // enough to brighten the ring on approach.
                 let focus = to_target.dot(-fwd).clamp(0.0, 1.0).powi(8);
-                let ring_col = if focus > 0.5 { theme.accent() } else { Color32::from_white_alpha(140) };
+                let ring_col = if focus > 0.5 { theme.accent() } else { crate::gui::theme::translucent(egui::Color32::WHITE, 140) };
                 painter.circle_stroke(sp, 14.0, egui::Stroke::new(1.6_f32, ring_col));
                 painter.circle_stroke(sp, 2.0, egui::Stroke::new(1.2_f32, ring_col));
                 if let Some(dir) = mark.off_screen {
@@ -1775,7 +1775,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
     let Some(hs) = humanity_ship::ship_structure::zone_body(&state.ship_structure, state.construction_zone) else { return };
     // The ACTIVE zone's world origin (v0.754): body coords are zone-local, labels paint in world.
     let zo = humanity_ship::ship_structure::zone_origin(&state.ship_structure, state.construction_zone);
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let groups = overlay_storeys(hs, state.construction_active, state.construction_storeys.chosen);
     let norm = |dx: f32, dz: f32| -> Option<(f32, f32)> {
         let l = (dx * dx + dz * dz).sqrt();
@@ -1787,7 +1787,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
     // camera instead (the "panel shows but won't click" regression). A layer_painter only paints and
     // never participates in input routing. (`p` owns it; `painter` is a ref so the body is unchanged.)
     // Part of the world's own picture (41+, gui/layers.rs): under every panel and popup.
-    let p = layers::painter(ctx, egui::Id::new("construction_dim_overlay"), layers::Layer::Page);
+    let p = layers::painter(ctx, egui::Id::unique("construction_dim_overlay"), layers::Layer::Page);
     let painter = &p;
     for (storey, walls) in &groups {
         let floor = storey.floor;
@@ -1980,7 +1980,7 @@ fn machine_card_size_in(painter: &egui::Painter, label: &crate::gui::MachineLabe
 /// `pinned` gives it an accent border (the E-opened station).
 fn draw_machine_card_body(painter: &egui::Painter, theme: &Theme, card: Rect, label: &crate::gui::MachineLabel, pinned: bool) {
     painter.rect_filled(card, CornerRadius::same(5), Color32::from_black_alpha(if pinned { 228 } else { 205 }));
-    let border = if pinned { theme.accent() } else { Color32::from_white_alpha(45) };
+    let border = if pinned { theme.accent() } else { crate::gui::theme::translucent(egui::Color32::WHITE, 45) };
     painter.rect_stroke(card, CornerRadius::same(5), egui::Stroke::new(1.0_f32, border), egui::StrokeKind::Outside);
     let mut y = card.top() + CARD_PAD;
     painter.text(Pos2::new(card.left() + CARD_PAD, y), Align2::LEFT_TOP, &label.name, FontId::proportional(13.0), Color32::WHITE);
@@ -2025,13 +2025,13 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
     // Card geometry mirrors the pinned card draw (now screen-centered, upper
     // third) so the selector sits right underneath the "[E] close" footer.
     let Some(card_h) = state.machine_labels.get(i).map(|l| machine_card_size(l).y) else { return };
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let sel_pos = Pos2::new(
         screen.center().x - CARD_W * 0.5,
         screen.top() + screen.height() * 0.22 + card_h + 20.0,
     );
     let cur_id = state.machine_card_recipe.clone().unwrap_or_default();
-    layers::area(ctx, egui::Id::new("machine_recipe_selector"), layers::Layer::PageFloat)
+    layers::area(ctx, egui::Id::unique("machine_recipe_selector"), layers::Layer::PageFloat)
         .fixed_pos(sel_pos)
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
@@ -2181,7 +2181,7 @@ fn draw_machine_card(painter: &egui::Painter, theme: &Theme, anchor: Pos2, label
     let card = Rect::from_min_size(Pos2::new(anchor.x + 12.0, anchor.y - size.y * 0.5), size);
     draw_machine_card_body(painter, theme, card, label, false);
     // A connector tick from the dot to the card.
-    painter.line_segment([anchor + Vec2::new(4.0, 0.0), Pos2::new(card.left(), anchor.y)], egui::Stroke::new(1.0_f32, Color32::from_white_alpha(70)));
+    painter.line_segment([anchor + Vec2::new(4.0, 0.0), Pos2::new(card.left(), anchor.y)], egui::Stroke::new(1.0_f32, crate::gui::theme::translucent(egui::Color32::WHITE, 70)));
 }
 
 /// Map a stat kind to its painted icon, drawn in `color` (the status color).
@@ -2396,7 +2396,7 @@ mod cut_away_label_tests {
 
     /// Two settle frames of the HUD alone, seen from `eye` looking at `target`; the second's shapes.
     fn hud_shapes(state: &GuiState, eye: Vec3, target: Vec3) -> Vec<egui::epaint::ClippedShape> {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -2405,7 +2405,7 @@ mod cut_away_label_tests {
         let mut shapes = Vec::new();
         for _ in 0..2 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), screen)), ..Default::default() };
-            shapes = ctx.run(input, |ctx| super::draw(ctx, &theme, state, 0.0, view_proj, eye)).shapes;
+            shapes = ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state, 0.0, view_proj, eye)).shapes;
         }
         shapes
     }
@@ -2770,7 +2770,7 @@ mod carry_line_tests {
 
     /// Two settle frames of the HUD alone, returning the second's shapes.
     fn hud_shapes(state: &GuiState) -> Vec<egui::epaint::ClippedShape> {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -2780,7 +2780,7 @@ mod carry_line_tests {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
+            let out = ctx.run_pass(input, |ctx| {
                 super::draw(ctx, &theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
             });
             shapes = out.shapes;
@@ -2839,7 +2839,7 @@ mod marker_and_mode_tests {
     /// lib.rs calls it (yaw, view-projection, position); the second frame's
     /// shapes.
     fn hud_shapes(state: &GuiState, cam: &Camera) -> Vec<egui::epaint::ClippedShape> {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -2849,7 +2849,7 @@ mod marker_and_mode_tests {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), SCREEN)),
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
+            let out = ctx.run_pass(input, |ctx| {
                 super::draw(ctx, &theme, state, cam.yaw, cam.view_projection_matrix(), cam.position);
             });
             shapes = out.shapes;
@@ -3092,7 +3092,7 @@ mod counter_card_tests {
     /// One headless frame of the pinned card's interactive panel, with `events`.
     fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), events, ..Default::default() };
-        ctx.run(input, |ctx| draw_machine_recipe_selector(ctx, theme, state))
+        ctx.run_pass(input, |ctx| draw_machine_recipe_selector(ctx, theme, state))
     }
 
     /// The serving counter's card pinned: one walk-up label, selected.
@@ -3132,7 +3132,7 @@ mod counter_card_tests {
     /// line in your fleet ledger (Inventory > The fleet)\"".
     #[test]
     fn the_counter_card_in_words() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -3174,7 +3174,7 @@ mod counter_card_tests {
     fn the_cards_controls_send_through_the_one_judge() {
         use crate::gui::home_acts::{CardControls, Pending, Surface};
         use humanity_systems::home_actions::{Act, Controls, Machines};
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);

@@ -30,7 +30,7 @@ pub(crate) fn draw_kept(state: &mut GuiState, size: egui::Vec2, events: Vec<Even
     let theme = crate::gui::theme::load_theme();
     let fresh = ctx.is_none();
     let ctx = ctx.unwrap_or_else(|| {
-        let c = egui::Context::default();
+        let c = crate::gui::headless::context();
         crate::gui::install_fonts(&c);
         theme.apply_to_egui(&c);
         c
@@ -41,7 +41,7 @@ pub(crate) fn draw_kept(state: &mut GuiState, size: egui::Vec2, events: Vec<Even
     let mut out = None;
     for (i, ev) in frames.into_iter().enumerate() {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time: Some(i as f64 / 60.0 + ctx.input(|x| x.time)), events: ev, ..Default::default() };
-        out = Some(ctx.run(input, |c| super::draw(c, &theme, state)));
+        out = Some(ctx.run_pass(input, |c| super::draw(c, &theme, state)));
     }
     (out.unwrap(), ctx)
 }
@@ -89,7 +89,7 @@ fn the_transport_bar_draws_at_the_bottom_wide_and_on_a_phone() {
         let (out, ctx) = draw_kept(&mut state, egui::vec2(w, h), Vec::new(), None);
         let names = [PREV, PLAY, NEXT, SHUFFLE, REPEAT, LIKE, UP_NEXT, MUTE];
         let rects: Vec<egui::Rect> = names.iter().map(|id| ctx.read_response(button_id(id)).unwrap_or_else(|| panic!("at {w}x{h} the bar draws {id}")).rect).collect();
-        let seek = ctx.read_response(egui::Id::new(SEEK_ID)).unwrap_or_else(|| panic!("at {w}x{h} the bar draws the seek bar")).rect;
+        let seek = ctx.read_response(egui::Id::unique(SEEK_ID)).unwrap_or_else(|| panic!("at {w}x{h} the bar draws the seek bar")).rect;
         for (id, r) in names.iter().zip(&rects).chain(std::iter::once((&"seek", &seek))) {
             assert!(r.left() >= 0.0 && r.right() <= w + 0.5 && r.bottom() <= h + 0.5, "at {w}x{h} {id} is inside the screen: {r:?}");
             assert!(r.top() >= h - band, "at {w}x{h} the bar sits at the bottom: {id}'s top is {:.0}", r.top());
@@ -124,9 +124,9 @@ fn the_transport_icons_are_drawn_shapes_not_glyphs() {
         }
     }
     for icon in TransportIcon::ALL {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
-        let out = ctx.run(egui::RawInput::default(), |c| {
+        let out = ctx.run_pass(egui::RawInput::default(), |c| {
             let painter = c.layer_painter(egui::LayerId::background());
             paint(&painter, egui::Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(40.0, 40.0)), icon, egui::Color32::WHITE);
         });
@@ -192,10 +192,10 @@ fn the_keys_s_r_and_u_act_and_never_while_typing() {
     state.music_page.tab = Tab::Written;
     let size = egui::vec2(1600.0, 1000.0);
     let (_, ctx) = draw_kept(&mut state, size, Vec::new(), None);
-    ctx.memory_mut(|m| m.request_focus(egui::Id::new(super::written::SEARCH_ID)));
+    ctx.memory_mut(|m| m.request_focus(egui::Id::unique(super::written::SEARCH_ID)));
     let (_, ctx) = draw_kept(&mut state, size, [key(Key::S), key(Key::R), key(Key::U)].concat(), Some(ctx));
     assert!(!state.music_page.queue.shuffle && state.music_page.queue.repeat == Repeat::Off && !state.music_page.up_next_open, "typing S, R and U in the search box changes nothing");
-    ctx.memory_mut(|m| m.surrender_focus(egui::Id::new(super::written::SEARCH_ID)));
+    ctx.memory_mut(|m| m.surrender_focus(egui::Id::unique(super::written::SEARCH_ID)));
     let (_, ctx) = draw_kept(&mut state, size, key(Key::S), Some(ctx));
     assert!(state.music_page.queue.shuffle, "S turns shuffle on");
     let (_, ctx) = draw_kept(&mut state, size, key(Key::R), Some(ctx));

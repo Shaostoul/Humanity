@@ -3,7 +3,7 @@
 //! First-run: walks user through welcome, server connection, identity setup.
 //! Returning user: shows the main hub with quick-access buttons.
 
-use egui::{Align2, Color32, RichText, Vec2};
+use egui::{Align2, RichText, Vec2};
 use crate::gui::widgets::TouchField;
 use crate::gui::{connect_target, GuiPage, GuiState, OFFICIAL_SERVER, VERSION};
 use crate::gui::theme::Theme;
@@ -42,9 +42,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // (gui/bottom_strip.rs) is a panel on the same background layer, drawn first, and a
     // whole-screen fill here darkened it to near black (seen in the wip_strip_title snapshot).
     let bg = theme.bg_primary();
-    let screen = ctx.available_rect();
+    let screen = ctx.root_ui(|r| r.available_rect_before_wrap());
     let painter = ctx.layer_painter(egui::LayerId::background());
-    painter.rect_filled(screen, 0.0, Color32::from_rgba_unmultiplied(bg.r(), bg.g(), bg.b(), 240));
+    painter.rect_filled(screen, 0.0, crate::gui::theme::translucent(bg, 240));
 
     // First-boot storage chooser (v0.707, operator design): on a truly fresh
     // machine (nothing beside the exe, nothing in the OS dir) the user picks
@@ -72,12 +72,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_storage_chooser(ctx: &egui::Context, theme: &Theme) {
     // The title screen's own windows are its page (layer 40, gui/layers.rs): the warning's details
     // popup covers them.
-    crate::gui::layers::window(ctx, egui::Id::new("storage_chooser"), "storage_chooser", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("storage_chooser"), "storage_chooser", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size(Vec2::new(520.0, 0.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(24.0);
@@ -130,22 +130,22 @@ fn draw_storage_chooser(ctx: &egui::Context, theme: &Theme) {
 
 /// First-run onboarding flow.
 fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let frame = egui::Frame::window(&ctx.style()).fill(theme.bg_card());
+    let frame = egui::Frame::window(&ctx.global_style()).fill(theme.bg_card());
     // The part of the window a person can see (on a phone, the window less its bars and the
     // on-screen keyboard: gui/visible_area.rs). The card is never wider than that, and its steps
     // scroll inside it when they are taller, so the recovery phrase box can be brought above the
     // keyboard (2026-11-22; before, the card was 500 points wide on a 412-point phone and had no
     // scroll, so the keyboard covered the box with no way to reach it).
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let chrome = frame.total_margin().sum();
     let width = (screen.width() - chrome.x - 8.0).clamp(200.0, 500.0);
     let body_max_h = (screen.height() - chrome.y - 8.0).max(120.0);
-    let body_id = egui::Id::new("onboarding_body");
+    let body_id = egui::Id::unique("onboarding_body");
     let body_h = crate::gui::visible_area::body_height(ctx, body_id, body_max_h);
     // On a phone or any small screen the card's body is fitted and scrolls by itself
     // (widgets/window_fit.rs, 2026-11-23); its own scrolling body stays for a desktop.
     let fitted = crate::gui::widgets::window_fit::small(ctx);
-    crate::gui::layers::window(ctx, egui::Id::new("onboarding"), "onboarding", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("onboarding"), "onboarding", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -476,7 +476,7 @@ mod server_step_tests {
     use crate::gui::{GuiState, OFFICIAL_SERVER};
 
     fn headless() -> (egui::Context, Theme) {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -490,8 +490,8 @@ mod server_step_tests {
             events,
             ..Default::default()
         };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw_step_server(ui, theme, state));
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_step_server(ui, theme, state)));
         })
     }
 
@@ -758,7 +758,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(side_pad(ui));
             ui.vertical(|ui| {
                 let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.settings.seed_phrase_input).touch(ui)
-                    .id(egui::Id::new(PHRASE_BOX_ID))
+                    .id(egui::Id::unique(PHRASE_BOX_ID))
                     .desired_width(field_width(ui))
                     .desired_rows(2)
                     .hint_text("Enter your 24-word recovery phrase"));
@@ -973,12 +973,12 @@ fn where_you_start(state: &GuiState) -> &'static str {
 
 /// Returning user hub (after onboarding is complete).
 fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    crate::gui::layers::window(ctx, egui::Id::new("hub_menu"), "hub_menu", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("hub_menu"), "hub_menu", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size(Vec2::new(360.0, 380.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);

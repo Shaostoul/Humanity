@@ -105,7 +105,7 @@ pub(crate) fn preview(ui: &egui::Ui, theme: &Theme, text: &str, width: f32, line
         TextFormat { font_id: egui::FontId::proportional(theme.font_size_small), color, ..Default::default() },
     );
     job.wrap = TextWrapping { max_width: width.max(1.0), max_rows: lines as usize, break_anywhere: false, overflow_character: Some('\u{2026}') };
-    Some(ui.fonts(|f| f.layout_job(job)))
+    Some(ui.fonts_mut(|f| f.layout_job(job)))
 }
 
 #[cfg(test)]

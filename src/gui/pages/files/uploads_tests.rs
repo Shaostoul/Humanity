@@ -150,7 +150,7 @@ fn a_late_publish_answer_never_lands_on_another_form() {
 /// Files page. ...\" }]" (the row stayed).
 #[test]
 fn a_publish_already_on_media_counts_as_done() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = page_state(demo_answer(), true);
     state.private_key_bytes = Some(vec![7u8; 32]);
     state.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
@@ -174,7 +174,7 @@ fn a_publish_already_on_media_counts_as_done() {
 /// remove in ten seconds).
 #[test]
 fn cancel_during_a_publish_then_a_switch_still_takes_it_off() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let (base, seen) = http_server(vec![
         (Duration::from_millis(400), 200, r#"{"ok":true,"item":{"id":50,"url":"/uploads/1700_clip.webm"}}"#),
         (Duration::ZERO, 200, r#"{"ok":true}"#),
@@ -243,7 +243,7 @@ fn the_servers_unfinished_uploads_are_shown_with_cancel() {
     let m = egui::Modifiers::default();
     let input = |events| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 1000.0))), events, ..Default::default() };
     for events in [vec![egui::Event::PointerMoved(pos)], vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }], vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]] {
-        let _ = ctx.run(input(events), |ctx| draw(ctx, &theme, &mut state));
+        let _ = ctx.run_pass(input(events), |ctx| draw(ctx, &theme, &mut state));
     }
     assert!(state.files.jobs.iter().any(|(j, _)| *j == Job::Discard { id: "s1".into() }), "Cancel tells the server");
     // Round 4 (D4-2) changed this test's last line, which was "and the row goes" at the press:

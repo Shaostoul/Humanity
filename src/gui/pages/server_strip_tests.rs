@@ -16,7 +16,7 @@ const OTHER: &str = "http://127.0.0.1:19";
 
 /// A context with the app's fonts and theme, animations off.
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -31,7 +31,7 @@ fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: Gui
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| {
+    ctx.run_pass(input, |ctx| {
         crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
     })
 }
@@ -121,7 +121,9 @@ fn the_strip_shows_on_the_four_pages_and_no_other() {
         for _ in 0..2 {
             out = Some(frame(&ctx, &mut theme, &mut state, page, Vec::new()));
         }
-        let drawn = egui::containers::panel::PanelState::load(&ctx, Id::new(STRIP_ID)).is_some();
+        // Since egui 0.37 a panel's id is its parent's (here the root Ui's) salted with its own.
+        let strip = egui::ViewportId::ROOT.root_ui_id().with_salt(egui::IdSalt::new(STRIP_ID));
+        let drawn = egui::containers::panel::PanelState::load(&ctx, strip).is_some();
         let expected = four.contains(&page);
         assert_eq!(
             drawn,

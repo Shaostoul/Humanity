@@ -54,7 +54,7 @@ struct App {
 
 impl App {
     fn new(state: GuiState) -> Self {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
@@ -70,7 +70,7 @@ impl App {
             ..Default::default()
         };
         let (theme, state) = (&self.theme, &mut self.state);
-        let _ = self.ctx.run(input, |ctx| {
+        let _ = self.ctx.run_pass(input, |ctx| {
             frame(ctx, state);
             page(ctx, theme, state);
         });
@@ -97,12 +97,12 @@ fn popup(open: &mut bool) -> impl FnMut(&egui::Context, &Theme, &mut GuiState) +
 /// A page with one text box, given the keyboard on the first frame `focus` is set.
 fn text_box<'a>(text: &'a mut String, focus: &'a mut bool, id: egui::Id) -> impl FnMut(&egui::Context, &Theme, &mut GuiState) + 'a {
     move |ctx, _, _| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             let r = ui.add(egui::TextEdit::singleline(&mut *text).id(id));
             if std::mem::take(&mut *focus) {
                 r.request_focus();
             }
-        });
+        }));
     }
 }
 
@@ -228,7 +228,7 @@ fn back_closes_an_open_popup_first() {
 #[test]
 fn alt_left_in_a_text_box_moves_its_cursor() {
     let mut app = App::new(on(&[GuiPage::Chat, GuiPage::Files]));
-    let id = egui::Id::new("history_test_box");
+    let id = egui::Id::unique("history_test_box");
     let mut text = String::from("hello world");
     let mut focus = true;
     app.frame(Vec::new(), text_box(&mut text, &mut focus, id));

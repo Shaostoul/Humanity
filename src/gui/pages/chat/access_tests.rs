@@ -11,7 +11,7 @@ const ME: &str = "my_key";
 
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), events, ..Default::default() };
-    ctx.run(input, |ctx| super::super::draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| super::super::draw(ctx, theme, state))
 }
 
 /// The chat on #`channel` (reading at `read`, posting at `post`), signed in as a member whose role
@@ -53,9 +53,9 @@ fn the_line_says_who_reads_and_what_you_may_post() {
 /// can read and post".
 #[test]
 fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
-    ctx.style_mut(|s| {
+    ctx.global_style_mut(|s| {
         s.interaction.tooltip_delay = 0.0;
         s.interaction.show_tooltips_only_when_still = false;
     });
@@ -66,14 +66,14 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
     }
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     let reads = find_text_in_shapes(&out.shapes, t("chat.access_read_anyone")).expect("the line says who can read #global");
-    let composer = ctx.read_response(egui::Id::new("chat_composer_input")).expect("the composer is drawn").rect;
+    let composer = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the composer is drawn").rect;
     assert!(reads.rect.bottom() <= composer.top(), "above the box you type in: {:?} / {composer:?}", reads.rect);
     let one_link = humanity_core::i18n::plain(t_marked("chat.access_one_link"));
     let link_line = find_text_in_shapes(&out.shapes, &one_link).expect("and the one-link rule for a member below Verified");
 
     // Rest on the word "verified" in it: the definition card opens.
     let before = &one_link[..one_link.find("verified").expect("the line names verified")];
-    let before_w = ctx.fonts(|f| f.layout_no_wrap(before.into(), egui::FontId::proportional(theme.font_size_small), egui::Color32::WHITE).size().x);
+    let before_w = ctx.fonts_mut(|f| f.layout_no_wrap(before.into(), egui::FontId::proportional(theme.font_size_small), egui::Color32::WHITE).size().x);
     // On its first row (the line may wrap): half a row below its top.
     let on_word = egui::pos2(link_line.rect.min.x + before_w + 6.0, link_line.rect.top() + theme.font_size_small * 0.6);
     for _ in 0..3 {
@@ -83,9 +83,9 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
     assert!(card_up, "resting on \"verified\" opens its card");
 
     // Rest on the badge before the words: its hint says who can read and who can post.
-    let ctx2 = egui::Context::default();
+    let ctx2 = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx2);
-    ctx2.style_mut(|s| {
+    ctx2.global_style_mut(|s| {
         s.interaction.tooltip_delay = 0.0;
         s.interaction.show_tooltips_only_when_still = false;
     });
@@ -95,7 +95,7 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
     }
     let out = frame(&ctx2, &theme, &mut state2, Vec::new());
     let reads = find_text_in_shapes(&out.shapes, t("chat.access_read_anyone")).expect("the line");
-    let badge = ctx2.read_response(egui::Id::new(COMPOSER_BADGE_ID)).expect("the level badge is drawn on the line").rect;
+    let badge = ctx2.read_response(egui::Id::unique(COMPOSER_BADGE_ID)).expect("the level badge is drawn on the line").rect;
     // On the words' row (a wrapped label's rect starts at the row's left edge, under the badge).
     assert!(reads.rect.y_range().contains(badge.center().y), "on the line: {badge:?} / {:?}", reads.rect);
     let on_badge = badge.center();

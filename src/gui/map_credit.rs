@@ -39,8 +39,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
     if !visible(state) {
         return;
     }
-    let free = ctx.available_rect();
-    let painter = layers::painter(ctx, Id::new("map_credit"), Layer::Page);
+    let free = ctx.root_ui(|r| r.available_rect_before_wrap());
+    let painter = layers::painter(ctx, Id::unique("map_credit"), Layer::Page);
     crate::gui::pages::hud::text_shadowed(
         &painter,
         Pos2::new(free.right() - INSET_RIGHT, free.bottom() - INSET_BOTTOM),
@@ -57,7 +57,7 @@ mod tests {
 
     /// The texts one frame of `draw` paints, on a 1280 by 900 screen.
     fn drawn_texts(state: &GuiState) -> Vec<String> {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -65,7 +65,7 @@ mod tests {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
             ..Default::default()
         };
-        let out = ctx.run(input, |ctx| draw(ctx, &theme, state));
+        let out = ctx.run_pass(input, |ctx| draw(ctx, &theme, state));
         out.shapes
             .iter()
             .filter_map(|cs| match &cs.shape {

@@ -1563,7 +1563,7 @@ fn draw(ui: &mut Ui) {
     ui.label(if on { "On" } else { "Off" });         // two (expression block)
     ui.hyperlink_to("Read more", "https://example.org"); // one (the URL is not words)
     ui.label("HumanityOS"); // i18n-exempt: the name
-    egui::Id::new("Not words either");
+    egui::Id::unique("Not words either");
     log::warn!("Not ui at all");
 }
 #[cfg(test)]

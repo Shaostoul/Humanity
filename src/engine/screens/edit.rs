@@ -338,7 +338,7 @@ pub(crate) fn draw_handles(
     selected: Option<&str>,
 ) {
     let view_proj = camera.view_projection_matrix();
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
     let (eye, dir) = camera.pick_ray(cursor, window);
     let under = screen_under(quads, so, eye, dir);
@@ -346,7 +346,7 @@ pub(crate) fn draw_handles(
         Some(ObjectGrab::Screen(g)) => Some((g.id.clone(), g.handle)),
         _ => None,
     };
-    let painter = crate::gui::layers::painter(ctx, egui::Id::new("screen_build_handles"), crate::gui::layers::Layer::Page);
+    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("screen_build_handles"), crate::gui::layers::Layer::Page);
     for (qi, q) in quads.iter().enumerate() {
         let hovered = under.filter(|u| u.0 == qi);
         let is_grabbed = grabbed.as_ref().filter(|(id, _)| *id == q.id).map(|(_, h)| *h);

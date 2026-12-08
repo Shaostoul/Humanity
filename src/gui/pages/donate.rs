@@ -268,9 +268,9 @@ fn draw_route_card(ui: &mut egui::Ui, theme: &Theme, route: &crate::gui::DonateR
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let sources = build_donation_sources(state);
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 // Hero section
                 ui.add_space(theme.spacing_lg);
@@ -555,7 +555,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 ui.add_space(theme.spacing_xl);
             });
-        });
+        }));
 }
 
 #[cfg(test)]
@@ -621,7 +621,7 @@ mod tests {
     /// Draw the whole page headlessly (no GPU) and say whether `text` appears.
     /// The screen is tall so nothing the page draws is scrolled out of view.
     fn page_shows(state: &mut GuiState, text: &str) -> bool {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -631,7 +631,7 @@ mod tests {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0))),
                 ..Default::default()
             };
-            out = Some(ctx.run(input, |ctx| super::draw(ctx, &theme, state)));
+            out = Some(ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state)));
         }
         find_text_in_shapes(&out.expect("two frames ran").shapes, text).is_some()
     }

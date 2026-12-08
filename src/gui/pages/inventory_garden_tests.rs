@@ -95,7 +95,7 @@ struct Frame {
 }
 
 fn ctx_for(theme: &Theme) -> egui::Context {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     ctx
@@ -111,17 +111,17 @@ fn draw(ctx: &egui::Context, theme: &Theme, state: &GuiState, scroll: f32, force
     let mut sizes = (0.0, 0.0);
     let mut section_ms = 0.0;
     take_tiles();
-    let output = ctx.run(input, |ctx| {
-        egui::CentralPanel::default()
+    let output = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 let out = egui::ScrollArea::vertical().vertical_scroll_offset(scroll).show(ui, |ui| {
                     let t0 = std::time::Instant::now();
                     draw_garden_section(ui, theme, state, force, !state.trees_start_collapsed, &mut actions);
                     section_ms = t0.elapsed().as_secs_f64() * 1000.0;
                 });
                 sizes = (out.content_size.y, out.inner_rect.height());
-            });
+            }));
     });
     let (tiles, last) = take_tiles();
     Frame { tiles, last, content_h: sizes.0, view_h: sizes.1, section_ms, output, actions }
@@ -532,7 +532,7 @@ fn the_card_shows_the_basket_line_only_for_a_crop_with_grams_kept() {
     let state = basket_tower();
     let ctx = ctx_for(&theme);
     let card = |slot: usize| {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(("garden_sel_slot", 0usize)), Some(slot)));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("garden_sel_slot", 0usize)), Some(slot)));
         visible_texts(&settled(&ctx, &theme, &state, 0.0).output).into_iter().map(|(t, _)| t).collect::<Vec<_>>()
     };
     let radish = card(0);

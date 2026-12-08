@@ -217,11 +217,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 
     // Left sidebar: category filter
-    egui::SidePanel::left("market_categories")
-        .min_width(140.0)
-        .max_width(170.0)
+    ctx.root_ui(|root| egui::Panel::left("market_categories")
+        .min_size(140.0)
+        .max_size(170.0)
         .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(10.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(RichText::new(t("market.categories")).size(theme.font_size_heading).color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
             ui.separator();
@@ -243,11 +243,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     cat_strs.get(new_idx).map(|s| s.to_string()).unwrap_or_default()
                 };
             }
-        });
+        }));
 
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             // Your trades first, where you see them (2026-11-27), then the open trade in place of
             // the listings, or the listings.
             super::market_trades::draw_band(ui, theme, state);
@@ -441,7 +441,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             .layouter(&mut widgets::emoji::text_box::one_line),
                                         ui,
                                     )
-                                    .response
+                                    .response.response
                                     .hint("market.review_comment_hint");
                                     if widgets::Button::secondary(t("market.submit_review"))
                                         .hint("market.submit_review_hint")
@@ -647,14 +647,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if state.listing_show_new_form {
                     widgets::card_with_header(ui, theme, t("market.create_listing"), |ui| {
                         widgets::form_row(ui, theme, t("market.form_title"), |ui| {
-                            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.listing_new_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+                            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.listing_new_title).desired_width(280.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                                 .hint("market.form_title_hint");
                         });
                         widgets::form_row(ui, theme, t("market.description"), |ui| {
                             widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.listing_new_description)
                                 .desired_width(280.0)
                                 .desired_rows(2)
-                                .layouter(&mut widgets::emoji::text_box::lines), ui).response
+                                .layouter(&mut widgets::emoji::text_box::lines), ui).response.response
                                 .hint("market.form_description_hint");
                         });
                         widgets::form_row(ui, theme, t("market.form_price"), |ui| {
@@ -831,7 +831,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                 }
             }
-        });
+        }));
 
     // Deferred delete (collected inside the listing borrow above): the relay
     // enforces ownership and broadcasts listing_deleted, which removes it

@@ -110,11 +110,11 @@ impl ShadowPool {
             ],
         });
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("Shadow Pool Skinning Shader"), source: wgpu::ShaderSource::Wgsl(Renderer::skin_compute_source().into()) });
-        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Pool Skinning Pipeline Layout"), bind_group_layouts: &[&layout], push_constant_ranges: &[] });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Shadow Pool Skinning Pipeline Layout"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some("Shadow Pool Skinning Pipeline"), layout: Some(&pl), module: &module, entry_point: Some("cs_skin"), compilation_options: Default::default(), cache: None });
         let no_prev = device.create_buffer(&wgpu::BufferDescriptor { label: Some("Shadow Pool No Motion Target"), size: 256, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
         let limits = device.limits();
-        let max_bytes = (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
+        let max_bytes = limits.max_storage_buffer_binding_size.min(limits.max_buffer_size);
         ShadowPool { layout, pipeline, out: None, params: None, no_prev, jobs: Vec::new(), max_vertices: (max_bytes / POOL_VERTEX_BYTES).min(u32::MAX as u64) as u32 }
     }
 

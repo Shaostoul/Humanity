@@ -266,8 +266,8 @@ fn project(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
 /// crosshair `from` (egui points) to it, on the world's own layer (under every panel and popup,
 /// like the crosshair). Theme colours only: the accent, the line a little lighter.
 pub fn draw_overlay(ctx: &egui::Context, theme: &crate::gui::theme::Theme, shown: &Shown, view_proj: Mat4, from: Pos2) {
-    let screen = ctx.screen_rect();
-    let painter = crate::gui::layers::painter(ctx, Id::new("screen_aim_assist"), crate::gui::layers::Layer::Page);
+    let screen = ctx.content_rect();
+    let painter = crate::gui::layers::painter(ctx, Id::unique("screen_aim_assist"), crate::gui::layers::Layer::Page);
     let accent = theme.accent();
     let corners: Option<Vec<Pos2>> = shown.corners.iter().map(|c| project(*c, view_proj, screen)).collect();
     if let Some(points) = corners {

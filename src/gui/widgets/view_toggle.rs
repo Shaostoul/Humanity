@@ -53,8 +53,8 @@ impl ListView {
 }
 
 /// The toggle. `view` is changed when the other segment is clicked; returns whether it was.
-pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, view: &mut ListView) -> bool {
-    let base = Id::new(("hos_view_toggle", id_salt));
+pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, view: &mut ListView) -> bool {
+    let base = Id::unique(("hos_view_toggle", id_salt));
     let size = theme.font_size_small;
     let pad = Vec2::new(theme.spacing_sm, theme.spacing_xs);
     let icon = size;
@@ -94,7 +94,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, view: &mu
         paint_icon(&painter, v, icon_rect, ink);
         let text_pos = Pos2::new(icon_rect.right() + theme.spacing_xs, rect.center().y - galleys[k].size().y / 2.0);
         painter.galley(text_pos, galleys[k].clone(), ink);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, on, v.word()));
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, v.word()));
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
@@ -109,7 +109,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, view: &mu
 
 /// The toggle with its choice kept by `id_salt` while the app runs (`default` until one is
 /// picked). Returns the view to draw.
-pub fn remembered(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash + Copy, default: ListView) -> ListView {
+pub fn remembered(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt + Copy, default: ListView) -> ListView {
     let id = memory_id(id_salt);
     let mut view = ui.data(|d| d.get_temp::<ListView>(id)).unwrap_or(default);
     if show(ui, theme, id_salt, &mut view) {
@@ -119,12 +119,12 @@ pub fn remembered(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash + Co
 }
 
 /// Set the view kept by `id_salt` (a snapshot shows a list as a table).
-pub fn set_remembered(ctx: &egui::Context, id_salt: impl std::hash::Hash, view: ListView) {
+pub fn set_remembered(ctx: &egui::Context, id_salt: impl egui::AsIdSalt, view: ListView) {
     ctx.data_mut(|d| d.insert_temp(memory_id(id_salt), view));
 }
 
-fn memory_id(id_salt: impl std::hash::Hash) -> Id {
-    Id::new(("hos_view_toggle_view", id_salt))
+fn memory_id(id_salt: impl egui::AsIdSalt) -> Id {
+    Id::unique(("hos_view_toggle_view", id_salt))
 }
 
 /// The view's small picture in `rect`: three rows under a header line for the table, four tiles
@@ -162,15 +162,15 @@ mod tests {
     /// nothing.
     #[test]
     fn a_click_on_table_shows_the_table() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(400.0, 300.0));
         let mut rect = Rect::NOTHING;
         let mut seen = ListView::Cards;
         let frame = |events: Vec<egui::Event>, rect: &mut Rect, seen: &mut ListView| {
             let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-            let _ = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     // Away from the top-left corner: the first frame a hint shows, egui measures its
                     // tooltip at the screen's origin, and a toggle drawn there was under it (the
                     // press then went to the tooltip; seen 2026-10-30, a test artifact, not the app's).
@@ -178,7 +178,7 @@ mod tests {
                     let top = ui.cursor().min;
                     *seen = remembered(ui, &theme, "test_list", ListView::Cards);
                     *rect = Rect::from_min_size(top, Vec2::new(20.0, 20.0));
-                });
+                }));
             });
         };
         frame(Vec::new(), &mut rect, &mut seen);

@@ -211,7 +211,7 @@ fn poll_loading(state: &mut GuiState) {
 /// Draw the page.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     poll_loading(state);
-    egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
         ui.horizontal(|ui| {
             widgets::section_header(ui, theme, w("title"));
             ui.add_space(theme.spacing_sm);
@@ -242,8 +242,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         announce_timers(ui, &lib, state);
         let arrange = widgets::panes::arrange_for(ui.available_size(), 3, MIN_PANE, theme.spacing_md);
         let mut shares = widgets::panes::checked(&state.settings.how_to_layout, &SHARES);
-        let moved = widgets::panes::show(ui, theme, egui::Id::new("how_to_panes"), arrange, &mut shares, &SHARES, MIN_PANE, |ui, i, _card| {
-            let id = egui::Id::new(("how_to_pane", i));
+        let moved = widgets::panes::show(ui, theme, egui::Id::unique("how_to_panes"), arrange, &mut shares, &SHARES, MIN_PANE, |ui, i, _card| {
+            let id = egui::Id::unique(("how_to_pane", i));
             egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, false]).show(ui, |ui| match i {
                 0 => rail::draw(ui, theme, state, &lib),
                 1 => list::draw(ui, theme, state, &lib),
@@ -256,7 +256,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         if moved.settled {
             state.settings_dirty = true;
         }
-    });
+    }));
 }
 
 /// Post a notice once when a running timer ends while the app is open, and ask for a repaint each

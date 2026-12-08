@@ -894,8 +894,9 @@ pub struct Renderer {
     /// created on the first patch upload (a planet approach), so sessions
     /// that never activate chunked terrain pay zero VRAM for it.
     pub patch_arena: Option<patch_arena::PatchArena>,
-    /// Whether MULTI_DRAW_INDIRECT + INDIRECT_FIRST_INSTANCE were granted
-    /// (increment 2): true = the celestial batch is one indirect submit.
+    /// Whether the device runs indirect draws (the adapter's INDIRECT_EXECUTION flag, all a
+    /// multi-draw needs since wgpu 27) with INDIRECT_FIRST_INSTANCE granted (increment 2): true =
+    /// the celestial batch is one indirect submit.
     pub patch_indirect: bool,
     /// One INSTANCE_STRIDE of zeros bound at vertex slot 1 for every CLASSIC
     /// draw (the pipelines declare the per-instance attributes; non-batched
@@ -1008,14 +1009,13 @@ pub struct Renderer {
     inventory_sampled: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
-/// The DXC pair beside the running exe (dxcompiler.dll, dxil.dll), when both
-/// are there: the DX12 backend then compiles shaders with DXC, otherwise with
-/// FXC (see `new_native`).
+/// DXC beside the running exe (dxcompiler.dll), when it is there: the DX12 backend then compiles
+/// shaders with DXC, otherwise with FXC (see `new_native`). Since wgpu 26 the backend no longer
+/// loads dxil.dll (gfx-rs/wgpu#7566, "Remove the need for dxil.dll"), so it is not asked for.
 #[cfg(any(feature = "native", feature = "wasm"))]
-fn dxc_dlls_beside_exe() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let (dxc, dxil) = (dir.join("dxcompiler.dll"), dir.join("dxil.dll"));
-    (dxc.exists() && dxil.exists()).then_some((dxc, dxil))
+fn dxc_beside_exe() -> Option<std::path::PathBuf> {
+    let dxc = std::env::current_exe().ok()?.parent()?.join("dxcompiler.dll");
+    dxc.exists().then_some(dxc)
 }
 
 impl Renderer {
@@ -1060,23 +1060,24 @@ impl Renderer {
         // DXC instead of FXC for DX12 shader compilation (v0.865): FXC spent
         // ~17-21 s of every boot compiling the PBR megashader (profiled from
         // run.log gaps 2026-07-16). DXC compiles the same shaders in a
-        // fraction of the time. We load it DYNAMICALLY when dxcompiler.dll +
-        // dxil.dll sit beside the exe and fall back to FXC when they do not,
+        // fraction of the time. We load it DYNAMICALLY when dxcompiler.dll
+        // sits beside the exe and fall back to FXC when it does not,
         // so a bare exe still boots (just slower). The static-dxc cargo
         // feature was tried first but its prebuilt lib needs MSVC ATL, which
         // plain Build Tools installs lack. Licence: NOT MIT, and the SDK copy is not ours
         // to ship: docs/reference/findings/2026-11-21-dxc-redistribution.md.
         #[cfg(target_os = "windows")]
         let backend_options = {
-            match dxc_dlls_beside_exe() {
-                Some((dxc, dxil)) => {
+            match dxc_beside_exe() {
+                Some(dxc) => {
                     log::info!("DX12 shader compiler: DXC ({})", dxc.display());
                     wgpu::BackendOptions {
                         dx12: wgpu::Dx12BackendOptions {
                             shader_compiler: wgpu::Dx12Compiler::DynamicDxc {
+                                // wgpu 29 reads the shader model from the DLL's version (1.8: 6.8).
                                 dxc_path: dxc.to_string_lossy().into_owned(),
-                                dxil_path: dxil.to_string_lossy().into_owned(),
                             },
+                            ..Default::default()
                         },
                         ..Default::default()
                     }
@@ -1085,7 +1086,12 @@ impl Renderer {
                     log::info!(
                         "DX12 shader compiler: FXC (no dxcompiler.dll beside the exe; boot is slower)"
                     );
-                    wgpu::BackendOptions::default()
+                    // Named: wgpu 29's default (Auto) loads any dxcompiler.dll on the search path,
+                    // a copy we never chose and whose licence is not ours (see above).
+                    wgpu::BackendOptions {
+                        dx12: wgpu::Dx12BackendOptions { shader_compiler: wgpu::Dx12Compiler::Fxc, ..Default::default() },
+                        ..Default::default()
+                    }
                 }
             }
         };
@@ -1096,10 +1102,12 @@ impl Renderer {
         // instance remembered for a phone's surface coming back, surface.rs).
         let mut none = gpu_choice::NoGpu::default();
         for backends in gpu_choice::backend_passes(cfg!(target_os = "windows")) {
-            let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            // The window's display connection (wgpu 29): OpenGL presents through it (a phone's
+            // second pass); DX12, Vulkan and Metal ignore it.
+            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
                 backends,
                 backend_options: backend_options.clone(),
-                ..Default::default()
+                ..wgpu::InstanceDescriptor::new_with_display_handle(Box::new(window.clone()))
             });
             let surface = match instance.create_surface(window.clone()) {
                 Ok(s) => s,
@@ -1125,9 +1133,9 @@ impl Renderer {
         let width = canvas.width().max(1);
         let height = canvas.height().max(1);
 
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::BROWSER_WEBGPU | wgpu::Backends::GL,
-            ..Default::default()
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
 
         let surface = instance
@@ -1171,6 +1179,7 @@ impl Renderer {
             config,
             supports_frame_capture,
             patch_indirect,
+            downlevel,
             background_bakes,
             bakes,
             gate, // opened below once the pipelines are compiled (world_build.rs `compiles_running`)
@@ -1261,9 +1270,9 @@ impl Renderer {
             &shader,
             &batch_shader,
             background_bakes,
-            // Whether DX12 shaders compile with FXC: Windows with no DXC pair beside
-            // the exe. Never on other platforms, which do not use DX12.
-            cfg!(target_os = "windows") && dxc_dlls_beside_exe().is_none(),
+            // Whether DX12 shaders compile with FXC: Windows with no dxcompiler.dll
+            // beside the exe. Never on other platforms, which do not use DX12.
+            cfg!(target_os = "windows") && dxc_beside_exe().is_none(),
         );
         log::info!("[BootPhase]   pipeline_new: {:.0} ms", t_unit.elapsed().as_secs_f32() * 1000.0);
         drop(gate);
@@ -1355,7 +1364,7 @@ impl Renderer {
             mapped_at_creation: false,
         });
 
-        let (local_shadows, film_blur) = (local_shadows::LocalShadows::new(&device, &pipeline.texture_bind_group_layout), film_blur::FilmBlur::new(&device)); // before the camera groups bind them
+        let (local_shadows, film_blur) = (local_shadows::LocalShadows::new(&device, downlevel, &pipeline.texture_bind_group_layout), film_blur::FilmBlur::new(&device)); // before the camera groups bind them
         let camera_bind_group = pipeline::camera_bind_group(
             &device,
             &pipeline.camera_bind_group_layout,
@@ -1411,7 +1420,7 @@ impl Renderer {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Nearest, // single mip; sampled at level 0
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest, // single mip; sampled at level 0
             ..Default::default()
         });
         // Tiling-material sampler (v0.1089, baked bark): repeat BOTH axes,
@@ -1427,7 +1436,7 @@ impl Renderer {
             address_mode_w: wgpu::AddressMode::Repeat,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             anisotropy_clamp: 8,
             ..Default::default()
         });
@@ -1570,7 +1579,7 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             // Trilinear across the mip chain: the raymarch passes an
             // explicit LOD per sample (textureSampleLevel).
-            mipmap_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
 

@@ -24,8 +24,8 @@ impl Place {
     /// they always were.
     pub(crate) fn id(self, key: &str) -> egui::Id {
         match self {
-            Place::Page => egui::Id::new(key),
-            Place::Footer => egui::Id::new(key).with("chat_footer"),
+            Place::Page => egui::Id::unique(key),
+            Place::Footer => egui::Id::unique(key).with("chat_footer"),
         }
     }
 
@@ -90,7 +90,7 @@ pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_
     // On a phone's short screen (turned, the keyboard up) the bar is one row whatever its text (the
     // box keeps one line and scrolls inside): it reserves exactly its height as last drawn.
     if ctx.data(|d| d.get_temp::<bool>(place.id(SHORT_ID))).unwrap_or(false) {
-        if let Some(bar) = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(super::phone::INPUT_BAR_RECT_ID))) {
+        if let Some(bar) = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(super::phone::INPUT_BAR_RECT_ID))) {
             return (bar.height().min(area_h * place.max_share()), 0.0);
         }
     }
@@ -121,7 +121,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
     ui.ctx().data_mut(|d| d.insert_temp(place.id(SHORT_ID), short));
     // (A short screen's box grows no taller than its row of tools, a finger tall, then scrolls.)
     let composer_cap = if short { (theme.touch_target - COMPOSER_ONE_LINE_H).max(0.0) } else { composer_cap };
-    let input_bar = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(input_rect), |ui| {
+    let input_bar = ui.scope_builder(egui::UiBuilder::new().max_rect(input_rect), |ui| {
         Frame::NONE
             .fill(theme.bg_sidebar_dark())
             // Top and bottom padding from the theme's smallest spacing (Settings > Widgets,
@@ -305,7 +305,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         .auto_shrink([true, true])
                         .show(ui, |ui| {
                             let mut edit = egui::TextEdit::multiline(&mut state.chat_input)
-                                .id(egui::Id::new(INPUT_ID))
+                                .id(egui::Id::unique(INPUT_ID))
                                 .desired_width(composer_text_w)
                                 .desired_rows(1)
                                 .return_key(Some(egui::KeyboardShortcut::new(
@@ -448,7 +448,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                                 response.rect.left(),
                                 response.rect.top() - area_h - 4.0,
                             );
-                            crate::gui::layers::area(ui.ctx(), egui::Id::new("mention_autocomplete_area"), crate::gui::layers::Layer::PageFloat)
+                            crate::gui::layers::area(ui.ctx(), egui::Id::unique("mention_autocomplete_area"), crate::gui::layers::Layer::PageFloat)
                                 .fixed_pos(area_pos)
                                 .show(ui.ctx(), |ui| {
                                     Frame::popup(ui.style()).show(ui, |ui| {
@@ -608,7 +608,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
     });
     // The Chat page's bar as drawn, for the layout tests (chat/phone_layout_tests.rs).
     if place == Place::Page {
-        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(super::phone::INPUT_BAR_RECT_ID), input_bar.response.rect));
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(super::phone::INPUT_BAR_RECT_ID), input_bar.response.rect));
     }
     // The bar's height as drawn this frame less its text box: next frame's reservation (see
     // `bar_rest` above). A change bigger than half a pixel asks for one more frame to settle.

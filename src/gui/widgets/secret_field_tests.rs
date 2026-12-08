@@ -15,8 +15,8 @@ fn pass(ctx: &egui::Context, text: &mut String, draw: bool, focused: bool, event
         ..Default::default()
     };
     let theme = crate::gui::theme::load_theme();
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             // Down the page, as in a real window: at the screen's very top egui puts the eye's hint
             // over the eye itself, and a press then lands on the hint (seen 2026-11-22, a Tooltip
             // layer at the pointer).
@@ -24,7 +24,7 @@ fn pass(ctx: &egui::Context, text: &mut String, draw: bool, focused: bool, event
             if draw {
                 SecretField::new("test_secret", text).desired_width(300.0).show(ui, &theme);
             }
-        });
+        }));
     })
 }
 
@@ -35,7 +35,7 @@ fn drawn(out: &egui::FullOutput) -> bool {
 
 /// Press the Show / Hide button.
 fn press_eye(ctx: &egui::Context, text: &mut String) {
-    let id = toggle_id(egui::Id::new("test_secret").with("secret_field"));
+    let id = toggle_id(egui::Id::unique("test_secret").with("secret_field"));
     let at = ctx.read_response(id).expect("the Show / Hide button was drawn").rect.center();
     let m = egui::Modifiers::default();
     pass(ctx, text, true, true, vec![egui::Event::PointerMoved(at)]);
@@ -65,14 +65,14 @@ thread_local! {
 /// closed and opened again, and the secret is still shown".
 #[test]
 fn the_eye_shows_the_secret_and_closing_hides_it_again() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let mut text = SECRET.to_string();
     let first = pass(&ctx, &mut text, true, true, vec![]);
     assert!(!drawn(&first), "the secret is shown before the eye was pressed");
     press_eye(&ctx, &mut text);
     let after = pass(&ctx, &mut text, true, true, vec![]);
-    let field = egui::Id::new("test_secret").with("secret_field");
+    let field = egui::Id::unique("test_secret").with("secret_field");
     let texts: Vec<String> = after
         .shapes
         .iter()
@@ -104,7 +104,7 @@ fn the_eye_shows_the_secret_and_closing_hides_it_again() {
 /// Seen red 2026-11-22 with the button given no name: "the eye has no name: []".
 #[test]
 fn the_eye_is_named_for_a_screen_reader() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut text = SECRET.to_string();
     pass(&ctx, &mut text, true, true, vec![]);
     // Walk the window with Tab, as a keyboard or screen reader does: the box, then the eye.
@@ -145,7 +145,7 @@ fn every_box_in_the_passphrase_window_has_the_eye() {
     ];
     let theme = crate::gui::theme::load_theme();
     for (mode, fields) in cases {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let mut state = crate::gui::GuiState::default();
         state.passphrase_needed = true;
         state.passphrase_mode = mode;
@@ -154,10 +154,10 @@ fn every_box_in_the_passphrase_window_has_the_eye() {
                 screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(412.0, 915.0))),
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| crate::gui::widgets::passphrase_modal::draw(ctx, &theme, &mut state));
+            let _ = ctx.run_pass(input, |ctx| crate::gui::widgets::passphrase_modal::draw(ctx, &theme, &mut state));
         }
         for field in fields {
-            let id = egui::Id::new(format!("passphrase_modal.{field}")).with("secret_field");
+            let id = egui::Id::unique(format!("passphrase_modal.{field}")).with("secret_field");
             assert!(ctx.read_response(toggle_id(id)).is_some(), "{mode:?}: no Show / Hide eye beside {field}");
         }
     }
@@ -175,13 +175,13 @@ fn typed(ctx: &egui::Context, text: &mut String, time: f64, events: Vec<egui::Ev
         ..Default::default()
     };
     let theme = crate::gui::theme::load_theme();
-    let _ = ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let _ = ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             ui.add_space(150.0);
-            let id = egui::Id::new("test_secret").with("secret_field");
+            let id = egui::Id::unique("test_secret").with("secret_field");
             ui.memory_mut(|m| m.request_focus(id));
             SecretField::new("test_secret", text).desired_width(300.0).show(ui, &theme);
-        });
+        }));
     });
 }
 
@@ -196,7 +196,7 @@ fn typed(ctx: &egui::Context, text: &mut String, time: f64, events: Vec<egui::Ev
 fn forget_takes_the_boxs_undo_history_too() {
     let undo = egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
     let run = |forget_it: bool| {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let mut text = String::new();
         typed(&ctx, &mut text, 0.0, vec![]);
         typed(&ctx, &mut text, 0.5, vec![egui::Event::Text(SECRET.into())]);

@@ -7,7 +7,7 @@ use crate::gui::GuiQuest;
 
 /// Two settle frames of the HUD alone, returning the second's shapes.
 fn hud_shapes(state: &GuiState) -> Vec<egui::epaint::ClippedShape> {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -17,7 +17,7 @@ fn hud_shapes(state: &GuiState) -> Vec<egui::epaint::ClippedShape> {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0))),
             ..Default::default()
         };
-        shapes = ctx.run(input, |ctx| draw(ctx, &theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO)).shapes;
+        shapes = ctx.run_pass(input, |ctx| draw(ctx, &theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO)).shapes;
     }
     shapes
 }

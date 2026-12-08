@@ -28,10 +28,10 @@ fn texts_of(out: &egui::FullOutput) -> Vec<String> {
 /// One frame of the card for `card`, and the text it drew.
 fn card_frame(ctx: &egui::Context, cache: &ImageCache, card: &Card) -> Vec<String> {
     let theme = crate::gui::theme::load_theme();
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             draw_card(ui, &theme, cache, card, theme.bg_primary(), None);
-        });
+        }));
     });
     texts_of(&out)
 }
@@ -84,7 +84,7 @@ fn a_card_knows_where_its_file_sits_and_what_it_is() {
 /// "an archive's card says so".
 #[test]
 fn the_card_says_what_a_risky_file_is() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut cache = ImageCache::new();
     let zip = Card::of("/uploads/1_photos.zip", SERVER);
     cache.set_size_for_test(&zip.url, Some(2 * 1024 * 1024));
@@ -112,18 +112,18 @@ fn the_card_says_what_a_risky_file_is() {
 /// another website".
 #[test]
 fn a_file_on_another_website_is_not_contacted_before_a_click() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut cache = ImageCache::new();
     let mut viewer = None;
     let mut videos = ChatVideos::default();
     let theirs = Card::of("https://files.example.com/notes.pdf", SERVER);
     let own = Card::of("/uploads/1_notes.pdf", SERVER);
-    let out = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             draw(ui, &theme, &mut cache, &mut viewer, &mut videos, "", &theirs, theme.bg_primary());
             draw(ui, &theme, &mut cache, &mut viewer, &mut videos, "", &own, theme.bg_primary());
-        });
+        }));
     });
     let texts = texts_of(&out).join("
 ");
@@ -166,7 +166,7 @@ fn download_saves_under_the_name_it_was_sent_with_and_a_failed_one_leaves_nothin
 /// with the cards left out of the page: "the video's name is shown" (only the bare path was).
 #[test]
 fn the_chat_page_shows_a_posted_video_as_a_card_not_a_bare_path() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let mut state = GuiState::default();
     state.chat_active_channel = "global".into();
@@ -188,7 +188,7 @@ fn the_chat_page_shows_a_posted_video_as_a_card_not_a_bare_path() {
     let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
     let mut texts = String::new();
     for _ in 0..3 {
-        let out = ctx.run(input(), |ctx| crate::gui::pages::chat::draw(ctx, &theme, &mut state));
+        let out = ctx.run_pass(input(), |ctx| crate::gui::pages::chat::draw(ctx, &theme, &mut state));
         texts = texts_of(&out).join("\n");
     }
     assert!(texts.contains("WH40K_Marriah_Carey.mp4"), "the video's name is shown: {texts}");
@@ -217,15 +217,15 @@ fn play_in_card(fixture: &std::path::Path, dir: &std::path::Path, ffmpeg: &str, 
     let mut cache = ImageCache::new();
     cache.set_size_for_test(&card.url, Some(8_000));
     let mut viewer = None;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
     let started = std::time::Instant::now();
     let mut texts = Vec::new();
     let mut pressed = false;
     while started.elapsed() < std::time::Duration::from_secs(30) {
-        let out = ctx.run(input(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, &mut cache, &mut viewer, &mut videos, ffmpeg, &card, theme.bg_primary()));
+        let out = ctx.run_pass(input(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, &mut cache, &mut viewer, &mut videos, ffmpeg, &card, theme.bg_primary())));
             if !pressed {
                 videos.press_play(&card.url, &card.name, ffmpeg);
                 pressed = true;

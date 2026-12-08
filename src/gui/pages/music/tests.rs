@@ -15,7 +15,7 @@ use crate::gui::GuiState;
 /// Draw `page` for three frames in a window of `size` points, the last frame with `events`, and
 /// return the last frame's output.
 pub(crate) fn frame(size: egui::Vec2, events: Vec<egui::Event>, mut page: impl FnMut(&egui::Context)) -> egui::FullOutput {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     crate::gui::theme::load_theme().apply_to_egui(&ctx);
     let mut out = None;
@@ -23,7 +23,7 @@ pub(crate) fn frame(size: egui::Vec2, events: Vec<egui::Event>, mut page: impl F
     for i in 0..3 {
         let ev = if i == 2 { events.take().unwrap_or_default() } else { Vec::new() };
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time: Some(i as f64 / 60.0), events: ev, ..Default::default() };
-        out = Some(ctx.run(input, |ctx| page(ctx)));
+        out = Some(ctx.run_pass(input, |ctx| page(ctx)));
     }
     out.unwrap()
 }
@@ -131,7 +131,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
 fn settings_music_texts(state: &mut GuiState) -> Vec<String> {
     let theme = crate::gui::theme::load_theme();
     let out = frame(egui::vec2(1100.0, 3000.0), Vec::new(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state, theme.nav_dev()));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state, theme.nav_dev())));
     });
     texts(&out)
 }
@@ -277,14 +277,14 @@ fn the_music_page_asks_for_frames_while_music_plays_and_only_then() {
     let size = egui::vec2(1200.0, 2000.0);
     // One context, a second between frames, so egui's own short animations (a panel opening) have
     // finished before anything is judged: only a request that stays is left.
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     theme.apply_to_egui(&ctx);
     let mut t = 0.0;
     let mut run = |state: &mut GuiState| {
         t += 1.0;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time: Some(t), ..Default::default() };
-        let out = ctx.run(input, |ctx| super::draw(ctx, &theme, state));
+        let out = ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state));
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay)
     };
     for _ in 0..5 {

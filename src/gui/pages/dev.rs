@@ -99,9 +99,9 @@ fn species() -> &'static Vec<SpeciesRow> {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(RichText::new("Dev").size(theme.font_size_title).color(theme.text_primary()));
             ui.label(
                 RichText::new("Developer tools. Spawn any creature or NPC in front of you, or clear them out.")
@@ -271,7 +271,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if let Some(id) = spawn {
                 state.pending_dev_spawn = Some(id);
             }
-        });
+        }));
 }
 
 /// Travel card (v0.791.x): teleport to any rendered solar body + the FTL fly
@@ -558,7 +558,7 @@ pub fn draw_creature_editor(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     let hmax = state.dev_edit_health_max.max(1.0);
 
     // In the world, a panel stands where a page's floats do (layer 40, gui/layers.rs).
-    crate::gui::layers::area(ctx, egui::Id::new("dev_creature_editor"), crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::area(ctx, egui::Id::unique("dev_creature_editor"), crate::gui::layers::Layer::PageFloat)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-12.0, -12.0))
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style())

@@ -504,14 +504,14 @@ pub(crate) mod tests {
             counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Ok(from)
         });
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let frame = |ctx: &egui::Context, view: &mut SoundView| {
-            ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), ..Default::default() }, |ctx| {
+            ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), ..Default::default() }, |ctx| {
                 view.poll(ctx);
-                egui::CentralPanel::default().show(ctx, |ui| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     view.draw(ui, &theme, egui::vec2(700.0, 300.0));
-                });
+                }));
             })
         };
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -559,7 +559,7 @@ pub(crate) mod tests {
         let copy = humanity_core::test_temp::file("sound_view_mixer", "wav");
         std::fs::copy(fixture(), &copy).unwrap();
         let path = copy.to_path_buf();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let mut view = SoundView::default();
         view.muted = true;
         view.start(move || Ok(path));
@@ -599,13 +599,13 @@ pub(crate) mod tests {
         let a = analyse(&fixture()).expect("the fixture reads");
         let mut view = SoundView::with_analysis(a, 0.0);
         view.set_temp_for_test(std::env::temp_dir().join("HumanityOS-not-a-real-copy.wav"));
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let frame = |events: Vec<egui::Event>, view: &mut SoundView| {
             let mut wave = egui::Rect::NOTHING;
             // The frame's shapes are not what this test reads (its state and egui's memory are).
-            let _ = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), events, ..Default::default() }, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), events, ..Default::default() }, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     let top = ui.cursor().min;
                     view.draw(ui, &theme, egui::vec2(600.0, 300.0));
                     // The waveform: the area less its padding, under the spectrum (waveform.rs `show`).
@@ -614,7 +614,7 @@ pub(crate) mod tests {
                     let inner = egui::Rect::from_min_size(top, egui::vec2(600.0, area_h)).shrink(pad);
                     let spectrum_h = (inner.height() * 0.4).floor();
                     wave = egui::Rect::from_min_max(egui::pos2(inner.left(), inner.top() + spectrum_h + pad), inner.max);
-                });
+                }));
             });
             wave
         };
@@ -625,10 +625,10 @@ pub(crate) mod tests {
         frame(vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: m }], &mut view);
         frame(vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: m }], &mut view);
         assert!((view.position_s() - 0.5).abs() < 0.002, "half a second in: {}", view.position_s());
-        let out = ctx.run(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), ..Default::default() }, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 400.0))), ..Default::default() }, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 view.draw(ui, &theme, egui::vec2(600.0, 300.0));
-            });
+            }));
         });
         assert!(crate::gui::screen_surface::find_text_in_shapes(&out.shapes, "0:00 of 0:02").is_some(), "the time under it");
         view.temp = None;

@@ -926,7 +926,7 @@ fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .hint("market.trades.their_key_hint");
         });
         widgets::form_row(ui, theme, t("market.trades.message_label"), |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut note).hint_text(t("market.trades.message_placeholder")).desired_width(320.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response
+            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut note).hint_text(t("market.trades.message_placeholder")).desired_width(320.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                 .hint("market.trades.message_hint");
         });
         widgets::glossary_words(ui, theme, t_marked("market.trades.friends_note"), theme.font_size_small, theme.text_muted());

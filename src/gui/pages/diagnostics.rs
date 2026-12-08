@@ -29,7 +29,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
     if !state.show_perf_overlay && !state.show_network_overlay && !state.show_system_overlay {
         return;
     }
-    let frame = egui::Frame::popup(&ctx.style()).fill(theme.bg_panel()).inner_margin(10.0);
+    let frame = egui::Frame::popup(&ctx.global_style()).fill(theme.bg_panel()).inner_margin(10.0);
     let mut card = PaintedCard::new(frame).width(168.0);
     if state.show_perf_overlay {
         card = perf(card, theme, state);
@@ -46,7 +46,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
         }
         card = system(card, theme, state);
     }
-    card.paint(ctx, egui::Id::new(ID), Layer::Tooltip, Place::Anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0, 44.0)));
+    card.paint(ctx, egui::Id::unique(ID), Layer::Tooltip, Place::Anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0, 44.0)));
 }
 
 /// Small words in `color`.

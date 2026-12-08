@@ -51,7 +51,7 @@ struct Open {
 
 impl App {
     fn new() -> Self {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         ctx.all_styles_mut(|s| s.animation_time = 0.0);
@@ -77,14 +77,14 @@ impl App {
         }
         let mut popup_open = open.popup;
         let mut warning_h = 0.0;
-        let out = self.ctx.run(input, |ctx| {
+        let out = self.ctx.run_pass(input, |ctx| {
             crate::gui::history::frame(ctx, state);
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
             crate::gui::bottom_strip::draw(ctx, theme, state);
             warning_h = crate::gui::bottom_strip::height(ctx);
-            egui::CentralPanel::default().show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.label("The page");
-            });
+            }));
             if popup_open {
                 crate::gui::widgets::dialog(ctx, theme, "layers_test_popup", "A popup", &mut popup_open, |ui| {
                     ui.allocate_space(egui::vec2(300.0, 120.0));
@@ -122,16 +122,16 @@ impl App {
 }
 
 fn popup_window() -> Id {
-    Id::new("layers_test_popup")
+    Id::unique("layers_test_popup")
 }
 fn popup_shade() -> Id {
-    Id::new("layers_test_popup").with("shade")
+    Id::unique("layers_test_popup").with("shade")
 }
 fn call() -> Id {
-    Id::new("Incoming call")
+    Id::unique("Incoming call")
 }
 fn notices() -> Id {
-    Id::new("notice_panel")
+    Id::unique("notice_panel")
 }
 
 /// The whole order at once: with a popup, the notices panel, an incoming call and a toast open,
@@ -156,7 +156,7 @@ fn the_order_with_a_popup_the_notices_panel_and_an_urgent_card_open() {
     // The toast is PAINTED on layer 1, never an Area (BUG-316, 2026-11-15: an Area there took the
     // click of whatever stood under it), so its place is read from what egui painted, back to
     // front: over the incoming call's card.
-    assert!(!app.order().iter().any(|l| l.id == Id::new(("hos_toast", 0usize))), "the toast is no Area, which would take the clicks under it");
+    assert!(!app.order().iter().any(|l| l.id == Id::unique(("hos_toast", 0usize))), "the toast is no Area, which would take the clicks under it");
     let painted = |what: &dyn Fn(&str) -> bool| {
         app.shapes.iter().rposition(|c| matches!(&c.shape, egui::epaint::Shape::Text(t) if what(t.galley.text())))
     };
@@ -187,8 +187,8 @@ fn the_shade_covers_both_menus_and_the_warning() {
     for _ in 0..4 {
         app.frame(open, Vec::new());
     }
-    let bell = app.rect(Id::new("notice_bell_button"), "the bell");
-    let help = app.rect(Id::new("help_toggle_button"), "the help button");
+    let bell = app.rect(Id::unique("notice_bell_button"), "the bell");
+    let help = app.rect(Id::unique("help_toggle_button"), "the help button");
     let rows = crate::gui::pages::escape_menu::rows_height(&app.ctx, &app.theme);
     assert!(app.warning_h > 0.0, "the warning shows");
     let warning_y = H - app.warning_h / 2.0;
@@ -204,7 +204,7 @@ fn the_shade_covers_both_menus_and_the_warning() {
     }
     // And they are drawn under it: the bell and the help button are Background, under every Middle layer.
     let order = app.order();
-    for id in [Id::new("notice_bell_button"), Id::new("help_toggle_button")] {
+    for id in [Id::unique("notice_bell_button"), Id::unique("help_toggle_button")] {
         let l = order.iter().find(|l| l.id == id).unwrap();
         assert_eq!(l.order, Layer::Primary.order(), "{id:?} is part of the primary menu");
     }
@@ -269,7 +269,7 @@ fn the_website_scale_is_the_same_order() {
 /// is never left behind.
 #[test]
 fn the_plan_settles_any_order_in_one_frame_or_two() {
-    let l = |n: &str| LayerId::new(Order::Middle, Id::new(n));
+    let l = |n: &str| LayerId::new(Order::Middle, Id::unique(n));
     let (page, drop, a, b) = (l("page"), l("drop"), l("popup_a"), l("popup_b"));
     let key = |x: LayerId| -> (u8, usize) {
         if x == page {
@@ -308,11 +308,11 @@ fn popup_frame(app: &mut App, events: Vec<egui::Event>, mut draw: impl FnMut(&eg
         ..Default::default()
     };
     let (theme, state) = (&app.theme, &mut app.state);
-    let _ = app.ctx.run(input, |ctx| {
+    let _ = app.ctx.run_pass(input, |ctx| {
         crate::gui::history::frame(ctx, state);
-        egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             ui.label("The page");
-        });
+        }));
         draw(ctx, theme, state);
         arrange(ctx);
     });

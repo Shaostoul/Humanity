@@ -562,7 +562,7 @@ impl ChatVideos {
     /// The picture's shape (width over height): the player's picture, the still's or the poster
     /// picture's, else 16:9.
     pub(crate) fn aspect_of(&self, url: &str) -> f32 {
-        let size = self.live.get(url).and_then(|l| l.view.texture()).map(|t| t.size()).or_else(|| self.stills.get(url).map(|s| s.texture.size())).or_else(|| poster_of(self, url).map(|t| t.size()));
+        let size = self.live.get(url).and_then(|l| l.view.texture()).map(|t| t.resolution()).or_else(|| self.stills.get(url).map(|s| s.texture.resolution())).or_else(|| poster_of(self, url).map(|t| t.resolution()));
         size.map_or(FIRST_ASPECT, |[w, h]| (w.max(1) as f32 / h.max(1) as f32).clamp(0.25, 4.0))
     }
 
@@ -963,8 +963,8 @@ fn under_picture(ui: &mut egui::Ui, theme: &Theme, videos: &ChatVideos, url: &st
 /// `name` as a window's title no wider than `width` points (in the heading font a title is drawn
 /// in): whole when it fits, else cut between characters with an ellipsis after it.
 fn title_fitting(ctx: &egui::Context, name: &str, width: f32) -> String {
-    let font = egui::TextStyle::Heading.resolve(&ctx.style());
-    let wide = |s: &str| ctx.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), egui::Color32::PLACEHOLDER).size().x);
+    let font = egui::TextStyle::Heading.resolve(&ctx.global_style());
+    let wide = |s: &str| ctx.fonts_mut(|f| f.layout_no_wrap(s.to_string(), font.clone(), egui::Color32::PLACEHOLDER).size().x);
     if wide(name) <= width {
         return name.to_string();
     }
@@ -1003,7 +1003,7 @@ pub(super) fn paint_picture(ui: &egui::Ui, theme: &Theme, videos: &ChatVideos, u
     // was posted (rung 2; it stays while the first Play fetches), else nothing: the black box.
     let texture = live.and_then(|l| l.view.texture()).or_else(|| videos.stills.get(url).map(|s| &s.texture)).or_else(|| poster_of(videos, url));
     if let (Some(tex), false) = (texture, elsewhere) {
-        let [w, h] = tex.size();
+        let [w, h] = tex.resolution();
         let aspect = w.max(1) as f32 / h.max(1) as f32;
         let fit = if rect.width() / rect.height() > aspect { egui::vec2(rect.height() * aspect, rect.height()) } else { egui::vec2(rect.width(), rect.width() / aspect) };
         egui::Image::new((tex.id(), fit)).paint_at(ui, egui::Rect::from_center_size(rect.center(), fit));
@@ -1072,10 +1072,10 @@ pub(crate) fn draw_video_window(ctx: &egui::Context, theme: &Theme, videos: &mut
             let mut open = true;
             let mut close = false;
             let room = widgets::dialog::body_room(ctx, theme);
-            let width = (ctx.screen_rect().width() * 0.8).max(320.0).min(room.x);
+            let width = (ctx.content_rect().width() * 0.8).max(320.0).min(room.x);
             // The title is the video's name, cut to the window's width: a window grows to fit its
             // title, so a long name would push it past a narrow screen's edges.
-            let title = title_fitting(ctx, &name, width - 2.0 * ctx.style().spacing.interact_size.y);
+            let title = title_fitting(ctx, &name, width - 2.0 * ctx.global_style().spacing.interact_size.y);
             widgets::dialog(ctx, theme, WINDOW_ID, &title, &mut open, |ui| {
                 let close_button = |ui: &mut egui::Ui| widgets::Button::secondary(t("chat_video.close_window")).hint("chat_video.close_window_hint").show(ui, theme);
                 let foot = measured_height(ui, width, &mut |ui| {

@@ -270,7 +270,7 @@ fn cancel_from_the_page(r: &Relay, id: &str) -> GuiState {
     state.files.requested = true;
     state.upload_token = Some((r.base.clone(), "tok_ann".into()));
     assert!(uploading::cancel_on_server(&mut state, id), "the cancel is asked");
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let deadline = Instant::now() + Duration::from_secs(20);
     while state.files.jobs.iter().any(|(j, _)| matches!(j, Job::Discard { .. })) {
         poll(&ctx, &mut state);

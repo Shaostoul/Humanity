@@ -20,7 +20,7 @@ pub fn button(ui: &mut Ui, text: &str, font: FontId, min: Vec2, corner: Option<C
     let (galley, pictures) = layout_singleline(ui.ctx(), text.to_string(), font, color);
     let size = (galley.size() + 2.0 * ui.spacing().button_padding).max(min);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click()); // hint-exempt: a reaction is its own explanation (the emoji), and the website's reaction buttons show no hint either (pillPopup.js `button`)
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), text));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
     if ui.is_rect_visible(rect) {
         let visuals = ui.style().interact(&response);
         ui.painter().rect(rect.expand(visuals.expansion), corner.unwrap_or(visuals.corner_radius), visuals.weak_bg_fill, visuals.bg_stroke, egui::StrokeKind::Inside);

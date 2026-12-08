@@ -694,10 +694,10 @@ fn act(state: &mut GuiState, page: &mut ItemPage, opened: &mut Opened, item: &It
 /// edit unsaved asks first.
 pub(crate) fn draw_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some((mut page, mut opened)) = take(state) else { return };
-    let screen = ctx.screen_rect().size();
+    let screen = ctx.content_rect().size();
     let size = egui::vec2((screen.x - 80.0).clamp(320.0, 1200.0), (screen.y - 140.0).clamp(240.0, 780.0));
     let arrange = widgets::panes::arrange_for(size, 2, super::panes::MIN_PANE, theme.spacing_md);
-    let shares_id = egui::Id::new("media_item_window_shares");
+    let shares_id = egui::Id::unique("media_item_window_shares");
     let defaults = [0.55f32, 0.45];
     let mut shares: Vec<f32> = ctx.data(|d| d.get_temp::<Vec<f32>>(shares_id)).unwrap_or_else(|| defaults.to_vec());
     let min = if arrange == widgets::panes::Arrange::Across { super::panes::MIN_PANE } else { super::panes::MIN_PANE_DOWN };
@@ -707,7 +707,7 @@ pub(crate) fn draw_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
     widgets::dialog(ctx, theme, WINDOW_ID, &title, &mut open, |ui| {
         ui.allocate_ui(size, |ui| {
             ui.set_min_size(size);
-            widgets::panes::show(ui, theme, egui::Id::new("media_item_window"), arrange, &mut shares, &defaults, min, |ui, i, card| {
+            widgets::panes::show(ui, theme, egui::Id::unique("media_item_window"), arrange, &mut shares, &defaults, min, |ui, i, card| {
                 if i == 0 {
                     super::viewer::draw(ui, theme, state, &page, opened.as_mut(), &mut pressed);
                 } else {

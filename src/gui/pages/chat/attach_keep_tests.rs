@@ -129,7 +129,7 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err(format!("{CANNOT_CLEAN_TAG}{}", crate::relay::upload_rules::PICTURE_UNREADABLE))).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
-    drain(&egui::Context::default(), &mut gs);
+    drain(&crate::gui::headless::context(), &mut gs);
     let (channel, waiting) = gs.files_flow.server_ask.take().expect("the person is asked");
     assert_eq!((channel.as_str(), waiting.filename.as_str()), ("global", "garden.jpg"));
     assert!(gs.pending_notices.is_empty(), "not told it failed: {:?}", gs.pending_notices);
@@ -146,7 +146,7 @@ fn the_servers_422_asks_and_send_anyway_resends() {
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err("File too large".to_string())).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
-    drain(&egui::Context::default(), &mut gs);
+    drain(&crate::gui::headless::context(), &mut gs);
     assert!(gs.files_flow.server_ask.is_none());
     assert_eq!(gs.pending_notices, vec!["The file was not sent: File too large".to_string()]);
 }
@@ -167,7 +167,7 @@ fn the_servers_422_under_the_protected_setup_says_its_words() {
     let (tx, rx) = std::sync::mpsc::channel();
     tx.send(Err(format!("{CANNOT_CLEAN_TAG}{}", crate::relay::upload_rules::PICTURE_UNREADABLE))).unwrap();
     gs.clipboard_upload = Some(("global".into(), rx));
-    drain(&egui::Context::default(), &mut gs);
+    drain(&crate::gui::headless::context(), &mut gs);
     assert!(gs.files_flow.server_ask.is_none(), "nothing asked under the protected setup");
     assert_eq!(gs.pending_notices, vec![format!("The file was not sent: {}", crate::relay::upload_rules::PICTURE_UNREADABLE)], "the server's words, never the tag");
 }

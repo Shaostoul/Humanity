@@ -201,18 +201,14 @@ fn save(state: &GuiState) {
 pub(crate) fn draw_control(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, version: &str, now: i64, size: f32) {
     let in_force = muted(state.wip_mute.as_ref(), version, now);
     let (label, hint) = if in_force { (t("wip.muted"), "wip.muted_hint") } else { (t("wip.mute"), "wip.mute_hint") };
-    let menu = egui::Id::new(MENU);
+    let menu = egui::Id::unique(MENU);
     // A finger's size on a phone (widgets/touch.rs).
     let open = crate::gui::widgets::touch::link(ui, RichText::new(label).size(size).color(theme.warning()).underline())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .hint(hint);
     #[cfg(test)]
     tests::record("mute", open.rect);
-    if open.clicked() {
-        ui.memory_mut(|m| m.toggle_popup(menu));
-    }
-    let above = egui::AboveOrBelow::Above;
-    let _ = egui::popup_above_or_below_widget(ui, menu, &open, above, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
+    let _ = crate::gui::widgets::drop_down::drop_down(&open, menu, true, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
         ui.set_min_width(14.0 * theme.font_size_body);
         let mut done = false;
         if let Some(m) = state.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
@@ -236,7 +232,7 @@ pub(crate) fn draw_control(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
             }
         }
         if done {
-            ui.memory_mut(|m| m.close_popup());
+            ui.close();
         }
     });
 }
@@ -277,7 +273,6 @@ pub(crate) fn settings_row_at(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         tests::record(&format!("settings_{}", c.id), pick.rect);
                         if pick.clicked() {
                             chosen = Some(c);
-                            ui.close_menu();
                         }
                     }
                     chosen
@@ -297,7 +292,7 @@ pub(crate) fn settings_row_at(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 /// The bar's menu open, for the snapshots that photograph it (they have no cursor).
 #[cfg(test)]
 pub(crate) fn open_menu_for_snapshot(ctx: &egui::Context) {
-    ctx.memory_mut(|m| m.open_popup(egui::Id::new(MENU)));
+    egui::Popup::open_id(ctx, egui::Id::unique(MENU));
 }
 
 #[cfg(test)]

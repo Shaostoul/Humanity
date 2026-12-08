@@ -232,8 +232,8 @@ fn the_camera_fits_turns_moves_and_zooms_as_the_spec_says() {
 /// One pass of a viewer, `width` points wide, with `events`; its output.
 fn pass(ctx: &egui::Context, theme: &crate::gui::theme::Theme, viewer: &mut Viewer, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), events, ..Default::default() };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| viewer.show(ui, theme, 600.0));
+    ctx.run_pass(input, |ctx| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| viewer.show(ui, theme, 600.0)));
     })
 }
 
@@ -262,7 +262,7 @@ fn callbacks(out: &egui::FullOutput) -> usize {
 /// still there for the window to scroll.
 #[test]
 fn the_viewer_fetches_reads_and_draws_and_the_mouse_turns_it() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let bytes = fixture("model-cube.glb");
@@ -292,15 +292,15 @@ fn the_viewer_fetches_reads_and_draws_and_the_mouse_turns_it() {
     assert!(viewer.orbit.unwrap().yaw < start.yaw, "a drag right turns it");
 
     let before = viewer.orbit.unwrap().distance;
-    let scroll = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, 120.0), modifiers: Default::default() };
+    let scroll = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, 120.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() };
     let mut taken = true;
     for events in [vec![egui::Event::PointerMoved(at), scroll], vec![], vec![], vec![], vec![]] {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), events, ..Default::default() };
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 viewer.show(ui, &theme, 600.0);
                 taken &= ui.input(|i| i.smooth_scroll_delta.y) == 0.0;
-            });
+            }));
         });
     }
     assert!(viewer.orbit.unwrap().distance < before, "a scroll up zooms in");
@@ -326,7 +326,7 @@ fn the_viewer_fetches_reads_and_draws_and_the_mouse_turns_it() {
 /// Seen red 2026-10-16 with the size check after the fetch: "nothing is fetched" found the fetch run.
 #[test]
 fn a_model_over_the_limit_is_never_fetched() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let fetched = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let seen = fetched.clone();
@@ -387,6 +387,15 @@ pub(crate) fn screens_and_font_sizes() -> Vec<(egui::Vec2, f32)> {
     all
 }
 
+/// A window `px` pixels big as egui-winit hands it to the next pass: in points at the scale the
+/// context has when the input is taken, before the Font Size is set (`font_size::before_frame`).
+/// Before the first pass that is 100%, and egui (since 0.38) scales the first pass's rectangle by
+/// the size set before it; handing it the screen already scaled would scale it twice (a quarter of
+/// the screen at 200%, for the pass that sizes a window).
+pub(crate) fn measured_screen(ctx: &egui::Context, px: egui::Vec2) -> egui::Rect {
+    egui::Rect::from_min_size(egui::Pos2::ZERO, px / ctx.zoom_factor())
+}
+
 /// Whether `inner` lies inside `outer` (to half a point: rects are snapped to pixels).
 pub(crate) fn inside(outer: egui::Rect, inner: egui::Rect) -> bool {
     outer.expand(0.5).contains_rect(inner)
@@ -411,7 +420,7 @@ fn the_chat_3d_window_keeps_its_close_button_inside_it_at_every_size() {
     let model = load::load("cube.glb", &fixture("model-cube.glb")).unwrap();
     let mut bad = Vec::new();
     for (px, percent) in screens_and_font_sizes() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
@@ -421,12 +430,12 @@ fn the_chat_3d_window_keeps_its_close_button_inside_it_at_every_size() {
         let mut size = percent;
         let mut out = None;
         for _ in 0..4 {
-            let mut input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
             crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
-            out = Some(ctx.run(input, |ctx| crate::gui::pages::chat::draw_model_window(ctx, &theme, &mut view)));
+            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::chat::draw_model_window(ctx, &theme, &mut view)));
         }
         let out = out.expect("four passes ran");
-        let window = ctx.memory(|m| m.area_rect(egui::Id::new("chat_model_view"))).expect("the window is drawn");
+        let window = ctx.memory(|m| m.area_rect(egui::Id::unique("chat_model_view"))).expect("the window is drawn");
         let (button, seen) = painted_button(&out, CLOSE).expect("Close the 3D view is drawn");
         if !(inside(screen, window) && inside(window, button) && inside(seen, button)) {
             bad.push(format!("{}x{} at {percent}%: screen {screen:?}, window {window:?}, button {button:?}, seen {seen:?}", px.x, px.y));

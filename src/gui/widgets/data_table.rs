@@ -43,7 +43,7 @@ pub fn widths(width: f32, columns: &[Column]) -> Vec<f32> {
 /// The table: `columns` heads, `rows` rows, `cell(ui, row, column)` drawing each cell (a
 /// left-to-right Ui, centred on the row's line, clipped to the cell). `id_salt` keeps its
 /// sideways scroll apart from another table's.
-pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash, columns: &[Column], rows: usize, mut cell: impl FnMut(&mut Ui, usize, usize)) {
+pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, columns: &[Column], rows: usize, mut cell: impl FnMut(&mut Ui, usize, usize)) {
     let room = ui.available_width();
     let ws = widths(room, columns);
     let total: f32 = ws.iter().sum();
@@ -93,7 +93,7 @@ pub fn text_cell(ui: &mut Ui, theme: &Theme, text: &str, color: Color32, strong:
         rich = rich.strong();
     }
     let resp = ui.add(egui::Label::new(rich).truncate());
-    if resp.rect.width() + 0.5 < ui.fonts(|f| f.layout_no_wrap(text.to_string(), egui::FontId::proportional(theme.font_size_small), color).size().x) {
+    if resp.rect.width() + 0.5 < ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), egui::FontId::proportional(theme.font_size_small), color).size().x) {
         resp.on_hover_ui(|ui| {
             ui.set_max_width(theme.modal_width.max(320.0));
             ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_primary()));

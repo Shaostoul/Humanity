@@ -82,7 +82,7 @@ impl Renderer {
                 label: Some("World Line Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load, // preserve stars + scene
@@ -181,7 +181,7 @@ impl Renderer {
                 label: Some("Particle Pass"),
                 timestamp_writes: self.pass_timer("gpu.particles"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load,
@@ -301,7 +301,7 @@ impl Renderer {
                 label: Some("GPU Particle Pass"),
                 timestamp_writes: self.pass_timer("gpu.gpu_particles"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load,
@@ -363,7 +363,7 @@ impl Renderer {
                 label: Some("Celestial Line Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_lines"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load, // preserve stars + bodies

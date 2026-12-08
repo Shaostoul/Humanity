@@ -61,7 +61,7 @@ const BODY_MIN: f32 = 48.0;
 /// Whether windows are fitted this frame: on a phone (or its preview on a desktop), or on any
 /// screen narrower or shorter than [`SMALL`].
 pub fn small(ctx: &Context) -> bool {
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     humanity_core::platform::device::phone() || screen.width() < SMALL || screen.height() < SMALL
 }
 
@@ -89,7 +89,7 @@ fn frame_of(ctx: &Context, window: Id) -> Vec2 {
     if let Some(m) = ctx.data(|d| d.get_temp::<Measured>(measured_id(window))) {
         return m.frame;
     }
-    let style = ctx.style();
+    let style = ctx.global_style();
     let stroke = 2.0 * style.visuals.window_stroke.width;
     let margin = style.spacing.window_margin.sum();
     Vec2::new(margin.x + stroke, margin.y + stroke + style.spacing.interact_size.y)

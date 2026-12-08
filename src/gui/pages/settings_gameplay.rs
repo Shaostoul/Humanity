@@ -174,7 +174,7 @@ mod tests {
     /// return the frame and the state.
     fn frame(state: &mut GuiState, click: Option<egui::Pos2>) -> egui::FullOutput {
         let theme = crate::gui::theme::load_theme();
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
         let mut out = None;
@@ -186,8 +186,8 @@ mod tests {
                 events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
             }
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2400.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
-            out = Some(ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| draw(ui, &theme, state, HintDisplay::Full));
+            out = Some(ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, HintDisplay::Full)));
             }));
         }
         out.unwrap()

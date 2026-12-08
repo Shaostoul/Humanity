@@ -57,7 +57,7 @@ impl Drop for PhoneHere {
 
 fn phone_ctx() -> (egui::Context, Theme, PhoneHere) {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx); // the phone's touch sizes, as on a phone
@@ -95,7 +95,7 @@ fn page_pass(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, stance: &
     let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, stance.screen)), events, ..Default::default() };
     crate::gui::visible_area::apply(ctx, &mut input, stance.cover);
     let mut theme = theme.clone();
-    ctx.run(input, |ctx| {
+    ctx.run_pass(input, |ctx| {
         if !phone::typing_on_short_screen(ctx, &theme, state.active_page) {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, state);
         }
@@ -121,9 +121,9 @@ struct Measured {
 }
 
 fn measure(ctx: &egui::Context) -> Measured {
-    let visible = ctx.screen_rect();
-    let list = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(phone::MESSAGES_RECT_ID))).expect("the message list is drawn");
-    let bar = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::new(phone::INPUT_BAR_RECT_ID))).expect("the input bar is drawn");
+    let visible = ctx.content_rect();
+    let list = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(phone::MESSAGES_RECT_ID))).expect("the message list is drawn");
+    let bar = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(phone::INPUT_BAR_RECT_ID))).expect("the input bar is drawn");
     Measured { visible, list, bar }
 }
 
@@ -160,8 +160,8 @@ fn control(ctx: &egui::Context, name: &'static str, stance: &Stance) -> egui::Re
 
 /// One line of a message as the list draws it: a body line and the space between rows.
 fn message_line(ctx: &egui::Context, theme: &Theme) -> f32 {
-    let row = ctx.fonts(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body)));
-    row + ctx.style().spacing.item_spacing.y
+    let row = ctx.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body)));
+    row + ctx.global_style().spacing.item_spacing.y
 }
 
 /// THE HEADER IS ONE ROW: on a phone the open room's header is the Rooms arrow, the server and the
@@ -284,16 +284,16 @@ fn typing_keeps_the_menus_where_they_fit() {
         let mut state = chat_state();
         // The conversation as it stands before the box is tapped: the warning drawn at the bottom.
         let _ = settled(&ctx, &theme, &mut state, &down);
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(composer::INPUT_ID)));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(composer::INPUT_ID)));
         let _ = settled(&ctx, &theme, &mut state, &up);
-        assert!(ctx.wants_keyboard_input(), "{}: the message box has the keyboard", up.name);
+        assert!(ctx.egui_wants_keyboard_input(), "{}: the message box has the keyboard", up.name);
         let took = phone::typing_on_short_screen(&ctx, &theme, state.active_page);
         let m = measure(&ctx);
         let four = 4.0 * message_line(&ctx, &theme);
         eprintln!("{}: typing, the conversation took the screen: {took}; the list {:.1} (four lines {four:.1}), above {:.1}, the bar {:.1}, visible {:.1}", up.name, m.list.height(), m.list.top() - m.visible.top(), m.bar.height(), m.visible.height());
         if room {
             assert!(!took, "{}: the conversation took the screen while typing, though the menus, the header, the box and four lines fit", up.name);
-            assert!(ctx.read_response(egui::Id::new("nav_back")).is_some(), "{}: the top menu is not drawn while typing", up.name);
+            assert!(ctx.read_response(egui::Id::unique("nav_back")).is_some(), "{}: the top menu is not drawn while typing", up.name);
             assert!(phone::drawn(&ctx, "header").is_some(), "{}: the room's header is not drawn while typing", up.name);
         } else {
             assert!(took, "{}: the menus stayed while typing on a screen too short for them", up.name);
@@ -317,11 +317,11 @@ fn the_message_box_spans_the_width() {
         let mut state = chat_state();
         let _ = settled(&ctx, &theme, &mut state, &stance);
         let m = measure(&ctx);
-        let boxed = ctx.read_response(egui::Id::new(composer::INPUT_ID)).expect("the box is drawn").rect;
+        let boxed = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).expect("the box is drawn").rect;
         let row: Vec<(&str, egui::Rect)> = ["attach", "tools", "send"].iter().map(|n| (*n, control(&ctx, *n, &stance))).collect();
         if phone::typing_on_short_screen(&ctx, &theme, state.active_page) && m.bar.width() >= 600.0 {
             let tools: f32 = row.iter().map(|(_, r)| r.width()).sum();
-            let least = m.bar.width() - tools - 2.0 * 16.0 - 2.0 * 8.0 - 4.0 * ctx.style().spacing.item_spacing.x - 2.0;
+            let least = m.bar.width() - tools - 2.0 * 16.0 - 2.0 * 8.0 - 4.0 * ctx.global_style().spacing.item_spacing.x - 2.0;
             assert!(boxed.width() >= least, "{}: the box is {:.1} of {:.1} points wide beside its tools", stance.name, boxed.width(), m.bar.width());
             for (name, r) in &row {
                 assert!(r.left() >= boxed.right() - 0.5 && r.top() < boxed.bottom() && r.bottom() > boxed.top(), "{}: {name} {r:?} is not in the box's row after it {boxed:?}", stance.name);
@@ -350,7 +350,7 @@ fn nothing_is_cut_off_or_overlapping() {
         let (ctx, theme, _here) = phone_ctx();
         let mut state = chat_state();
         let _ = settled(&ctx, &theme, &mut state, &stance);
-        let visible = ctx.screen_rect();
+        let visible = ctx.content_rect();
         let mut names = vec!["attach", "tools", "send"];
         if !phone::typing_on_short_screen(&ctx, &theme, state.active_page) {
             names.extend(["rooms", "title", "room_menu"]);
@@ -371,7 +371,7 @@ fn nothing_is_cut_off_or_overlapping() {
 fn desktop_check(phone_view: bool) -> Result<(), String> {
     humanity_core::platform::device::set_phone_preview_here(Some(phone_view));
     let _here = PhoneHere;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
@@ -383,7 +383,7 @@ fn desktop_check(phone_view: bool) -> Result<(), String> {
     need(!texts_exactly(&out, crate::gui::pages::server_strip::SWITCH).is_empty(), "the desktop lost the server strip's Switch")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.copy_link")).is_empty(), "the desktop lost the room header's Copy link")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.attach")).is_empty(), "the desktop lost Attach")?;
-    let boxed = ctx.read_response(egui::Id::new(composer::INPUT_ID)).ok_or_else(|| "the box is not drawn".to_string())?.rect;
+    let boxed = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).ok_or_else(|| "the box is not drawn".to_string())?.rect;
     let send = texts_exactly(&out, humanity_core::i18n::t("chat.send"));
     need(send.iter().any(|s| (s.center().y - boxed.center().y).abs() < boxed.height()), "the desktop's Send left the box's row")
 }
@@ -421,7 +421,7 @@ fn a_direct_message_menu_calls_the_person() {
     state.chat_dms.push(crate::gui::ChatDm { user_name: "Ann".into(), user_key: "kAnn".into(), last_message: String::new(), timestamp: String::new(), unread: false });
     state.chat_active_channel = "dm:kAnn".into();
     let _ = settled(&ctx, &theme, &mut state, &PORTRAIT);
-    ctx.memory_mut(|m| m.open_popup(egui::Id::new("chat_phone_room_menu_list")));
+    egui::Popup::open_id(&ctx, egui::Id::unique("chat_phone_room_menu_list"));
     let out = settled(&ctx, &theme, &mut state, &PORTRAIT);
     let call = *texts_exactly(&out, humanity_core::i18n::t("chat.phone.call")).first().expect("the direct message's menu has no Call");
     let at = call.center();

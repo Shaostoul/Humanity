@@ -50,6 +50,8 @@ pub struct WorldInputs {
     pub config: wgpu::SurfaceConfiguration,
     pub supports_frame_capture: bool,
     pub patch_indirect: bool,
+    /// The adapter's downlevel flags (pages_gpu.rs `PagesGpu::downlevel`).
+    pub downlevel: wgpu::DownlevelFlags,
     pub background_bakes: bool,
     /// The bakes started with the device, if they were (a start that builds at once).
     pub bakes: Option<Bakes>,
@@ -68,6 +70,7 @@ impl PagesGpu {
             config: self.config.clone(),
             supports_frame_capture: self.supports_frame_capture,
             patch_indirect: self.patch_indirect,
+            downlevel: self.downlevel,
             background_bakes: self.background_bakes,
             bakes: self.bakes.take(),
             gate: None,

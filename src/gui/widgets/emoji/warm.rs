@@ -57,7 +57,7 @@ pub struct Sizes {
 
 impl Sizes {
     pub fn of(ctx: &egui::Context, body_size: f32) -> Sizes {
-        let button = ctx.style().text_styles.get(&egui::TextStyle::Button).map(|f| f.size).unwrap_or(body_size);
+        let button = ctx.global_style().text_styles.get(&egui::TextStyle::Button).map(|f| f.size).unwrap_or(body_size);
         Sizes { body: body_size, button, pixels_per_point: ctx.pixels_per_point() }
     }
 }

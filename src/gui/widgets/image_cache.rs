@@ -156,7 +156,7 @@ impl ImageCache {
     pub fn status(&self, url: &str) -> ImageStatus {
         if self.textures.contains_key(url) {
             let tex = &self.textures[url];
-            let [w, h] = tex.size();
+            let [w, h] = tex.resolution();
             ImageStatus::Ready { width: w as u32, height: h as u32 }
         } else if self.fetching.contains(url) {
             ImageStatus::Fetching
@@ -381,10 +381,7 @@ impl ImageCache {
                         .chunks_exact(4)
                         .map(|p| egui::Color32::from_rgba_unmultiplied(p[0], p[1], p[2], p[3]))
                         .collect();
-                    let image = ColorImage {
-                        size: [width as usize, height as usize],
-                        pixels,
-                    };
+                    let image = ColorImage::new([width as usize, height as usize], pixels);
                     let name = format!("chat_img:{}", url);
                     let handle = ctx.load_texture(&name, image, egui::TextureOptions::LINEAR);
                     self.decoded_at.insert(url.clone(), std::time::Instant::now());

@@ -20,12 +20,16 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
+pub mod drop_down;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
 // target (docs/design/phone-tester-path.md).
 pub mod touch;
 pub use touch::TouchField;
+// The app's text box through egui 0.37's widget themes: the margin and height of before (2026-12-07).
+pub mod text_box_style;
 // A flicked list keeps scrolling and slows to a stop, on a phone that draws few frames (2026-12-01).
 pub mod fling;
 pub mod tree;
@@ -75,6 +79,9 @@ pub mod waveform;
 // Panes side by side or stacked, each a card, with handles to drag between them (2026-10-19): the
 // Media page's list, viewer and details.
 pub mod panes;
+// One column at a time where a page's columns do not fit side by side (2026-12-07, a phone upright):
+// Crafting, Studio and the Solar System map.
+pub mod one_pane;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;
@@ -159,8 +166,8 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
     if !state.underwater {
         return;
     }
-    let painter = crate::gui::layers::painter(ctx, egui::Id::new("underwater_tint"), crate::gui::layers::Layer::Page);
-    let r = ctx.screen_rect();
+    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_tint"), crate::gui::layers::Layer::Page);
+    let r = ctx.content_rect();
     // v0.907 depth grading: light dies with depth. The wash deepens from
     // the v0.903 surface tint to near-opaque by ~1 km and the hue slides
     // toward abyssal navy by ~4 km, so the Marianas run actually goes
@@ -173,7 +180,7 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
     let gc = (46.0 * (1.0 - k2) + 7.0 * k2) as u8;
     let bc = (64.0 * (1.0 - k2) + 20.0 * k2) as u8;
     // theme-exempt: environmental water tint, not a UI token.
-    painter.rect_filled(r, 0.0, egui::Color32::from_rgba_unmultiplied(rc, gc, bc, a)); // theme-exempt: underwater wash
+    painter.rect_filled(r, 0.0, crate::gui::theme::translucent(egui::Color32::from_rgb(rc, gc, bc), a)); // theme-exempt: underwater wash
     // Depth readout: divers get one number they actually want. Top-center,
     // clear of both the vitals HUD (left) and compass strip (right).
     let txt = if d >= 1000.0 {
@@ -186,7 +193,7 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
         egui::Align2::CENTER_TOP,
         txt,
         egui::FontId::proportional(16.0),
-        egui::Color32::from_rgba_unmultiplied(210, 235, 245, 220), // theme-exempt: underwater HUD overlay
+        crate::gui::theme::translucent(egui::Color32::from_rgb(210, 235, 245), 220), // theme-exempt: underwater HUD overlay
     );
 }
 
@@ -230,7 +237,7 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
     // here, wrapped to the window (`toast_wrap_width`), so its height is known before it is
     // placed, and each stands above the one below by that one's real height: a fixed 40 point
     // step assumed every toast was one line.
-    let wrap_w = toast_wrap_width(ctx.screen_rect().width());
+    let wrap_w = toast_wrap_width(ctx.content_rect().width());
     let font = egui::FontId::proportional(theme.font_size_body);
     // From the top of the unfinished-software warning, which egui's anchor does not know about.
     let mut from_bottom = 48.0_f32 + crate::gui::bottom_strip::height(ctx);
@@ -242,7 +249,7 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
         } else {
             1.0
         };
-        let a = |c: Color32| Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (c.a() as f32 * alpha) as u8);
+        let a = |c: Color32| crate::gui::theme::translucent(c, (c.a() as f32 * alpha) as u8);
         // Colour carries the kind (green/blue/red). No leading font glyph: the app
         // font renders a check mark / warning sign as tofu, so we paint a small
         // filled dot instead (a shape, never tofu).
@@ -251,7 +258,7 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
             ToastKind::Info => theme.accent(),
             ToastKind::Error => theme.danger(),
         };
-        let text = ctx.fonts(|f| f.layout(t.text.clone(), font.clone(), a(theme.text_primary()), wrap_w));
+        let text = ctx.fonts_mut(|f| f.layout(t.text.clone(), font.clone(), a(theme.text_primary()), wrap_w));
         let y_off = -from_bottom;
         // The text (never shorter than the dot), the frame's 9 point top and bottom margins,
         // its stroke, and a small gap before the next toast up.
@@ -266,9 +273,9 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
         // privacy window's "Use this privacy level": the window could not be closed until they
         // faded. A painter draws in the layer and registers nothing, like the HUD (BUG-076).
         let size = egui::vec2(TOAST_CHROME_W + text.size().x, row_h + 2.0 * 9.0 + 3.0);
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         let frame = Rect::from_min_size(egui::pos2(screen.center().x - size.x / 2.0, screen.bottom() + y_off - size.y), size);
-        let painter = crate::gui::layers::painter(ctx, egui::Id::new(("hos_toast", i)), crate::gui::layers::Layer::Tooltip);
+        let painter = crate::gui::layers::painter(ctx, egui::Id::unique(("hos_toast", i)), crate::gui::layers::Layer::Tooltip);
         painter.rect(
             frame,
             CornerRadius::same(theme.border_radius as u8),
@@ -293,11 +300,11 @@ const TOAST_RECTS: &str = "hos_toast_rects";
 /// whose rect egui keeps (BUG-316), so a test or a check that places things round them reads
 /// these. Written by every `draw_toasts`, so never older than the last frame.
 pub fn toast_rects(ctx: &egui::Context) -> Vec<Rect> {
-    ctx.data(|d| d.get_temp::<Vec<Rect>>(egui::Id::new(TOAST_RECTS))).unwrap_or_default()
+    ctx.data(|d| d.get_temp::<Vec<Rect>>(egui::Id::unique(TOAST_RECTS))).unwrap_or_default()
 }
 
 fn keep_toast_rects(ctx: &egui::Context, rects: Vec<Rect>) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(TOAST_RECTS), rects));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(TOAST_RECTS), rects));
 }
 
 /// Styled card container with background.
@@ -370,7 +377,7 @@ pub fn card_suggested_label(ui: &mut Ui, theme: &Theme, text: &str) {
 /// section laid out at that width and cut off at the screen's edge. With a largest width set, egui
 /// wraps a cell's words: the last column takes what is left of its row, every other column at most
 /// its share (half the room for three columns and more, so a note in the middle wraps too).
-pub fn fitted_grid(id_salt: impl std::hash::Hash, columns: usize, ui: &Ui) -> egui::Grid {
+pub fn fitted_grid(id_salt: impl egui::AsIdSalt, columns: usize, ui: &Ui) -> egui::Grid {
     let room = ui.available_width().max(1.0);
     let share = if columns <= 2 { room } else { room / (columns as f32 - 1.0) };
     egui::Grid::new(id_salt).num_columns(columns).max_col_width(share)
@@ -471,7 +478,7 @@ pub fn tinted_section(
         ui.add_space(theme.spacing_sm);
         // Tinted background derived from the accent (alpha 18) — same
         // formula color_section used before extraction.
-        let tint = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 18);
+        let tint = crate::gui::theme::translucent(accent, 18);
         egui::Frame::NONE
             .fill(tint)
             .stroke(Stroke::new(1.5_f32, accent))
@@ -840,7 +847,16 @@ pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl F
         );
         // The row's words also NAME its control for a screen reader (a box or
         // a slider that paints itself has no words of its own; WCAG 4.1.2).
-        hint::with_name(ui, label, add_control);
+        // The control's pieces wrap in the room right of the label, kept to the top as before
+        // (2026-12-06: on a phone held sideways the Animations rows' choice buttons ran 836 points
+        // wide on a 610-point column, and egui then laid out every row after them that wide). The
+        // wrapping row starts one control high, as egui's `horizontal_wrapped` starts it: a
+        // wrapping layout's row is as tall as the room it is given, so given the rest of the page
+        // it took all of it.
+        hint::with_name(ui, label, |ui| {
+            let row = Vec2::new(ui.available_width(), ui.spacing().interact_size.y);
+            ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), add_control);
+        });
     });
 }
 
@@ -1182,7 +1198,7 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
         *value = !*value;
     }
     let name = hint::pending_name(ui).unwrap_or_default();
-    response.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *value, &name));
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), *value, &name));
     focus_ring(ui, theme, &response);
 
     if ui.is_rect_visible(rect) {
@@ -1608,7 +1624,7 @@ pub fn tree_list_ex(
 /// the app (garden towers/slots, mining, the inventory tree, future sections).
 pub fn expandable_row(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl egui::AsIdSalt,
     default_open: bool,
     force: Option<bool>,
     header: impl FnOnce(&mut Ui),
@@ -1731,7 +1747,7 @@ pub fn placeholder_tile(ui: &mut Ui, theme: &Theme, color: Color32, size: f32, g
 pub fn section_disclosure(
     ui: &mut Ui,
     theme: &Theme,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl egui::AsIdSalt,
     title: &str,
     force: Option<bool>,
 ) -> bool {
@@ -1956,12 +1972,12 @@ fn section_button(ui: &mut Ui, theme: &Theme, item: &SectionNavItem, is_active: 
     let text_color = if is_active { Color32::WHITE } else { theme.text_muted() };
     let a = item.accent;
     let fill = if is_active {
-        Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 30)
+        crate::gui::theme::translucent(a, 30)
     } else {
         Color32::TRANSPARENT
     };
     let stroke = if is_active {
-        Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(a.r(), a.g(), a.b(), 100))
+        Stroke::new(1.0_f32, crate::gui::theme::translucent(a, 100))
     } else {
         Stroke::NONE
     };

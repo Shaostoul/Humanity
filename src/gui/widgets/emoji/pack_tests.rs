@@ -38,7 +38,7 @@ fn fills(svg: &[u8]) -> Vec<[u8; 3]> {
 fn measure(image: &ColorImage) -> (f32, [u8; 3]) {
     let mut drawn = 0usize;
     let mut counts: HashMap<[u8; 3], usize> = HashMap::new();
-    for p in &image.pixels {
+    for p in image.pixels() {
         if p.a() >= 250 {
             drawn += 1;
             let q = |c: u8| (c / 8) * 8;
@@ -46,7 +46,7 @@ fn measure(image: &ColorImage) -> (f32, [u8; 3]) {
         }
     }
     let top = counts.into_iter().max_by_key(|(_, n)| *n).map(|(c, _)| c).unwrap_or([0, 0, 0]);
-    (drawn as f32 / image.pixels.len() as f32, top)
+    (drawn as f32 / image.pixels().len() as f32, top)
 }
 
 fn near(a: [u8; 3], b: [u8; 3]) -> bool {
@@ -66,7 +66,7 @@ fn a_rasterised_emoji_has_the_pictures_colours() {
         let bytes = svg(file);
         assert!(fills(&bytes).contains(&want), "{what}: the file's own fills hold the colour the test looks for");
         let image = rasterise(&bytes, 48, Outline::NONE).expect("the picture draws");
-        assert_eq!(image.size, [48, 48], "{what}: drawn at the asked size");
+        assert_eq!(image.resolution(), [48, 48], "{what}: drawn at the asked size");
         let (share, top) = measure(&image);
         let range = if file == "1F600" { 0.25..0.6 } else { 0.15..0.6 };
         assert!(range.contains(&share), "{what}: drawn share {share} (want {range:?})");
@@ -96,7 +96,7 @@ fn every_picture_in_the_pack_draws() {
         n += 1;
         let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
         match std::fs::read(&path).map_err(|e| e.to_string()).and_then(|b| rasterise(&b, 24, Outline::NONE)) {
-            Ok(image) if image.pixels.iter().any(|p| p.a() > 0) => {}
+            Ok(image) if image.pixels().iter().any(|p| p.a() > 0) => {}
             Ok(_) => failed.push(format!("{name}: blank")),
             Err(e) => failed.push(format!("{name}: {e}")),
         }
@@ -201,16 +201,16 @@ fn the_credit_is_cut_at_its_two_links() {
 /// Seen red 2026-11-20 with `button` painting its galley but not its pictures: "one picture" (left: 0, right: 1).
 #[test]
 fn a_reaction_button_draws_its_emoji_as_a_picture() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let (handle, source) = super::tests::stand_in(&ctx);
     super::install(&ctx, Some(source));
     let mut button_rect = egui::Rect::NOTHING;
     let frame = |ctx: &egui::Context, rect: &mut egui::Rect| {
-        ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 *rect = super::button::button(ui, "\u{1F44D}", egui::FontId::proportional(16.0), egui::vec2(26.0, 22.0), None).rect;
-            });
+            }));
         })
     };
     frame(&ctx, &mut button_rect);
@@ -236,11 +236,11 @@ fn painted_images(out: &egui::FullOutput, texture: egui::TextureId) -> Vec<egui:
 /// the asked size" (left: [24, 24], right: [20, 20]).
 #[test]
 fn the_installed_pack_uploads_a_drawn_picture() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let source = super::pack::pack_source(&ctx, &pack_dir()).expect("the pack installs");
     assert!(source.pack.is_some(), "a source from the pack is stamped, so it is read again when the pack changes");
     let id = source.pictures.picture("openmoji", "1F600", 20, Outline::NONE).expect("drawn");
     let manager = ctx.tex_manager();
     let meta = manager.read().meta(id).cloned().expect("the texture is the context's");
-    assert_eq!(meta.size, [20, 20], "uploaded at the asked size");
+    assert_eq!(meta.resolution, [20, 20], "uploaded at the asked size");
 }

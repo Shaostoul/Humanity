@@ -41,7 +41,7 @@ pub fn numbered(ui: &mut Ui, theme: &Theme, id_salt: &str, typed: &str) {
     ui.label(RichText::new(tn("phrase_typed.count", words.len() as i64, &[("total", &total)])).size(theme.font_size_small).color(count_color))
         .on_hover_text(t("phrase_typed.hint"));
     let columns = if ui.available_width() < 420.0 { 3 } else { 4 };
-    egui::Grid::new(egui::Id::new(id_salt).with("phrase_typed_grid"))
+    egui::Grid::new(egui::Id::unique(id_salt).with("phrase_typed_grid"))
         .num_columns(columns)
         .spacing([theme.spacing_md, theme.spacing_xs])
         .show(ui, |ui| {

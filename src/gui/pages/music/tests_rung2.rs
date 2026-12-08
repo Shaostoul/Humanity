@@ -26,14 +26,14 @@ fn frames(state: &mut GuiState, events: Vec<Vec<Event>>, before: impl FnMut(usiz
 
 /// [`frames`] in a window of `size` points (a tall one shows a whole tab without scrolling).
 fn frames_at(size: egui::Vec2, state: &mut GuiState, events: Vec<Vec<Event>>, mut before: impl FnMut(usize, &egui::Context)) -> egui::FullOutput {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut out = None;
     for (i, ev) in events.into_iter().enumerate() {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)), time: Some(i as f64 / 60.0), events: ev, ..Default::default() };
-        out = Some(ctx.run(input, |ctx| {
+        out = Some(ctx.run_pass(input, |ctx| {
             before(i, ctx);
             super::draw(ctx, &theme, state);
         }));
@@ -215,7 +215,7 @@ fn the_shortcuts_do_nothing_while_a_text_box_has_the_keyboard() {
     let (mut state, _) = music_state();
     state.settings.music.music_on = true;
     state.music_page.tab = Tab::Written;
-    let search = egui::Id::new(super::written::SEARCH_ID);
+    let search = egui::Id::unique(super::written::SEARCH_ID);
     frames(&mut state, vec![vec![], vec![], vec![], key(Key::Space), key(Key::N), key(Key::Num1)], |i, ctx| {
         if i == 2 {
             ctx.memory_mut(|m| m.request_focus(search));

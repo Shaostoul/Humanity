@@ -365,7 +365,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             // layout constantly - without a
                             // fixed id an incoming message
                             // dropped focus mid-edit.
-                            .id(egui::Id::new("chat_edit_input"))
+                            .id(egui::Id::unique("chat_edit_input"))
                             .desired_width(ui.available_width() - 130.0)
                             .desired_rows(2).layouter(&mut widgets::emoji::text_box::lines), ui).response;
                     ui.add_space(theme.spacing_xs);
@@ -527,13 +527,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 // menu prioritizes legibility over ornament.
                 if ui.button(humanity_core::i18n::t("chat.copy_text")).clicked() {
                     ui.ctx().copy_text(msg.content.clone());
-                    ui.close_menu();
                 }
                 // ↩ U+21A9 is in the Arrows block which IS in the
                 // loaded font — safe to keep.
                 if msg.timestamp_ms > 0 && ui.button(humanity_core::i18n::t("chat.quote_reply")).clicked() {
                     pending_reply = Some(reply::context_for(msg, &state.chat_active_channel, msg.timestamp_ms));
-                    ui.close_menu();
                 }
                 if msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("chat.pin_message")).clicked() {
                     pending_pins.push((
@@ -542,11 +540,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         msg.content.clone(),
                         msg.timestamp_ms,
                     ));
-                    ui.close_menu();
                 }
                 if is_own && msg.timestamp_ms > 0 && !is_private_channel(&msg.channel) && ui.button(humanity_core::i18n::t("common.edit")).clicked() {
                     pending_edit = Some((msg.timestamp_ms, msg.content.clone()));
-                    ui.close_menu();
                 }
                 // v0.281.0: Delete entry — own messages always; any
                 // message when the current user is admin or mod.
@@ -560,7 +556,6 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                             msg.sender_key.clone(),
                             msg.timestamp_ms,
                         ));
-                        ui.close_menu();
                     }
                 }
                 ui.separator();
@@ -569,13 +564,11 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 let a_person = !is_own && !msg.sender_key.is_empty() && msg.origin_server.is_empty();
                 if a_person && ui.button(humanity_core::i18n::t("chat.report")).on_hover_text(report_dialog::REPORT_TIP).clicked() {
                     pending_reports.push(ChatMessage::clone(msg));
-                    ui.close_menu();
                 }
                 if a_person
                     && ui.button(humanity_core::i18n::t("chat.block")).on_hover_text(blocking::BLOCK_TIP).clicked()
                 {
                     pending_blocks.push(msg.sender_key.clone());
-                    ui.close_menu();
                 }
             });
         }
@@ -641,7 +634,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // And wherever the popup really was drawn last frame: its reactions are the emoji
             // pack's pictures since 2026-11-20 (widgets/emoji/button.rs), a little wider than the
             // estimate's glyphs, and a pointer on ∞ past the estimate closed the popup.
-            let est_popup_rect = match ui.ctx().memory(|m| m.area_rect(egui::Id::new(("pill_expand", target_ts)))) {
+            let est_popup_rect = match ui.ctx().memory(|m| m.area_rect(egui::Id::unique(("pill_expand", target_ts)))) {
                 Some(drawn) if state.chat_open_popup_ts == Some(target_ts) => est_popup_rect.union(drawn),
                 _ => est_popup_rect,
             };
@@ -718,7 +711,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         thorn_rect_for_msg.center().y,
                     );
                     let full_ts = format_full_timestamp(msg.timestamp_ms);
-                    draw_full_timestamp(ui.ctx(), theme, egui::Id::new(("pill_ts_expand", msg.timestamp_ms)), ts_overlay_pos, &full_ts);
+                    draw_full_timestamp(ui.ctx(), theme, egui::Id::unique(("pill_ts_expand", msg.timestamp_ms)), ts_overlay_pos, &full_ts);
                 }
 
                 let overlay_pos = egui::pos2(
@@ -735,7 +728,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 );
                 ui.ctx().request_repaint();
                 // The page's own drop-down (layer 40): its reactions take clicks.
-                crate::gui::layers::area(ui.ctx(), egui::Id::new(("pill_expand", target_ts)), crate::gui::layers::Layer::PageFloat)
+                crate::gui::layers::area(ui.ctx(), egui::Id::unique(("pill_expand", target_ts)), crate::gui::layers::Layer::PageFloat)
                     .fixed_pos(overlay_pos)
                     .pivot(egui::Align2::LEFT_CENTER)
                     .interactable(true)
@@ -810,12 +803,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                                             .min_size(Vec2::new(26.0, 22.0))
                                             .corner_radius(CornerRadius::same(4))
                                     ).on_hover_text(humanity_core::i18n::t("chat.all_reactions"));
-                                    let inf_popup_id = egui::Id::new(("react_inf_popup", target_ts));
-                                    if inf_resp.clicked() {
-                                        ui.memory_mut(|m| m.toggle_popup(inf_popup_id));
-                                    }
-                                    egui::popup::popup_below_widget(
-                                        ui, inf_popup_id, &inf_resp,
+                                    let inf_popup_id = egui::Id::unique(("react_inf_popup", target_ts));
+                                    crate::gui::widgets::drop_down::drop_down(
+                                        &inf_resp, inf_popup_id, false,
                                         egui::PopupCloseBehavior::CloseOnClickOutside,
                                         |ui| {
                                             ui.set_min_width(280.0);
@@ -826,7 +816,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                                                     let min = Vec2::new(0.0, ui.spacing().interact_size.y); // as tall as egui's button
                                                     if crate::gui::widgets::emoji::button::button(ui, &clean, font, min, None).clicked() {
                                                         pending_reactions.push((target_from.clone(), target_ts, clean.clone()));
-                                                        ui.memory_mut(|m| m.close_popup());
+                                                        ui.close();
                                                     }
                                                 }
                                             });
@@ -977,7 +967,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         }
         // The server has this message of mine: its quiet mark, beside its time (chat/outbox.rs).
         if outbox::shows_mark(msg, &state.profile_public_key) && pill_rect_for_msg != egui::Rect::NOTHING {
-            outbox::draw_mark(ui, theme, pill_rect_for_msg, egui::Id::new(("sent_mark", &msg.channel, msg.timestamp_ms)));
+            outbox::draw_mark(ui, theme, pill_rect_for_msg, egui::Id::unique(("sent_mark", &msg.channel, msg.timestamp_ms)));
         }
         // A line of mine not (yet) posted: "Sending...", or "Not sent" with why (line_limit.rs).
         if msg.send_state != line_limit::LineSend::Posted {
@@ -1003,7 +993,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // Edit and send again: the refused line's words back in the box, ready to shorten.
     if let Some(words) = pending_send_again.take() {
         state.chat_input = words;
-        ui.ctx().memory_mut(|m| m.request_focus(egui::Id::new(composer::INPUT_ID)));
+        ui.ctx().memory_mut(|m| m.request_focus(egui::Id::unique(composer::INPUT_ID)));
     }
     if let Some(inv) = pending_join.take() {
         super::people::group_invite::join(ui.ctx(), state, &inv);

@@ -8,7 +8,7 @@ use crate::gui::theme::{load_theme, Theme};
 use crate::gui::{GuiPage, GuiState};
 
 fn ctx_and_theme() -> (egui::Context, Theme) {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -43,7 +43,7 @@ fn drawn(size: egui::Vec2, mut draw: impl FnMut(&egui::Context, &mut Theme)) -> 
     let mut last = None;
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
-        last = Some(ctx.run(input, |ctx| draw(ctx, &mut theme)));
+        last = Some(ctx.run_pass(input, |ctx| draw(ctx, &mut theme)));
     }
     texts(&last.expect("three frames ran"))
 }

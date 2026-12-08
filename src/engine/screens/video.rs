@@ -455,7 +455,7 @@ fn seek_bar(ui: &mut egui::Ui, theme: &Theme, view: &ScreenView, actions: &mut S
         ui.allocate_exact_size(egui::vec2(width, SEEK_BAR_H), egui::Sense::click_and_drag());
     #[cfg(test)]
     LAST_SEEK_RECT.with(|r| *r.borrow_mut() = Some(rect));
-    let id = ui.id().with("video_seek_scrub");
+    let id = ui.scope_id().with("video_seek_scrub");
     let mut scrub: Option<f32> = ui.memory(|m| m.data.get_temp(id));
 
     let at = |p: egui::Pos2| seek_fraction(p.x, rect.left(), rect.width());
@@ -520,22 +520,22 @@ pub fn draw_screen(
     actions: &mut ScreenActions,
 ) {
     actions.strip_top_frac = 1.0;
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     // The picture (or the notice) fills the whole surface; the strip floats
     // over it, so a film keeps its full height and the strip is an overlay,
     // not a squeeze.
     match (&view.notice, view.tex) {
         (Some(text), _) => {
-            egui::CentralPanel::default()
+            ctx.root_ui(|root| egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(theme.spacing_md))
-                .show(ctx, |ui| {
+                .show(root, |ui| {
                     ui.centered_and_justified(|ui| {
                         ui.label(egui::RichText::new(text).color(theme.text_primary()));
                     });
-                });
+                }));
         }
         (None, Some((id, w, h))) => {
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(egui::Color32::BLACK)).show(ctx, |ui| {
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(egui::Color32::BLACK)).show(root, |ui| {
                 let (sw, sh) = (screen.width().max(1.0), screen.height().max(1.0));
                 let scale = f32::min(sw / w.max(1) as f32, sh / h.max(1) as f32);
                 let size = egui::vec2(w as f32 * scale, h as f32 * scale);
@@ -547,19 +547,19 @@ pub fn draw_screen(
                     egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
                     egui::Color32::WHITE,
                 );
-            });
+            }));
         }
         (None, None) => {
             // Opened but no frame due yet: black, the way a display looks in
             // the instant before the first frame.
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(egui::Color32::BLACK)).show(ctx, |_| {});
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(egui::Color32::BLACK)).show(root, |_| {}));
         }
     }
     if view.strip {
         let bg = theme.bg_primary();
-        let fill = egui::Color32::from_rgba_unmultiplied(bg.r(), bg.g(), bg.b(), STRIP_ALPHA);
+        let fill = crate::gui::theme::translucent(bg, STRIP_ALPHA);
         // The video view's own controls are part of its page (41+, gui/layers.rs).
-        let area = crate::gui::layers::area(ctx, egui::Id::new("video_strip"), crate::gui::layers::Layer::Page)
+        let area = crate::gui::layers::area(ctx, egui::Id::unique("video_strip"), crate::gui::layers::Layer::Page)
             .anchor(egui::Align2::LEFT_BOTTOM, egui::Vec2::ZERO)
             .interactable(true)
             .show(ctx, |ui| {
@@ -1577,7 +1577,7 @@ mod tests {
     fn a_screen_starts_muted_and_unmute_turns_its_sound_on() {
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 1280, 720, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1280, 720, &theme);
         let mut p = VideoProvider::new(DEMO);
         p.open_with(&data_dir(), core.size());
         assert!(p.error().is_none(), "{:?}", p.error());
@@ -1621,7 +1621,7 @@ mod tests {
         sv::use_on_this_thread(StartAt::Set, 0.05, 0.8);
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 1280, 720, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1280, 720, &theme);
         let mut p = VideoProvider::new(DEMO);
         p.open_with(&data_dir(), core.size());
         assert!(p.error().is_none(), "{:?}", p.error());
@@ -1756,7 +1756,7 @@ mod tests {
     fn error_page_names_a_missing_file_and_offers_open() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        let mut core = ScreenCore::new("s", "video:media/nothing.webm", 640, 360, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:media/nothing.webm", 640, 360, &theme);
         assert_eq!(core.source, ScreenSource::Video("media/nothing.webm".into()));
 
         let mut p = VideoProvider::new("media/nothing.webm");
@@ -1791,7 +1791,7 @@ mod tests {
         crate::media::system_decoders_off_on_this_thread();
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 640, 360, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 640, 360, &theme);
         let mut p = VideoProvider::new(UNSUPPORTED);
         p.open_with(&data_dir(), core.size());
         assert!(p.player.is_none(), "a VP8 file never opens as it is");
@@ -2154,7 +2154,7 @@ mod tests {
     fn a_looked_at_or_paused_clip_draws_and_keeps_input_while_an_unwatched_one_drops_it() {
         let theme = load_theme();
         let mut state = GuiState::default();
-        let mut core = ScreenCore::new("s", "video:x", 1280, 720, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1280, 720, &theme);
         let mut p = VideoProvider::new(DEMO);
         p.open_with(&data_dir(), core.size());
         assert!(p.error().is_none(), "{:?}", p.error());
@@ -2312,7 +2312,7 @@ mod tests {
     #[test]
     fn notices_and_the_paused_picture_lay_out_at_the_display_size() {
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 1280, 720, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1280, 720, &theme);
         let mut p = VideoProvider::new(DEMO);
         p.open_with(&data_dir(), core.size());
         // Let a frame arrive, then pause with it in hand. Waits for the
@@ -2336,7 +2336,7 @@ mod tests {
             other => panic!("paused must draw, got {other:?}"),
         }
         // The error page too, for a clip that failed to open.
-        let mut core = ScreenCore::new("s", "video:x", 1024, 600, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1024, 600, &theme);
         let mut e = VideoProvider::new("media/nothing.webm");
         e.open_with(&data_dir(), core.size());
         core.set_size(320, 180);
@@ -2689,7 +2689,7 @@ mod tests {
     fn clicking_the_seek_bar_moves_the_film_to_that_point() {
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new("s", "video:x", 1280, 720, &theme);
+        let mut core = ScreenCore::new_headless("s", "video:x", 1280, 720, &theme);
         let mut p = VideoProvider::new(DEMO);
         p.open_with(&data_dir(), core.size());
         assert!(p.error().is_none(), "{:?}", p.error());

@@ -197,12 +197,12 @@ pub fn columns_that_fit<C: Copy + PartialEq>(room: f32, wanted: &[(C, f32)], dra
 /// right edge of what it scrolls). Returns the scrolling area's own rectangle (its right edge is
 /// where the scroll bar is).
 pub fn details_panel(ctx: &egui::Context, theme: &Theme, id: &str, default_width: f32, add: impl FnOnce(&mut Ui)) -> Rect {
-    egui::SidePanel::right(id.to_string())
+    ctx.root_ui(|root| egui::Panel::right(id.to_string())
         .resizable(true)
-        .default_width(default_width)
-        .width_range(340.0..=760.0)
+        .default_size(default_width)
+        .size_range(340.0..=760.0)
         .frame(egui::Frame::NONE.fill(theme.bg_card()).inner_margin(theme.spacing_lg).stroke(Stroke::new(1.0_f32, theme.border())))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             egui::ScrollArea::vertical()
                 .id_salt(format!("{id}_scroll"))
                 .auto_shrink([false, false])
@@ -212,7 +212,7 @@ pub fn details_panel(ctx: &egui::Context, theme: &Theme, id: &str, default_width
                     egui::Frame::NONE.inner_margin(egui::Margin { right: clear, ..Default::default() }).show(ui, add);
                 })
                 .inner_rect
-        })
+        }))
         .inner
 }
 
@@ -232,7 +232,7 @@ pub fn section_heading(ui: &mut Ui, theme: &Theme, text: &str, note: Option<&str
 
 /// Label-and-value rows (a long value wraps beside its label). `id` keeps the grid's own state
 /// apart from another's.
-pub fn facts(ui: &mut Ui, theme: &Theme, id: impl std::hash::Hash, rows: &[(&str, String)]) {
+pub fn facts(ui: &mut Ui, theme: &Theme, id: impl egui::AsIdSalt, rows: &[(&str, String)]) {
     egui::Grid::new(id).num_columns(2).spacing(Vec2::new(theme.spacing_md, theme.spacing_xs)).show(ui, |ui| {
         for (label, value) in rows {
             ui.label(RichText::new(*label).size(theme.font_size_small).color(theme.text_muted()));
@@ -279,14 +279,14 @@ mod tests {
     /// clear: a gap of 0 against 14".
     #[test]
     fn the_details_keep_clear_of_the_scroll_bar() {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let mut right = 0.0f32;
         let mut area = Rect::NOTHING;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0))), ..Default::default() };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_pass(input, |ctx| {
                 area = details_panel(ctx, &theme, "shelf_test_details", 440.0, |ui| {
                     ui.horizontal(|ui| {
                         ui.label("left");
@@ -304,6 +304,6 @@ mod tests {
         let gap = area.right() - right;
         assert!(area.width() > 300.0, "the details are there: {area:?}");
         assert!(gap >= theme.spacing_lg - 0.5, "the right-aligned text keeps clear: a gap of {gap} against {}", theme.spacing_lg);
-        assert!(gap > ctx.style().spacing.scroll.bar_width, "wider than the bar at its widest");
+        assert!(gap > ctx.global_style().spacing.scroll.bar_width, "wider than the bar at its widest");
     }
 }

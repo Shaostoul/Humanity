@@ -199,9 +199,9 @@ fn write_fields(body_id: &str, fields: &[(&str, String)]) -> Result<usize, Strin
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    egui::CentralPanel::default()
+    ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
-        .show(ctx, |ui| {
+        .show(root, |ui| {
             ui.label(
                 RichText::new("Planet Tuner")
                     .size(theme.font_size_title)
@@ -307,7 +307,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
                 draw_editors(ui, theme, state);
             });
-        });
+        }));
 }
 
 /// The live numbers card: what the simulation says about HERE, right now.

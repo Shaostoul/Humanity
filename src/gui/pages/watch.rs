@@ -35,7 +35,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         ctx.request_repaint();
     }
 
-    egui::CentralPanel::default().show(ctx, |ui| {
+    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
         ScrollArea::vertical().id_salt("watch_scroll").show(ui, |ui| {
             ui.add_space(theme.panel_margin);
             // The page title at the title size, like every other page. It was
@@ -58,7 +58,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             draw_directory(ui, theme, state);
         });
-    });
+    }));
 }
 
 /// The video surface + controls for the stream currently being watched.
@@ -98,7 +98,7 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(tex) = &state.watch_texture {
         // Fit the frame inside the box, preserving aspect ratio (letterbox).
-        let ts = tex.size_vec2();
+        let ts = tex.resolution_vec2();
         let scale = (rect.width() / ts.x).min(rect.height() / ts.y);
         let draw = egui::vec2(ts.x * scale, ts.y * scale);
         let img_rect = egui::Rect::from_center_size(rect.center(), draw);

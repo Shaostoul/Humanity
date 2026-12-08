@@ -223,7 +223,7 @@ fn picture_of(state: &GuiState, sender: &str, item: &Item, acts: &mut Vec<Act>) 
         tiles::Show::TooBig => Picture::None,
         tiles::Show::Load => match state.image_cache.get_texture(&key) {
             Some(tex) => {
-                let [w, h] = tex.size();
+                let [w, h] = tex.resolution();
                 Picture::Ready(tex.id(), egui::vec2(w as f32, h as f32))
             }
             None => {

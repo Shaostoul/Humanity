@@ -23,7 +23,7 @@ const TV: Vec2 = egui::vec2(2560.0, 1440.0);
 /// A headless app: a context with the fonts and the theme (a phone's touch sizes when `phone`).
 fn app(phone: bool) -> (egui::Context, Theme, Preview) {
     humanity_core::platform::device::set_phone_preview_here(Some(phone));
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -42,7 +42,7 @@ fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec
 /// [`frame`] at the clock time `time` (seconds), for what moves with time.
 fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, time: Option<f64>, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), time, events, ..Default::default() };
-    ctx.run(input, |ctx| {
+    ctx.run_pass(input, |ctx| {
         crate::gui::history::frame(ctx, state);
         em::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
@@ -151,7 +151,7 @@ fn the_breadcrumb_fits_by_hiding_the_parent_then_cutting_the_page() {
 /// the Menu; left: Menu, right: Notes" (as written).
 #[test]
 fn the_menu_is_a_step_back_returns_and_a_choice_takes_its_place() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     open(&ctx, &mut state, false);
     assert_eq!(state.active_page, GuiPage::Menu);
@@ -178,7 +178,7 @@ fn the_menu_is_a_step_back_returns_and_a_choice_takes_its_place() {
 /// left out of `phone_back`: "Back closes the rooms list and stays in Chat; left: Notes, right: Chat".
 #[test]
 fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     state.go(GuiPage::Chat, How::Beside);
     state.notify.panel_open = true;
@@ -188,10 +188,10 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
     open(&ctx, &mut state, false);
     assert!(phone_back(&ctx, &mut state));
     assert_eq!(state.active_page, GuiPage::Chat, "Back closes the Menu, back to the page under it");
-    ctx.data_mut(|d| d.insert_temp(Id::new("chat_phone_shows_rooms"), true));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("chat_phone_shows_rooms"), true));
     assert!(phone_back(&ctx, &mut state));
     assert_eq!(state.active_page, GuiPage::Chat, "Back closes the rooms list and stays in Chat");
-    assert_eq!(ctx.data(|d| d.get_temp::<bool>(Id::new("chat_phone_shows_rooms"))), Some(false), "the list is down");
+    assert_eq!(ctx.data(|d| d.get_temp::<bool>(Id::unique("chat_phone_shows_rooms"))), Some(false), "the list is down");
     assert!(phone_back(&ctx, &mut state));
     assert_eq!(state.active_page, GuiPage::Notes, "then Back goes back");
     let mut title = GuiState::default();
@@ -208,7 +208,7 @@ fn the_phones_back_button_closes_the_nearest_thing_then_goes_back() {
 #[test]
 fn the_phones_back_button_closes_my_code_then_the_people_list() {
     use crate::gui::pages::chat::people;
-    let ctx = egui::Context::default();
+    let ctx = crate::gui::headless::context();
     let mut state = on(GuiPage::Notes);
     state.go(GuiPage::Chat, How::Beside);
     people::set_shown(&ctx, true);
@@ -273,12 +273,12 @@ fn the_last_room_comes_back_after_a_restart_and_a_gone_room_falls_back_to_global
 #[test]
 fn every_separator_draws_in_the_apps_fonts() {
     let (ctx, theme, _p) = app(false);
-    let _ = ctx.run(egui::RawInput::default(), |_| {});
+    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
     let menu = crate::gui::navigation::menu();
     assert!(!menu.file.breadcrumb.separators.is_empty());
     for s in &menu.file.breadcrumb.separators {
         for c in s.text.chars() {
-            let has = ctx.fonts(|f| f.has_glyph(&FontId::proportional(theme.font_size_body), c));
+            let has = ctx.fonts_mut(|f| f.has_glyph(&FontId::proportional(theme.font_size_body), c));
             assert!(has, "{}: U+{:04X} is not in the app's fonts", s.id, c as u32);
         }
     }
@@ -317,13 +317,13 @@ fn the_bar_fits_a_phone_in_one_row() {
         }
         let bell = em::corner_rect(&ctx, &theme, em::bell_slot(true));
         for id in ["nav_back", "nav_menu_button", "nav_crumb_home", "nav_crumb_parent", "nav_crumb_more"] {
-            let Some(r) = drawn(&ctx, Id::new(id)) else { continue };
+            let Some(r) = drawn(&ctx, Id::unique(id)) else { continue };
             assert!(r.width() >= finger - 0.5 && r.height() >= finger - 0.5, "{page:?}: `{id}` is a finger either way: {r:?}");
             assert!(r.right() <= bell.left(), "{page:?}: `{id}` ends before the bell: {r:?}, the bell {bell:?}");
         }
-        assert!(drawn(&ctx, Id::new("nav_menu_button")).is_some(), "{page:?}: the Menu button is drawn");
-        assert!(drawn(&ctx, Id::new("help_toggle_button")).is_none(), "{page:?}: no help button with the bar");
-        if let Some(cur) = drawn(&ctx, Id::new("nav_crumb_current")) {
+        assert!(drawn(&ctx, Id::unique("nav_menu_button")).is_some(), "{page:?}: the Menu button is drawn");
+        assert!(drawn(&ctx, Id::unique("help_toggle_button")).is_none(), "{page:?}: no help button with the bar");
+        if let Some(cur) = drawn(&ctx, Id::unique("nav_crumb_current")) {
             assert!(cur.right() <= bell.left() + 0.5, "{page:?}: the page's name ends before the bell: {cur:?}");
         }
         let one_row = em::primary_height(&ctx, &theme) + theme.nav_separator_height;
@@ -350,7 +350,7 @@ fn the_bar_on_a_computer_shows_the_whole_path() {
     for want in [t("nav.menu"), t("nav.apps"), t("nav.notes"), "\u{b7}"] {
         assert!(bar.iter().any(|s| s == want), "`{want}` is in the bar: {bar:?}");
     }
-    assert!(drawn(&ctx, Id::new("nav_crumb_more")).is_none(), "nothing is hidden on the TV");
+    assert!(drawn(&ctx, Id::unique("nav_crumb_more")).is_none(), "nothing is hidden on the TV");
 }
 
 /// THE MENU PAGE LISTS EVERY PAGE OF THE ROWS, NOTHING COLLAPSED, AND A TAP ON A ROW OPENS ITS PAGE
@@ -369,7 +369,7 @@ fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
     let finger = theme.touch_target;
     for cat in &menu.desktop {
         for b in std::iter::once(&cat.button).chain(cat.items.iter()) {
-            let r = drawn(&ctx, Id::new(("menu_page_row", b.id.as_str()))).unwrap_or_else(|| panic!("the row for `{}` is drawn", b.id));
+            let r = drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).unwrap_or_else(|| panic!("the row for `{}` is drawn", b.id));
             assert!(r.height() >= finger - 0.5, "`{}`'s row is a finger tall: {r:?}", b.id);
             assert!(r.width() >= PHONE.x - 40.0, "`{}`'s row takes the width: {r:?}", b.id);
         }
@@ -378,7 +378,7 @@ fn the_menu_page_lists_every_page_and_a_tap_opens_it() {
         let _ = ch; // the chapters after are drawn below the pages; their radios are tested by the a11y walk
     }
     // The first row (Humanity) is on screen: tap it.
-    let row = drawn(&ctx, Id::new(("menu_page_row", "humanity"))).expect("Humanity's row");
+    let row = drawn(&ctx, Id::unique(("menu_page_row", "humanity"))).expect("Humanity's row");
     click(&ctx, &mut theme, &mut state, PHONE, row.center());
     assert_eq!(state.active_page, GuiPage::Humanity, "a tap on a row opens its page");
     assert!(state.back());
@@ -397,14 +397,14 @@ fn the_menu_takes_the_keyboard_and_gives_it_back() {
     for _ in 0..2 {
         frame(&ctx, &mut theme, &mut state, size, Vec::new());
     }
-    let button = Id::new(bar::MENU_BUTTON_ID);
+    let button = Id::unique(bar::MENU_BUTTON_ID);
     ctx.memory_mut(|m| m.request_focus(button));
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     key(&ctx, &mut theme, &mut state, size, egui::Key::Enter);
     assert_eq!(state.active_page, GuiPage::Menu, "Enter on the Menu button opens the Menu");
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
-    assert_eq!(ctx.memory(|m| m.focused()), Some(Id::new(("menu_page_row", "humanity"))), "the keyboard is on the Menu's first row");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(Id::unique(("menu_page_row", "humanity"))), "the keyboard is on the Menu's first row");
     assert!(state.back());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
     frame(&ctx, &mut theme, &mut state, size, Vec::new());
@@ -431,7 +431,7 @@ fn a_flick_keeps_the_menu_scrolling_then_it_slows_to_a_stop() {
     fn tick(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, t: &mut f64, events: Vec<egui::Event>) -> f32 {
         *t += 0.05;
         frame_at(ctx, theme, state, PHONE, Some(*t), events);
-        let row = Id::new(("menu_page_row", "humanity"));
+        let row = Id::unique(("menu_page_row", "humanity"));
         ctx.viewport(|v| v.prev_pass.widgets.get(row).map(|w| w.rect)).expect("Humanity's row").top()
     }
     let at = |y: f32| egui::pos2(200.0, y);

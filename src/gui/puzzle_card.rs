@@ -28,13 +28,13 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     };
     let mut cancel = false;
     let top = layers::urgent_top(ctx, theme, state.active_page);
-    layers::window(ctx, egui::Id::new(CARD), CARD, layers::Layer::Urgent)
+    layers::window(ctx, egui::Id::unique(CARD), CARD, layers::Layer::Urgent)
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_TOP, [0.0, top])
         .fixed_size(egui::Vec2::new(380.0, 0.0))
-        .frame(egui::Frame::window(&ctx.style()).fill(theme.bg_card()))
+        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
             ui.label(RichText::new(tf("puzzle.working", &[("n", &seconds_to_say(seconds))])).size(theme.font_size_body).color(theme.text_primary()).strong());
             ui.label(RichText::new(t("puzzle.why")).size(theme.font_size_small).color(theme.text_secondary()));
