@@ -561,6 +561,8 @@ function updateAttachButton() {
   const inPrivate = where.startsWith('dm:') || where.startsWith('group:');
   btn.style.display = inPrivate && !attachInPrivateAllowed() ? 'none' : '';
   if (where.startsWith('dm:')) askAcceptsFiles(where.slice(3));
+  // Voice beside it, in a DM or a group only (chat-voice-notes.js, 2026-12-08).
+  if (window.HosVoiceNotes) HosVoiceNotes.refreshButton();
 }
 window.updateAttachButton = updateAttachButton;
 

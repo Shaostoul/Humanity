@@ -43,6 +43,9 @@ scripts/vps/* text eol=lf
 *.mp4       binary
 *.vob       binary
 *.VOB       binary
+# Voice messages' Ogg Opus fixtures (scripts/tests/fixtures/voice-note-*.opus, 2026-12-08), which
+# both apps' tests decode byte for byte.
+*.opus      binary
 
 # The describe fixtures (tests/fixtures/describe/, written by
 # scripts/make-describe-fixtures.js): pictures and videos built byte by byte,

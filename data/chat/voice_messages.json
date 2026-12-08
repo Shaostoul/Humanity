@@ -1,0 +1,23 @@
+{
+  "about": "Voice messages (2026-12-08, docs/design/voice-messages.md; the village pilot's gap C4 in docs/design/mobile-pilot.md). Read by both apps: the desktop and phone app (src/net/voice_note.rs, built in as a fallback) and the website (web/chat/chat-voice-notes.js fetches /data/chat/voice_messages.json). Every voice message is one Ogg Opus file (RFC 7845), mono, sent as a sealed attachment. max_seconds: the longest message; held by a test to fit, at max_bytes_per_second, inside the smallest private-file limit any server may set (1 MB, relay/storage/roles.rs with_limits_in_range), so a voice message never fails for its size on any server. max_bytes_per_second: the most a voice message may cost per second of sound, checked by the sending app before it sends and by the playing app before it fetches (the website's recorder cannot always be held to the chosen bitrate). min_ms: shorter recordings are not sent (a slip of the finger). tap_ms: a press shorter than this starts hands-free recording (tap to start, Send to stop) instead of hold-to-record, for people who cannot hold. slide_cancel_points: how far the pointer must move from the button while holding before letting go cancels. levels: the bitrates a person can choose in Settings > Files in messages; label_key and hint_key name words in data/i18n/en.json.",
+  "max_seconds": 300,
+  "max_bytes_per_second": 3400,
+  "min_ms": 700,
+  "tap_ms": 350,
+  "slide_cancel_points": 72,
+  "default_level": "smaller",
+  "levels": [
+    {
+      "id": "smaller",
+      "bitrate_bps": 12000,
+      "label_key": "voice_note.level_smaller",
+      "hint_key": "voice_note.level_smaller_hint"
+    },
+    {
+      "id": "clearer",
+      "bitrate_bps": 16000,
+      "label_key": "voice_note.level_clearer",
+      "hint_key": "voice_note.level_clearer_hint"
+    }
+  ]
+}

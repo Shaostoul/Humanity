@@ -68,11 +68,11 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
     use crate::relay::handlers::reach::ReachSettings;
     let settings = RelayMessage::ReachSettings {
         to: "me".into(),
-        settings: ReachSettings { message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
+        settings: ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
     };
     assert_eq!(
         serde_json::to_value(&settings).unwrap(),
-        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "call": "chosen", "trade": "friends" } }),
+        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
         "the settings carry exactly type and settings"
     );
     let refused = RelayMessage::ReachRefused { sender: "me".into(), kind: "message".into(), to: "them".into(), request: false };
@@ -88,17 +88,18 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
         serde_json::json!({ "type": "reach_refused", "kind": "message", "to": "them", "request": true }),
         "a refused contact request carries request: true"
     );
-    let put = |extra: serde_json::Value| -> (bool, bool) {
+    let put = |extra: serde_json::Value| -> (bool, bool, bool) {
         let mut v = serde_json::json!({ "type": "dm_put", "to": "them", "content": "{}" });
         v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         match serde_json::from_value::<RelayMessage>(v).expect("dm_put parses") {
-            RelayMessage::DmPut { contact_request, group_report, .. } => (contact_request, group_report),
+            RelayMessage::DmPut { contact_request, group_report, voice_message, .. } => (contact_request, group_report, voice_message),
             other => panic!("expected DmPut, got {other:?}"),
         }
     };
-    assert_eq!(put(serde_json::json!({ "contact_request": true })), (true, false), "a contact request is read");
-    assert_eq!(put(serde_json::json!({ "group_report": true })), (false, true), "a group report is read (10j)");
-    assert_eq!(put(serde_json::json!({})), (false, false), "and an ordinary dm_put is neither");
+    assert_eq!(put(serde_json::json!({ "contact_request": true })), (true, false, false), "a contact request is read");
+    assert_eq!(put(serde_json::json!({ "group_report": true })), (false, true, false), "a group report is read (10j)");
+    assert_eq!(put(serde_json::json!({ "voice_message": true })), (false, false, true), "a voice message is read (2026-12-08)");
+    assert_eq!(put(serde_json::json!({})), (false, false, false), "and an ordinary dm_put is none of them");
 }
 
 /// The flags of a `dm_put` become one ask of the gate (handlers/reach.rs `DmAsk::from_flags`): a
@@ -109,10 +110,20 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
 #[test]
 fn a_dm_puts_flags_make_one_ask() {
     use crate::relay::handlers::reach::DmAsk;
-    assert_eq!(DmAsk::from_flags(false, false), DmAsk::Ordinary);
-    assert_eq!(DmAsk::from_flags(true, false), DmAsk::ContactRequest);
-    assert_eq!(DmAsk::from_flags(false, true), DmAsk::GroupReport);
-    assert_eq!(DmAsk::from_flags(true, true), DmAsk::ContactRequest, "both flags: a contact request");
+    use crate::relay::handlers::reach::Kind;
+    assert_eq!(DmAsk::from_flags(false, false, false), DmAsk::Ordinary);
+    assert_eq!(DmAsk::from_flags(true, false, false), DmAsk::ContactRequest);
+    assert_eq!(DmAsk::from_flags(false, true, false), DmAsk::GroupReport);
+    assert_eq!(DmAsk::from_flags(true, true, false), DmAsk::ContactRequest, "both flags: a contact request");
+    // A voice message (2026-12-08) only when neither of the other two is set, and it alone is
+    // checked as the voice_message kind.
+    assert_eq!(DmAsk::from_flags(false, false, true), DmAsk::VoiceMessage);
+    assert_eq!(DmAsk::from_flags(true, false, true), DmAsk::ContactRequest, "a contact request wins over a voice message");
+    assert_eq!(DmAsk::from_flags(false, true, true), DmAsk::GroupReport, "a group report wins over a voice message");
+    assert_eq!(DmAsk::VoiceMessage.kind(), Kind::VoiceMessage);
+    for ask in [DmAsk::Ordinary, DmAsk::ContactRequest, DmAsk::GroupReport] {
+        assert_eq!(ask.kind(), Kind::Message, "{ask:?} is checked as a message");
+    }
 }
 
 /// The answer to a `dm_put` (spec 10l of blocking-and-safe-mode.md, handlers/dm_answer.rs),

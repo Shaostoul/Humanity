@@ -3,7 +3,8 @@
 //! them out, Open in Chat beside it (gui/bottom_strip/chat_footer.rs).
 //!
 //! - **A desktop** ([`inline`]): search, the pins (with their count), the commands' help and Attach
-//!   in the box's row, before Send, as they always were.
+//!   in the box's row, before Send, as they always were, then Voice in a direct message or a group
+//!   (chat/voice_note.rs, 2026-12-08).
 //! - **A phone** ([`phone_row`]; docs/design/chat-layout.md, "The phone layout", target 3): the box
 //!   takes the bar's whole width, and ONE row under it holds Attach, the message tools (search,
 //!   the pins and the commands' help in one menu, each item with its hint) and Send at the row's
@@ -66,6 +67,8 @@ pub(super) fn inline(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, bar
     if !attach_step::attach_off_here(state) && widgets::Button::secondary(t("chat.attach")).tooltip_above(&tip, bar_top).show(ui, theme) {
         press_attach(state, limit);
     }
+    // Voice, in a direct message or a group (chat/voice_note.rs).
+    super::voice_note::button(ui, theme, state, false);
 }
 
 /// Attach and the message tools (search, the pins, the commands' help in one menu), in the row
@@ -79,6 +82,8 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             press_attach(state, limit);
         }
     }
+    // Voice, in a direct message or a group (chat/voice_note.rs).
+    super::voice_note::button(ui, theme, state, true);
 
     // The message tools: one square a finger wide, its list opening above it.
     let side = theme.touch_target;

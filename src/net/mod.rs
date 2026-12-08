@@ -225,6 +225,17 @@ pub mod webrtc;
 #[cfg(feature = "native")]
 pub mod voice;
 
+/// Ogg Opus files (RFC 7845): the one format a voice message is, written and read here and by the
+/// website's twin (web/shared/ogg-opus.js), with no codec in it (2026-12-08).
+#[cfg(feature = "native")]
+pub mod ogg_opus;
+
+/// Voice messages (2026-12-08, docs/design/voice-messages.md): the rules from
+/// data/chat/voice_messages.json, a recording made into one Ogg Opus file and back, and the
+/// recorder, which opens the microphone the way a call does (`voice`).
+#[cfg(feature = "native")]
+pub mod voice_note;
+
 /// Live video publishing (v0.853): GPU frame -> downscale -> JPEG -> binary
 /// WebSocket -> the relay's /live/pub fanout. This is what makes Studio's
 /// "Go Live" actually leave the machine. See `docs/design/streaming.md`.

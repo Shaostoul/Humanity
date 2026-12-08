@@ -196,6 +196,31 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         widgets::setting_hint(ui, theme, hint, t("chat_data.mobile_data_about"));
     }
 
+    // Voice messages (2026-12-08, chat/voice_note.rs): the level this device records at, each with
+    // what a minute of it costs, from data/chat/voice_messages.json (the levels are data).
+    {
+        use crate::gui::widgets::hint::Hint;
+        use humanity_core::i18n::{t, t_dyn, tf};
+        let rules = crate::net::voice_note::rules();
+        let chosen = rules.level(&state.settings.files_in_messages.voice_level).id.clone();
+        let mut pick = chosen.clone();
+        widgets::form_row(ui, theme, t("voice_note.level_title"), |ui| {
+            for level in &rules.levels {
+                ui.radio_value(&mut pick, level.id.clone(), t_dyn(&level.label_key)).hint_dyn(&level.hint_key);
+            }
+        });
+        if pick != chosen {
+            state.settings.files_in_messages.voice_level = pick;
+            state.settings_dirty = true;
+        }
+        let sizes: Vec<String> = rules
+            .levels
+            .iter()
+            .map(|l| tf("voice_note.kb_per_minute", &[("name", &t_dyn(&l.label_key)), ("kb", &l.kb_per_minute())]))
+            .collect();
+        widgets::setting_hint(ui, theme, hint, &format!("{} {}", t("voice_note.level_intro"), sizes.join(" ")));
+    }
+
     if widgets::toggle(ui, theme, "Show the attach button in private conversations", &mut state.settings.files_in_messages.attach_button) {
         state.settings_dirty = true;
     }

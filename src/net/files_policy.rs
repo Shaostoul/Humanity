@@ -121,6 +121,10 @@ pub struct FilesInMessages {
     pub accept_seen: BTreeMap<String, String>,
     /// "Pictures on mobile data": Load them, or Tap to load (the default).
     pub pictures_on_mobile_data: MobileDataPictures,
+    /// The voice-message level this device records at (2026-12-08): the `id` of one of the levels
+    /// in data/chat/voice_messages.json. Empty, or an id the file no longer lists, means the
+    /// file's `default_level` (`net::voice_note::level`).
+    pub voice_level: String,
 }
 
 impl Default for FilesInMessages {
@@ -135,6 +139,7 @@ impl Default for FilesInMessages {
             accept_chosen: false,
             accept_seen: BTreeMap::new(),
             pictures_on_mobile_data: MobileDataPictures::default(),
+            voice_level: String::new(),
         }
     }
 }

@@ -333,6 +333,46 @@ pub fn build_file_marker_unchecked(att: &DmAttachment) -> String {
     format!("{FILE_MARKER}{}", B64.encode(json.as_bytes()))
 }
 
+/// The type every voice message carries (2026-12-08, docs/design/voice-messages.md): an Ogg Opus
+/// file (RFC 7845), the one format both apps record and play (net/ogg_opus.rs, web/shared/ogg-opus.js).
+pub const VOICE_MIME: &str = "audio/ogg";
+/// The name a voice message's file goes by (`.opus`, the extension RFC 7845 recommends).
+pub const VOICE_FILE_NAME: &str = "voice-message.opus";
+
+/// The FILE_MARKER for a recorded voice message: the same fields in the same order, then
+/// `"voice":{"ms":<its length in milliseconds>}`, which both apps read as "draw a player row, not a
+/// file card" (and which makes the sending app flag the `dm_put` `voice_message`, so the
+/// recipient's voice-message setting applies, net/reach.rs). The length rides in the marker so the
+/// row shows it before anything is fetched. Both apps write and read this field (the web's
+/// `pqBuildFileMarker`); the shared fixture is scripts/tests/fixtures/file-marker-voice.json.
+pub fn build_voice_marker(att: &DmAttachment, ms: u64) -> String {
+    #[derive(serde::Serialize)]
+    struct Voice {
+        ms: u64,
+    }
+    #[derive(serde::Serialize)]
+    struct WithVoice<'a> {
+        #[serde(flatten)]
+        att: &'a DmAttachment,
+        voice: Voice,
+    }
+    let json = serde_json::to_string(&WithVoice { att, voice: Voice { ms } }).unwrap_or_default();
+    format!("{FILE_MARKER}{}", B64.encode(json.as_bytes()))
+}
+
+/// A voice message's length in milliseconds, when `text` is the marker of one: a FILE_MARKER whose
+/// `mime` is [`VOICE_MIME`] and whose `voice.ms` is a whole number above zero. Anything else (a
+/// file, a picture, a marker claiming voice in another type) is None and shows as a file card.
+pub fn file_marker_voice_ms(text: &str) -> Option<u64> {
+    let rest = text.strip_prefix(FILE_MARKER)?;
+    let json = B64.decode(rest.trim()).ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&json).ok()?;
+    if v.get("mime").and_then(|m| m.as_str()) != Some(VOICE_MIME) {
+        return None;
+    }
+    v.get("voice").and_then(|x| x.get("ms")).and_then(|m| m.as_u64()).filter(|ms| *ms > 0)
+}
+
 /// Whether a FILE_MARKER says its sender's app could not check the file (`"unchecked": true`).
 pub fn file_marker_unchecked(text: &str) -> bool {
     let Some(rest) = text.strip_prefix(FILE_MARKER) else { return false };

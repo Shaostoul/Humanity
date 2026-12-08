@@ -124,6 +124,16 @@
 //     test passes.
 //  crypto.js: CTL_PERMIT spelled '[[hum:permit]]': "the web's permit marker is not the desktop
 //     app's".
+//
+// Red first, 2026-12-08 (voice messages, gap C4; in a copy of web/ named by HOS_WEB_DIR):
+//  reach.js as at HEAD (three kinds, before voice_message): 21 tests failed, among them "the safe
+//     defaults", "before the relay speaks: the safe defaults, not changeable, voice messages the
+//     second row (2026-12-08)", the In use now line without "Voice messages", and
+//     "voice_message/nobody is a kind and an audience the web knows" (the 20 arms of
+//     src/net/reach.rs). With the new reach.js back, every test passes.
+//  chat-privacy.js: the voice check taken out of reachScreenDm failed "a friend's voice message
+//     under Nobody is not stored"; the voice_message branch taken out of onReachRefused failed "a
+//     refused voice message has its own notice" (the last test in this file).
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -438,8 +448,9 @@ test("the buckets match and a request is the marker and a pass", async () => {
   for (const [audience, w, want] of table) {
     assert.equal(reach.reachAllows(audience, "call", w), want, `${audience} ${JSON.stringify(w)}`);
   }
-  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", call: "chosen", trade: "friends" }, "the safe defaults");
-  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes" }), { message: "anyone", call: "chosen", trade: "friends" });
+  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }, "the safe defaults");
+  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes" }), { message: "anyone", voice_message: "friends", call: "chosen", trade: "friends" });
+  assert.ok(reach.reachSetFrame({ voice_message: "anyone" }), "voice messages are a kind the relay takes");
   assert.equal(reach.reachSetFrame({ message: "anyone", bogus: "friends" }), null, "an unknown kind refuses the whole set");
   assert.equal(reach.reachSetFrame({ message: "everyone" }), null, "an unknown audience refuses the whole set");
   assert.equal(reach.reachSetFrame({}), null);
@@ -453,15 +464,16 @@ test("reach_settings drives what the Safety page shows", async () => {
   let m = model();
   assert.equal(m.known, false);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.label, r.audience, r.disabled]), [
-    ["message", "Messages", "friends", true], ["call", "Calls", "chosen", true], ["trade", "Trades", "friends", true],
-  ], "before the relay speaks: the safe defaults, not changeable");
+    ["message", "Messages", "friends", true], ["voice_message", "Voice messages", "friends", true], ["call", "Calls", "chosen", true],
+    ["trade", "Trades", "friends", true],
+  ], "before the relay speaks: the safe defaults, not changeable, voice messages the second row (2026-12-08)");
   assert.ok(html(m).includes("Waiting for this server"), "and the page says why");
 
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "friends", trade: "nobody" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", voice_message: "groups", call: "friends", trade: "nobody" } });
   m = model();
   assert.equal(m.known, true);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.audience, r.disabled]), [
-    ["message", "anyone", false], ["call", "friends", false], ["trade", "nobody", false],
+    ["message", "anyone", false], ["voice_message", "groups", false], ["call", "friends", false], ["trade", "nobody", false],
   ], "the relay's word is what the rows show");
   for (const r of m.rows) {
     assert.equal(r.explain, reach.reachExplain(r.kind, r.audience), "each row explains its choice");
@@ -471,6 +483,7 @@ test("reach_settings drives what the Safety page shows", async () => {
   assert.ok(!page.includes("Waiting for this server"));
   const rowHtml = (kind) => page.slice(page.indexOf(`data-kind="${kind}"`), page.indexOf("</select>", page.indexOf(`data-kind="${kind}"`)));
   assert.ok(rowHtml("message").includes('<option value="anyone" selected>'), "Messages shows Anyone");
+  assert.ok(rowHtml("voice_message").includes('<option value="groups" selected>'), "Voice messages shows Friends and people in my groups");
   assert.ok(rowHtml("call").includes('<option value="friends" selected>'), "Calls shows Friends");
   assert.ok(rowHtml("trade").includes('<option value="nobody" selected>'), "Trades shows Nobody");
   assert.ok(!rowHtml("message").includes(" disabled"), "and they can be changed");
@@ -743,28 +756,34 @@ test("10c-ii: the ticks and the pass they give", () => {
 test("10c-ii: the lines above the list, and each row's help sentence", () => {
   assert.equal(reach.REACH_TICKS_NOTE, "These ticks count for a row set to People I choose.");
   const use = reach.reachTicksInUse;
-  const S = (message, call, trade) => ({ message, call, trade });
+  // The four rows (voice messages since 2026-12-08): the desktop app's own cases in src/net/reach.rs.
+  const S = (message, voice_message, call, trade) => ({ message, voice_message, call, trade });
   // None set to People I choose.
-  assert.equal(use(S("friends", "friends", "friends")), "Not in use now: no row is set to People I choose.");
-  assert.equal(use(S("nobody", "anyone", "groups")), "Not in use now: no row is set to People I choose.");
+  assert.equal(use(S("friends", "friends", "friends", "friends")), "Not in use now: no row is set to People I choose.");
+  assert.equal(use(S("nobody", "nobody", "anyone", "groups")), "Not in use now: no row is set to People I choose.");
   // One: the spec's own example, which is also the safe defaults.
-  assert.equal(use(S("friends", "chosen", "friends")), "In use now: Calls. Messages and Trades are set to Friends, so every friend gets through for those.");
-  assert.equal(use(null), use(S("friends", "chosen", "friends")), "the defaults read as the spec's example");
-  assert.equal(use(S("anyone", "nobody", "chosen")),
-    "In use now: Trades. Messages are set to Anyone, so anyone gets through for those. Calls are set to Nobody, so no one gets through for those.");
-  assert.equal(use(S("chosen", "friends", "nobody")),
-    "In use now: Messages. Calls are set to Friends, so every friend gets through for those. Trades are set to Nobody, so no one gets through for those.");
-  // Two.
-  assert.equal(use(S("chosen", "chosen", "groups")),
-    "In use now: Messages and Calls. Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.");
-  assert.equal(use(S("chosen", "anyone", "chosen")), "In use now: Messages and Trades. Calls are set to Anyone, so anyone gets through for those.");
-  // All three.
-  assert.equal(use(S("chosen", "chosen", "chosen")), "In use now: Messages, Calls and Trades.");
+  assert.equal(use(S("friends", "friends", "chosen", "friends")),
+    "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.");
+  assert.equal(use(null), use(S("friends", "friends", "chosen", "friends")), "the defaults read as the spec's example");
+  assert.equal(use(S("anyone", "friends", "chosen", "friends")),
+    "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Trades are set to Friends, so every friend gets through for those.");
+  assert.equal(use(S("groups", "groups", "chosen", "groups")),
+    "In use now: Calls. Messages, Voice messages and Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.");
+  assert.equal(use(S("nobody", "friends", "chosen", "anyone")),
+    "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Trades are set to Anyone, so anyone gets through for those.");
+  // Two and three.
+  assert.equal(use(S("chosen", "nobody", "nobody", "chosen")),
+    "In use now: Messages and Trades. Voice messages and Calls are set to Nobody, so no one gets through for those.");
+  assert.equal(use(S("chosen", "chosen", "chosen", "friends")),
+    "In use now: Messages, Voice messages and Calls. Trades are set to Friends, so every friend gets through for those.");
+  // All four.
+  assert.equal(use(S("chosen", "chosen", "chosen", "chosen")), "In use now: Messages, Voice messages, Calls and Trades.");
 
-  // Every one of the 125 mixes: each row named once, a chosen one under "In use now", any
-  // other beside its audience's name.
-  for (const m of reach.REACH_AUDIENCES) for (const c of reach.REACH_AUDIENCES) for (const t of reach.REACH_AUDIENCES) {
-    const s = S(m, c, t);
+  // Every one of the 625 mixes: each row named once, a chosen one under "In use now", any
+  // other beside its audience's name. ("Voice messages" holds "messages", never "Messages".)
+  const A = reach.REACH_AUDIENCES;
+  for (const m of A) for (const v of A) for (const c of A) for (const t of A) {
+    const s = S(m, v, c, t);
     const line = use(s);
     const chosen = reach.REACH_KINDS.filter((k) => s[k] === "chosen");
     if (!chosen.length) { assert.equal(line, reach.REACH_TICKS_UNUSED); continue; }
@@ -927,7 +946,7 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   });
   const box = (key, kind) => card.boxes.find((b) => b.dataset.tickKey === key && b.dataset.tickKind === kind);
 
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" } });
   chose(store, ANN, "call,invite,message,trade,voice_message");
   chose(store, CY, "invite");
   store.recordPassSent(ANN, "aa".repeat(16), "call,invite,message,trade,voice_message");
@@ -939,7 +958,7 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
     ["Ben", { message: true, call: false, trade: true }],
     ["Cy", { message: false, call: false, trade: false }],
   ], "each friend I gave a pass, by name, with the ticks I chose (the defaults for Ben, who has no choice)");
-  assert.equal(m.ticksInUse, "In use now: Calls. Messages and Trades are set to Friends, so every friend gets through for those.");
+  assert.equal(m.ticksInUse, "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.");
 
   fn("renderSafetyPanel")();
   const page = card.innerHTML;
@@ -951,7 +970,8 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   assert.ok(note >= 0 && inUse > note && firstFriend > inUse, "the line about the ticks, then which rows use them, then the friends");
   for (const key of [ANN, BEN, CY]) {
     assert.equal(page.split(`data-chosen-key="${key}"`).length - 1, 1, "each friend once");
-    assert.deepEqual(card.boxes.filter((b) => b.dataset.tickKey === key).map((b) => b.dataset.tickKind), ["message", "call", "trade"], "with three ticks");
+    assert.deepEqual(card.boxes.filter((b) => b.dataset.tickKey === key).map((b) => b.dataset.tickKind), ["message", "call", "trade"],
+      "with three ticks (no voice tick: the Message tick carries voice messages, as on the desktop)");
   }
   assert.ok(page.includes(`aria-label="Ben: Message"`) && page.includes("<span>Call</span>") && page.includes("<span>Trade</span>"), "labelled Message, Call and Trade");
   assert.deepEqual([box(BEN, "message").checked, box(BEN, "call").checked, box(BEN, "trade").checked], [true, false, true], "drawn as the pass has them");
@@ -977,9 +997,9 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   assert.ok(!card.innerHTML.includes("(updating their pass)"));
 
   // The line follows the rows.
-  await handle({ type: "reach_settings", settings: { message: "chosen", call: "chosen", trade: "nobody" } });
-  assert.ok(card.innerHTML.includes("In use now: Messages and Calls. Trades are set to Nobody, so no one gets through for those."));
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "anyone", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "chosen", voice_message: "chosen", call: "chosen", trade: "nobody" } });
+  assert.ok(card.innerHTML.includes("In use now: Messages, Voice messages and Calls. Trades are set to Nobody, so no one gets through for those."));
+  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "anyone", trade: "friends" } });
   assert.ok(card.innerHTML.includes(reach.REACH_TICKS_UNUSED));
 
   // No friends yet.
@@ -999,20 +1019,20 @@ test("each row's help sentence is the desktop app's, read out of src/net/reach.r
   assert.ok(start > 0, "reach.rs has Audience::meaning");
   const body = rust.slice(start, rust.indexOf("pub struct ReachSettings", start));
   const arms = [...body.matchAll(/\(ReachKind::(\w+), Audience::(\w+)\)\s*=>\s*\{?\s*"((?:[^"\\]|\\.)*)"/g)];
-  assert.equal(arms.length, 15, "one sentence for each kind and audience");
+  assert.equal(arms.length, 20, "one sentence for each kind and audience (four kinds since voice messages, 2026-12-08)");
   const unescape = (s) => {
     assert.ok(!/\\[^"\\]/.test(s), "only \\\" and \\\\ escapes in these strings");
     return s.replace(/\\(["\\])/g, "$1");
   };
   const seen = new Set();
   for (const [, kind, audience, said] of arms) {
-    const k = kind.toLowerCase();
+    const k = kind.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase(); // VoiceMessage -> voice_message
     const a = audience.toLowerCase();
     assert.ok(reach.REACH_KINDS.includes(k) && reach.REACH_AUDIENCES.includes(a), `${k}/${a} is a kind and an audience the web knows`);
     seen.add(k + "/" + a);
     assert.equal(reach.reachExplain(k, a), unescape(said), `${k} under ${a}: the desktop app's words`);
   }
-  assert.equal(seen.size, 15, "every pair once");
+  assert.equal(seen.size, 20, "every pair once");
   assert.equal(reach.reachExplain("message", "everyone"), "", "nothing for an audience it does not know");
 });
 
@@ -1646,4 +1666,72 @@ test("10: a permit note is never stored, listed, notified or made a contact requ
   assert.equal(store.conversation(ANN).length, 2, "the control: a friend's plain DM is kept");
   assert.deepEqual(notified.filter((a) => a[0] === "Ann").map((a) => a[1]), ["and again"], "the control: and notified");
   assert.deepEqual(store.contactRequestList().map((r) => [r.key, r.name, r.hasPass]), [[CY, "Cy", false]], "the control: a stranger's plain DM is listed under Requests");
+});
+
+// Voice messages (2026-12-08, gap C4): a voice message also meets my voice-message row, as the
+// desktop app's engine/reach.rs voice_messages_meet_their_own_row. One the row refuses is dropped,
+// never stored, whatever flag the sender's app put on it; someone my message row lets in is not
+// listed as a request for it (they can write to me already); a stranger my message row refuses
+// too is listed, name only; under Nobody nothing is listed. A `reach_refused` for a voice message
+// says so in its own words, once a minute per person, with no Send request button, and a refused
+// text after it still offers a contact request.
+// Seen red 2026-12-08 against a copy of web/ (HOS_WEB_DIR) whose chat-privacy.js had the voice
+// check taken out of reachScreenDm: "a friend's voice message under Nobody is not stored" failed;
+// and with the voice_message branch taken out of onReachRefused: "a refused voice message has its
+// own notice" failed.
+test("voice messages meet their own row; a refused voice message has its own notice", async () => {
+  const { ctx, store, appended, handle, fn } = await loadChat();
+  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+  const word = (key) => key.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), words);
+  ctx.i18n = { t: (key) => (typeof word(key) === "string" ? word(key) : key), has: (key) => typeof word(key) === "string" };
+  assert.equal(typeof word("voice_note.refused"), "string", "the refused words are in data/i18n/en.json");
+  store.recordPassSent(ANN, "aa".repeat(16), "invite,message,trade,voice_message"); // Ann is a friend
+  const voice = fn("pqBuildVoiceMarker")({ url: "/uploads/v.bin", k: "k", n: "n", size: 4000 }, 2500);
+  assert.equal(fn("pqFileMarkerVoiceMs")(voice), 2500, "the marker is a voice message's");
+  const set = (message, voice_message) => handle({ type: "reach_settings", settings: { message, call: "chosen", trade: "friends", voice_message } });
+  let id = 900;
+  const arrive = async (from, text) => {
+    id += 1;
+    await handle({ type: "dm_new", id, content: dmEnvelope(from, text, 1760000000000 + id) });
+    await settle();
+  };
+  const listed = () => store.contactRequestList().map((r) => r.key);
+
+  await set("friends", "nobody");
+  await arrive(ANN, voice);
+  assert.deepEqual(store.conversation(ANN), [], "a friend's voice message under Nobody is not stored");
+  assert.deepEqual(listed(), [], "and a friend is never listed as a request for it");
+  await arrive(ANN, "typed words");
+  assert.equal(store.conversation(ANN).length, 1, "their typed words still come in");
+
+  await set("friends", "friends");
+  await arrive(ANN, voice);
+  assert.equal(store.conversation(ANN).length, 2, "under Friends a friend's voice message comes in");
+  await arrive(CY, voice);
+  assert.deepEqual(store.conversation(CY), [], "a stranger's does not");
+  assert.deepEqual(listed(), [CY], "and the stranger is listed, name only");
+
+  await set("anyone", "friends");
+  await arrive(BEN, voice);
+  assert.deepEqual(store.conversation(BEN), [], "messages from anyone, voice from friends: refused");
+  assert.ok(!listed().includes(BEN), "not listed: they can write to me already");
+  await arrive(BEN, "hello");
+  assert.equal(store.conversation(BEN).length, 1, "and their typed words come in");
+
+  const DAN = "f6".repeat(32);
+  await set("nobody", "nobody");
+  await arrive(DAN, voice);
+  assert.deepEqual(store.conversation(DAN), [], "under Nobody a stranger's voice message is not stored");
+  assert.ok(!listed().includes(DAN), "under Nobody nothing is listed");
+
+  appended.length = 0;
+  const said = () => appended.filter((el) => textOf(el).includes(word("voice_note.refused")));
+  await handle({ type: "reach_refused", kind: "voice_message", to: ANN });
+  assert.equal(said().length, 1, "a refused voice message has its own notice");
+  assert.ok(!findButton(said()[0], "Send request"), "with no offer of a contact request");
+  await handle({ type: "reach_refused", kind: "voice_message", to: ANN });
+  assert.equal(said().length, 1, "once a minute per person");
+  await handle({ type: "reach_refused", kind: "message", to: ANN });
+  const offer = appended.find((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE));
+  assert.ok(offer && findButton(offer, "Send request"), "a refused text after it offers a contact request");
 });

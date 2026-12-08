@@ -37,6 +37,10 @@ pub(crate) enum CallIntent {
     Answer { key: String, name: String },
     /// A voice room's join (the room's channel id).
     JoinRoom { room: String },
+    /// The Voice button in a conversation (2026-12-08, chat/voice_note.rs): a voice message needs
+    /// the same microphone. Nothing records by itself once it is allowed: a hold cannot outlast
+    /// Android's question, so the card says to hold or tap Voice again.
+    RecordVoice,
 }
 
 /// Where a call waiting on the gate stands (the module docs).
@@ -157,6 +161,7 @@ fn start(state: &mut GuiState, intent: CallIntent) {
         CallIntent::Ring { key, name } => ring(state, &key, &name),
         CallIntent::Answer { key, name } => reply_to_ring(state, key, name, true),
         CallIntent::JoinRoom { room } => super::voice_room::apply_voice_room(state, &room, true),
+        CallIntent::RecordVoice => {}
     }
 }
 
@@ -225,8 +230,13 @@ pub(crate) fn reply_to_ring(state: &mut GuiState, key: String, name: String, acc
 /// What the card says when this device cannot carry a call: the device notice, with the website
 /// chat's address on this server.
 pub(crate) fn unavailable_words(state: &GuiState) -> String {
+    tf(device::notice_key(Capability::VoiceCalls), &[("website", &website_chat_here(state))])
+}
+
+/// The website chat's address on the server this app is on: what works meanwhile.
+pub(crate) fn website_chat_here(state: &GuiState) -> String {
     let server = if state.connected_server_url.is_empty() { &state.server_url } else { &state.connected_server_url };
-    tf(device::notice_key(Capability::VoiceCalls), &[("website", &crate::gui::website_chat(server))])
+    crate::gui::website_chat(server)
 }
 
 /// Under the call bar: the microphone could not be opened, so the other person cannot hear you
@@ -261,26 +271,41 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         // Android's answer is looked for, not told (the module docs): a frame now and then until it comes.
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
     }
-    let words = match step {
-        Step::Why => t("calls.mic_why").to_string(),
-        Step::Asking { .. } => t("calls.mic_asking").to_string(),
-        Step::NotAllowed => t("calls.mic_not_allowed").to_string(),
-        Step::Missing | Step::Closed => unavailable_words(state),
+    // A voice message's card says the same steps in its own words (2026-12-08).
+    let voice = state.call_gate.pending == Some(CallIntent::RecordVoice);
+    let words = match (step, voice) {
+        (Step::Why, false) => t("calls.mic_why").to_string(),
+        (Step::Asking { .. }, false) => t("calls.mic_asking").to_string(),
+        (Step::NotAllowed, false) => t("calls.mic_not_allowed").to_string(),
+        (Step::Missing | Step::Closed, false) => unavailable_words(state),
+        (Step::Why, true) => t("voice_note.mic_why").to_string(),
+        (Step::Asking { .. }, true) => t("voice_note.mic_asking").to_string(),
+        (Step::NotAllowed, true) => t("voice_note.mic_not_allowed").to_string(),
+        (Step::Missing | Step::Closed, true) => tf("voice_note.mic_missing", &[("website", &website_chat_here(state))]),
     };
     let settings_button = step == Step::Missing && mic_access::with_access(|mic| mic.needs_asking());
     let mut open = true;
     let (mut allow, mut settings, mut close) = (false, false, false);
-    widgets::dialog(ctx, theme, "call_gate", t("calls.gate_title"), &mut open, |ui| {
+    let title = if voice { t("voice_note.gate_title") } else { t("calls.gate_title") };
+    widgets::dialog(ctx, theme, "call_gate", title, &mut open, |ui| {
         ui.set_max_width(360.0);
         ui.label(RichText::new(&words).size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_sm);
         match step {
-            Step::Why => allow = widgets::Button::primary(t("calls.mic_allow")).hint("calls.mic_allow_hint").show(ui, theme),
+            Step::Why => {
+                let hint = if voice { "voice_note.mic_allow_hint" } else { "calls.mic_allow_hint" };
+                allow = widgets::Button::primary(t("calls.mic_allow")).hint(hint).show(ui, theme);
+            }
             Step::NotAllowed => allow = widgets::Button::primary(t("calls.mic_ask_again")).hint("calls.mic_ask_again_hint").show(ui, theme),
             _ if settings_button => settings = widgets::Button::primary(t("calls.mic_settings")).hint("calls.mic_settings_hint").show(ui, theme),
             _ => {}
         }
-        let (label, hint) = if step == Step::Missing { ("calls.gate_close", "calls.gate_close_hint") } else { ("calls.mic_not_now", "calls.mic_not_now_hint") };
+        let (label, hint) = match (step == Step::Missing, voice) {
+            (true, false) => ("calls.gate_close", "calls.gate_close_hint"),
+            (false, false) => ("calls.mic_not_now", "calls.mic_not_now_hint"),
+            (true, true) => ("calls.gate_close", "voice_note.mic_not_now_hint"),
+            (false, true) => ("calls.mic_not_now", "voice_note.mic_not_now_hint"),
+        };
         close = widgets::Button::secondary(t(label)).hint(hint).show(ui, theme);
     });
     if allow {

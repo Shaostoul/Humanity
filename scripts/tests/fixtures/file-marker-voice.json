@@ -1,0 +1,54 @@
+{
+  "about": "A [[hum:file:v1]] marker for a recorded voice message (2026-12-08, docs/design/voice-messages.md): the file meta (fields in src/net/dm_pq.rs DmAttachment's order) with `voice` last, `{\"ms\": <length in milliseconds>}`. `built`: the meta, its JSON text and the marker text both apps must build from it (the marker, then standard base64 with padding of the JSON's UTF-8). `read`: marker texts and the length each says (null: not a voice message, shown as a file card). Only `mime` \"audio/ogg\" with a whole `voice.ms` above zero is a voice message. Read by src/net/dm_pq_marker_tests.rs (the desktop app) and scripts/tests/voice-note-web.test.js (the web).",
+  "marker": "[[hum:file:v1]]",
+  "built": [
+    {
+      "name": "a voice message, 12.4 seconds long",
+      "meta": {
+        "url": "/uploads/1765000000000_attachment.enc",
+        "k": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+        "n": "oKGio6Slpqeoqaqr",
+        "name": "voice-message.opus",
+        "mime": "audio/ogg",
+        "size": 19034,
+        "voice": {
+          "ms": 12400
+        }
+      },
+      "json": "{\"url\":\"/uploads/1765000000000_attachment.enc\",\"k\":\"AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=\",\"n\":\"oKGio6Slpqeoqaqr\",\"name\":\"voice-message.opus\",\"mime\":\"audio/ogg\",\"size\":19034,\"voice\":{\"ms\":12400}}",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAwX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjE5MDM0LCJ2b2ljZSI6eyJtcyI6MTI0MDB9fQ=="
+    }
+  ],
+  "read": [
+    {
+      "name": "a voice message",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAwX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjE5MDM0LCJ2b2ljZSI6eyJtcyI6MTI0MDB9fQ==",
+      "voice_ms": 12400
+    },
+    {
+      "name": "an Ogg file with no voice field: a file card",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAxX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjQwMDB9",
+      "voice_ms": null
+    },
+    {
+      "name": "voice in another type: a file card",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAxX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoic29uZy5tcDMiLCJtaW1lIjoiYXVkaW8vbXBlZyIsInNpemUiOjQwMDAsInZvaWNlIjp7Im1zIjo1MDAwfX0=",
+      "voice_ms": null
+    },
+    {
+      "name": "a length of zero: a file card",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAxX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjQwMDAsInZvaWNlIjp7Im1zIjowfX0=",
+      "voice_ms": null
+    },
+    {
+      "name": "a length that is not a whole number: a file card",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAxX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjQwMDAsInZvaWNlIjp7Im1zIjoibG9uZyJ9fQ==",
+      "voice_ms": null
+    },
+    {
+      "name": "a negative length: a file card",
+      "text": "[[hum:file:v1]]eyJ1cmwiOiIvdXBsb2Fkcy8xNzY1MDAwMDAwMDAxX2F0dGFjaG1lbnQuZW5jIiwiayI6IkFRSURCQVVHQndnSkNnc01EUTRQRUJFU0V4UVZGaGNZR1JvYkhCMGVIeUE9IiwibiI6Im9LR2lvNlNscHFlb3FhcXIiLCJuYW1lIjoidm9pY2UtbWVzc2FnZS5vcHVzIiwibWltZSI6ImF1ZGlvL29nZyIsInNpemUiOjQwMDAsInZvaWNlIjp7Im1zIjotM319",
+      "voice_ms": null
+    }
+  ]
+}

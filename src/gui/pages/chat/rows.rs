@@ -90,11 +90,13 @@ pub(crate) fn newest<'a>(state: &'a GuiState, active_channel: &str) -> Option<&'
 }
 
 /// A message's words on one line, as the rows would show them: what the protected setup withholds
-/// stays withheld (its own words in its place), a file is "(a file)", and the formatting marks are
-/// taken out. The chat footer's folded line.
+/// stays withheld (its own words in its place), a file is "(a file)" and a voice message "(a voice
+/// message)", and the formatting marks are taken out. The chat footer's folded line.
 pub(crate) fn preview(state: &GuiState, msg: &ChatMessage) -> String {
     let words = if let Some(rest) = protected::withheld(state, msg) {
         rest
+    } else if crate::net::dm_pq::file_marker_voice_ms(&msg.content).is_some() {
+        return humanity_core::i18n::t("chat_footer.voice_message").to_string();
     } else if attach_view::file_in(msg).is_some() {
         return humanity_core::i18n::t("chat_footer.file").to_string();
     } else if let Some(inv) = super::people::group_invite::parse(&msg.content) {
@@ -951,10 +953,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         let (cards, needs) = crate::gui::pages::files::chat_card::views(state, &msg.sender_key, msg.timestamp_ms, &posted.items);
         state.files.card_acts.extend(needs);
         crate::gui::pages::files::chat_card::draw_all(ui, theme, &cards, row_bg, &mut state.files.card_acts);
-        // A private file (10k): its picture inline, or a card with Save.
+        // A private file (10k): its picture inline, or a card with Save; a voice message, its player.
         if let Some(ref att) = enc_att {
             let plan = attach_view::plan(state, msg, att);
-            attach_view::draw(ui, theme, &mut state.image_cache, &mut state.image_viewer_url, &msg.sender_name, att, &plan, row_bg);
+            super::voice_note::draw_attachment(ui, theme, &mut state.voice_notes, &mut state.image_cache, &mut state.image_viewer_url, msg, att, &plan, row_bg);
         }
         if let Some(inv) = invite.as_ref().filter(|_| !pictures_hidden) {
             let mine = msg.sender_key == state.profile_public_key;

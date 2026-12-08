@@ -1267,6 +1267,7 @@ pub(crate) fn draw_incoming_call_modal(ctx: &egui::Context, theme: &Theme, state
 /// call rings (v0.705). Anchored top-center so it stays visible over the chat.
 pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     super::call_gate::draw(ctx, theme, state); // a call held by the call gate: its card
+    super::voice_note::tick(ctx, state); // voice messages: a recording's end, its sealed send
     // Outgoing ring (waiting for the callee to accept).
     if let Some((_, peer_name)) = state.call_outgoing.clone() {
         let mut cancel = false;

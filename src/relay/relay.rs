@@ -1327,6 +1327,10 @@ pub enum RelayMessage {
         /// both are in, unless they take messages from nobody, 3 a day (handlers/reach.rs, 10j).
         #[serde(default)]
         group_report: bool,
+        /// A recorded voice message (2026-12-08, docs/design/voice-messages.md): checked against the
+        /// recipient's `voice_message` audience instead of `message` (handlers/reach.rs).
+        #[serde(default)]
+        voice_message: bool,
         /// The sender's own id for this send (spec 10l, blocking-and-safe-mode.md): with one, a
         /// put to someone else is answered to the sender alone with `dm_put_ok` or
         /// `dm_put_refused`, so an app counts a friendship pass as given only once it is stored.
@@ -5827,8 +5831,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 handle_profile_sign(&state_clone, &my_key_for_recv, at, signature).await;
                             }
                             // DM — deposit a sealed envelope into a mailbox.
-                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, put_ref, file_pass } => {
-                                let ask = crate::relay::handlers::reach::DmAsk::from_flags(contact_request, group_report);
+                            RelayMessage::DmPut { to, content, friend_cert, contact_request, group_report, voice_message, put_ref, file_pass } => {
+                                let ask = crate::relay::handlers::reach::DmAsk::from_flags(contact_request, group_report, voice_message);
                                 handle_dm_put(&state_clone, &my_key_for_recv, to, content, friend_cert, ask, put_ref, file_pass).await;
                             }
                             // DM fetch — page the caller's own mailbox.

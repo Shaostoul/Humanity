@@ -260,7 +260,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
                         ui.add(crate::gui::widgets::emoji::Label::new(RichText::new(name).size(theme.font_size_body).color(theme.text_primary())).truncate());
                     },
                 );
-                for kind in ReachKind::ALL {
+                for kind in ReachKind::TICKS {
                     let mut tick = ticks.get(kind);
                     let mut changed = widgets::custom_checkbox(ui, theme, &mut tick);
                     // The word beside the box toggles it too, as a checkbox's label does.

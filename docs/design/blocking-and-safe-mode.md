@@ -1098,10 +1098,13 @@ setup.
 Step A (passes v2) shipped in v0.1466.0. This is step B, written so the relay and both clients
 can be built in parallel against one protocol.
 
-**Kinds the relay enforces now:** `message` (`dm_put`), `call` (`voice_call` rings and the call's
-`webrtc_signal`s), `trade` (`trade_request`). Not yet: `invite` (group invitations travel as
-tickets people paste into messages, so the message rule covers them) and `voice_message` (no
-voice messages exist yet); both stay valid words in a pass for later.
+**Kinds the relay enforces now:** `message` (`dm_put`), `voice_message` (a `dm_put` its sender's
+app flags `voice_message: true`, since 2026-12-08: [voice-messages.md](voice-messages.md)), `call`
+(`voice_call` rings and the call's `webrtc_signal`s), `trade` (`trade_request`). The relay sees only
+the flag, never what is sealed, so the recipient's app checks every voice message it opens against
+its own `voice_message` row too (`src/engine/reach.rs` `file_if_refused_in`): an app that left the
+flag off gains nothing. Not yet: `invite` (group invitations travel as tickets people paste into
+messages, so the message rule covers them); it stays a valid word in a pass for later.
 
 **Audiences**, narrowest first, one per kind:
 
@@ -1113,8 +1116,8 @@ voice messages exist yet); both stay valid words in a pass for later.
 | `groups` | friends, plus people who share a P2P group with you (`p2p_groups_for_member` on both keys) |
 | `anyone` | everyone (strangers still spend the daily knock budget) |
 
-**Safe defaults** (a person with no saved settings): message `friends`, call `chosen`, trade
-`friends`. New friends' passes carry `invite,message,trade,voice_message` (step A), so by default
+**Safe defaults** (a person with no saved settings): message `friends`, voice_message `friends`,
+call `chosen`, trade `friends`. New friends' passes carry `invite,message,trade,voice_message` (step A), so by default
 no one can call until the person adds `call` to someone's pass. Admins and mods are bound too
 (10a question 5): no exemption at these gates.
 

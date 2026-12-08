@@ -238,6 +238,68 @@
 #attach-btn:hover,
 #attach-btn:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
 
+/* ── Voice messages (2026-12-08, chat-voice-notes.js; the desktop's chat/voice_note.rs) ──
+   The Voice button beside Attach, in a DM or a group only. Held to record: the page must not
+   scroll, select or open a menu under the finger (touch-action, user-select). While it records it
+   turns the danger colour, as the desktop's does. */
+#voice-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0 var(--space-md);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#voice-btn[hidden] { display: none; }
+#voice-btn:hover,
+#voice-btn:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+#voice-btn.recording { background: var(--danger); border-color: var(--danger); color: var(--text-on-accent); }
+
+/* The recording bar over the box: the red mark, how long of how long, the level, what letting go
+   does, Send and Cancel; or one line about the last voice message. */
+.voice-note-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.voice-note-bar[hidden],
+.voice-note-bar [hidden] { display: none; }
+.voice-note-rec { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.voice-note-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); flex-shrink: 0; }
+.voice-note-clock { color: var(--text); font-variant-numeric: tabular-nums; }
+.voice-note-meter { display: inline-block; width: 64px; height: 6px; border-radius: var(--radius-sm); background: var(--border); overflow: hidden; }
+.voice-note-lit { display: block; height: 100%; width: 0; background: var(--success); }
+.voice-note-say.warn,
+.voice-note-line.warn { color: var(--warning); }
+.voice-note-send,
+.voice-note-cancel {
+  min-height: 28px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.voice-note-send { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.voice-note-cancel { background: var(--bg-input); color: var(--text); }
+.voice-note-send:focus-visible,
+.voice-note-cancel:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+
 /* ── Typing indicator ── */
 #typing-indicator {
   font-size: var(--text-xs);
@@ -265,6 +327,9 @@
   #composer-box #composer-pins-btn,
   #attach-btn .attach-label { display: none; }
   #attach-btn { padding: 0 var(--space-md); min-height: 44px; }
+  #voice-btn { min-height: 44px; }
+  .voice-note-send,
+  .voice-note-cancel { min-height: 44px; }
   #cmd-palette-btn { min-height: 44px; }
   #send-btn {
     padding: 0 var(--space-md);

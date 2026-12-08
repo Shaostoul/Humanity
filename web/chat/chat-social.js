@@ -897,7 +897,7 @@ function friendTicks(peer) {
   // gives exactly what is ticked, never back what the other device took away.
   if (store && store.passChangedOnOtherDevice(peer)) {
     const none = {};
-    for (const kind of REACH_KINDS) none[kind] = false;
+    for (const kind of REACH_TICK_KINDS) none[kind] = false;
     return none;
   }
   return reachTicksFromMay(store ? store.choiceMay(peer) : null);
@@ -964,7 +964,7 @@ async function makeFriendChoice(peer, mayWords) {
  */
 async function setFriendTick(peer, kind, on) {
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
-  if (!store || !store.passFriends().includes(peer) || !REACH_KINDS.includes(kind)) return false;
+  if (!store || !store.passFriends().includes(peer) || !REACH_TICK_KINDS.includes(kind)) return false;
   const ticks = friendTicks(peer);
   if (ticks[kind] === !!on) return true;
   // With the protected setup on, a tick needs the PIN (10h, /shared/protected.js).

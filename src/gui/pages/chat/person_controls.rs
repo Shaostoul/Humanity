@@ -149,10 +149,11 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str,
     caption(ui, theme, &tf("person.may", &[("name", &name)]));
     let mut toggled: Option<(ReachKind, bool)> = None;
     ui.horizontal_wrapped(|ui| {
-        for kind in ReachKind::ALL {
+        for kind in ReachKind::TICKS {
             let mut on = ticks.get(kind);
             let (label, hint) = match kind {
-                ReachKind::Message => ("person.may_message", "person.may_message_hint"),
+                // A voice message has no tick of its own: it travels with Message (ReachKind::TICKS).
+                ReachKind::Message | ReachKind::VoiceMessage => ("person.may_message", "person.may_message_hint"),
                 ReachKind::Call => ("person.may_call", "person.may_call_hint"),
                 ReachKind::Trade => ("person.may_trade", "person.may_trade_hint"),
             };

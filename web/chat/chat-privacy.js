@@ -290,7 +290,8 @@ setTimeout(injectAccountDataButtons, 500);
 
 // ── Safety: who can reach me (step B, 2026-10-09) ────────────────────────
 // docs/design/blocking-and-safe-mode.md 10c, mirroring native Settings >
-// Safety. One row per kind of contact (Messages, Calls, Trades), each with
+// Safety. One row per kind of contact (Messages, Voice messages, Calls,
+// Trades; voice messages since 2026-12-08), each with
 // one of five audiences; the words, defaults and rules are /shared/reach.js.
 // The relay enforces the choice and its `reach_settings` is the source of
 // truth for what this page shows: a change goes out as `reach_set` and the
@@ -314,6 +315,10 @@ const reachNotTaking = new Set();
 // so a later "not taking requests" can take their buttons away.
 const reachOffers = new Map();
 const REACH_OFFER_QUIET_MS = 60000;
+// A refused voice message's notice (2026-12-08), once a minute per person and counted apart from
+// the offer above, so a refused text after it still offers a contact request (the desktop app's
+// engine/reach.rs on_reach_refused: VoiceRefused, then Refused).
+const reachVoiceRefusedShown = new Map();
 
 /** The settings in force: the relay's word, or the safe defaults until it has spoken. */
 function reachCurrent() {
@@ -475,7 +480,17 @@ async function ingestContactRequest(inner, live) {
  */
 function reachScreenDm(inner, live) {
   if (!inner || !inner.from || inner.from === myKey) return false;
-  if (reachAllowsFrom(inner.from, 'message')) return false;
+  const admitsText = reachAllowsFrom(inner.from, 'message');
+  // A voice message (2026-12-08) also meets my voice-message row: one it refuses is dropped here,
+  // never stored or played, whatever flag the sender's app put on it. Someone my message row lets
+  // in is not listed as a request for it: they can write to me already (the desktop app's
+  // engine/reach.rs file_if_refused_in). Under "Nobody" receiveContactRequest lists no one.
+  if (typeof pqFileMarkerVoiceMs === 'function' && pqFileMarkerVoiceMs(inner.text) !== null
+      && !reachAllowsFrom(inner.from, 'voice_message')) {
+    if (!admitsText) receiveContactRequest({ key: inner.from, ts: inner.ts }, live);
+    return true;
+  }
+  if (admitsText) return false;
   receiveContactRequest({ key: inner.from, ts: inner.ts }, live);
   return true;
 }
@@ -590,6 +605,15 @@ function onReachRefused(msg) {
   if (!to) return;
   if (msg.kind === 'trade') {
     reachSay(REACH_REFUSED_TRADE);
+    return;
+  }
+  // A refused voice message (2026-12-08): its own words, with no offer of a contact request (they
+  // may well take my texts) and the way that does work, typing.
+  if (msg.kind === 'voice_message') {
+    const last = reachVoiceRefusedShown.get(to) || 0;
+    if (Date.now() - last < REACH_OFFER_QUIET_MS) return;
+    reachVoiceRefusedShown.set(to, Date.now());
+    reachSay(window.i18n && typeof i18n.t === 'function' ? i18n.t('voice_note.refused') : 'voice_note.refused');
     return;
   }
   if (msg.kind !== 'message') return;
@@ -818,7 +842,8 @@ function safetyPanelHtml(model) {
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">(updating their pass)</span>` : '')
       + '</span>'
-      + REACH_KINDS.map((kind) =>
+      // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
+      + REACH_TICK_KINDS.map((kind) =>
         '<label style="display:inline-flex;align-items:center;gap:var(--space-xs);color:var(--text);cursor:pointer;">'
         + `<input type="checkbox" data-tick-key="${reachEsc(c.key)}" data-tick-kind="${kind}"`
         + ` aria-label="${reachEsc(c.name)}: ${reachEsc(REACH_TICK_LABELS[kind])}"`
@@ -1093,6 +1118,10 @@ function drawFilesInMessages(box) {
 
   // Pictures on mobile data (2026-11-30, chat-data-saving.js): Load them, or Tap to load.
   if (window.HosDataSaving) HosDataSaving.drawSettingRow(box, row, select, filesSettingsStorage());
+
+  // Voice messages (2026-12-08, chat-voice-notes.js): the level this browser records at, each
+  // with what a minute of it costs (the levels are data/chat/voice_messages.json).
+  if (window.HosVoiceNotes) HosVoiceNotes.drawSettingRow(box, row, select, filesSettingsStorage());
 }
 
 // ── Calls and voice rooms (10p, 2026-10-22) ──────────────────────────────

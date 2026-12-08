@@ -8,6 +8,7 @@
       "summary": "The protected setup locks these safety settings with a PIN on this device. It does not check anyone's age, and no setting can make an app, or the people in it, safe.",
       "reach": {
         "message": "friends",
+        "voice_message": "friends",
         "call": "chosen",
         "trade": "friends"
       },

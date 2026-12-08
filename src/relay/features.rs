@@ -4163,7 +4163,7 @@ mod tests {
         let first = next_frame_with(&mut sock, settings_frame).await.expect("the settings arrive after identify");
         assert_eq!(
             first,
-            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "call": "chosen", "trade": "friends" } }),
+            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
             "the safe defaults, every kind filled in"
         );
         send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;

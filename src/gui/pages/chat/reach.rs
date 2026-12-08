@@ -21,6 +21,10 @@ pub(super) fn draw_refusal_notice(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui.set_min_width(ui.available_width());
             if refusal == crate::net::reach::Refusal::NotTakingRequests {
                 ui.label(RichText::new(crate::net::reach::NOT_TAKING_REQUESTS).size(theme.font_size_body).color(theme.text_primary()));
+            } else if refusal == crate::net::reach::Refusal::VoiceRefused {
+                // Their voice-message setting said no (2026-12-08): nothing to send them instead of
+                // it but typed words, which their message setting decides on its own.
+                ui.label(RichText::new(humanity_core::i18n::t("voice_note.refused")).size(theme.font_size_body).color(theme.text_primary()));
             } else if refusal == crate::net::reach::Refusal::RequestSent {
                 ui.label(
                     RichText::new("Contact request sent. They will see only your name, and can accept or ignore it.")

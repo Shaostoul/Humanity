@@ -88,6 +88,10 @@ pub(crate) use voice_room::{leave_all_voice, set_voice_room, voice_wanted, LeftV
 pub(crate) mod call_gate;
 pub use call_gate::CallGate;
 pub(crate) mod mic_access; // the microphone's permission, as the call gate asks it (Android)
+/// Voice messages: the Voice button, the recording bar, the sealed send and the player row
+/// (2026-12-08, gap C4 of docs/design/mobile-pilot.md). See `chat/voice_note.rs`.
+pub(crate) mod voice_note;
+pub use voice_note::VoiceNotes;
 /// Sending a file (10k): encrypted for a DM or a group, plain for a public channel. See `chat/attach_send.rs`.
 pub(crate) mod attach_send;
 /// A sent file's bytes kept to one copy: read on the worker, encrypted in place, streamed (round 3).
@@ -2577,6 +2581,12 @@ fn build_dm_puts(
     });
     if let Some(cert) = state.dm_store.as_ref().and_then(|s| s.cert_for(partner_key)) {
         put_recipient["friend_cert"] = serde_json::Value::String(cert.to_string());
+    }
+    // A voice message says so (2026-12-08), so the relay checks the recipient's voice-message
+    // setting rather than their message one (relay/handlers/reach.rs `DmAsk::VoiceMessage`). Read
+    // from the content itself, so every path that sends a voice marker flags it.
+    if crate::net::dm_pq::file_marker_voice_ms(content).is_some() {
+        put_recipient["voice_message"] = serde_json::Value::Bool(true);
     }
     let put_self =
         serde_json::json!({ "type": "dm_put", "to": state.profile_public_key, "content": env_self })

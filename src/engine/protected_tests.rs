@@ -195,16 +195,16 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     assert!(frames(&sent).is_empty(), "reading, the PIN and the review send nothing");
     apply(&mut gs);
     let out = frames(&sent);
-    assert_eq!(out, vec![serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "call": "chosen", "trade": "friends" } })], "one reach_set, the preset's rows, nothing else");
+    assert_eq!(out, vec![serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } })], "one reach_set, the preset's rows, nothing else");
     for f in &out {
         assert!(!f.to_string().to_lowercase().contains("protect"), "no frame names the setup: {f}");
     }
     assert!(gs.settings.warnings_on_messages, "warnings on: local, not sent");
 
-    let answer = serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "call": "chosen", "trade": "friends" } });
+    let answer = serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } });
     crate::engine::reach::on_frame(&mut gs, &answer);
     assert!(frames(&sent).is_empty(), "the server's answer sends nothing more");
-    let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "anyone", "trade": "anyone" } });
+    let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "anyone", "call": "anyone", "trade": "anyone" } });
     crate::engine::reach::on_frame(&mut gs, &looser);
     assert!(frames(&sent).is_empty(), "nor does a later sign-in: exactly one, at turn-on");
     tidy(&gs);

@@ -185,6 +185,21 @@ Real-time text chat with channels, threads, and message history.
   offline reads "Waiting to send" and goes when the connection returns, in order, once (a DM kept
   only sealed, across restarts; a room line in memory). Desktop `src/gui/pages/chat/attach_shrink.rs`,
   `attach_mobile_data.rs`, `outbox.rs`; web `web/chat/chat-data-saving.js`, `chat-outbox.js`.
+- **Voice messages (2026-12-08, `docs/design/voice-messages.md`; the village pilot's C4):** in a
+  direct message or a group, hold Voice to record and let go to send, slide away to cancel, or tap
+  once to record without holding (Send and Cancel; Enter or Space on the button too); the length of
+  the longest, a level meter, and "too short", "too big", "no microphone" and "waiting for the file
+  before it" in words. ONE format both apps record and play, Ogg Opus (mono, 12 kbit/s "Smaller" or
+  16 kbit/s "Clearer", Settings > Files in messages; about 95 or 125 KB a minute), sealed exactly as
+  any private file (the marker carries `"voice":{"ms":N}`). The player row: Play or Pause, a bar to
+  jump along, the length, the sender; nothing fetched until Play. The `voice_message` row in "Who
+  can reach me" (default Friends), held by the relay (the `dm_put`'s flag) and by the recipient's
+  app. On a phone the microphone card asks first. No transcription, nothing that needs a model. The
+  rules are data (`data/chat/voice_messages.json`). Desktop `src/net/ogg_opus.rs`,
+  `src/net/voice_note.rs`, `src/gui/pages/chat/voice_note.rs`, `attach_send.rs` `run_voice`; relay
+  `src/relay/handlers/reach.rs` (`Kind::VoiceMessage`); web `web/shared/ogg-opus.js`,
+  `web/chat/chat-voice-notes.js`. Format scan:
+  `docs/reference/research/2026-12-08-voice-message-encoding/`.
 - **Times in this computer's time or UTC (2026-10-24):** Settings > Timestamp format (five, from
   17:42 to milliseconds) and Time zone (this computer's time, the default, or UTC) in both apps,
   under the same config strings and words. The offset comes from the system for each time shown,

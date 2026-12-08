@@ -91,6 +91,14 @@
 //     message a row of its own: "media card: the thread panel". (2026-10-18) The item window's page
 //     is lent the chat's upload token only while the chat is signed in on an open connection:
 //     "media card: the item window's page is lent the chat's upload token".
+// 18. (2026-12-08) Voice messages, end to end on the page (chat-voice-notes.js and ogg-opus.js
+//     loaded as index.html loads them; the parts alone are scripts/tests/voice-note-web.test.js):
+//     the Voice button shows in a DM and a group, never a public room or the scratch pad; held and
+//     let go in a DM, a REAL Chrome recording (scripts/tests/fixtures/voice-note-chrome.webm) goes
+//     encrypted through the private-file upload as a voice marker of 1,500 ms whose file is the
+//     browser's own packets rewrapped as Ogg, and only the put to the other person says
+//     `voice_message`; a friend's voice message is a player that fetches nothing until Play, then
+//     plays the very file; one from someone not accepted asks first.
 //
 // Red first: see the end of this file for each deliberate break and the assertion it tripped.
 
@@ -107,6 +115,11 @@ const W = require(path.join(WEB, "shared", "warnings.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
 // The upload window a drop on a channel opens (2026-10-17), and the Media page in it (its harness).
 const UW = require(path.join(WEB, "shared", "upload-window.js"));
+const OGG = require(path.join(WEB, "shared", "ogg-opus.js"));
+// A real browser recording (Chrome 156's MediaRecorder, 1.5 s of 440 Hz) and its rewrap as Ogg
+// (scripts/tests/ogg-opus-web.test.js holds the two together).
+const VOICE_CHROME = fs.readFileSync(path.join(__dirname, "fixtures", "voice-note-chrome.webm"));
+const VOICE_OGG = fs.readFileSync(path.join(__dirname, "fixtures", "voice-note-web.opus"));
 const MH = require("./files-web-harness.js");
 
 const SPEC = fs.readFileSync(path.join(ROOT, "docs", "design", "blocking-and-safe-mode.md"), "utf8");
@@ -353,6 +366,14 @@ function fakeDom(state) {
     // `state.realChildren`: replaceChildren empties the element first, as a browser's does (for a
     // page drawn again in place, the Media cards); otherwise it does nothing, as before.
     if (state.realChildren) own.replaceChildren = (...cs) => { own.children = cs.slice(); };
+    // An <audio> answers canPlayType as a browser does (`state.playsOgg`: Ogg Opus, else nothing),
+    // and records what it was asked to play.
+    if (tag === "audio") {
+      own.canPlayType = (type) => (state.playsOgg && /^audio\/ogg/.test(String(type)) ? "probably" : "");
+      own.played = 0;
+      own.play = () => { own.played += 1; return Promise.resolve(); };
+      own.pause = () => {};
+    }
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
@@ -531,7 +552,8 @@ async function loadChat(me, opts = {}) {
   // opts.honest and opts.absentIds: the honest page (fakeDom). opts.timers: an array that collects
   // every setTimeout the page asks for, {cb, ms}, none of which runs by itself (a test may run one,
   // such as chat-ui.js initUnifiedLeftSidebar, which the page queues as it loads).
-  const state = { appended: [], honest: !!opts.honest, absent: new Set(opts.absentIds || []), realChildren: !!opts.realChildren, findRows: !!opts.findRows };
+  // opts.playsOgg: the page's <audio> says it plays Ogg Opus (as Chrome's and Firefox's do).
+  const state = { appended: [], honest: !!opts.honest, absent: new Set(opts.absentIds || []), realChildren: !!opts.realChildren, findRows: !!opts.findRows, playsOgg: !!opts.playsOgg };
   // opts.stored: what this browser's localStorage held before the page loaded ({key: text}).
   const local = fakeStorage();
   for (const [k, v] of Object.entries(opts.stored || {})) local.setItem(k, v);
@@ -733,6 +755,8 @@ async function loadChat(me, opts = {}) {
   run("shared/video-dock.js"); // the dock a playing video scrolled away moves into (2026-11-06, rung 3), before app.js
   run("chat/app.js");
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
+  run("shared/ogg-opus.js"); // voice messages' one format (2026-12-08), as index.html loads it
+  run("chat/chat-voice-notes.js"); // the Voice button, the recording bar and the player
   run("chat/chat-messages.js");
   run("chat/chat-dms.js");
   run("chat/chat-social.js");
@@ -4004,4 +4028,159 @@ test("media card: the thread panel draws a message's card as the list does, the 
   assert.ok(held && held.innerHTML.includes("look"), "test setup: the reply is drawn");
   assert.equal(cardOf(held), null, "a non-friend's reply holding a picture link draws no card");
   assert.equal(cardsFor7(), before + 1, "only the parent's card was drawn again");
+});
+
+// ── 18. Voice messages, end to end (2026-12-08) ─────────────────────────
+// chat-voice-notes.js as the page loads it: its own wiring on #voice-btn, its own env, the page's
+// own upload, seal and send. Only the microphone and MediaRecorder are stand-ins (a browser's own,
+// serving the REAL Chrome recording), and the clock the hold is measured on.
+// Seen red 2026-12-08 in a copy of web/ through HOS_WEB_DIR, each break: in chat/chat-messages.js,
+// updateAttachButton without its HosVoiceNotes.refreshButton() call: "a direct message: Voice"
+// failed; in chat/crypto.js, pqBuildDmPuts without its voice_message line: "the put to Ben says
+// voice_message" failed; in chat/chat-dms.js, privateFileHtml without its voice-note branch: "a
+// voice note's place, never the marker's text" and "my copy: a voice note's place, not the text"
+// failed (a file card was drawn).
+
+/** Stand-ins for the microphone, MediaRecorder and the clock, put into the page's own recorder env. */
+function voiceRig(page) {
+  const env = page.ctx.HosVoiceNotes.env;
+  const t = { now: 50000, asked: [], recorders: [] };
+  class FakeRecorder {
+    static isTypeSupported(type) { return type === "audio/webm;codecs=opus"; }
+    constructor(stream, o) { this.stream = stream; this.options = o; this.state = "inactive"; t.recorders.push(this); }
+    start() { this.state = "recording"; }
+    stop() {
+      this.state = "inactive";
+      setImmediate(() => {
+        if (this.ondataavailable) this.ondataavailable({ data: new Blob([VOICE_CHROME], { type: "audio/webm;codecs=opus" }) });
+        if (this.onstop) this.onstop();
+      });
+    }
+  }
+  env.now = () => t.now;
+  env.MediaRecorder = FakeRecorder;
+  env.AudioContext = null;
+  env.getUserMedia = async (c) => { t.asked.push(c); return { getTracks: () => [{ stop() {} }] }; };
+  const btn = page.el("voice-btn");
+  t.fire = async (type) => {
+    const ev = { button: 0, clientX: 20, clientY: 20, pointerId: 1, preventDefault() {}, stopPropagation() {} };
+    for (const fn of btn.listeners[type] || []) await fn(ev);
+    await settle();
+  };
+  return t;
+}
+
+test("voice messages: the Voice button shows in a DM and a group, never a public room or the scratch pad", async () => {
+  const fx = await fixture();
+  const page = await loadChat(fx.ann);
+  const btn = page.el("voice-btn");
+  assert.ok((btn.listeners.pointerdown || []).length && (btn.listeners.click || []).length, "chat-voice-notes.js wired the button as the page loaded");
+  page.fn("updateAttachButton")();
+  assert.equal(btn.hidden, true, "a public room: no Voice");
+  page.fn("openDmConversation")(fx.ben.key, "Ben");
+  await settle();
+  assert.equal(btn.hidden, false, "a direct message: Voice");
+  await openGroup(page);
+  assert.equal(btn.hidden, false, "a group: Voice");
+  page.fn("switchChannel")("__scratch__");
+  await settle();
+  assert.equal(btn.hidden, true, "the scratch pad: no Voice");
+  page.fn("switchChannel")("global");
+  await settle();
+  assert.equal(btn.hidden, true, "back in a public room: no Voice");
+});
+
+test("voice messages: held and let go in a DM, the browser's own packets go encrypted as a voice marker; only the put to Ben says voice_message", async () => {
+  const fx = await fixture();
+  const page = await loadChat(fx.ann);
+  befriend(page, fx.ben.key);
+  page.fn("openDmConversation")(fx.ben.key, "Ben");
+  await settle();
+  page.sock.sent.length = 0;
+  page.sock.raw.length = 0;
+  page.state.appended.length = 0;
+  const rig = voiceRig(page);
+
+  await rig.fire("pointerdown");
+  assert.deepEqual(rig.asked, [{ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }], "the microphone, asked for once, as the desktop records");
+  assert.equal(rig.recorders.length, 1, "one recording");
+  assert.equal(rig.recorders[0].options.mimeType, "audio/webm;codecs=opus", "WebM Opus, the format the browser records");
+  rig.now += 2000;
+  await rig.fire("pointerup");
+  await rig.fire("click"); // the click a press ends with is not a second tap
+  await waitFor(() => page.sock.sent.some((m) => m.type === "dm_put"), "the voice message is sent");
+  await settle();
+
+  const up = oneEncryptedUpload(page, VOICE_OGG);
+  const puts = page.sock.sent.filter((m) => m.type === "dm_put");
+  const toBen = puts.filter((p) => opened(p).sealedTo === kyberOf(fx.ben.key));
+  const mine = puts.filter((p) => opened(p).sealedTo === kyberOf(fx.ann.key));
+  assert.deepEqual([toBen.length, mine.length, puts.length], [1, 1, 2], "one sealed DM to Ben and my own copy");
+  assert.equal(toBen[0].voice_message, true, "the put to Ben says voice_message");
+  assert.ok(!("voice_message" in mine[0]), "my own copy never does");
+  const meta = markerMeta(opened(toBen[0]).inner.text);
+  assert.ok(meta, "what was sealed is a file marker");
+  assert.deepEqual([meta.name, meta.mime, meta.voice && meta.voice.ms], ["voice-message.opus", "audio/ogg", 1500], "a voice message of 1,500 ms");
+  const file = await unseal(up.bytes, meta.k, meta.n);
+  assert.equal(meta.size, file.length, "its size is the file's");
+  const read = OGG.readOggOpus(file, 1020000);
+  assert.equal(read.ms, 1500, "the file reads as 1,500 ms with the strict reader");
+  assert.deepEqual(read.packets.map((p) => Buffer.from(p).toString("hex")), OGG.readWebmOpus(VOICE_CHROME).packets.map((p) => Buffer.from(p).toString("hex")),
+    "the browser's own packets, rewrapped, never re-encoded");
+  addressNowhereInTheClear(page, up.url);
+
+  // My own copy: a player, never the marker's text or its key.
+  const row = page.state.appended.find((e) => e && e.dataset && e.dataset.from === fx.ann.key);
+  assert.ok(row && row.innerHTML.includes('class="voice-note"') && !row.innerHTML.includes(FILE_MARKER) && !row.innerHTML.includes(meta.k), "my copy: a voice note's place, not the text");
+  assert.equal(page.el("voice-note-bar").hidden, true, "the recording bar is put away");
+});
+
+test("voice messages: a friend's is a player that fetches nothing until Play, then plays the very file; one not accepted asks first", async () => {
+  const fx = await fixture();
+  const page = await loadChat(fx.ann, { playsOgg: true });
+  // The words, from data/i18n/en.json (this page loads no i18n.js): the player names its sender.
+  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+  const word = (key) => key.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), words);
+  page.ctx.i18n = {
+    t: (key, vars) => (typeof word(key) === "string" ? word(key).replace(/\{\{(\w+)\}\}/g, (m, v) => (vars && v in vars ? String(vars[v]) : m)) : key),
+    has: (key) => typeof word(key) === "string",
+    hint() {},
+  };
+  befriend(page, fx.ben.key);
+  const s = await seal(VOICE_OGG);
+  page.files.set("/uploads/voice-ben.enc", s.ct);
+  const marker = page.fn("pqBuildVoiceMarker")({ url: "/uploads/voice-ben.enc", k: s.k, n: s.n, size: VOICE_OGG.length }, 1500);
+  page.fn("addDmMessage")("Ben", marker, T0 + 700, fx.ben.key, fx.ann.key, true);
+  await settle();
+  const row = page.state.appended[0];
+  assert.ok(row.innerHTML.includes('class="voice-note"') && !row.innerHTML.includes(s.k) && !row.innerHTML.includes(FILE_MARKER), "a voice note's place, never the marker's text");
+  const box = row.querySelector(".voice-note");
+  const [from, line] = box.children;
+  assert.ok(String(from.textContent).includes("Ben"), "it says who sent it");
+  const play = line.children.find((c) => c.className === "voice-note-play");
+  assert.ok(play && typeof play.onclick === "function", "with a Play button");
+  assert.ok(String(line.children.find((c) => c.className === "voice-note-time").textContent).includes("0:01"), "and its length");
+  assert.equal(gets(page, "/uploads/voice-ben.enc"), 0, "nothing fetched before Play");
+  play.onclick({ stopPropagation() {} });
+  await waitFor(() => [...page.blobs.values()].some((b) => b.type === "audio/ogg"), "the file is handed to the <audio>");
+  assert.equal(gets(page, "/uploads/voice-ben.enc"), 1, "Play fetched it once");
+  const blob = [...page.blobs.values()].find((b) => b.type === "audio/ogg");
+  assert.ok(sameBytes(new Uint8Array(await blob.arrayBuffer()), VOICE_OGG), "the very file, opened with the marker's key");
+  assert.equal(page.fn("dmSafePreview")(marker), word("chat_footer.voice_message"), "a DM list preview says a voice message, never the marker");
+
+  // Cy is no friend: under the default "friends" it asks first and fetches nothing.
+  const s2 = await seal(VOICE_OGG);
+  page.files.set("/uploads/voice-cy.enc", s2.ct);
+  const marker2 = page.fn("pqBuildVoiceMarker")({ url: "/uploads/voice-cy.enc", k: s2.k, n: s2.n, size: VOICE_OGG.length }, 1500);
+  page.state.appended.length = 0;
+  page.fn("addDmMessage")("Cy", marker2, T0 + 800, fx.cy.key, fx.ann.key, true);
+  await settle();
+  const box2 = page.state.appended[0] && page.state.appended[0].querySelector(".voice-note");
+  const ask = box2 && box2.children.find((c) => c.tag === "button");
+  assert.ok(ask && typeof ask.onclick === "function", "a voice message not accepted asks first");
+  assert.equal(gets(page, "/uploads/voice-cy.enc"), 0, "and fetches nothing");
+  ask.onclick({ stopPropagation() {} });
+  await settle();
+  assert.ok(box2.children.some((c) => c.className === "voice-note-row"), "once accepted: the player");
+  assert.equal(gets(page, "/uploads/voice-cy.enc"), 0, "still nothing fetched until Play");
 });

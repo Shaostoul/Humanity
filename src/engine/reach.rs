@@ -77,8 +77,17 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
             } else if frame.get("request").and_then(|v| v.as_bool()) == Some(true) {
                 gs.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::NotTakingRequests);
             } else {
-                gs.reach.refused.entry(to.to_string()).or_insert(crate::net::reach::Refusal::Refused);
+                let at = gs.reach.refused.entry(to.to_string()).or_insert(crate::net::reach::Refusal::Refused);
+                // A refused text after a refused voice message: the offer of a contact request now.
+                if *at == crate::net::reach::Refusal::VoiceRefused {
+                    *at = crate::net::reach::Refusal::Refused;
+                }
             }
+        }
+        // A refused voice message (2026-12-08): its own notice in their conversation, with no offer
+        // of a contact request (they may well take our texts) and the way that does work: typing.
+        Some(ReachKind::VoiceMessage) => {
+            gs.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::VoiceRefused);
         }
         Some(ReachKind::Trade) => {
             let line = format!(
@@ -164,7 +173,21 @@ pub(crate) fn file_if_refused_in(store: &mut DmStore, inner: &DmInner) -> bool {
     use crate::net::dm_pq::{CTL_FOLLOW, CTL_FRIEND_CERT, CTL_UNFOLLOW};
     let control = [CTL_FOLLOW, CTL_UNFOLLOW, CTL_FRIEND_CERT].contains(&inner.text.as_str())
         || inner.text.starts_with(crate::net::reach::CONTACT_REQUEST_MARKER);
-    if control || store.admits_dm_from(&inner.from, LET_THROUGH_SHARES_GROUP) {
+    if control {
+        return false;
+    }
+    let admits_text = store.admits_dm_from(&inner.from, LET_THROUGH_SHARES_GROUP);
+    // A voice message (2026-12-08) also meets our voice-message setting: one it refuses is dropped
+    // here, never stored or played, whatever flag the sender's app put on it. Someone our message
+    // setting lets in is not listed as a request for it (they can write to us already).
+    let voice = crate::net::dm_pq::file_marker_voice_ms(&inner.text).is_some();
+    if voice && !store.admits_from(ReachKind::VoiceMessage, &inner.from, LET_THROUGH_SHARES_GROUP) {
+        if !admits_text && store.reach_settings().unwrap_or_default().message != Audience::Nobody {
+            store.add_request(ContactRequest { key: inner.from.clone(), ts: inner.ts, pass: String::new() });
+        }
+        return true;
+    }
+    if admits_text {
         return false;
     }
     if store.reach_settings().unwrap_or_default().message != Audience::Nobody {
@@ -519,6 +542,66 @@ pub(crate) mod tests {
         }
     }
 
+    /// A voice message meets our own voice-message row on arrival (2026-12-08), whatever flag the
+    /// sender's app put on it: one the row refuses is never stored, from a friend as much as from a
+    /// stranger; a stranger our message row would refuse too is listed as a request (name only), one
+    /// it lets in is not (they can write to us already); under Nobody for messages nothing is listed.
+    /// A refused voice message marks the conversation with its own notice, and a refused text after
+    /// it turns that into the offer of a contact request.
+    /// Seen red 2026-12-08 with the voice check taken out of `file_if_refused_in`: "a friend's voice
+    /// message under Nobody is not stored" failed (ingest_dm stored it).
+    #[test]
+    fn voice_messages_meet_their_own_row() {
+        use crate::net::reach::{Refusal, ReachSettings};
+        let (my_seed, me) = identity(95);
+        let (_s, stranger) = identity(96);
+        let (_f, friend) = identity(97);
+        let mut gs = app(&me, &my_seed, "reach-voice");
+        gs.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "invite,message,trade,voice_message".into() });
+        let att = crate::net::dm_pq::DmAttachment {
+            url: "/uploads/v.bin".into(),
+            k: "k".into(),
+            n: "n".into(),
+            name: crate::net::dm_pq::VOICE_FILE_NAME.into(),
+            mime: crate::net::dm_pq::VOICE_MIME.into(),
+            size: 4_000,
+        };
+        let voice = crate::net::dm_pq::build_voice_marker(&att, 2_500);
+        let set = |gs: &mut GuiState, message: Audience, voice_message: Audience| {
+            gs.dm_store.as_mut().unwrap().set_reach_settings(ReachSettings { message, voice_message, ..Default::default() });
+        };
+
+        set(&mut gs, Audience::Friends, Audience::Nobody);
+        assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, &voice)), "a friend's voice message under Nobody is not stored");
+        assert!(gs.dm_store.as_ref().unwrap().requests().is_empty(), "and a friend is never listed as a request for it");
+        assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, "typed words")), "their typed words still come in");
+
+        set(&mut gs, Audience::Friends, Audience::Friends);
+        assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&friend, &me, &voice)), "under Friends a friend's voice message comes in");
+        assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, &voice)), "a stranger's does not");
+        assert_eq!(gs.dm_store.as_ref().unwrap().requests().len(), 1, "and the stranger is listed, name only");
+        assert!(gs.dm_store.as_ref().unwrap().conversation(&stranger).is_empty(), "with nothing of theirs stored");
+
+        let (_o, other) = identity(98);
+        set(&mut gs, Audience::Anyone, Audience::Friends);
+        assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, &voice)), "messages from anyone, voice from friends: refused");
+        assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "not listed: they can write to us already");
+        assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "hello")), "and their typed words come in");
+
+        let (_n, quiet) = identity(99);
+        set(&mut gs, Audience::Nobody, Audience::Nobody);
+        assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&quiet, &me, &voice)));
+        assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != quiet), "under Nobody nothing is listed");
+
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "voice_message", "to": friend }));
+        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::VoiceRefused), "a refused voice message has its own notice");
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "message", "to": friend }));
+        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::Refused), "a refused text after it offers a contact request");
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_refused", "kind": "voice_message", "to": friend }));
+        assert_eq!(gs.reach.refused.get(&friend), Some(&Refusal::VoiceRefused));
+        gs.dm_store.as_ref().unwrap().remove_file_for_test();
+    }
+
     /// The "show as a request" rule on arrival, end to end through `ingest_dm`: under the safe
     /// defaults a stranger's DM is filed under Requests and its text is never stored; a friend's
     /// (one holding our pass) is an ordinary DM; a control message is never screened; our own
@@ -548,11 +631,11 @@ pub(crate) mod tests {
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "again")));
         assert_eq!(gs.dm_store.as_ref().unwrap().requests().len(), 1, "a repeat makes no second row");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "chosen", "trade": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
         assert_eq!(current(&gs).map(|s| s.message), Some(Audience::Anyone), "the server's word is kept");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "second try")), "under Anyone a stranger's DM is a DM");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "call": "chosen", "trade": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
         let (_o, other) = identity(94);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "under nobody")), "under Nobody a stranger's DM is dropped");
         assert!(gs.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "and nothing is listed");

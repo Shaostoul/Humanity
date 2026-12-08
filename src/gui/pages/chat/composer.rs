@@ -201,7 +201,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         });
                     }
                 }
-
+                super::voice_note::draw_bar(ui, theme, state); // a voice message recording here, or its line
                 let typed = Frame::NONE
                     // The message text field is a raised input surface -> the
                     // tertiary/extreme-bg token (what egui uses for text edits).

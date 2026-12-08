@@ -980,4 +980,16 @@ mod tests {
         assert_eq!(db.role_def("admin").max_forwarded_mb_per_day, 4096, "an admin's change survives a restart");
     }
 
+    /// The longest voice message (data/chat/voice_messages.json: `max_seconds` at
+    /// `max_bytes_per_second`, plus the 16 bytes sealing adds) fits the smallest private-file limit
+    /// a role can have, so a voice message never fails for its size on any server (2026-12-08,
+    /// docs/design/voice-messages.md). The apps' own side of it: src/net/voice_note_tests.rs.
+    #[test]
+    fn the_longest_voice_message_fits_the_smallest_private_file_limit() {
+        let rules: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/chat/voice_messages.json"))).unwrap();
+        let longest = rules["max_seconds"].as_u64().unwrap() * rules["max_bytes_per_second"].as_u64().unwrap() + 16;
+        let floor_mb = RoleDef { max_private_file_mb: 0, ..RoleDef::default() }.with_limits_in_range().max_private_file_mb as u64;
+        assert!(longest <= floor_mb * 1024 * 1024, "{longest} bytes do not fit {floor_mb} MiB");
+    }
+
 }

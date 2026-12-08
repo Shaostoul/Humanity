@@ -2,7 +2,7 @@
 //! client's model, with no socket and no GUI, so every rule here has a unit test.
 //!
 //! The relay enforces who may reach a person; this file is what the client needs to agree with
-//! it: the three kinds of contact the relay checks today (message, call, trade), the five
+//! it: the four kinds of contact the relay checks today (message, voice message, call, trade), the five
 //! audiences each can be set to, the safe defaults, the `reach_set` / `reach_settings` frames,
 //! the "show as a request" rule the client applies to any DM that its own settings would have
 //! refused (so a modified sender gains nothing by skipping the contact-request flag), and the
@@ -22,6 +22,9 @@ use super::dm_store::SentPass;
 pub enum ReachKind {
     /// `dm_put`: a sealed direct message (and every control message, which rides one).
     Message,
+    /// `dm_put` with `voice_message: true`: a sealed direct message carrying a recorded voice
+    /// message (2026-12-08, docs/design/voice-messages.md).
+    VoiceMessage,
     /// `voice_call` rings and the call's signals.
     Call,
     /// `trade_request`.
@@ -30,13 +33,19 @@ pub enum ReachKind {
 
 impl ReachKind {
     /// In the order the Safety page lists them.
-    pub const ALL: [ReachKind; 3] = [ReachKind::Message, ReachKind::Call, ReachKind::Trade];
+    pub const ALL: [ReachKind; 4] = [ReachKind::Message, ReachKind::VoiceMessage, ReachKind::Call, ReachKind::Trade];
+
+    /// The kinds that have a tick beside each friend in "People I choose" (10c-ii). A voice message
+    /// has none of its own: it travels with the Message tick (`MESSAGE_TICK_WORDS`), so a friend
+    /// ticked for Message may also send voice messages to a row set to People I choose.
+    pub const TICKS: [ReachKind; 3] = [ReachKind::Message, ReachKind::Call, ReachKind::Trade];
 
     /// The word the relay uses (`reach_set`, `reach_settings`, `reach_refused`), which is also
     /// the word a friendship pass's `may` uses for the same kind.
     pub fn wire(self) -> &'static str {
         match self {
             ReachKind::Message => "message",
+            ReachKind::VoiceMessage => "voice_message",
             ReachKind::Call => "call",
             ReachKind::Trade => "trade",
         }
@@ -50,15 +59,17 @@ impl ReachKind {
     pub fn label(self) -> &'static str {
         match self {
             ReachKind::Message => "Messages",
+            ReachKind::VoiceMessage => "Voice messages",
             ReachKind::Call => "Calls",
             ReachKind::Trade => "Trades",
         }
     }
 
-    /// The tick's name beside each friend in "People I choose" (10c-ii): one thing they may do.
+    /// The tick's name beside each friend in "People I choose" (10c-ii): one thing they may do. A
+    /// voice message is under the Message tick (`TICKS`).
     pub fn tick_label(self) -> &'static str {
         match self {
-            ReachKind::Message => "Message",
+            ReachKind::Message | ReachKind::VoiceMessage => "Message",
             ReachKind::Call => "Call",
             ReachKind::Trade => "Trade",
         }
@@ -131,6 +142,19 @@ impl Audience {
             (ReachKind::Message, Audience::Anyone) => {
                 "Anyone on this server can message you. People who are not your friends have a small daily limit."
             }
+            // Voice messages (2026-12-08): the Message tick carries them (`MESSAGE_TICK_WORDS`), so
+            // the People I choose line names that tick.
+            (ReachKind::VoiceMessage, Audience::Nobody) => "No one can send you voice messages, friends included.",
+            (ReachKind::VoiceMessage, Audience::Chosen) => {
+                "Only the friends you tick for Message on your \"People I choose\" list can send you voice messages."
+            }
+            (ReachKind::VoiceMessage, Audience::Friends) => "Your friends can send you voice messages.",
+            (ReachKind::VoiceMessage, Audience::Groups) => {
+                "Friends and people who share a group with you can send you voice messages."
+            }
+            (ReachKind::VoiceMessage, Audience::Anyone) => {
+                "Anyone on this server can send you voice messages. People who are not your friends have a small daily limit."
+            }
             (ReachKind::Call, Audience::Nobody) => "No one can call you, friends included.",
             (ReachKind::Call, Audience::Chosen) => {
                 "Only the friends you tick for Call on your \"People I choose\" list can call you."
@@ -158,15 +182,25 @@ impl Audience {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReachSettings {
     pub message: Audience,
+    /// Voice messages (2026-12-08). Read as the safe default from a DM store written before the
+    /// row existed, which is the default's meaning anyway (the server sends the real word with its
+    /// next `reach_settings`); without it such a store would not open at all.
+    #[serde(default = "voice_message_default")]
+    pub voice_message: Audience,
     pub call: Audience,
     pub trade: Audience,
+}
+
+/// The safe default for voice messages: from friends (10a, the operator's answer).
+fn voice_message_default() -> Audience {
+    Audience::Friends
 }
 
 impl Default for ReachSettings {
     /// The safe defaults (10c): messages and trades from friends, calls only from people the
     /// person chooses, an empty list until they add someone.
     fn default() -> Self {
-        Self { message: Audience::Friends, call: Audience::Chosen, trade: Audience::Friends }
+        Self { message: Audience::Friends, voice_message: voice_message_default(), call: Audience::Chosen, trade: Audience::Friends }
     }
 }
 
@@ -174,6 +208,7 @@ impl ReachSettings {
     pub fn get(&self, kind: ReachKind) -> Audience {
         match kind {
             ReachKind::Message => self.message,
+            ReachKind::VoiceMessage => self.voice_message,
             ReachKind::Call => self.call,
             ReachKind::Trade => self.trade,
         }
@@ -182,18 +217,24 @@ impl ReachSettings {
     pub fn set(&mut self, kind: ReachKind, audience: Audience) {
         match kind {
             ReachKind::Message => self.message = audience,
+            ReachKind::VoiceMessage => self.voice_message = audience,
             ReachKind::Call => self.call = audience,
             ReachKind::Trade => self.trade = audience,
         }
     }
 
     /// Read the relay's `{"type":"reach_settings","settings":{...}}`. The relay fills in all
-    /// three kinds; a frame missing one, or carrying a word this client does not know, is not
+    /// four kinds; a frame missing one, or carrying a word this client does not know, is not
     /// read at all (None), so the page never shows a guess as though the server had said it.
     pub fn from_frame(frame: &serde_json::Value) -> Option<Self> {
         let settings = frame.get("settings")?;
         let read = |kind: ReachKind| settings.get(kind.wire()).and_then(|v| v.as_str()).and_then(Audience::from_wire);
-        Some(Self { message: read(ReachKind::Message)?, call: read(ReachKind::Call)?, trade: read(ReachKind::Trade)? })
+        Some(Self {
+            message: read(ReachKind::Message)?,
+            voice_message: read(ReachKind::VoiceMessage)?,
+            call: read(ReachKind::Call)?,
+            trade: read(ReachKind::Trade)?,
+        })
     }
 
     /// The `reach_set` frame asking the relay to make `changes` (any subset of kinds).
@@ -289,8 +330,8 @@ pub struct ContactRequest {
 // ── "People I choose": a tick per friend (10c-ii, 2026-10-10) ───────────────
 
 /// The words a pass carries when its Message tick is on: an invitation and a voice message are
-/// forms of messaging, so they travel together with it (10c-ii). The relay enforces only
-/// `message` today; the other two stay in the pass for when it enforces them as well.
+/// forms of messaging, so they travel together with it (10c-ii). The relay enforces `message` and
+/// (since 2026-12-08) `voice_message`; `invite` stays in the pass for when it is enforced as well.
 pub const MESSAGE_TICK_WORDS: [&str; 3] = ["message", "invite", "voice_message"];
 
 /// The one word a pass carries when all three ticks are off. See [`intended_may`] for why.
@@ -320,9 +361,10 @@ impl FriendTicks {
     /// devices made and this one has not heard yet (10n N6).
     pub const NONE: FriendTicks = FriendTicks { message: false, call: false, trade: false };
 
+    /// A voice message reads and sets the Message tick, which carries it (`ReachKind::TICKS`).
     pub fn get(&self, kind: ReachKind) -> bool {
         match kind {
-            ReachKind::Message => self.message,
+            ReachKind::Message | ReachKind::VoiceMessage => self.message,
             ReachKind::Call => self.call,
             ReachKind::Trade => self.trade,
         }
@@ -330,7 +372,7 @@ impl FriendTicks {
 
     pub fn set(&mut self, kind: ReachKind, on: bool) {
         match kind {
-            ReachKind::Message => self.message = on,
+            ReachKind::Message | ReachKind::VoiceMessage => self.message = on,
             ReachKind::Call => self.call = on,
             ReachKind::Trade => self.trade = on,
         }
@@ -418,7 +460,7 @@ fn who_gets_through(audience: Audience) -> &'static str {
 /// list: which rows use the ticks now, and for each other row who gets through instead, built
 /// from the person's settings. For example "In use now: Calls. Messages and Trades are set to
 /// Friends, so every friend gets through for those." The other rows are grouped by audience in
-/// the page's row order (Messages, Calls, Trades), one sentence each. The row names are plural
+/// the page's row order (Messages, Voice messages, Calls, Trades), one sentence each. The row names are plural
 /// nouns, so "are" and "those" fit even a single row. Word for word as the web client builds it
 /// (web/shared/reach.js `reachTicksInUse`), so both apps say the same thing.
 pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
@@ -455,6 +497,9 @@ pub enum Refusal {
     /// Our contact request was refused too, which only "Nobody" does (the relay marks it
     /// `request: true`, 2026-10-10): the notice says so and offers nothing more.
     NotTakingRequests,
+    /// Their voice-message setting refused a voice message (2026-12-08): the notice says so and
+    /// points at typing instead, with no contact request (their message setting may well take us).
+    VoiceRefused,
 }
 
 /// The notice's words when someone is not taking contact requests (the web chat says the same).
@@ -496,13 +541,14 @@ mod tests {
         assert_eq!(d.get(ReachKind::Message), Audience::Friends, "safe default for messages is Friends");
         assert_eq!(d.get(ReachKind::Call), Audience::Chosen, "safe default for calls is People I choose");
         assert_eq!(d.get(ReachKind::Trade), Audience::Friends, "safe default for trades is Friends");
+        assert_eq!(d.get(ReachKind::VoiceMessage), Audience::Friends, "safe default for voice messages is Friends");
 
-        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "trade": "groups" } });
+        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "trade": "groups" } });
         let s = ReachSettings::from_frame(&frame).expect("a full frame is read");
-        assert_eq!((s.message, s.call, s.trade), (Audience::Anyone, Audience::Nobody, Audience::Groups));
-        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody" } });
+        assert_eq!((s.message, s.voice_message, s.call, s.trade), (Audience::Anyone, Audience::Chosen, Audience::Nobody, Audience::Groups));
+        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "trade": "groups" } });
         assert_eq!(ReachSettings::from_frame(&missing), None, "a frame missing a kind is not read");
-        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "call": "nobody", "trade": "friends" } });
+        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "voice_message": "friends", "call": "nobody", "trade": "friends" } });
         assert_eq!(ReachSettings::from_frame(&unknown), None, "an unknown audience word is not read");
 
         let set = ReachSettings::reach_set_frame(&[(ReachKind::Call, Audience::Friends)]);
@@ -520,7 +566,9 @@ mod tests {
             }
         }
         assert_eq!(Audience::ALL.map(|a| a.label()), ["Nobody", "People I choose", "Friends", "Friends and people in my groups", "Anyone"], "the plain words of 10c");
-        assert_eq!(ReachKind::ALL.map(|k| k.tick_label()), ["Message", "Call", "Trade"], "the ticks' words of 10c-ii");
+        assert_eq!(ReachKind::TICKS.map(|k| k.tick_label()), ["Message", "Call", "Trade"], "the ticks' words of 10c-ii");
+        assert_eq!(ReachKind::VoiceMessage.tick_label(), "Message", "voice messages ride on the Message tick");
+        assert_eq!(ReachKind::ALL.map(|k| k.label()), ["Messages", "Voice messages", "Calls", "Trades"], "the Safety page's four rows");
     }
 
     /// The kinds of a `may`, as a set, to say what a change added and dropped.
@@ -632,48 +680,49 @@ mod tests {
     }
 
     /// 10c-ii: the "In use now" line for each mix of row settings: none set to People I choose,
-    /// one, two, all three, and the other rows grouped by audience in the page's row order, one
-    /// sentence each, in the web client's exact words (web/shared/reach.js `reachTicksInUse`).
+    /// one, two, all four, and the other rows grouped by audience in the page's row order
+    /// (Messages, Voice messages, Calls, Trades), one sentence each, in the web client's exact
+    /// words (web/shared/reach.js `reachTicksInUse`).
     /// Seen red 2026-10-10 with every row not set to People I choose named under the first
     /// one's audience: "one row, the other two on different audiences" failed (Trades named
-    /// under Anyone).
+    /// under Anyone). Voice messages' row joined on 2026-12-08.
     #[test]
     fn in_use_now_line_for_each_mix() {
         use Audience::*;
-        let s = |message, call, trade| ReachSettings { message, call, trade };
-        assert_eq!(chosen_in_use_line(&s(Friends, Friends, Friends)), "Not in use now: no row is set to People I choose.", "none");
-        assert_eq!(chosen_in_use_line(&s(Nobody, Anyone, Groups)), "Not in use now: no row is set to People I choose.", "none, other audiences");
+        let s = |message, voice_message, call, trade| ReachSettings { message, voice_message, call, trade };
+        assert_eq!(chosen_in_use_line(&s(Friends, Friends, Friends, Friends)), "Not in use now: no row is set to People I choose.", "none");
+        assert_eq!(chosen_in_use_line(&s(Nobody, Nobody, Anyone, Groups)), "Not in use now: no row is set to People I choose.", "none, other audiences");
         assert_eq!(
             chosen_in_use_line(&ReachSettings::default()),
-            "In use now: Calls. Messages and Trades are set to Friends, so every friend gets through for those.",
+            "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.",
             "one row (the safe defaults), the spec's own example"
         );
         assert_eq!(
-            chosen_in_use_line(&s(Anyone, Chosen, Friends)),
-            "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Trades are set to Friends, so every friend gets through for those.",
-            "one row, the other two on different audiences"
+            chosen_in_use_line(&s(Anyone, Friends, Chosen, Friends)),
+            "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Trades are set to Friends, so every friend gets through for those.",
+            "one row, the others on different audiences"
         );
         assert_eq!(
-            chosen_in_use_line(&s(Chosen, Chosen, Friends)),
-            "In use now: Messages and Calls. Trades are set to Friends, so every friend gets through for those.",
-            "two rows"
+            chosen_in_use_line(&s(Chosen, Chosen, Chosen, Friends)),
+            "In use now: Messages, Voice messages and Calls. Trades are set to Friends, so every friend gets through for those.",
+            "three rows"
         );
         assert_eq!(
-            chosen_in_use_line(&s(Chosen, Nobody, Chosen)),
-            "In use now: Messages and Trades. Calls are set to Nobody, so no one gets through for those.",
-            "two rows, the third on Nobody"
+            chosen_in_use_line(&s(Chosen, Nobody, Nobody, Chosen)),
+            "In use now: Messages and Trades. Voice messages and Calls are set to Nobody, so no one gets through for those.",
+            "two rows, the others on Nobody"
         );
         assert_eq!(
-            chosen_in_use_line(&s(Groups, Chosen, Groups)),
-            "In use now: Calls. Messages and Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.",
-            "one row, the other two on groups"
+            chosen_in_use_line(&s(Groups, Groups, Chosen, Groups)),
+            "In use now: Calls. Messages, Voice messages and Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.",
+            "one row, the others on groups"
         );
         assert_eq!(
-            chosen_in_use_line(&s(Nobody, Chosen, Anyone)),
-            "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Trades are set to Anyone, so anyone gets through for those.",
-            "one row, the others on Nobody and Anyone"
+            chosen_in_use_line(&s(Nobody, Friends, Chosen, Anyone)),
+            "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Trades are set to Anyone, so anyone gets through for those.",
+            "one row, the others on three audiences"
         );
-        assert_eq!(chosen_in_use_line(&s(Chosen, Chosen, Chosen)), "In use now: Messages, Calls and Trades.", "all three");
+        assert_eq!(chosen_in_use_line(&s(Chosen, Chosen, Chosen, Chosen)), "In use now: Messages, Voice messages, Calls and Trades.", "all four");
         assert_eq!(CHOSEN_TICKS_NOTE, "These ticks count for a row set to People I choose.", "the line above, word for word");
     }
 

@@ -1428,6 +1428,9 @@ impl Drop for AudioStream {
 /// AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION)`, looked up at run time because it exists only from
 /// Android 9 (API 28) while the app supports Android 8 (API 26): linked directly, the app would
 /// not load there. On Android 8 the stream keeps AAudio's default preset (no echo cancelling).
+/// Every microphone stream the app opens gets it: a call's, and since 2026-12-08 a voice message's
+/// (src/net/voice_note.rs opens the microphone through the same net/voice.rs path), so a recording
+/// has the phone's own noise suppression too.
 unsafe fn set_voice_communication_preset(builder: *mut ffi::AAudioStreamBuilder) {
     extern "C" {
         fn dlopen(filename: *const std::ffi::c_char, flag: std::ffi::c_int) -> *mut c_void;

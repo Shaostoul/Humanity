@@ -139,7 +139,13 @@ Ranked by how much each stops a person using it as their everyday chat.
 
 ### C4. No voice messages in either app (medium to large)
 
-- **Exists.** The reach rules already reserve the kind: "`voice_message` (no voice messages exist
+- **Status (2026-12-08): rung 1 built in both apps** ([voice-messages.md](voice-messages.md)):
+  hold, slide or tap to record in a direct message or a group, Ogg Opus at 12 or 16 kbit/s sealed as
+  a private file, the player row, the `voice_message` reach row enforced by the relay and the
+  recipient's app, the phone's microphone card. What only a phone proves (Android's question, the
+  echo-cancelling source, the feel of hold and slide) is listed in that doc's section 5, for the
+  operator's adb session.
+- **Exists (before 2026-12-08).** The reach rules already reserve the kind: "`voice_message` (no voice messages exist
   yet)" ([blocking-and-safe-mode.md](blocking-and-safe-mode.md), the kinds the relay enforces).
   Sealed file attachments in direct messages and groups (`src/gui/pages/chat/attach_send.rs`,
   `attach_view.rs`), Opus in the desktop (`unsafe-libopus`).

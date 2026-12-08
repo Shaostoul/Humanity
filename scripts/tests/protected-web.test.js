@@ -660,13 +660,14 @@ function deepValues(v, out = []) {
 
 test("the preset is read from the real data file, and every word on screen comes from it", async () => {
   assert.ok(PRESET, "data/gui/safety_presets.json holds a valid `protected` preset");
-  assert.deepEqual(PRESET.reach, { message: "friends", call: "chosen", trade: "friends" }, "10h's reach values");
+  // Voice messages are the fourth row since 2026-12-08 (the desktop's src/net/protected_tests.rs).
+  assert.deepEqual(PRESET.reach, { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }, "10h's reach values");
   assert.equal(PRESET.warnings_on_friends, true);
   assert.equal(PRESET.pictures_from_non_friends, "never");
   assert.equal(PRESET.public_rooms, "read_only_only");
   assert.deepEqual([PRESET.pin_digits_min, PRESET.pin_digits_max, PRESET.pin_wrong_tries_before_wait, PRESET.pin_wait_seconds], [4, 12, 3, 60]);
   assert.equal(PRESET.sentences.length, 7, "the reading step's seven sentences");
-  assert.deepEqual(P.protectedReachFrame(PRESET), reach.reachSetFrame({ message: "friends", call: "chosen", trade: "friends" }), "the frame is reach.js's own reach_set");
+  assert.deepEqual(P.protectedReachFrame(PRESET), reach.reachSetFrame({ message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }), "the frame is reach.js's own reach_set");
   // A file missing a word, or with a word the relay does not know, is not used at all.
   const bad = clone(SHIPPED_PRESETS);
   delete bad.presets[0].status_line;
@@ -1096,7 +1097,7 @@ test("turning it on sends exactly one reach_set with the preset's values, and no
   chat.el("protected-setup-card").querySelector("[data-protected-setup-apply]").onclick();
   await settle();
   assert.ok(chat.saved(), "it is on");
-  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { message: "friends", call: "chosen", trade: "friends" } }],
+  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" } }],
     "exactly one frame: an ordinary reach_set with the preset's values");
   assert.deepEqual(chat.sock.sent[0], P.protectedReachFrame(PRESET));
   const wire = JSON.stringify(chat.sock.sent);

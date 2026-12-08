@@ -13,6 +13,12 @@
 //!
 //! Where it is enforced, each door a person can be reached through:
 //! - `message`: `dm_put` (msg_handlers.rs `handle_dm_put`, through [`dm_gate`] and [`pay`]).
+//! - `voice_message` (2026-12-08, the village pilot's gap C4, docs/design/voice-messages.md): a
+//!   `dm_put` sent with `"voice_message": true`, the flag both apps set on a direct message that
+//!   carries a recorded voice message. The relay cannot see inside the seal, so the flag is how it
+//!   knows; a put without it is checked as a text message here, and the recipient's own app drops
+//!   a voice message its `voice_message` setting would refuse (engine/reach.rs
+//!   `file_if_refused_in`, web/chat/chat-dms.js), so leaving the flag off gains nothing.
 //! - `call`: a `voice_call` ring and the call's own `webrtc_signal`s ([`call_may_pass`],
 //!   [`signal_may_pass`]). A ring that is let through opens the call between the two people, so
 //!   the callee's accept and both sides' offers, answers and candidates pass whatever the
@@ -56,9 +62,10 @@
 //! exactly as the same DM without it. The relay keeps nothing about who reported whom: the
 //! budget counts per sender, in memory.
 //!
-//! The settings: `{"type":"reach_set","settings":{"message":"...","call":"...","trade":"..."}}`
-//! from the person's own signed-in socket saves any subset of kinds ([`handle_reach_set`]); the
-//! relay answers `{"type":"reach_settings","settings":{...}}` with all three kinds filled in, to
+//! The settings: `{"type":"reach_set","settings":{"message":"...","voice_message":"...",
+//! "call":"...","trade":"..."}}` from the person's own signed-in socket saves any subset of kinds
+//! ([`handle_reach_set`]); the relay answers `{"type":"reach_settings","settings":{...}}` with all
+//! four kinds filled in, to
 //! every socket of theirs, after every `reach_set` and after a successful identify. Both are
 //! always on, whatever features the owner switches off (features.rs `WS_ALWAYS_ON`).
 //!
@@ -75,24 +82,26 @@ use humanity_protocol::pq_crypto::{parse_file_pass, verify_file_pass, FilePass, 
 use crate::relay::handlers::friend_passes::friend_pass;
 use crate::relay::relay::{RelayMessage, RelayState};
 
-/// A kind of contact the relay enforces now (10c). `invite` and `voice_message` are valid words
-/// in a pass but not enforced yet: invitations travel as tickets inside messages (so the message
-/// rule covers them) and no voice messages exist.
+/// A kind of contact the relay enforces now (10c). `invite` is a valid word in a pass but not
+/// enforced: invitations travel as tickets inside messages, so the message rule covers them.
+/// `voice_message` is enforced since 2026-12-08 (docs/design/voice-messages.md).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Message,
+    VoiceMessage,
     Call,
     Trade,
 }
 
 impl Kind {
     /// Every kind, in the order the settings list them.
-    pub const ALL: [Kind; 3] = [Kind::Message, Kind::Call, Kind::Trade];
+    pub const ALL: [Kind; 4] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Trade];
 
     /// The word on the wire, in a saved row and in a pass's `may` (pq_crypto `FRIEND_PASS_KINDS`).
     pub fn word(self) -> &'static str {
         match self {
             Kind::Message => "message",
+            Kind::VoiceMessage => "voice_message",
             Kind::Call => "call",
             Kind::Trade => "trade",
         }
@@ -102,10 +111,12 @@ impl Kind {
         Self::ALL.into_iter().find(|k| k.word() == word)
     }
 
-    /// The audience of a person who saved nothing for this kind: the safe defaults (10c).
+    /// The audience of a person who saved nothing for this kind: the safe defaults (10c; voice
+    /// messages from friends, as the operator answered in 10a).
     pub fn default_audience(self) -> Audience {
         match self {
             Kind::Message => Audience::Friends,
+            Kind::VoiceMessage => Audience::Friends,
             Kind::Call => Audience::Chosen,
             Kind::Trade => Audience::Friends,
         }
@@ -149,6 +160,7 @@ impl Audience {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReachSettings {
     pub message: String,
+    pub voice_message: String,
     pub call: String,
     pub trade: String,
 }
@@ -278,7 +290,12 @@ pub fn settings_of(state: &RelayState, key: &str) -> ReachSettings {
             .word()
             .to_string()
     };
-    ReachSettings { message: pick(Kind::Message), call: pick(Kind::Call), trade: pick(Kind::Trade) }
+    ReachSettings {
+        message: pick(Kind::Message),
+        voice_message: pick(Kind::VoiceMessage),
+        call: pick(Kind::Call),
+        trade: pick(Kind::Trade),
+    }
 }
 
 /// The `reach_settings` message for `key`'s own sockets.
@@ -376,26 +393,41 @@ pub enum Cost {
 }
 
 /// What a `dm_put` asks of the gate, read from its flags: an ordinary message, a contact request
-/// (`contact_request: true`, 10c) or a report about a group to its creator (`group_report: true`,
-/// 10j).
+/// (`contact_request: true`, 10c), a report about a group to its creator (`group_report: true`,
+/// 10j) or a recorded voice message (`voice_message: true`, 2026-12-08).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DmAsk {
     Ordinary,
     ContactRequest,
     GroupReport,
+    /// A voice message: checked against the recipient's `voice_message` audience, with none of the
+    /// other asks' exceptions (no file pass, no group report, no contact request).
+    VoiceMessage,
 }
 
 impl DmAsk {
-    /// The ask a `dm_put`'s two flags make. No client sets both; if one does, it is a contact
-    /// request, which is let through more widely than a group report anyway, so a put carrying
-    /// both gains nothing over the contact-request rule and spends that budget.
-    pub fn from_flags(contact_request: bool, group_report: bool) -> DmAsk {
+    /// The ask a `dm_put`'s flags make. No client sets two of them; if one does, a contact request
+    /// wins, then a group report: each is let through by its own narrow rule and spends its own
+    /// budget, and the recipient's app reads such a DM only as that request or report (a contact
+    /// request's text is the marker alone, anything else is dropped), never as a voice message.
+    pub fn from_flags(contact_request: bool, group_report: bool, voice_message: bool) -> DmAsk {
         if contact_request {
             DmAsk::ContactRequest
         } else if group_report {
             DmAsk::GroupReport
+        } else if voice_message {
+            DmAsk::VoiceMessage
         } else {
             DmAsk::Ordinary
+        }
+    }
+
+    /// The kind of contact the ask is checked as: a voice message as `voice_message`, every other
+    /// as `message`.
+    pub fn kind(self) -> Kind {
+        match self {
+            DmAsk::VoiceMessage => Kind::VoiceMessage,
+            DmAsk::Ordinary | DmAsk::ContactRequest | DmAsk::GroupReport => Kind::Message,
         }
     }
 }
@@ -420,10 +452,11 @@ pub fn dm_gate(
     role: &str,
     file_pass: Option<&serde_json::Value>,
 ) -> Option<Cost> {
+    let kind = ask.kind();
     let refuse = || {
         let _ = state.broadcast_tx.send(RelayMessage::ReachRefused {
             sender: sender.to_string(),
-            kind: Kind::Message.word().to_string(),
+            kind: kind.word().to_string(),
             to: to.to_string(),
             request: ask == DmAsk::ContactRequest,
         });
@@ -442,10 +475,12 @@ pub fn dm_gate(
     // relay cannot see what such a DM holds, and keeps no block list, so for the pass's life
     // (at most 7 days) a person the issuer later blocked can still send up to the stranger's
     // daily budget; the issuer's app drops what it holds from someone blocked.
-    let by_file_pass = file_pass.is_some()
+    // Never for a voice message: a file pass carries a transfer's answer and cancel notes.
+    let by_file_pass = ask != DmAsk::VoiceMessage
+        && file_pass.is_some()
         && audience(state, to, Kind::Message) != Audience::Nobody
         && file_pass_of(state, to, sender, file_pass).is_some();
-    let let_in = allowed(state, to, sender, Kind::Message, pass.as_ref()) || by_file_pass;
+    let let_in = allowed(state, to, sender, kind, pass.as_ref()) || by_file_pass;
     let free = pass.is_some() || super::msg_handlers::is_staff_role(role);
     if let_in && free {
         return Some(Cost::Free);
@@ -645,8 +680,9 @@ fn parse_settings(settings: Option<&serde_json::Value>) -> Result<Vec<(&'static 
     object
         .iter()
         .map(|(k, v)| {
-            let kind = Kind::from_word(k)
-                .ok_or_else(|| format!("\"{}\" is not a kind of contact this server sets (message, call, trade).", echo(k)))?;
+            let kind = Kind::from_word(k).ok_or_else(|| {
+                format!("\"{}\" is not a kind of contact this server sets (message, voice_message, call, trade).", echo(k))
+            })?;
             let audience = v.as_str().and_then(Audience::from_word).ok_or_else(|| {
                 format!("\"{}\" is not one of nobody, chosen, friends, groups, anyone.", echo(&v.to_string()))
             })?;

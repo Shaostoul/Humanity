@@ -105,6 +105,26 @@ impl AudioManager<kira::backend::mock::MockBackend> {
             .expect("kira's mock backend opens no device and cannot fail");
         Self::with_manager(manager)
     }
+
+    /// Run the mock mixer for one buffer, as a sound card's callback would: what was sent to a
+    /// handle since (a pause, a resume, a jump) is applied first, then the sounds play on. kira's
+    /// mock backend runs at one frame a second and a buffer is kira's internal buffer (128 frames),
+    /// so one buffer plays 128 s unless `set_mixer_buffer_seconds` shortens it. For tests: what a
+    /// handle says afterwards is what it would say in the app (2026-12-08, the chat's voice
+    /// messages).
+    pub fn run_mixer_once(&mut self) {
+        let backend = self.manager.backend_mut();
+        backend.on_start_processing();
+        backend.process();
+    }
+
+    /// Make one `run_mixer_once` play `seconds` of sound, by setting the mock's rate to its buffer's
+    /// frames over `seconds`. A test that checks where a sound plays from needs a buffer shorter
+    /// than the sound: at the mock's own rate any short sound plays to its end in one.
+    pub fn set_mixer_buffer_seconds(&mut self, seconds: f64) {
+        let frames = kira::AudioManagerSettings::<kira::backend::mock::MockBackend>::default().internal_buffer_size;
+        self.manager.backend_mut().set_sample_rate((frames as f64 / seconds).round().max(1.0) as u32);
+    }
 }
 
 #[cfg(feature = "native")]

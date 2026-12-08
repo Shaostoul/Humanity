@@ -123,11 +123,13 @@ fn trades(st: &Arc<RelayState>, sender: &str, target: &str) -> usize {
 fn try_reach(st: &Arc<RelayState>, kind: Kind, sender: &str, target: &str, cert: Option<&str>) -> (bool, Vec<String>) {
     let mut rx = st.broadcast_tx.subscribe();
     let stored = match kind {
-        Kind::Message => {
+        Kind::Message | Kind::VoiceMessage => {
+            // A voice message is a sealed DM sent with `voice_message: true` (DmAsk::VoiceMessage).
+            let ask = if kind == Kind::VoiceMessage { DmAsk::VoiceMessage } else { DmAsk::Ordinary };
             let before = st.db.mailbox_fetch(target, 0, 1_000).unwrap().len();
             block(async {
                 st.dm_rate.forget(sender);
-                handle_dm_put(st, sender, target.to_string(), envelope(), cert.map(str::to_string), DmAsk::Ordinary, None, None).await;
+                handle_dm_put(st, sender, target.to_string(), envelope(), cert.map(str::to_string), ask, None, None).await;
             });
             st.db.mailbox_fetch(target, 0, 1_000).unwrap().len() > before
         }
@@ -265,7 +267,7 @@ fn a_person_with_no_saved_settings_gets_the_safe_defaults() {
     assert!(st.db.reach_settings_of(&target.key).is_empty(), "precondition: nothing saved");
     assert_eq!(
         settings_of(&st, &target.key),
-        ReachSettings { message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
+        ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
         "the safe defaults, every kind filled in"
     );
     let default_pass = pass(&st, &target, &friend.key, &DEFAULT_MAY);
@@ -274,6 +276,7 @@ fn a_person_with_no_saved_settings_gets_the_safe_defaults() {
         assert!(!try_reach(&st, kind, &stranger.key, &target.key, None).0, "a stranger cannot reach them by {kind:?} by default");
     }
     assert!(try_reach(&st, Kind::Message, &friend.key, &target.key, Some(&default_pass)).0, "a friend can message by default");
+    assert!(try_reach(&st, Kind::VoiceMessage, &friend.key, &target.key, Some(&default_pass)).0, "a friend can send a voice message by default");
     assert!(try_reach(&st, Kind::Trade, &friend.key, &target.key, Some(&default_pass)).0, "a friend can ask to trade by default");
     assert!(!try_reach(&st, Kind::Call, &friend.key, &target.key, Some(&default_pass)).0, "a friend whose pass does not allow calls cannot call by default");
     assert!(try_reach(&st, Kind::Call, &close.key, &target.key, Some(&close_pass)).0, "someone they chose can call");
@@ -593,7 +596,7 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
         }
         (answers, notices)
     };
-    let defaults = ReachSettings { message: "friends".into(), call: "chosen".into(), trade: "friends".into() };
+    let defaults = ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() };
 
     let (answers, notices) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "call": "friends" } }));
     assert_eq!(answers, vec![ReachSettings { call: "friends".into(), ..defaults.clone() }], "{notices:?}");
@@ -617,9 +620,48 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
     let (_, notices) = set_and_hear(serde_json::json!({ "type": "reach_set" }));
     assert!(notices.iter().any(|n| n.contains("missing")), "{notices:?}");
 
-    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "call": "nobody", "trade": "groups" } }));
-    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), call: "nobody".into(), trade: "groups".into() }]);
+    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "trade": "groups" } }));
+    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), voice_message: "chosen".into(), call: "nobody".into(), trade: "groups".into() }]);
     assert_eq!(settings_of(&st, &them.key), defaults, "another person is untouched");
+}
+
+/// VOICE MESSAGES HAVE THEIR OWN ROW (2026-12-08, docs/design/voice-messages.md): a `dm_put`
+/// carrying `voice_message: true` meets the recipient's `voice_message` audience, never the
+/// `message` one, in both directions. Someone who takes texts from friends but voice messages
+/// from nobody gets a friend's text and refuses the friend's voice message, with the refusal
+/// naming `voice_message`; someone who takes voice messages from anyone but texts from nobody gets
+/// a stranger's voice message (a knock) and refuses the stranger's text. Under "People I choose"
+/// only a pass whose `may` carries `voice_message` lets one in.
+///
+/// Seen red 2026-12-08 with `DmAsk::kind` answering `Kind::Message` for a voice message: "a
+/// friend's voice message is refused under voice_message nobody" (it was delivered).
+#[test]
+fn a_voice_message_meets_its_own_row_not_the_message_row() {
+    let st = fresh_state("voice_row");
+    let (target, friend, stranger, caller) = (person(191), person(192), person(193), person(194));
+    for p in [&target, &friend, &stranger, &caller] {
+        connect(&st, &p.key);
+    }
+    let default_pass = pass(&st, &target, &friend.key, &DEFAULT_MAY);
+    let call_only = pass(&st, &target, &caller.key, &["call"]);
+
+    set(&st, &target.key, Kind::Message, Audience::Friends);
+    set(&st, &target.key, Kind::VoiceMessage, Audience::Nobody);
+    assert!(try_reach(&st, Kind::Message, &friend.key, &target.key, Some(&default_pass)).0, "a friend's text still gets through");
+    let (delivered, back) = try_reach(&st, Kind::VoiceMessage, &friend.key, &target.key, Some(&default_pass));
+    assert!(!delivered, "a friend's voice message is refused under voice_message nobody");
+    assert_eq!(back, vec![format!("reach_refused voice_message {}", target.key)], "the refusal names the voice row");
+
+    set(&st, &target.key, Kind::Message, Audience::Nobody);
+    set(&st, &target.key, Kind::VoiceMessage, Audience::Anyone);
+    assert!(try_reach(&st, Kind::VoiceMessage, &stranger.key, &target.key, None).0, "a stranger's voice message gets through under anyone");
+    let (delivered, back) = try_reach(&st, Kind::Message, &stranger.key, &target.key, None);
+    assert!(!delivered && back == vec![format!("reach_refused message {}", target.key)], "and their text does not: {back:?}");
+
+    set(&st, &target.key, Kind::VoiceMessage, Audience::Chosen);
+    assert!(try_reach(&st, Kind::VoiceMessage, &friend.key, &target.key, Some(&default_pass)).0, "the default pass carries voice_message");
+    assert!(!try_reach(&st, Kind::VoiceMessage, &caller.key, &target.key, Some(&call_only)).0, "a pass without voice_message does not");
+    assert_eq!(settings_of(&st, &target.key).voice_message, "chosen", "the row reads back");
 }
 
 // A report about a group to its creator (10j): the one exception to the message door, beside

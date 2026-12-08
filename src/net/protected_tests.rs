@@ -30,10 +30,10 @@ fn the_preset_is_read_from_the_real_file() {
     assert_eq!(humanity_core::embedded_data::get_embedded(PRESETS_FILE), Some(humanity_core::embedded_data::SAFETY_PRESETS_JSON), "and the lookup finds it");
     let p = preset();
     assert_eq!(p.id, "protected");
-    assert_eq!(p.reach_settings(), Some(ReachSettings { message: Audience::Friends, call: Audience::Chosen, trade: Audience::Friends }), "10h's rows");
+    assert_eq!(p.reach_settings(), Some(ReachSettings { message: Audience::Friends, voice_message: Audience::Friends, call: Audience::Chosen, trade: Audience::Friends }), "10h's rows");
     assert_eq!(
         p.reach_set_frame(),
-        Some(serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "call": "chosen", "trade": "friends" } })),
+        Some(serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } })),
         "the ordinary reach_set, nothing added"
     );
     assert!(p.warnings_on_friends);

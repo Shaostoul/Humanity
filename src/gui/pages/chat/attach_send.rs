@@ -444,6 +444,22 @@ where
     Ok(if unchecked { crate::net::dm_pq::build_file_marker_unchecked(&att) } else { crate::net::dm_pq::build_file_marker(&att) })
 }
 
+/// A voice message's upload (2026-12-08, chat/voice_note.rs): exactly `run`'s sealed path (a fresh
+/// key, the neutral name and type, only ciphertext to the server), then its marker made the voice
+/// marker, which carries the length so the player row is drawn before anything is fetched. Only to
+/// a private conversation: a voice message is never a public file.
+pub(crate) fn run_voice<U>(job: AttachJob, ms: u64, upload: U) -> Result<String, String>
+where
+    U: FnOnce(&str, &str, Upload) -> Result<String, String>,
+{
+    if !job.to.encrypts_file() {
+        return Err("a voice message goes only to a private conversation".to_string());
+    }
+    let marker = run(job, upload)?;
+    let att = crate::net::dm_pq::parse_file_marker(&marker).ok_or_else(|| "the voice message's marker could not be read".to_string())?;
+    Ok(crate::net::dm_pq::build_voice_marker(&att, ms))
+}
+
 /// The poster picture of the video in `body` (chat/video_poster.rs `make_poster`), or None (logged)
 /// when nothing here decodes it. A picked file is read where it is; bytes already in memory are
 /// written to a temporary file first (the player opens a file), removed once it is read.

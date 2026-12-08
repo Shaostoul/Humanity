@@ -13,8 +13,8 @@
 //   friends - holders of any pass from me
 //   groups  - friends, plus people who share a P2P group with me
 //   anyone  - everyone (strangers still spend the relay's daily knock budget)
-// The relay enforces it (message at dm_put, call at voice_call, trade at
-// trade_request) and its `reach_settings` is the source of truth for what the
+// The relay enforces it (message at dm_put, voice_message at a dm_put flagged
+// `voice_message`, call at voice_call, trade at trade_request) and its `reach_settings` is the source of truth for what the
 // Safety page shows; the client applies the same rule to DMs that reach it
 // anyway, showing them as a contact request with no text.
 //
@@ -33,16 +33,23 @@
 (function (root) {
   'use strict';
 
-  // The kinds the relay enforces now, in the order the Safety page lists them.
-  // (invite and voice_message stay valid words in a pass for later: 10c.)
-  const REACH_KINDS = ['message', 'call', 'trade'];
+  // The kinds the relay enforces now, in the order the Safety page lists them
+  // (src/net/reach.rs ReachKind::ALL). voice_message joined on 2026-12-08
+  // (docs/design/voice-messages.md): a dm_put flagged `voice_message`. (invite
+  // stays a valid word in a pass for later: 10c.)
+  const REACH_KINDS = ['message', 'voice_message', 'call', 'trade'];
+  // The kinds with a tick beside each friend in "People I choose" (10c-ii;
+  // src/net/reach.rs ReachKind::TICKS). A voice message has no tick of its own:
+  // it travels with the Message tick (REACH_TICK_WORDS.message), so a friend
+  // ticked for Message may also send voice messages to a row set to People I choose.
+  const REACH_TICK_KINDS = ['message', 'call', 'trade'];
   // Narrowest first. Must match the relay's list.
   const REACH_AUDIENCES = ['nobody', 'chosen', 'friends', 'groups', 'anyone'];
-  // A person with no saved settings (10c): messages and trades from friends,
-  // calls only from people they choose.
-  const REACH_DEFAULTS = Object.freeze({ message: 'friends', call: 'chosen', trade: 'friends' });
+  // A person with no saved settings (10c): messages, voice messages and trades
+  // from friends, calls only from people they choose.
+  const REACH_DEFAULTS = Object.freeze({ message: 'friends', voice_message: 'friends', call: 'chosen', trade: 'friends' });
 
-  const REACH_KIND_LABELS = Object.freeze({ message: 'Messages', call: 'Calls', trade: 'Trades' });
+  const REACH_KIND_LABELS = Object.freeze({ message: 'Messages', voice_message: 'Voice messages', call: 'Calls', trade: 'Trades' });
   const REACH_AUDIENCE_LABELS = Object.freeze({
     nobody: 'Nobody',
     chosen: 'People I choose',
@@ -59,8 +66,8 @@
   // exactly what a new pass carries (step A's FRIEND_PASS_DEFAULT_MAY).
   const REACH_TICK_DEFAULTS = Object.freeze({ message: true, call: false, trade: true });
   // What each tick puts in the pass. An invitation and a voice message are
-  // forms of messaging, so they travel with Message (the relay enforces only
-  // `message` today).
+  // forms of messaging, so they travel with Message (the relay enforces
+  // `message` and, since 2026-12-08, `voice_message`).
   const REACH_TICK_WORDS = Object.freeze({
     message: Object.freeze(['invite', 'message', 'voice_message']),
     call: Object.freeze(['call']),
@@ -98,7 +105,8 @@
 
   // The line under each row, by kind and audience: the desktop app's words exactly
   // (src/net/reach.rs `Audience::meaning`, the source of truth; the batch review of
-  // 2026-10-10 found the two clients differing in 11 of these 15).
+  // 2026-10-10 found the two clients differing in 11 of what were then 15; the voice
+  // messages row brought them to 20 on 2026-12-08).
   // scripts/tests/reach-web.test.js reads them out of that Rust file and holds this
   // table to them. The three "People I choose" lines name the list the ticks are on
   // (10c-ii); a contact request still gets through under it (the relay refuses one
@@ -110,6 +118,15 @@
       friends: 'Your friends can message you. Anyone else can send a contact request with just their name.',
       groups: 'Friends and people who share a group with you can message you. Anyone else can send a contact request.',
       anyone: 'Anyone on this server can message you. People who are not your friends have a small daily limit.',
+    }),
+    // Voice messages (2026-12-08): the Message tick carries them, so the People I
+    // choose line names that tick.
+    voice_message: Object.freeze({
+      nobody: 'No one can send you voice messages, friends included.',
+      chosen: 'Only the friends you tick for Message on your "People I choose" list can send you voice messages.',
+      friends: 'Your friends can send you voice messages.',
+      groups: 'Friends and people who share a group with you can send you voice messages.',
+      anyone: 'Anyone on this server can send you voice messages. People who are not your friends have a small daily limit.',
     }),
     call: Object.freeze({
       nobody: 'No one can call you, friends included.',
@@ -191,7 +208,7 @@
     if (typeof may !== 'string' || !may) return Object.assign({}, REACH_TICK_DEFAULTS);
     const words = may.split(',');
     const out = {};
-    for (const kind of REACH_KINDS) out[kind] = words.includes(kind);
+    for (const kind of REACH_TICK_KINDS) out[kind] = words.includes(kind);
     return out;
   }
 
@@ -203,7 +220,7 @@
    */
   function reachMayFromTicks(ticks) {
     const words = [];
-    for (const kind of REACH_KINDS) {
+    for (const kind of REACH_TICK_KINDS) {
       const on = ticks && typeof ticks[kind] === 'boolean' ? ticks[kind] : REACH_TICK_DEFAULTS[kind];
       if (on) for (const w of REACH_TICK_WORDS[kind]) if (!words.includes(w)) words.push(w);
     }
@@ -212,7 +229,7 @@
 
   /**
    * Does a pass allowing `may` let its holder through for a kind the relay
-   * checks (message, call, trade) that `want` does not? That is, would
+   * checks (message, voice_message, call, trade) that `want` does not? That is, would
    * replacing it with a `want` pass TAKE something away? Both are comma-joined
    * `may` words. Only the checked kinds count: going from the all-unticked
    * pass (`invite` alone) to one with Trade drops `invite`, which takes nothing
@@ -232,8 +249,10 @@
   /**
    * The line under "These ticks count for a row set to People I choose."
    * (10c-ii): which rows use the ticks now, and for the rows that do not, who
-   * gets through instead, in plain words. `settings` is {message, call, trade}
-   * as the Safety page shows them (unknown words read as the defaults).
+   * gets through instead, in plain words. `settings` is {message,
+   * voice_message, call, trade} as the Safety page shows them (unknown words
+   * read as the defaults), in the page's row order (Messages, Voice messages,
+   * Calls, Trades), word for word as src/net/reach.rs `chosen_in_use_line`.
    */
   function reachTicksInUse(settings) {
     const s = reachSettingsFrom(settings);
@@ -287,7 +306,7 @@
   }
 
   const api = {
-    REACH_KINDS, REACH_AUDIENCES, REACH_DEFAULTS, REACH_KIND_LABELS, REACH_AUDIENCE_LABELS,
+    REACH_KINDS, REACH_TICK_KINDS, REACH_AUDIENCES, REACH_DEFAULTS, REACH_KIND_LABELS, REACH_AUDIENCE_LABELS,
     REACH_REFUSED_MESSAGE, REACH_REFUSED_TRADE, REACH_NOT_TAKING_REQUESTS, CONTACT_REQUEST_MARKER, REACH_NAME_RE,
     REACH_TICK_LABELS, REACH_TICK_DEFAULTS, REACH_TICK_WORDS, REACH_EMPTY_MAY,
     REACH_TICKS_NOTE, REACH_TICKS_UNUSED, REACH_THROUGH,

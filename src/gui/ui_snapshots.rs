@@ -4730,6 +4730,41 @@ fn snapshot_chat_dm_two_lines() {
     dm_previews_at("chat_dm_two_lines", 2);
 }
 
+/// Voice messages (2026-12-08, chat/voice_note.rs, docs/design/voice-messages.md): a direct message
+/// with Pat holding my voice message's player row and Pat's, which waits to be accepted (Pat is not
+/// a friend), the Voice button beside Attach, and a recording made without holding showing its bar
+/// with Send and Cancel. The recording hears a stand-in: a test build never opens a microphone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_voice_messages() {
+    use crate::gui::pages::chat::voice_note;
+    let tone: Vec<f32> = (0..48_000 * 4).map(|i| 0.3 * (std::f32::consts::TAU * 220.0 * i as f32 / 48_000.0).sin()).collect();
+    crate::net::voice_note::set_stand_in(Some(crate::net::voice_note::StandIn::Sound(tone)));
+    render_page_png("chat_voice_messages", 1280, 900, |ctx, theme, state| {
+        // The closure runs once per frame: seed on the first only.
+        if state.chat_active_channel != "dm:dlth3:pat" {
+            state.profile_public_key = "dlth3:me".into();
+            state.profile_name = "Me".into();
+            state.server_url = "https://chat.example".into();
+            state.upload_token = Some(("https://chat.example".into(), "tok".into()));
+            state.chat_dms = vec![ChatDm { user_name: "Pat".into(), user_key: "dlth3:pat".into(), last_message: String::new(), timestamp: String::new(), unread: false }];
+            state.chat_active_channel = "dm:dlth3:pat".into();
+            let voice = |name: &str, ms: u64| {
+                let att = crate::net::dm_pq::DmAttachment { url: format!("/uploads/{name}.enc"), k: "a2V5".into(), n: "bm9uY2U=".into(), name: crate::net::dm_pq::VOICE_FILE_NAME.into(), mime: crate::net::dm_pq::VOICE_MIME.into(), size: ms * 1_600 / 1_000 };
+                crate::net::dm_pq::build_voice_marker(&att, ms)
+            };
+            let msg = |from: &str, key: &str, content: String, ts: u64| crate::gui::ChatMessage { sender_name: from.into(), sender_key: key.into(), content, channel: "dm:dlth3:pat".into(), timestamp_ms: ts, ..Default::default() };
+            state.chat_messages = vec![
+                msg("Me", "dlth3:me", voice("mine", 14_000), 1_000),
+                msg("Pat", "dlth3:pat", voice("pats", 63_000), 2_000),
+            ];
+            voice_note::press(state, voice_note::Press { pressed: false, down: false, clicked: true, pointer: None, now: 0.0 });
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+    crate::net::voice_note::set_stand_in(None);
+}
+
 /// The Commons MERGED view, rendered from two populated background carrier
 /// connections (field test 5: the operator's Commons rooms rendered empty).
 /// This is the falsifiable repro: if the merge breaks, this snapshot shows

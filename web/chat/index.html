@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=10">
   <link rel="stylesheet" href="/chat/sidebar.css?v=8">
-  <link rel="stylesheet" href="/chat/messages.css?v=10">
+  <link rel="stylesheet" href="/chat/messages.css?v=2026120802">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=1">
   <!-- The attach step's parts in the chat sidebar's colours, darker (2026-10-17). -->
@@ -43,8 +43,8 @@
   <link rel="stylesheet" href="/shared/upload-window.css?v=1">
   <link rel="stylesheet" href="/chat/modals.css?v=7">
   <link rel="stylesheet" href="/chat/voice.css?v=5">
-  <link rel="stylesheet" href="/chat/inputs.css?v=9">
-  <link rel="stylesheet" href="/chat/phone.css?v=1">
+  <link rel="stylesheet" href="/chat/inputs.css?v=2026120802">
+  <link rel="stylesheet" href="/chat/phone.css?v=2026120801">
   <link rel="stylesheet" href="/chat/people.css?v=1">
   <link rel="stylesheet" href="/shared/over-limit.css?v=1">
   <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
@@ -437,6 +437,21 @@
              app.js renderAudienceLine, the desktop app's chat/access.rs). -->
         <div id="chat-audience" class="chat-audience" aria-live="polite" hidden></div>
         <div id="input-area" data-tip-above>
+          <!-- A voice message being recorded, over the box (chat-voice-notes.js, 2026-12-08; the
+               desktop app's chat/voice_note.rs draw_bar): how long of how long, the microphone's
+               level, what letting go does, and Send and Cancel when it records without holding.
+               After it, one line about the last voice message. -->
+          <div id="voice-note-bar" class="voice-note-bar" hidden>
+            <span class="voice-note-rec" hidden>
+              <span class="voice-note-dot" aria-hidden="true"></span>
+              <span class="voice-note-clock"></span>
+              <span class="voice-note-meter" data-i18n-tip="voice_note.level_hint" data-tip-desc="How loud the microphone hears you. If it stays still while you speak, the microphone is not picking you up."><span class="voice-note-lit"></span></span>
+              <span class="voice-note-say"></span>
+              <button type="button" class="voice-note-send" data-i18n="voice_note.send" data-i18n-tip="voice_note.send_hint" hidden data-tip-desc="Stops recording and sends this voice message.">Send</button>
+              <button type="button" class="voice-note-cancel" data-i18n="voice_note.cancel" data-i18n-tip="voice_note.cancel_hint" hidden data-tip-desc="Stops recording and throws it away. Nothing is sent.">Cancel</button>
+            </span>
+            <span class="voice-note-line" aria-live="polite" hidden></span>
+          </div>
           <div id="composer-box">
             <button id="cmd-palette-btn" data-on-click="toggleCmdPalette()"
               data-tip-title="Command Palette"
@@ -461,6 +476,10 @@
               data-tip-title="Attach File"
               data-tip-desc="Upload an image or file to share in this channel."
               data-tip-detail="Images, video, audio, PDF, text, JSON, ZIP and 3D models. The size limit is your role's on this server, and smaller in private conversations."><span class="pg-ico" data-icon="clip" data-size="16"></span><span class="attach-label">Attach</span></button>
+            <!-- Voice messages, in a direct message or a group only (chat-voice-notes.js shows it):
+                 hold to record and let go to send, slide away to cancel, or tap once to record
+                 without holding. -->
+            <button id="voice-btn" type="button" hidden aria-pressed="false" data-i18n="voice_note.button" data-i18n-tip="voice_note.button_hint" data-tip-desc="Record a voice message. Hold it while you speak and let go to send, or slide away to cancel. Or tap it once to record without holding, then press Send.">Voice</button>
             <button id="send-btn" data-on-click="sendMessage()"
               data-tip-title="Send Message"
               data-tip-hotkey="Enter"
@@ -722,7 +741,7 @@
   <script src="/shared/friend-pass.js?v=20261122"></script>
   <!-- reach.js: "who can reach me" words, defaults and rules (step B, 2026-10-09),
        shared with Node tests. Before crypto.js (contact requests) and chat-privacy.js (Safety). -->
-  <script src="/shared/reach.js?v=4"></script>
+  <script src="/shared/reach.js?v=2026120801"></script>
   <!-- block.js: Block's note markers and words (step C, 2026-10-09), shared with Node
        tests that pin them to the desktop app. Before chat-privacy.js, which keeps the list. -->
   <script src="/shared/block.js?v=2"></script>
@@ -830,7 +849,7 @@
        key and the messages), with what to do. Before crypto.js, whose requestPersistentStorage
        shows it. -->
   <script src="/chat/chat-storage-card.js?v=1"></script>
-  <script src="/chat/crypto.js?v=20261208"></script>
+  <script src="/chat/crypto.js?v=2026120870"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
@@ -872,10 +891,15 @@
        chat-dms.js, chat-ui.js and chat-privacy.js, which call them. -->
   <script src="/chat/chat-data-saving.js?v=2026113021"></script>
   <script src="/chat/chat-outbox.js?v=2026113022"></script>
+  <!-- Voice messages (2026-12-08, docs/design/voice-messages.md): the one format's reader, writer
+       and the browser recording's rewrap, then the Voice button, the recording bar and the player
+       row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
+  <script src="/shared/ogg-opus.js?v=1"></script>
+  <script src="/chat/chat-voice-notes.js?v=1"></script>
   <script src="/chat/app.js?v=2026120867"></script>
-  <script src="/chat/chat-messages.js?v=32"></script>
-  <script src="/chat/chat-dms.js?v=2026120142"></script>
-  <script src="/chat/chat-social.js?v=2026120867"></script>
+  <script src="/chat/chat-messages.js?v=2026120801"></script>
+  <script src="/chat/chat-dms.js?v=2026120801"></script>
+  <script src="/chat/chat-social.js?v=2026120870"></script>
   <script src="/chat/chat-groups-p2p.js?v=20261208"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
@@ -905,7 +929,7 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026113002"></script>
+  <script src="/chat/chat-privacy.js?v=2026120801"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=5"></script>

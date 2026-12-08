@@ -50,6 +50,7 @@ pub const ROOMS_READ_ONLY_ONLY: &str = "read_only_only";
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct PresetReach {
     pub message: String,
+    pub voice_message: String,
     pub call: String,
     pub trade: String,
 }
@@ -150,12 +151,13 @@ impl Preset {
     pub fn reach_settings(&self) -> Option<ReachSettings> {
         Some(ReachSettings {
             message: Audience::from_wire(&self.reach.message)?,
+            voice_message: Audience::from_wire(&self.reach.voice_message)?,
             call: Audience::from_wire(&self.reach.call)?,
             trade: Audience::from_wire(&self.reach.trade)?,
         })
     }
 
-    /// The `reach_set` frame that applies the preset: all three rows, the ordinary frame
+    /// The `reach_set` frame that applies the preset: all four rows, the ordinary frame
     /// (net/reach.rs `reach_set_frame`), with nothing added.
     pub fn reach_set_frame(&self) -> Option<serde_json::Value> {
         let s = self.reach_settings()?;

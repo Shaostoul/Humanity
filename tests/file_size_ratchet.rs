@@ -35,6 +35,11 @@ fn repo() -> &'static Path {
 /// commit message.
 ///
 /// RATCHET CLICKS (newest first):
+/// - 2026-12-08: `gui/mod.rs` 4_800 -> 4_380. Voice messages added a `GuiState` field and took the
+///   file 4 lines over, so the Settings page's state (`SettingsCategory`, `SettingsState`, its
+///   `Default` and the three helpers that `Default` calls, which had stayed behind as serde
+///   targets) moved out whole into `gui/settings_state.rs` (4_247 lines left that day). The named
+///   next extraction below (`GuiState` into `gui/state.rs`) still stands.
 /// - 2026-11-21: `relay/api.rs` 3_930 -> 3_383. Signed requests (BUG-401) replaced the routes'
 ///   hand-rolled freshness, verify and replay copies with one call to `relay/signed_request.rs`
 ///   `check` (3_284 lines that day). A new signed route calls `check`, never a copy of it.
@@ -173,7 +178,8 @@ fn repo() -> &'static Path {
 ///   `page_registry_lint` reads the `GuiPage` enum out of `src/gui/mod.rs` by
 ///   hand, which is WHY that enum and its three config-string helpers were left
 ///   behind rather than travelling with the other value types.
-///   ONE THING COULD NOT MOVE: `default_water_clarity`, `default_precip_density`
+///   ONE THING COULD NOT MOVE (it moved later, 2026-12-08, with `SettingsState`):
+///   `default_water_clarity`, `default_precip_density`
 ///   and `default_fog_density` sit inside the loaders run but are serde
 ///   `default = "..."` targets for `SettingsState`. A serde default resolves as
 ///   a path in the scope of the struct that names it, so moving them meant
@@ -484,7 +490,7 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/gui/pages/chat/modals.rs", 1_550),
     ("src/gui/pages/chat/p2p_groups.rs", 800),
     ("src/gui/pages/chat/right_panel.rs", 600),
-    ("src/gui/mod.rs", 4_800),
+    ("src/gui/mod.rs", 4_380),
     ("src/gui/state_types.rs", 1_850),
     ("src/gui/pages/maps/mod.rs", 355),
     ("src/gui/pages/maps/system_view.rs", 790),

@@ -20,6 +20,9 @@ use cpal::Sample as _;
 /// Opus runs at 48 kHz; a 20 ms mono frame is 960 samples.
 pub const SR: u32 = 48_000;
 pub const FRAME: usize = 960;
+/// The longest Opus packet, 120 ms, in 48 kHz samples per channel: what a voice message's decoder
+/// must have room for (RFC 6716 3.2.5).
+pub const MESSAGE_PACKET_MAX: usize = 5_760;
 const OPUS_APPLICATION_VOIP: i32 = 2048; // OPUS_APPLICATION_VOIP
 
 /// The share of packets the encoder is told to expect lost (call audio rung 2, 2026-12-03). With
@@ -61,6 +64,29 @@ impl Encoder {
         }
         Ok(enc)
     }
+    /// A mono encoder for voice messages (2026-12-08, net::voice_note): `bitrate_bps` (a level from
+    /// data/chat/voice_messages.json), tuned for speech, and none of the call's loss repair, since a
+    /// message travels as a whole file and loses nothing on the way. Also gives the encoder's
+    /// look-ahead in 48 kHz samples, which the file records as its pre-skip (RFC 7845 4.2).
+    pub fn for_messages(bitrate_bps: i32) -> Result<(Self, u16), String> {
+        let mut err = 0i32;
+        let st = unsafe { unsafe_libopus::opus_encoder_create(SR as i32, 1, OPUS_APPLICATION_VOIP, &mut err) };
+        if err != 0 || st.is_null() {
+            return Err(format!("opus_encoder_create failed (err {err})"));
+        }
+        let enc = Self { st };
+        let rate = unsafe { unsafe_libopus::opus_encoder_ctl!(enc.st, unsafe_libopus::OPUS_SET_BITRATE_REQUEST, bitrate_bps) };
+        let signal = unsafe {
+            unsafe_libopus::opus_encoder_ctl!(enc.st, unsafe_libopus::OPUS_SET_SIGNAL_REQUEST, unsafe_libopus::OPUS_SIGNAL_VOICE)
+        };
+        let mut lookahead = 0i32;
+        let got = unsafe { unsafe_libopus::opus_encoder_ctl!(enc.st, unsafe_libopus::OPUS_GET_LOOKAHEAD_REQUEST, &mut lookahead) };
+        if rate != 0 || signal != 0 || got != 0 {
+            return Err(format!("opus encoder refused the voice-message settings (bitrate {rate}, signal {signal}, look-ahead {got})"));
+        }
+        let lookahead = u16::try_from(lookahead).map_err(|_| format!("opus gave a look-ahead of {lookahead}"))?;
+        Ok((enc, lookahead))
+    }
     /// Encode exactly one 960-sample mono frame into `out`; returns the byte len.
     pub fn encode(&mut self, pcm: &[i16], out: &mut [u8]) -> Option<usize> {
         if pcm.len() < FRAME {
@@ -81,16 +107,36 @@ impl Drop for Encoder {
 /// A mono 48 kHz Opus decoder. One instance per remote sender.
 pub struct Decoder {
     st: *mut unsafe_libopus::OpusDecoder,
+    /// 1, or 2 for a stereo voice message (a browser may record two channels).
+    channels: usize,
 }
 unsafe impl Send for Decoder {}
 impl Decoder {
     pub fn new() -> Result<Self, String> {
+        Self::with_channels(1)
+    }
+    /// A 48 kHz decoder for `channels` (1 or 2) channels: a voice message's file says which.
+    pub fn with_channels(channels: u8) -> Result<Self, String> {
+        if !(1..=2).contains(&channels) {
+            return Err(format!("{channels} channels: a decoder here takes one or two"));
+        }
         let mut err = 0i32;
-        let st = unsafe { unsafe_libopus::opus_decoder_create(SR as i32, 1, &mut err) };
+        let st = unsafe { unsafe_libopus::opus_decoder_create(SR as i32, channels as i32, &mut err) };
         if err != 0 || st.is_null() {
             return Err(format!("opus_decoder_create failed (err {err})"));
         }
-        Ok(Self { st })
+        Ok(Self { st, channels: channels as usize })
+    }
+    /// Decode one voice-message packet of any length up to 120 ms (a browser's recorder may use
+    /// longer frames than the call's 20 ms) into `out`, interleaved when stereo. `out` must hold
+    /// `MESSAGE_PACKET_MAX` samples per channel. Returns the samples per channel.
+    pub fn decode_message(&mut self, data: &[u8], out: &mut [i16]) -> Option<usize> {
+        if data.is_empty() || out.len() < MESSAGE_PACKET_MAX * self.channels {
+            return None;
+        }
+        let frame = (out.len() / self.channels) as i32;
+        let n = unsafe { unsafe_libopus::opus_decode(self.st, data.as_ptr(), data.len() as i32, out.as_mut_ptr(), frame, 0) };
+        if n < 0 { None } else { Some(n as usize) }
     }
     /// Decode one Opus packet into up to `FRAME` mono samples; returns count.
     pub fn decode(&mut self, data: &[u8], out: &mut [i16]) -> Option<usize> {
@@ -437,6 +483,12 @@ pub fn set_input_params(
     VOICE_VAD_THRESH_BITS.store(vad_threshold.to_bits(), Ordering::Relaxed);
     VOICE_PTT_HELD.store(ptt_held, Ordering::Relaxed);
 }
+/// The person's microphone gain and filter as the UI last pushed them (`set_input_params`), for a
+/// voice message's recorder, which cleans the microphone the way calls do.
+pub(crate) fn input_params() -> (f32, u8) {
+    (f32::from_bits(VOICE_GAIN_BITS.load(Ordering::Relaxed)), VOICE_FILTER_MODE.load(Ordering::Relaxed))
+}
+
 /// Is the transmit gate currently open (audio passing)? For a UI indicator.
 pub fn is_transmitting() -> bool {
     VOICE_TRANSMITTING.load(Ordering::Relaxed)
@@ -477,7 +529,7 @@ fn device_names(input: bool) -> Vec<String> {
 }
 
 /// Find a device by name; empty name or no match falls back to the system default.
-fn find_device(name: &str, input: bool) -> Option<cpal::Device> {
+pub(crate) fn find_device(name: &str, input: bool) -> Option<cpal::Device> {
     let host = cpal::default_host();
     if !name.is_empty() {
         let iter = if input { host.input_devices() } else { host.output_devices() };
@@ -525,7 +577,7 @@ pub fn stop_mic_test() {
 /// rate to/from 48 kHz so any device works. Linear interpolation is plenty for
 /// speech; a higher-quality (sinc) resampler can drop in later without changing
 /// callers. When in_rate == out_rate it is an exact passthrough.
-struct Resampler {
+pub(crate) struct Resampler {
     /// Input samples consumed per output sample (in_rate / out_rate).
     step: f64,
     /// Fractional read position into `pending`.
@@ -534,7 +586,7 @@ struct Resampler {
     pending: Vec<f32>,
 }
 impl Resampler {
-    fn new(in_rate: u32, out_rate: u32) -> Self {
+    pub(crate) fn new(in_rate: u32, out_rate: u32) -> Self {
         Self {
             step: in_rate as f64 / out_rate.max(1) as f64,
             pos: 0.0,
@@ -542,7 +594,7 @@ impl Resampler {
         }
     }
     /// Feed input samples; append the resampled result to `out`.
-    fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
+    pub(crate) fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
         self.pending.extend_from_slice(input);
         // Need x[i] and x[i+1] to interpolate, so stop one short of the end.
         while (self.pos as usize) + 1 < self.pending.len() {
@@ -563,7 +615,7 @@ impl Resampler {
 /// Build a mic input stream for sample type `T`, downmixing to mono f32, pushing
 /// to `mic_tx`, and publishing this buffer's peak to the level meter. Works for
 /// i16 / u16 / f32 mics (cpal converts each sample via `f32::from_sample`).
-fn build_input<T>(
+pub(crate) fn build_input<T>(
     device: &cpal::Device,
     cfg: &cpal::StreamConfig,
     in_ch: usize,
@@ -874,7 +926,7 @@ impl Cleaner {
 /// The full input chain. Holds the per-stream filter state (sonora, biquad memory, gate
 /// envelope, RNNoise model) so it is allocated once per session and reused per
 /// frame.
-struct InputProcessor {
+pub(crate) struct InputProcessor {
     cleaner: Cleaner,
     hp: Biquad,
     gate: NoiseGate,
@@ -883,7 +935,7 @@ struct InputProcessor {
     delay_logged: bool,
 }
 impl InputProcessor {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             cleaner: Cleaner::new(),
             // ~85 Hz high-pass at Q 0.707 (Butterworth) — transparent for voice.
@@ -911,7 +963,7 @@ impl InputProcessor {
     /// Clean one 48 kHz mono FRAME in place: echo cancelling (when `echo_lead` is given and this
     /// platform runs our own canceller; see [`Cleaner::run`] for the number), then the chosen
     /// filter, then the person's gain.
-    fn process(&mut self, frame: &mut [f32], gain: f32, mode: u8, echo_lead: Option<i64>) {
+    pub(crate) fn process(&mut self, frame: &mut [f32], gain: f32, mode: u8, echo_lead: Option<i64>) {
         let echo = echo_lead.is_some() && OWN_ECHO_CANCELLER;
         let suppress = mode == FILTER_STANDARD;
         self.cleaner.configure(echo, suppress);
@@ -1191,6 +1243,17 @@ fn set_voice_status(s: &str) {
         *g = s.to_string();
     }
 }
+/// Take the microphone and speaker for a voice message's recorder, the way a call's session holds
+/// them, so a call started while a message records waits for it to end (a phone gives the
+/// microphone to one stream at a time). None while a call, a voice room or the microphone test has
+/// them: the recorder then says the microphone is in use instead of fighting for it.
+pub(crate) fn try_hold_devices() -> Option<std::sync::MutexGuard<'static, ()>> {
+    if voice_session_running() || mic_test_running() {
+        return None;
+    }
+    VOICE_DEVICES.try_lock().ok()
+}
+
 /// Is a live voice session running?
 pub fn voice_session_running() -> bool {
     VOICE_SESSION.load(Ordering::SeqCst) != 0

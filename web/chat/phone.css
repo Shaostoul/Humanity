@@ -151,8 +151,9 @@
   #room-bar-desc[hidden] { display: none; }
   #room-bar-list { right: calc(38px + 10px + var(--space-xs)); top: calc(100% + 2px); }
 
-  /* THE BOX ON ITS OWN ROW, the whole width; under it Attach, the message tools and Send. The
-     search, the pins, the help and the command palette are in the tools menu. */
+  /* THE BOX ON ITS OWN ROW, the whole width; under it Attach, Voice (in a DM or a group,
+     2026-12-08), the message tools and Send. The search, the pins, the help and the command
+     palette are in the tools menu. */
   #composer-box {
     position: relative;
     flex-wrap: wrap;
@@ -166,8 +167,9 @@
   #composer-box #composer-pins-btn,
   #composer-box #help-btn { display: none; }
   #composer-box #attach-btn { order: 1; min-height: 44px; }
-  #composer-box #composer-tools-btn { display: inline-flex; order: 2; min-width: 44px; min-height: 44px; }
-  #composer-box #send-btn { order: 3; margin-left: auto; min-height: 44px; }
+  #composer-box #voice-btn { order: 2; min-height: 44px; }
+  #composer-box #composer-tools-btn { display: inline-flex; order: 3; min-width: 44px; min-height: 44px; }
+  #composer-box #send-btn { order: 4; margin-left: auto; min-height: 44px; }
   #composer-tools-list { left: var(--space-xs); bottom: calc(100% + 2px); }
   #input-area { padding: var(--space-xs) var(--space-sm) var(--space-3xl); }
   /* The typing line keeps no empty row of its own while nobody types. */

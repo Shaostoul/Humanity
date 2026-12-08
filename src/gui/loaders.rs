@@ -24,11 +24,9 @@
 //! keeps exactly the attributes it had, so both feature sets see what they saw.
 //!
 //! WHAT STAYED BEHIND, and why: `default_water_clarity`, `default_precip_density`
-//! and `default_fog_density` sit in the middle of this run but are serde
-//! `default = "..."` targets for `SettingsState`, which stays in `gui/mod.rs`.
-//! A serde default resolves as a path in the scope of the struct that names it,
-//! so moving those three would have meant rewriting the attributes, which is a
-//! change rather than a motion.
+//! and `default_fog_density` sat in the middle of this run as serde `default = "..."`
+//! targets for `SettingsState`, so they stayed beside it. Only `SettingsState::default()`
+//! calls them now, and on 2026-12-08 they moved with it into `gui/settings_state.rs`.
 //!
 //! Takes `use super::*` the way the chat page's children do, so the GUI value
 //! types these loaders fill in (`CatalogEntry`, `GuiRecipe`, the
