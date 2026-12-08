@@ -23,6 +23,8 @@ back to the core and the mission docs for depth.
 | `for_affiliate_partners.md` | Store owners, makers of real goods | The planned in-game storefront, honestly |
 | `what_to_expect_playing.md` | Future players | Daily life vs server-wide events |
 
+Also here, not in the Library: `permission-requests/`, letters asking data publishers for permission, drafted for the operator to send (`2026-12-08-sky-data.md`: fifteen requests for the sky's band layers).
+
 ## How to use them
 
 Every document here is in the in-app and web Library under "How It Helps",
