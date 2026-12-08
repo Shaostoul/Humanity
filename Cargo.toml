@@ -26,7 +26,7 @@ license = "AGPL-3.0-or-later"
 # comments beside it in [dependencies] below, and in the crates' own Cargo.toml.
 [workspace.dependencies]
 bytemuck = { version = "1", features = ["derive"] }
-hecs = "0.10"
+hecs = "0.11"
 noise = "0.9"
 # 0.10 (2026-12-06, the dependency pass): the extension trait (`random`, `random_range`) is
 # `RngExt`, the core trait (`fill_bytes`, `next_u32`) is `Rng`, and `SeedableRng::from_os_rng`
@@ -35,11 +35,22 @@ rand = "0.10"
 # enhanced-determinism (2026-11-28, BUG-426): rapier computes the same bits on every platform (its
 # maths through the libm crate, its sets in insertion order), so a server and a desktop stepping the
 # same bodies agree. Needs nothing new: libm and indexmap were already in the build.
+# 0.22, held (2026-12-08, the component upgrade wave): 0.36.1, the newest, was resolved and measured.
+# Its maths is glam through glamx 0.3, which pins glam ^0.33.7, so the build would compile glam 0.33
+# beside our 0.34 (and the lock would list glam 0.30, 0.31 and 0.32 too, nalgebra 0.35's optional
+# conversions); parry3d 0.31 still takes rstar 0.13 and so heapless 0.8, whose advisories would stay;
+# and the one user, humanity_core::physics::PhysicsWorld, is never constructed or stepped
+# (humanity_ship::wall_collision says why). It moves when glamx takes glam 0.34, or leaves with the
+# dormant wrapper.
 rapier3d = { version = "0.22", features = ["enhanced-determinism"] }
 # "libm" (2026-11-28, BUG-426): glam's own transcendental calls (Quat::from_rotation_y, from_axis_angle,
-# slerp, from_euler) through the libm crate instead of the platform's maths library, so a rotation the
-# simulation computes is the same bits on Windows and Linux (humanity_core::det_math says why).
-glam = { version = "0.29", features = ["serde", "libm"] }
+# from_euler) through the libm crate instead of the platform's maths library, so a rotation the
+# simulation computes is the same bits on Windows and Linux (humanity_core::det_math says why). Not
+# Quat::slerp: its SSE2 and NEON back-ends use glam's own sine, and NEON fuses its multiply-adds, so
+# x86-64 and ARM64 can differ in the last bit (DQuat::slerp, scalar f64, does go through libm).
+# 0.34 (2026-12-08, the component upgrade wave): the camera constructors are free functions under
+# glam::camera / glam::dcamera; kira 0.12's copy is now the only glam in the build.
+glam = { version = "0.34", features = ["serde", "libm"] }
 # The deterministic maths behind humanity_core::det_math (BUG-426): the Rust project's own pure-Rust
 # libm (MIT), already in the build under rapier's maths crates, so adopting it downloaded nothing.
 libm = "0.2.16"
@@ -51,8 +62,8 @@ libm = "0.2.16"
 kira = { version = "0.12", default-features = false, features = ["cpal", "mp3", "ogg", "vorbis", "flac", "wav", "pcm"] }
 image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
 serde = { version = "1", features = ["derive"] }
-ron = "0.8"
-toml = "0.8"
+ron = "0.12"
+toml = "1"
 csv = "1.3"
 serde_json = "1"
 log = "0.4"
@@ -125,6 +136,11 @@ ml-dsa = { version = "=0.1.2", features = ["zeroize"] }
 ml-kem = { version = "=0.3.4", features = ["getrandom", "zeroize"] }
 argon2 = { version = "0.6.0-rc.8" }
 blahaj = { version = "0.7" }
+# 0.62, held (2026-12-07, the component upgrade wave): wgpu-hal 30 (tied to egui-wgpu 0.38),
+# gpu-allocator and cpal 0.18 (kira's) all build windows 0.62, so ours shares that one copy.
+# Moving to 0.101 now would add a second family of twelve crates (windows, -core, -strings,
+# -result, -implement, -interface and six more, measured with `cargo update`) beside it, for no
+# API we use. It moves when wgpu and cpal do; windows-core below moves with it.
 windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
 
 [package]
@@ -243,7 +259,7 @@ egui-winit = { version = "0.38", optional = true }
 # in docs/reference/findings/2026-11-20-svg-rasteriser.md (resvg and usvg Apache-2.0 OR MIT,
 # tiny-skia BSD-3-Clause); the operator approved the download on 2026-11-20. No default features:
 # they bring text shaping, raster images inside SVGs and svgz, and the pack uses none of them.
-resvg = { version = "0.50", default-features = false, optional = true }
+resvg = { version = "0.51", default-features = false, optional = true }
 # The desktop's blocking HTTP client. 3 (2026-12-06, the dependency pass): built with no TLS provider
 # of its own, every agent from src/net/http.rs, which hands it the one provider of
 # humanity_protocol::http_client (aws-lc-rs, the hybrid post-quantum key exchange first) and the
@@ -442,7 +458,9 @@ uuid = { version = "1", optional = true, features = ["v4"] }
 # 0.29, axum's (2026-12-06): axum 0.8.9's WebSocket server is built on tokio-tungstenite 0.29, so
 # the relay's federation client and the desktop's socket (tungstenite below) share its one copy.
 # 0.30 changes only the server's handshake check (which our server gets from axum) and dependency
-# versions: it comes with the axum that moves to it.
+# versions: it comes with the axum that moves to it. Checked again 2026-12-07 (the component
+# upgrade wave): axum 0.8.9 (2026-04-14) is still the newest axum and still takes 0.29, and moving
+# this pair alone adds tungstenite 0.30 and tokio-tungstenite 0.30 beside axum's 0.29 copies.
 tokio-tungstenite = { version = "0.29", optional = true, features = ["rustls-tls-webpki-roots"] }
 # The desktop's and the phone's sockets (the chat socket src/net/ws_client.rs, multiplayer, live
 # publish and the live viewer): the one copy of 0.29 axum's tokio-tungstenite already brings, on

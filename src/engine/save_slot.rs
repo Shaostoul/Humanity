@@ -52,7 +52,7 @@ impl Look {
     /// look for a world with no player.
     pub fn of_world(world: &hecs::World) -> Look {
         use humanity_core::ecs::components::{Appearance, Controllable, Name, Outfit};
-        let mut q = world.query::<(&Name, &Appearance, &Outfit, &Controllable)>();
+        let mut q = world.query::<(hecs::Entity, (&Name, &Appearance, &Outfit, &Controllable))>();
         q.iter()
             .next()
             .map(|(_e, (n, a, o, _))| Look { name: n.0.clone(), appearance: a.clone(), outfit: o.clone() })
@@ -68,7 +68,7 @@ impl Look {
     /// avatar read (an empty name leaves the name as it is).
     pub fn put_on(&self, world: &mut hecs::World, gui: &mut crate::gui::GuiState) {
         use humanity_core::ecs::components::{Appearance, Controllable, Name, Outfit};
-        if let Some((_e, (n, a, o, _))) = world.query_mut::<(&mut Name, &mut Appearance, &mut Outfit, &Controllable)>().into_iter().next() {
+        if let Some((_e, (n, a, o, _))) = world.query_mut::<(hecs::Entity, (&mut Name, &mut Appearance, &mut Outfit, &Controllable))>().into_iter().next() {
             if !self.name.is_empty() {
                 n.0 = self.name.clone();
             }

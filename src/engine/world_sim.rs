@@ -237,7 +237,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // world never duplicates the live power entities (load_world can re-run).
             {
                 let old: Vec<hecs::Entity> = world
-                    .query::<&humanity_core::ecs::components::HomeMachine>()
+                    .query::<(hecs::Entity, &humanity_core::ecs::components::HomeMachine)>()
                     .iter()
                     .map(|(e, _)| e)
                     .collect();
@@ -405,7 +405,7 @@ pub(crate) fn spawn_herd(
     // new herd the same way: the save's, else the previous herd's
     // (systems::animal_care, 2026-10-12).
     humanity_systems::animal_care::hold_current(world, data);
-    let old: Vec<hecs::Entity> = world.query::<&humanity_core::ecs::components::Creature>()
+    let old: Vec<hecs::Entity> = world.query::<(hecs::Entity, &humanity_core::ecs::components::Creature)>()
         .iter()
         .map(|(e, _)| e)
         .collect();
@@ -512,10 +512,10 @@ pub(crate) fn spawn_wilds(
     hostile_share: f32,
     carries: bool,
 ) -> usize {
-    let old: Vec<hecs::Entity> = world.query::<(
+    let old: Vec<hecs::Entity> = world.query::<(hecs::Entity, (
             &humanity_core::ecs::components::Creature,
             &humanity_core::ecs::components::AIBehavior,
-        )>()
+        ))>()
         .iter()
         .map(|(e, _)| e)
         .collect();

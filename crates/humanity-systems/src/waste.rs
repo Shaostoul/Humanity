@@ -64,7 +64,7 @@ impl System for WasteSystem {
         // Snapshot accumulator positions so we can mutate accumulators below
         // without alias issues.
         let accumulator_positions: Vec<(hecs::Entity, glam::Vec3)> = world
-            .query::<(&Transform, &WasteAccumulator)>()
+            .query::<(hecs::Entity, (&Transform, &WasteAccumulator))>()
             .iter()
             .map(|(e, (t, _))| (e, t.position))
             .collect();
@@ -73,7 +73,7 @@ impl System for WasteSystem {
         // We collect (target_entity_or_none, category, kg) pairs first to
         // avoid borrow checker issues with concurrent mutation.
         let mut deposits: Vec<(Option<hecs::Entity>, String, f32)> = Vec::new();
-        for (_e, (src, src_t)) in world.query::<(&WasteSource, &Transform)>().iter() {
+        for (src, src_t) in world.query::<(&WasteSource, &Transform)>().iter() {
             let kg = src.rate_per_day * day_fraction;
             if kg <= 0.0 { continue; }
 

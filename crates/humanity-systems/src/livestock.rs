@@ -451,8 +451,8 @@ pub fn herd_timers(world: &hecs::World) -> Vec<(String, f32)> {
     let mut out: Vec<(String, f32)> = world
         .query::<(&HerdSlot, &Harvestable, Option<&humanity_core::ecs::components::Dead>)>()
         .iter()
-        .filter(|(_, (_, _, dead))| dead.is_none())
-        .map(|(_, (slot, h, _))| (slot.0.clone(), h.time_since_harvest))
+        .filter(|(_, _, dead)| dead.is_none())
+        .map(|(slot, h, _)| (slot.0.clone(), h.time_since_harvest))
         .collect();
     out.sort_by(|a, b| a.0.cmp(&b.0));
     out
@@ -462,7 +462,7 @@ pub fn herd_timers(world: &hecs::World) -> Vec<(String, f32)> {
 /// yield until it is collected, away or not. Returns how many animals it matched.
 pub fn apply_herd_timers(world: &mut hecs::World, timers: &[(String, f32)]) -> usize {
     let mut matched = 0;
-    for (_e, (slot, h)) in world.query_mut::<(&HerdSlot, &mut Harvestable)>() {
+    for (slot, h) in world.query_mut::<(&HerdSlot, &mut Harvestable)>() {
         if let Some((_, t)) = timers.iter().find(|(s, _)| *s == slot.0) {
             h.time_since_harvest = t.clamp(0.0, h.regrow_time);
             matched += 1;
@@ -584,7 +584,7 @@ impl System for LivestockSystem {
         // at ready so the float never grows unbounded across long sessions.
         // Dead animals stop producing (v0.760). Cared-for animals are aged by
         // the care tick above, by how well they are fed and watered.
-        for (_e, (h, dead, cared)) in world.query_mut::<(
+        for (h, dead, cared) in world.query_mut::<(
             &mut Harvestable,
             Option<&humanity_core::ecs::components::Dead>,
             Option<&crate::animal_care::AnimalCare>,
@@ -606,11 +606,11 @@ impl System for LivestockSystem {
                 Option<&humanity_core::ecs::components::Dead>,
             )>()
             .iter()
-            .filter(|(_, (ai, _, dead))| {
+            .filter(|(ai, _, dead)| {
                 dead.is_none()
                     && matches!(ai.behavior_type.as_str(), "predator" | "aggressive")
             })
-            .map(|(_, (_, tf, _))| tf.position)
+            .map(|(_, tf, _)| tf.position)
             .collect();
 
         // Graze amble: ease each animal toward a slowly-orbiting target around
@@ -621,7 +621,7 @@ impl System for LivestockSystem {
         // within FLEE_RADIUS overrides the amble: run directly away at
         // double speed - no more grazing while being eaten (v0.762).
         const FLEE_RADIUS: f32 = 12.0;
-        for (_e, (c, tf, dead, ai)) in world.query_mut::<(
+        for (c, tf, dead, ai) in world.query_mut::<(
             &Creature,
             &mut Transform,
             Option<&humanity_core::ecs::components::Dead>,

@@ -160,8 +160,8 @@ mod tests {
     use super::*;
 
     fn look_at_proj() -> Mat4 {
-        let proj = Mat4::perspective_rh(60f32.to_radians(), 16.0 / 9.0, 0.1, 10_000.0);
-        let view = Mat4::look_at_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
+        let proj = glam::camera::rh::proj::directx::perspective(60f32.to_radians(), 16.0 / 9.0, 0.1, 10_000.0);
+        let view = glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y);
         proj * view
     }
 

@@ -264,7 +264,7 @@ fn feet(world: &hecs::World, data: &DataStore) -> Option<Vec3> {
         .query::<(&humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>()
         .iter()
         .next()
-        .map(|(_, (t, _))| t.position)
+        .map(|(t, _)| t.position)
 }
 
 /// The Plant button on a seed in the backpack ("plant_request"): choose the
@@ -290,8 +290,8 @@ pub(super) fn sow_from_backpack(
     let taken: HashSet<(String, u32)> = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| c.growth_stage != STAGE_DEAD)
-        .filter_map(|(_, c)| c.tower_id.clone().zip(c.tower_slot))
+        .filter(|c| c.growth_stage != STAGE_DEAD)
+        .filter_map(|c| c.tower_id.clone().zip(c.tower_slot))
         .collect();
     let spot = match choose(&here, &taken, seed_takes(def), feet(world, data)) {
         Ok(s) => s,
@@ -302,7 +302,7 @@ pub(super) fn sow_from_backpack(
     };
     if !creative {
         let mut had = false;
-        for (_e, (inv, _c)) in
+        for (inv, _c) in
             world.query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>()
         {
             if inv.has_item(seed_id, 1) {
@@ -324,7 +324,7 @@ pub(super) fn sow_from_backpack(
     // kept for the new one, the way the tower and bed buttons replant.
     for tag in std::iter::once(&spot.tag).chain(spot.also.iter()) {
         let dead: Vec<hecs::Entity> = world
-            .query::<&CropInstance>()
+            .query::<(hecs::Entity, &CropInstance)>()
             .iter()
             .filter(|(_, c)| c.tower_id.as_deref() == Some(tag.as_str()) && c.tower_slot == Some(spot.slot) && c.growth_stage == STAGE_DEAD)
             .map(|(e, _)| e)

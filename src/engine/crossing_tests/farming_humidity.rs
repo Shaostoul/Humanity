@@ -56,7 +56,7 @@ fn a_room_resized_changes_its_fans_day_on_the_meter() {
     crate::engine::home_spawn::spawn_home_machine_entity(&mut world, &inst, &fan_def, &empty, &empty, None, None);
     home.instances.push(inst);
     world.spawn((PowerGenerator { output_watts: 10_000.0, fuel_per_second: 0.0, active: true }, PowerCircuit { island: 0 }));
-    let fan = world.query::<(&humanity_core::ecs::components::MachineInstanceId, &PowerConsumer)>().iter().find(|(_, (id, _))| id.0 == "fan_t").map(|(e, _)| e).unwrap();
+    let fan = world.query::<(hecs::Entity, (&humanity_core::ecs::components::MachineInstanceId, &PowerConsumer))>().iter().find(|(_, (id, _))| id.0 == "fan_t").map(|(e, _)| e).unwrap();
     let mut power = humanity_systems::electrical::ElectricalSystem::new(std::path::Path::new("data"));
     let mut sys = FarmingSystem::new();
     // Two game days, a tick 2 s at the store's 72x (144 game s, 25 to the hour), and the mean

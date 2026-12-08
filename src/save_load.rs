@@ -241,7 +241,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     // The moment the world is current to: the clock, unless the world was held still (BUG-253).
     save.timestamp = world_current_to();
     // The player is the single Controllable entity.
-    for (_e, (inv, skills, name, appearance, outfit, _ctrl)) in world
+    for (inv, skills, name, appearance, outfit, _ctrl) in world
         .query::<(
             &Inventory,
             &PlayerSkills,
@@ -292,7 +292,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
             Option<&NotTheHomes>,
         )>()
         .iter()
-        .map(|(_e, (v, t, mark))| humanity_systems::persistence::VehicleSave {
+        .map(|(v, t, mark)| humanity_systems::persistence::VehicleSave {
             item_id: v.item_id.clone(),
             position: t.position.to_array(),
             yaw: t.rotation.to_euler(glam::EulerRot::YXZ).0,
@@ -300,7 +300,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
         })
         .collect();
     // Wallet (v0.747, ladder rung 3): credits survive restarts.
-    for (_e, (wallet, _ctrl)) in world
+    for (wallet, _ctrl) in world
         .query::<(&humanity_core::ecs::components::Wallet, &Controllable)>()
         .iter()
     {
@@ -316,7 +316,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     save.left_packs = humanity_systems::death_pack::packs(world);
     // Quests (v0.748, ladder rung 4): the tracker round-trips, so progress
     // and completions survive restarts (was: reset fresh every session).
-    for (_e, (tracker, _ctrl)) in world
+    for (tracker, _ctrl) in world
         .query::<(&humanity_systems::quests::QuestTracker, &Controllable)>()
         .iter()
     {
@@ -337,7 +337,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     let crops: Vec<Saved> = world
         .query::<(&CropInstance, Option<&CropSoil>, Option<&CropPollination>, Option<&CropPicking>)>()
         .iter()
-        .map(|(_e, (c, s, p, k))| (c.clone(), s.cloned(), p.cloned(), k.cloned()))
+        .map(|(c, s, p, k)| (c.clone(), s.cloned(), p.cloned(), k.cloned()))
         .collect();
     save.crop_soil = crops.iter().map(|(_, s, _, _)| s.clone()).collect();
     save.crop_pollination = crops.iter().map(|(_, _, p, _)| p.clone()).collect();
@@ -347,7 +347,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
         .query::<&humanity_core::ecs::components::SoilMemory>()
         .iter()
         .next()
-        .map(|(_e, m)| m.clone())
+        .map(|m| m.clone())
         .unwrap_or_default();
     // Builds (2026-09-25): finished structures AND scaffolds still going up.
     // Until now nothing wrote this field, so everything the player built was
@@ -362,7 +362,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
         (t.position.to_array(), t.rotation.to_array(), t.scale.to_array())
     };
     // A built fire keeps its fuel (BUG-153, 2026-10-05).
-    for (_e, (s, t, site, open, mark, fire)) in world
+    for (s, t, site, open, mark, fire) in world
         .query::<hecs::Without<
             (&Structure, &humanity_core::ecs::components::Transform, Option<&PlanetSite>, Option<&DoorOpen>, Option<&NotTheHomes>, Option<&FireFuel>),
             &SharedPiece,
@@ -386,7 +386,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
             fire_s: fire.map(|f| f.seconds_left),
         });
     }
-    for (_e, (c, t, site, mark)) in world
+    for (c, t, site, mark) in world
         .query::<hecs::Without<(&Construction, &humanity_core::ecs::components::Transform, Option<&PlanetSite>, Option<&NotTheHomes>), &SharedPiece>>()
         .iter()
     {
@@ -418,14 +418,14 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
         world
             .query::<&humanity_core::ecs::components::AsteroidBody>()
             .iter()
-            .map(|(_e, a)| a.clone())
+            .map(|a| a.clone())
             .collect(),
     );
     save.drone = world
         .query::<&humanity_core::ecs::components::Drone>()
         .iter()
         .next()
-        .map(|(_e, d)| d.clone());
+        .map(|d| d.clone());
     // What the home's machines hold (2026-09-27): each bank's charge, each
     // tank's litres, each vessel's contents, with any saved contents still
     // held for world entry (systems::machine_levels).
@@ -436,7 +436,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     // And the home's id with the fleet, and the gives whose items have left
     // the backpack and wait for a server's answer (2026-10-04, engine/fleet.rs):
     // saved with the backpack they left, so a give is never in two places.
-    if let Some((_e, (ts, _))) = world.query::<(&humanity_systems::inventory::TradeSettlements, &Controllable)>().iter().next() {
+    if let Some((_e, (ts, _))) = world.query::<(hecs::Entity, (&humanity_systems::inventory::TradeSettlements, &Controllable))>().iter().next() {
         save.home_id = ts.home_id.clone();
         save.fleet_held = ts.fleet_held.clone();
     }
@@ -457,7 +457,7 @@ fn settled_trades(world: &hecs::World) -> Vec<String> {
         .query::<(&humanity_systems::inventory::TradeSettlements, &Controllable)>()
         .iter()
         .next()
-        .map(|(_e, (ts, _))| ts.settled.iter().cloned().collect())
+        .map(|(ts, _)| ts.settled.iter().cloned().collect())
         .unwrap_or_default()
 }
 
@@ -478,7 +478,7 @@ fn settled_trades(world: &hecs::World) -> Vec<String> {
 fn restore_settled_trades(world: &mut hecs::World, save: &WorldSave, rewound: bool) {
     let ids = &save.settled_trades;
     use humanity_systems::inventory::TradeSettlements;
-    let Some(player) = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(e, _)| e) else {
+    let Some(player) = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e) else {
         return;
     };
     if world.get::<&TradeSettlements>(player).is_err() {
@@ -508,7 +508,7 @@ fn restore_settled_trades(world: &mut hecs::World, save: &WorldSave, rewound: bo
 fn body_of(world: &hecs::World) -> Option<persistence::BodySave> {
     use humanity_core::ecs::components::{Dead, Health, StatusEffects, Vitals};
     use humanity_systems::intake::IntakeLedger;
-    let mut q = world.query::<(&Health, &Vitals, &StatusEffects, Option<&Dead>, Option<&IntakeLedger>, &Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&Health, &Vitals, &StatusEffects, Option<&Dead>, Option<&IntakeLedger>, &Controllable))>();
     let (_e, (health, vitals, effects, dead, intake, _)) = q.iter().next()?;
     Some(persistence::BodySave {
         health: health.clone(),
@@ -526,7 +526,7 @@ fn body_of(world: &hecs::World) -> Option<persistence::BodySave> {
 /// loads a save over a live player.
 fn restore_body(world: &mut hecs::World, body: Option<&persistence::BodySave>) {
     use humanity_core::ecs::components::{Dead, Health, StatusEffects, Vitals};
-    let Some(p) = world.query::<(&Health, &Vitals, &StatusEffects, &Controllable)>().iter().next().map(|(e, _)| e)
+    let Some(p) = world.query::<(hecs::Entity, (&Health, &Vitals, &StatusEffects, &Controllable))>().iter().next().map(|(e, _)| e)
     else {
         return;
     };
@@ -567,7 +567,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     if !applies_to_the_world(save) {
         return;
     }
-    for (_e, (inv, skills, name, appearance, outfit, _ctrl)) in world.query_mut::<(
+    for (inv, skills, name, appearance, outfit, _ctrl) in world.query_mut::<(
         &mut Inventory,
         &mut PlayerSkills,
         &mut humanity_core::ecs::components::Name,
@@ -618,7 +618,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     humanity_systems::farming::basket::restore(world, &save.harvest_basket);
     // Wallet (v0.747): -1 = a pre-wallet save; keep the fresh-start default.
     if save.credits >= 0 {
-        for (_e, (wallet, _ctrl)) in
+        for (wallet, _ctrl) in
             world.query_mut::<(&mut humanity_core::ecs::components::Wallet, &Controllable)>()
         {
             wallet.credits = save.credits;
@@ -636,7 +636,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // Quests (v0.748): a saved tracker replaces the fresh spawn default
     // (which auto-accepted gs_first_steps); None keeps the fresh start.
     if let Some(saved) = &save.quests {
-        for (_e, (tracker, _ctrl)) in
+        for (tracker, _ctrl) in
             world.query_mut::<(&mut humanity_systems::quests::QuestTracker, &Controllable)>()
         {
             *tracker = saved.clone();
@@ -652,7 +652,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // same-pose skip guard silently collapsed two identically-parked vehicles
     // (deploy twice without moving) into one on reload (v0.678 review fix).
     let existing: Vec<hecs::Entity> = world
-        .query_mut::<&humanity_core::ecs::components::Vehicle>()
+        .query_mut::<(hecs::Entity, &humanity_core::ecs::components::Vehicle)>()
         .into_iter()
         .map(|(e, _)| e)
         .collect();
@@ -685,7 +685,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // Crops (v0.863): save is AUTHORITATIVE, same clear-then-rebuild rule as
     // vehicles above (this fn re-applies on character select, not just boot).
     let existing: Vec<hecs::Entity> = world
-        .query_mut::<&humanity_core::ecs::components::CropInstance>()
+        .query_mut::<(hecs::Entity, &humanity_core::ecs::components::CropInstance)>()
         .into_iter()
         .map(|(e, _)| e)
         .collect();
@@ -706,7 +706,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     }
     // One soil memory per world (2026-09-26): the save's replaces the live one.
     let old: Vec<hecs::Entity> = world
-        .query::<&humanity_core::ecs::components::SoilMemory>()
+        .query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>()
         .iter()
         .map(|(e, _)| e)
         .collect();
@@ -722,7 +722,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // any save, so it stays as the server last said, once.
     use humanity_systems::construction::{shared::SharedPiece, Construction, Structure};
     let existing: Vec<hecs::Entity> = world
-        .query_mut::<hecs::Without<hecs::Or<&Structure, &Construction>, &SharedPiece>>()
+        .query_mut::<(hecs::Entity, hecs::Without<hecs::Or<&Structure, &Construction>, &SharedPiece>)>()
         .into_iter()
         .map(|(e, _)| e)
         .collect();
@@ -779,7 +779,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // before) keeps the fresh set.
     use humanity_core::ecs::components::{AsteroidBody, Drone};
     if let Some(saved) = &save.asteroids {
-        let existing: Vec<hecs::Entity> = world.query_mut::<&AsteroidBody>().into_iter().map(|(e, _)| e).collect();
+        let existing: Vec<hecs::Entity> = world.query_mut::<(hecs::Entity, &AsteroidBody)>().into_iter().map(|(e, _)| e).collect();
         for e in existing {
             let _ = world.despawn(e);
         }
@@ -789,13 +789,13 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     }
     // The drone in flight (2026-09-27): authoritative like the vehicles, and
     // its home is this player's entity now, not the one it was saved with.
-    let existing: Vec<hecs::Entity> = world.query_mut::<&Drone>().into_iter().map(|(e, _)| e).collect();
+    let existing: Vec<hecs::Entity> = world.query_mut::<(hecs::Entity, &Drone)>().into_iter().map(|(e, _)| e).collect();
     for e in existing {
         let _ = world.despawn(e);
     }
     if let Some(d) = &save.drone {
         let home = world
-            .query_mut::<(&Inventory, &Controllable)>()
+            .query_mut::<(hecs::Entity, (&Inventory, &Controllable))>()
             .into_iter()
             .next()
             .map(|(e, _)| e.to_bits().get());
@@ -954,7 +954,7 @@ pub fn start_places(data_dir: &std::path::Path, start: &str) -> Vec<crate::gui::
 pub fn apply_identity(world: &mut hecs::World, save: &WorldSave) {
     // Same as apply_save_to_world: the world now matches a save from disk.
     release_restore_hold();
-    for (_e, (name, appearance, outfit, _ctrl)) in world.query_mut::<(
+    for (name, appearance, outfit, _ctrl) in world.query_mut::<(
         &mut humanity_core::ecs::components::Name,
         &mut humanity_core::ecs::components::Appearance,
         &mut humanity_core::ecs::components::Outfit,
@@ -1374,7 +1374,7 @@ pub fn catch_up_world(
     let newest_planting = world
         .query_mut::<&humanity_core::ecs::components::CropInstance>()
         .into_iter()
-        .map(|(_e, c)| c.planted_at)
+        .map(|c| c.planted_at)
         .fold(0.0_f64, f64::max);
     let clock = save.game_time.max(newest_planting).max(0.0);
     // timestamp 0 = never stamped by a save, so there is no "away" to measure.
@@ -1387,7 +1387,7 @@ pub fn catch_up_world(
     let mut crops_aged = 0;
     let mut builds_advanced = 0;
     if away_secs > 0.0 {
-        for (_e, crop) in world.query_mut::<&mut humanity_core::ecs::components::CropInstance>() {
+        for crop in world.query_mut::<&mut humanity_core::ecs::components::CropInstance>() {
             if crop.growth_stage == humanity_core::ecs::components::STAGE_DEAD {
                 continue;
             }
@@ -1407,7 +1407,7 @@ pub fn catch_up_world(
         // server took it, never by this save's time away.
         use humanity_systems::construction::{shared::SharedPiece, Construction};
         let mut finished_away: Vec<(hecs::Entity, f32)> = Vec::new();
-        for (e, c) in world.query_mut::<hecs::Without<&mut Construction, &SharedPiece>>() {
+        for (e, c) in world.query_mut::<(hecs::Entity, hecs::Without<&mut Construction, &SharedPiece>)>() {
             let ago = c.progress as f64 + away_secs - c.build_time as f64;
             c.progress = (c.progress as f64 + away_secs).min(c.build_time as f64) as f32;
             if ago > 0.0 {
@@ -1705,7 +1705,7 @@ mod tests {
         assert_eq!(save.outfit.equipped.get("chest").map(|s| s.as_str()), Some("work_jacket"));
 
         // Wipe the live state, then apply the save back.
-        for (_e, (inv, skills, _c)) in
+        for (inv, skills, _c) in
             world.query_mut::<(&mut Inventory, &mut PlayerSkills, &Controllable)>()
         {
             for s in inv.slots.iter_mut() {
@@ -1852,7 +1852,7 @@ mod tests {
         let vehicles: Vec<(String, glam::Vec3)> = fresh
             .query_mut::<(&Vehicle, &Transform)>()
             .into_iter()
-            .map(|(_e, (v, t))| (v.item_id.clone(), t.position))
+            .map(|(v, t)| (v.item_id.clone(), t.position))
             .collect();
         assert_eq!(vehicles.len(), 1, "the parked truck came back");
         assert_eq!(vehicles[0].0, "truck_pickup_0");
@@ -1950,7 +1950,7 @@ mod tests {
         assert!(stale_disk_save.inventory.iter().any(|(id, _)| id == "truck_pickup_kit_0"));
 
         // T1: player deploys the kit (what handle_deploy does: consume + spawn).
-        for (_e, (inv, _c)) in world.query_mut::<(&mut Inventory, &Controllable)>() {
+        for (inv, _c) in world.query_mut::<(&mut Inventory, &Controllable)>() {
             inv.remove_item("truck_pickup_kit_0", 1);
         }
         world.spawn((
@@ -1972,7 +1972,7 @@ mod tests {
         let kit_count: u32 = world
             .query_mut::<(&Inventory, &Controllable)>()
             .into_iter()
-            .map(|(_e, (inv, _c))| inv.count_item("truck_pickup_kit_0"))
+            .map(|(inv, _c)| inv.count_item("truck_pickup_kit_0"))
             .sum();
         let truck_count = world.query_mut::<&Vehicle>().into_iter().count();
         assert_eq!(kit_count, 1, "kit restored from the stale save");
@@ -2004,7 +2004,7 @@ mod tests {
         let got: Vec<(u32, u8)> = fresh
             .query::<(&Inventory, &Controllable)>()
             .iter()
-            .flat_map(|(_, (i, _))| i.slots.iter().flatten().map(|s| (s.wear, s.quality)).collect::<Vec<_>>())
+            .flat_map(|(i, _)| i.slots.iter().flatten().map(|s| (s.wear, s.quality)).collect::<Vec<_>>())
             .collect();
         assert_eq!(got, vec![(150, 6), (0, 1)], "each hammer as it was");
     }
@@ -2035,11 +2035,11 @@ mod tests {
         let back: WorldSave = serde_json::from_str(&text).unwrap();
         let mut fresh = hecs::World::new();
         apply_save_to_world(&mut fresh, &back);
-        let soils: Vec<CropSoil> = fresh.query::<(&CropInstance, &CropSoil)>().iter().map(|(_, (_, s))| s.clone()).collect();
+        let soils: Vec<CropSoil> = fresh.query::<(&CropInstance, &CropSoil)>().iter().map(|(_, s)| s.clone()).collect();
         assert_eq!(soils.len(), 1);
         assert_eq!(soils[0].store, Npk::new(1.0, 2.0, 3.0));
         assert!((soils[0].uptake - 0.4).abs() < 1e-6);
-        let mems: Vec<SoilMemory> = fresh.query::<&SoilMemory>().iter().map(|(_, m)| m.clone()).collect();
+        let mems: Vec<SoilMemory> = fresh.query::<&SoilMemory>().iter().map(|m| m.clone()).collect();
         assert_eq!(mems.len(), 1, "one soil memory per world");
         assert_eq!(mems[0].units["bed_1"][&5], Npk::new(4.0, 5.0, 6.0));
     }
@@ -2080,7 +2080,7 @@ mod tests {
         let back: WorldSave = serde_json::from_str(&text).unwrap();
         let mut fresh = hecs::World::new();
         apply_save_to_world(&mut fresh, &back);
-        let mems: Vec<SoilMemory> = fresh.query::<&SoilMemory>().iter().map(|(_, m)| m.clone()).collect();
+        let mems: Vec<SoilMemory> = fresh.query::<&SoilMemory>().iter().map(|m| m.clone()).collect();
         assert_eq!(mems[0].rooms.get("room-greenhouse"), Some(&air), "the room's air came back");
         // A save from before the humidifier: the room has none of its fields.
         let mut pre: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -2091,7 +2091,7 @@ mod tests {
         let back: WorldSave = serde_json::from_value(pre).unwrap();
         let mut before = hecs::World::new();
         apply_save_to_world(&mut before, &back);
-        let mems: Vec<SoilMemory> = before.query::<&SoilMemory>().iter().map(|(_, m)| m.clone()).collect();
+        let mems: Vec<SoilMemory> = before.query::<&SoilMemory>().iter().map(|m| m.clone()).collect();
         let want = RoomAir { humidifier: 0.0, humidifier_l_day: 0.0, humidifier_dry: false, ..air };
         assert_eq!(mems[0].rooms.get("room-greenhouse"), Some(&want), "a pre-humidifier room loads idle");
         // An older save: its soil memory has no `rooms` at all.
@@ -2100,7 +2100,7 @@ mod tests {
         let back: WorldSave = serde_json::from_value(old).unwrap();
         let mut older = hecs::World::new();
         apply_save_to_world(&mut older, &back);
-        let mems: Vec<SoilMemory> = older.query::<&SoilMemory>().iter().map(|(_, m)| m.clone()).collect();
+        let mems: Vec<SoilMemory> = older.query::<&SoilMemory>().iter().map(|m| m.clone()).collect();
         assert!(mems[0].rooms.is_empty(), "an old save loads with no room air");
     }
 
@@ -2136,7 +2136,7 @@ mod tests {
         let got: Vec<(String, Option<CropPollination>)> = fresh
             .query::<(&CropInstance, Option<&CropPollination>)>()
             .iter()
-            .map(|(_, (c, p))| (c.crop_def_id.clone(), p.cloned()))
+            .map(|(c, p)| (c.crop_def_id.clone(), p.cloned()))
             .collect();
         assert_eq!(got.len(), 2);
         for (plant, p) in got {
@@ -2188,7 +2188,7 @@ mod tests {
         let got: Vec<(String, Option<CropPicking>)> = fresh
             .query::<(&CropInstance, Option<&CropPicking>)>()
             .iter()
-            .map(|(_, (c, p))| (c.crop_def_id.clone(), p.cloned()))
+            .map(|(c, p)| (c.crop_def_id.clone(), p.cloned()))
             .collect();
         assert_eq!(got.len(), 2);
         for (plant, p) in got {
@@ -2302,7 +2302,7 @@ mod tests {
         let mut got: Vec<(f64, f32, f32)> = world
             .query_mut::<&humanity_core::ecs::components::CropInstance>()
             .into_iter()
-            .map(|(_e, c)| (c.planted_at, c.water_level, c.health))
+            .map(|c| (c.planted_at, c.water_level, c.health))
             .collect();
         got.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         assert_eq!(got, vec![(1400.0, 0.8, 90.0), (4000.0, 0.8, 90.0)], "living aged, dead untouched, upkeep untouched");
@@ -2390,7 +2390,7 @@ mod tests {
         let structures: Vec<(String, f32, f32, Option<String>, glam::Vec3)> = fresh
             .query::<(&Structure, &humanity_core::ecs::components::Transform)>()
             .iter()
-            .map(|(_e, (s, t))| (s.blueprint_id.clone(), s.health, s.max_health, s.provides.clone(), t.scale))
+            .map(|(s, t)| (s.blueprint_id.clone(), s.health, s.max_health, s.provides.clone(), t.scale))
             .collect();
         assert_eq!(
             structures,
@@ -2399,7 +2399,7 @@ mod tests {
         let scaffolds: Vec<(String, f32, f32, f32)> = fresh
             .query::<(&Construction, &humanity_core::ecs::components::Transform)>()
             .iter()
-            .map(|(_e, (c, t))| (c.blueprint_id.clone(), c.progress, c.build_time, t.position.x))
+            .map(|(c, t)| (c.blueprint_id.clone(), c.progress, c.build_time, t.position.x))
             .collect();
         assert_eq!(scaffolds, vec![("wooden_door".to_string(), 4.0, 10.0, 5.0)]);
         // And through JSON, the way it reaches disk.
@@ -2438,10 +2438,10 @@ mod tests {
 
         // Loaded back into the same running world: the chest once, the shared pieces once each.
         apply_save_to_world(&mut world, &save);
-        let chests = world.query::<&Structure>().iter().filter(|(_, s)| s.blueprint_id == "storage_chest").count();
+        let chests = world.query::<&Structure>().iter().filter(|s| s.blueprint_id == "storage_chest").count();
         assert_eq!(chests, 1, "the player's own piece comes back once");
         let mut shared: Vec<(u64, f32, bool)> =
-            world.query::<(&SharedPiece, &Transform)>().iter().map(|(_, (k, t))| (k.piece_id, t.position.x, k.mine)).collect();
+            world.query::<(&SharedPiece, &Transform)>().iter().map(|(k, t)| (k.piece_id, t.position.x, k.mine)).collect();
         shared.sort_by_key(|s| s.0);
         assert_eq!(shared, vec![(42, 20.0, true), (43, 30.0, false)], "the shared pieces stay, once each, as they were");
         assert_eq!(world.query::<(&Structure, &SharedPiece)>().iter().count(), 1, "the shared wall is still finished");
@@ -2449,7 +2449,7 @@ mod tests {
         // A day away: the save's own scaffolds would grow; the shared one waits for the server's clock.
         save.timestamp = 1_000_000;
         let r = catch_up_world(&mut world, &save, true, 1.0, 1_000_000 + 86_400);
-        let progress: Vec<f32> = world.query::<(&Construction, &SharedPiece)>().iter().map(|(_, (c, _))| c.progress).collect();
+        let progress: Vec<f32> = world.query::<(&Construction, &SharedPiece)>().iter().map(|(c, _)| c.progress).collect();
         assert_eq!(progress, vec![1.0], "the shared scaffold is not grown by the time away");
         assert_eq!(r.builds_advanced, 0, "and is not one of the builds that kept going up");
     }
@@ -2482,7 +2482,7 @@ mod tests {
         let mut fresh = hecs::World::new();
         apply_save_to_world(&mut fresh, &back);
         let mut states: Vec<(u32, bool)> =
-            fresh.query::<(&Structure, Option<&DoorOpen>)>().iter().map(|(_e, (s, o))| (s.uid, o.is_some())).collect();
+            fresh.query::<(&Structure, Option<&DoorOpen>)>().iter().map(|(s, o)| (s.uid, o.is_some())).collect();
         states.sort();
         assert_eq!(states, vec![(1, true), (2, false)]);
         let old: humanity_systems::persistence::ConstructionSave = serde_json::from_str(
@@ -2512,7 +2512,7 @@ mod tests {
         back.timestamp = 1_000;
         let fuel = |w: &hecs::World| {
             let mut f: Vec<(u32, Option<f32>)> =
-                w.query::<(&Structure, Option<&FireFuel>)>().iter().map(|(_e, (s, f))| (s.uid, f.map(|f| f.seconds_left))).collect();
+                w.query::<(&Structure, Option<&FireFuel>)>().iter().map(|(s, f)| (s.uid, f.map(|f| f.seconds_left))).collect();
             f.sort_by_key(|(uid, _)| *uid);
             f
         };
@@ -2571,7 +2571,7 @@ mod tests {
             apply_save_to_world(&mut world, &save);
             catch_up_world(&mut world, &save, true, 1.0, 1_000 + away);
             ConstructionSystem::new().tick(&mut world, 0.0, &data);
-            let mut q = world.query::<(&Structure, Option<&FireFuel>)>();
+            let mut q = world.query::<(hecs::Entity, (&Structure, Option<&FireFuel>))>();
             let left = q.iter().next().map(|(_e, (_, f))| f.map_or(-1.0, |f| f.seconds_left));
             left.unwrap_or(-2.0)
         };
@@ -2614,7 +2614,7 @@ mod tests {
         sys.tick(&mut world, 0.05, &data);
         sys.tick(&mut world, wall.build_time + 1.0, &data);
         let turned = placement::quarter_turn(1);
-        let built: Vec<glam::Quat> = world.query::<(&Structure, &Transform)>().iter().map(|(_, (_, t))| t.rotation).collect();
+        let built: Vec<glam::Quat> = world.query::<(&Structure, &Transform)>().iter().map(|(_, t)| t.rotation).collect();
         assert_eq!(built.len(), 1);
         // Same rotation: |q1 . q2| is 1 (acos-based angle_between is too
         // coarse in f32 to tell an exact match from a 0.02 degree miss).
@@ -2625,7 +2625,7 @@ mod tests {
         let back: WorldSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
         let mut fresh = hecs::World::new();
         apply_save_to_world(&mut fresh, &back);
-        let restored: Vec<Transform> = fresh.query::<(&Structure, &Transform)>().iter().map(|(_, (_, t))| t.clone()).collect();
+        let restored: Vec<Transform> = fresh.query::<(&Structure, &Transform)>().iter().map(|(_, t)| t.clone()).collect();
         assert_eq!(restored.len(), 1);
         assert!(same(restored[0].rotation), "restored turned: {:?}", restored[0].rotation);
         let (lo, hi) = humanity_core::ecs::components::world_aabb(&restored[0]);
@@ -2677,7 +2677,7 @@ mod tests {
         let walls: Vec<(Transform, PlanetSite)> = fresh
             .query::<(&Structure, &Transform, &PlanetSite)>()
             .iter()
-            .map(|(_e, (_, t, s))| (t.clone(), s.clone()))
+            .map(|(_, t, s)| (t.clone(), s.clone()))
             .collect();
         assert_eq!(walls.len(), 1, "the wall comes back in its site");
         assert_eq!(walls[0].1.body, "earth");
@@ -2688,7 +2688,7 @@ mod tests {
         let home: Vec<String> = fresh
             .query::<hecs::Without<&Structure, &PlanetSite>>()
             .iter()
-            .map(|(_e, s)| s.blueprint_id.clone())
+            .map(|s| s.blueprint_id.clone())
             .collect();
         assert_eq!(home, vec!["bed".to_string()], "a home piece stays in the home frame");
     }
@@ -2776,13 +2776,13 @@ mod tests {
         apply_save_to_world(&mut world, &save);
         let r = catch_up_world(&mut world, &save, true, 1.0, 1_000 + 3_600);
         assert_eq!(r.builds_advanced, 1);
-        let (_e, c) = world.query_mut::<&Construction>().into_iter().next().unwrap();
+        let (_e, c) = world.query_mut::<(hecs::Entity, &Construction)>().into_iter().next().unwrap();
         assert_eq!(c.progress, 10.0, "capped at build_time, still a Construction for the tick to complete");
 
         let mut world = hecs::World::new();
         apply_save_to_world(&mut world, &save);
         assert_eq!(catch_up_world(&mut world, &save, false, 1.0, 1_000 + 3_600).builds_advanced, 0);
-        let (_e, c) = world.query_mut::<&Construction>().into_iter().next().unwrap();
+        let (_e, c) = world.query_mut::<(hecs::Entity, &Construction)>().into_iter().next().unwrap();
         assert_eq!(c.progress, 4.0, "toggle off leaves the scaffold where it was");
     }
 
@@ -3078,9 +3078,9 @@ mod tests {
         world.spawn((rock(120.0),));
         apply_save_to_world(&mut world, &save);
         apply_save_to_world(&mut world, &save);
-        let ores: Vec<f32> = world.query::<&AsteroidBody>().iter().map(|(_, a)| a.ores[0].1).collect();
+        let ores: Vec<f32> = world.query::<&AsteroidBody>().iter().map(|a| a.ores[0].1).collect();
         assert_eq!(ores, vec![12.0], "mined down, and one of it");
-        let drones: Vec<Drone> = world.query::<&Drone>().iter().map(|(_, d)| d.clone()).collect();
+        let drones: Vec<Drone> = world.query::<&Drone>().iter().map(|d| d.clone()).collect();
         assert_eq!(drones.len(), 1);
         assert_eq!(drones[0].cargo, vec![("iron_ore_0".to_string(), 4)], "the ore in its hold");
         assert_eq!(drones[0].home, player.to_bits().get(), "home is this player now");
@@ -3238,7 +3238,7 @@ mod tests {
         let r = resume_home(&mut world, &data, &save, false, 1.0, None);
         assert_eq!((r.away_secs, r.drone_hauls, r.animals_ready), (0.0, 0, 0));
         let drones: Vec<humanity_core::ecs::components::Drone> =
-            world.query::<&humanity_core::ecs::components::Drone>().iter().map(|(_, d)| d.clone()).collect();
+            world.query::<&humanity_core::ecs::components::Drone>().iter().map(|d| d.clone()).collect();
         assert_eq!(drones.len(), 1, "the drone is still out");
         assert_eq!((drones[0].phase_time, drones[0].cargo.clone()), (1.0, flying.cargo.clone()), "where it was, hold and all");
         assert_eq!(humanity_systems::livestock::pending_herd(&data), Some(vec![("chicken#0".to_string(), 100.0)]));
@@ -3290,17 +3290,17 @@ mod tests {
     /// (charge as a share of the bank, litres as a share of the tank).
     fn bank_and_tank(world: &hecs::World) -> (f32, f32) {
         use humanity_core::ecs::components::{Battery, WaterTank};
-        let b: Vec<f32> = world.query::<&Battery>().iter().map(|(_, b)| b.charge_wh / b.capacity_wh).collect();
-        let t: Vec<f32> = world.query::<&WaterTank>().iter().map(|(_, t)| t.liters / t.capacity_l).collect();
+        let b: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh / b.capacity_wh).collect();
+        let t: Vec<f32> = world.query::<&WaterTank>().iter().map(|t| t.liters / t.capacity_l).collect();
         assert_eq!((b.len(), t.len()), (1, 1), "one bank, one tank");
         (b[0], t[0])
     }
 
     fn set_bank_and_tank(world: &mut hecs::World, charge: f32, water: f32) {
-        for (_e, b) in world.query_mut::<&mut humanity_core::ecs::components::Battery>() {
+        for b in world.query_mut::<&mut humanity_core::ecs::components::Battery>() {
             b.charge_wh = b.capacity_wh * charge;
         }
-        for (_e, t) in world.query_mut::<&mut humanity_core::ecs::components::WaterTank>() {
+        for t in world.query_mut::<&mut humanity_core::ecs::components::WaterTank>() {
             t.liters = t.capacity_l * water;
         }
     }
@@ -3358,7 +3358,7 @@ mod tests {
         let mut world = hecs::World::new();
         spawn_machines(&mut world, &home, Some(&reg));
         let mut drum = None;
-        for (_e, (id, c)) in world.query_mut::<(&MachineInstanceId, &mut Container)>() {
+        for (id, c) in world.query_mut::<(&MachineInstanceId, &mut Container)>() {
             if id.0 == "genset_0" {
                 c.current_content_item = Some("gasoline_0".into());
                 c.current_qty = 20;
@@ -3382,14 +3382,14 @@ mod tests {
 
         // World entry, as load_world does it: take, respawn, put back.
         let carried = machine_levels::take_all(&mut fresh);
-        let old: Vec<hecs::Entity> = fresh.query::<&HomeMachine>().iter().map(|(e, _)| e).collect();
+        let old: Vec<hecs::Entity> = fresh.query::<(hecs::Entity, &HomeMachine)>().iter().map(|(e, _)| e).collect();
         for e in old {
             let _ = fresh.despawn(e);
         }
         spawn_machines(&mut fresh, &home, Some(&reg));
         assert!(machine_levels::apply(&mut fresh, &carried).is_empty(), "every level found its machine");
         let vessels: Vec<(String, Container)> =
-            fresh.query::<(&MachineInstanceId, &Container)>().iter().map(|(_, (id, c))| (id.0.clone(), c.clone())).collect();
+            fresh.query::<(&MachineInstanceId, &Container)>().iter().map(|(id, c)| (id.0.clone(), c.clone())).collect();
         let genset = vessels.iter().find(|(id, _)| id == "genset_0").map(|(_, c)| c.clone());
         assert_eq!(genset, Some(drum), "the fuel is back in its drum");
         let silo = vessels.iter().find(|(id, _)| id == "silo_0").map(|(_, c)| c.clone()).unwrap();

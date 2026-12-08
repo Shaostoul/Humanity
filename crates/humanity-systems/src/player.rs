@@ -42,7 +42,7 @@ impl System for PlayerControllerSystem {
         // and Controllable. Collect handles first to satisfy borrow checker.
         let mut player_data: Option<(hecs::Entity, rapier3d::dynamics::RigidBodyHandle)> = None;
 
-        for (entity, (_ctrl, pb)) in world.query::<(&Controllable, &PhysicsBody)>().iter() {
+        for (entity, (_ctrl, pb)) in world.query::<(hecs::Entity, (&Controllable, &PhysicsBody))>().iter() {
             player_data = Some((entity, pb.handle));
             break; // only one controllable entity at a time
         }

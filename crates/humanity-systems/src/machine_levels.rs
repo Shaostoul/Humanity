@@ -87,7 +87,7 @@ fn live(world: &hecs::World) -> Vec<MachineLevels> {
     let mut out: Vec<MachineLevels> = world
         .query::<(&MachineInstanceId, Option<&Battery>, Option<&WaterTank>, Option<&Container>, Option<&FuelStove>)>()
         .iter()
-        .map(|(_e, (id, b, t, c, s))| MachineLevels {
+        .map(|(id, b, t, c, s)| MachineLevels {
             id: id.0.clone(),
             charge_wh: b.map(|b| b.charge_wh),
             water_l: t.map(|t| t.liters),
@@ -103,7 +103,7 @@ fn live(world: &hecs::World) -> Vec<MachineLevels> {
 
 /// What is held, if anything.
 fn held(world: &hecs::World) -> Vec<MachineLevels> {
-    world.query::<&HeldMachineLevels>().iter().flat_map(|(_e, h)| h.0.clone()).collect()
+    world.query::<&HeldMachineLevels>().iter().flat_map(|h| h.0.clone()).collect()
 }
 
 /// The live levels with the held ones filling what the live machines lack.
@@ -134,7 +134,7 @@ pub fn levels(world: &hecs::World) -> Vec<MachineLevels> {
 }
 
 fn drop_held(world: &mut hecs::World) {
-    let old: Vec<hecs::Entity> = world.query::<&HeldMachineLevels>().iter().map(|(e, _)| e).collect();
+    let old: Vec<hecs::Entity> = world.query::<(hecs::Entity, &HeldMachineLevels)>().iter().map(|(e, _)| e).collect();
     for e in old {
         let _ = world.despawn(e);
     }
@@ -147,7 +147,7 @@ fn drop_held(world: &mut hecs::World) {
 /// may not belong in it; that is logged and dropped.
 pub fn apply(world: &mut hecs::World, saved: &[MachineLevels]) -> Vec<MachineLevels> {
     let mut left: Vec<MachineLevels> = saved.to_vec();
-    for (_e, (id, b, t, c, s)) in world.query_mut::<(
+    for (id, b, t, c, s) in world.query_mut::<(
         &MachineInstanceId,
         Option<&mut Battery>,
         Option<&mut WaterTank>,
@@ -228,7 +228,7 @@ pub fn land_held(world: &mut hecs::World) {
 pub fn reset_all(world: &mut hecs::World) {
     drop_held(world);
     // The home machines only (an instance id, as `live` reads them), never another store.
-    for (_e, (_id, b, t, c, s)) in world.query_mut::<(
+    for (_id, b, t, c, s) in world.query_mut::<(
         &MachineInstanceId,
         Option<&mut Battery>,
         Option<&mut WaterTank>,
@@ -326,7 +326,7 @@ mod tests {
         // An older save's record naming a recipe: read (the field is unknown now) and nothing written.
         let old: Vec<MachineLevels> = serde_json::from_str(r#"[{"id":"smelter_1","recipe":"grind_flour"}]"#).unwrap();
         assert!(apply(&mut world, &old).is_empty(), "nothing of it is held");
-        let recipe = world.query::<&AutoRefine>().iter().next().map(|(_, a)| a.recipe_id.clone()).unwrap();
+        let recipe = world.query::<&AutoRefine>().iter().next().map(|a| a.recipe_id.clone()).unwrap();
         assert_eq!(recipe, "smelt_iron", "the smelter is still a smelter");
     }
 

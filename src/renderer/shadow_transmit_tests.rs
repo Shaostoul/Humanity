@@ -166,7 +166,7 @@ fn the_gpu_writes_what_the_sheets_pass() {
     let pass = TransmitPass::new(&device);
     let size = 64u32;
     let lamp = Vec3::new(0.0, 2.0, 0.0);
-    let view = Mat4::perspective_rh(120f32.to_radians(), 1.0, 0.05, 6.0) * Mat4::look_at_rh(lamp, Vec3::ZERO, Vec3::Z);
+    let view = glam::camera::rh::proj::directx::perspective(120f32.to_radians(), 1.0, 0.05, 6.0) * glam::camera::rh::view::look_at_mat4(lamp, Vec3::ZERO, Vec3::Z);
     let quad = |x0: f32, x1: f32, z0: f32, z1: f32, y: f32, up: bool| -> Vec<humanity_core::vertex::Vertex> {
         let n = if up { [0.0, 1.0, 0.0] } else { [0.0, -1.0, 0.0] };
         [(x0, z0), (x1, z0), (x1, z1), (x0, z0), (x1, z1), (x0, z1)].iter().map(|&(x, z)| humanity_core::vertex::Vertex { position: [x, y, z], normal: n, uv: [0.0, 0.0] }).collect()

@@ -178,7 +178,7 @@ pub fn burn(world: &mut hecs::World, dt_s: f32) {
     if dt_s <= 0.0 {
         return;
     }
-    for (_e, fuel) in world.query_mut::<&mut FireFuel>() {
+    for fuel in world.query_mut::<&mut FireFuel>() {
         fuel.seconds_left = (fuel.seconds_left - dt_s).max(0.0);
     }
 }
@@ -247,7 +247,7 @@ pub fn add_fuel(
     if left + burn.seconds_per_fuel > burn.full_s() + 0.5 {
         return format!("The {name} is full: it holds {} at a time ({} of burning left)", burn.holds, span(left));
     }
-    let player = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(e, _)| e);
+    let player = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e);
     // `remove_item` answers how many it could NOT take.
     let taken = player.is_some_and(|p| {
         world.get::<&mut Inventory>(p).is_ok_and(|mut inv| inv.count_item(&burn.fuel) > 0 && inv.remove_item(&burn.fuel, 1) == 0)
@@ -303,7 +303,7 @@ pub fn irradiance_w_m2(radiant_watts: f64, distance_m: f64) -> f64 {
 pub fn warmth_at(world: &hecs::World, registry: Option<&BlueprintRegistry>, body: &str, middle: DVec3, up: DVec3) -> f64 {
     let up = up.normalize_or_zero();
     let mut absorbed = 0.0;
-    for (fire, (s, tf, site, fuel)) in world.query::<(&Structure, &Transform, &PlanetSite, &FireFuel)>().iter() {
+    for (fire, (s, tf, site, fuel)) in world.query::<(hecs::Entity, (&Structure, &Transform, &PlanetSite, &FireFuel))>().iter() {
         if site.body != body || !fuel.burning() {
             continue;
         }
@@ -359,7 +359,7 @@ pub fn warmth_at(world: &hecs::World, registry: Option<&BlueprintRegistry>, body
 fn blocked(world: &hecs::World, registry: Option<&BlueprintRegistry>, body: &str, fire: hecs::Entity, from: DVec3, to: DVec3) -> bool {
     // The line's two ends in each site's frame, worked out once per site.
     let mut frames: Vec<(PlanetSite, Vec3, Vec3)> = Vec::new();
-    let mut pieces = world.query::<(&Structure, &Transform, &PlanetSite, Option<&DoorOpen>)>();
+    let mut pieces = world.query::<(hecs::Entity, (&Structure, &Transform, &PlanetSite, Option<&DoorOpen>))>();
     for (e, (s, tf, site, open)) in pieces.iter() {
         if e == fire || site.body != body {
             continue;

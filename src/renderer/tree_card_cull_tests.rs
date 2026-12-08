@@ -122,8 +122,8 @@ fn a_face_record_bounds_its_vertices() {
 #[test]
 fn faces_wholly_inside_the_hide_radius_leave_the_sun_pass() {
     let cam_pos = Vec3::ZERO;
-    let cam_vp = humanity_terrain::celestial_projection::celestial_projection(60.0, 1.0) * Mat4::look_at_rh(cam_pos, Vec3::NEG_Z, Vec3::Y);
-    let light_vp = Mat4::orthographic_rh(-500.0, 500.0, -500.0, 500.0, 0.0, 8000.0) * Mat4::look_at_rh(Vec3::Y * 4000.0, Vec3::ZERO, Vec3::Z);
+    let cam_vp = humanity_terrain::celestial_projection::celestial_projection(60.0, 1.0) * glam::camera::rh::view::look_at_mat4(cam_pos, Vec3::NEG_Z, Vec3::Y);
+    let light_vp = glam::camera::rh::proj::directx::orthographic(-500.0, 500.0, -500.0, 500.0, 0.0, 8000.0) * glam::camera::rh::view::look_at_mat4(Vec3::Y * 4000.0, Vec3::ZERO, Vec3::Z);
     let (hide, far) = (93.0, 1500.0);
     let inside = cpu_keeps(Vec3::new(0.0, 0.0, -60.0), 6.0, cam_vp, cam_pos, hide, far, light_vp, true);
     let crossing = cpu_keeps(Vec3::new(0.0, 0.0, -90.0), 6.0, cam_vp, cam_pos, hide, far, light_vp, true);
@@ -254,15 +254,15 @@ fn the_gpu_cull_keeps_exactly_the_faces_the_rust_twin_keeps() {
     let mut cull = CardCull::new(&device);
     // The camera at the origin looking down -z with the celestial projection; hide 40 m, far 300 m.
     let cam_pos = Vec3::new(0.0, 5.0, 0.0);
-    let view = Mat4::look_at_rh(cam_pos, cam_pos + Vec3::new(0.3, -0.05, -1.0), Vec3::Y);
+    let view = glam::camera::rh::view::look_at_mat4(cam_pos, cam_pos + Vec3::new(0.3, -0.05, -1.0), Vec3::Y);
     let cam_vp = humanity_terrain::celestial_projection::celestial_projection(60.0, 16.0 / 9.0) * view;
     let (hide, far) = (40.0f32, 300.0f32);
     // The sun's box, built the way celestial.rs builds it: 200 m half-extent around the camera, and
     // only 80 m deep each way along the sun, so cards fall past all six of its planes.
     let sun = Vec3::new(0.8, 0.35, 0.3).normalize();
     let extent = 200.0;
-    let light_view = Mat4::look_at_rh(cam_pos + sun * 4000.0, cam_pos, Vec3::Y);
-    let light_vp = Mat4::orthographic_rh(-extent, extent, -extent, extent, 4000.0 - 80.0, 4000.0 + 80.0) * light_view;
+    let light_view = glam::camera::rh::view::look_at_mat4(cam_pos + sun * 4000.0, cam_pos, Vec3::Y);
+    let light_vp = glam::camera::rh::proj::directx::orthographic(-extent, extent, -extent, extent, 4000.0 - 80.0, 4000.0 + 80.0) * light_view;
     let rot = Mat4::from_rotation_y(0.7) * Mat4::from_rotation_x(0.1);
     use wgpu::util::DeviceExt;
     let uniform = |label: &str, bytes: &[u8]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: bytes, usage: wgpu::BufferUsages::UNIFORM });

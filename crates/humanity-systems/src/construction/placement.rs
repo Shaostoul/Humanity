@@ -203,7 +203,7 @@ fn rest_height_where(
     }
     let mine = world_aabb(candidate);
     let mut top: Option<f32> = None;
-    for (_e, (s, tf, site, kept)) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&SharedPiece>)>().iter() {
+    for (s, tf, site, kept) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&SharedPiece>)>().iter() {
         if !in_frame(site, frame) || !supports(kept) {
             continue;
         }
@@ -295,7 +295,7 @@ fn level_top_where(
     let mine = world_aabb(tf);
     let my_top = mine.1.y;
     let mut target: Option<f32> = None;
-    for (_e, (s, other, site, kept)) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&SharedPiece>)>().iter() {
+    for (s, other, site, kept) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&SharedPiece>)>().iter() {
         if !in_frame(site, frame) || !supports(kept) {
             continue;
         }
@@ -332,11 +332,11 @@ pub fn occupied(world: &hecs::World, pose: &Transform, frame: Option<&PlanetSite
     world
         .query::<(&Structure, &Transform, Option<&PlanetSite>)>()
         .iter()
-        .any(|(_e, (_, tf, site))| in_frame(site, frame) && same(tf))
+        .any(|(_, tf, site)| in_frame(site, frame) && same(tf))
         || world
             .query::<(&Construction, &Transform, Option<&PlanetSite>)>()
             .iter()
-            .any(|(_e, (_, tf, site))| in_frame(site, frame) && same(tf))
+            .any(|(_, tf, site)| in_frame(site, frame) && same(tf))
 }
 
 #[cfg(test)]
@@ -434,8 +434,8 @@ mod tests {
         let wall_y: Vec<f32> = raised
             .query::<(&Structure, &Transform)>()
             .iter()
-            .filter(|(_, (s, _))| s.blueprint_id == "wood_wall")
-            .map(|(_, (_, t))| t.position.y)
+            .filter(|(s, _)| s.blueprint_id == "wood_wall")
+            .map(|(_, t)| t.position.y)
             .collect();
         assert!(wall_y.iter().all(|y| (y - 0.2).abs() < 1e-4), "walls on the foundation: {wall_y:?}");
         let roof = build(&mut raised, &reg, "roof", Vec3::ZERO, 0);
@@ -513,7 +513,7 @@ mod tests {
         build(&mut world, &reg, "wood_foundation", Vec3::ZERO, 0); // private: x -2..2, z -2..2
         let kept = build(&mut world, &reg, "wood_foundation", Vec3::new(10.0, 0.0, 0.0), 0);
         let marked: Vec<hecs::Entity> =
-            world.query::<(&Structure, &Transform)>().iter().filter(|(_, (_, t))| t.position == kept.position).map(|(e, _)| e).collect();
+            world.query::<(hecs::Entity, (&Structure, &Transform))>().iter().filter(|(_, (_, t))| t.position == kept.position).map(|(e, _)| e).collect();
         world.insert_one(marked[0], SharedPiece { piece_id: 1, frame: "plot:p1".into(), mine: true }).unwrap();
         let private_wall = build(&mut world, &reg, "wood_wall", Vec3::new(0.0, 0.0, -2.0), 0);
         assert!((world_aabb(&private_wall).1.y - 3.2).abs() < 1e-4, "the private wall stands on the private foundation");

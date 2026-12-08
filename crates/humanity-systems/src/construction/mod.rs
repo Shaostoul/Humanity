@@ -172,7 +172,7 @@ pub fn roofs_over_outdoors_piece(
     let registry = registry?;
     let outdoors_piece = |id: &str| registry.get(id).filter(|b| b.outdoors_only).map(|b| b.name.clone());
     let under = |at: Option<&PlanetSite>, tf: &Transform| site::in_frame(at, site) && uses::covers_spot(pose, tf.position);
-    let mut finished = world.query::<(&Structure, &Transform, Option<&PlanetSite>)>();
+    let mut finished = world.query::<(hecs::Entity, (&Structure, &Transform, Option<&PlanetSite>))>();
     let found = finished
         .iter()
         .filter(|(_e, (_, tf, at))| under(*at, tf))
@@ -180,7 +180,7 @@ pub fn roofs_over_outdoors_piece(
     if found.is_some() {
         return found;
     }
-    let mut going_up = world.query::<(&Construction, &Transform, Option<&PlanetSite>)>();
+    let mut going_up = world.query::<(hecs::Entity, (&Construction, &Transform, Option<&PlanetSite>))>();
     let found = going_up
         .iter()
         .filter(|(_e, (_, tf, at))| under(*at, tf))
@@ -278,7 +278,7 @@ pub fn wire_built_generators(world: &mut hecs::World, registry: &BlueprintRegist
     use humanity_core::ecs::components::{PowerCircuit, PowerGenerator, SolarPanel};
     use humanity_ship::machines::MachinePower;
     let todo: Vec<(hecs::Entity, MachinePower, Option<PlanetSite>)> = world
-        .query::<hecs::Without<(&Structure, Option<&PlanetSite>), &PowerGenerator>>()
+        .query::<(hecs::Entity, hecs::Without<(&Structure, Option<&PlanetSite>), &PowerGenerator>)>()
         .iter()
         .filter_map(|(e, (s, site))| registry.get(&s.blueprint_id)?.generates.clone().map(|g| (e, g, site.cloned())))
         .collect();
@@ -286,7 +286,7 @@ pub fn wire_built_generators(world: &mut hecs::World, registry: &BlueprintRegist
         return;
     }
     let mut by_island: HashMap<u32, f32> = HashMap::new();
-    for (_e, (g, pc)) in world.query::<hecs::Without<(&PowerGenerator, &PowerCircuit), &PlanetSite>>().iter() {
+    for (g, pc) in world.query::<hecs::Without<(&PowerGenerator, &PowerCircuit), &PlanetSite>>().iter() {
         *by_island.entry(pc.island).or_default() += g.output_watts;
     }
     let home_island = by_island
@@ -399,7 +399,7 @@ pub fn wire_built_stations(world: &mut hecs::World, registry: &BlueprintRegistry
     // Not wired yet: new, or restored from a save, or a planet station whose
     // site had no power when it was last looked at.
     let todo: Vec<(hecs::Entity, String, f32, f32, u8, Option<PlanetSite>)> = world
-        .query::<hecs::Without<(&Structure, Option<&PlanetSite>), &PowerConsumer>>()
+        .query::<(hecs::Entity, hecs::Without<(&Structure, Option<&PlanetSite>), &PowerConsumer>)>()
         .iter()
         .filter_map(|(e, (s, site))| electric(s).map(|(st, w, i, p)| (e, st, w, i, p, site.cloned())))
         .collect();
@@ -408,7 +408,7 @@ pub fn wire_built_stations(world: &mut hecs::World, registry: &BlueprintRegistry
     }
     // The home's islands: generation that is not on a planet.
     let mut by_island: HashMap<u32, f32> = HashMap::new();
-    for (_e, (g, pc)) in world.query::<hecs::Without<(&PowerGenerator, &PowerCircuit), &PlanetSite>>().iter() {
+    for (g, pc) in world.query::<hecs::Without<(&PowerGenerator, &PowerCircuit), &PlanetSite>>().iter() {
         *by_island.entry(pc.island).or_default() += g.output_watts;
     }
     let home_island = by_island
@@ -432,7 +432,7 @@ pub fn wire_built_stations(world: &mut hecs::World, registry: &BlueprintRegistry
 /// generators are in orbit and never count).
 pub fn site_power_island(world: &hecs::World, site: &PlanetSite) -> Option<u32> {
     use humanity_core::ecs::components::{PowerCircuit, PowerGenerator};
-    let mut q = world.query::<(&PowerGenerator, &PowerCircuit, &PlanetSite)>();
+    let mut q = world.query::<(hecs::Entity, (&PowerGenerator, &PowerCircuit, &PlanetSite))>();
     let found = q.iter().find(|(_e, (_, _, s))| *s == site).map(|(_e, (_, pc, _))| pc.island);
     found
 }
@@ -483,7 +483,7 @@ pub fn built_station_types_where(
     keep: impl Fn(Option<&Transform>) -> bool,
 ) -> std::collections::HashSet<String> {
     let mut out = std::collections::HashSet::new();
-    for (_e, (s, site, pose)) in world.query::<(&Structure, Option<&PlanetSite>, Option<&Transform>)>().iter() {
+    for (s, site, pose) in world.query::<(&Structure, Option<&PlanetSite>, Option<&Transform>)>().iter() {
         if !site::in_frame(site, frame) || !keep(pose) {
             continue;
         }
@@ -700,7 +700,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
             .unwrap_or(0)
     };
     let player = world
-        .query::<(&crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>()
+        .query::<(hecs::Entity, (&crate::inventory::Inventory, &humanity_core::ecs::components::Controllable))>()
         .iter()
         .next()
         .map(|(e, _)| e);
@@ -823,7 +823,7 @@ impl System for ConstructionSystem {
         let mut completed = Vec::new();
 
         for (entity, (construction, away, kept)) in
-            world.query_mut::<(&mut Construction, Option<&FinishedWhileAway>, Option<&shared::SharedPiece>)>()
+            world.query_mut::<(hecs::Entity, (&mut Construction, Option<&FinishedWhileAway>, Option<&shared::SharedPiece>))>()
         {
             construction.progress += dt;
             if construction.progress >= construction.build_time {
@@ -1306,7 +1306,7 @@ mod tests {
             }
         }
         {
-            let mut q = world.query::<(&Construction, &Transform)>();
+            let mut q = world.query::<(hecs::Entity, (&Construction, &Transform))>();
             let (_, (_, tf)) = q.iter().next().expect("a Construction spawned");
             assert_eq!(tf.position, Vec3::new(1.0, 0.0, 4.0), "snapped to the metre grid");
         }
@@ -1425,7 +1425,7 @@ mod tests {
         }
         world.spawn((inv, Controllable));
         ConstructionSystem::new().tick(&mut world, 0.05, &data);
-        let mut q = world.query::<(&Construction, &Transform, &PlanetSite)>();
+        let mut q = world.query::<(hecs::Entity, (&Construction, &Transform, &PlanetSite))>();
         let (_e, (_c, tf, s)) = q.iter().next().expect("a scaffold in the site");
         assert_eq!(tf.position, ghost.position, "built where the ghost stood");
         assert_eq!(tf.rotation, ghost.rotation);

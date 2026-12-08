@@ -124,8 +124,10 @@ the same bits, so the core, ship, terrain and systems crates (and the engine's s
 (`humanity_core::det_math::...` from the engine): the pure-Rust `libm` crate, the same instructions
 on every target. Each takes f32 or f64 and is named as the std method. Already exact everywhere and
 fine as they are: `+ - * /`, `sqrt`, `mul_add`, `abs`, `floor`, `round`, `min`, `max`, `clamp`,
-`to_radians`. glam's own rotations (`Quat::from_rotation_y`, `slerp`) are deterministic through its
-`libm` feature, rapier through `enhanced-determinism` (the workspace Cargo.toml). The renderer, the
+`to_radians`. glam's own rotations (`Quat::from_rotation_y`, `from_axis_angle`) are deterministic
+through its `libm` feature, rapier through `enhanced-determinism` (the workspace Cargo.toml); NOT
+`Quat::slerp`, whose SIMD back-ends use glam's own sine and NEON's fused multiply-adds (use
+`DQuat::slerp`, scalar f64 through libm, if a shared crate ever needs one). The renderer, the
 GUI and the rest of `src/` stay on std: they draw. `tests/det_math_lint.rs` (in `just lints`) refuses
 a std call in those crates' non-test code; a line that must keep one (a glam vector's own `powf`)
 ends with `// det-math-exempt: <why>`. `humanity_core::det_math`'s tests pin every function's bits

@@ -28,7 +28,7 @@ pub(crate) fn run(state: &mut EngineState) {
             )>()
             .iter()
             .next()
-            .map(|(_, (fx, _))| fx.active.iter().map(|e| e.id.clone()).collect())
+            .map(|(fx, _)| fx.active.iter().map(|e| e.id.clone()).collect())
             .unwrap_or_default();
         let mult = state
             .data_store
@@ -46,7 +46,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .query::<(&humanity_core::ecs::components::Outfit, &Controllable)>()
             .iter()
             .next()
-            .map(|(_, (o, _))| o.equipped.values().cloned().collect())
+            .map(|(o, _)| o.equipped.values().cloned().collect())
             .unwrap_or_default();
         let gear_mult = state
             .data_store

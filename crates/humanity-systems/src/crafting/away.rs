@@ -360,14 +360,14 @@ impl CraftingSystem {
         let mut used_wh = 0.0_f64;
 
         let mut machines: Vec<Machine> = world
-            .query::<(
+            .query::<(hecs::Entity, (
                 &AutoRefine,
                 Option<&MachineInstanceId>,
                 Option<&MachineType>,
                 Option<&PowerConsumer>,
                 Option<&StationLoad>,
                 Option<&Transform>,
-            )>()
+            ))>()
             // A machine its owner switched off runs nothing while they are away either.
             .without::<&SwitchedOff>()
             .iter()

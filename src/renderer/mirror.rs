@@ -213,10 +213,10 @@ pub fn reflected_view(origin: Vec3, u_axis: Vec3, v_axis: Vec3, normal: Vec3, ey
     }
     let eye_r = eye - 2.0 * d * n;
     let (u_hat, v_hat) = (u_axis / uw, v_axis / vh);
-    // Looking along the outward normal with the glass's up (-v): glam's look_to_rh gives the
+    // Looking along the outward normal with the glass's up (-v): glam's look_to_mat4 (rh) gives the
     // camera's right as n x (-v) = -u (v x u = n, QuadGeom's handedness) and its up as -v. So the
     // camera sees the glass's u running RIGHT TO LEFT: the mirror image, left for right.
-    let view = Mat4::look_to_rh(eye_r, n, -v_hat);
+    let view = glam::camera::rh::view::look_to_mat4(eye_r, n, -v_hat);
     let rel = origin - eye_r;
     let x_tl = rel.dot(-u_hat);
     let y_tl = rel.dot(-v_hat);

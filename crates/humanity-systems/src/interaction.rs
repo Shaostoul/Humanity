@@ -37,7 +37,7 @@ impl System for InteractionSystem {
 
         // Find nearest interactable along the camera ray (sphere-vs-ray).
         let mut best: Option<(hecs::Entity, f32, String)> = None;
-        for (entity, (tf, inter)) in world.query::<(&Transform, &Interactable)>().iter() {
+        for (entity, (tf, inter)) in world.query::<(hecs::Entity, (&Transform, &Interactable))>().iter() {
             let range = inter.range.min(INTERACT_RANGE);
             let to_entity = tf.position - cam_pos;
             let along_ray = to_entity.dot(cam_dir);

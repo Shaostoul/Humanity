@@ -71,8 +71,8 @@ fn health(world: &hecs::World, area: &str) -> f32 {
     world
         .query::<&CropInstance>()
         .iter()
-        .find(|(_, c)| c.tower_id.as_deref() == Some(area))
-        .map(|(_, c)| c.health)
+        .find(|c| c.tower_id.as_deref() == Some(area))
+        .map(|c| c.health)
         .unwrap()
 }
 

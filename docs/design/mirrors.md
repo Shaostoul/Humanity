@@ -25,7 +25,7 @@ used for CAVE walls, head-tracked displays and VR mirrors):
 1. The eye `E` is reflected in the glass's plane: `E' = E - 2 d n`, `d` the eye's distance in
    front of the glass, `n` the glass's outward normal.
 2. The reflection camera stands at `E'` and looks straight through the glass, along `n`, into the
-   room, with the glass's up as its up (`Mat4::look_to_rh(E', n, -v)`).
+   room, with the glass's up as its up (`glam::camera::rh::view::look_to_mat4(E', n, -v)`).
 3. Its frustum is the off-axis one whose edges are the glass's four edges and whose **near plane is
    the glass itself** (reverse-Z, the engine's convention).
 

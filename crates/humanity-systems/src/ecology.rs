@@ -124,7 +124,7 @@ impl System for EcologySystem {
         let mut diseases_to_remove: Vec<hecs::Entity> = Vec::new();
 
         // `Health` in the query keeps it to creatures that have one; the damage is applied below.
-        for (entity, (disease, _health)) in world.query_mut::<(&Disease, &Health)>() {
+        for (entity, (disease, _health)) in world.query_mut::<(hecs::Entity, (&Disease, &Health))>() {
             let mut disease = disease.clone();
             let mut health_delta: f32 = 0.0;
 
@@ -169,7 +169,7 @@ impl System for EcologySystem {
         // Collect all contagious sources with their positions.
         let mut contagious_sources: Vec<(Vec3, f32, String)> = Vec::new();
 
-        for (_entity, (transform, disease)) in world.query_mut::<(&Transform, &Disease)>() {
+        for (transform, disease) in world.query_mut::<(&Transform, &Disease)>() {
             if disease.contagious && disease.incubation <= 0.0 {
                 contagious_sources.push((
                     transform.position,
@@ -185,7 +185,7 @@ impl System for EcologySystem {
 
         // Collect healthy entity positions first to avoid borrow conflict
         let healthy_entities: Vec<(hecs::Entity, glam::Vec3)> = world
-            .query_mut::<(&Transform, &Health)>()
+            .query_mut::<(hecs::Entity, (&Transform, &Health))>()
             .into_iter()
             .map(|(e, (t, _))| (e, t.position))
             .collect();
@@ -232,7 +232,7 @@ impl System for EcologySystem {
             self.population_log_timer = 0.0;
             self.population_counts.clear();
 
-            for (_entity, species) in world.query_mut::<&Species>() {
+            for species in world.query_mut::<&Species>() {
                 *self
                     .population_counts
                     .entry(species.species_id.clone())

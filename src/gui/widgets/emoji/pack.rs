@@ -46,7 +46,10 @@ pub fn pack_dir() -> PathBuf {
 pub fn rasterise(svg: &[u8], px: u32, outline: Outline) -> Result<ColorImage, String> {
     use resvg::{tiny_skia, usvg};
     let px = px.clamp(1, 1024);
-    let tree = usvg::Tree::from_data(svg, &usvg::Options::default()).map_err(|e| format!("not a picture: {e}"))?;
+    // resvg 0.51 moved the loaders of linked pictures and fonts out of `Options` into `Resolvers`;
+    // the defaults are 0.50's (no fonts, the `text` feature being off; no linked raster images).
+    let tree = usvg::Tree::from_data(svg, &usvg::Options::default(), &usvg::Resolvers::default())
+        .map_err(|e| format!("not a picture: {e}"))?;
     let size = tree.size();
     let (w, h) = (size.width(), size.height());
     if !(w > 0.0 && h > 0.0) {

@@ -88,7 +88,7 @@ impl Orbit {
     }
 
     pub fn view(&self) -> Mat4 {
-        Mat4::look_at_rh(self.eye(), self.target, Vec3::Y)
+        glam::camera::rh::view::look_at_mat4(self.eye(), self.target, Vec3::Y)
     }
 
     /// The clipping planes: close enough that zooming in never cuts the model, far enough to hold
@@ -101,6 +101,6 @@ impl Orbit {
     /// The projection for a view `aspect` wide to tall (wgpu's 0..1 depth).
     pub fn projection(&self, aspect: f32) -> Mat4 {
         let (near, far) = self.near_far();
-        Mat4::perspective_rh(FOV_Y_DEG.to_radians(), aspect.max(1e-3), near, far)
+        glam::camera::rh::proj::directx::perspective(FOV_Y_DEG.to_radians(), aspect.max(1e-3), near, far)
     }
 }

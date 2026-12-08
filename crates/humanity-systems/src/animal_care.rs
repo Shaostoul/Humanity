@@ -300,8 +300,8 @@ pub fn herd_care(world: &hecs::World) -> Vec<CareSave> {
     let mut out: Vec<CareSave> = world
         .query::<(&HerdSlot, &AnimalCare, Option<&Dead>)>()
         .iter()
-        .filter(|(_, (_, _, dead))| dead.is_none())
-        .map(|(_, (slot, care, _))| care.record(&slot.0))
+        .filter(|(_, _, dead)| dead.is_none())
+        .map(|(slot, care, _)| care.record(&slot.0))
         .collect();
     out.sort_by(|a, b| a.slot.cmp(&b.slot));
     out
@@ -315,7 +315,7 @@ pub fn restore(world: &mut hecs::World, data: &DataStore, care: Vec<CareSave>, d
         *l = dead;
     }
     let herd: Vec<(hecs::Entity, String, String)> = world
-        .query::<(&HerdSlot, &Creature)>()
+        .query::<(hecs::Entity, (&HerdSlot, &Creature))>()
         .iter()
         .map(|(e, (s, c))| (e, s.0.clone(), c.def_id.clone()))
         .collect();
@@ -409,7 +409,7 @@ pub fn tick(world: &mut hecs::World, game_dt: f32, data: &DataStore) {
     let mut away = AwayFed::default();
 
     let animals: Vec<(hecs::Entity, String, String)> = world
-        .query::<(&Creature, &AnimalCare, Option<&Name>, Option<&Dead>)>()
+        .query::<(hecs::Entity, (&Creature, &AnimalCare, Option<&Name>, Option<&Dead>))>()
         .iter()
         .filter(|(_, (_, _, _, dead))| dead.is_none())
         .map(|(e, (c, _, n, _))| (e, c.def_id.clone(), n.map_or_else(|| c.def_id.clone(), |n| n.0.clone())))
@@ -586,7 +586,7 @@ fn stored_water(fluids: Option<&crate::fluids::FluidTable>, stock: Option<&HashM
 /// a herd animal takes its saved care (and the time away) when a save is waiting.
 fn attach(world: &mut hecs::World, data: &DataStore, cd: &CareData) {
     let new: Vec<(hecs::Entity, Option<String>)> = world
-        .query::<(&Creature, Option<&HerdSlot>, Option<&AIBehavior>, Option<&Dead>, Option<&AnimalCare>)>()
+        .query::<(hecs::Entity, (&Creature, Option<&HerdSlot>, Option<&AIBehavior>, Option<&Dead>, Option<&AnimalCare>))>()
         .iter()
         .filter(|(_, (c, _, ai, dead, care))| {
             care.is_none() && dead.is_none() && ai.is_none() && cd.species.contains_key(&c.def_id)
@@ -615,7 +615,7 @@ fn attach(world: &mut hecs::World, data: &DataStore, cd: &CareData) {
 fn keep_the_dead(world: &mut hecs::World, data: &DataStore) {
     let Some(Ok(mut lost)) = data.get::<Mutex<Vec<LostAnimal>>>(LOST_KEY).map(|m| m.lock()) else { return };
     let mut gone = Vec::new();
-    for (e, (slot, dead)) in world.query::<(&HerdSlot, Option<&Dead>)>().iter() {
+    for (e, (slot, dead)) in world.query::<(hecs::Entity, (&HerdSlot, Option<&Dead>))>().iter() {
         let known = lost.iter().any(|l| l.slot == slot.0);
         match (dead, known) {
             (Some(d), false) => {
@@ -905,7 +905,7 @@ pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
     let species_name = |id: &str| creatures.and_then(|r| r.get(id)).map_or_else(|| capitalise(id), |d| d.name.clone());
     let stock = data.get::<Mutex<HashMap<String, u32>>>("home_stock").and_then(|m| m.lock().ok().map(|s| s.clone()));
     let mut rows: Vec<(String, HerdRow)> = Vec::new();
-    for (_e, (c, care, h, slot, name, dead)) in world
+    for (c, care, h, slot, name, dead) in world
         .query::<(&Creature, &AnimalCare, Option<&Harvestable>, Option<&HerdSlot>, Option<&Name>, Option<&Dead>)>()
         .iter()
     {

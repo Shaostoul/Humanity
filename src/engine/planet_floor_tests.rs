@@ -56,7 +56,7 @@ fn open_hut(x: f32, z: f32) -> [(&'static str, f32, f32, u8); 4] {
 
 /// The top of the first piece of blueprint `id`, metres over the site's ground (site-local y).
 fn top_of(world: &hecs::World, id: &str) -> f32 {
-    let mut q = world.query::<(&Structure, &Transform)>();
+    let mut q = world.query::<(hecs::Entity, (&Structure, &Transform))>();
     let tf = q.iter().find(|(_e, (s, _))| s.blueprint_id == id).map(|(_e, (_, tf))| tf.clone()).expect("the piece is built");
     humanity_core::ecs::components::world_aabb(&tf).1.y
 }

@@ -68,8 +68,9 @@ the pack has no picture for, or when the pack is missing.
    Unicode version, a superset with an older one (CI's Node 20), and a failure saying to regenerate
    with a newer one. No crate added. The matcher is pure Rust; it lives under `src/gui/` (native
    only) because only the GUI draws emoji, and moves to `humanity-core` if a second surface needs it.
-2. **Rasterising the SVGs (built).** `src/gui/widgets/emoji/pack.rs`: resvg 0.50 (with usvg and
-   tiny-skia 0.12, no default features; chosen, and its licences quoted, in
+2. **Rasterising the SVGs (built).** `src/gui/widgets/emoji/pack.rs`: resvg 0.51 (with usvg,
+   tiny-skia 0.12 and, since 0.51 on 2026-12-07, filtra for the SVG filters, Apache-2.0 OR MIT
+   like resvg; no default features; chosen at 0.50, and its licences quoted, in
    `docs/reference/findings/2026-11-20-svg-rasteriser.md`; the operator approved the download)
    draws each picture at the text's pixel size times the screen's scale (`rasterise`: scaled to fit
    the square and centred, as a browser draws the `<img>`) into a texture of the egui context that

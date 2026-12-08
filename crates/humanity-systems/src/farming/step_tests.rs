@@ -90,7 +90,7 @@ pub(super) fn activity(r: &Ended, start: &[String]) -> (usize, usize, usize) {
 fn the_garden_ends_the_same(air: bool) {
     let (_, w0) = garden(air);
     let start: Vec<String> = {
-        let mut v: Vec<(u64, String)> = w0.query::<&CropInstance>().iter().map(|(e, c)| (e.to_bits().get(), c.growth_stage.clone())).collect();
+        let mut v: Vec<(u64, String)> = w0.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, c)| (e.to_bits().get(), c.growth_stage.clone())).collect();
         v.sort_by_key(|(id, _)| *id);
         v.into_iter().map(|(_, s)| s).collect()
     };

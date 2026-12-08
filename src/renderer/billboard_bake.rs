@@ -775,9 +775,9 @@ impl Renderer {
         let cy = 0.5 * (mn[1] + mx[1]);
         let cz = 0.5 * (mn[2] + mx[2]);
         let eye = glam::Vec3::new(cx, cy, mx[2] + w_m + 1.0);
-        let view = glam::Mat4::look_at_rh(eye, glam::Vec3::new(cx, cy, cz), glam::Vec3::Y);
+        let view = glam::camera::rh::view::look_at_mat4(eye, glam::Vec3::new(cx, cy, cz), glam::Vec3::Y);
         let depth_span = (mx[2] - mn[2]) + 2.0 * (w_m + 1.0);
-        let proj = glam::Mat4::orthographic_rh(-half, half, -half, half, 0.01, depth_span.max(1.0));
+        let proj = glam::camera::rh::proj::directx::orthographic(-half, half, -half, half, 0.01, depth_span.max(1.0));
         let mvp = proj * view;
         // The three numbers the card emitter needs, all of which this function
         // already computed and used to throw away (v0.1083, brief item 3b):

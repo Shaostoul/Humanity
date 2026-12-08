@@ -619,8 +619,8 @@ pub(super) fn handle_request(
     let crops: Vec<(u32, String)> = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
-        .filter_map(|(_, c)| c.tower_slot.map(|s| (s, c.crop_def_id.clone())))
+        .filter(|c| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
+        .filter_map(|c| c.tower_slot.map(|s| (s, c.crop_def_id.clone())))
         .collect();
     if crops.is_empty() {
         super::push_reply(data, format!("There are no planted units to treat in {}.", area.replace('_', " ")));
@@ -630,7 +630,7 @@ pub(super) fn handle_request(
         .query::<&SoilMemory>()
         .iter()
         .next()
-        .map(|(_, m)| m.ph.get(area).cloned().unwrap_or_default())
+        .map(|m| m.ph.get(area).cloned().unwrap_or_default())
         .unwrap_or_default();
     // The plan: per unit, grams of the item and the pH it will move.
     let per_g = am.caco3_per_g();
@@ -682,7 +682,7 @@ pub(super) fn handle_request(
         let mut have = 0;
         let mut took = bags == 0;
         if bags > 0 {
-            for (_e, (inv, _ctrl)) in world.query_mut::<(
+            for (inv, _ctrl) in world.query_mut::<(
                 &mut crate::inventory::Inventory,
                 &humanity_core::ecs::components::Controllable,
             )>() {
@@ -757,7 +757,7 @@ pub fn credit_potash(world: &mut hecs::World, area: &str, doses: &[(u32, f64)], 
     let per_slot: HashMap<u32, f64> = doses.iter().map(|(slot, g)| (*slot, g.max(0.0) * k2o_per_g)).collect();
     let mut credited: HashSet<u32> = HashSet::new();
     let mut added = 0.0;
-    for (_e, (crop, soil)) in world.query_mut::<(&CropInstance, &mut CropSoil)>() {
+    for (crop, soil) in world.query_mut::<(&CropInstance, &mut CropSoil)>() {
         if crop.growth_stage == STAGE_DEAD || crop.tower_id.as_deref().unwrap_or("") != area {
             continue;
         }
@@ -851,7 +851,7 @@ pub struct GardenView<'a> {
 
 impl<'a> GardenView<'a> {
     pub fn new(store: &'a DataStore, world: &hecs::World) -> Self {
-        let units = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.ph.clone()).unwrap_or_default();
+        let units = world.query::<&SoilMemory>().iter().next().map(|m| m.ph.clone()).unwrap_or_default();
         Self { data: store.get::<SoilPhData>("garden_soil_ph"), units, severity: severity(store) }
     }
 

@@ -536,7 +536,7 @@ mod near_tree_draw_plan_tests {
     /// `planet_chunks::tests::frustum_extraction_and_culling` uses, and the
     /// same matrices the frame loop builds from `Camera::celestial_uniforms`.
     fn frustum_looking(dir: DVec3) -> FrustumPlanes {
-        let view = DMat4::look_at_rh(DVec3::ZERO, dir, DVec3::Y);
+        let view = glam::dcamera::rh::view::look_at_mat4(DVec3::ZERO, dir, DVec3::Y);
         let proj = crate::celestial_projection::celestial_projection_f64(60.0, 16.0 / 9.0);
         FrustumPlanes::from_view_proj(&(proj * view))
     }

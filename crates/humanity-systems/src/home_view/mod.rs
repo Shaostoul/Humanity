@@ -485,7 +485,7 @@ fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
         .unwrap_or_default();
     // (area) -> (the area, the living crops' health and water summed, crops by plant)
     let mut areas: BTreeMap<String, (GrowArea, f64, f64, BTreeMap<String, u32>)> = BTreeMap::new();
-    for (_e, crop) in world.query::<&CropInstance>().iter() {
+    for crop in world.query::<&CropInstance>().iter() {
         let tag = crop.tower_id.clone().unwrap_or_default();
         let entry = areas.entry(tag.clone()).or_insert_with(|| (GrowArea { area: tag.clone(), ..Default::default() }, 0.0, 0.0, BTreeMap::new()));
         let a = &mut entry.0;
@@ -513,7 +513,7 @@ fn crops(world: &hecs::World, data: &DataStore, now: f64) -> Vec<GrowArea> {
             a.thirsty += 1;
         }
     }
-    let soil_pests = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.pests.clone()).unwrap_or_default();
+    let soil_pests = world.query::<&SoilMemory>().iter().next().map(|m| m.pests.clone()).unwrap_or_default();
     areas
         .into_values()
         .map(|(mut a, health, water, by_plant)| {
@@ -560,7 +560,7 @@ fn water(world: &hecs::World, data: &DataStore) -> Water {
         w.days_left = r1(ws.days_autonomy);
     }
     let mut tanks: BTreeMap<String, TankFold> = BTreeMap::new();
-    for (_e, (tank, mt)) in world.query::<(&WaterTank, Option<&MachineType>)>().iter() {
+    for (tank, mt) in world.query::<(&WaterTank, Option<&MachineType>)>().iter() {
         let t = type_of(mt);
         let f = tanks.entry(t.clone()).or_insert_with(|| TankFold { machine: t, ..Default::default() });
         f.count += 1;
@@ -574,7 +574,7 @@ fn water(world: &hecs::World, data: &DataStore) -> Water {
     let mut makers: BTreeMap<String, MakerFold> = BTreeMap::new();
     let mut from_air: BTreeMap<String, MakerFold> = BTreeMap::new();
     let mut treats: BTreeMap<String, MakerFold> = BTreeMap::new();
-    for (_e, (wp, pc, mt, coil, tank, draws)) in world
+    for (wp, pc, mt, coil, tank, draws) in world
         .query::<(&WaterProducer, Option<&PowerConsumer>, Option<&MachineType>, Option<&AirHandler>, Option<&WaterTank>, Option<&WaterConsumer>)>()
         .iter()
     {
@@ -646,7 +646,7 @@ fn power(world: &hecs::World, data: &DataStore) -> Power {
         }
     }
     let mut gens: BTreeMap<String, GeneratorFold> = BTreeMap::new();
-    for (_e, (g, solar, burns, drum, mt)) in world
+    for (g, solar, burns, drum, mt) in world
         .query::<(&PowerGenerator, Option<&SolarPanel>, Option<&BurnsFuels>, Option<&crate::inventory::containers::Container>, Option<&MachineType>)>()
         .iter()
     {
@@ -683,7 +683,7 @@ fn power(world: &hecs::World, data: &DataStore) -> Power {
         })
         .collect();
     let mut bats: BTreeMap<String, BatteryFold> = BTreeMap::new();
-    for (_e, (b, mt)) in world.query::<(&Battery, Option<&MachineType>)>().iter() {
+    for (b, mt) in world.query::<(&Battery, Option<&MachineType>)>().iter() {
         let t = type_of(mt);
         let f = bats.entry(t.clone()).or_insert_with(|| BatteryFold { machine: t, ..Default::default() });
         f.count += 1;
@@ -713,7 +713,7 @@ fn air(world: &hecs::World, data: &DataStore) -> Air {
         a.breathable = s.breathable;
     }
     let Some(d) = data.get::<farming::humidity::HumidityData>(farming::humidity::DATA_KEY) else { return a };
-    let state: HashMap<String, humanity_core::ecs::components::RoomAir> = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.rooms.clone()).unwrap_or_default();
+    let state: HashMap<String, humanity_core::ecs::components::RoomAir> = world.query::<&SoilMemory>().iter().next().map(|m| m.rooms.clone()).unwrap_or_default();
     let map = farming::humidity::AirMap::new(world, data, d);
     for (i, room) in map.rooms.iter().enumerate() {
         let Some(st) = state.get(&room.id) else { continue };
@@ -755,7 +755,7 @@ fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
     // The home's own machines only: the page sets these (rung 2), and the ship's are not the home's
     // (`home_actions::home_machine`).
     let mut rows: Vec<(String, AutoMachine)> = world
-        .query::<(&AutoRefine, Option<&MachineInstanceId>, Option<&MachineType>)>()
+        .query::<(hecs::Entity, (&AutoRefine, Option<&MachineInstanceId>, Option<&MachineType>))>()
         .without::<&crate::ship_power::ShipMachine>()
         .iter()
         .map(|(_e, (auto, id, mt))| {
@@ -779,7 +779,7 @@ fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
 
 fn drone(world: &hecs::World, data: &DataStore, now: f64) -> Option<DroneView> {
     let readout = crate::mining::readout(data);
-    let flying = world.query::<&Drone>().iter().next().map(|(_, d)| d.clone());
+    let flying = world.query::<&Drone>().iter().next().map(|d| d.clone());
     if readout.is_none() && flying.is_none() {
         return None;
     }

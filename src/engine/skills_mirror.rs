@@ -82,7 +82,7 @@ fn key(world: &hecs::World, data: &DataStore) -> u64 {
     let mut h = KeyHasher::default();
     h.write_u64(data.stamp("skill_registry"));
     h.write(humanity_core::i18n::language().as_bytes());
-    let mut q = world.query::<(&PlayerSkills, &Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&PlayerSkills, &Controllable))>();
     match q.iter().next() {
         Some((_, (skills, _))) => {
             // The map's own order is not its content, so each entry is hashed on its own and the
@@ -111,7 +111,7 @@ fn key(world: &hecs::World, data: &DataStore) -> u64 {
 fn build(world: &hecs::World, data: &DataStore, out: &mut Vec<GuiSkill>) {
     out.clear();
     let Some(reg) = data.get::<SkillRegistry>("skill_registry") else { return };
-    if let Some((_, (skills, _))) = world.query::<(&PlayerSkills, &Controllable)>().iter().next() {
+    if let Some((_, (skills, _))) = world.query::<(hecs::Entity, (&PlayerSkills, &Controllable))>().iter().next() {
         for (id, def) in reg.skills.iter() {
             let prog = skills.skills.get(id);
             let level = prog.map_or(0, |p| p.level);

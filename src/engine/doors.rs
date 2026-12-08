@@ -50,7 +50,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         .world
         .query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemotePlayer)>()
         .iter()
-        .map(|(_e, (t, r))| (t.position - Vec3::Y * remote_eye, Vec3::new(r.velocity.x, 0.0, r.velocity.z).length()))
+        .map(|(t, r)| (t.position - Vec3::Y * remote_eye, Vec3::new(r.velocity.x, 0.0, r.velocity.z).length()))
         // The dev crowd's walkers open doors as they come to them, as another player does (crowd
         // navigation rung 1, engine/crowd_walk.rs): the mesh walks them through automatic doors.
         .chain(crate::engine::crowd_walk::door_actors(state))
@@ -61,7 +61,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         .world
         .query::<(&humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Creature)>()
         .iter()
-        .map(|(_e, (t, _))| t.position)
+        .map(|(t, _)| t.position)
         .collect();
     // Snapshot the per-door manual-open flags (v0.567) so the loop can read them while it holds a
     // &mut on door_panels (a disjoint-field borrow the checker won't always see through).

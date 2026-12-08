@@ -859,8 +859,8 @@ pub(super) fn handle_request(
     let here: Vec<String> = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
-        .map(|(_, c)| {
+        .filter(|c| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
+        .map(|c| {
             plants += super::units::crop_plants(c, registry, plot_areas) as usize;
             c.crop_def_id.clone()
         })
@@ -930,7 +930,7 @@ pub(super) fn handle_request(
     if need > 0 && !creative {
         let mut took = false;
         let mut have = 0;
-        for (_e, (inv, _ctrl)) in world.query_mut::<(
+        for (inv, _ctrl) in world.query_mut::<(
             &mut crate::inventory::Inventory,
             &humanity_core::ecs::components::Controllable,
         )>() {
@@ -999,7 +999,7 @@ pub fn has_soil(data: &humanity_core::hot_reload::data_store::DataStore, area: &
 /// cannot reach (UMN: "row covers prevent pollinators from reaching the
 /// flowers"), for the pollination model to ask. Empty with no covers.
 pub fn covered_areas(world: &hecs::World, data: &PestData) -> HashSet<String> {
-    let mut q = world.query::<&humanity_core::ecs::components::SoilMemory>();
+    let mut q = world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>();
     let areas = q
         .iter()
         .next()
@@ -1016,7 +1016,7 @@ pub fn covered_areas(world: &hecs::World, data: &PestData) -> HashSet<String> {
 
 /// Is `cover` on `area` now?
 fn cover_on(world: &hecs::World, area: &str, cover: &ControlDef) -> bool {
-    let mut q = world.query::<&humanity_core::ecs::components::SoilMemory>();
+    let mut q = world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>();
     let on = q.iter().next().map_or(false, |(_, m)| m.pests.get(area).map_or(false, |a| a.releases.contains_key(&cover.id)));
     on
 }
@@ -1035,7 +1035,7 @@ fn cover_ground_m2(world: &hecs::World, data: &humanity_core::hot_reload::data_s
     }
     let registry = data.get::<super::PlantRegistry>("plant_registry");
     let plot_areas = data.get::<std::collections::HashMap<String, f32>>(super::units::PLOT_AREA_KEY);
-    let mut q = world.query::<&CropInstance>();
+    let mut q = world.query::<(hecs::Entity, &CropInstance)>();
     let m2 = q
         .iter()
         .filter(|(_, c)| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
@@ -1165,7 +1165,7 @@ fn take_off_cover(
     if pieces > 0 && !creative {
         let stack = items.map_or(99, |r| r.max_stack_for(&cover.item)).max(1);
         let mut fitted = false;
-        for (_e, (inv, _c)) in world.query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>() {
+        for (inv, _c) in world.query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>() {
             let left = inv.add_item(&cover.item, pieces, stack);
             if left == 0 {
                 fitted = true;
@@ -1222,7 +1222,7 @@ pub fn cover_rows(
     // Each area's living crops: (plant id, stage).
     let mut crops: std::collections::BTreeMap<String, Vec<(String, String)>> = std::collections::BTreeMap::new();
     {
-        let mut q = world.query::<&CropInstance>();
+        let mut q = world.query::<(hecs::Entity, &CropInstance)>();
         for (_, c) in q.iter() {
             if c.growth_stage != STAGE_DEAD {
                 crops
@@ -1233,7 +1233,7 @@ pub fn cover_rows(
         }
     }
     let on: HashMap<String, AreaPests> = {
-        let mut q = world.query::<&SoilMemory>();
+        let mut q = world.query::<(hecs::Entity, &SoilMemory)>();
         let found = q.iter().next().map(|(_, m)| m.pests.clone()).unwrap_or_default();
         found
     };
@@ -1319,7 +1319,7 @@ pub fn area_report<'a>(
     area: &str,
 ) -> (Vec<(&'a PestDef, f64, bool)>, Vec<(&'a ControlDef, f64)>) {
     let a = {
-        let mut q = world.query::<&humanity_core::ecs::components::SoilMemory>();
+        let mut q = world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>();
         let found = q.iter().next().and_then(|(_, m)| m.pests.get(area).cloned());
         found
     };

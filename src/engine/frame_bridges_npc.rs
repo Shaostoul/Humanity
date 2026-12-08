@@ -154,7 +154,7 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some(npc_id) = state.gui_state.npc_talk_target.filter(|id| *id != crate::gui::talk::DEV_TALK_TARGET) {
         let cam = state.camera.position;
         let mut still_near = false;
-        for (_e, (tf, npc)) in state
+        for (tf, npc) in state
             .game_world
             .world
             .query::<(

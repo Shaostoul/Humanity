@@ -219,7 +219,7 @@ impl Verb {
                 // In first person the camera derives from the PLAYER each frame, so the player's
                 // body is moved; yaw and pitch live on the camera itself (mouse deltas accumulate
                 // onto them), so those stick when set directly.
-                for (_e, (t, _c)) in state
+                for (t, _c) in state
                     .game_world
                     .world
                     .query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>()

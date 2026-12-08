@@ -194,7 +194,7 @@ struct GlowLayer {
 /// Rotation-only view matrix for the sky (stars / glow / halos / constellations),
 /// built directly from the camera forward/up so it is EXACT at any camera
 /// position - the stars sit at true infinity with zero translation parallax.
-/// Matches glam::Mat4::look_at_rh's rotation basis (columns s, u, -f) exactly
+/// Matches glam::camera::rh::view::look_at_mat4's rotation basis (columns s, u, -f) exactly
 /// (proven for small coordinates by `sky_rot_view_matches_look_at`), but without
 /// look_at's `center - eye` cancellation that shimmered the sky at orbital range.
 fn sky_rot_view(forward: Vec3, up: Vec3) -> Mat4 {
@@ -743,13 +743,13 @@ impl StarRenderer {
         // come from yaw/pitch and do NOT depend on position), NOT by extracting
         // it from view_matrix(). Why (v0.826, operator "the stars jitter as if
         // they're a lot closer than they should be"): view_matrix() is
-        // look_at_rh(eye, eye + forward, up); at orbital coordinates (eye ~1e7 m)
+        // look_at_mat4(eye, eye + forward, up); at orbital coordinates (eye ~1e7 m)
         // the f32 sum `eye + forward` rounds away forward's ~1 m of precision,
         // and look_at's internal `center - eye` then reconstructs a jittery
         // forward - so the whole sky shimmered as if the stars were at finite
         // range. Constructed from forward/up the rotation is exact at any
         // distance, so the stars sit at true infinity (zero parallax) as they
-        // should. Matches glam::look_at_rh's basis exactly (rows s, u, -f) so
+        // should. Matches glam's look_at_mat4's basis exactly (rows s, u, -f) so
         // the sky still aligns with the scene; a unit test locks the equivalence
         // at small coordinates.
         let rot_view = sky_rot_view(sky_rot * camera.forward(), sky_rot * camera.up);
@@ -758,7 +758,7 @@ impl StarRenderer {
         // skybox (black void). Use a huge far here so the skybox is never clipped; x/y
         // (fov/aspect) match the gameplay camera, and the star pass is depthless so the
         // standard (non-reverse-Z) convention is fine.
-        let proj = Mat4::perspective_rh(
+        let proj = glam::camera::rh::proj::directx::perspective(
             camera.fov_degrees.to_radians(),
             camera.aspect.max(0.01),
             1.0,
@@ -2458,7 +2458,7 @@ mod tests {
     #[test]
     fn sky_rot_view_matches_look_at_at_small_coords() {
         // At small camera coordinates the direct construction MUST equal the
-        // rotation extracted from glam's look_at_rh (so the sky still aligns
+        // rotation extracted from glam's look_at_mat4 (so the sky still aligns
         // with the scene). At large coordinates look_at jitters and the direct
         // one does not - that is the whole point - so we only pin equivalence
         // where look_at is still accurate.
@@ -2477,7 +2477,7 @@ mod tests {
                     continue;
                 }
                 let eye = Vec3::new(2.0, -3.0, 5.0); // small: look_at is accurate here
-                let look = Mat4::look_at_rh(eye, eye + f, up);
+                let look = glam::camera::rh::view::look_at_mat4(eye, eye + f, up);
                 let look_rot = Mat4::from_mat3(Mat3::from_mat4(look));
                 let ours = sky_rot_view(f, up);
                 let a = look_rot.to_cols_array();

@@ -94,7 +94,7 @@ impl HarvestBasket {
 /// without one (the engine's spawn sites), and the harvest wants one to add to.
 pub fn ensure(world: &mut hecs::World) {
     let missing: Vec<hecs::Entity> = world
-        .query::<hecs::Without<(&Inventory, &Controllable), &HarvestBasket>>()
+        .query::<(hecs::Entity, hecs::Without<(&Inventory, &Controllable), &HarvestBasket>)>()
         .iter()
         .map(|(e, _)| e)
         .collect();
@@ -109,7 +109,7 @@ pub fn of_player(world: &hecs::World) -> HarvestBasket {
         .query::<(&HarvestBasket, &Controllable)>()
         .iter()
         .next()
-        .map(|(_, (b, _))| b.clone())
+        .map(|(b, _)| b.clone())
         .unwrap_or_default()
 }
 
@@ -118,7 +118,7 @@ pub fn of_player(world: &hecs::World) -> HarvestBasket {
 /// empties it), so a load never mixes two worlds' grams.
 pub fn restore(world: &mut hecs::World, saved: &HarvestBasket) {
     let players: Vec<hecs::Entity> =
-        world.query::<(&Inventory, &Controllable)>().iter().map(|(e, _)| e).collect();
+        world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().map(|(e, _)| e).collect();
     if let Some(e) = players.into_iter().next() {
         let _ = world.insert_one(e, saved.clone());
     }

@@ -417,7 +417,7 @@ impl Weeds {
         // Each area is looked at once a tick, and only a new one allocates.
         {
             let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
-            let mut q = world.query::<(&CropInstance, Option<&super::clock::FarmArea>)>();
+            let mut q = world.query::<(hecs::Entity, (&CropInstance, Option<&super::clock::FarmArea>))>();
             for (_, (c, mark)) in q.iter() {
                 if !scope.crop(mark) {
                     continue;
@@ -508,8 +508,8 @@ impl Weeds {
         let crops: Vec<String> = world
             .query::<&CropInstance>()
             .iter()
-            .filter(|(_, c)| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
-            .map(|(_, c)| c.crop_def_id.clone())
+            .filter(|c| c.growth_stage != STAGE_DEAD && c.tower_id.as_deref().unwrap_or("") == area)
+            .map(|c| c.crop_def_id.clone())
             .collect();
         // An empty bed keeps its weeds (its soil is remembered), so it can be
         // hoed or mulched bare, the way a gardener clears a bed before sowing
@@ -534,7 +534,7 @@ impl Weeds {
                     let levels = store.get::<crate::crafting::quality::QualityLevels>("quality_levels");
                     let mut have = false;
                     let mut broke = 0;
-                    for (_e, (inv, _c)) in world.query_mut::<(&mut Inventory, &Controllable)>() {
+                    for (inv, _c) in world.query_mut::<(&mut Inventory, &Controllable)>() {
                         have = inv.has_item(&control.tool, 1);
                         for _ in 0..uses {
                             if !inv.has_item(&control.tool, 1) {
@@ -559,7 +559,7 @@ impl Weeds {
                     let need = (m2 * control.mulch_kg_per_m2(items) / each).ceil().max(1.0) as u32;
                     let mut have = 0;
                     let mut took = false;
-                    for (_e, (inv, _c)) in world.query_mut::<(&mut Inventory, &Controllable)>() {
+                    for (inv, _c) in world.query_mut::<(&mut Inventory, &Controllable)>() {
                         have = inv.count_item(&control.item);
                         if have >= need {
                             inv.remove_item(&control.item, need);
@@ -696,7 +696,7 @@ impl GuiView {
         // Sorted by area, each once: every area with a living crop, and the emptied beds whose soil
         // still carries weeds or mulch, so the player can see and clear them before sowing again.
         let mut set: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-        for (_, c) in world.query::<&CropInstance>().iter() {
+        for c in world.query::<&CropInstance>().iter() {
             if c.growth_stage != STAGE_DEAD {
                 set.insert(c.tower_id.clone().unwrap_or_default());
             }
@@ -711,7 +711,7 @@ impl GuiView {
     /// the areas that changed and keeps the rest.
     pub fn context(world: &hecs::World, store: &DataStore) -> Self {
         let data = store.get::<WeedData>(DATA_KEY).cloned();
-        let weeds = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.weeds.clone()).unwrap_or_default();
+        let weeds = world.query::<&SoilMemory>().iter().next().map(|m| m.weeds.clone()).unwrap_or_default();
         let severity = store
             .get::<Mutex<f32>>("garden_pest_severity")
             .and_then(|m| m.lock().ok().map(|v| *v))

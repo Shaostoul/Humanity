@@ -471,7 +471,7 @@ fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, u32
     use humanity_systems::inventory::{Inventory, ItemRegistry};
     let bp = state.data_store.get::<BlueprintRegistry>("blueprint_registry")?.get(blueprint_id)?;
     let world = &state.game_world.world;
-    let mut q = world.query::<(&Inventory, &Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&Inventory, &Controllable))>();
     let (_e, (inv, _)) = q.iter().next()?;
     let (id, more) = humanity_systems::construction::materials_short(bp, |id| inv.count_item(id), None)?;
     let name = state
@@ -498,7 +498,7 @@ pub(crate) fn build_refusal(
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::{Inventory, ItemRegistry};
     let bp = data.get::<BlueprintRegistry>("blueprint_registry")?.get(blueprint_id)?;
-    let mut q = world.query::<(&Inventory, &Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&Inventory, &Controllable))>();
     let (_e, (pack, _)) = q.iter().next()?;
     // Aboard, the home's storage counts while it is in reach; not for a guest,
     // whose home is put away, and never on a planet (its storage is in orbit).
@@ -770,7 +770,7 @@ pub(crate) fn built_piece_segments(
 /// of `planet_build::built_floor_radius`), so a doorway has no floor in it and its lintel does.
 pub(crate) fn built_piece_boxes(world: &hecs::World, registry: Option<&BlueprintRegistry>, frame: Option<&PlanetSite>) -> Vec<(Vec3, Vec3)> {
     let mut out = Vec::new();
-    for (_e, (s, tf, site, open)) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&DoorOpen>)>().iter() {
+    for (s, tf, site, open) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&DoorOpen>)>().iter() {
         if !humanity_systems::construction::site::in_frame(site, frame) {
             continue;
         }
@@ -1190,7 +1190,7 @@ mod collision_tests {
         let mut world = hecs::World::new();
         // Running north-south at x = 0, the gap at z -0.5 .. 0.5.
         place(&mut world, &reg, "wood_wall_door", 0.0, 0.0, 1);
-        let e = world.query::<&Structure>().iter().next().map(|(e, _)| e).unwrap();
+        let e = world.query::<(hecs::Entity, &Structure)>().iter().next().map(|(e, _)| e).unwrap();
         let walk = |world: &hecs::World, z: f32| {
             let (start, goal) = (Vec3::new(-2.0, eye_h, z), Vec3::new(2.0, eye_h, z));
             let segs = built_piece_segments(world, Some(&reg), None, start, eye_h);
@@ -1438,7 +1438,7 @@ mod shared_world_tests {
 
         let kept = Piece { piece_id: 40, blueprint_id: "wood_wall".into(), position: [30.0, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: bp.size, placed_at: T, mine: true };
         hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Built { frame: "plot:p1".into(), seq: 1, server_time: T, piece: kept, req_id: Some(req) });
-        let mut q = world.query::<(&Construction, &SharedPiece)>();
+        let mut q = world.query::<(hecs::Entity, (&Construction, &SharedPiece))>();
         let up: Vec<(u64, bool)> = q.iter().map(|(_e, (_c, k))| (k.piece_id, k.mine)).collect();
         assert_eq!(up, vec![(40, true)], "the relay's answer puts it up, a scaffold, ours");
         drop(q);

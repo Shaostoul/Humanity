@@ -67,7 +67,7 @@ impl System for OceanographySystem {
         if day_fraction <= 0.0 { return; }
 
         let mut total_grown = 0.0_f32;
-        for (_, res) in world.query_mut::<&mut MarineResource>() {
+        for res in world.query_mut::<&mut MarineResource>() {
             if res.current >= res.carrying_capacity || res.carrying_capacity <= 0.0 {
                 continue;
             }

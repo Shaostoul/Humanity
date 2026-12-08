@@ -802,7 +802,7 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
     let existing: std::collections::HashMap<String, hecs::Entity> = state
         .game_world
         .world
-        .query::<&MachineInstanceId>()
+        .query::<(hecs::Entity, &MachineInstanceId)>()
         .iter()
         .map(|(e, mid)| (mid.0.clone(), e))
         .collect();
@@ -1361,7 +1361,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     }
     // Signature over everything that changes a plant's look.
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    for (_e, c) in state
+    for c in state
         .game_world
         .world
         .query::<&humanity_core::ecs::components::CropInstance>()
@@ -1510,7 +1510,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
         let plot_areas = state.data_store.get::<HashMap<String, f32>>(units::PLOT_AREA_KEY);
         let mut stages: HashMap<String, Vec<String>> = HashMap::new();
         let mut counts: HashMap<(String, String), u32> = HashMap::new();
-        for (_e, c) in state
+        for c in state
             .game_world
             .world
             .query::<&humanity_core::ecs::components::CropInstance>()
@@ -1549,7 +1549,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
 
     // Group crops by tower config id / grow machine instance id.
     let mut by_tower: HashMap<String, Vec<(String, String, u32, f32)>> = HashMap::new();
-    for (_e, c) in state
+    for c in state
         .game_world
         .world
         .query::<&humanity_core::ecs::components::CropInstance>()

@@ -228,7 +228,7 @@ pub fn record_world(world: &hecs::World, data: &DataStore, secs: f64) {
         return;
     }
     let Some(Ok(mut rec)) = data.get::<std::sync::Mutex<DayEnergy>>(KEY).map(|m| m.lock()) else { return };
-    for (_, (id, kind, pc, off)) in world.query::<(&MachineInstanceId, Option<&MachineType>, &PowerConsumer, Option<&SwitchedOff>)>().iter() {
+    for (id, kind, pc, off) in world.query::<(&MachineInstanceId, Option<&MachineType>, &PowerConsumer, Option<&SwitchedOff>)>().iter() {
         // A machine its owner switched off asks for nothing (companion play rung 2): it is not
         // short of power, it is off.
         let asked = if off.is_some() { 0.0 } else { f64::from(pc.draw_watts.max(0.0)) };
@@ -254,7 +254,7 @@ pub fn revision(data: &DataStore) -> u64 {
 pub fn for_save(world: &hecs::World, data: &DataStore) -> DayEnergy {
     let mut rec = snapshot(data);
     let placed: std::collections::HashSet<String> =
-        world.query::<&humanity_core::ecs::components::MachineInstanceId>().iter().map(|(_, id)| id.0.clone()).collect();
+        world.query::<&humanity_core::ecs::components::MachineInstanceId>().iter().map(|id| id.0.clone()).collect();
     if !placed.is_empty() {
         rec.machines.retain(|id, _| placed.contains(id));
     }

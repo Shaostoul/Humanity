@@ -257,7 +257,7 @@ pub(crate) fn build(
     // ── Every crop's area, once over the crops (then put in one order, below). ──
     let mut walk: Vec<(Option<String>, Vec<hecs::Entity>)> = Vec::new();
     {
-        let mut q = world.query::<&CropInstance>();
+        let mut q = world.query::<(hecs::Entity, &CropInstance)>();
         let mut named: HashMap<&str, usize> = HashMap::new();
         let mut none: Option<usize> = None;
         let mut last: Option<usize> = None;
@@ -302,7 +302,7 @@ pub(crate) fn build(
     }
     walk.sort_by(|a, b| a.0.cmp(&b.0));
     // The soil memory: the emptied beds' weeds and row covers, and each area's pests.
-    let mut memory_q = world.query::<&SoilMemory>();
+    let mut memory_q = world.query::<(hecs::Entity, &SoilMemory)>();
     let memory: Option<(hecs::Entity, &SoilMemory)> = memory_q.iter().next();
     let pest_data = data.get::<farming::pests::PestData>("garden_pests");
     {
@@ -449,8 +449,8 @@ pub(crate) fn build(
             a.air = None;
             a.kept = None;
             for (k, &entity) in a.crops.iter().enumerate() {
-                let Ok(mut q) = world.query_one::<(&CropInstance, Option<&CropSoil>)>(entity) else { continue };
-                let Some((crop, soil)) = q.get() else { continue };
+                let mut q = world.query_one::<(&CropInstance, Option<&CropSoil>)>(entity);
+                let Ok((crop, soil)) = q.get() else { continue };
                 let bits: u64 = entity.to_bits().into();
                 let plants = farming::units::crop_plants(crop, plant_reg, plot_areas);
                 let need = farming::crop_season_need(&crop.crop_def_id, plants, plant_reg, item_reg, nutrient_scale);

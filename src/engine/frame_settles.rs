@@ -17,7 +17,7 @@ pub(crate) fn run(state: &mut EngineState) {
         .get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time")
         .and_then(|m| m.lock().ok().map(|t| t.elapsed_seconds as f64))
         .unwrap_or(0.0);
-    for (_entity, (health, _ctrl)) in state.game_world.world.query::<(&Health, &Controllable)>().iter() {
+    for (health, _ctrl) in state.game_world.world.query::<(&Health, &Controllable)>().iter() {
         // Any health DROP pulses the attack indicator (v0.745):
         // the nav separator flashes red so damage is legible
         // even mid-menu; it clears after 3 quiet game-seconds.
@@ -42,7 +42,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // audit Friction 7, 2026-10-04: as much as fits is taken).
     if let Some(animal) = state.pending_livestock_harvest.take() {
         let mut notice = String::new();
-        let player = state.game_world.world.query::<&Controllable>().iter().next().map(|(e, _)| e);
+        let player = state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter().next().map(|(e, _)| e);
         if let (true, Some(player)) = (state.game_world.world.contains(animal), player) {
             let animal_name = state
                 .game_world
@@ -109,7 +109,7 @@ pub(crate) fn run(state: &mut EngineState) {
             let hands_item: Option<String> = state
                 .game_world
                 .world
-                .query::<(&humanity_core::ecs::components::Outfit, &Controllable)>()
+                .query::<(hecs::Entity, (&humanity_core::ecs::components::Outfit, &Controllable))>()
                 .iter()
                 .next()
                 // The main hand's grip socket (character animation rung 2b: what is held goes in
@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState) {
         .unwrap_or_default();
     if !drops.is_empty() {
         let mut player: Option<hecs::Entity> = None;
-        for (e, _c) in state.game_world.world.query::<&Controllable>().iter() {
+        for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
             player = Some(e);
             break;
         }
@@ -267,7 +267,7 @@ pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.settle_vendor");
     // ── Vendor + wallet bridges (v0.747, ladder rung 3) ──
     // Live credit balance for the HUD + vendor modal.
-    for (_e, (wallet, _c)) in state
+    for (wallet, _c) in state
         .game_world
         .world
         .query::<(&humanity_core::ecs::components::Wallet, &Controllable)>()
@@ -315,7 +315,7 @@ pub(crate) fn run(state: &mut EngineState) {
     );
     if vendor_ops.0.is_some() || vendor_ops.1.is_some() {
         let mut player: Option<hecs::Entity> = None;
-        for (e, _c) in state.game_world.world.query::<&Controllable>().iter() {
+        for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
             player = Some(e);
             break;
         }
@@ -431,7 +431,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 let mut q = state
                     .game_world
                     .world
-                    .query::<(&PlayerSkills, &Controllable)>();
+                    .query::<(hecs::Entity, (&PlayerSkills, &Controllable))>();
                 if let Some((_e, (skills, _c))) = q.iter().next() {
                     for def in reg.defs.values() {
                         let gate_ok = def.skill_gate_met(skills);
@@ -488,7 +488,7 @@ pub(crate) fn run(state: &mut EngineState) {
         for (e, (outfit, _c)) in state
             .game_world
             .world
-            .query::<(&humanity_core::ecs::components::Outfit, &Controllable)>()
+            .query::<(hecs::Entity, (&humanity_core::ecs::components::Outfit, &Controllable))>()
             .iter()
         {
             player = Some(e);
@@ -523,7 +523,7 @@ pub(crate) fn run(state: &mut EngineState) {
     );
     if equip_op.0.is_some() || equip_op.1.is_some() {
         let mut player: Option<hecs::Entity> = None;
-        for (e, _c) in state.game_world.world.query::<&Controllable>().iter() {
+        for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
             player = Some(e);
             break;
         }
@@ -653,7 +653,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // their front door only when no respawner is theirs to use (rung 2, engine/wake.rs).
         let wake_at = crate::engine::wake::respawn_spot(state).unwrap_or(state.fps_spawn);
         let mut player: Option<hecs::Entity> = None;
-        for (e, _c) in state.game_world.world.query::<&Controllable>().iter() {
+        for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
             player = Some(e);
             break;
         }

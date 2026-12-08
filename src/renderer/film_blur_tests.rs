@@ -15,7 +15,7 @@ use super::*;
 #[test]
 fn the_blur_grows_with_the_gap() {
     let spread = 0.15;
-    let proj = Mat4::perspective_rh(60f32.to_radians(), 2560.0 / 1387.0, 500.0, 0.05);
+    let proj = glam::camera::rh::proj::directx::perspective(60f32.to_radians(), 2560.0 / 1387.0, 500.0, 0.05);
     let focal = focal_texels(&proj, 1387);
     assert!((focal - 1387.0 / 4.0 / (30f32.to_radians().tan())).abs() < 0.5, "focal {focal}");
     let z = 1.5;
@@ -81,7 +81,7 @@ fn the_pyramid_is_sized_from_the_render() {
 #[test]
 fn the_films_rectangle_holds_every_film_pixel() {
     let (w, h) = (2560u32, 1387u32);
-    let proj = Mat4::perspective_infinite_reverse_rh(60f32.to_radians(), w as f32 / h as f32, 0.05);
+    let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(60f32.to_radians(), w as f32 / h as f32, 0.05);
     let c = Vec3::new(0.3, 0.4, -3.0);
     let r = 0.5;
     let (x, y, rw, rh) = screen_rect(&[(c, r)], &proj, w, h).expect("in front");
@@ -333,7 +333,7 @@ fn the_blur_reads_nothing_outside_the_coverage_mask() {
     });
     let scene_view = scene_tex.create_view(&Default::default());
     let depth_view = depth.create_view(&Default::default());
-    let proj = Mat4::perspective_infinite_reverse_rh(1.0, 2.0, 0.05);
+    let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(1.0, 2.0, 0.05);
     let run = |all_count: bool| {
         let mut enc = device.create_command_encoder(&Default::default());
         blur.encode_pyramid(&device, &queue, &mut enc, &pyr, &scene_view, &depth_view, &proj, (0, 0, w, h), all_count, None);
@@ -403,7 +403,7 @@ fn the_compute_pyramid_is_its_cpu_twin_level_by_level() {
     queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &pyr._mask_tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, &mask, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(mask_row), rows_per_image: Some(h) }, full);
     let depth = tex("test depth", wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT);
     let (scene_view, depth_view) = (scene_tex.create_view(&Default::default()), depth.create_view(&Default::default()));
-    let proj = Mat4::perspective_infinite_reverse_rh(1.0, 2.0, 0.05);
+    let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(1.0, 2.0, 0.05);
     let levels = levels_for(w, h);
     let read_all = || (0..levels).map(|lvl| read_level(&device, &queue, &pyr, lvl)).collect::<Vec<_>>();
     let run = |rect: Rect, passes: bool| {

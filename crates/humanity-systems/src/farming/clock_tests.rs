@@ -263,7 +263,7 @@ fn set_clock(data: &DataStore, t: f64) {
 fn run_clocked(start_s: f64, span_s: f64, frame_s: f64, interval_s: Option<f64>, air: bool, reuse: bool) -> (fixtures::step::Ended, FarmingSystem) {
     let (mut data, mut world) = fixtures::step::garden(air);
     let shift = start_s - fixtures::step::START_S;
-    for (_e, c) in world.query_mut::<&mut CropInstance>() {
+    for c in world.query_mut::<&mut CropInstance>() {
         c.planted_at += shift;
     }
     set_clock(&data, start_s);
@@ -415,7 +415,7 @@ fn thirty_hours_at(intervals: &[f64]) -> Vec<String> {
         let (base, _) = run_clocked(fixtures::step::START_S, step_tests::SPAN_S, step_tests::SHORT_S, None, air, true);
         let (_, w0) = fixtures::step::garden(air);
         let start: Vec<String> = {
-            let mut v: Vec<(u64, String)> = w0.query::<&CropInstance>().iter().map(|(e, c)| (e.to_bits().get(), c.growth_stage.clone())).collect();
+            let mut v: Vec<(u64, String)> = w0.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, c)| (e.to_bits().get(), c.growth_stage.clone())).collect();
             v.sort_by_key(|(id, _)| *id);
             v.into_iter().map(|(_, s)| s).collect()
         };
@@ -525,7 +525,7 @@ fn harvest_between_turns(no_bring_up: bool) -> (bool, bool) {
     *data.get::<Mutex<Option<u64>>>("harvest_request").unwrap().lock().unwrap() = Some(crop.to_bits().get());
     frame(&mut sys, &mut world);
     let gone = world.get::<&CropInstance>(crop).is_err();
-    let picked: u32 = world.query::<&crate::inventory::Inventory>().iter().map(|(_, inv)| inv.count_item("vegetable_lettuce_0")).sum();
+    let picked: u32 = world.query::<&crate::inventory::Inventory>().iter().map(|inv| inv.count_item("vegetable_lettuce_0")).sum();
     (gone, picked > 0)
 }
 

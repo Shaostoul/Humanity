@@ -61,7 +61,7 @@ impl System for CreativeArtsSystem {
 
         let mut completions: Vec<(hecs::Entity, String, f32)> = Vec::new();
 
-        for (entity, work) in world.query_mut::<&mut CreativeWork>() {
+        for (entity, work) in world.query_mut::<(hecs::Entity, &mut CreativeWork)>() {
             if work.completed || !work.working { continue; }
             if work.days_to_complete <= 0.0 { continue; }
 

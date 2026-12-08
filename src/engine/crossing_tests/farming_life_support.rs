@@ -194,7 +194,7 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
             day.mushroom_room_ppm = (day.mushroom_room_ppm.0.min(p), day.mushroom_room_ppm.1.max(p));
             day.mushroom_room_rh = (day.mushroom_room_rh.0.min(r), day.mushroom_room_rh.1.max(r));
         }
-        for (_, (mt, pc)) in world.query::<(&MachineType, &PowerConsumer)>().iter() {
+        for (mt, pc) in world.query::<(&MachineType, &PowerConsumer)>().iter() {
             let e = day.by_type.entry(mt.0.clone()).or_insert((0.0, 0));
             e.0 += f64::from(pc.draw_watts) / n;
         }
@@ -218,7 +218,7 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
     let ld = life();
     let reg = data.get::<PlantRegistry>("plant_registry").unwrap();
     let areas = data.get::<HashMap<String, f32>>(units::PLOT_AREA_KEY);
-    for (_, c) in world.query::<&CropInstance>().iter() {
+    for c in world.query::<&CropInstance>().iter() {
         let Some(def) = reg.get(&c.crop_def_id) else { continue };
         let et = f64::from(def.water_per_day) * f64::from(units::crop_plants(c, Some(reg), areas));
         if c.tower_id.as_deref().map_or(false, is_field_area) {
@@ -228,7 +228,7 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
     }
     day.people_l = ld.breath(map.home_kcal).water_g_day / 1000.0;
     day.surface_l = home(&world).ledger.surface_l - surface0;
-    for (_, (mt, _)) in world.query::<(&humanity_core::ecs::components::MachineType, &PowerConsumer)>().iter() {
+    for (mt, _) in world.query::<(&humanity_core::ecs::components::MachineType, &PowerConsumer)>().iter() {
         if let Some(e) = day.by_type.get_mut(&mt.0) {
             e.1 += 1;
         }
@@ -377,7 +377,7 @@ fn print_the_shipped_homes_with_the_home_at_60_percent() {
 /// Set the CO2 fans' setpoints: the tents' and the mushroom room's.
 fn co2_setpoints(tent: f32, room: f32) -> impl Fn(&mut hecs::World) {
     move |w: &mut hecs::World| {
-        for (_, (mt, v)) in w.query_mut::<(&humanity_core::ecs::components::MachineType, &mut humanity_core::ecs::components::Ventilator)>() {
+        for (mt, v) in w.query_mut::<(&humanity_core::ecs::components::MachineType, &mut humanity_core::ecs::components::Ventilator)>() {
             match mt.0.as_str() {
                 "tent_co2_fan" => v.co2_setpoint_ppm = tent,
                 "room_co2_fan" => v.co2_setpoint_ppm = room,
@@ -417,12 +417,12 @@ fn print_the_shipped_homes_with_the_home_air_at_its_settled_co2() {
         println!("== {file}: the home's air started at {ppm} ppm of CO2");
         settle_home_with(file, |_| {}, move |w: &mut hecs::World| {
             let t_c = w
-                .query::<&EnclosedSpace>()
+                .query::<(hecs::Entity, &EnclosedSpace)>()
                 .iter()
                 .next()
                 .map_or(20.0, |(_, s)| f64::from(s.atmosphere.temperature_k) - 273.15);
             let g = life_support::co2_g_m3(&air(), ppm, t_c);
-            for (_, m) in w.query_mut::<&mut SoilMemory>() {
+            for m in w.query_mut::<&mut SoilMemory>() {
                 m.home_air.co2_g_m3 = g;
             }
         });

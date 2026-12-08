@@ -54,7 +54,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             // client sent one (2026-09-29): head in their skin
             // tone, a cap of hair, sized by their height; the
             // body stays teal, the marker that says "a player".
-            for (_e, (t, r)) in state
+            for (t, r) in state
                 .game_world
                 .world
                 .query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemotePlayer)>()
@@ -110,7 +110,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Not while the showcase `crew_figures` "hidden" leaves the crew out (animation.rs
         // `AnimationRuntime::crew_hidden`, 2026-11-21).
         if let Some((body, head, mat)) = state.remote_npc_avatar.filter(|_| !state.animation.crew_hidden) {
-            for (_e, (t, _n)) in state
+            for (t, _n) in state
                 .game_world
                 .world
                 .query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc)>()

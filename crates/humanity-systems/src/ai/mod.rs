@@ -79,14 +79,14 @@ impl System for AISystem {
         // We need to read other entities' data while deciding what to do,
         // so collect everything up front to avoid borrow conflicts.
         let snapshots: Vec<EntitySnapshot> = world
-            .query::<(
+            .query::<(hecs::Entity, (
                 &Transform,
                 &Health,
                 Option<&Faction>,
                 Option<&AIBehavior>,
                 Option<&Controllable>,
                 Option<&humanity_core::ecs::components::Name>,
-            )>()
+            ))>()
             .iter()
             .map(|(entity, (tf, hp, faction, ai, player, name))| EntitySnapshot {
                 id: entity.to_bits().into(),

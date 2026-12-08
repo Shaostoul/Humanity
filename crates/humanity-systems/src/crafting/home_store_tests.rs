@@ -73,7 +73,7 @@ fn notices(data: &DataStore) -> Vec<String> {
 }
 
 fn vehicles(world: &hecs::World) -> Vec<String> {
-    world.query::<&Vehicle>().iter().map(|(_e, v)| v.item_id.clone()).collect()
+    world.query::<&Vehicle>().iter().map(|v| v.item_id.clone()).collect()
 }
 
 /// A spacecraft pod (about 2,200 L of parts in 158 stacks) is built from

@@ -114,7 +114,7 @@ fn flying(world: &hecs::World) -> usize {
 }
 
 fn banks_wh(world: &hecs::World) -> f32 {
-    world.query::<&Battery>().iter().map(|(_, b)| b.charge_wh).sum()
+    world.query::<&Battery>().iter().map(|b| b.charge_wh).sum()
 }
 
 fn iron(world: &hecs::World, player: hecs::Entity) -> u32 {

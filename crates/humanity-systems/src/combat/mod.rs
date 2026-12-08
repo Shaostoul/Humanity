@@ -268,14 +268,14 @@ impl System for CombatSystem {
         }
 
         // ── Age Dead components (consumers can use this for respawn timers / cleanup) ──
-        for (_, dead) in world.query_mut::<&mut Dead>() {
+        for dead in world.query_mut::<&mut Dead>() {
             dead.since += dt;
         }
 
         // ── Despawn decayed creature corpses ── ONLY entities with a
         // Creature component; a dead player is the respawn flow's business.
         let decayed: Vec<hecs::Entity> = world
-            .query::<(&Dead, &Creature)>()
+            .query::<(hecs::Entity, (&Dead, &Creature))>()
             .iter()
             .filter(|(_, (d, _))| d.since > CREATURE_DECAY_S)
             .map(|(e, _)| e)

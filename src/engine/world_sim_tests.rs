@@ -72,7 +72,7 @@ fn the_homestead_sim_builds_with_no_gpu() {
     let live: std::collections::BTreeMap<String, Vec3> = world
         .query::<(&HomeMachine, &MachineInstanceId, &humanity_core::ecs::components::Transform)>()
         .iter()
-        .map(|(_, (_, id, t))| (id.0.clone(), t.position))
+        .map(|(_, id, t)| (id.0.clone(), t.position))
         .collect();
     assert!(!live.is_empty(), "no machine is live");
     for (id, at) in &live {

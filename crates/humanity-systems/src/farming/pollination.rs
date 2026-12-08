@@ -319,7 +319,7 @@ pub fn hives(world: &hecs::World) -> Vec<(String, [f32; 3])> {
     let mut v: Vec<(String, [f32; 3])> = world
         .query::<(&PollinatorHive, &Transform, Option<&MachineInstanceId>)>()
         .iter()
-        .map(|(_, (_, t, id))| (id.map(|i| i.0.clone()).unwrap_or_default(), t.position.to_array()))
+        .map(|(_, t, id)| (id.map(|i| i.0.clone()).unwrap_or_default(), t.position.to_array()))
         .collect();
     v.sort_by(|a, b| a.0.cmp(&b.0));
     v
@@ -353,7 +353,7 @@ impl Colony {
 /// The colonies kept for the hives, by hive id (empty before any was
 /// introduced).
 fn colonies(world: &hecs::World) -> HashMap<String, HiveColony> {
-    world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.hives.clone()).unwrap_or_default()
+    world.query::<&SoilMemory>().iter().next().map(|m| m.hives.clone()).unwrap_or_default()
 }
 
 /// Where the hives with a working colony stand.
@@ -434,7 +434,7 @@ impl Help {
             return help;
         }
         use humanity_core::ecs::components::{MachineType, PowerConsumer, Transform};
-        for (_, (kind, t, power)) in world.query::<(&MachineType, &Transform, Option<&PowerConsumer>)>().iter() {
+        for (kind, t, power) in world.query::<(&MachineType, &Transform, Option<&PowerConsumer>)>().iter() {
             let Some((i, _)) = d.device(&kind.0) else { continue };
             // A device works only while it has power: one the electrical sim
             // sheds, or the player switches off, does nothing.
@@ -684,7 +684,7 @@ fn step_crops(
     let mut waiting: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut in_flower: HashSet<String> = HashSet::new();
     let mut fresh: Vec<(hecs::Entity, CropPollination)> = Vec::new();
-    for (e, (crop, rec, mark)) in world.query_mut::<(&CropInstance, Option<&mut CropPollination>, Option<&super::clock::FarmArea>)>() {
+    for (e, (crop, rec, mark)) in world.query_mut::<(hecs::Entity, (&CropInstance, Option<&mut CropPollination>, Option<&super::clock::FarmArea>))>() {
         if !scope.crop(mark) {
             continue;
         }
@@ -733,7 +733,7 @@ fn hand_pollinate(world: &mut hecs::World, data: &DataStore, d: &PollinationData
     }
     let mut done: BTreeMap<String, bool> = BTreeMap::new();
     let mut fresh: Vec<(hecs::Entity, CropPollination)> = Vec::new();
-    for (e, (crop, rec)) in world.query_mut::<(&CropInstance, Option<&mut CropPollination>)>() {
+    for (e, (crop, rec)) in world.query_mut::<(hecs::Entity, (&CropInstance, Option<&mut CropPollination>))>() {
         if crop.tower_id.as_deref().unwrap_or("") != area || crop.growth_stage == STAGE_DEAD {
             continue;
         }
@@ -783,7 +783,7 @@ fn age_colonies(world: &mut hecs::World, data: &DataStore, d: &PollinationData, 
         return;
     }
     let mut spent: Vec<String> = Vec::new();
-    for (_, mem) in world.query_mut::<&mut SoilMemory>() {
+    for mem in world.query_mut::<&mut SoilMemory>() {
         for id in &ids {
             let Some(c) = mem.hives.get_mut(id) else { continue };
             if days > 0.0 {
@@ -846,7 +846,7 @@ fn introduce_colony(world: &mut hecs::World, data: &DataStore, d: &PollinationDa
     let name = item_name(data, &d.colony_item);
     if !creative {
         let mut took = false;
-        for (_e, (inv, _ctrl)) in world
+        for (inv, _ctrl) in world
             .query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>()
         {
             if inv.count_item(&d.colony_item) >= 1 {
@@ -1175,7 +1175,7 @@ pub fn area_row(area: &str, flags: AreaFlags, hives: &[(HashSet<String>, HiveRow
 impl GuiView {
     pub fn new(world: &hecs::World, data: &DataStore) -> Self {
         let Some(ctx) = GuiContext::now(world, data) else { return Self::default() };
-        let all: Vec<hecs::Entity> = world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+        let all: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
         let mut v = Self::for_crops(world, &ctx, &all);
         let hives = hive_rows(world, data);
         v.areas = v.flags.iter().filter_map(|(area, f)| area_row(area, *f, &hives)).collect();
@@ -1193,8 +1193,8 @@ impl GuiView {
         // grows a crop bees pollinate).
         let mut areas: BTreeMap<String, (bool, bool, bool)> = BTreeMap::new();
         for &e in crops {
-            let Ok(mut q) = world.query_one::<(&CropInstance, Option<&CropPollination>)>(e) else { continue };
-            let Some((crop, rec)) = q.get() else { continue };
+            let mut q = world.query_one::<(&CropInstance, Option<&CropPollination>)>(e);
+            let Ok((crop, rec)) = q.get() else { continue };
             let Some(def) = d.crop(&crop.crop_def_id) else { continue };
             if crop.growth_stage == STAGE_DEAD {
                 continue;
@@ -1313,7 +1313,7 @@ mod tests {
     }
 
     fn colony(world: &hecs::World, id: &str) -> Option<HiveColony> {
-        world.query::<&SoilMemory>().iter().next().and_then(|(_, m)| m.hives.get(id).cloned())
+        world.query::<(hecs::Entity, &SoilMemory)>().iter().next().and_then(|(_, m)| m.hives.get(id).cloned())
     }
 
     fn rec(world: &hecs::World, e: hecs::Entity) -> CropPollination {
@@ -1995,7 +1995,7 @@ mod tests {
         step(&mut p, &mut world, &data, 0.0);
         assert!(colony(&world, "hive_2").is_some(), "creative: introduced with none in the pack");
         // Saved with SoilMemory, and an older save has none.
-        let mem = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap();
+        let mem = world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap();
         let back: SoilMemory = serde_json::from_str(&serde_json::to_string(&mem).unwrap()).unwrap();
         assert_eq!(back.hives, mem.hives);
         let older: SoilMemory = serde_json::from_str("{}").unwrap();

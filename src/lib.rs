@@ -429,7 +429,7 @@ mod native_app {
             )>()
             .iter()
             .next()
-            .map(|(_, (n, a, o, _))| (n.0.clone(), a.clone(), o.clone()))
+            .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
         state.gui_state.character_name = name;
         state.gui_state.appearance = app.clone();

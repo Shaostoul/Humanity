@@ -186,7 +186,7 @@ fn span_on_this_thread(data_dir: &Path, seed: u64, step_s: f64, span_s: f64, mar
 
 /// The player's quests, (finished, under way), read off the quest tracker.
 fn quests_of(world: &hecs::World) -> (Vec<String>, Vec<String>) {
-    let mut q = world.query::<(&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable))>();
     q.iter()
         .next()
         .map(|(_, (t, _))| (t.completed_quests.clone(), t.active_quests.iter().map(|a| a.quest_id.clone()).collect()))

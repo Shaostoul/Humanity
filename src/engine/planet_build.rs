@@ -621,8 +621,8 @@ pub(crate) fn push_render_objects(
         }
     };
     let world = &state.game_world.world;
-    let mut scaffolds = world.query::<(&Construction, &Transform, Option<&PlanetSite>)>();
-    let mut finished = world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&humanity_systems::construction::DoorOpen>)>();
+    let mut scaffolds = world.query::<(hecs::Entity, (&Construction, &Transform, Option<&PlanetSite>))>();
+    let mut finished = world.query::<(hecs::Entity, (&Structure, &Transform, Option<&PlanetSite>, Option<&humanity_systems::construction::DoorOpen>))>();
     // A scaffold rises from 15% to full height with progress.
     let rising = scaffolds.iter().map(|(_e, (c, tf, site))| {
         let frac = (c.progress / c.build_time.max(0.01)).clamp(0.0, 1.0) * 0.85 + 0.15;
@@ -902,7 +902,7 @@ pub(crate) fn built_floor_radius(
     let base = site.origin.length();
     let reach = feet_r + f64::from(crate::engine::footing::STEP_UP_M);
     let mut best: Option<f64> = None;
-    let mut q = world.query::<(&Structure, &Transform, &PlanetSite, Option<&humanity_systems::construction::DoorOpen>)>();
+    let mut q = world.query::<(hecs::Entity, (&Structure, &Transform, &PlanetSite, Option<&humanity_systems::construction::DoorOpen>))>();
     for (_e, (s, tf, piece_site, open)) in q.iter() {
         if piece_site != &site {
             continue;
@@ -1145,7 +1145,7 @@ mod tests {
         let render_off = -(rot * eye); // the eye at the render origin
         let bf = BodyFrame { body: "earth".into(), render_off, rot };
         let ghost_tf = Transform { position: Vec3::new(1.0, 0.0, 1.0), ..Transform::default() };
-        let mut q = world.query::<(&Structure, &Transform, &PlanetSite)>();
+        let mut q = world.query::<(hecs::Entity, (&Structure, &Transform, &PlanetSite))>();
         let pieces: Vec<(String, Transform)> = q.iter().map(|(_e, (s, tf, _))| (s.blueprint_id.clone(), tf.clone())).collect();
         let items = pieces
             .iter()

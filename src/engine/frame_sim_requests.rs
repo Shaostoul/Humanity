@@ -338,7 +338,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // tracked in one frame is shown.
     let track = gui.pending_track_quest.take();
     if accept.is_some() || track.is_some() {
-        for (_e, (tracker, _c)) in world.query_mut::<(&mut humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable)>() {
+        for (tracker, _c) in world.query_mut::<(&mut humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable)>() {
             if let Some(qid) = &accept {
                 tracker.accept_quest(qid);
             }

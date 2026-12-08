@@ -365,7 +365,7 @@ pub fn cube_face_view(pos: Vec3, face: usize, range: f32, res: u32, margin_texel
     let dir = FACE_DIRS[face];
     let up = if face == 2 || face == 3 { Vec3::Z } else { Vec3::Y };
     let fov = 2.0 * face_tan_half(res, margin_texels).atan();
-    Mat4::perspective_rh(fov, 1.0, NEAR_M, range.max(NEAR_M * 4.0)) * Mat4::look_at_rh(pos, pos + dir, up)
+    glam::camera::rh::proj::directx::perspective(fov, 1.0, NEAR_M, range.max(NEAR_M * 4.0)) * glam::camera::rh::view::look_at_mat4(pos, pos + dir, up)
 }
 
 /// A spot light's one view: its cone (the outer angle) and the filter margin, at most 160 degrees.
@@ -375,7 +375,7 @@ pub fn spot_view(pos: Vec3, dir: Vec3, cos_outer: f32, range: f32, res: u32, mar
     let half = cos_outer.clamp(-1.0, 1.0).acos();
     let tan_half = (half.tan() * face_tan_half(res, margin_texels)).min(80f32.to_radians().tan());
     let fov = 2.0 * tan_half.atan();
-    Mat4::perspective_rh(fov, 1.0, NEAR_M, range.max(NEAR_M * 4.0)) * Mat4::look_at_rh(pos, pos + dir, up)
+    glam::camera::rh::proj::directx::perspective(fov, 1.0, NEAR_M, range.max(NEAR_M * 4.0)) * glam::camera::rh::view::look_at_mat4(pos, pos + dir, up)
 }
 
 /// Whether a spot's cone fits one perspective view (its outer half-angle at most 60 degrees);
@@ -391,8 +391,8 @@ pub fn spot_fits_one_view(cos_outer: f32) -> bool {
 pub fn near_sun_view(center: Vec3, toward_sun: Vec3, extent: f32, res: u32) -> Mat4 {
     let sun = if toward_sun.length_squared() > 1e-8 { toward_sun.normalize() } else { Vec3::Y };
     let up = if sun.y.abs() > 0.95 { Vec3::Z } else { Vec3::Y };
-    let view = Mat4::look_at_rh(center + sun * SUN_REACH_M, center, up);
-    let proj = Mat4::orthographic_rh(-extent, extent, -extent, extent, 0.1, SUN_REACH_M + extent * 1.5);
+    let view = glam::camera::rh::view::look_at_mat4(center + sun * SUN_REACH_M, center, up);
+    let proj = glam::camera::rh::proj::directx::orthographic(-extent, extent, -extent, extent, 0.1, SUN_REACH_M + extent * 1.5);
     let vp = proj * view;
     let ndc_texel = 2.0 / res.max(1) as f32;
     let o = vp * Vec4::new(0.0, 0.0, 0.0, 1.0);
@@ -2181,7 +2181,7 @@ mod tests {
 
     fn look() -> ([Vec3; 4], [Vec4; 6]) {
         let eye = Vec3::new(0.0, 1.6, 0.0);
-        let vp = Mat4::perspective_rh(70f32.to_radians(), 16.0 / 9.0, 0.1, 500.0) * Mat4::look_at_rh(eye, eye + Vec3::NEG_Z, Vec3::Y);
+        let vp = glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 16.0 / 9.0, 0.1, 500.0) * glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::NEG_Z, Vec3::Y);
         (view_probes(eye, Vec3::NEG_Z), frustum_planes(&vp))
     }
 
@@ -2456,7 +2456,7 @@ mod tests {
     #[test]
     fn a_caster_is_drawn_only_when_its_shadow_can_reach_the_view() {
         // A camera at the origin looking down -z, 90 degrees wide, 0.1 to 100 m.
-        let cam = frustum_planes(&(Mat4::perspective_rh(90f32.to_radians(), 1.0, 0.1, 100.0) * Mat4::look_at_rh(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y)));
+        let cam = frustum_planes(&(glam::camera::rh::proj::directx::perspective(90f32.to_radians(), 1.0, 0.1, 100.0) * glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::NEG_Z, Vec3::Y)));
         let reach = 6.0;
         // In view: kept.
         assert!(shadow_reaches_view(&cam, Vec3::new(0.0, 2.0, -4.0), Vec3::new(0.0, 0.5, -4.0), 0.4, reach, 0.02), "a caster in view is kept");

@@ -72,7 +72,7 @@ impl System for ManufacturingSystem {
 
         let mut completions: Vec<(hecs::Entity, String, u32)> = Vec::new();
 
-        for (entity, facility) in world.query_mut::<&mut ProductionFacility>() {
+        for (entity, facility) in world.query_mut::<(hecs::Entity, &mut ProductionFacility)>() {
             if !facility.running { continue; }
             if facility.days_per_unit <= 0.0 { continue; }
 

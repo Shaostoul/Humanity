@@ -52,7 +52,7 @@ fn time_away_grows_the_garden_only_with_offline_progression_on() {
             .set_elapsed(r.clock);
         let mut sys = FarmingSystem::new();
         sys.tick(&mut world, 1.0, &data);
-        let (_e, c) = world.query_mut::<&CropInstance>().into_iter().next().unwrap();
+        let (_e, c) = world.query_mut::<(hecs::Entity, &CropInstance)>().into_iter().next().unwrap();
         stage_index(&c.growth_stage, &stages).unwrap()
     };
 
@@ -114,7 +114,7 @@ fn powered_wifi_router_leaves_crop_health_unchanged() {
     let powered: Vec<bool> = with_router
         .query::<(&PowerConsumer, &MachineInstanceId)>()
         .iter()
-        .map(|(_, (p, _))| p.enabled)
+        .map(|(p, _)| p.enabled)
         .collect();
     assert_eq!(powered, vec![true], "the router spawns as a powered network device");
 

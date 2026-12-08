@@ -234,7 +234,7 @@ impl DisasterSystem {
 
         // Collect entities with position and health.
         let entities: Vec<(hecs::Entity, Vec3)> = world
-            .query_mut::<&Transform>()
+            .query_mut::<(hecs::Entity, &Transform)>()
             .into_iter()
             .map(|(e, t)| (e, t.position))
             .collect();

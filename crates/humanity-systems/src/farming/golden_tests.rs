@@ -88,7 +88,7 @@ fn run_at(interval_s: Option<f64>) -> Ended {
     }
     let reg = data.get::<PlantRegistry>("plant_registry").unwrap();
     let mut crops: Vec<(u64, serde_json::Value)> = world
-        .query::<(&CropInstance, Option<&CropSoil>)>()
+        .query::<(hecs::Entity, (&CropInstance, Option<&CropSoil>))>()
         .iter()
         .map(|(e, (c, s))| (e.to_bits().get(), serde_json::json!({ "crop": c, "soil": s })))
         .collect();
@@ -96,9 +96,9 @@ fn run_at(interval_s: Option<f64>) -> Ended {
     let past_first_stage = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| reg.get(&c.crop_def_id).is_some_and(|d| c.growth_stage != d.first_stage()))
+        .filter(|c| reg.get(&c.crop_def_id).is_some_and(|d| c.growth_stage != d.first_stage()))
         .count();
-    let mut memories: Vec<(u64, SoilMemory)> = world.query::<&SoilMemory>().iter().map(|(e, m)| (e.to_bits().get(), m.clone())).collect();
+    let mut memories: Vec<(u64, SoilMemory)> = world.query::<(hecs::Entity, &SoilMemory)>().iter().map(|(e, m)| (e.to_bits().get(), m.clone())).collect();
     memories.sort_by_key(|(id, _)| *id);
     let pest_areas = memories.iter().map(|(_, m)| m.pests.values().filter(|p| serde_json::to_value(p).map_or(false, |v| v != serde_json::json!({}))).count()).sum();
     let rooms_tracked = memories.iter().map(|(_, m)| m.rooms.len()).sum();

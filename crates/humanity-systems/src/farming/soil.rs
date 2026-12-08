@@ -684,7 +684,7 @@ pub fn draw(store: &mut Npk, want: Npk) -> Npk {
 
 /// The world's one `SoilMemory`, spawned the first time it is needed.
 pub fn soil_memory_entity(world: &mut hecs::World) -> hecs::Entity {
-    if let Some((e, _)) = world.query::<&humanity_core::ecs::components::SoilMemory>().iter().next() {
+    if let Some((e, _)) = world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>().iter().next() {
         return e;
     }
     world.spawn((humanity_core::ecs::components::SoilMemory::default(),))
@@ -702,7 +702,7 @@ pub fn remember(world: &mut hecs::World, area: &str, slot: u32, store: Npk) {
 /// Take what a unit was left with, if anything is remembered for it. Taken,
 /// not copied: from here on the soil rides on the new crop.
 pub fn recall(world: &mut hecs::World, area: &str, slot: u32) -> Option<Npk> {
-    let e = world.query::<&humanity_core::ecs::components::SoilMemory>().iter().next().map(|(e, _)| e)?;
+    let e = world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>().iter().next().map(|(e, _)| e)?;
     let mut mem = world.get::<&mut humanity_core::ecs::components::SoilMemory>(e).ok()?;
     mem.units.get_mut(area).and_then(|slots| slots.remove(&slot))
 }

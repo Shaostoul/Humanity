@@ -74,7 +74,7 @@ impl System for DockingSystem {
 
         let mut transitions: Vec<(hecs::Entity, String)> = Vec::new();
 
-        for (entity, chamber) in world.query_mut::<&mut AirlockChamber>() {
+        for (entity, chamber) in world.query_mut::<(hecs::Entity, &mut AirlockChamber)>() {
             match chamber.state.as_str() {
                 "cycling_to_vacuum" | "cycling_to_pressurized" => {
                     if chamber.cycle_seconds <= 0.0 {

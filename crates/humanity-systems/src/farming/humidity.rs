@@ -691,7 +691,7 @@ impl AirMap {
             .query::<(&HomeAir, &EnclosedSpace)>()
             .iter()
             .next()
-            .map(|(_, (h, s))| (s.atmosphere.clone(), s.volume_m3, h.metabolic_kcal_per_day, h.own_temp_k));
+            .map(|(h, s)| (s.atmosphere.clone(), s.volume_m3, h.metabolic_kcal_per_day, h.own_temp_k));
         map.home_known = home.is_some();
         let (atmo, volume, kcal, own_k) = home.unwrap_or_else(|| (Atmosphere::default(), 0.0, 0.0, 0.0));
         map.home_temp_c = f64::from(atmo.temperature_k) - 273.15;
@@ -702,7 +702,7 @@ impl AirMap {
         map.home_own_c = if own_k > 0.0 { f64::from(own_k) - 273.15 } else { map.home_temp_c };
         if map.home_known {
             map.home_warmed_k = world
-                .query::<&SoilMemory>()
+                .query::<(hecs::Entity, &SoilMemory)>()
                 .iter()
                 .next()
                 .map_or(0.0, |(_, m)| m.home_air.warmed_k)
@@ -722,7 +722,7 @@ impl AirMap {
         // written back to the home space each tick, but a loaded save's space
         // starts fresh, so the saved state is the one to trust).
         if map.home_known {
-            if let Some(h) = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.home_air.clone()) {
+            if let Some(h) = world.query::<&SoilMemory>().iter().next().map(|m| m.home_air.clone()) {
                 if h.vapour_g_m3 > 0.0 {
                     map.home_vapour = h.vapour_g_m3;
                     map.home_rh = d.rh_of(h.vapour_g_m3, map.home_temp_c).min(1.0);
@@ -894,7 +894,7 @@ impl Fan {
 /// The exhaust fans, by the room they stand in.
 fn room_fans(world: &hecs::World, map: &AirMap) -> Vec<Fan> {
     world
-        .query::<(&Ventilator, &Transform, Option<&PowerConsumer>)>()
+        .query::<(hecs::Entity, (&Ventilator, &Transform, Option<&PowerConsumer>))>()
         .iter()
         .filter_map(|(e, (v, t, pc))| {
             let room = map.room_at(t.position.to_array())?;
@@ -914,7 +914,7 @@ fn room_fans(world: &hecs::World, map: &AirMap) -> Vec<Fan> {
 /// L/h, full-output watts, powered).
 fn room_humidifiers(world: &hecs::World, map: &AirMap) -> Vec<(hecs::Entity, usize, f64, f64, bool)> {
     world
-        .query::<(&Humidifier, &Transform, Option<&PowerConsumer>)>()
+        .query::<(hecs::Entity, (&Humidifier, &Transform, Option<&PowerConsumer>))>()
         .iter()
         .filter_map(|(e, (h, t, pc))| {
             let room = map.room_at(t.position.to_array())?;
@@ -930,7 +930,7 @@ fn room_humidifiers(world: &hecs::World, map: &AirMap) -> Vec<(hecs::Entity, usi
 fn life_units(world: &hecs::World, map: &AirMap) -> (Vec<life_support::Unit>, Vec<life_support::Unit>) {
     use humanity_core::ecs::components::{AirHandler, Co2Scrubber};
     let handlers = world
-        .query::<(&AirHandler, &Transform, Option<&PowerConsumer>)>()
+        .query::<(hecs::Entity, (&AirHandler, &Transform, Option<&PowerConsumer>))>()
         .iter()
         .map(|(e, (a, t, pc))| life_support::Unit {
             entity: e,
@@ -941,7 +941,7 @@ fn life_units(world: &hecs::World, map: &AirMap) -> (Vec<life_support::Unit>, Ve
         })
         .collect();
     let scrubbers = world
-        .query::<(&Co2Scrubber, &Transform, Option<&PowerConsumer>)>()
+        .query::<(hecs::Entity, (&Co2Scrubber, &Transform, Option<&PowerConsumer>))>()
         .iter()
         .map(|(e, (s, t, pc))| life_support::Unit {
             entity: e,
@@ -982,7 +982,7 @@ pub fn room_temp_at(d: &HumidityData, warmed_k: f64) -> f64 {
 pub fn grow_room_air_at(world: &hecs::World, data: &DataStore, pos: [f32; 3]) -> Option<(f64, f64)> {
     let d = data.get::<HumidityData>(DATA_KEY)?;
     let boxes = data.get::<Mutex<Vec<GrowRoom>>>(ROOMS_KEY)?.lock().ok()?;
-    let mut q = world.query::<&SoilMemory>();
+    let mut q = world.query::<(hecs::Entity, &SoilMemory)>();
     let (_, mem) = q.iter().next()?;
     let room = boxes
         .iter()
@@ -1665,7 +1665,7 @@ fn home_lines(
     scrubbers: &[life_support::Unit],
 ) -> Vec<(String, u8)> {
     let watts_word = |w: f64| format!("{w:.0} W");
-    let Some((h, rooms)) = world.query::<&SoilMemory>().iter().next().map(|(_, m)| (m.home_air.clone(), m.rooms.clone())) else {
+    let Some((h, rooms)) = world.query::<&SoilMemory>().iter().next().map(|m| (m.home_air.clone(), m.rooms.clone())) else {
         return Vec::new();
     };
     if !(h.vapour_g_m3 > 0.0) {
@@ -1869,8 +1869,8 @@ impl GuiView {
         let mut tags: Vec<String> = world
             .query::<&CropInstance>()
             .iter()
-            .filter(|(_, c)| c.growth_stage != STAGE_DEAD)
-            .map(|(_, c)| c.tower_id.clone().unwrap_or_default())
+            .filter(|c| c.growth_stage != STAGE_DEAD)
+            .map(|c| c.tower_id.clone().unwrap_or_default())
             .collect();
         tags.sort();
         tags.dedup();
@@ -1887,7 +1887,7 @@ impl GuiView {
             .query::<&SoilMemory>()
             .iter()
             .next()
-            .map(|(_, m)| m.rooms.clone())
+            .map(|m| m.rooms.clone())
             .unwrap_or_default();
         let fans = room_fans(world, &map);
         let hums = room_humidifiers(world, &map);
@@ -2038,7 +2038,7 @@ impl GuiView {
         // The heaters in the home's own air (2026-10-05, BUG-155): a line of
         // their own, so the home's air line keeps its shape.
         if map.home_known {
-            let h = world.query::<&SoilMemory>().iter().next().map(|(_, m)| (m.home_air.heater, m.home_air.warmed_k)).unwrap_or_default();
+            let h = world.query::<&SoilMemory>().iter().next().map(|m| (m.home_air.heater, m.home_air.warmed_k)).unwrap_or_default();
             if let Some(part) = heater_part(&heaters, None, h.0, map.home_temp_c, h.1) {
                 home.push((format!("Home air: {part}"), 0));
             }

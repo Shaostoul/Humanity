@@ -38,7 +38,7 @@ fn helpers_near(state: &EngineState) -> Vec<Helper> {
     }
     let me = state.camera.position;
     let mut out = Vec::new();
-    for (_e, (t, npc)) in state.game_world.world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc)>().iter() {
+    for (t, npc) in state.game_world.world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc)>().iter() {
         let Some(skills) = crew.get(&npc.name) else { continue };
         // Across the floor: the crew member's mark stands above their feet and the camera is the
         // eye, so the height between them is not distance.
@@ -115,7 +115,7 @@ pub(crate) fn run(state: &mut EngineState) {
     };
     let title_of = |slug: &str| titles.get(slug).map(|t| t.to_string());
     let mut beside_lines = Vec::new();
-    for (_e, (skills, _c)) in state.game_world.world.query::<(&PlayerSkills, &humanity_core::ecs::components::Controllable)>().iter() {
+    for (skills, _c) in state.game_world.world.query::<(&PlayerSkills, &humanity_core::ecs::components::Controllable)>().iter() {
         if page_open {
             let facts = crate::gui::pages::profile_skills::PracticeFacts {
                 quality: q,

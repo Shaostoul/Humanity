@@ -551,7 +551,7 @@ pub(crate) fn count_available(
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::Inventory;
     let pack: u32 = world
-        .query::<(&Inventory, &Controllable)>()
+        .query::<(hecs::Entity, (&Inventory, &Controllable))>()
         .iter()
         .next()
         .map_or(0, |(_e, (inv, _))| inv.count_item(item));
@@ -578,7 +578,7 @@ pub(crate) fn take_one(
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::placed::{stock_counts, take_consumed};
     use humanity_systems::inventory::Inventory;
-    let player = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(e, _)| e);
+    let player = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e);
     if let Some(mut pack) = player.and_then(|p| world.get::<&mut Inventory>(p).ok()) {
         if pack.count_item(item) > 0 {
             pack.remove_item(item, 1);

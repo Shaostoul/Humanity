@@ -452,7 +452,7 @@ left plain: `docs/design/emoji.md` "Names in labels". Tests: `src/gui/widgets/em
   (rung 2: `rasterise`, `PackPictures`, `install_pack`, called by `gui::install_fonts` for every
   egui context, a watcher of `assets/emoji/`), `src/gui/widgets/emoji/button.rs` (the reaction
   button and `credit`, used by `pages::chat::rows`). Rung 2's choice:
-  `docs/reference/findings/2026-11-20-svg-rasteriser.md` (resvg 0.50, 14 crates)
+  `docs/reference/findings/2026-11-20-svg-rasteriser.md` (resvg 0.50, 14 crates; 0.51 since 2026-12-07 adds filtra's four, Apache-2.0 OR MIT)
 - Data: `assets/emoji/openmoji/` (+ `LICENSE.md`, `SOURCE.md`), `assets/emoji/sets.json`,
   `assets/emoji/index.json` (generated: `scripts/gen-emoji-index.js`); a new OpenMoji release:
   `scripts/vendor-openmoji.js` (checks every picture, `scripts/lib/emoji-pack.js`)

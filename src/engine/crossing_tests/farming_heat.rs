@@ -254,7 +254,7 @@ fn spawn_def(world: &mut hecs::World, def: &humanity_ship::machines::MachineDef,
     let reg = shipped_containers();
     crate::engine::home_spawn::spawn_home_machine_entity(world, &inst, def, &empty, &empty, None, Some(&reg));
     world
-        .query::<&humanity_core::ecs::components::MachineInstanceId>()
+        .query::<(hecs::Entity, &humanity_core::ecs::components::MachineInstanceId)>()
         .iter()
         .find(|(_, m)| m.0 == id)
         .map(|(e, _)| e)

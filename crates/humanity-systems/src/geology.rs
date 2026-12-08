@@ -80,7 +80,7 @@ impl System for GeologySystem {
         let organic_sources: Vec<(glam::Vec3, f32)> = world
             .query::<(&Transform, &WasteAccumulator)>()
             .iter()
-            .filter_map(|(_, (t, acc))| {
+            .filter_map(|(t, acc)| {
                 let kg = acc.by_category.get("organic").copied().unwrap_or(0.0);
                 if kg > 0.0 { Some((t.position, kg)) } else { None }
             })
@@ -88,7 +88,7 @@ impl System for GeologySystem {
 
         // Snapshot soil patch positions.
         let soils: Vec<(hecs::Entity, glam::Vec3)> = world
-            .query::<(&Transform, &SoilPatch)>()
+            .query::<(hecs::Entity, (&Transform, &SoilPatch))>()
             .iter()
             .map(|(e, (t, _))| (e, t.position))
             .collect();

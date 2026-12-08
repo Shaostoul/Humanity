@@ -399,7 +399,7 @@ pub(crate) fn nameplate_labels(world: &hecs::World, station_off: glam::Vec3, hid
     use humanity_core::ecs::components::Transform;
     use crate::net::sync::{RemoteNpc, RemotePlayer};
     let mut labels = Vec::new();
-    for (_e, (t, npc)) in world.query::<(&Transform, &RemoteNpc)>().iter() {
+    for (t, npc) in world.query::<(&Transform, &RemoteNpc)>().iter() {
         let top = figure_top(&crew_figure_parts(t.position, t.rotation));
         labels.push(crate::gui::CrewLabel {
             pos: glam::Vec3::new(t.position.x, top + PLAYER_NAMEPLATE_OVER_HEAD_M, t.position.z) + station_off,
@@ -408,7 +408,7 @@ pub(crate) fn nameplate_labels(world: &hecs::World, station_off: glam::Vec3, hid
             working: npc.working,
         });
     }
-    for (_e, (t, player)) in world.query::<(&Transform, &RemotePlayer)>().iter() {
+    for (t, player) in world.query::<(&Transform, &RemotePlayer)>().iter() {
         // Someone we blocked: no name over them (engine/block.rs `hides_player`).
         if hidden(player) {
             continue;
@@ -436,8 +436,8 @@ pub(crate) fn copresence_names(world: &hecs::World, hidden: &dyn Fn(&crate::net:
     let mut names: Vec<String> = world
         .query::<&crate::net::sync::RemotePlayer>()
         .iter()
-        .filter(|(_, r)| !hidden(r))
-        .map(|(_, r)| r.name.clone())
+        .filter(|r| !hidden(r))
+        .map(|r| r.name.clone())
         .collect();
     names.sort();
     names
@@ -1238,7 +1238,7 @@ mod tests {
         assert!(route(&FromRelay::Built { frame: "plot:p2".into(), seq: 2, server_time: t, piece: wall(2), req_id: None }));
         assert!(route(&FromRelay::Unbuilt { frame: "plot:p2".into(), seq: 3, piece_id: 1, req_id: None }));
         drop(route);
-        let ids: Vec<u64> = world.query::<&SharedPiece>().iter().map(|(_e, k)| k.piece_id).collect();
+        let ids: Vec<u64> = world.query::<&SharedPiece>().iter().map(|k| k.piece_id).collect();
         assert_eq!(ids, vec![2], "the list drew 1, the build put up 2, the take-down took 1 down");
 
         // A build of ours, sent, then refused: what it spent comes back.
@@ -1285,8 +1285,8 @@ mod tests {
         let player_out = serde_json::json!({ "type": "game_out_of_view", "entity_id": 5 });
         let crew_in = serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": 9, "entity_type": "npc", "position": [80.0, 1.7, 30.0], "rotation": [0.0, 0.0, 0.0, 1.0], "components": { "name": "Cook Ana", "role": "cook", "dialog": ["Soup's on."], "chore_agent": true, "chore": { "label": "Stirring the pot", "state": "working" } } } });
         let crew_out = serde_json::json!({ "type": "game_out_of_view", "entity_id": 9 });
-        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|(_, r)| (r.player_id, r.name.clone())).collect() };
-        let crew = |w: &mut hecs::World| -> Vec<(u64, String, bool)> { w.query_mut::<&RemoteNpc>().into_iter().map(|(_, n)| (n.entity_id, n.activity.clone(), n.working)).collect() };
+        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.name.clone())).collect() };
+        let crew = |w: &mut hecs::World| -> Vec<(u64, String, bool)> { w.query_mut::<&RemoteNpc>().into_iter().map(|n| (n.entity_id, n.activity.clone(), n.working)).collect() };
         hear(&mut sys, &mut world, player_in.clone());
         assert_eq!(players(&mut world), vec![(5, "Ada".to_string())], "in view: drawn under its name");
         hear(&mut sys, &mut world, player_out);
@@ -1537,7 +1537,7 @@ mod tests {
         let (pos, rot) = world
             .query_mut::<(&Transform, &RemoteNpc)>()
             .into_iter()
-            .map(|(_, (t, _))| (t.position, t.rotation))
+            .map(|(t, _)| (t.position, t.rotation))
             .next()
             .expect("the crew member is in the world");
         let floor = 0.0;

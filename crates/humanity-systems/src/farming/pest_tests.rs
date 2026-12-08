@@ -61,7 +61,7 @@ fn run(sys: &mut FarmingSystem, world: &mut hecs::World, data: &DataStore, ticks
 }
 
 fn memory(world: &hecs::World) -> SoilMemory {
-    world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+    world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
 }
 
 fn level(world: &hecs::World, area: &str, pest: &str) -> f64 {

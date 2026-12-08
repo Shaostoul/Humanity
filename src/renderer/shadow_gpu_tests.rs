@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::renderer::local_shadows::{cube_face_view, face_keeps, face_test, frustum_planes, near_sun_view, sun_keeps, FaceTest};
-use glam::{Mat4, Vec3, Vec4};
+#[cfg(feature = "native")]
+use glam::Mat4;
+use glam::{Vec3, Vec4};
 
 /// A camera looking down at a room from a corner (0..1 depth, as the renderer's).
 #[cfg(feature = "native")]
@@ -12,8 +14,8 @@ fn camera_planes() -> [Vec4; 6] {
 
 /// A camera at `eye` looking at `target`.
 fn camera_toward(eye: Vec3, target: Vec3) -> [Vec4; 6] {
-    let view = Mat4::look_at_rh(eye, target, Vec3::Y);
-    frustum_planes(&(Mat4::perspective_rh(60f32.to_radians(), 16.0 / 9.0, 0.05, 200.0) * view))
+    let view = glam::camera::rh::view::look_at_mat4(eye, target, Vec3::Y);
+    frustum_planes(&(glam::camera::rh::proj::directx::perspective(60f32.to_radians(), 16.0 / 9.0, 0.05, 200.0) * view))
 }
 
 /// A deterministic spread of casters: (centre, radius, sun_only), some unbounded, some tiny, some
@@ -550,7 +552,7 @@ fn a_skinned_body_casts_from_the_vertices_skinned_this_frame() {
     let mesh = crate::renderer::mesh::Mesh { vertex_buffer: vbuf.clone(), prev_vertex_buffer: None, index_buffer: ibuf.clone(), index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 1.0] };
     let meshes = vec![mesh];
     // One orthographic view straight down the z axis over the unit square, as the near sun tile.
-    let vp = Mat4::orthographic_rh(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
+    let vp = glam::camera::rh::proj::directx::orthographic(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
     let view_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("views"), contents: bytemuck::cast_slice(&[vp.to_cols_array()]), usage: wgpu::BufferUsages::STORAGE });
     let view_group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &vl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: view_buf.as_entire_binding() }] });
     let views = vec![CullView::sun(&frustum_planes(&vp), Vec3::ZERO, 2.0 / 32.0, 0)];
@@ -727,7 +729,7 @@ fn the_sway_set_bends_with_the_wind_and_cuts_by_the_albedo() {
     let meshes = vec![crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.5, 0.0, 1.0] }];
     // The tile: x from -6 to 6 m, y from -1 to 13 m (looking down z).
     let (side, x0, x1, y0, y1) = (96u32, -6.0f32, 6.0f32, -1.0f32, 13.0f32);
-    let vp = Mat4::orthographic_rh(x0, x1, y0, y1, -1.0, 1.0);
+    let vp = glam::camera::rh::proj::directx::orthographic(x0, x1, y0, y1, -1.0, 1.0);
     let view_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("views"), contents: bytemuck::cast_slice(&[vp.to_cols_array()]), usage: wgpu::BufferUsages::STORAGE });
     let view_group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &vl, entries: &[wgpu::BindGroupEntry { binding: 0, resource: view_buf.as_entire_binding() }] });
     let views = vec![CullView::sun(&frustum_planes(&vp), Vec3::ZERO, (x1 - x0) / side as f32, 0)];

@@ -283,7 +283,7 @@ pub fn minutes_words(minutes: f64) -> String {
 
 /// The player: the controllable entity with a backpack.
 pub fn player(world: &hecs::World) -> Option<hecs::Entity> {
-    world.query::<(&Inventory, &Controllable)>().iter().next().map(|(e, _)| e)
+    world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e)
 }
 
 /// A death has just been surfaced (the engine's `after_tick`): in Simplified nothing
@@ -393,7 +393,7 @@ pub fn count_down(world: &mut hecs::World, secs: f64, rules: &DeathRules) -> Vec
     let (keep, warn) = (rules.keep_s(), rules.warn_s());
     let mut events = Vec::new();
     let mut gone = Vec::new();
-    for (e, p) in world.query_mut::<&mut LeftPack>() {
+    for (e, p) in world.query_mut::<(hecs::Entity, &mut LeftPack)>() {
         p.played_s += secs;
         let left = keep - p.played_s;
         if left <= 0.0 {
@@ -412,7 +412,7 @@ pub fn count_down(world: &mut hecs::World, secs: f64, rules: &DeathRules) -> Vec
 
 /// The packs in the world, oldest first, for the save.
 pub fn packs(world: &hecs::World) -> Vec<LeftPack> {
-    let mut out: Vec<LeftPack> = world.query::<&LeftPack>().iter().map(|(_e, p)| p.clone()).collect();
+    let mut out: Vec<LeftPack> = world.query::<&LeftPack>().iter().map(|p| p.clone()).collect();
     out.sort_by(|a, b| b.played_s.total_cmp(&a.played_s));
     out
 }
@@ -421,7 +421,7 @@ pub fn packs(world: &hecs::World) -> Vec<LeftPack> {
 /// saved with: the packs in the world go and the saved ones come back, each with the play
 /// time it had (the time the game was closed is not added: a pack counts only play).
 pub fn restore(world: &mut hecs::World, saved: &[LeftPack]) {
-    let old: Vec<hecs::Entity> = world.query_mut::<&LeftPack>().into_iter().map(|(e, _)| e).collect();
+    let old: Vec<hecs::Entity> = world.query_mut::<(hecs::Entity, &LeftPack)>().into_iter().map(|(e, _)| e).collect();
     for e in old {
         let _ = world.despawn(e);
     }
@@ -432,7 +432,7 @@ pub fn restore(world: &mut hecs::World, saved: &[LeftPack]) {
 
 /// Every pack is no longer the death on screen's: the player is alive.
 pub fn settle(world: &mut hecs::World) {
-    for (_e, p) in world.query_mut::<&mut LeftPack>() {
+    for p in world.query_mut::<&mut LeftPack>() {
         p.fresh = false;
     }
 }
@@ -441,7 +441,7 @@ pub fn settle(world: &mut hecs::World) {
 /// death screen and loaded again): the pack it left, else nothing carried when the backpack
 /// is empty in Realistic, else nothing lost.
 pub fn note_for_loaded_death(world: &hecs::World, mode: DeathMode) -> DeathNote {
-    if let Some((_e, p)) = world.query::<&LeftPack>().iter().find(|(_e, p)| p.fresh) {
+    if let Some((_e, p)) = world.query::<(hecs::Entity, &LeftPack)>().iter().find(|(_e, p)| p.fresh) {
         return DeathNote::Left { items: p.count(), place_words: p.place_words.clone(), landing: p.landing.clone() };
     }
     let empty = player(world)
@@ -462,7 +462,7 @@ pub fn age_food(world: &mut hecs::World, secs: f64, is_food: impl Fn(&str) -> bo
     if !(secs > 0.0) {
         return;
     }
-    for (_e, p) in world.query_mut::<&mut LeftPack>() {
+    for p in world.query_mut::<&mut LeftPack>() {
         for st in p.items.iter_mut().filter(|s| is_food(&s.item_id)) {
             st.age_s += secs;
         }
@@ -478,7 +478,7 @@ pub fn carry_aboard(world: &mut hecs::World, inside: impl Fn(Vec3) -> bool, delt
         return 0;
     }
     let mut moved = 0;
-    for (_e, p) in world.query_mut::<&mut LeftPack>() {
+    for p in world.query_mut::<&mut LeftPack>() {
         if let PackPlace::Aboard { at } = &mut p.place {
             let v = Vec3::from_array(*at);
             if inside(v) {

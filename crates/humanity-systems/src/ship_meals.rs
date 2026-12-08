@@ -194,7 +194,7 @@ pub fn litres_text(l: f64) -> String {
 /// ones are counted, and any that do not fit full go back empty, so nothing is dropped.
 pub fn fill_vessels(table: &FluidTable, world: &mut hecs::World, reg: Option<&ItemRegistry>) -> Filled {
     let mut out = Filled::default();
-    let Some((_, (inv, _))) = world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>().into_iter().next() else {
+    let Some((_, (inv, _))) = world.query_mut::<(hecs::Entity, (&mut Inventory, &humanity_core::ecs::components::Controllable))>().into_iter().next() else {
         return out;
     };
     for f in table.fillables.iter().filter(|f| f.fluid == "water") {

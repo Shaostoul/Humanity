@@ -438,7 +438,7 @@ mod tests {
     /// radius in pixels, and a Sun behind the camera throws no glare.
     #[test]
     fn the_glare_is_placed_where_the_sun_is() {
-        let view = Mat4::look_at_rh(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::Y);
+        let view = glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::Y);
         let fov = 60.0_f32.to_radians();
         let (p, d) = glare_for_view(&frame(Vec3::new(0.0, 0.0, -1.0)), view, fov, 2560, 1440, 0.03).expect("ahead");
         assert!((d.centre_px[0] - 1280.0).abs() < 0.01 && (d.centre_px[1] - 720.0).abs() < 0.01, "{d:?}");

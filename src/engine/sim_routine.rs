@@ -166,7 +166,7 @@ pub(crate) struct PracticeTry {
 /// The attempts at skills the player made since the first `seen` of the run, and the count to pass
 /// next time (read from what the SkillSystem kept, never from what was asked).
 pub(crate) fn practice_since(world: &hecs::World, seen: u64) -> (Vec<PracticeTry>, u64) {
-    let mut q = world.query::<(&humanity_systems::skills::PlayerSkills, &humanity_core::ecs::components::Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&humanity_systems::skills::PlayerSkills, &humanity_core::ecs::components::Controllable))>();
     let Some((_e, (skills, _c))) = q.iter().next() else { return (Vec::new(), seen) };
     let (tries, count) = skills.memory.tries_since(seen);
     let out = tries
@@ -282,7 +282,7 @@ impl RoutineRun {
     pub(crate) fn after_step(&mut self, world: &hecs::World, data: &DataStore) {
         // The body's Energy as the step left it (the HUD's meter), the lowest kept with its hour,
         // from the first morning after a night in bed (waking puts Energy back to full).
-        if let Some((_, (v, _))) = world.query::<(&humanity_core::ecs::components::Vitals, &Controllable)>().iter().next() {
+        if let Some((_, (v, _))) = world.query::<(hecs::Entity, (&humanity_core::ecs::components::Vitals, &Controllable))>().iter().next() {
             // Within 5 points of full: the step that wakes the sleeper goes on awake for the rest
             // of it, so it ends a little under (an exact `>= energy_max` never held: the first try
             // read no Energy at all).
@@ -516,7 +516,7 @@ pub(crate) fn due_between(acts: &[Act], day_h: f64, last: f64, now: f64) -> Vec<
 /// The player's backpack, item by item.
 pub(crate) fn pack_counts(world: &hecs::World) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
-    if let Some((_, (inv, _))) = world.query::<(&Inventory, &Controllable)>().iter().next() {
+    if let Some((_, (inv, _))) = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next() {
         for s in inv.slots.iter().flatten() {
             *out.entry(s.item_id.clone()).or_default() += s.quantity;
         }
@@ -525,7 +525,7 @@ pub(crate) fn pack_counts(world: &hecs::World) -> BTreeMap<String, u32> {
 }
 
 fn carried(world: &hecs::World, item: &str) -> u32 {
-    world.query::<(&Inventory, &Controllable)>().iter().next().map_or(0, |(_, (inv, _))| inv.count_item(item))
+    world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map_or(0, |(_, (inv, _))| inv.count_item(item))
 }
 
 /// Litres of water carried in full vessels and tap-water items (data/containers/fluids.ron).
@@ -545,7 +545,7 @@ fn fill_at_tank(world: &hecs::World, data: &DataStore) -> Option<(String, String
     let pack = pack_counts(world);
     let vessel = t.fillables.iter().filter(|f| f.fluid == "water").find(|f| pack.get(&f.empty).copied().unwrap_or(0) > 0)?;
     let tank = world
-        .query::<(&WaterTank, &MachineInstanceId)>()
+        .query::<(hecs::Entity, (&WaterTank, &MachineInstanceId))>()
         .iter()
         .filter(|(_, (w, _))| w.liters >= vessel.litres)
         .max_by(|a, b| a.1 .0.liters.total_cmp(&b.1 .0.liters))
@@ -559,7 +559,7 @@ pub(crate) fn ripe_crops(world: &hecs::World, data: &DataStore) -> Vec<u64> {
     use humanity_systems::farming;
     let plants = data.get::<farming::PlantRegistry>("plant_registry");
     let crops: Vec<(hecs::Entity, bool)> = world
-        .query::<&CropInstance>()
+        .query::<(hecs::Entity, &CropInstance)>()
         .iter()
         .map(|(e, c)| {
             let stages: Vec<&str> = plants
@@ -586,7 +586,7 @@ fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &st
         .query::<(&Inventory, &Controllable)>()
         .iter()
         .next()
-        .map(|(_, (inv, _))| inv.slots.iter().flatten().filter(|s| s.item_id == item).map(|s| (s.quantity, s.wear, s.quality, s.age_s)).collect())
+        .map(|(inv, _)| inv.slots.iter().flatten().filter(|s| s.item_id == item).map(|s| (s.quantity, s.wear, s.quality, s.age_s)).collect())
         .unwrap_or_default();
     if stacks.is_empty() {
         return false;

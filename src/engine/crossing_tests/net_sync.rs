@@ -37,7 +37,7 @@ fn crew_walk(legs: &[(Vec3, f32)]) -> Vec<(f32, Vec3)> {
             for _ in 0..(CREW_UPDATE_S / dt).round() as usize {
                 sys.tick(&mut world, dt, &data);
                 t += dt;
-                let (pos, rot) = world.query_mut::<(&Transform, &RemoteNpc)>().into_iter().map(|(_, (tr, _))| (tr.position, tr.rotation)).next().expect("the crew member is drawn");
+                let (pos, rot) = world.query_mut::<(&Transform, &RemoteNpc)>().into_iter().map(|(tr, _)| (tr.position, tr.rotation)).next().expect("the crew member is drawn");
                 let face = crate::engine::net_route::crew_figure_parts(pos, rot)[0].rotation * Vec3::Z;
                 out.push((t, Vec3::new(face.x, 0.0, face.z).normalize_or_zero()));
             }

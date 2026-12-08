@@ -75,7 +75,7 @@ fn a_home_on_the_ships_air_has_no_air_space_of_its_own() {
     use humanity_systems::atmosphere::{EnclosedSpace, HomeAir};
     let mut world = hecs::World::new();
     replace_home_air(&mut world, true, 2_000.0, 14_685.0);
-    let volumes: Vec<f32> = world.query::<(&HomeAir, &EnclosedSpace)>().iter().map(|(_, (_, s))| s.volume_m3).collect();
+    let volumes: Vec<f32> = world.query::<(&HomeAir, &EnclosedSpace)>().iter().map(|(_, s)| s.volume_m3).collect();
     assert_eq!(volumes, vec![14_685.0], "a homestead has its own air, at its own size");
     replace_home_air(&mut world, false, 0.0, 19.5);
     assert_eq!(world.query::<&HomeAir>().iter().count(), 0, "a cabin keeps the homestead's air space");
@@ -102,7 +102,7 @@ fn hostile_wildlife_off_few_and_normal() {
         let hostile = world
             .query::<&humanity_core::ecs::components::AIBehavior>()
             .iter()
-            .filter(|(_, ai)| matches!(ai.behavior_type.as_str(), "predator" | "aggressive"))
+            .filter(|ai| matches!(ai.behavior_type.as_str(), "predator" | "aggressive"))
             .count();
         (all - hostile, hostile)
     };

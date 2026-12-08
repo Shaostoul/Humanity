@@ -591,15 +591,15 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
         let mut v: Vec<(String, Transform, f32, bool)> = w
             .query::<(&WaterTank, &Transform, &MachineInstanceId)>()
             .iter()
-            .map(|(_e, (t, tf, id))| (id.0.clone(), tf.clone(), level(t.liters, t.capacity_l), true))
+            .map(|(t, tf, id)| (id.0.clone(), tf.clone(), level(t.liters, t.capacity_l), true))
             .collect();
         // Bulk vessels only: machines marked level_gauge (the silo, the fuel
         // drums). Shelves, drawers and cabinets hold goods and get no gauge.
         v.extend(
             w.query::<(&Container, &Transform, &MachineInstanceId)>()
                 .iter()
-                .filter(|(_e, (_, _, id))| heights.get(&id.0).map_or(false, |x| x.2))
-                .map(|(_e, (c, tf, id))| (id.0.clone(), tf.clone(), level(c.used_liters, c.capacity_liters), false)),
+                .filter(|(_, _, id)| heights.get(&id.0).map_or(false, |x| x.2))
+                .map(|(c, tf, id)| (id.0.clone(), tf.clone(), level(c.used_liters, c.capacity_liters), false)),
         );
         v
     };

@@ -61,7 +61,7 @@ impl System for GovernanceSystem {
         if dt <= 0.0 { return; }
 
         let mut just_resolved: Vec<(hecs::Entity, String, u32, u32, bool)> = Vec::new();
-        for (entity, vote) in world.query_mut::<&mut ActiveVote>() {
+        for (entity, vote) in world.query_mut::<(hecs::Entity, &mut ActiveVote)>() {
             if vote.resolved { continue; }
             vote.deadline_seconds_remaining -= dt;
             if vote.deadline_seconds_remaining <= 0.0 {

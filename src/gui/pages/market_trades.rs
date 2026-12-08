@@ -364,7 +364,7 @@ fn trade_transfers(t: &GuiTrade, my_key: &str, known: impl Fn(&str) -> bool) -> 
 /// player control, the one the InventorySystem applies transfers to.
 fn player_entity(world: &hecs::World) -> Option<hecs::Entity> {
     world
-        .query::<(&Inventory, &humanity_core::ecs::components::Controllable)>()
+        .query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>()
         .iter()
         .next()
         .map(|(e, _)| e)

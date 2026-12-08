@@ -215,13 +215,13 @@ pub(crate) struct Observable {
 
 /// The player's body's component `T`, read through `f`.
 fn player<T: hecs::Component, R>(r: &Reading<'_>, f: impl Fn(&T) -> R) -> Option<R> {
-    let mut q = r.world.query::<(&humanity_core::ecs::components::Controllable, &T)>();
+    let mut q = r.world.query::<(hecs::Entity, (&humanity_core::ecs::components::Controllable, &T))>();
     q.iter().next().map(|(_, (_, c))| f(c))
 }
 
 /// The sum of `f` over every entity with a `T`, or None when there is none.
 fn sum_of<T: hecs::Component>(r: &Reading<'_>, f: impl Fn(&T) -> f64) -> Option<f64> {
-    let mut q = r.world.query::<&T>();
+    let mut q = r.world.query::<(hecs::Entity, &T)>();
     let mut any = false;
     let total = q.iter().fold(0.0, |sum, (_, c)| {
         any = true;
@@ -232,7 +232,7 @@ fn sum_of<T: hecs::Component>(r: &Reading<'_>, f: impl Fn(&T) -> f64) -> Option<
 
 /// The home's own air (`HomeAirState`, kept in the farm's `SoilMemory` with the soil, life_support.rs).
 fn home_air<R>(r: &Reading<'_>, f: impl Fn(&humanity_core::ecs::components::HomeAirState) -> R) -> Option<R> {
-    let mut q = r.world.query::<&humanity_core::ecs::components::SoilMemory>();
+    let mut q = r.world.query::<(hecs::Entity, &humanity_core::ecs::components::SoilMemory)>();
     q.iter().next().map(|(_, m)| f(&m.home_air))
 }
 

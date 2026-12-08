@@ -198,7 +198,7 @@ fn air_handlers_hold_their_setpoints_and_return_the_water() {
     assert!((hm - ld.home_setpoint_rh).abs() < 0.01, "home at 50%: {hm}");
     let returned = returned_lpm(&world) * 1440.0;
     assert!(returned > 0.0 && m.rooms["room-a"].condensate_l_day > 0.0, "the coils hand the water back: {returned} L a day");
-    let watts: f64 = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, (_, p))| f64::from(p.draw_watts)).sum();
+    let watts: f64 = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, p)| f64::from(p.draw_watts)).sum();
     let want = 325.0 * (ld.fan_power_share(m.rooms["room-a"].air_handler) + ld.fan_power_share(m.home_air.air_handler));
     assert!(watts > 0.0 && (watts - want).abs() < 1e-3, "{watts} W along the fan curve, {want}");
     let view = humidity::GuiView::new(&world, &data);
@@ -207,7 +207,7 @@ fn air_handlers_hold_their_setpoints_and_return_the_water() {
     assert!(view.areas.iter().any(|(_, l, _)| l.contains("air handler at ") && l.contains("back to the tanks")), "{:?}", view.areas);
     assert!(view.home.first().map_or(false, |(l, _)| l.starts_with("Home air 50% humidity")), "{:?}", view.home);
     // Unpowered: no water back, and the greenhouse climbs.
-    for (_, (_, pc)) in world.query_mut::<(&AirHandler, &mut PowerConsumer)>() {
+    for (_, pc) in world.query_mut::<(&AirHandler, &mut PowerConsumer)>() {
         pc.enabled = false;
     }
     for _ in 0..600 {
@@ -239,7 +239,7 @@ fn station_supplied_life_support_changes_only_who_pays() {
             advance(&data, 1.0);
             sys.tick(&mut world, 1.0, &data);
         }
-        let watts: f64 = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, (_, p))| f64::from(p.draw_watts)).sum();
+        let watts: f64 = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, p)| f64::from(p.draw_watts)).sum();
         let m = memory(&world);
         runs.push((watts, returned_lpm(&world), m.rooms["room-a"].vapour_g_m3, m.home_air.vapour_g_m3));
     }
@@ -271,7 +271,7 @@ fn the_air_handlers_keep_their_power_through_a_short_night() {
     world.spawn((crate::ship_power::ShipFeed { home: crate::ship_power::PLAYER_HOME.into() },));
     world.spawn((PowerGenerator { output_watts: 150.0, fuel_per_second: 0.0, active: true },));
     let lamp = world.spawn((PowerConsumer { draw_watts: 500.0, priority: 3, enabled: true },));
-    for (_, (_, pc)) in world.query_mut::<(&AirHandler, &mut PowerConsumer)>() {
+    for (_, pc) in world.query_mut::<(&AirHandler, &mut PowerConsumer)>() {
         pc.draw_watts = 325.0; // the spawn's nameplate
     }
     let mut power = ElectricalSystem::new(&humanity_core::storage::data_dir());
@@ -282,7 +282,7 @@ fn the_air_handlers_keep_their_power_through_a_short_night() {
         sys.tick(&mut world, 1.0, &data);
     }
     assert!(world.get::<&PowerConsumer>(lamp).unwrap().enabled, "the reactor carries the 500 W load too");
-    let handlers: Vec<(bool, f32)> = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, (_, p))| (p.enabled, p.draw_watts)).collect();
+    let handlers: Vec<(bool, f32)> = world.query::<(&AirHandler, &PowerConsumer)>().iter().map(|(_, p)| (p.enabled, p.draw_watts)).collect();
     assert!(handlers.iter().all(|(on, w)| *on && *w > 0.0 && *w <= 325.0), "powered, on their controller's curve: {handlers:?}");
     let t = crate::ship_power::tally(&data, crate::ship_power::PLAYER_HOME, crate::ship_power::POWER);
     assert!(t.drawn > 0.0, "the reactor's share is metered: {t:?}");
@@ -318,7 +318,7 @@ fn a_short_island_keeps_the_scrubber_before_an_optional_load() {
     let mut sys = FarmingSystem::new();
     sys.tick(&mut world, 0.001, &data);
     let map = humidity::AirMap::new(&world, &data, &d);
-    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|(_, m)| m.home_air.co2_g_m3 = life_support::co2_g_m3(&d, 2700.0, map.home_temp_c));
+    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|m| m.home_air.co2_g_m3 = life_support::co2_g_m3(&d, 2700.0, map.home_temp_c));
     for _ in 0..2400 {
         power.tick(&mut world, 1.0, &data);
         advance(&data, 1.0);
@@ -350,7 +350,7 @@ fn the_household_breathes_and_the_scrubber_answers() {
     sys.tick(&mut world, 0.001, &data);
     let map = humidity::AirMap::new(&world, &data, &d);
     // Start just under the scrubber's setpoint.
-    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|(_, m)| m.home_air.co2_g_m3 = life_support::co2_g_m3(&d, 2600.0, map.home_temp_c));
+    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|m| m.home_air.co2_g_m3 = life_support::co2_g_m3(&d, 2600.0, map.home_temp_c));
     let o2_start = home(&world).o2_g_m3 * map.home_volume_m3;
     for _ in 0..2400 {
         advance(&data, 1.0);
@@ -382,7 +382,7 @@ fn crops_fix_carbon_by_day_and_not_by_night() {
     let mut sys = FarmingSystem::new();
     // Noon, with the greenhouse's air held at the reference 1,100 ppm.
     let hold = |world: &mut hecs::World| {
-        world.query_mut::<&mut SoilMemory>().into_iter().for_each(|(_, m)| {
+        world.query_mut::<&mut SoilMemory>().into_iter().for_each(|m| {
             if let Some(r) = m.rooms.get_mut("room-a") {
                 r.co2_g_m3 = life_support::co2_g_m3(&d, 1100.0, d.room_temp_c);
             }
@@ -404,7 +404,7 @@ fn crops_fix_carbon_by_day_and_not_by_night() {
     assert_eq!(memory(&world).rooms["room-a"].co2_uptake_g_day, 0.0, "no light, no uptake");
     // Thin air: at 400 ppm, 69% of it.
     advance(&data, 600.0);
-    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|(_, m)| {
+    world.query_mut::<&mut SoilMemory>().into_iter().for_each(|m| {
         m.rooms.get_mut("room-a").unwrap().co2_g_m3 = life_support::co2_g_m3(&d, 400.0, d.room_temp_c);
     });
     sys.tick(&mut world, 0.001, &data);
@@ -577,7 +577,7 @@ fn oysters_in_stale_air_lose_health_and_the_co2_fans_spare_them() {
             advance(&data, 1.0);
             sys.tick(&mut world, 1.0, &data);
         }
-        let health = world.query::<&CropInstance>().iter().map(|(_, c)| c.health).fold(f32::INFINITY, f32::min);
+        let health = world.query::<&CropInstance>().iter().map(|c| c.health).fold(f32::INFINITY, f32::min);
         let ppm = life_support::co2_ppm(&d, memory(&world).rooms["tent:rack_0"].co2_g_m3, d.room_temp_c);
         // The crop card's air row (2026-09-27): a fungus's CO2 and its cap.
         let view = humidity::GuiView::new(&world, &data);
@@ -585,8 +585,8 @@ fn oysters_in_stale_air_lose_health_and_the_co2_fans_spare_them() {
         let row = world
             .query::<&CropInstance>()
             .iter()
-            .find(|(_, c)| c.tower_id.as_deref() == Some("rack_0"))
-            .map(|(_, c)| view.crop_row(c, reg.get("oyster_mushroom")))
+            .find(|c| c.tower_id.as_deref() == Some("rack_0"))
+            .map(|c| view.crop_row(c, reg.get("oyster_mushroom")))
             .unwrap();
         (health, ppm, row)
     };

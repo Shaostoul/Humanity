@@ -395,7 +395,7 @@ impl FarmClock {
     /// (hecs skips the marked crops by their component set, not one by one).
     pub fn mark_new(&mut self, world: &mut hecs::World, owed: f64, recheck: bool) {
         let mut fresh: Vec<(hecs::Entity, String)> = world
-            .query::<hecs::Without<&CropInstance, &FarmArea>>()
+            .query::<(hecs::Entity, hecs::Without<&CropInstance, &FarmArea>)>()
             .iter()
             .map(|(e, c)| (e, c.tower_id.clone().unwrap_or_default()))
             .collect();
@@ -403,7 +403,7 @@ impl FarmClock {
         if recheck {
             fresh.extend(
                 world
-                    .query::<(&CropInstance, &FarmArea)>()
+                    .query::<(hecs::Entity, (&CropInstance, &FarmArea))>()
                     .iter()
                     .filter(|(_, (_, m))| m.clock != id)
                     .map(|(e, (c, _))| (e, c.tower_id.clone().unwrap_or_default())),

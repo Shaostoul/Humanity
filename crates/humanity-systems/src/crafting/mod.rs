@@ -616,7 +616,7 @@ impl CraftingSystem {
     /// of its machines powered. Stations with no power role always can.
     pub fn station_unpowered(world: &hecs::World, machine_type: &str) -> Option<String> {
         let mut electric = false;
-        for (_e, (mt, pc)) in world
+        for (mt, pc) in world
             .query::<(&humanity_core::ecs::components::MachineType, &humanity_core::ecs::components::PowerConsumer)>()
             .iter()
         {
@@ -645,7 +645,7 @@ impl CraftingSystem {
         use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad};
         use crate::construction::{site::in_frame, PlanetSite};
         let (mut electric, mut off_grid) = (false, false);
-        for (_e, (mt, pc, load, site)) in world
+        for (mt, pc, load, site) in world
             .query::<(&MachineType, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>()
             .iter()
         {
@@ -975,7 +975,7 @@ impl System for CraftingSystem {
         // pending-craft loop further down.
         let mut player: Option<hecs::Entity> = None;
         for (entity, (inv, _ctrl)) in
-            world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>()
+            world.query_mut::<(hecs::Entity, (&mut Inventory, &humanity_core::ecs::components::Controllable))>()
         {
             player = Some(entity);
             if do_stock {
@@ -999,7 +999,7 @@ impl System for CraftingSystem {
             // player stands in: completion keys auto outputs on the `auto`
             // flag and busy-checks on machine_id, so the stand-in is inert.
             let machines: std::collections::HashMap<String, hecs::Entity> = world
-                .query::<&humanity_core::ecs::components::MachineInstanceId>()
+                .query::<(hecs::Entity, &humanity_core::ecs::components::MachineInstanceId)>()
                 .iter()
                 .map(|(e, id)| (id.0.clone(), e))
                 .collect();
@@ -1110,11 +1110,11 @@ impl System for CraftingSystem {
             };
             let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
             for (machine, (auto, inst, off)) in world
-                .query::<(
+                .query::<(hecs::Entity, (
                     &humanity_core::ecs::components::AutoRefine,
                     Option<&humanity_core::ecs::components::MachineInstanceId>,
                     Option<&humanity_core::ecs::components::SwitchedOff>,
-                )>()
+                ))>()
                 .iter()
             {
                 let inst_id = inst.map(|i| i.0.as_str());
@@ -1529,7 +1529,7 @@ impl System for CraftingSystem {
         // captured when it started: a restored batch, or one whose machine was
         // respawned, holds a stale entity (2026-09-26).
         let machines_by_id: std::collections::HashMap<String, hecs::Entity> = world
-            .query::<&humanity_core::ecs::components::MachineInstanceId>()
+            .query::<(hecs::Entity, &humanity_core::ecs::components::MachineInstanceId)>()
             .iter()
             .map(|(e, id)| (id.0.clone(), e))
             .collect();
@@ -1676,11 +1676,11 @@ impl System for CraftingSystem {
             .map(|c| c.machine_id.as_ref().and_then(|id| machines_by_id.get(id)).copied().unwrap_or(c.crafter))
             .collect();
         let mut claimed: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for (e, (mt, load, pc)) in world.query_mut::<(
+        for (e, (mt, load, pc)) in world.query_mut::<(hecs::Entity, (
             &humanity_core::ecs::components::MachineType,
             &humanity_core::ecs::components::StationLoad,
             &mut humanity_core::ecs::components::PowerConsumer,
-        )>() {
+        ))>() {
             // A station with a craft on it keeps its working demand even while
             // shed (2026-09-26): dropping it would let the station switch back
             // on, un-hold the craft, and shed again, every other tick.
@@ -1727,7 +1727,7 @@ impl CraftingSystem {
         let clearance_sq = (PAD_SPACING_M * 0.45) * (PAD_SPACING_M * 0.45);
         'lanes: for lane in 0..MAX_PAD_LANES {
             let slot = Self::pad_lane_pos(base, rot, lane);
-            for (_e, (_v, t)) in world
+            for (_v, t) in world
                 .query::<(&humanity_core::ecs::components::Vehicle, &humanity_core::ecs::components::Transform)>()
                 .iter()
             {
@@ -3068,7 +3068,7 @@ mod vehicle_factory_tests {
         world
             .query_mut::<(&Vehicle, &Transform)>()
             .into_iter()
-            .map(|(_e, (v, t))| (v.item_id.clone(), t.position))
+            .map(|(v, t)| (v.item_id.clone(), t.position))
             .collect()
     }
 
@@ -3394,7 +3394,7 @@ mod factory_review_fix_tests {
         world
             .query_mut::<(&Vehicle, &Transform)>()
             .into_iter()
-            .map(|(_e, (_v, t))| t.position)
+            .map(|(_v, t)| t.position)
             .collect()
     }
 

@@ -44,7 +44,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Bridge asteroids + active mining drones from ECS for the Mining panel.
     {
         state.gui_state.asteroids.clear();
-        for (_e, ast) in state
+        for ast in state
             .game_world
             .world
             .query::<&humanity_core::ecs::components::AsteroidBody>()
@@ -62,7 +62,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             });
         }
         state.gui_state.drones.clear();
-        for (_e, drone) in state
+        for drone in state
             .game_world
             .world
             .query::<&humanity_core::ecs::components::Drone>()
@@ -99,12 +99,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         for (e, (_v, tf, name, route)) in state
             .game_world
             .world
-            .query::<(
+            .query::<(hecs::Entity, (
                 &humanity_core::ecs::components::Vehicle,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Name>,
                 Option<&humanity_core::ecs::components::VehicleRoute>,
-            )>()
+            ))>()
             .iter()
         {
             state.gui_state.vehicles.push(crate::gui::GuiVehicle {

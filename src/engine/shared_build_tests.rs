@@ -124,7 +124,7 @@ impl Game {
             .world
             .query::<(&SharedPiece, Option<&Structure>)>()
             .iter()
-            .map(|(_e, (k, done))| (k.piece_id, k.frame.clone(), done.is_some()))
+            .map(|(k, done)| (k.piece_id, k.frame.clone(), done.is_some()))
             .collect();
         out.sort();
         out
@@ -520,7 +520,7 @@ fn our_take_down_gives_the_materials_back_once_and_what_the_pack_cannot_hold_lan
     let p1 = |id: u64, built: bool| (id, "plot:p1".to_string(), built);
     assert_eq!(g.pieces(), vec![p1(7, true), p1(8, false), p1(9, true), p1(10, true)]);
     let set_pack = |g: &mut Game, planks: u32| {
-        let (_e, inv) = g.world.query_mut::<&mut Inventory>().into_iter().next().expect("the player's backpack");
+        let (_e, inv) = g.world.query_mut::<(hecs::Entity, &mut Inventory)>().into_iter().next().expect("the player's backpack");
         let have = inv.count_item("wood_plank_0");
         if have > planks {
             inv.remove_item("wood_plank_0", have - planks);

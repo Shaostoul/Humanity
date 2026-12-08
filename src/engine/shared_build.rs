@@ -678,7 +678,7 @@ fn live_entity(world: &hecs::World, index: &HashMap<u64, hecs::Entity>, piece_id
 
 /// The entity drawing `piece_id`, looked for in the world (the dev verb `take_down`).
 pub(crate) fn entity_of(world: &hecs::World, piece_id: u64) -> Option<hecs::Entity> {
-    let mut q = world.query::<&SharedPiece>();
+    let mut q = world.query::<(hecs::Entity, &SharedPiece)>();
     let found = q.iter().find(|(_e, k)| k.piece_id == piece_id).map(|(e, _)| e);
     found
 }
@@ -739,7 +739,7 @@ fn replace_frame(cx: &mut Ctx, frame_id: &str, seq: u64, server_time: f64, piece
     let listed: HashSet<u64> = pieces.iter().map(|p| p.piece_id).collect();
     let gone: Vec<(hecs::Entity, u64)> = cx
         .world
-        .query::<&SharedPiece>()
+        .query::<(hecs::Entity, &SharedPiece)>()
         .iter()
         .filter(|(_e, k)| k.frame == frame_id && !listed.contains(&k.piece_id))
         .map(|(e, k)| (e, k.piece_id))
@@ -813,7 +813,7 @@ fn settle_by_list(cx: &mut Ctx, frame: &BuildFrame, pieces: &[Piece]) {
 /// A build or take-down waiting on it keeps waiting ([`timeouts`] asks for the list, which comes
 /// out of view too).
 fn forget_frame(cx: &mut Ctx, frame_id: &str) {
-    let gone: Vec<(hecs::Entity, u64)> = cx.world.query::<&SharedPiece>().iter().filter(|(_e, k)| k.frame == frame_id).map(|(e, k)| (e, k.piece_id)).collect();
+    let gone: Vec<(hecs::Entity, u64)> = cx.world.query::<(hecs::Entity, &SharedPiece)>().iter().filter(|(_e, k)| k.frame == frame_id).map(|(e, k)| (e, k.piece_id)).collect();
     for (e, id) in gone {
         let _ = cx.world.despawn(e);
         cx.sb.index.remove(&id);
@@ -1006,7 +1006,7 @@ pub(crate) fn welcome(cx: &mut Ctx, v: &serde_json::Value) {
 /// here, so one the relay did gave nothing back): their answer can still come on this connection
 /// (a Respawn steps out and in on the same one), and the next session's lists settle the rest.
 fn leave(cx: &mut Ctx) {
-    let pieces: Vec<hecs::Entity> = cx.world.query::<&SharedPiece>().iter().map(|(e, _)| e).collect();
+    let pieces: Vec<hecs::Entity> = cx.world.query::<(hecs::Entity, &SharedPiece)>().iter().map(|(e, _)| e).collect();
     let taken = pieces.len();
     for e in pieces {
         let _ = cx.world.despawn(e);
@@ -1274,7 +1274,7 @@ pub(crate) fn screen_rect(pose: &Transform, view: &ScreenView) -> Option<[f32; 4
 /// it has grown (seconds; its build time once finished); with `view`, its box on the screen
 /// (null when behind the camera). What scripts/lib/shared-build-judge.js reads.
 pub(crate) fn piece_rows(world: &hecs::World, registry: Option<&BlueprintRegistry>, view: Option<&ScreenView>) -> Vec<serde_json::Value> {
-    let mut q = world.query::<(&SharedPiece, &Transform, Option<&Construction>, Option<&Structure>)>();
+    let mut q = world.query::<(hecs::Entity, (&SharedPiece, &Transform, Option<&Construction>, Option<&Structure>))>();
     let mut rows: Vec<(u64, serde_json::Value)> = q
         .iter()
         .map(|(_e, (k, tf, scaffold, done))| {
@@ -1308,7 +1308,7 @@ pub(crate) fn piece_rows(world: &hecs::World, registry: Option<&BlueprintRegistr
 pub(crate) fn pack_counts(world: &hecs::World) -> BTreeMap<String, u32> {
     use humanity_systems::inventory::Inventory;
     let mut out = BTreeMap::new();
-    let mut q = world.query::<(&Inventory, &humanity_core::ecs::components::Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>();
     if let Some((_e, (inv, _))) = q.iter().next() {
         for s in inv.slots.iter().flatten() {
             *out.entry(s.item_id.clone()).or_insert(0) += s.quantity;

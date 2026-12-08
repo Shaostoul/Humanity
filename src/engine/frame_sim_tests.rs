@@ -210,7 +210,7 @@ fn the_soaks_body_breathes_the_homes_air() {
     // air around the body from it before that step's tick.
     let (home_c, home_rh) = {
         use humanity_systems::atmosphere::{EnclosedSpace, HomeAir};
-        let mut q = home.sim.game_world.world.query::<(&HomeAir, &EnclosedSpace)>();
+        let mut q = home.sim.game_world.world.query::<(hecs::Entity, (&HomeAir, &EnclosedSpace))>();
         let (_, (_, s)) = q.iter().next().expect("the homestead has its own air space");
         (s.atmosphere.temperature_k - 273.15, s.atmosphere.humidity.clamp(0.0, 1.0))
     };

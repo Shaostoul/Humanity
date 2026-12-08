@@ -24,7 +24,7 @@ pub(crate) fn spawn_home_power_entities(world: &mut hecs::World, data_dir: &std:
 /// world entry) is put back on the new ones by instance id, as world entry does.
 pub(crate) fn respawn_home_power_entities(world: &mut hecs::World, home: &humanity_ship::machines::MachineHome, data_dir: &std::path::Path) {
     let carried = humanity_systems::machine_levels::take_all(world);
-    let old: Vec<hecs::Entity> = world.query::<&humanity_core::ecs::components::HomeMachine>().iter().map(|(e, _)| e).collect();
+    let old: Vec<hecs::Entity> = world.query::<(hecs::Entity, &humanity_core::ecs::components::HomeMachine)>().iter().map(|(e, _)| e).collect();
     for e in old {
         let _ = world.despawn(e);
     }
@@ -100,7 +100,7 @@ pub(crate) fn spawn_home_feed_taps(
     spawn_feed_taps(world, SHIP_MACHINES, ships_island.iter().filter(|(_, s)| **s).map(|(i, _)| *i));
     let ship_ids: std::collections::HashSet<&str> = all.iter().filter(|i| home.owner_of(i) == Owner::Ship).map(|i| i.id.as_str()).collect();
     let marked: Vec<hecs::Entity> = world
-        .query::<&humanity_core::ecs::components::MachineInstanceId>()
+        .query::<(hecs::Entity, &humanity_core::ecs::components::MachineInstanceId)>()
         .iter()
         .filter(|(_, id)| ship_ids.contains(id.0.as_str()))
         .map(|(e, _)| e)
@@ -488,11 +488,11 @@ mod tests {
             let handlers: Vec<_> = world
                 .query::<(&AirHandler, &WaterProducer, &PlumbingCircuit, &PowerConsumer)>()
                 .iter()
-                .map(|(_, (a, p, _, pc))| (a.airflow_m3_h, a.watts, p.lpm, p.needs_power, pc.draw_watts))
+                .map(|(a, p, _, pc)| (a.airflow_m3_h, a.watts, p.lpm, p.needs_power, pc.draw_watts))
                 .collect();
             // Its full draw is 325 W; it starts idle, its draw the air step's to write (BUG-314).
             assert_eq!(handlers, vec![(1842.0, 325.0, 0.0, true, 0.0)], "{file}");
-            let scrubbers: Vec<_> = world.query::<(&Co2Scrubber, &PowerConsumer)>().iter().map(|(_, (s, pc))| (s.rated_kg_day, s.watts, pc.priority)).collect();
+            let scrubbers: Vec<_> = world.query::<(&Co2Scrubber, &PowerConsumer)>().iter().map(|(s, pc)| (s.rated_kg_day, s.watts, pc.priority)).collect();
             assert_eq!(scrubbers, vec![(4.74, 860.0, 1)], "{file}");
             assert_eq!(spawned.len(), 2);
         }
@@ -534,7 +534,7 @@ mod tests {
             let lit: Vec<String> = world
                 .query::<(&GrowLight, &PowerConsumer, &MachineInstanceId)>()
                 .iter()
-                .map(|(_, (_, _, id))| id.0.clone())
+                .map(|(_, _, id)| id.0.clone())
                 .collect();
             assert_eq!(lit, vec!["gl_test".to_string()], "{file}: only the grow light lights crops");
         }
@@ -567,7 +567,7 @@ mod tests {
             let found: Vec<(String, f32, f32, bool, [f32; 3])> = world
                 .query::<(&Ventilator, &PowerConsumer, &MachineInstanceId, &Transform)>()
                 .iter()
-                .map(|(_, (v, p, id, t))| (id.0.clone(), v.airflow_m3_h, v.watts, p.enabled, t.position.to_array()))
+                .map(|(v, p, id, t)| (id.0.clone(), v.airflow_m3_h, v.watts, p.enabled, t.position.to_array()))
                 .collect();
             assert_eq!(found, vec![("fan_test".to_string(), 2725.0, 250.0, true, [54.5, 2.2, 62.0])], "{file}");
         }
@@ -602,7 +602,7 @@ mod tests {
                 let found: Vec<(String, f32, f32, bool, [f32; 3])> = world
                     .query::<(&Humidifier, &PowerConsumer, &MachineInstanceId, &Transform)>()
                     .iter()
-                    .map(|(_, (h, p, id, t))| (id.0.clone(), h.output_l_h, h.watts, p.enabled, t.position.to_array()))
+                    .map(|(h, p, id, t)| (id.0.clone(), h.output_l_h, h.watts, p.enabled, t.position.to_array()))
                     .collect();
                 assert_eq!(found, vec![("hum_test".to_string(), l_h, watts, true, [2.0, 0.0, 53.0])], "{file} {machine}");
             }
@@ -644,7 +644,7 @@ mod tests {
             let found: Vec<(String, [f32; 3])> = world
                 .query::<(&PollinatorHive, &MachineInstanceId, &Transform)>()
                 .iter()
-                .map(|(_, (_, id, t))| (id.0.clone(), t.position.to_array()))
+                .map(|(_, id, t)| (id.0.clone(), t.position.to_array()))
                 .collect();
             assert_eq!(found, vec![("hive_test".to_string(), [2.0, 0.0, 3.0])], "{file}");
         }
@@ -721,7 +721,7 @@ mod tests {
             spawn_home_machine_entity(&mut world, &inst, def, &empty, &empty, None, Some(&containers));
             world.spawn((PowerConsumer { draw_watts: 100.0, priority: 1, enabled: true }, PowerCircuit { island: 0 }));
             let gen = world
-                .query::<(&BurnsFuels, &Container)>()
+                .query::<(hecs::Entity, (&BurnsFuels, &Container))>()
                 .iter()
                 .map(|(e, _)| e)
                 .next()
@@ -815,7 +815,7 @@ mod tests {
             spawn_home_machine_entity(&mut world, &inst, def, &empty, &empty, None, Some(&containers));
             world.spawn((PowerConsumer { draw_watts: 100.0, priority: 1, enabled: true }, PowerCircuit { island: 0 }));
             let gen = world
-                .query::<(&PowerGenerator, &Container)>()
+                .query::<(hecs::Entity, (&PowerGenerator, &Container))>()
                 .iter()
                 .map(|(e, _)| e)
                 .next()
@@ -939,7 +939,7 @@ mod tests {
                 };
                 spawn_home_machine_entity(world, &inst, &home.catalog[machine], &empty, &empty, None, Some(&containers));
                 world
-                    .query::<&humanity_core::ecs::components::MachineInstanceId>()
+                    .query::<(hecs::Entity, &humanity_core::ecs::components::MachineInstanceId)>()
                     .iter()
                     .find(|(_, m)| m.0 == inst.id)
                     .map(|(e, _)| e)

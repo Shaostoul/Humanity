@@ -133,7 +133,7 @@ fn check(page: &mut Page, world: &hecs::World, data: &DataStore, before: &str, w
 
 /// A crop of `area` (the first in the world's order).
 fn crop_in(world: &hecs::World, area: &str) -> hecs::Entity {
-    world.query::<&CropInstance>().iter().find(|(_, c)| c.tower_id.as_deref() == Some(area)).map(|(e, _)| e).expect("a crop there")
+    world.query::<(hecs::Entity, &CropInstance)>().iter().find(|(_, c)| c.tower_id.as_deref() == Some(area)).map(|(e, _)| e).expect("a crop there")
 }
 
 /// THE RULE OF A WALL SCREEN'S BUDGET. The main screen's page builds every area that needs it; a
@@ -260,7 +260,7 @@ fn every_kind_of_change_reaches_the_rows_the_same_build() {
     // (e) The data files: plants.csv reloaded with a plant renamed.
     {
         let mut reg = data.get::<farming::PlantRegistry>("plant_registry").unwrap().clone();
-        let id = world.query::<&CropInstance>().iter().next().map(|(_, c)| c.crop_def_id.clone()).unwrap();
+        let id = world.query::<&CropInstance>().iter().next().map(|c| c.crop_def_id.clone()).unwrap();
         reg.plants.get_mut(&id).unwrap().name = "Renamed plant".into();
         data.insert("plant_registry", reg);
     }
@@ -355,7 +355,7 @@ fn every_kind_of_change_reaches_the_rows_the_same_build() {
     // own reading; then frames through the evening, the air on its own turn every second (moving
     // by less than a shown percent: see above), and the sun going down.
     {
-        let mut q = world.query::<&mut humanity_core::ecs::components::SoilMemory>();
+        let mut q = world.query::<(hecs::Entity, &mut humanity_core::ecs::components::SoilMemory)>();
         let (_, m) = q.iter().next().expect("the soil memory");
         let room = m.rooms.get_mut("room-a").expect("the greenhouse's air is tracked");
         room.vapour_g_m3 *= 1.6;
@@ -488,7 +488,7 @@ fn every_area_equals_a_build_from_scratch_after_a_long_run() {
                 11 => {
                     let ripe: Option<hecs::Entity> = {
                         let reg = data.get::<farming::PlantRegistry>("plant_registry").unwrap();
-                        world.query::<&CropInstance>().iter().find(|(_, c)| reg.get(&c.crop_def_id).is_some_and(|d| c.growth_stage == d.last_stage())).map(|(e, _)| e)
+                        world.query::<(hecs::Entity, &CropInstance)>().iter().find(|(_, c)| reg.get(&c.crop_def_id).is_some_and(|d| c.growth_stage == d.last_stage())).map(|(e, _)| e)
                     };
                     if let Some(e) = ripe {
                         *data.get::<Mutex<Option<u64>>>("harvest_request").unwrap().lock().unwrap() = Some(e.to_bits().get());

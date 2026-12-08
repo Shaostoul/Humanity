@@ -27,7 +27,7 @@ fn data_store() -> humanity_core::hot_reload::data_store::DataStore {
 /// The backpack, as (item, how many) summed per item and sorted.
 fn backpack(world: &hecs::World) -> Vec<(String, u32)> {
     let mut out: std::collections::BTreeMap<String, u32> = Default::default();
-    for (_e, (inv, _)) in world.query::<(&Inventory, &Controllable)>().iter() {
+    for (inv, _) in world.query::<(&Inventory, &Controllable)>().iter() {
         for s in inv.slots.iter().flatten() {
             *out.entry(s.item_id.clone()).or_default() += s.quantity;
         }
@@ -157,12 +157,12 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!(world.query::<&Vehicle>().iter().count(), 0, "no vehicles");
     assert_eq!(world.query::<&Drone>().iter().count(), 0, "no drone");
     let rocks: Vec<serde_json::Value> =
-        world.query::<&AsteroidBody>().iter().map(|(_, a)| serde_json::to_value(a).unwrap()).collect();
+        world.query::<&AsteroidBody>().iter().map(|a| serde_json::to_value(a).unwrap()).collect();
     let belt: Vec<serde_json::Value> =
         crate::save_load::asteroid_belt(&data_dir).iter().map(|a| serde_json::to_value(a).unwrap()).collect();
     assert_eq!(rocks, belt, "the belt's fresh asteroids, not the ones mined down at home");
     assert_eq!(world.get::<&Health>(player).unwrap().current, Health::default().current, "a fresh body");
-    let bank: Vec<f32> = world.query::<&Battery>().iter().map(|(_, b)| b.charge_wh).collect();
+    let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();
     assert_eq!(bank, vec![5_000.0], "the bank at its spawn charge, not your home's 9.0 kWh");
     assert!(!gui.placed_items.iter().any(|p| p.key == "gold_ingot_0"), "your barn's gold stays home: {:?}", gui.placed_items);
     let cabin_pool = crate::gui::flatten_placed_items(&crate::save_load::start_places(&data_dir, "cabin"));

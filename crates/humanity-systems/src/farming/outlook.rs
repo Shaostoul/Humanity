@@ -60,7 +60,7 @@ impl WaterSupply {
                 Option<&humanity_core::ecs::components::PowerConsumer>,
             )>()
             .iter()
-            .any(|(_, (_, wc, pc))| {
+            .any(|(_, wc, pc)| {
                 let needs_power = wc.map_or(false, |w| w.needs_power);
                 !needs_power || pc.map_or(false, |p| p.enabled)
             });

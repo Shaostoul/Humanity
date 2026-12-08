@@ -43,7 +43,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             .data_store
             .get::<humanity_systems::vehicles::VehicleKitRegistry>("vehicle_kit_registry")
         {
-            for (_e, (veh, tf)) in state
+            for (veh, tf) in state
                 .game_world
                 .world
                 .query::<(&humanity_core::ecs::components::Vehicle, &humanity_core::ecs::components::Transform)>()
@@ -138,7 +138,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 Option<&humanity_core::ecs::components::Dead>,
             )>()
             .iter()
-            .map(|(_e, (c, tf, dead))| {
+            .map(|(c, tf, dead)| {
                 (tf.position, tf.rotation, c.body_side, c.tint, dead.is_some())
             })
             .collect();

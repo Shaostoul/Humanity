@@ -162,7 +162,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             }
             // Camera rides the cab; player entity travels along.
             state.camera.position = vpos + Vec3::Y * cab_h;
-            for (_e, (tf, _c)) in state.game_world.world.query_mut::<(
+            for (tf, _c) in state.game_world.world.query_mut::<(
                 &mut humanity_core::ecs::components::Transform,
                 &humanity_core::ecs::components::Controllable,
             )>() {

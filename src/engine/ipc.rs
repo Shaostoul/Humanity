@@ -4450,7 +4450,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         if yaw_pitch.is_some() {
             // Teleport the player body too, as the showcase `cam` verb does:
             // in first person the camera derives from it.
-            for (_e, (t, _c)) in state
+            for (t, _c) in state
                 .game_world
                 .world
                 .query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>()
@@ -5084,7 +5084,7 @@ pub(crate) fn remote_players_json(world: &hecs::World) -> Vec<serde_json::Value>
             Option<&crate::net::sync::SnapshotBuffer>,
         )>()
         .iter()
-        .map(|(_e, (t, r, buf))| {
+        .map(|(t, r, buf)| {
             serde_json::json!({
                 "id": r.player_id,
                 "name": r.name,
@@ -5109,7 +5109,7 @@ pub(crate) fn remote_crew_json(world: &hecs::World, view: Option<&crate::engine:
     let mut out: Vec<serde_json::Value> = world
         .query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc)>()
         .iter()
-        .map(|(_e, (t, n))| {
+        .map(|(t, n)| {
             let mut row = serde_json::json!({
                 "id": n.entity_id,
                 "name": n.name,
@@ -5709,10 +5709,10 @@ mod remote_player_recorder_tests {
     /// bottom 842.6 px is where the feet project (1055.6 px)".
     #[test]
     fn a_crew_members_box_on_the_screen_stands_on_their_feet() {
-        use glam::{Mat4, Vec3};
+        use glam::Vec3;
         let (w, h) = (2560.0_f32, 1387.0_f32);
         let eye = Vec3::new(0.0, 1.7, 0.0);
-        let view_proj = Mat4::perspective_rh(70f32.to_radians(), w / h, 0.1, 1000.0) * Mat4::look_at_rh(eye, Vec3::new(0.0, 1.7, -10.0), Vec3::Y);
+        let view_proj = glam::camera::rh::proj::directx::perspective(70f32.to_radians(), w / h, 0.1, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, Vec3::new(0.0, 1.7, -10.0), Vec3::Y);
         let view = crate::engine::shared_build::ScreenView { view_proj, size: [w, h], offset: Vec3::ZERO };
         let project = |p: Vec3| {
             let c = view_proj * p.extend(1.0);
@@ -6419,7 +6419,6 @@ mod shared_build_ipc_tests {
     use humanity_ship::build_frames::BuildFrames;
     use humanity_systems::construction::shared::Piece;
     use humanity_systems::construction::BlueprintRegistry;
-    use glam::Mat4;
 
     /// The body of `fn name` in this file, up to the first line that is a lone `}` (line endings
     /// as git checks the file out on Windows or Linux).
@@ -6494,7 +6493,7 @@ mod shared_build_ipc_tests {
         // The meeting pose (76, 1.7, 64), looking along +z at the wall at z 70.
         let eye = Vec3::new(76.0, 1.7, 64.0);
         let view = ScreenView {
-            view_proj: Mat4::perspective_rh(70f32.to_radians(), 1280.0 / 720.0, 0.05, 1000.0) * Mat4::look_at_rh(eye, eye + Vec3::Z, Vec3::Y),
+            view_proj: glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 1280.0 / 720.0, 0.05, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::Z, Vec3::Y),
             size: [1280.0, 720.0],
             offset: Vec3::ZERO,
         };

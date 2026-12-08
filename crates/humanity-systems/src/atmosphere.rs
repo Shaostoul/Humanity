@@ -393,7 +393,7 @@ impl System for AtmosphereSystem {
         // Phase 1: Update enclosed spaces.
         // Collect spaces to process (to avoid borrow conflicts).
         let space_entities: Vec<hecs::Entity> = world
-            .query_mut::<&EnclosedSpace>()
+            .query_mut::<(hecs::Entity, &EnclosedSpace)>()
             .into_iter()
             .map(|(e, _)| e)
             .collect();
@@ -413,7 +413,7 @@ impl System for AtmosphereSystem {
         // Phase 2: Apply atmospheric effects to entities.
         // Collect entities with health that are in enclosed spaces.
         let entities_in_spaces: Vec<(hecs::Entity, hecs::Entity)> = world
-            .query_mut::<&InEnclosedSpace>()
+            .query_mut::<(hecs::Entity, &InEnclosedSpace)>()
             .into_iter()
             .map(|(e, ies)| (e, ies.space_entity))
             .collect();
@@ -486,7 +486,7 @@ pub fn publish_air_status(world: &hecs::World, data: &DataStore) {
             .query::<(&HomeAir, &EnclosedSpace)>()
             .iter()
             .next()
-            .map(|(_, (_, sp))| sp.atmosphere.clone());
+            .map(|(_, sp)| sp.atmosphere.clone());
         if let (Ok(mut s), Some(atmo)) = (status.lock(), home_atmo) {
             s.o2_pct = atmo.gas_percent("O2");
             s.co2_pct = atmo.gas_percent("CO2");

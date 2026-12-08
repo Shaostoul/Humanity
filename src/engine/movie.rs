@@ -480,7 +480,7 @@ pub(crate) fn steer(state: &mut EngineState) {
     let descend = rec.spec.descends().then_some((rec.spec.descend_half_life_s, rec.spec.descend_floor_m));
     if let Some(p) = pose {
         let at = Vec3::new(p[0], p[1], p[2]) + state.station_off;
-        for (_e, (tr, _c)) in state
+        for (tr, _c) in state
             .game_world
             .world
             .query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>()

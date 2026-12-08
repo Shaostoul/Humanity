@@ -939,7 +939,7 @@ impl System for NetSyncSystem {
                     // The relay broadcasts our own join + position back to us; if a remote-player
                     // entity was spawned for our own id before the Welcome arrived (a race), drop it.
                     let mut me = Vec::new();
-                    for (entity, remote) in world.query_mut::<&RemotePlayer>() {
+                    for (entity, remote) in world.query_mut::<(hecs::Entity, &RemotePlayer)>() {
                         if remote.player_id == player_id {
                             me.push(entity);
                         }
@@ -952,7 +952,7 @@ impl System for NetSyncSystem {
                 NetMessage::PlayerLook { player_id, look } => {
                     // Their changed look (the look, 2026-11-09): their body is built again from it.
                     if look.is_some() {
-                        for (_e, r) in world.query_mut::<&mut RemotePlayer>() {
+                        for r in world.query_mut::<&mut RemotePlayer>() {
                             if r.player_id == player_id {
                                 r.look = look.clone();
                                 break;
@@ -977,7 +977,7 @@ impl System for NetSyncSystem {
                     // two-instance co-presence proof: the roster stayed on the
                     // placeholder instead of the game_join player_name.
                     let mut exists = false;
-                    for (_e, r) in world.query_mut::<&mut RemotePlayer>() {
+                    for r in world.query_mut::<&mut RemotePlayer>() {
                         if r.player_id == player_id {
                             exists = true;
                             if !name.is_empty() && r.name != name {
@@ -1032,7 +1032,7 @@ impl System for NetSyncSystem {
                     // way draws no figure (`gone`).
                     self.gone.insert(u64::from(player_id));
                     let mut to_despawn = Vec::new();
-                    for (entity, remote) in world.query_mut::<&RemotePlayer>() {
+                    for (entity, remote) in world.query_mut::<(hecs::Entity, &RemotePlayer)>() {
                         if remote.player_id == player_id {
                             to_despawn.push(entity);
                         }
@@ -1067,7 +1067,7 @@ impl System for NetSyncSystem {
                     // buffer places it by the second and learns how the two
                     // clocks line up from the first (see `SnapshotBuffer`).
                     let existing = world
-                        .query_mut::<&RemotePlayer>()
+                        .query_mut::<(hecs::Entity, &RemotePlayer)>()
                         .into_iter()
                         .find(|(_, r)| r.player_id == player_id)
                         .map(|(e, _)| e);
@@ -1139,7 +1139,7 @@ impl System for NetSyncSystem {
                     // ship has a second deck.
                     let pos = Vec3::new(position[0], NPC_LOCAL_STANDING_Y, position[2]);
                     let mut found = false;
-                    for (_e, (transform, npc)) in
+                    for (transform, npc) in
                         world.query_mut::<(&mut Transform, &mut RemoteNpc)>()
                     {
                         if npc.entity_id == entity_id {
@@ -1204,7 +1204,7 @@ impl System for NetSyncSystem {
                     self.gone.remove(&entity_id);
                     let pos = Vec3::new(position[0], NPC_LOCAL_STANDING_Y, position[2]);
                     let mut found = false;
-                    for (_e, npc) in world.query_mut::<&mut RemoteNpc>() {
+                    for npc in world.query_mut::<&mut RemoteNpc>() {
                         if npc.entity_id == entity_id {
                             npc.role = role.clone();
                             npc.dialog = dialog.clone();
@@ -1255,12 +1255,12 @@ impl System for NetSyncSystem {
                     // An update of theirs still on its way draws no figure (`gone`).
                     self.gone.insert(entity_id);
                     let mut gone = Vec::new();
-                    for (e, r) in world.query_mut::<&RemotePlayer>() {
+                    for (e, r) in world.query_mut::<(hecs::Entity, &RemotePlayer)>() {
                         if u64::from(r.player_id) == entity_id {
                             gone.push(e);
                         }
                     }
-                    for (e, n) in world.query_mut::<&RemoteNpc>() {
+                    for (e, n) in world.query_mut::<(hecs::Entity, &RemoteNpc)>() {
                         if n.entity_id == entity_id {
                             gone.push(e);
                         }
@@ -1278,7 +1278,7 @@ impl System for NetSyncSystem {
         // INTERP_DELAY_S ago (snapshot interpolation, see the note above
         // INTERP_DELAY_S), and mirror the step being drawn into RemotePlayer.
         let render_time = now - INTERP_DELAY_S;
-        for (_entity, (transform, remote, buffer)) in
+        for (transform, remote, buffer) in
             world.query_mut::<(&mut Transform, &mut RemotePlayer, &mut SnapshotBuffer)>()
         {
             let (pos, rot, ideal) = buffer.advance(render_time, dt);
@@ -1304,7 +1304,7 @@ impl System for NetSyncSystem {
         // facing to the new over the half second of the lerp: a turn back went at 540 degrees
         // a second at its middle, and an update that did not move the figure started its last
         // turn over again, snapping it back to the facing it had before.
-        for (_entity, (transform, npc)) in
+        for (transform, npc) in
             world.query_mut::<(&mut Transform, &mut RemoteNpc)>()
         {
             if npc.interpolation_t < 1.0 {
@@ -1361,7 +1361,7 @@ pub(crate) mod tests {
         let placeholder: Vec<String> = world
             .query_mut::<&RemotePlayer>()
             .into_iter()
-            .map(|(_, r)| r.name.clone())
+            .map(|r| r.name.clone())
             .collect();
         assert_eq!(placeholder, vec!["Player 42".to_string()], "lazy-spawn placeholder");
 
@@ -1377,16 +1377,16 @@ pub(crate) mod tests {
         let named: Vec<(String, u32)> = world
             .query_mut::<&RemotePlayer>()
             .into_iter()
-            .map(|(_, r)| (r.name.clone(), r.player_id))
+            .map(|r| (r.name.clone(), r.player_id))
             .collect();
         assert_eq!(named.len(), 1, "no duplicate spawn from the late join");
         assert_eq!(named[0].0, "Test Pilot A", "the real name replaced the placeholder");
         // And the look arrived with the join (2026-09-29).
         let looks: Vec<Option<humanity_core::player_look::PlayerLook>> =
-            world.query_mut::<&RemotePlayer>().into_iter().map(|(_, r)| r.look.clone()).collect();
+            world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.look.clone()).collect();
         assert_eq!(looks, vec![Some(look.clone())], "the look replaced the placeholder's none");
         // And the key, which Block needs to leave a figure undrawn (2026-10-10).
-        let keys: Vec<Option<String>> = world.query_mut::<&RemotePlayer>().into_iter().map(|(_, r)| r.key.clone()).collect();
+        let keys: Vec<Option<String>> = world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.key.clone()).collect();
         assert_eq!(keys, vec![Some("pilot-a-key".to_string())], "the key replaced the placeholder's none");
         // A fresh join (no earlier position update) spawns with its look.
         sys.queue_messages(vec![NetMessage::PlayerJoined {
@@ -1397,7 +1397,7 @@ pub(crate) mod tests {
             key: None,
         }]);
         sys.tick(&mut world, 0.016, &data);
-        let b = world.query_mut::<&RemotePlayer>().into_iter().find(|(_, r)| r.player_id == 43).map(|(_, r)| r.look.clone());
+        let b = world.query_mut::<&RemotePlayer>().into_iter().find(|r| r.player_id == 43).map(|r| r.look.clone());
         assert_eq!(b, Some(Some(look)), "a fresh join spawns with its look");
     }
 
@@ -1537,7 +1537,7 @@ pub(crate) mod tests {
             sys.queue_messages(msgs);
             sys.tick(&mut world, FRAME_DT, &data);
             if let Some((_, (tr, _, buf))) = world
-                .query_mut::<(&Transform, &RemotePlayer, &SnapshotBuffer)>()
+                .query_mut::<(hecs::Entity, (&Transform, &RemotePlayer, &SnapshotBuffer))>()
                 .into_iter()
                 .find(|(_, (_, r, _))| r.player_id == 42)
             {
@@ -1915,7 +1915,7 @@ pub(crate) mod tests {
             sys.set_clock_step(real_dt);
             sys.tick(&mut world, real_dt.min(0.1), &data);
             if let Some((_, (tr, _, buf))) = world
-                .query_mut::<(&Transform, &RemotePlayer, &SnapshotBuffer)>()
+                .query_mut::<(hecs::Entity, (&Transform, &RemotePlayer, &SnapshotBuffer))>()
                 .into_iter()
                 .find(|(_, (_, r, _))| r.player_id == 42)
             {
@@ -2199,7 +2199,7 @@ pub(crate) mod tests {
             let npcs: Vec<(u64, usize, usize, f32)> = world
                 .query_mut::<(&RemoteNpc, &Transform)>()
                 .into_iter()
-                .map(|(_, (n, t))| {
+                .map(|(n, t)| {
                     (n.entity_id, n.dialog.len(), n.greetings.len(), t.position.y)
                 })
                 .collect();
@@ -2243,8 +2243,8 @@ pub(crate) mod tests {
             npc_update(),
         ]);
         sys.tick(&mut world, 0.016, &data);
-        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|(_, r)| (r.player_id, r.name.clone())).collect() };
-        let crew = |w: &mut hecs::World| -> Vec<u64> { w.query_mut::<&RemoteNpc>().into_iter().map(|(_, n)| n.entity_id).collect() };
+        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.name.clone())).collect() };
+        let crew = |w: &mut hecs::World| -> Vec<u64> { w.query_mut::<&RemoteNpc>().into_iter().map(|n| n.entity_id).collect() };
         assert_eq!(players(&mut world), Vec::new(), "a player out of view was drawn again by an update sent before it went");
         assert_eq!(crew(&mut world), Vec::<u64>::new(), "a crew member out of view was drawn again by an update sent before it went");
         // In view again: drawn, and its updates count again.

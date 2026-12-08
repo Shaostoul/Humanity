@@ -177,7 +177,8 @@ pub fn set_top_level_field(
     // a data file", so the promise is enforced at the exit, not assumed.
     // ron::Value accepts every shape the shipped planet files use, bare
     // Some/None included (they deserialize to ron::Value::Option; verified
-    // empirically against ron 0.8 and locked by the tests below). The parse
+    // empirically against ron 0.8, still so on 0.12 since 2026-12-07, and
+    // locked by the tests below). The parse
     // cost is microseconds on files this size, and this runs only when a
     // human moves a tuner slider, never per frame.
     if let Err(e) = ron::from_str::<ron::Value>(&out) {
@@ -413,7 +414,7 @@ fn walk_top_level_fields(
 /// Layer 2, real parse: the text must be exactly ONE RON value per
 /// `ron::from_str::<ron::Value>`. The scan cannot know that "1.0 2.0" is
 /// two numbers or that "x: 1" is a field pair; the real parser can. ron 0.8
-/// parses every legitimate shape the tuner writes, including bare `None`
+/// (and 0.12, since 2026-12-07) parses every legitimate shape the tuner writes, including bare `None`
 /// and `Some(...)` (they deserialize to `ron::Value::Option` directly, no
 /// wrapping needed; verified empirically and locked by tests). Note this
 /// validates PARSEABILITY only, not the field's expected type: a wrong

@@ -104,11 +104,11 @@ pub(crate) fn run(state: &mut EngineState) {
             for (e, (_v, tf, name)) in state
                 .game_world
                 .world
-                .query::<(
+                .query::<(hecs::Entity, (
                     &humanity_core::ecs::components::Vehicle,
                     &humanity_core::ecs::components::Transform,
                     Option<&humanity_core::ecs::components::Name>,
-                )>()
+                ))>()
                 .iter()
             {
                 let to = tf.position + Vec3::Y * 1.0 - cp;
@@ -142,12 +142,12 @@ pub(crate) fn run(state: &mut EngineState) {
         for (e, (c, tf, _h, dead)) in state
             .game_world
             .world
-            .query::<(
+            .query::<(hecs::Entity, (
                 &humanity_core::ecs::components::Creature,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Harvestable>,
                 Option<&humanity_core::ecs::components::Dead>,
-            )>()
+            ))>()
             .iter()
         {
             if dead.is_some() {
@@ -194,7 +194,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let mut cands: Vec<(u64, Vec3)> = Vec::new();
         let mut names: std::collections::HashMap<u64, String> =
             std::collections::HashMap::new();
-        for (_e, (tf, npc)) in state
+        for (tf, npc) in state
             .game_world
             .world
             .query::<(

@@ -1480,7 +1480,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         out.push(p);
     }
     let world = &state.game_world.world;
-    for (_e, (t, r)) in world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemotePlayer)>().iter() {
+    for (t, r) in world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemotePlayer)>().iter() {
         if crate::engine::block::hides_player(&state.gui_state, r) {
             continue;
         }
@@ -1526,7 +1526,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     let my_head = state.camera.position;
     // The showcase `crew_figures` "hidden" leaves them out (`AnimationRuntime::crew_hidden`).
     let crew_shown = !state.animation.crew_hidden;
-    for (_e, (t, n)) in world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc)>().iter().filter(|_| crew_shown) {
+    for (_e, (t, n)) in world.query::<(hecs::Entity, (&humanity_core::ecs::components::Transform, &crate::net::sync::RemoteNpc))>().iter().filter(|_| crew_shown) {
         let facing = facing_of_turn(t.rotation);
         let feet = t.position - Vec3::new(0.0, CREW_POSITION_OVER_FEET_M, 0.0);
         let to_me = my_head - (feet + Vec3::Y * 1.5);

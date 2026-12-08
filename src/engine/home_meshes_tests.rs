@@ -728,8 +728,8 @@ fn the_areas_in_sight_are_the_machines_in_the_view() {
     let spots = vec![spot("aeroponic_tower_nutrition", "ntower_0", -20.0), spot("raised_bed", "raised_bed_1", 20.0)];
     let eye = Vec3::new(0.0, 1.7, 0.0);
     // The camera's own projection: reverse-Z perspective (renderer/camera.rs).
-    let proj = glam::Mat4::perspective_rh(70f32.to_radians(), 16.0 / 9.0, 10_000.0, 0.05);
-    let look = |at: Vec3| FrustumPlanes::from_view_proj(&(proj * glam::Mat4::look_at_rh(eye, at, Vec3::Y)).as_dmat4());
+    let proj = glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 16.0 / 9.0, 10_000.0, 0.05);
+    let look = |at: Vec3| FrustumPlanes::from_view_proj(&(proj * glam::camera::rh::view::look_at_mat4(eye, at, Vec3::Y)).as_dmat4());
     let north = areas_in_sight(&spots, &look(Vec3::new(0.0, 1.7, -10.0)));
     assert!(north.contains(&"ntower_0".to_string()) && north.contains(&"nutrition".to_string()), "the tower ahead, and its design: {north:?}");
     assert!(!north.contains(&"raised_bed_1".to_string()), "the bed behind the camera is not in sight: {north:?}");

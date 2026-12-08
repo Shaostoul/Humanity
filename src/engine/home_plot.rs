@@ -691,8 +691,8 @@ fn forget_shared_world_keeping_home(state: &mut EngineState) {
 pub(crate) fn forget_shared_entities(world: &mut hecs::World) -> usize {
     use crate::net::sync::{RemoteNpc, RemotePlayer};
     use humanity_systems::construction::shared::SharedPiece;
-    let figures: Vec<hecs::Entity> = world.query::<hecs::Or<&RemotePlayer, &RemoteNpc>>().iter().map(|(e, _)| e).collect();
-    let pieces: Vec<hecs::Entity> = world.query::<&SharedPiece>().iter().map(|(e, _)| e).collect();
+    let figures: Vec<hecs::Entity> = world.query::<(hecs::Entity, hecs::Or<&RemotePlayer, &RemoteNpc>)>().iter().map(|(e, _)| e).collect();
+    let pieces: Vec<hecs::Entity> = world.query::<(hecs::Entity, &SharedPiece)>().iter().map(|(e, _)| e).collect();
     let taken = pieces.len();
     for e in figures.into_iter().chain(pieces) {
         let _ = world.despawn(e);
@@ -1124,13 +1124,13 @@ pub(crate) fn carry_saved_pieces(world: &mut hecs::World, saved: Option<[[f32; 3
     // are never the ship's).
     let mut foreign: Vec<(hecs::Entity, Vec3)> = Vec::new();
     for (e, (t, _built, site)) in
-        world.query::<hecs::Without<(&Transform, hecs::Or<&Structure, &Construction>, Option<&PlanetSite>), &SharedPiece>>().iter()
+        world.query::<(hecs::Entity, hecs::Without<(&Transform, hecs::Or<&Structure, &Construction>, Option<&PlanetSite>), &SharedPiece>)>().iter()
     {
         if site.is_none() && over_plot(t.position, home) && !over_plot(t.position, saved) {
             foreign.push((e, t.position));
         }
     }
-    for (e, (_v, t)) in world.query::<(&humanity_core::ecs::components::Vehicle, &Transform)>().iter() {
+    for (e, (_v, t)) in world.query::<(hecs::Entity, (&humanity_core::ecs::components::Vehicle, &Transform))>().iter() {
         if over_plot(t.position, home) && !over_plot(t.position, saved) {
             foreign.push((e, t.position));
         }
@@ -1145,7 +1145,7 @@ pub(crate) fn carry_saved_pieces(world: &mut hecs::World, saved: Option<[[f32; 3
 
 /// Clear every `NotTheHomes` mark: the home has moved, and they have done their work.
 pub(crate) fn clear_not_the_homes(world: &mut hecs::World) {
-    let marked: Vec<hecs::Entity> = world.query::<&NotTheHomes>().iter().map(|(e, _)| e).collect();
+    let marked: Vec<hecs::Entity> = world.query::<(hecs::Entity, &NotTheHomes)>().iter().map(|(e, _)| e).collect();
     for e in marked {
         let _ = world.remove_one::<NotTheHomes>(e);
     }
@@ -1302,7 +1302,7 @@ pub(crate) fn carry_built_pieces(world: &mut hecs::World, from: PlotBox, delta: 
     }
     let stays = |t: &Transform, mark: Option<&NotTheHomes>| still_not_the_homes(mark, t.position);
     let mut pieces = 0;
-    for (_e, (t, _built, site, mark)) in world.query_mut::<hecs::Without<
+    for (t, _built, site, mark) in world.query_mut::<hecs::Without<
         (&mut Transform, hecs::Or<&Structure, &Construction>, Option<&PlanetSite>, Option<&NotTheHomes>),
         &SharedPiece,
     >>() {
@@ -1312,7 +1312,7 @@ pub(crate) fn carry_built_pieces(world: &mut hecs::World, from: PlotBox, delta: 
         }
     }
     let mut vehicles = 0;
-    for (_e, (_v, t, route, mark)) in world.query_mut::<(
+    for (_v, t, route, mark) in world.query_mut::<(
         &humanity_core::ecs::components::Vehicle,
         &mut Transform,
         Option<&mut humanity_core::ecs::components::VehicleRoute>,
@@ -1342,13 +1342,13 @@ pub(crate) fn built_positions(world: &hecs::World) -> (Vec<Vec3>, Vec<Vec3>) {
     let pieces = world
         .query::<hecs::Without<(&Transform, hecs::Or<&Structure, &Construction>, Option<&PlanetSite>), &SharedPiece>>()
         .iter()
-        .filter(|(_, (_, _, site))| site.is_none())
-        .map(|(_, (t, _, _))| t.position)
+        .filter(|(_, _, site)| site.is_none())
+        .map(|(t, _, _)| t.position)
         .collect();
     let vehicles = world
         .query::<(&humanity_core::ecs::components::Vehicle, &Transform)>()
         .iter()
-        .map(|(_, (_, t))| t.position)
+        .map(|(_, t)| t.position)
         .collect();
     (pieces, vehicles)
 }
@@ -1360,7 +1360,7 @@ pub(crate) fn built_positions(world: &hecs::World) -> (Vec<Vec3>, Vec<Vec3>) {
 /// are still alive are kept: they are moved, not spawned again.
 fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
     let mut animals = 0;
-    for (_e, (c, t)) in state
+    for (c, t) in state
         .game_world
         .world
         .query_mut::<(&mut humanity_core::ecs::components::Creature, &mut humanity_core::ecs::components::Transform)>()
@@ -1765,7 +1765,7 @@ pub(crate) fn step_out_of_vehicles(world: &mut hecs::World, driving: &mut Option
 /// `editor_close_spot` judges the build spot against, moves. Pure on the world.
 pub(crate) fn stand_player_at(world: &mut hecs::World, s: Standing, at: Vec3) {
     step_out_of_vehicles(world, s.driving, s.following);
-    for (_e, (t, _c)) in world.query_mut::<(&mut Transform, &humanity_core::ecs::components::Controllable)>() {
+    for (t, _c) in world.query_mut::<(&mut Transform, &humanity_core::ecs::components::Controllable)>() {
         t.position = at;
     }
     if s.showroom_open {
@@ -1808,7 +1808,7 @@ pub(crate) fn home_things_json(state: &EngineState) -> serde_json::Value {
         .world
         .query::<(&humanity_core::ecs::components::Creature, &humanity_systems::livestock::HerdSlot)>()
         .iter()
-        .map(|(_, (c, _))| v(c.anchor))
+        .map(|(c, _)| v(c.anchor))
         .collect();
     let plants: Vec<serde_json::Value> = state.decoration_objects.iter().map(|d| v(d.2)).collect();
     let (pieces, vehicles) = built_positions(&state.game_world.world);
@@ -2535,24 +2535,24 @@ mod tests {
         let delta = Vec3::new(0.0, 0.0, 99.0);
         assert_eq!(carry_built_pieces(&mut w, p1, delta), (2, 1), "two pieces and one vehicle were in the home");
         let at = |w: &hecs::World, id: &str| -> Vec3 {
-            w.query::<(&Transform, &Structure)>().iter().find(|(_, (_, s))| s.blueprint_id == id).map(|(_, (t, _))| t.position).unwrap()
+            w.query::<(&Transform, &Structure)>().iter().find(|(_, s)| s.blueprint_id == id).map(|(t, _)| t.position).unwrap()
         };
         let chest = at(&w, "chest");
         assert_eq!(chest, Vec3::new(20.0, 0.0, 129.0), "the chest stayed at {chest:?}, in p1");
-        let (uid, health) = w.query::<&Structure>().iter().find(|(_, s)| s.blueprint_id == "chest").map(|(_, s)| (s.uid, s.health)).unwrap();
+        let (uid, health) = w.query::<&Structure>().iter().find(|s| s.blueprint_id == "chest").map(|s| (s.uid, s.health)).unwrap();
         assert_eq!((uid, health), (7, 42.0), "moved, not built again");
-        let scaffold = w.query::<(&Transform, &Construction)>().iter().map(|(_, (t, c))| (t.position, c.progress)).next().unwrap();
+        let scaffold = w.query::<(&Transform, &Construction)>().iter().map(|(t, c)| (t.position, c.progress)).next().unwrap();
         assert_eq!(scaffold, (Vec3::new(10.0, 0.0, 111.0), 3.0));
         // The ship's own spaces and the planet site keep their pieces.
-        let commons_wall = w.query::<(&Transform, &Structure)>().iter().find(|(_, (_, s))| s.uid == 8).map(|(_, (t, _))| t.position).unwrap();
+        let commons_wall = w.query::<(&Transform, &Structure)>().iter().find(|(_, s)| s.uid == 8).map(|(t, _)| t.position).unwrap();
         assert_eq!(commons_wall, Vec3::new(80.0, 0.0, 40.0));
-        let planet = w.query::<(&Transform, &PlanetSite)>().iter().map(|(_, (t, _))| t.position).next().unwrap();
+        let planet = w.query::<(&Transform, &PlanetSite)>().iter().map(|(t, _)| t.position).next().unwrap();
         assert_eq!(planet, Vec3::new(25.0, 0.0, 35.0), "a planet piece never moves with the home");
         // Vehicles: the home's goes, with its destination; the Commons one stays.
         let vehicles: Vec<(Vec3, Option<Vec3>)> = w
             .query::<(&Transform, &humanity_core::ecs::components::Vehicle, Option<&humanity_core::ecs::components::VehicleRoute>)>()
             .iter()
-            .map(|(_, (t, _, r))| (t.position, r.map(|r| r.dest)))
+            .map(|(t, _, r)| (t.position, r.map(|r| r.dest)))
             .collect();
         assert!(vehicles.contains(&(Vec3::new(40.0, 0.0, 169.0), Some(Vec3::new(45.0, 0.0, 179.0)))), "{vehicles:?}");
         assert!(vehicles.contains(&(Vec3::new(90.0, 0.0, 50.0), None)), "{vehicles:?}");
@@ -2706,10 +2706,10 @@ mod tests {
         crate::save_load::record_home_frame(&mut save, home_frame(&on_p2).as_ref());
         assert_eq!(save.home_plot_box, Some([p2.0.to_array(), p2.1.to_array()]), "the save says where its home stood");
         let chest_at = |w: &hecs::World| {
-            w.query::<(&Transform, &Structure)>().iter().find(|(_, (_, s))| s.blueprint_id == "chest").map(|(_, (t, _))| t.position).unwrap()
+            w.query::<(&Transform, &Structure)>().iter().find(|(_, s)| s.blueprint_id == "chest").map(|(t, _)| t.position).unwrap()
         };
         let trucks = |w: &hecs::World| -> Vec<Vec3> {
-            w.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(_, (t, _))| t.position).collect()
+            w.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect()
         };
         assert_eq!(chest_at(&live), Vec3::new(20.0, 0.0, 129.0), "the chest is saved where it stands");
 
@@ -3259,7 +3259,7 @@ mod tests {
     }
 
     fn body_at(w: &hecs::World) -> Vec3 {
-        w.query::<(&Transform, &humanity_core::ecs::components::Controllable)>().iter().map(|(_, (t, _))| t.position).next().unwrap()
+        w.query::<(&Transform, &humanity_core::ecs::components::Controllable)>().iter().map(|(t, _)| t.position).next().unwrap()
     }
 
     /// ROUND 4, finding 2: a welcome stands the player where the relay holds them while they
@@ -3437,7 +3437,7 @@ mod tests {
         carry_built_pieces(&mut again, p1, p2.0 - p1.0);
         clear_not_the_homes(&mut again);
         let trucks: Vec<Vec3> =
-            again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(_, (t, _))| t.position).collect();
+            again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect();
         assert!(trucks.contains(&Vec3::new(14.0, 0.0, 85.0)), "a truck left on p1 was adopted into the home on the launch after a save before the welcome: {trucks:?}");
         assert!(trucks.contains(&Vec3::new(40.0, 0.0, 169.0)), "the truck parked in the home went with it: {trucks:?}");
         // Once the home has moved, the mark has done its work: the next save carries none.
@@ -3601,7 +3601,7 @@ mod tests {
         // A server that gives p2: the home moves, and what stands in it goes along.
         carry_built_pieces(&mut again, p1, p2.0 - p1.0);
         let trucks: Vec<Vec3> =
-            again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(_, (t, _))| t.position).collect();
+            again.query::<(&Transform, &humanity_core::ecs::components::Vehicle)>().iter().map(|(t, _)| t.position).collect();
         assert_eq!(
             trucks,
             vec![Vec3::new(14.0, 0.0, 184.0)],

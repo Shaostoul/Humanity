@@ -206,7 +206,7 @@ impl System for ElectricalSystem {
         {
             // Free (unfueled) supply, raw demand, and battery fraction per island.
             let mut free_gen: HashMap<Option<u32>, f32> = HashMap::new();
-            for (_, (g, pc)) in world.query::<(&PowerGenerator, Option<&PowerCircuit>)>().iter() {
+            for (g, pc) in world.query::<(&PowerGenerator, Option<&PowerCircuit>)>().iter() {
                 if g.active && g.fuel_per_second <= 0.0 {
                     *free_gen.entry(pc.map(|p| p.island)).or_default() += g.output_watts;
                 }
@@ -219,11 +219,11 @@ impl System for ElectricalSystem {
             }
             let mut raw_demand: HashMap<Option<u32>, f32> = HashMap::new();
             // A load its owner switched off asks for nothing (companion play rung 2).
-            for (_, (c, pc)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>)>().without::<&SwitchedOff>().iter() {
+            for (_, (c, pc)) in world.query::<(hecs::Entity, (&PowerConsumer, Option<&PowerCircuit>))>().without::<&SwitchedOff>().iter() {
                 *raw_demand.entry(pc.map(|p| p.island)).or_default() += c.draw_watts;
             }
             let mut batt: HashMap<Option<u32>, (f32, f32)> = HashMap::new();
-            for (_, (b, pc)) in world.query::<(&Battery, Option<&PowerCircuit>)>().iter() {
+            for (b, pc) in world.query::<(&Battery, Option<&PowerCircuit>)>().iter() {
                 let e = batt.entry(pc.map(|p| p.island)).or_default();
                 e.0 += b.charge_wh;
                 e.1 += b.capacity_wh;
@@ -232,13 +232,13 @@ impl System for ElectricalSystem {
                 data.get::<crate::inventory::ItemRegistry>("item_registry");
             let mut updates: Vec<(hecs::Entity, bool)> = Vec::new();
             for (e, (g, cont, pc, burns, off)) in world
-                .query::<(
+                .query::<(hecs::Entity, (
                     &PowerGenerator,
                     Option<&crate::inventory::containers::Container>,
                     Option<&PowerCircuit>,
                     Option<&humanity_core::ecs::components::BurnsFuels>,
                     Option<&SwitchedOff>,
-                )>()
+                ))>()
                 .iter()
             {
                 if g.fuel_per_second <= 0.0 {
@@ -303,7 +303,7 @@ impl System for ElectricalSystem {
 
         // 1. Gather per-island aggregates (Entity is Copy, so the query borrows release after collect).
         let mut gen_by: HashMap<Option<u32>, f32> = HashMap::new();
-        for (_, (g, pc)) in world.query::<(&PowerGenerator, Option<&PowerCircuit>)>().iter() {
+        for (g, pc) in world.query::<(&PowerGenerator, Option<&PowerCircuit>)>().iter() {
             if g.active {
                 *gen_by.entry(pc.map(|p| p.island)).or_default() += g.output_watts;
             }
@@ -313,7 +313,7 @@ impl System for ElectricalSystem {
         // kept unpowered below and none of its draw is demand, so it neither sheds another load
         // nor is switched back on by a supply that could feed it.
         let mut switched_off: Vec<hecs::Entity> = Vec::new();
-        for (e, (c, pc, off)) in world.query::<(&PowerConsumer, Option<&PowerCircuit>, Option<&SwitchedOff>)>().iter() {
+        for (e, (c, pc, off)) in world.query::<(hecs::Entity, (&PowerConsumer, Option<&PowerCircuit>, Option<&SwitchedOff>))>().iter() {
             if off.is_some() {
                 if c.enabled {
                     switched_off.push(e);
@@ -330,7 +330,7 @@ impl System for ElectricalSystem {
                 .push((e, c.draw_watts, c.priority));
         }
         let mut batt_by: HashMap<Option<u32>, Vec<hecs::Entity>> = HashMap::new();
-        for (e, (_b, pc)) in world.query::<(&Battery, Option<&PowerCircuit>)>().iter() {
+        for (e, (_b, pc)) in world.query::<(hecs::Entity, (&Battery, Option<&PowerCircuit>))>().iter() {
             batt_by.entry(pc.map(|p| p.island)).or_default().push(e);
         }
 

@@ -462,7 +462,7 @@ pub struct UrineTank {
 
 /// The world's one urine tank, spawned the first time it is needed.
 fn urine_tank_entity(world: &mut hecs::World) -> hecs::Entity {
-    if let Some((e, _)) = world.query::<&UrineTank>().iter().next() {
+    if let Some((e, _)) = world.query::<(hecs::Entity, &UrineTank)>().iter().next() {
         return e;
     }
     world.spawn((UrineTank::default(),))
@@ -470,14 +470,14 @@ fn urine_tank_entity(world: &mut hecs::World) -> hecs::Entity {
 
 /// The tank's level for the save, in person-days (0 with no tank yet).
 pub fn urine_tank_level(world: &hecs::World) -> f64 {
-    world.query::<&UrineTank>().iter().next().map_or(0.0, |(_e, t)| t.person_days)
+    world.query::<(hecs::Entity, &UrineTank)>().iter().next().map_or(0.0, |(_e, t)| t.person_days)
 }
 
 /// Put a save's tank level back (`save_load::apply_save_to_world`), within the tank's size.
 /// An empty level on a world with no tank yet adds none.
 pub fn set_urine_tank(world: &mut hecs::World, person_days: f64) {
     let level = if person_days.is_finite() { person_days.clamp(0.0, URINE_TANK_PERSON_DAYS) } else { 0.0 };
-    if let Some((_e, t)) = world.query_mut::<&mut UrineTank>().into_iter().next() {
+    if let Some((_e, t)) = world.query_mut::<(hecs::Entity, &mut UrineTank)>().into_iter().next() {
         t.person_days = level;
     } else if level > 0.0 {
         world.spawn((UrineTank { person_days: level },));
@@ -827,7 +827,7 @@ impl FoodSystem {
         // Spoiled = the stack's own clock past the food's time (§3), read per stack below: a
         // preserved food that came out spoiling keeps only as long as its fresh food.
         let mut dead_carrier = false;
-        for (_e, (inv, vitals, effects, dead, ledger)) in world.query_mut::<(
+        for (inv, vitals, effects, dead, ledger) in world.query_mut::<(
             &mut Inventory,
             &mut Vitals,
             &mut StatusEffects,
@@ -1030,7 +1030,7 @@ impl FoodSystem {
             log::debug!("[Medical] Use of {item_id} ignored: it has no row in {}", crate::treatment::Treatments::FILE);
             return;
         };
-        for (_e, (inv, health, effects, dead)) in
+        for (inv, health, effects, dead) in
             world.query_mut::<(&mut Inventory, &mut Health, &mut StatusEffects, Option<&Dead>)>()
         {
             if dead.is_some() || !inv.has_item(item_id, 1) {
@@ -1170,7 +1170,7 @@ impl System for FoodSystem {
         //    words that say where to go.
         if crate::medbay::take_request(data) {
             let at = crate::medbay::here(data);
-            for (_e, (effects, _c)) in world.query_mut::<(&mut StatusEffects, &humanity_core::ecs::components::Controllable)>() {
+            for (effects, _c) in world.query_mut::<(&mut StatusEffects, &humanity_core::ecs::components::Controllable)>() {
                 let (msg, treated) = crate::medbay::treat(&self.illnesses, effects, registry, at);
                 log::info!("[Food] medbay treatment (at a medbay: {at}, treated: {treated})");
                 crate::sleep::notice(data, msg);
@@ -1186,7 +1186,7 @@ impl System for FoodSystem {
             .and_then(|m| m.lock().ok().map(|mut s| std::mem::replace(&mut *s, false)))
             .unwrap_or(false);
         if do_rest {
-            for (_e, (vitals, effects)) in world.query_mut::<(&mut Vitals, &mut StatusEffects)>() {
+            for (vitals, effects) in world.query_mut::<(&mut Vitals, &mut StatusEffects)>() {
                 let msg = crate::sleep::short_rest(vitals, effects, ENERGY_DECAY_PER_SEC);
                 log::info!("[Survival] short rest: {msg}");
                 crate::sleep::notice(data, msg);
@@ -1232,7 +1232,7 @@ impl System for FoodSystem {
         let player_alive = world
             .query::<(&Vitals, &humanity_core::ecs::components::Controllable, Option<&humanity_core::ecs::components::Dead>)>()
             .iter()
-            .any(|(_, (_, _, dead))| dead.is_none());
+            .any(|(_, _, dead)| dead.is_none());
         if player_alive {
             let tank = urine_tank_entity(world);
             if let Ok(mut t) = world.get::<&mut UrineTank>(tank) {
@@ -1247,7 +1247,7 @@ impl System for FoodSystem {
                 .unwrap_or(99);
             // First entity that owns both an inventory and vitals = the player
             // (consistent with the eat pass; no Controllable filter needed).
-            for (_e, (inv, vitals)) in world.query_mut::<(&mut Inventory, &mut Vitals)>() {
+            for (inv, vitals) in world.query_mut::<(&mut Inventory, &mut Vitals)>() {
                 let units = (vitals.waste / WASTE_PER_FERTILIZER).floor() as u32;
                 if units > 0 {
                     // Volume-gated (Stage A slice 2): a full pack loses the
@@ -1317,7 +1317,7 @@ impl System for FoodSystem {
         let on_game_clock = |id: &str| registry.and_then(|r| r.get(id)).is_some_and(|d| d.on_game_clock());
         // Asleep in a bed, a body heals faster (systems::wounds).
         let sleeping = self.asleep.is_some();
-        for (e, (vitals, effects, health, ctrl, dead, outfit, injuries)) in world.query_mut::<(
+        for (e, (vitals, effects, health, ctrl, dead, outfit, injuries)) in world.query_mut::<(hecs::Entity, (
             &mut Vitals,
             &mut StatusEffects,
             Option<&mut Health>,
@@ -1325,7 +1325,7 @@ impl System for FoodSystem {
             Option<&humanity_core::ecs::components::Dead>,
             Option<&humanity_core::ecs::components::Outfit>,
             Option<&mut crate::wounds::Injuries>,
-        )>() {
+        ))>() {
             heat_seen.push(e);
             let clo = crate::body_heat::BASE_OUTFIT_CLO
                 + match (equipment, outfit) {
@@ -1663,7 +1663,7 @@ impl System for FoodSystem {
         // aboard, the weather outside. Every inventory on an entity is the
         // player's today.
         let carried = self.data.spoilage_multiplier_at(env.ambient_temp_c);
-        for (_e, (inv, name)) in world.query_mut::<(&mut Inventory, Option<&Name>)>() {
+        for (inv, name) in world.query_mut::<(&mut Inventory, Option<&Name>)>() {
             for (slot_idx, stack) in inv.slots.iter_mut().enumerate() {
                 let Some(stack) = stack.as_mut() else { continue };
                 // Only food spoils, on its own profile's timescale.
@@ -1682,13 +1682,13 @@ impl System for FoodSystem {
             .query::<(&crate::atmosphere::HomeAir, &crate::atmosphere::EnclosedSpace)>()
             .iter()
             .next()
-            .map(|(_e, (_, space))| space.atmosphere.temperature_k - 273.15)
+            .map(|(_, space)| space.atmosphere.temperature_k - 273.15)
             .unwrap_or(humanity_core::ecs::components::EnvironmentContext::default().ambient_temp_c);
         let at_home = self.data.spoilage_multiplier_at(home_c);
         // A vessel ages its food in the zone it keeps (a freezer chest's
         // "frozen", data/containers/types.csv `keeps_zone`), else in the home's air.
         let containers = data.get::<crate::inventory::containers::ContainerRegistry>("container_registry");
-        for (_e, c) in world.query_mut::<&mut crate::inventory::containers::Container>() {
+        for c in world.query_mut::<&mut crate::inventory::containers::Container>() {
             let food = c.current_content_item.as_deref().filter(|_| c.current_qty > 0);
             if food.and_then(|item| self.freshness_secs(item)).is_none() {
                 continue;

@@ -52,7 +52,7 @@ fn request(data: &DataStore, area: &str, control: &str) {
 }
 
 pub(crate) fn health(world: &hecs::World, plant: &str) -> f32 {
-    world.query::<&CropInstance>().iter().find(|(_, c)| c.crop_def_id == plant).map(|(_, c)| c.health).unwrap()
+    world.query::<&CropInstance>().iter().find(|c| c.crop_def_id == plant).map(|c| c.health).unwrap()
 }
 
 /// The psychrometric formula is FAO-56's: its equation 11 gives its own
@@ -468,7 +468,7 @@ fn the_garden_panel_shows_each_areas_air_and_each_crops_window() {
     let view = humidity::GuiView::new(&world, &data);
     let kale = data.get::<PlantRegistry>("plant_registry").unwrap().get("kale").cloned();
     let (a, b) = {
-        let mut q = world.query::<&CropInstance>();
+        let mut q = world.query::<(hecs::Entity, &CropInstance)>();
         let crops: Vec<CropInstance> = q.iter().map(|(_, c)| c.clone()).collect();
         let a = crops.iter().find(|c| c.tower_id.as_deref() == Some("bed_a")).unwrap().clone();
         let b = crops.iter().find(|c| c.tower_id.as_deref() == Some("bed_b")).unwrap().clone();
@@ -536,7 +536,7 @@ fn a_humidifier_raises_a_dry_room_to_its_setpoint_and_holds_it() {
     assert!(line.starts_with("Air 90% humidity in the Greenhouse") && line.contains("humidifier at "), "{line}");
     assert!(line.contains(" W, ") && line.contains(" L of water a day") && !line.contains("exhaust fan"), "{line}");
     // The oysters are in their window there: nothing caps them.
-    assert!(world.query::<&CropInstance>().iter().filter(|(_, c)| c.tower_id.as_deref() == Some("bed_a")).all(|(_, c)| c.health > 99.9));
+    assert!(world.query::<&CropInstance>().iter().filter(|c| c.tower_id.as_deref() == Some("bed_a")).all(|c| c.health > 99.9));
 }
 
 /// Its power follows its output: 100 W at the T7's full 1.3 L/h, and in
@@ -832,7 +832,7 @@ fn the_shipped_homes_keep_every_racks_tent_in_range() {
         let rhs: Vec<f64> = racks.iter().map(|r| rh(&world, &format!("tent:{}", r.id))).collect();
         let litres: f64 = racks.iter().map(|r| room(&world, &format!("tent:{}", r.id)).humidifier_l_day).sum();
         let watts: f64 = hums.iter().map(|h| if powered { draw(&world, *h) } else { 0.0 }).sum();
-        let healthy = world.query::<&CropInstance>().iter().all(|(_, c)| c.health > 99.9);
+        let healthy = world.query::<&CropInstance>().iter().all(|c| c.health > 99.9);
         let room_rh = rh(&world, "room-mushroom");
         println!("{file} powered={powered}: {} racks, {} humidifiers, tents {rhs:.4?}, room {room_rh:.4}, {litres:.2} L/day, {watts:.1} W", racks.len(), hums.len());
         (rhs, litres, watts, room_rh, hums.len(), healthy)

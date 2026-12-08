@@ -225,7 +225,7 @@ pub fn taps(world: &hecs::World) -> HashMap<Option<u32>, String> {
     world
         .query::<(&ShipFeed, Option<&humanity_core::ecs::components::PowerCircuit>)>()
         .iter()
-        .map(|(_, (f, pc))| (pc.map(|p| p.island), f.home.clone()))
+        .map(|(f, pc)| (pc.map(|p| p.island), f.home.clone()))
         .collect()
 }
 

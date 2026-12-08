@@ -164,7 +164,7 @@ impl System for FireSystem {
 
         // Snapshot fire positions, exact intensities and fuel, and entities.
         let active_fires: Vec<(hecs::Entity, glam::Vec3, f64, f64)> = world
-            .query::<(&Transform, &Fire)>()
+            .query::<(hecs::Entity, (&Transform, &Fire))>()
             .iter()
             .map(|(e, (t, f))| {
                 let c = self.fire_carry.get(&e).copied().unwrap_or_default();
@@ -176,12 +176,12 @@ impl System for FireSystem {
         let suppressors: Vec<(glam::Vec3, f32, f32)> = world
             .query::<(&Transform, &FireSuppressor)>()
             .iter()
-            .map(|(_, (t, s))| (t.position, s.range, s.strength))
+            .map(|(t, s)| (t.position, s.range, s.strength))
             .collect();
 
         // Snapshot flammables (entity, position, ignition_dist, fuel_seconds).
         let flammables: Vec<(hecs::Entity, glam::Vec3, f32, f32)> = world
-            .query::<(&Transform, &Flammable)>()
+            .query::<(hecs::Entity, (&Transform, &Flammable))>()
             .iter()
             .filter(|(e, _)| world.get::<&Fire>(*e).is_err())  // not already burning
             .map(|(e, (t, f))| (e, t.position, f.ignition_dist, f.fuel_seconds))
@@ -189,7 +189,7 @@ impl System for FireSystem {
 
         // Snapshot health-bearers for damage.
         let damageables: Vec<(hecs::Entity, glam::Vec3)> = world
-            .query::<(&Transform, &Health)>()
+            .query::<(hecs::Entity, (&Transform, &Health))>()
             .iter()
             .map(|(e, (t, _))| (e, t.position))
             .collect();

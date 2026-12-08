@@ -21,8 +21,12 @@
 //! bits. Its only architecture-specific parts are `sqrt`, `fma` and `rint`, which IEEE 754 requires to
 //! be exact, so they cannot differ either. It was already in the build (rapier's maths crates use it),
 //! so adopting it downloaded nothing. glam's own transcendental calls (`Quat::from_rotation_y`,
-//! `from_axis_angle`, `slerp`) go through the same crate by glam's `libm` feature (the workspace
-//! Cargo.toml), and rapier's through its `enhanced-determinism` feature.
+//! `from_axis_angle`, `from_euler`) go through the same crate by glam's `libm` feature (the workspace
+//! Cargo.toml), and rapier's through its `enhanced-determinism` feature. Not `Quat::slerp`: glam's
+//! SSE2 and NEON back-ends compute its sines with glam's own polynomial, and NEON fuses the
+//! multiply-adds, so x86-64 and ARM64 can disagree in the last bit (checked in glam 0.34's source on
+//! 2026-12-08; 0.29's SSE2 slerp already used that polynomial). `DQuat::slerp` (scalar f64) does go
+//! through libm. None of the shared crates calls slerp today.
 //!
 //! WHAT IS ALREADY EXACT and needs nothing from here: `+ - * /`, `sqrt`, `mul_add` (one IEEE fused
 //! multiply-add), `abs`, `floor`, `ceil`, `round`, `trunc`, `min`, `max`, `clamp`, `rem_euclid`,

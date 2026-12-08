@@ -56,7 +56,7 @@ impl System for OfflineSystem {
 
         let mut fires_this_tick = 0_u64;
 
-        for (entity, task) in world.query_mut::<&mut AutonomousTask>() {
+        for (entity, task) in world.query_mut::<(hecs::Entity, &mut AutonomousTask)>() {
             if task.interval_seconds <= 0.0 { continue; }
             task.seconds_since_last += dt;
             // Fire as many times as the elapsed interval covers (catches up

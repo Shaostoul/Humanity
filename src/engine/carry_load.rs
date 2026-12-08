@@ -42,7 +42,7 @@ pub(crate) fn player_carry_input(world: &hecs::World) -> Option<CarryInput> {
         .query::<(&Inventory, &Controllable)>()
         .iter()
         .next()
-        .map(|(_, (inv, _))| CarryInput {
+        .map(|(inv, _)| CarryInput {
             carried_kg: inv.weight_current,
             capacity_kg: inv.weight_capacity,
             bonus_kg: inv.carry_bonus_kg,

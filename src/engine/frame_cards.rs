@@ -103,7 +103,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .get::<humanity_systems::inventory::ItemRegistry>("item_registry");
         let mut live: std::collections::HashMap<String, LiveStats> =
             std::collections::HashMap::new();
-        for (_e, (mid, tank, bat, cont)) in state
+        for (mid, tank, bat, cont) in state
             .game_world
             .world
             .query::<(
@@ -249,10 +249,10 @@ pub(crate) fn run(state: &mut EngineState) {
             for (e, (id, c)) in state
                 .game_world
                 .world
-                .query::<(
+                .query::<(hecs::Entity, (
                     &MachineInstanceId,
                     &humanity_systems::inventory::containers::Container,
-                )>()
+                ))>()
                 .iter()
             {
                 if id.0 != mid {
@@ -311,7 +311,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     let max_stack = item_reg.map(|r| r.max_stack_for(&item)).unwrap_or(99);
                     let age = cont_snapshot.as_ref().map_or(0.0, |c| c.content_age_s); // food keeps its age (S6)
                     let mut taken = 0u32;
-                    for (_pe, (inv, _c)) in state.game_world.world.query_mut::<(
+                    for (inv, _c) in state.game_world.world.query_mut::<(
                         &mut humanity_systems::inventory::Inventory,
                         &humanity_core::ecs::components::Controllable,
                     )>() {
@@ -358,7 +358,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     .map(|r| r.class_for(&item).to_string())
                     .unwrap_or_else(|| "solid".to_string());
                 let mut have = 0u32;
-                for (_pe, (inv, _c)) in state.game_world.world.query_mut::<(
+                for (inv, _c) in state.game_world.world.query_mut::<(
                     &humanity_systems::inventory::Inventory,
                     &humanity_core::ecs::components::Controllable,
                 )>() {
@@ -393,7 +393,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     }
                     if stored > 0 {
                         let mut age = 0.0;
-                        for (_pe, (inv, _c)) in state.game_world.world.query_mut::<(
+                        for (inv, _c) in state.game_world.world.query_mut::<(
                             &mut humanity_systems::inventory::Inventory,
                             &humanity_core::ecs::components::Controllable,
                         )>() {
@@ -424,7 +424,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         "container_registry",
                     ),
             ) {
-                for (_pe, (inv, _c)) in state.game_world.world.query::<(
+                for (inv, _c) in state.game_world.world.query::<(
                     &humanity_systems::inventory::Inventory,
                     &humanity_core::ecs::components::Controllable,
                 )>().iter() {

@@ -436,7 +436,7 @@ pub(crate) fn inside_home_context(
 /// (the farming tick writes it, `farming::heat`).
 fn home_air(world: &hecs::World) -> Option<(f32, f32, f32)> {
     use humanity_systems::atmosphere::{EnclosedSpace, HomeAir};
-    world.query::<(&HomeAir, &EnclosedSpace)>().iter().next().map(|(_, (_, s))| {
+    world.query::<(&HomeAir, &EnclosedSpace)>().iter().next().map(|(_, s)| {
         let a = &s.atmosphere;
         (a.temperature_k - 273.15, a.humidity.clamp(0.0, 1.0), a.pressure_atm * SEA_LEVEL_KPA)
     })

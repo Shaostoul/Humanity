@@ -403,11 +403,8 @@ pub fn controls_of(world: &hecs::World, e: hecs::Entity) -> Controls {
     if !home_machine(world, e) {
         return Controls::default();
     }
-    let Ok(mut q) = world.query_one::<(Option<&AutoRefine>, Option<&PowerConsumer>, Option<&PowerGenerator>, Option<&SpaceHeater>, Option<&Thermostat>, Option<&SwitchedOff>)>(e)
-    else {
-        return Controls::default();
-    };
-    let Some((auto, pc, generator, heater, thermostat, off)) = q.get() else { return Controls::default() };
+    let mut q = world.query_one::<(Option<&AutoRefine>, Option<&PowerConsumer>, Option<&PowerGenerator>, Option<&SpaceHeater>, Option<&Thermostat>, Option<&SwitchedOff>)>(e);
+    let Ok((auto, pc, generator, heater, thermostat, off)) = q.get() else { return Controls::default() };
     Controls {
         makes: auto.map(|a| (a.recipe_id.clone(), a.keep)),
         on: takes_switch(pc, generator).then_some(off.is_none()),
@@ -423,7 +420,7 @@ fn takes_switch(pc: Option<&PowerConsumer>, generator: Option<&PowerGenerator>) 
 
 /// The placed machine with instance id `id` (the home's or the ship's: [`home_machine`] tells which).
 pub fn machine(world: &hecs::World, id: &str) -> Option<hecs::Entity> {
-    world.query::<&MachineInstanceId>().iter().find(|(_, m)| m.0 == id).map(|(e, _)| e)
+    world.query::<(hecs::Entity, &MachineInstanceId)>().iter().find(|(_, m)| m.0 == id).map(|(e, _)| e)
 }
 
 /// The station an automated machine may make recipes of: the station of the recipe its data runs it
@@ -504,7 +501,7 @@ pub struct SwitchFold {
 /// ship's machines left out: they are not the home's).
 pub fn switch_folds(world: &hecs::World) -> Vec<SwitchFold> {
     let mut folds: BTreeMap<String, SwitchFold> = BTreeMap::new();
-    for (e, (_, mt)) in world.query::<(&MachineInstanceId, Option<&MachineType>)>().without::<&ShipMachine>().iter() {
+    for (e, (_, mt)) in world.query::<(hecs::Entity, (&MachineInstanceId, Option<&MachineType>))>().without::<&ShipMachine>().iter() {
         let c = controls_of(world, e);
         if c.on.is_none() && c.setpoint.is_none() {
             continue;
@@ -667,7 +664,7 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
         Act::DroneTrip { target, manifest, .. } => {
             trip_makes_sense(world, target, manifest)?;
             // One drone per home: out on another trip, it cannot take this one.
-            if let Some((_, d)) = world.query::<&Drone>().iter().next() {
+            if let Some((_, d)) = world.query::<(hecs::Entity, &Drone)>().iter().next() {
                 if d.target != *target || d.manifest != *manifest {
                     return Err(Reason::DroneBusy { target: d.target.clone() });
                 }
@@ -709,7 +706,7 @@ fn resolve(world: &hecs::World, machines: &Machines) -> Result<Vec<(hecs::Entity
                 return Err(Reason::BadShape);
             }
             let mut out: Vec<(hecs::Entity, String)> = world
-                .query::<(&MachineInstanceId, &MachineType)>()
+                .query::<(hecs::Entity, (&MachineInstanceId, &MachineType))>()
                 .without::<&ShipMachine>()
                 .iter()
                 .filter(|(_, (_, mt))| mt.0 == *kind)
@@ -738,7 +735,7 @@ fn trip_makes_sense(world: &hecs::World, target: &str, manifest: &[(String, u32)
     if manifest.iter().any(|(ore, n)| *n == 0 || ore.is_empty() || ore.len() > MAX_ID_LEN) || total > u64::from(crate::mining::DRONE_CAPACITY) {
         return Err(Reason::BadShape);
     }
-    let Some((_, rock)) = world.query::<&AsteroidBody>().iter().find(|(_, a)| a.id == target).map(|(e, a)| (e, a.clone())) else {
+    let Some((_, rock)) = world.query::<(hecs::Entity, &AsteroidBody)>().iter().find(|(_, a)| a.id == target).map(|(e, a)| (e, a.clone())) else {
         return Err(Reason::NoSuchAsteroid { target: target.to_string() });
     };
     if manifest.iter().any(|(ore, _)| !rock.ores.iter().any(|(o, _)| o == ore)) {
@@ -761,7 +758,7 @@ fn already_true(world: &hecs::World, data: &DataStore, act: &Act, plan: &Plan) -
         Act::Setpoint { .. } => each(|c, a| matches!(a, Act::Setpoint { celsius, .. } if c.setpoint.is_some_and(|(s, _, _)| s == *celsius))),
         Act::DroneTrip { target, manifest, keep } => {
             let order: Order = (target.clone(), manifest.clone());
-            let flying = world.query::<&Drone>().iter().next().is_some_and(|(_, d)| d.target == *target && d.manifest == *manifest);
+            let flying = world.query::<(hecs::Entity, &Drone)>().iter().next().is_some_and(|(_, d)| d.target == *target && d.manifest == *manifest);
             let held = crate::mining::unit(data).and_then(|u| u.held).as_ref() == Some(&order);
             let out = flying || held || commission(data).as_ref() == Some(&order);
             out && crate::mining::standing_order(data) == keep.then_some(order)
@@ -833,7 +830,7 @@ pub fn enforce(world: &mut hecs::World, data: &DataStore) {
         return;
     }
     let found: Vec<(hecs::Entity, MachineSetting)> = world
-        .query::<&MachineInstanceId>()
+        .query::<(hecs::Entity, &MachineInstanceId)>()
         .without::<&ShipMachine>()
         .iter()
         .filter_map(|(e, id)| host.settings.get(&id.0).map(|s| (e, s.clone())))

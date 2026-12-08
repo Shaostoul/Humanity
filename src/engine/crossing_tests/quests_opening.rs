@@ -827,7 +827,7 @@ fn walk_the_opening(home_file: &str, plot: &str, dev: bool) {
     {
         let goods = humanity_systems::economy::TradeGoodsRegistry::from_ron(&read("trade_goods.ron")).expect("trade_goods.ron");
         let items = game.data.get::<ItemRegistry>("item_registry");
-        let mut q = game.world.query_one::<(&mut Inventory, &mut Wallet)>(game.player).unwrap();
+        let mut q = game.world.query_one::<(&mut Inventory, &mut Wallet)>(game.player);
         let (inv, wallet) = q.get().unwrap();
         humanity_systems::economy::vendor_buy(inv, &mut wallet.credits, &goods, items, "coal_0", 1).expect("the trading post sells coal");
     }

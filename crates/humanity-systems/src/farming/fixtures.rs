@@ -138,7 +138,7 @@ pub mod heat {
     }
 
     pub fn memory(world: &hecs::World) -> SoilMemory {
-        world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+        world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
     }
 
     pub fn room(world: &hecs::World, id: &str) -> RoomAir {
@@ -239,7 +239,7 @@ pub mod humidity {
     }
 
     pub fn memory(world: &hecs::World) -> SoilMemory {
-        world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+        world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
     }
 
     pub fn room(world: &hecs::World, id: &str) -> RoomAir {
@@ -302,7 +302,7 @@ pub mod life_support {
     }
 
     pub fn memory(world: &hecs::World) -> SoilMemory {
-        world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+        world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
     }
 
     pub fn home(world: &hecs::World) -> HomeAirState {
@@ -315,7 +315,7 @@ pub mod life_support {
 
     /// The condensate the air handlers are handing the tanks, L/min.
     pub fn returned_lpm(world: &hecs::World) -> f64 {
-        world.query::<(&AirHandler, &WaterProducer)>().iter().map(|(_, (_, p))| f64::from(p.lpm)).sum()
+        world.query::<(&AirHandler, &WaterProducer)>().iter().map(|(_, p)| f64::from(p.lpm)).sum()
     }
 
     /// A crop of `plant` on unit `slot` of `area`, just sown and well watered.
@@ -385,7 +385,7 @@ pub mod soil_ph {
     }
 
     pub fn memory(world: &hecs::World) -> SoilMemory {
-        world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+        world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
     }
 
     pub fn unit(world: &hecs::World, area: &str, slot: u32) -> Option<UnitPh> {
@@ -408,7 +408,7 @@ pub mod weeds {
     use humanity_core::ecs::components::SoilMemory;
 
     pub fn memory(world: &hecs::World) -> SoilMemory {
-        world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.clone()).unwrap_or_default()
+        world.query::<&SoilMemory>().iter().next().map(|m| m.clone()).unwrap_or_default()
     }
 }
 
@@ -556,14 +556,14 @@ pub mod step {
         }
         let (mut world, _) = golden_world(&data);
         if !air {
-            let homes: Vec<hecs::Entity> = world.query::<&crate::atmosphere::HomeAir>().iter().map(|(e, _)| e).collect();
+            let homes: Vec<hecs::Entity> = world.query::<(hecs::Entity, &crate::atmosphere::HomeAir)>().iter().map(|(e, _)| e).collect();
             for e in homes {
                 world.despawn(e).unwrap();
             }
         }
         let reg = data.get::<PlantRegistry>("plant_registry").unwrap();
         let mut bed_a: Vec<hecs::Entity> = Vec::new();
-        for (e, c) in world.query_mut::<&mut CropInstance>() {
+        for (e, c) in world.query_mut::<(hecs::Entity, &mut CropInstance)>() {
             let growth_s = reg.get(&c.crop_def_id).map_or(0.0, |d| f64::from(d.growth_days) * SECONDS_PER_DAY);
             let slot = f64::from(c.tower_slot.unwrap_or(0));
             // Ten ages a plant apart, from just sown to 90% of the way through its season.
@@ -606,7 +606,7 @@ pub mod step {
     /// clock_tests.rs's, for the farm on its own clock).
     pub fn ended(world: &hecs::World) -> Ended {
         let mut crops: Vec<(u64, Crop)> = world
-            .query::<(&CropInstance, Option<&CropSoil>)>()
+            .query::<(hecs::Entity, (&CropInstance, Option<&CropSoil>))>()
             .iter()
             .map(|(e, (c, s))| {
                 let store = s.map_or([0.0; 3], |s| [s.store.n, s.store.p2o5, s.store.k2o]);
@@ -629,7 +629,7 @@ pub mod step {
             .collect();
         crops.sort_by_key(|(id, _)| *id);
         let memory: Vec<serde_json::Value> =
-            world.query::<&humanity_core::ecs::components::SoilMemory>().iter().map(|(_, m)| serde_json::to_value(m).unwrap()).collect();
+            world.query::<&humanity_core::ecs::components::SoilMemory>().iter().map(|m| serde_json::to_value(m).unwrap()).collect();
         (crops.into_iter().map(|(_, c)| c).collect(), canonical(serde_json::Value::Array(memory)))
     }
 

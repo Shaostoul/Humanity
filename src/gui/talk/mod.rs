@@ -298,7 +298,7 @@ pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &hum
     gs.npc_talk_dialog = npc.dialog.clone();
     gs.npc_talk_greetings = npc.greetings.clone();
     gs.npc_talk_index = None;
-    let mut q = world.query::<(&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable)>();
+    let mut q = world.query::<(hecs::Entity, (&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable))>();
     let tracker = q.iter().next().map(|(_, (t, _))| t);
     let opening = Opening {
         name: &npc.name,

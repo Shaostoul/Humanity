@@ -523,7 +523,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
             )>()
             .iter()
             .next()
-            .map(|(_, (n, a, o, _))| (n.0.clone(), a.clone(), o.clone()))
+            .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
             .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
         state.gui_state.character_name = cname;
         state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
@@ -938,7 +938,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
 /// (`own_air`); a home on the ship's ventilation (a cabin) gets none, and its player breathes the
 /// ship's air there (ship/ship_space.rs `air_spaces_for`). Pure on the world.
 pub(crate) fn replace_home_air(world: &mut hecs::World, own_air: bool, metabolic_kcal_per_day: f32, volume_m3: f32) {
-    let old: Vec<hecs::Entity> = world.query::<&humanity_systems::atmosphere::HomeAir>().iter().map(|(e, _)| e).collect();
+    let old: Vec<hecs::Entity> = world.query::<(hecs::Entity, &humanity_systems::atmosphere::HomeAir)>().iter().map(|(e, _)| e).collect();
     for e in old {
         let _ = world.despawn(e);
     }

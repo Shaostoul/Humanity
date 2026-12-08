@@ -1254,7 +1254,7 @@ impl System for InventorySystem {
                 slot.lock().map(|mut g| std::mem::take(&mut *g)).unwrap_or_default();
             if !xfers.is_empty() {
                 if let Some((_e, (inv, _))) = world
-                    .query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>()
+                    .query_mut::<(hecs::Entity, (&mut Inventory, &humanity_core::ecs::components::Controllable))>()
                     .into_iter()
                     .next()
                 {
@@ -1274,7 +1274,7 @@ impl System for InventorySystem {
         // Finished P2P trades queued by the relay bridge (2026-10-02): apply
         // each trade's moves and record it settled IN THE SAME STEP, so a save
         // never holds a trade marked settled whose items have not moved.
-        for (_e, (inv, _c, ts)) in
+        for (inv, _c, ts) in
             world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable, &mut TradeSettlements)>()
         {
             for (trade_id, moves) in std::mem::take(&mut ts.pending) {
@@ -1348,7 +1348,7 @@ impl System for InventorySystem {
         // player's local gravity each frame; absent (headless, the relay) is 1 g.
         use crate::encumbrance as enc;
         let local_g = data.get::<f32>(enc::LOCAL_G_KEY).copied().unwrap_or(enc::ONE_G_M_S2);
-        for (_entity, (inventory, outfit)) in world
+        for (inventory, outfit) in world
             .query_mut::<(&mut Inventory, Option<&humanity_core::ecs::components::Outfit>)>()
         {
             let mut total_weight: f32 = 0.0;

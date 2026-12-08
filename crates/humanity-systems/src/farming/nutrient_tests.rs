@@ -363,7 +363,7 @@ fn the_next_crop_in_a_unit_starts_on_what_the_last_one_left() {
     };
     sow(&data);
     sys.tick(&mut world, 1.0, &data);
-    let first: Vec<hecs::Entity> = world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+    let first: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
     assert_eq!(first.len(), 1);
     let fresh = store_of(&world, first[0]);
     assert!(fresh.n > 0.0, "the first crop started on fresh soil: {fresh:?}");
@@ -381,7 +381,7 @@ fn the_next_crop_in_a_unit_starts_on_what_the_last_one_left() {
     // Sow again: the new crop starts where the old one left off.
     sow(&data);
     sys.tick(&mut world, 1.0, &data);
-    let second: Vec<hecs::Entity> = world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+    let second: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
     assert_eq!(second.len(), 1);
     let got = store_of(&world, second[0]);
     assert!(got.n <= worked.n && got.p2o5 <= worked.p2o5 && got.k2o <= worked.k2o, "worked soil, not fresh: {got:?}");
@@ -403,7 +403,7 @@ fn soil_memory(world: &hecs::World) -> humanity_core::ecs::components::SoilMemor
         .query::<&humanity_core::ecs::components::SoilMemory>()
         .iter()
         .next()
-        .map(|(_, m)| m.clone())
+        .map(|m| m.clone())
         .expect("the world has its soil memory")
 }
 
@@ -574,8 +574,8 @@ fn a_legume_draws_less_and_leaves_its_fixed_nitrogen_for_the_next_crop() {
         world
             .query::<(&CropInstance, &CropSoil)>()
             .iter()
-            .find(|(_, (c, _))| c.tower_id.as_deref() == Some(area) && c.crop_def_id == "lettuce")
-            .map(|(_, (_, s))| s.store)
+            .find(|(c, _)| c.tower_id.as_deref() == Some(area) && c.crop_def_id == "lettuce")
+            .map(|(_, s)| s.store)
             .expect("the lettuce went in")
     };
     let (after_soy, after_twin) = (next("field_a"), next("field_b"));

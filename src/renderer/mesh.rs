@@ -1051,7 +1051,7 @@ mod tests {
     /// THE SPHERE FACES OUT (BUG-128, 2026-10-03). The opaque pipeline
     /// (renderer/pipeline.rs) draws counter-clockwise triangles
     /// (`FrontFace::Ccw`) and culls the rest (`Face::Back`); in this
-    /// right-handed world (camera.rs: `look_at_rh`, `perspective_rh`) a
+    /// right-handed world (camera.rs: glam::camera::rh `look_at_mat4`, `proj::directx::perspective`) a
     /// triangle a, b, c is counter-clockwise on screen exactly when
     /// `(b - a) x (c - a)` points at the camera. So every triangle of a
     /// sphere seen from outside has that normal pointing AWAY from the

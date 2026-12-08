@@ -78,7 +78,7 @@ fn spots(world: &hecs::World) -> Vec<(String, u32)> {
     let mut v: Vec<(String, u32)> = world
         .query::<&CropInstance>()
         .iter()
-        .map(|(_, c)| (c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(u32::MAX)))
+        .map(|c| (c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(u32::MAX)))
         .collect();
     v.sort();
     v
@@ -187,7 +187,7 @@ fn each_seed_goes_only_where_its_kind_grows() {
     let mut got: Vec<(String, String, u32)> = world
         .query::<&CropInstance>()
         .iter()
-        .map(|(_, c)| (c.crop_def_id.clone(), c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(99)))
+        .map(|c| (c.crop_def_id.clone(), c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(99)))
         .collect();
     got.sort();
     assert_eq!(
@@ -273,14 +273,14 @@ fn a_dead_crop_gives_up_its_place_and_a_full_home_says_so() {
         notices(&data).last().map(String::as_str),
         Some("Nothing planted: every bed, tray, field and tower cup already has a plant. Harvest what is ripe to make room.")
     );
-    for (_, c) in world.query_mut::<&mut CropInstance>() {
+    for c in world.query_mut::<&mut CropInstance>() {
         if c.tower_slot == Some(0) {
             c.growth_stage = STAGE_DEAD.to_string();
         }
     }
     plant(&mut sys, &mut world, &data, "seed_lettuce_0");
     let living: Vec<(String, u32)> =
-        world.query::<&CropInstance>().iter().filter(|(_, c)| c.growth_stage != STAGE_DEAD).filter_map(|(_, c)| c.tower_id.clone().zip(c.tower_slot)).collect();
+        world.query::<&CropInstance>().iter().filter(|c| c.growth_stage != STAGE_DEAD).filter_map(|c| c.tower_id.clone().zip(c.tower_slot)).collect();
     assert_eq!(living.len(), 2, "the dead one was replaced");
     assert_eq!(world.query::<&CropInstance>().iter().count(), 2, "and cleared away");
 }
@@ -304,7 +304,7 @@ fn a_backpack_crop_is_watered_by_the_home_irrigation() {
     for _ in 0..60 {
         sys.tick(&mut world, 10.0, &data);
     }
-    let (_, c) = world.query::<&CropInstance>().iter().map(|(e, c)| (e, c.clone())).next().expect("the crop");
+    let (_, c) = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, c)| (e, c.clone())).next().expect("the crop");
     assert!(c.water_level >= DEFAULT_AUTO_IRRIGATION - 0.05, "watered: {}", c.water_level);
     assert!(c.health > 99.0, "healthy: {}", c.health);
 }

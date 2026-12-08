@@ -152,7 +152,7 @@ impl Walk {
     /// The rig's `cam` + `walk` verbs: the eye at home point `p` over `floor`, facing `yaw`, on foot.
     fn place(&mut self, p: [f32; 2], floor: f32, yaw: f32) {
         let w = self.origin + Vec3::new(p[0], floor + self.eye, p[1]);
-        for (_e, (t, _c)) in self.state.game_world.world.query_mut::<(&mut Transform, &Controllable)>() {
+        for (t, _c) in self.state.game_world.world.query_mut::<(&mut Transform, &Controllable)>() {
             t.position = w;
         }
         self.state.camera.position = w;

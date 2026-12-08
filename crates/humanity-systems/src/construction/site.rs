@@ -150,10 +150,10 @@ pub fn nearest_site(world: &hecs::World, body: &str, at: DVec3, within: f64) -> 
             best = Some((d, s.clone()));
         }
     };
-    for (_e, (_, tf, s)) in world.query::<(&Structure, &Transform, &PlanetSite)>().iter() {
+    for (_, tf, s) in world.query::<(&Structure, &Transform, &PlanetSite)>().iter() {
         consider(tf, s);
     }
-    for (_e, (_, tf, s)) in world.query::<(&Construction, &Transform, &PlanetSite)>().iter() {
+    for (_, tf, s) in world.query::<(&Construction, &Transform, &PlanetSite)>().iter() {
         consider(tf, s);
     }
     best.map(|(_, s)| s)

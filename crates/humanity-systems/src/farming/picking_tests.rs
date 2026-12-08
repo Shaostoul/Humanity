@@ -291,7 +291,7 @@ fn a_spent_plant_leaves_the_plot_empty() {
     tick(&mut sys, &mut world, &data, plan.window_days() + 5.0, Some(t));
     assert!(world.get::<&CropInstance>(t).is_err(), "Forgiving: the last share picked, the plot is empty");
     assert!(count(&world, who, "vegetable_tomato_0") >= 181, "the whole season came at once");
-    let kept = world.query::<&SoilMemory>().iter().next().map(|(_, m)| m.units.get("tomato_bed").and_then(|u| u.get(&0)).copied());
+    let kept = world.query::<&SoilMemory>().iter().next().map(|m| m.units.get("tomato_bed").and_then(|u| u.get(&0)).copied());
     assert_eq!(kept.flatten(), Some(Npk::new(10_000.0, 20_000.0, 30_000.0)), "the unit remembers its soil");
     // Realistic: nobody picks, the window ends, the plant is cleared.
     let mut data = store();

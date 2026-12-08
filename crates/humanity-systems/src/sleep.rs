@@ -137,7 +137,7 @@ fn living_player(world: &hecs::World) -> bool {
     world
         .query::<(&Vitals, &Controllable, Option<&Dead>)>()
         .iter()
-        .any(|(_e, (_v, _c, dead))| dead.is_none())
+        .any(|(_v, _c, dead)| dead.is_none())
 }
 
 /// One frame of sleep. Starts a requested sleep (speeding the clock), or,
@@ -202,7 +202,7 @@ pub fn tick(asleep: &mut Option<Asleep>, world: &mut hecs::World, data: &DataSto
     }
     set_clock_hold(data, a.resume_hold);
     if alive {
-        for (_e, (vitals, effects, _c)) in world.query_mut::<(&mut Vitals, &mut StatusEffects, &Controllable)>() {
+        for (vitals, effects, _c) in world.query_mut::<(&mut Vitals, &mut StatusEffects, &Controllable)>() {
             vitals.energy = vitals.energy_max;
             effects.remove("fatigued");
             effects.apply("rested", rested_s);

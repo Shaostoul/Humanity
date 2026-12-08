@@ -59,7 +59,7 @@ impl System for AstronomySystem {
     fn tick(&mut self, world: &mut hecs::World, dt: f32, _data: &DataStore) {
         if dt <= 0.0 { return; }
 
-        for (_, t) in world.query_mut::<&mut Telescope>() {
+        for t in world.query_mut::<&mut Telescope>() {
             if t.target_id.is_empty() { continue; }
             // power 1000 → 1 obs-sec per real-sec; power 100 → 0.1 obs-sec / sec.
             let gain = dt * (t.power / 1000.0);

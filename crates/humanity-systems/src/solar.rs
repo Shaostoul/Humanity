@@ -76,7 +76,7 @@ impl System for SolarSystem {
             .get::<std::sync::Mutex<crate::weather::Weather>>("weather")
             .and_then(|m| m.lock().ok().map(|w| w.cloud_share()))
             .unwrap_or(0.0);
-        for (_e, (gen, panel, site)) in world
+        for (gen, panel, site) in world
             .query::<(&mut PowerGenerator, &SolarPanel, Option<&crate::construction::PlanetSite>)>()
             .iter()
         {

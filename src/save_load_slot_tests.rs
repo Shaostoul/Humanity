@@ -124,11 +124,11 @@ fn a_fresh_save_resets_every_machines_level() {
     assert!(fresh.machine_levels.is_empty(), "a fresh save lists no machine");
     apply_save_to_world(&mut world, &fresh);
 
-    let bank: Vec<f32> = world.query::<&Battery>().iter().map(|(_, b)| b.charge_wh).collect();
+    let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();
     assert_eq!(bank, vec![5_000.0], "the offline battery's 9.0 kWh came into the fresh home");
-    let tank: Vec<f32> = world.query::<&WaterTank>().iter().map(|(_, t)| t.liters).collect();
+    let tank: Vec<f32> = world.query::<&WaterTank>().iter().map(|t| t.liters).collect();
     assert_eq!(tank, vec![500.0], "the tank at its spawn half");
-    let drums: Vec<Container> = world.query::<&Container>().iter().map(|(_, c)| c.clone()).collect();
+    let drums: Vec<Container> = world.query::<&Container>().iter().map(|c| c.clone()).collect();
     assert_eq!(drums.len(), 1);
     assert!(drums[0].is_empty() && drums[0].last_content.is_none() && drums[0].toxic_from.is_none(), "an empty, clean drum: {:?}", drums[0]);
     assert_eq!(drums[0].capacity_liters, 200.0, "its type and size kept");
@@ -288,7 +288,7 @@ fn the_asteroid_belt_is_data_and_the_same_as_before() {
     }
     let mut world = hecs::World::new();
     fresh_asteroids(&mut world, &data_dir());
-    let mut ids: Vec<String> = world.query::<&AsteroidBody>().iter().map(|(_, a)| a.id.clone()).collect();
+    let mut ids: Vec<String> = world.query::<&AsteroidBody>().iter().map(|a| a.id.clone()).collect();
     ids.sort();
     assert_eq!(ids, vec!["c3", "m12", "s7"]);
 }

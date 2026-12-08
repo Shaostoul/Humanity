@@ -151,11 +151,11 @@ impl GrowPlot {
 /// light, or one with no power role or no place, gives no light.
 pub fn powered_lights(world: &hecs::World) -> Vec<([f32; 3], f64)> {
     let mut lights: Vec<([f32; 3], f64)> = world
-        .query::<(
+        .query::<(hecs::Entity, (
             &humanity_core::ecs::components::GrowLight,
             &humanity_core::ecs::components::PowerConsumer,
             &humanity_core::ecs::components::Transform,
-        )>()
+        ))>()
         .iter()
         .filter(|(_, (gl, pc, _))| pc.enabled && gl.watts > 0.0)
         .map(|(_, (gl, _, t))| (t.position.to_array(), f64::from(gl.watts)))
@@ -278,7 +278,7 @@ pub fn area_needs(
     d: &LightingData,
 ) -> HashMap<String, f64> {
     let mut need: HashMap<String, f64> = HashMap::new();
-    for (_, c) in world.query::<&humanity_core::ecs::components::CropInstance>().iter() {
+    for c in world.query::<&humanity_core::ecs::components::CropInstance>().iter() {
         if c.growth_stage == humanity_core::ecs::components::STAGE_DEAD {
             continue;
         }

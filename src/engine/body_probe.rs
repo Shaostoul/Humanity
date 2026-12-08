@@ -31,8 +31,8 @@ pub(crate) fn health(world: &hecs::World) -> Option<(f32, f32)> {
     world
         .query::<(&Controllable, &Health, Option<&Dead>)>()
         .iter()
-        .find(|(_, (_, _, dead))| dead.is_none())
-        .map(|(_, (_, h, _))| (h.current, h.max))
+        .find(|(_, _, dead)| dead.is_none())
+        .map(|(_, h, _)| (h.current, h.max))
 }
 
 /// The wounds on the player now (`wound` rows of status_effects.csv, crates/humanity-systems/src/wounds.rs): each
@@ -41,7 +41,7 @@ pub(crate) fn health(world: &hecs::World) -> Option<(f32, f32)> {
 /// empty and `registry` in `body_json` says so.
 pub(crate) fn wounds(world: &hecs::World, registry: Option<&StatusEffectRegistry>) -> Vec<serde_json::Value> {
     let Some(reg) = registry else { return Vec::new() };
-    let mut q = world.query::<(&Controllable, &StatusEffects, Option<&Dead>)>();
+    let mut q = world.query::<(hecs::Entity, (&Controllable, &StatusEffects, Option<&Dead>))>();
     let Some((_, (_, effects, _))) = q.iter().find(|(_, (_, _, dead))| dead.is_none()) else {
         return Vec::new();
     };

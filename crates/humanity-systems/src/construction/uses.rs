@@ -197,7 +197,7 @@ pub fn first_in_view(
         return None;
     }
     let mut first: Option<(hecs::Entity, f32)> = None;
-    for (e, (s, tf, site, open)) in world.query::<(&Structure, &Transform, Option<&PlanetSite>, Option<&DoorOpen>)>().iter() {
+    for (e, (s, tf, site, open)) in world.query::<(hecs::Entity, (&Structure, &Transform, Option<&PlanetSite>, Option<&DoorOpen>))>().iter() {
         if !in_frame(site, frame) {
             continue;
         }
@@ -215,7 +215,7 @@ pub fn first_in_view(
     let scaffold_in_front = world
         .query::<(&Construction, &Transform, Option<&PlanetSite>)>()
         .iter()
-        .any(|(_e, (_, tf, site))| in_frame(site, frame) && ray_hits_box(eye, dir, tf).is_some_and(|s| s < t));
+        .any(|(_, tf, site)| in_frame(site, frame) && ray_hits_box(eye, dir, tf).is_some_and(|s| s < t));
     (!scaffold_in_front && !blockers.blocked(eye, eye + dir * t)).then_some(e)
 }
 
@@ -229,10 +229,10 @@ pub fn assign_uids(world: &mut hecs::World) {
     let mut next = world
         .query::<&Structure>()
         .iter()
-        .map(|(_e, s)| s.uid)
+        .map(|s| s.uid)
         .max()
         .unwrap_or(0);
-    for (_e, s) in world.query_mut::<hecs::Without<&mut Structure, &super::shared::SharedPiece>>() {
+    for s in world.query_mut::<hecs::Without<&mut Structure, &super::shared::SharedPiece>>() {
         if s.uid == 0 {
             next += 1;
             s.uid = next;
@@ -255,8 +255,8 @@ pub fn planet_store_paths(world: &hecs::World) -> Vec<String> {
     world
         .query::<(&Structure, &PlanetSite)>()
         .iter()
-        .filter(|(_e, (s, _))| s.uid != 0 && use_of(s) == Some(StructureUse::Store))
-        .map(|(_e, (s, _))| storage_path(s.uid))
+        .filter(|(s, _)| s.uid != 0 && use_of(s) == Some(StructureUse::Store))
+        .map(|(s, _)| storage_path(s.uid))
         .collect()
 }
 
@@ -266,8 +266,8 @@ pub fn built_stores(world: &hecs::World, registry: Option<&BlueprintRegistry>) -
     let mut stores: Vec<(u32, String)> = world
         .query::<&Structure>()
         .iter()
-        .filter(|(_e, s)| s.uid != 0 && use_of(s) == Some(StructureUse::Store))
-        .map(|(_e, s)| (s.uid, display_name(s, registry)))
+        .filter(|s| s.uid != 0 && use_of(s) == Some(StructureUse::Store))
+        .map(|s| (s.uid, display_name(s, registry)))
         .collect();
     stores.sort_by_key(|(uid, _)| *uid);
     stores
@@ -408,7 +408,7 @@ impl ShelterCheck {
 pub fn shelter_at(world: &hecs::World, feet: Vec3, frame: Option<&PlanetSite>) -> ShelterCheck {
     let chest = feet + Vec3::Y * SHELTER_CHEST_M;
     let pieces: Vec<(hecs::Entity, Transform)> = world
-        .query::<(&Structure, &Transform, Option<&PlanetSite>)>()
+        .query::<(hecs::Entity, (&Structure, &Transform, Option<&PlanetSite>))>()
         .iter()
         .filter(|(_e, (s, _, site))| s.provides.as_deref() == Some(SHELTER) && in_frame(*site, frame))
         .map(|(e, (_, tf, _))| (e, tf.clone()))
@@ -466,9 +466,9 @@ pub fn roof_over(world: &hecs::World, registry: Option<&BlueprintRegistry>, spot
     let finished = world
         .query::<(&Structure, &Transform, Option<&PlanetSite>)>()
         .iter()
-        .any(|(_e, (s, tf, site))| s.provides.as_deref() == Some(SHELTER) && in_frame(site, frame) && covers_spot(tf, spot));
+        .any(|(s, tf, site)| s.provides.as_deref() == Some(SHELTER) && in_frame(site, frame) && covers_spot(tf, spot));
     finished
-        || world.query::<(&Construction, &Transform, Option<&PlanetSite>)>().iter().any(|(_e, (c, tf, site))| {
+        || world.query::<(&Construction, &Transform, Option<&PlanetSite>)>().iter().any(|(c, tf, site)| {
             in_frame(site, frame)
                 && registry.and_then(|r| r.get(&c.blueprint_id)).is_some_and(|bp| bp.provides.as_deref() == Some(SHELTER))
                 && covers_spot(tf, spot)
@@ -677,9 +677,9 @@ mod tests {
         let mut world = hecs::World::new();
         // A doorway wall running north-south at x = 0, the gap at z -0.5..0.5.
         place(&mut world, &reg, "wood_wall_door", 0.0, 0.0, 1);
-        let wall = world.query::<&Structure>().iter().next().map(|(e, _)| e).unwrap();
+        let wall = world.query::<(hecs::Entity, &Structure)>().iter().next().map(|(e, _)| e).unwrap();
         place(&mut world, &reg, "storage_chest", 2.0, 0.0, 0);
-        let chest = world.query::<&Structure>().iter().find(|(e, _)| *e != wall).map(|(e, _)| e).unwrap();
+        let chest = world.query::<(hecs::Entity, &Structure)>().iter().find(|(e, _)| *e != wall).map(|(e, _)| e).unwrap();
         let eye = Vec3::new(-3.0, 0.5, 0.0);
         assert_eq!(first_in_view(&world, Some(&reg), eye, Vec3::X, 8.0, None, ReachBlockers::default()), Some(wall), "a shut door is in the way");
         world.insert_one(wall, DoorOpen).unwrap();
@@ -902,8 +902,8 @@ mod tests {
         let roof_y: Vec<f32> = world
             .query::<(&Structure, &Transform)>()
             .iter()
-            .filter(|(_e, (s, _))| s.blueprint_id == "roof")
-            .map(|(_e, (_, t))| t.position.y)
+            .filter(|(s, _)| s.blueprint_id == "roof")
+            .map(|(_, t)| t.position.y)
             .collect();
         assert!(roof_y.iter().all(|y| (y - 3.0).abs() < 1e-4), "every tile rests on the walls: {roof_y:?}");
         let mut checked = 0;
@@ -922,7 +922,7 @@ mod tests {
         // and the corner under it is open to the sky again, while the far
         // corner is still under three touching tiles and four walls.
         let gone = world
-            .query::<(&Structure, &Transform)>()
+            .query::<(hecs::Entity, (&Structure, &Transform))>()
             .iter()
             .find(|(_e, (s, t))| s.blueprint_id == "roof" && t.position.x > 0.0 && t.position.z > 0.0)
             .map(|(e, _)| e)

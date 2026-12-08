@@ -441,7 +441,7 @@ impl System for EconomySystem {
         if self.passive_timer >= day_seconds {
             self.passive_timer -= day_seconds;
             let income = self.passive_income_per_day as i64;
-            for (_e, wallet) in world.query_mut::<&mut humanity_core::ecs::components::Wallet>() {
+            for wallet in world.query_mut::<&mut humanity_core::ecs::components::Wallet>() {
                 wallet.credits += income;
             }
             log::debug!("Passive income: +{income} CR");

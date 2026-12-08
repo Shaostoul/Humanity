@@ -10,7 +10,7 @@ pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.mirror_inventory");
     // Bridge inventory from the player entity
     let item_registry = state.data_store.get::<ItemRegistry>("item_registry");
-    for (_entity, (inv, _ctrl)) in state.game_world.world.query::<(&Inventory, &Controllable)>().iter() {
+    for (inv, _ctrl) in state.game_world.world.query::<(&Inventory, &Controllable)>().iter() {
         state.gui_state.inventory_items = inv.slots.iter().map(|slot| {
             slot.as_ref().map(|stack| {
                 let name = item_registry
@@ -34,7 +34,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let fx_registry = state.data_store.get::<
             humanity_systems::status_effects::StatusEffectRegistry,
         >("status_effect_registry");
-        for (_entity, (vitals, effects, _ctrl)) in state
+        for (vitals, effects, _ctrl) in state
             .game_world
             .world
             .query::<(
@@ -107,7 +107,7 @@ pub(crate) fn run(state: &mut EngineState) {
             state.data_store.get::<QuestRegistry>("quest_registry");
         state.gui_state.quests.clear();
         let now_s = humanity_systems::time::elapsed_now(&state.data_store);
-        for (_e, (tracker, _ctrl, vitals, intake)) in state
+        for (tracker, _ctrl, vitals, intake) in state
             .game_world
             .world
             .query::<(&QuestTracker, &Controllable, Option<&humanity_core::ecs::components::Vitals>, Option<&humanity_systems::intake::IntakeLedger>)>()

@@ -1225,7 +1225,7 @@ impl System for FarmingSystem {
         let total = crate::time::rebase_total(data);
         let shift = total - self.clock_rebase_seen.unwrap_or(total);
         if shift != 0.0 {
-            for (_e, crop) in world.query_mut::<&mut CropInstance>() {
+            for crop in world.query_mut::<&mut CropInstance>() {
                 crop.planted_at += shift;
             }
             // Every crop's planted_at moved (versions.rs).
@@ -1247,7 +1247,7 @@ impl System for FarmingSystem {
         // The electrical sim reads it as the load now. (lighting::light_at's own rule.)
         let sun_up = crate::solar::sun_factor(hour) > 0.0;
         let lamps_on = !sun_up && data.get::<lighting::LightingData>("garden_lighting").map_or(false, |d| d.lamps_on_at(hour));
-        for (_e, (gl, pc)) in world.query_mut::<(&humanity_core::ecs::components::GrowLight, &mut humanity_core::ecs::components::PowerConsumer)>() {
+        for (gl, pc) in world.query_mut::<(&humanity_core::ecs::components::GrowLight, &mut humanity_core::ecs::components::PowerConsumer)>() {
             pc.draw_watts = if lamps_on { gl.watts } else { 0.0 };
         }
         // The interval, as a reader that is looking keeps it (at most a second while the Garden
@@ -1290,7 +1290,7 @@ impl System for FarmingSystem {
                 .query::<&humanity_core::ecs::components::SoilMemory>()
                 .iter()
                 .next()
-                .map(|(_, m)| m.pests.keys().chain(m.weeds.keys()).chain(m.ph.keys()).chain(m.organic.keys()).cloned().collect())
+                .map(|m| m.pests.keys().chain(m.weeds.keys()).chain(m.ph.keys()).chain(m.organic.keys()).cloned().collect())
                 .unwrap_or_default();
             for n in names {
                 // This frame's step owed, as every area's is after a load (`restart`, then
@@ -1375,7 +1375,7 @@ impl System for FarmingSystem {
         }
         // The sowing markers come off the crops this tick sowed: from their area's next advance
         // they grow.
-        let sown_now: Vec<hecs::Entity> = world.query::<&step_path::SownThisTick>().iter().map(|(e, _)| e).collect();
+        let sown_now: Vec<hecs::Entity> = world.query::<(hecs::Entity, &step_path::SownThisTick)>().iter().map(|(e, _)| e).collect();
         for e in sown_now {
             let _ = world.remove_one::<step_path::SownThisTick>(e);
         }
@@ -1832,7 +1832,7 @@ impl FarmingSystem {
                     // time. Despawn any DEAD crop in the slot first so it gets refilled.
                     let mut occupied = false;
                     let mut dead_in_slot: Vec<hecs::Entity> = Vec::new();
-                    for (e, c) in world.query::<&CropInstance>().iter() {
+                    for (e, c) in world.query::<(hecs::Entity, &CropInstance)>().iter() {
                         if c.tower_id.as_deref() == Some(tower_id.as_str())
                             && c.tower_slot == Some(slot_idx)
                         {
@@ -1851,7 +1851,7 @@ impl FarmingSystem {
                     if !creative {
                         let seed_id = format!("seed_{plant_id}_0");
                         let mut had = false;
-                        for (_e, (inv, _ctrl)) in world.query_mut::<(
+                        for (inv, _ctrl) in world.query_mut::<(
                             &mut crate::inventory::Inventory,
                             &humanity_core::ecs::components::Controllable,
                         )>() {
@@ -1902,7 +1902,7 @@ impl FarmingSystem {
             if let Some((tower_id, plant_id)) = showcase {
                 if let Some(def) = plant_registry.and_then(|r| r.get(&plant_id)) {
                     let doomed: Vec<hecs::Entity> = world
-                        .query::<&CropInstance>()
+                        .query::<(hecs::Entity, &CropInstance)>()
                         .iter()
                         .filter(|(_, c)| c.tower_id.as_deref() == Some(tower_id.as_str()))
                         .map(|(e, _)| e)
@@ -1971,7 +1971,7 @@ impl FarmingSystem {
                     for (area_id, unit) in targets {
                         let mut occupied = false;
                         let mut dead_in_slot: Vec<hecs::Entity> = Vec::new();
-                        for (e, c) in world.query::<&CropInstance>().iter() {
+                        for (e, c) in world.query::<(hecs::Entity, &CropInstance)>().iter() {
                             if c.tower_id.as_deref() == Some(area_id.as_str())
                                 && c.tower_slot == Some(unit)
                             {
@@ -1989,7 +1989,7 @@ impl FarmingSystem {
                         if !creative {
                             let seed_id = format!("seed_{plant_id}_0");
                             let mut had = false;
-                            for (_e, (inv, _ctrl)) in world.query_mut::<(
+                            for (inv, _ctrl) in world.query_mut::<(
                                 &mut crate::inventory::Inventory,
                                 &humanity_core::ecs::components::Controllable,
                             )>() {
@@ -2036,7 +2036,7 @@ impl FarmingSystem {
                 .get::<std::sync::Mutex<Option<Vec<String>>>>("stock_seeds_request")
                 .and_then(|m| m.lock().ok().and_then(|mut s| s.take()));
             if let Some(seed_ids) = stock_seeds {
-                for (_e, (inv, _ctrl)) in world.query_mut::<(
+                for (inv, _ctrl) in world.query_mut::<(
                     &mut crate::inventory::Inventory,
                     &humanity_core::ecs::components::Controllable,
                 )>() {
@@ -2109,7 +2109,7 @@ impl FarmingSystem {
                         .collect();
                     let mut used: Option<soil::FertilizerDose> = None;
                     let mut withheld: Option<(String, f64)> = None;
-                    for (_e, (inv, _ctrl)) in world.query_mut::<(
+                    for (inv, _ctrl) in world.query_mut::<(
                         &mut crate::inventory::Inventory,
                         &humanity_core::ecs::components::Controllable,
                     )>() {
@@ -2232,7 +2232,7 @@ impl FarmingSystem {
                 .and_then(|m| m.lock().ok().map(|mut s| std::mem::replace(&mut *s, false)))
                 .unwrap_or(false);
         if dev_grow {
-            for (_e, crop) in world.query_mut::<&mut CropInstance>() {
+            for crop in world.query_mut::<&mut CropInstance>() {
                 if crop.growth_stage == STAGE_DEAD {
                     continue;
                 }
@@ -2358,7 +2358,7 @@ impl FarmingSystem {
                         }
                         let max_stack =
                             item_registry.map(|r| r.max_stack_for(&yield_item)).unwrap_or(99);
-                        for (_e, (inv, basket, _ctrl)) in world.query_mut::<(
+                        for (inv, basket, _ctrl) in world.query_mut::<(
                             &mut crate::inventory::Inventory,
                             &mut basket::HarvestBasket,
                             &humanity_core::ecs::components::Controllable,
@@ -2512,7 +2512,7 @@ impl FarmingSystem {
             // A rubber tree's latex is a "liquid", which both drums' class
             // whitelist would otherwise let in.
             let vessels: Vec<(hecs::Entity, Option<crate::inventory::containers::VesselTakes>)> = {
-                let ids: Vec<hecs::Entity> = world.query::<&Container>().iter().map(|(e, _)| e).collect();
+                let ids: Vec<hecs::Entity> = world.query::<(hecs::Entity, &Container)>().iter().map(|(e, _)| e).collect();
                 ids.into_iter().map(|e| (e, vessel_takes(world, data, e))).collect()
             };
             for (item_id, qty) in vessel_routes {
@@ -2595,7 +2595,7 @@ impl FarmingSystem {
             Some(reg) => {
                 let mut t: HashMap<&str, (&PlantDef, Vec<&str>, Vec<bool>)> = HashMap::new();
                 if scope.advances() {
-                    for (_e, (c, mark)) in world.query::<(&CropInstance, Option<&clock::FarmArea>)>().iter() {
+                    for (c, mark) in world.query::<(&CropInstance, Option<&clock::FarmArea>)>().iter() {
                         if scope.crop(mark) && !t.contains_key(c.crop_def_id.as_str()) {
                             if let Some((id, d)) = reg.plants.get_key_value(&c.crop_def_id) {
                                 t.insert(id.as_str(), (d, d.stages(), row(id)));
@@ -2696,7 +2696,7 @@ impl FarmingSystem {
             // Indexed so this pass over every crop allocates nothing per crop.
             let n_pests = pest_data.pests.len();
             let mut tally: HashMap<String, (usize, Vec<f64>, Vec<f64>)> = HashMap::new();
-            for (_e, (c, s, sown, mark)) in world
+            for (c, s, sown, mark) in world
                 .query::<(&CropInstance, Option<&CropSoil>, Option<&step_path::SownThisTick>, Option<&clock::FarmArea>)>()
                 .iter()
             {
@@ -2815,7 +2815,7 @@ impl FarmingSystem {
         let mut area_irrigation: Vec<f32> = vec![0.0; self.clock.areas.len()];
         let mut area_crops: Vec<usize> = vec![0; self.clock.areas.len()];
         for (entity, (crop, soil_slot, sown, mark)) in
-            world.query_mut::<(&mut CropInstance, Option<&mut CropSoil>, Option<&step_path::SownThisTick>, Option<&clock::FarmArea>)>()
+            world.query_mut::<(hecs::Entity, (&mut CropInstance, Option<&mut CropSoil>, Option<&step_path::SownThisTick>, Option<&clock::FarmArea>))>()
         {
             // Only this run's areas (rung 2): the others wait for their turn.
             if !scope.crop(mark) {
@@ -3364,7 +3364,7 @@ impl FarmingSystem {
             // producer, which the plumbing sim applies on its own clock, the same
             // way it applies the irrigation's litres a day. A handler the air step
             // did not run (no power, or no life-support data) returns nothing.
-            for (e, (_h, p)) in world.query_mut::<(&humanity_core::ecs::components::AirHandler, &mut humanity_core::ecs::components::WaterProducer)>() {
+            for (e, (_h, p)) in world.query_mut::<(hecs::Entity, (&humanity_core::ecs::components::AirHandler, &mut humanity_core::ecs::components::WaterProducer))>() {
                 p.lpm = (air_out.condensate_by_entity.get(&e).copied().unwrap_or(0.0) / 1440.0) as f32;
             }
             // The home's own air goes into its air space, where the atmosphere
@@ -3376,7 +3376,7 @@ impl FarmingSystem {
                 let rh = air_data.rh_of(home_air.vapour_g_m3, t_c).clamp(0.0, 1.0);
                 let o2 = home_air.o2_g_m3 / crate::life_support::pure_g_m3(air_data, l.o2_molar_mass, t_c).max(1e-9) * 100.0;
                 let co2 = crate::life_support::co2_ppm(air_data, home_air.co2_g_m3, t_c) / 1e4;
-                for (_, (_h, sp)) in world.query_mut::<(&crate::atmosphere::HomeAir, &mut crate::atmosphere::EnclosedSpace)>() {
+                for (_h, sp) in world.query_mut::<(&crate::atmosphere::HomeAir, &mut crate::atmosphere::EnclosedSpace)>() {
                     sp.atmosphere.humidity = rh as f32;
                     sp.atmosphere.composition.insert("O2".to_string(), o2 as f32);
                     sp.atmosphere.composition.insert("CO2".to_string(), co2 as f32);
@@ -3387,7 +3387,7 @@ impl FarmingSystem {
             // the grow rooms around them have warmed it by. The body heat model
             // reads it inside the home, and the Air readout shows it.
             if air_map.home_known {
-                for (_, (h, sp)) in world.query_mut::<(&mut crate::atmosphere::HomeAir, &mut crate::atmosphere::EnclosedSpace)>() {
+                for (h, sp) in world.query_mut::<(&mut crate::atmosphere::HomeAir, &mut crate::atmosphere::EnclosedSpace)>() {
                     if !(h.own_temp_k > 0.0) {
                         h.own_temp_k = sp.atmosphere.temperature_k;
                     }
@@ -3501,7 +3501,7 @@ mod gardening_tests {
             "seed consumed by planting"
         );
         let crops: Vec<hecs::Entity> =
-            world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+            world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
         assert_eq!(crops.len(), 1, "exactly one crop planted");
         let crop_entity = crops[0];
         assert_eq!(
@@ -3576,7 +3576,7 @@ mod gardening_tests {
         let mut spots: Vec<(String, u32)> = world
             .query::<&CropInstance>()
             .iter()
-            .map(|(_, c)| (c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(99)))
+            .map(|c| (c.tower_id.clone().unwrap_or_default(), c.tower_slot.unwrap_or(99)))
             .collect();
         spots.sort();
         let want: Vec<(String, u32)> =
@@ -3609,7 +3609,7 @@ mod gardening_tests {
             .lock()
             .unwrap() = Some(("staple_grain_tray".to_string(), "wheat".to_string(), 3));
         sys.tick(&mut world, 1.0, &data);
-        let crops: Vec<hecs::Entity> = world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+        let crops: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
         *data.get::<std::sync::Mutex<bool>>("dev_grow_crops").unwrap().lock().unwrap() = true;
         sys.tick(&mut world, 1.0, &data);
         // The pack is full to its volume, and there is no vessel.
@@ -3737,7 +3737,7 @@ mod gardening_tests {
             .unwrap() = Some(("staple_grain_tray".to_string(), "wheat".to_string(), 3));
         sys.tick(&mut world, 1.0, &data);
         let crops: Vec<hecs::Entity> =
-            world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+            world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
         assert_eq!(crops.len(), 3);
 
         // Mature them all, then bulk-harvest the whole set in ONE tick.
@@ -3792,7 +3792,7 @@ mod gardening_tests {
             .unwrap() = Some(("staple_grain_tray".to_string(), "wheat".to_string(), 8));
         sys.tick(&mut world, 1.0, &data);
         let crops: Vec<hecs::Entity> = world
-            .query::<&CropInstance>()
+            .query::<(hecs::Entity, &CropInstance)>()
             .iter()
             .filter(|(_, c)| c.tower_id.as_deref() == Some("staple_grain_tray"))
             .map(|(e, _)| e)
@@ -3946,7 +3946,7 @@ mod gardening_tests {
             "replant is idempotent (no stacking)"
         );
         let slots: Vec<Option<u32>> =
-            world.query::<&CropInstance>().iter().map(|(_, c)| c.tower_slot).collect();
+            world.query::<&CropInstance>().iter().map(|c| c.tower_slot).collect();
         assert!(slots.contains(&Some(0)) && slots.contains(&Some(1)), "slots 0 and 1 recorded");
     }
 
@@ -4208,7 +4208,7 @@ mod gardening_tests {
         assert!(w3.get::<&CropInstance>(frozen).unwrap().water_level < 0.3, "snow does not water the field");
 
         // Hand watering: litres queued; refused with a notice when the tanks are empty.
-        let bits = world.query::<&CropInstance>().iter().next().unwrap().0.to_bits().get();
+        let bits = world.query::<(hecs::Entity, &CropInstance)>().iter().next().unwrap().0.to_bits().get();
         *data.get::<std::sync::Mutex<Option<u64>>>("water_request").unwrap().lock().unwrap() = Some(bits);
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(*data.get::<std::sync::Mutex<f32>>("hand_water_draw_l").unwrap().lock().unwrap(), HAND_WATER_L);

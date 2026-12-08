@@ -77,8 +77,8 @@ fn the_views_numbers_are_each_systems_own() {
         let litres: f32 = world
             .query::<(&WaterTank, Option<&humanity_core::ecs::components::MachineType>)>()
             .iter()
-            .filter(|(_, (_, mt))| mt.map_or("", |m| m.0.as_str()) == fold.machine)
-            .map(|(_, (t, _))| t.liters)
+            .filter(|(_, mt)| mt.map_or("", |m| m.0.as_str()) == fold.machine)
+            .map(|(t, _)| t.liters)
             .sum();
         assert!((fold.litres - litres).abs() <= 0.05, "the {} fold holds {} L, its tanks {litres} L", fold.machine, fold.litres);
     }
@@ -87,7 +87,7 @@ fn the_views_numbers_are_each_systems_own() {
     let ps = *data.get::<std::sync::Mutex<humanity_systems::electrical::PowerStatus>>("power_status").unwrap().lock().unwrap();
     assert!(ps.battery_wh > 0.0, "the homestead's batteries hold nothing: {ps:?}");
     assert!((view.power.battery_wh - ps.battery_wh).abs() <= 0.5, "the view's battery holds {} Wh, electrical's {} Wh", view.power.battery_wh, ps.battery_wh);
-    let banks: f32 = world.query::<&Battery>().iter().map(|(_, b)| b.charge_wh).sum();
+    let banks: f32 = world.query::<&Battery>().iter().map(|b| b.charge_wh).sum();
     let folded: f32 = view.power.batteries.iter().map(|b| b.charge_wh).sum();
     assert!((folded - banks).abs() <= 0.5 * view.power.batteries.len() as f32, "the batteries' fold holds {folded} Wh, the batteries {banks} Wh");
 
@@ -97,8 +97,8 @@ fn the_views_numbers_are_each_systems_own() {
     let soonest = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| c.growth_stage != STAGE_DEAD)
-        .filter_map(|(_, c)| plants.get(&c.crop_def_id).filter(|d| c.growth_stage != d.last_stage()).map(|d| (now + humanity_systems::farming::outlook::ripe_in_game_s(c, d, now)).ceil()))
+        .filter(|c| c.growth_stage != STAGE_DEAD)
+        .filter_map(|c| plants.get(&c.crop_def_id).filter(|d| c.growth_stage != d.last_stage()).map(|d| (now + humanity_systems::farming::outlook::ripe_in_game_s(c, d, now)).ceil()))
         .fold(f64::INFINITY, f64::min);
     assert!(soonest.is_finite(), "nothing planted is growing");
     let view_soonest = view.crops.iter().filter_map(|a| a.next_ripe_at).fold(f64::INFINITY, f64::min);
@@ -129,7 +129,7 @@ fn the_views_numbers_are_each_systems_own() {
     let ripe = world
         .query::<&CropInstance>()
         .iter()
-        .filter(|(_, c)| plants.get(&c.crop_def_id).is_some_and(|d| c.growth_stage == d.last_stage()))
+        .filter(|c| plants.get(&c.crop_def_id).is_some_and(|d| c.growth_stage == d.last_stage()))
         .count() as u32;
     assert!(ripe > 0, "Grow crops ripened nothing");
     let view_ripe: u32 = view.crops.iter().map(|a| a.ripe).sum();

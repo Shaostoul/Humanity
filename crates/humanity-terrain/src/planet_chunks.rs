@@ -3947,9 +3947,9 @@ pub(crate) mod tests {
 
     #[test]
     fn frustum_extraction_and_culling() {
-        // Camera at origin looking down -Z (glam look_at_rh convention),
+        // Camera at origin looking down -Z (glam::camera::rh::view::look_at_mat4 convention),
         // 60 deg fov, 16:9, celestial-style reverse-Z far plane.
-        let view = DMat4::look_at_rh(DVec3::ZERO, DVec3::new(0.0, 0.0, -1.0), DVec3::Y);
+        let view = glam::dcamera::rh::view::look_at_mat4(DVec3::ZERO, DVec3::new(0.0, 0.0, -1.0), DVec3::Y);
         let proj = crate::celestial_projection::celestial_projection_f64(60.0, 16.0 / 9.0);
         let f = FrustumPlanes::from_view_proj(&(proj * view));
         // In front: visible. Behind: culled. Far off to the side: culled.
@@ -3980,7 +3980,7 @@ pub(crate) mod tests {
         let cam_local = DVec3::new(def.radius + 5_000.0, 0.0, 0.0);
         // Render frame == local frame here (identity planet transform);
         // looking +X from above the +X pole faces away from the center.
-        let view = DMat4::look_at_rh(cam_local, cam_local + DVec3::X, DVec3::Y);
+        let view = glam::dcamera::rh::view::look_at_mat4(cam_local, cam_local + DVec3::X, DVec3::Y);
         let proj = crate::celestial_projection::celestial_projection_f64(60.0, 16.0 / 9.0);
         let fr = FrustumPlanes::from_view_proj(&(proj * view));
         let sel = select_patches(cam_local, Some(&fr), &|_| Some(tight), &params);
@@ -3991,7 +3991,7 @@ pub(crate) mod tests {
         );
         assert!(sel.stats.frustum_culled > 0);
         // And looking DOWN at the surface keeps patches.
-        let view = DMat4::look_at_rh(cam_local, DVec3::ZERO, DVec3::Y);
+        let view = glam::dcamera::rh::view::look_at_mat4(cam_local, DVec3::ZERO, DVec3::Y);
         let fr = FrustumPlanes::from_view_proj(&(proj * view));
         let sel = select_patches(cam_local, Some(&fr), &|_| Some(tight), &params);
         assert!(!sel.draws.is_empty(), "looking at the planet draws patches");

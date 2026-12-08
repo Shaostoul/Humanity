@@ -75,7 +75,7 @@ fn return_id(give_id: &str) -> String {
 
 /// The player: the first entity with a backpack and player control (the one trades settle into).
 fn player(world: &hecs::World) -> Option<hecs::Entity> {
-    world.query::<(&Inventory, &humanity_core::ecs::components::Controllable)>().iter().next().map(|(e, _)| e)
+    world.query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>().iter().next().map(|(e, _)| e)
 }
 
 /// The player, with a TradeSettlements beside the backpack (made when missing).
@@ -280,8 +280,8 @@ pub(crate) fn settle_listed(world: &mut hecs::World, home: &str, gives: &[serde_
     let mut adjustments = Vec::new();
     let mut taken = 0;
     let Some(p) = player_with_settlements(world) else { return (0, adjustments) };
-    let Ok(mut q) = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p) else { return (0, adjustments) };
-    let Some((inv, ts)) = q.get() else { return (0, adjustments) };
+    let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
+    let Ok((inv, ts)) = q.get() else { return (0, adjustments) };
     if home.is_empty() || ts.home_id != home {
         return (0, adjustments);
     }
@@ -378,8 +378,8 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
     for give in outbox {
         let promised = crate::gui::pages::market_trades::promised_to_trades(gs, &give.item_id);
         let to_storage: u32 = gs.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
-        let Ok(mut q) = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p) else { return };
-        let Some((inv, ts)) = q.get() else { return };
+        let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
+        let Ok((inv, ts)) = q.get() else { return };
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
         if free < give.qty {

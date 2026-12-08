@@ -246,7 +246,7 @@ pub fn clean_container(
         reg.content_classes.get(&class).and_then(|c| c.cleaning_agent.clone())
     });
     let player = world
-        .query::<(&Inventory, &humanity_core::ecs::components::Controllable)>()
+        .query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>()
         .iter()
         .next()
         .map(|(p, _)| p);

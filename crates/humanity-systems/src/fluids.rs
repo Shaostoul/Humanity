@@ -81,13 +81,13 @@ impl FluidTable {
 
 /// Litres of water in every tank in the world (the home's plumbing).
 pub fn tank_litres(world: &hecs::World) -> f32 {
-    world.query::<&WaterTank>().iter().map(|(_, t)| t.liters.max(0.0)).sum()
+    world.query::<&WaterTank>().iter().map(|t| t.liters.max(0.0)).sum()
 }
 
 /// Take up to `litres` out of the tanks, fullest first. Returns what came out.
 pub fn draw_from_tanks(world: &mut hecs::World, litres: f32) -> f32 {
     let mut tanks: Vec<(hecs::Entity, f32)> =
-        world.query::<&WaterTank>().iter().map(|(e, t)| (e, t.liters)).collect();
+        world.query::<(hecs::Entity, &WaterTank)>().iter().map(|(e, t)| (e, t.liters)).collect();
     tanks.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     let mut want = litres.max(0.0);
     for (e, _) in tanks {
@@ -125,13 +125,13 @@ fn carried(world: &hecs::World, item: &str) -> u32 {
         .query::<(&Inventory, &humanity_core::ecs::components::Controllable)>()
         .iter()
         .next()
-        .map(|(_, (inv, _))| inv.count_item(item))
+        .map(|(inv, _)| inv.count_item(item))
         .unwrap_or(0)
 }
 
 fn tank_of(world: &hecs::World, machine_id: &str) -> Option<(hecs::Entity, WaterTank)> {
     world
-        .query::<(&WaterTank, &MachineInstanceId)>()
+        .query::<(hecs::Entity, (&WaterTank, &MachineInstanceId))>()
         .iter()
         .find(|(_, (_, id))| id.0 == machine_id)
         .map(|(e, (t, _))| (e, t.clone()))
@@ -217,7 +217,7 @@ pub fn apply_action(
     let take_vol = reg.map(|r| r.volume_for(&take)).unwrap_or(0.0);
     let take_stack = reg.map(|r| r.max_stack_for(&take)).unwrap_or(99);
     let mut done = 0u32;
-    for (_e, (inv, _c)) in world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>() {
+    for (inv, _c) in world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>() {
         // A swap, not an add (2026-09-26): the vessels going out free their
         // volume before the ones coming in are counted, so a pack with room
         // for the swap is not refused.
@@ -350,7 +350,7 @@ mod tests {
         let t = table();
         let reg = registry();
         let mut w = world_with(100.0, 200.0, &[("water_jerrycan_empty_0", 1)]);
-        for (_e, (inv, _c)) in w.query_mut::<(&mut Inventory, &Controllable)>() {
+        for (inv, _c) in w.query_mut::<(&mut Inventory, &Controllable)>() {
             inv.volume_current_l = inv.volume_capacity_l - 16.5;
         }
         apply_action(&t, &mut w, Some(&reg), "cistern", "fill:water_jerrycan_empty_0").expect("the swap fits");

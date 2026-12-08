@@ -164,7 +164,7 @@ fn a_heater_outside_the_grow_rooms_warms_the_home_air_the_body_reads() {
     assert!((want - 0.4351).abs() < 0.0001, "{want}");
     assert_eq!(home.heater, 1.0);
     assert!((draw(&world, e) - 1500.0).abs() < 1e-3);
-    let space = world.query::<(&HomeAir, &EnclosedSpace)>().iter().next().map(|(_, (h, s))| (h.own_temp_k, s.atmosphere.temperature_k)).unwrap();
+    let space = world.query::<(&HomeAir, &EnclosedSpace)>().iter().next().map(|(h, s)| (h.own_temp_k, s.atmosphere.temperature_k)).unwrap();
     assert_eq!(space.0, 293.0, "its own temperature, recorded");
     assert!((f64::from(space.1) - (293.0 + want)).abs() < 1e-4, "the space reads {} K", space.1);
     // And the AirMap the life support reads its gases at sees the same.

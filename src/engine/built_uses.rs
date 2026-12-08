@@ -75,7 +75,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
     // Electric stations here with no power, for the Crafting page.
     let mut unpowered = std::collections::HashSet::new();
     if let Some(frame) = here.frame() {
-        for (_e, mt) in world.query::<&humanity_core::ecs::components::MachineType>().iter() {
+        for mt in world.query::<&humanity_core::ecs::components::MachineType>().iter() {
             if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, &mt.0, frame).is_some() {
                 unpowered.insert(mt.0.clone());
             }

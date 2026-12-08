@@ -529,12 +529,12 @@ impl Camera {
             let to_target = self.effective_target();
             let target = from_target.lerp(to_target, alpha);
 
-            return Mat4::look_at_rh(pos, target, self.rolled_up(target - pos));
+            return glam::camera::rh::view::look_at_mat4(pos, target, self.rolled_up(target - pos));
         }
 
         let pos = self.effective_position();
         let target = self.effective_target();
-        Mat4::look_at_rh(pos, target, self.rolled_up(target - pos))
+        glam::camera::rh::view::look_at_mat4(pos, target, self.rolled_up(target - pos))
     }
 
     /// The up vector with flight roll applied (v0.890): rotated around the
@@ -573,12 +573,12 @@ impl Camera {
                     self.fov_degrees
                 };
                 // Reverse-Z: swap near/far for better far-field depth precision
-                Mat4::perspective_rh(fov.to_radians(), self.aspect, self.far, self.near)
+                glam::camera::rh::proj::directx::perspective(fov.to_radians(), self.aspect, self.far, self.near)
             }
             Projection::Orthographic => {
                 let half_w = self.ortho_size * self.aspect;
                 let half_h = self.ortho_size;
-                Mat4::orthographic_rh(-half_w, half_w, -half_h, half_h, self.near, self.far)
+                glam::camera::rh::proj::directx::orthographic(-half_w, half_w, -half_h, half_h, self.near, self.far)
             }
         }
     }

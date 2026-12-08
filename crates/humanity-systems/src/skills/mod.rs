@@ -517,7 +517,7 @@ impl System for SkillSystem {
             .unwrap_or(false);
         if dev_max {
             if let Some(reg) = registry {
-                for (_e, skills) in world.query_mut::<&mut PlayerSkills>() {
+                for skills in world.query_mut::<&mut PlayerSkills>() {
                     for (id, def) in reg.skills.iter() {
                         let top = def.mastery_level().max(skills.level(id));
                         skills.skills.insert(id.clone(), SkillProgress { level: top, xp: 0 });
@@ -534,7 +534,7 @@ impl System for SkillSystem {
         // compatibility before launch), and a save keeps only what the base set names. Guarded so
         // a registry that failed to load never wipes anyone's skills.
         if let Some(reg) = registry.filter(|r| !r.skills.is_empty()) {
-            for (_e, skills) in world.query_mut::<&mut PlayerSkills>() {
+            for skills in world.query_mut::<&mut PlayerSkills>() {
                 skills.skills.retain(|id, _| reg.skills.contains_key(id));
             }
         }
@@ -562,7 +562,7 @@ impl System for SkillSystem {
         let ctx = quality::Context::of(data);
 
         // Find the entity with PlayerSkills (usually the local player)
-        for (_entity, skills) in world.query_mut::<&mut PlayerSkills>() {
+        for skills in world.query_mut::<&mut PlayerSkills>() {
             if let Some(q) = ctx.quality {
                 for slug in &guides_read {
                     let levels = &skills.skills;

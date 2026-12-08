@@ -390,7 +390,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .query::<(&Controllable, &Transform)>()
             .iter()
             .next()
-            .map(|(_, (_, t))| t.position.y);
+            .map(|(_, t)| t.position.y);
         if let Some(feet_y) = feet_y {
             let pos = Vec3::new(cam.x + flat.x * 2.0, feet_y, cam.z + flat.z * 2.0);
             let items = state.data_store.get::<ItemRegistry>("item_registry");
@@ -419,7 +419,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let all: Vec<hecs::Entity> = state
             .game_world
             .world
-            .query::<&humanity_core::ecs::components::Creature>()
+            .query::<(hecs::Entity, &humanity_core::ecs::components::Creature)>()
             .iter()
             .map(|(e, _)| e)
             .collect();

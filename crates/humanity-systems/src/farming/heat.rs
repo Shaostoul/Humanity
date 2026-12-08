@@ -183,7 +183,7 @@ pub struct Heater {
 /// `stove_fuel_kg`; none listed is an empty box).
 pub fn heaters(world: &hecs::World, map: &AirMap, fuel_kg: &HashMap<hecs::Entity, f64>) -> Vec<Heater> {
     world
-        .query::<(&SpaceHeater, &Transform, Option<&PowerConsumer>, Option<&HeatPump>, Option<&FuelStove>)>()
+        .query::<(hecs::Entity, (&SpaceHeater, &Transform, Option<&PowerConsumer>, Option<&HeatPump>, Option<&FuelStove>))>()
         .iter()
         .map(|(e, (h, t, pc, pump, stove))| {
             let watts = f64::from(h.watts).max(0.0);
@@ -291,7 +291,7 @@ pub fn burn(heaters: &mut [Heater], room: Option<usize>, duty: f64, hours: f64, 
 pub fn stove_fuel_kg(world: &hecs::World, items: Option<&ItemRegistry>) -> HashMap<hecs::Entity, f64> {
     let Some(items) = items else { return HashMap::new() };
     world
-        .query::<(&FuelStove, &Container, &BurnsFuels)>()
+        .query::<(hecs::Entity, (&FuelStove, &Container, &BurnsFuels))>()
         .iter()
         .filter_map(|(e, (s, c, burns))| {
             let item = c.current_content_item.as_deref().filter(|i| burns.burns(i))?;

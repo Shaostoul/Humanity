@@ -112,7 +112,7 @@ impl System for PlumbingSystem {
         // working instead of taking it with it: two washers with one shed
         // still do the household's whole laundry at the other.
         let islands_with_tanks: std::collections::HashSet<Option<u32>> =
-            world.query::<(&WaterTank, Option<&PlumbingCircuit>)>().iter().map(|(_, (_, pc))| pc.map(|c| c.island)).collect();
+            world.query::<(&WaterTank, Option<&PlumbingCircuit>)>().iter().map(|(_, pc)| pc.map(|c| c.island)).collect();
         let draws = |c: &WaterConsumer, pc: Option<&PlumbingCircuit>, power: Option<&PowerConsumer>| -> bool {
             consumer_powered(c, power) && islands_with_tanks.contains(&pc.map(|c| c.island))
         };
@@ -128,7 +128,7 @@ impl System for PlumbingSystem {
             .and_then(|m| m.lock().ok().map(|v| *v))
         {
             let pumps: Vec<(hecs::Entity, bool)> = world
-                .query::<(&humanity_core::ecs::components::Irrigator, &WaterConsumer, Option<&PlumbingCircuit>, Option<&PowerConsumer>)>()
+                .query::<(hecs::Entity, (&humanity_core::ecs::components::Irrigator, &WaterConsumer, Option<&PlumbingCircuit>, Option<&PowerConsumer>))>()
                 .iter()
                 .map(|(e, (_i, c, pc, power))| (e, draws(c, pc, power)))
                 .collect();
@@ -145,7 +145,7 @@ impl System for PlumbingSystem {
         //     that kind (`HouseholdUse`), so a second shower room adds taps,
         //     not a second day of showers, and a shed one adds nothing.
         let fixtures: Vec<(hecs::Entity, String, f32, bool)> = world
-            .query::<(&humanity_core::ecs::components::HouseholdUse, &WaterConsumer, Option<&PlumbingCircuit>, Option<&PowerConsumer>)>()
+            .query::<(hecs::Entity, (&humanity_core::ecs::components::HouseholdUse, &WaterConsumer, Option<&PlumbingCircuit>, Option<&PowerConsumer>))>()
             .iter()
             .map(|(e, (h, c, pc, power))| (e, h.kind.clone(), h.household_lpm, draws(c, pc, power)))
             .collect();
@@ -170,7 +170,7 @@ impl System for PlumbingSystem {
             .unwrap_or(0.0);
         if hand_l > 0.0 {
             let fullest = world
-                .query::<&WaterTank>()
+                .query::<(hecs::Entity, &WaterTank)>()
                 .iter()
                 .max_by(|a, b| a.1.liters.total_cmp(&b.1.liters))
                 .map(|(e, _)| e);
@@ -188,7 +188,7 @@ impl System for PlumbingSystem {
         use crate::ship_power::ShipMachine;
         let (mut prod_all, mut dem_all, mut stored_all, mut cap_all) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
         let mut prod_by: HashMap<Option<u32>, f32> = HashMap::new();
-        for (_, (p, pc, power, ship)) in
+        for (p, pc, power, ship) in
             world.query::<(&WaterProducer, Option<&PlumbingCircuit>, Option<&PowerConsumer>, Option<&ShipMachine>)>().iter()
         {
             let powered = !p.needs_power || power.map(|c| c.enabled).unwrap_or(false);
@@ -201,7 +201,7 @@ impl System for PlumbingSystem {
         }
         // 2. Per-island demand from powered consumers.
         let mut dem_by: HashMap<Option<u32>, f32> = HashMap::new();
-        for (_, (c, pc, power, ship)) in
+        for (c, pc, power, ship) in
             world.query::<(&WaterConsumer, Option<&PlumbingCircuit>, Option<&PowerConsumer>, Option<&ShipMachine>)>().iter()
         {
             if consumer_powered(c, power) {
@@ -213,7 +213,7 @@ impl System for PlumbingSystem {
         }
         // Tanks grouped by island (Entity is Copy; the query borrow releases after collect).
         let mut tanks_by: HashMap<Option<u32>, Vec<hecs::Entity>> = HashMap::new();
-        for (e, (_t, pc)) in world.query::<(&WaterTank, Option<&PlumbingCircuit>)>().iter() {
+        for (e, (_t, pc)) in world.query::<(hecs::Entity, (&WaterTank, Option<&PlumbingCircuit>))>().iter() {
             tanks_by.entry(pc.map(|c| c.island)).or_default().push(e);
         }
 
@@ -549,9 +549,9 @@ mod tests {
         for e in [running, shed] {
             world.get::<&mut PowerConsumer>(e).unwrap().enabled = false;
         }
-        let before: f32 = world.query::<&WaterTank>().iter().map(|(_, t)| t.liters).sum();
+        let before: f32 = world.query::<&WaterTank>().iter().map(|t| t.liters).sum();
         sys.tick(&mut world, 60.0, &data);
-        let after: f32 = world.query::<&WaterTank>().iter().map(|(_, t)| t.liters).sum();
+        let after: f32 = world.query::<&WaterTank>().iter().map(|t| t.liters).sum();
         assert_eq!(before, after, "no washer that can draw, no laundry water drawn");
 
         // The irrigation: two pumps, one shed; the running one draws all the crops' water.

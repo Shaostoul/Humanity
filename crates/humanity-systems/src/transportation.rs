@@ -54,7 +54,7 @@ impl System for TransportationSystem {
 
         let mut arrivals: Vec<(hecs::Entity, String)> = Vec::new();
 
-        for (entity, vehicle) in world.query_mut::<&mut CargoVehicle>() {
+        for (entity, vehicle) in world.query_mut::<(hecs::Entity, &mut CargoVehicle)>() {
             if vehicle.arrived { continue; }
             vehicle.progress += vehicle.speed_per_day * day_fraction;
             if vehicle.progress >= 1.0 {

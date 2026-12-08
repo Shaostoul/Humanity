@@ -55,10 +55,10 @@ pub(crate) fn run(state: &mut EngineState) {
             let doomed: Vec<hecs::Entity> = state
                 .game_world
                 .world
-                .query::<(
+                .query::<(hecs::Entity, (
                     &humanity_core::ecs::components::Creature,
                     &humanity_core::ecs::components::AIBehavior,
-                )>()
+                ))>()
                 .iter()
                 .filter(|(_, (_, ai))| {
                     matches!(ai.behavior_type.as_str(), "predator" | "aggressive")
@@ -494,7 +494,7 @@ pub(crate) fn run(state: &mut EngineState) {
         } else {
             state.gui_state.character_name.clone()
         };
-        for (_e, (n, a, o, _c)) in state.game_world.world.query_mut::<(
+        for (n, a, o, _c) in state.game_world.world.query_mut::<(
             &mut humanity_core::ecs::components::Name,
             &mut humanity_core::ecs::components::Appearance,
             &mut humanity_core::ecs::components::Outfit,

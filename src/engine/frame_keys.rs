@@ -528,7 +528,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // branch is what E does when a person is in front
                 // of you.
                 let mut opened = false;
-                for (_e, npc) in state
+                for npc in state
                     .game_world
                     .world
                     .query::<&crate::net::sync::RemoteNpc>()

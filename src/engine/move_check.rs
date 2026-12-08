@@ -265,7 +265,7 @@ pub(crate) fn walk_tick(state: &mut EngineState, dt: f32) {
     let Some(mut w) = state.moves.walk else { return };
     let now = WalkPose { at: state.camera.position, yaw: state.camera.yaw, pitch: state.camera.pitch };
     let (pose, over) = walk_step(&mut w, now, dt);
-    for (_e, (t, _c)) in state.game_world.world.query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>() {
+    for (t, _c) in state.game_world.world.query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>() {
         t.position = pose.at;
     }
     state.camera.position = pose.at;

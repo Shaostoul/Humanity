@@ -517,7 +517,7 @@ impl Picking {
         let windows = Self::windows(&self.data, data);
         let mut fresh: Vec<hecs::Entity> = Vec::new();
         let mut over_areas: Vec<String> = Vec::new();
-        for (e, (crop, rec, mark)) in world.query_mut::<(&CropInstance, Option<&mut CropPicking>, Option<&super::clock::FarmArea>)>() {
+        for (e, (crop, rec, mark)) in world.query_mut::<(hecs::Entity, (&CropInstance, Option<&mut CropPicking>, Option<&super::clock::FarmArea>))>() {
             if !scope.crop(mark) {
                 continue;
             }
@@ -788,7 +788,7 @@ pub struct GuiView {
 
 impl GuiView {
     pub fn new(world: &hecs::World, data: &DataStore) -> Self {
-        let all: Vec<hecs::Entity> = world.query::<&CropInstance>().iter().map(|(e, _)| e).collect();
+        let all: Vec<hecs::Entity> = world.query::<(hecs::Entity, &CropInstance)>().iter().map(|(e, _)| e).collect();
         Self::for_crops(world, data, &all)
     }
 
@@ -803,8 +803,8 @@ impl GuiView {
         let mode = mode(data);
         let realistic = mode == Mode::Realistic;
         for &e in crops {
-            let Ok(mut q) = world.query_one::<(&CropInstance, Option<&CropPicking>)>(e) else { continue };
-            let Some((crop, rec)) = q.get() else { continue };
+            let mut q = world.query_one::<(&CropInstance, Option<&CropPicking>)>(e);
+            let Ok((crop, rec)) = q.get() else { continue };
             // Off: no picking row, a crop harvested once.
             let Some(plan) = windows.plan_at(&crop.crop_def_id, mode) else { continue };
             if crop.growth_stage == STAGE_DEAD {

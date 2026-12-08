@@ -656,7 +656,7 @@ pub fn player_position(world: &hecs::World, data: &DataStore) -> Option<glam::Ve
         .query::<(&humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>()
         .iter()
         .next()
-        .map(|(_, (tf, _))| tf.position)
+        .map(|(tf, _)| tf.position)
 }
 
 /// Stable quest key for an NPC display name: lowercase, every non-alphanumeric
@@ -1104,12 +1104,12 @@ impl System for QuestSystem {
 
         // The game clock, for Keep steps' streaks and the intake readings (E2).
         let now_s = crate::time::elapsed_now(data);
-        for (entity, (tracker, inventory, vitals, intake)) in world.query_mut::<(
+        for (entity, (tracker, inventory, vitals, intake)) in world.query_mut::<(hecs::Entity, (
             &QuestTracker,
             Option<&Inventory>,
             Option<&humanity_core::ecs::components::Vitals>,
             Option<&crate::intake::IntakeLedger>,
-        )>() {
+        ))>() {
             let mut tracker = tracker.clone();
             let body = readings::Body { vitals, intake, now_s };
             let mut keep_changed = false;

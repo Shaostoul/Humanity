@@ -507,7 +507,7 @@ impl System for DroneSystem {
         // Phase timers run on GAME time (v0.663, `sdt` above): accelerated testing
         // speeds the trips too, not just the clock. Absent game_time (unit tests) = raw dt.
         let mut intents: Vec<DroneIntent> = Vec::new();
-        for (entity, drone) in world.query_mut::<&mut Drone>() {
+        for (entity, drone) in world.query_mut::<(hecs::Entity, &mut Drone)>() {
             drone.phase_time += sdt;
             let dur = drone.phase_duration(drone.phase);
             match drone.phase {
@@ -632,7 +632,7 @@ fn parts_words(parts: &[(String, u32)], item_registry: Option<&ItemRegistry>) ->
 /// `Some(None)` is the bucket of power entities without a circuit (tests, older spawns).
 fn dock_island(world: &hecs::World) -> Option<Option<u32>> {
     let mut by: std::collections::BTreeMap<Option<u32>, f32> = std::collections::BTreeMap::new();
-    for (_e, (b, pc)) in world.query::<(&humanity_core::ecs::components::Battery, Option<&PowerCircuit>)>().iter() {
+    for (b, pc) in world.query::<(&humanity_core::ecs::components::Battery, Option<&PowerCircuit>)>().iter() {
         *by.entry(pc.map(|p| p.island)).or_default() += b.capacity_wh.max(0.0);
     }
     let best = by.iter().fold(None::<(Option<u32>, f32)>, |acc, (k, v)| match acc {
@@ -652,7 +652,7 @@ fn dock_island(world: &hecs::World) -> Option<Option<u32>> {
 /// when the home's islands change, removed when the home has none). Returns it.
 fn ensure_charger(world: &mut hecs::World, spec: &DroneSpec) -> Option<hecs::Entity> {
     let island = dock_island(world);
-    let existing: Vec<hecs::Entity> = world.query::<&DroneCharger>().iter().map(|(e, _)| e).collect();
+    let existing: Vec<hecs::Entity> = world.query::<(hecs::Entity, &DroneCharger)>().iter().map(|(e, _)| e).collect();
     let Some(island) = island else {
         for e in existing {
             let _ = world.despawn(e);
@@ -683,7 +683,7 @@ fn ensure_charger(world: &mut hecs::World, spec: &DroneSpec) -> Option<hecs::Ent
 /// Set what the dock asks of the home's grid for the next tick: its charger's watts
 /// while the docked battery is not full, nothing otherwise.
 fn set_charger_draw(world: &mut hecs::World, spec: &DroneSpec, wants: bool) {
-    for (_e, (_c, pc)) in world.query_mut::<(&DroneCharger, &mut PowerConsumer)>() {
+    for (_c, pc) in world.query_mut::<(&DroneCharger, &mut PowerConsumer)>() {
         pc.draw_watts = if wants { spec.charger_w } else { 0.0 };
     }
 }
@@ -818,7 +818,7 @@ fn free_resources(data: &DataStore) -> bool {
 /// storage where it counts (`crafting::home_store::HomeStore`).
 fn parts_on_hand(world: &hecs::World, data: &DataStore, spec: &DroneSpec, item_registry: Option<&ItemRegistry>) -> Vec<ServicePart> {
     let store = crate::crafting::home_store::HomeStore::here(data);
-    let pack = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(_, (inv, _))| inv.clone());
+    let pack = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(inv, _)| inv.clone());
     spec.service_parts
         .iter()
         .map(|(id, need)| ServicePart {
@@ -847,7 +847,7 @@ fn service(world: &mut hecs::World, data: &DataStore, spec: &DroneSpec, u: &mut 
             return;
         }
         let store = crate::crafting::home_store::HomeStore::here(data);
-        let player = world.query::<(&Inventory, &Controllable)>().iter().next().map(|(e, _)| e);
+        let player = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e);
         for (id, need) in &spec.service_parts {
             let in_pack = player.and_then(|e| world.get::<&Inventory>(e).ok().map(|i| i.count_item(id))).unwrap_or(0);
             let from_pack = in_pack.min(*need);
@@ -926,7 +926,7 @@ fn build_readout(
         None
     };
     let held_target = u.held.as_ref().map(|(t, _)| {
-        world.query::<&AsteroidBody>().iter().find(|(_, a)| a.id == *t).map(|(_, a)| a.name.clone()).unwrap_or_else(|| t.clone())
+        world.query::<&AsteroidBody>().iter().find(|a| a.id == *t).map(|a| a.name.clone()).unwrap_or_else(|| t.clone())
     });
     DroneReadout {
         realistic: mode == Mode::Realistic,
@@ -958,10 +958,10 @@ fn launch(world: &mut hecs::World, data: &DataStore, target: &str, manifest: &[(
     let target_pos = world
         .query::<&AsteroidBody>()
         .iter()
-        .find(|(_, a)| a.id == target)
-        .map(|(_, a)| a.position);
+        .find(|a| a.id == target)
+        .map(|a| a.position);
     let home: Option<u64> = world
-        .query::<(&Inventory, &Controllable)>()
+        .query::<(hecs::Entity, (&Inventory, &Controllable))>()
         .iter()
         .next()
         .map(|(e, _)| e.to_bits().into());
@@ -1003,7 +1003,7 @@ fn launch(world: &mut hecs::World, data: &DataStore, target: &str, manifest: &[(
 /// haul is capped by that asteroid's stock.
 fn mine(world: &mut hecs::World, target: &str, manifest: &[(String, u32)]) -> Vec<(String, u32)> {
     let target_e = world
-        .query::<&AsteroidBody>()
+        .query::<(hecs::Entity, &AsteroidBody)>()
         .iter()
         .find(|(_, a)| a.id == target)
         .map(|(e, _)| e);
@@ -1113,8 +1113,8 @@ fn came_back_empty(
     let rock = world
         .query::<&AsteroidBody>()
         .iter()
-        .find(|(_, a)| a.id == target)
-        .map(|(_, a)| a.name.clone())
+        .find(|a| a.id == target)
+        .map(|a| a.name.clone())
         .unwrap_or_else(|| target.to_string());
     let ores: Vec<String> = manifest
         .iter()
@@ -1140,7 +1140,7 @@ fn came_back_empty(
 /// DELETE fully-consumed asteroids (the operator's "deleted when consumed").
 fn remove_mined_out(world: &mut hecs::World) {
     let depleted: Vec<hecs::Entity> = world
-        .query::<&AsteroidBody>()
+        .query::<(hecs::Entity, &AsteroidBody)>()
         .iter()
         .filter(|(_, a)| a.total_remaining() < 1.0)
         .map(|(e, _)| e)
@@ -1229,7 +1229,7 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
         *drawn += added * paid_w / rate_w;
     };
     let mut t = 0.0_f64;
-    let first_drone = |world: &hecs::World| world.query::<&Drone>().iter().next().map(|(e, _)| e);
+    let first_drone = |world: &hecs::World| world.query::<(hecs::Entity, &Drone)>().iter().next().map(|(e, _)| e);
     'trips: for _ in 0..MAX_AWAY_TRIPS {
         let in_flight = first_drone(world);
         let drone_e = match in_flight {
@@ -1759,7 +1759,7 @@ mod drone_tests {
         set_order(&mut data, Some(("rock", vec![("iron_ore_0", 4)])));
         let hauls = advance_away(&mut world, &data, 12.0, 0.0).hauls;
         assert_eq!(hauls.len(), 1);
-        let (_, d) = world.query::<&Drone>().iter().next().map(|(e, d)| (e, d.clone())).expect("in the air");
+        let (_, d) = world.query::<(hecs::Entity, &Drone)>().iter().next().map(|(e, d)| (e, d.clone())).expect("in the air");
         assert_eq!((d.phase, d.phase_time), (DronePhase::Mining, 1.0), "2 s out, then 1 s of mining");
         assert_eq!(d.cargo, vec![("iron_ore_0".to_string(), 4)], "its hold already filled");
     }

@@ -251,7 +251,7 @@ impl VehicleSystem {
             .unwrap_or(false);
         if !creative {
             let mut consumed = false;
-            for (_e, (inv, _ctrl)) in world.query_mut::<(
+            for (inv, _ctrl) in world.query_mut::<(
                 &mut crate::inventory::Inventory,
                 &Controllable,
             )>() {
@@ -301,7 +301,7 @@ impl VehicleSystem {
             let yaw = data.get::<f32>("camera_yaw").copied().unwrap_or(0.0);
             return (ground, yaw);
         }
-        for (_e, (tf, _ctrl)) in world.query_mut::<(&Transform, &Controllable)>() {
+        for (tf, _ctrl) in world.query_mut::<(&Transform, &Controllable)>() {
             return (tf.position + Vec3::new(DEPLOY_DISTANCE, 0.0, 0.0), 0.0);
         }
         (Vec3::ZERO, 0.0)
@@ -357,7 +357,7 @@ impl VehicleSystem {
     fn tick_routes(world: &mut hecs::World, dt: f32, _data: &DataStore) {
         let mut arrived: Vec<hecs::Entity> = Vec::new();
         for (e, (tf, route)) in world
-            .query_mut::<(&mut Transform, &humanity_core::ecs::components::VehicleRoute)>()
+            .query_mut::<(hecs::Entity, (&mut Transform, &humanity_core::ecs::components::VehicleRoute))>()
         {
             let to = route.dest - tf.position;
             let dist = to.length();
@@ -427,7 +427,7 @@ impl VehicleSystem {
         // Find which vehicle this player occupies by scanning all VehicleSeats.
         // We need to collect first to avoid borrow conflicts.
         let occupied: Vec<(hecs::Entity, u64)> = world
-            .query::<&VehicleSeat>()
+            .query::<(hecs::Entity, &VehicleSeat)>()
             .iter()
             .filter(|(_, seat)| seat.occupant_key.is_some())
             .map(|(entity, _)| (entity, entity.to_bits().into()))
@@ -476,7 +476,7 @@ impl VehicleSystem {
     fn tick_mechs(&mut self, world: &mut hecs::World, dt: f32, input: &MechInput) {
         // Collect controlled vehicle entities (they have both Controllable and VehicleSeat)
         let controlled_vehicles: Vec<(hecs::Entity, u64)> = world
-            .query::<(&Controllable, &VehicleSeat)>()
+            .query::<(hecs::Entity, (&Controllable, &VehicleSeat))>()
             .iter()
             .map(|(entity, _)| (entity, entity.to_bits().into()))
             .collect();
@@ -603,7 +603,7 @@ mod deploy_tests {
         let (item_id, seat_free, name) = world
             .query_mut::<(&Vehicle, &VehicleSeat, &Name)>()
             .into_iter()
-            .map(|(_e, (v, s, n))| (v.item_id.clone(), s.occupant_key.is_none(), n.0.clone()))
+            .map(|(v, s, n)| (v.item_id.clone(), s.occupant_key.is_none(), n.0.clone()))
             .next()
             .expect("vehicle entity present");
         assert_eq!(item_id, "truck_pickup_0");
@@ -695,7 +695,7 @@ mod deploy_tests {
         let pos = world
             .query_mut::<(&Vehicle, &Transform)>()
             .into_iter()
-            .map(|(_e, (_v, t))| t.position)
+            .map(|(_v, t)| t.position)
             .next()
             .expect("vehicle spawned");
         assert!((pos.x - 10.0).abs() < 1e-4);

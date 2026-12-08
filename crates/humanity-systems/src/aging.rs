@@ -110,7 +110,7 @@ impl System for AgingSystem {
         // Collect transitions outside the borrow so we can log them after.
         let mut transitions: Vec<(hecs::Entity, String, String)> = Vec::new();
 
-        for (entity, age) in world.query_mut::<&mut Age>() {
+        for (entity, age) in world.query_mut::<(hecs::Entity, &mut Age)>() {
             age.years += years_per_tick;
             let new_stage = self.life_stage_for_age(age.years);
             if new_stage != age.life_stage {

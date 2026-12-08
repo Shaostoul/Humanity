@@ -58,13 +58,13 @@ pub const CELESTIAL_SKY_M: f32 = 1.0e7;
 /// The celestial pass's projection: reverse-Z, [`CELESTIAL_NEAR_M`] to
 /// [`CELESTIAL_FAR_M`]. The one definition every consumer reads.
 pub fn celestial_projection(fov_degrees: f32, aspect: f32) -> Mat4 {
-    Mat4::perspective_rh(fov_degrees.to_radians(), aspect, CELESTIAL_FAR_M, CELESTIAL_NEAR_M)
+    glam::camera::rh::proj::directx::perspective(fov_degrees.to_radians(), aspect, CELESTIAL_FAR_M, CELESTIAL_NEAR_M)
 }
 
 /// The same projection in f64, for the frame loop's culling frustum (built
 /// in f64 at planet scale) and the tests that mirror it.
 pub fn celestial_projection_f64(fov_degrees: f64, aspect: f64) -> glam::DMat4 {
-    glam::DMat4::perspective_rh(
+    glam::dcamera::rh::proj::directx::perspective(
         fov_degrees.to_radians(),
         aspect,
         f64::from(CELESTIAL_FAR_M),
@@ -89,7 +89,7 @@ mod tests {
     /// way the GPU does it: the f32 projection times an f32 view-space point,
     /// then the divide. `near` lets a test compare against the old 1 m plane.
     fn depth_f32(near: f32, d: f32) -> f32 {
-        let p = Mat4::perspective_rh(60f32.to_radians(), 16.0 / 9.0, CELESTIAL_FAR_M, near);
+        let p = glam::camera::rh::proj::directx::perspective(60f32.to_radians(), 16.0 / 9.0, CELESTIAL_FAR_M, near);
         let clip = p * glam::Vec4::new(0.0, 0.0, -d, 1.0);
         clip.z / clip.w
     }

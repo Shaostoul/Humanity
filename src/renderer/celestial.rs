@@ -565,7 +565,7 @@ impl Renderer {
             let sun = sun_dir.normalize();
             let center = camera.effective_position();
             let up = if sun.y.abs() > 0.95 { Vec3::Z } else { Vec3::Y };
-            let view_m = Mat4::look_at_rh(center + sun * 4000.0, center, up);
+            let view_m = glam::camera::rh::view::look_at_mat4(center + sun * 4000.0, center, up);
             // DEPTH RANGE, tightened v0.1058. The light sits at center + sun*4000
             // and everything that can cast into a +/-1500 m box lies within
             // about 1500 m of that centre plane, but the projection mapped
@@ -587,7 +587,7 @@ impl Renderer {
             let z_margin = extent * 1.4;
             let z_near = (4000.0 - extent - z_margin).max(1.0);
             let z_far = 4000.0 + extent + z_margin;
-            let proj = Mat4::orthographic_rh(-extent, extent, -extent, extent, z_near, z_far);
+            let proj = glam::camera::rh::proj::directx::orthographic(-extent, extent, -extent, extent, z_near, z_far);
             let mut vp = proj * view_m;
             // Texel snap: shift so the world origin lands on a texel grid.
             let ndc_texel = 2.0 / SHADOW_MAP_SIZE;

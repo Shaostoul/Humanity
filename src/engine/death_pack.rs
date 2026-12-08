@@ -273,7 +273,7 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     let rot = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state));
     let off = state.station_off.as_dvec3();
     let mut best: Option<(hecs::Entity, f64, u32)> = None;
-    for (e, p) in state.game_world.world.query::<&LeftPack>().iter() {
+    for (e, p) in state.game_world.world.query::<(hecs::Entity, &LeftPack)>().iter() {
         let dist = match &p.place {
             PackPlace::Aboard { at } => {
                 let mid = Vec3::from_array(*at).as_dvec3() + off + DVec3::Y * half;
@@ -358,7 +358,7 @@ pub(crate) fn note_body(state: &mut EngineState, body: &str, render_off: DVec3, 
         .world
         .query::<&LeftPack>()
         .iter()
-        .any(|(_e, p)| matches!(&p.place, PackPlace::Ground { body: b, .. } if b == body));
+        .any(|p| matches!(&p.place, PackPlace::Ground { body: b, .. } if b == body));
     if has {
         state.death_packs.frames.push((body.to_string(), render_off, rot));
     }

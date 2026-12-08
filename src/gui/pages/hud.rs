@@ -2373,7 +2373,7 @@ mod walk_up_card_tests {
 mod cut_away_label_tests {
     use crate::gui::screen_surface::find_text_in_shapes;
     use crate::gui::GuiState;
-    use glam::{Mat4, Vec3};
+    use glam::Vec3;
 
     /// The shipped ship with the home on p1.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {
@@ -2401,7 +2401,7 @@ mod cut_away_label_tests {
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         let screen = egui::vec2(1280.0, 900.0);
-        let view_proj = Mat4::perspective_rh(60f32.to_radians(), screen.x / screen.y, 0.1, 500.0) * Mat4::look_at_rh(eye, target, Vec3::Y);
+        let view_proj = glam::camera::rh::proj::directx::perspective(60f32.to_radians(), screen.x / screen.y, 0.1, 500.0) * glam::camera::rh::view::look_at_mat4(eye, target, Vec3::Y);
         let mut shapes = Vec::new();
         for _ in 0..2 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), screen)), ..Default::default() };

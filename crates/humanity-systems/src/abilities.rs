@@ -282,7 +282,7 @@ impl AbilitySystem {
                     .query_mut::<(&humanity_core::ecs::components::Transform, &Controllable)>()
                     .into_iter()
                     .next()
-                    .map(|(_e, (t, _c))| t.position);
+                    .map(|(t, _c)| t.position);
                 if let (Some(cp), Ok(tt)) = (
                     caster_pos,
                     world.get::<&humanity_core::ecs::components::Transform>(e),
@@ -299,7 +299,7 @@ impl AbilitySystem {
             target_entity = Some(e);
         }
 
-        for (_e, (skills, vitals, health, _c)) in world
+        for (skills, vitals, health, _c) in world
             .query_mut::<(&PlayerSkills, &mut Vitals, &mut Health, &Controllable)>()
         {
             if !def.skill_gate_met(skills) {
@@ -371,7 +371,7 @@ impl AbilitySystem {
             .and_then(|m| m.lock().ok().and_then(|mut s| s.take()))
             .filter(|(id, _)| *id == def.id);
         let caster = world
-            .query::<(&PlayerSkills, &Vitals, &Controllable)>()
+            .query::<(hecs::Entity, (&PlayerSkills, &Vitals, &Controllable))>()
             .iter()
             .next()
             .map(|(e, (skills, vitals, _c))| (e, def.skill_gate_met(skills), vitals.energy));
@@ -527,7 +527,7 @@ mod tests {
         push(&data, "cauterize");
         sys.tick(&mut world, 0.016, &data);
         {
-            let mut q = world.query::<(&Health, &Vitals)>();
+            let mut q = world.query::<(hecs::Entity, (&Health, &Vitals))>();
             let (_, (h, v)) = q.iter().next().unwrap();
             assert_eq!(h.current, 65.0, "40 + 25 healed");
             assert_eq!(v.energy, Vitals::default().energy - 20.0, "energy paid");
@@ -539,7 +539,7 @@ mod tests {
         sys.tick(&mut world, 0.016, &data);
         assert!(status(&data).contains("recharging"), "got: {}", status(&data));
         {
-            let mut q = world.query::<&Health>();
+            let mut q = world.query::<(hecs::Entity, &Health)>();
             let (_, h) = q.iter().next().unwrap();
             assert_eq!(h.current, 65.0, "no double heal through the cooldown");
         }
@@ -549,7 +549,7 @@ mod tests {
         push(&data, "cauterize");
         sys.tick(&mut world, 0.016, &data);
         {
-            let mut q = world.query::<&Health>();
+            let mut q = world.query::<(hecs::Entity, &Health)>();
             let (_, h) = q.iter().next().unwrap();
             assert_eq!(h.current, 90.0, "second heal landed after recharge");
         }
@@ -567,12 +567,12 @@ mod tests {
         assert!(msg.contains("needs a target"), "got: {msg}");
 
         // Drain energy below any cost: refused, health unchanged.
-        for (_e, (v, _c)) in world.query_mut::<(&mut Vitals, &Controllable)>() {
+        for (v, _c) in world.query_mut::<(&mut Vitals, &Controllable)>() {
             v.energy = 1.0;
         }
         let msg = sys.cast(&mut world, &data, "cauterize", None);
         assert!(msg.contains("Too tired"), "got: {msg}");
-        let mut q = world.query::<(&Health, &Vitals)>();
+        let mut q = world.query::<(hecs::Entity, (&Health, &Vitals))>();
         let (_, (h, v)) = q.iter().next().unwrap();
         assert_eq!(h.current, 40.0);
         assert_eq!(v.energy, 1.0);
@@ -645,7 +645,7 @@ mod tests {
     fn campfire_world(stones: u32, logs: u32) -> (hecs::World, DataStore, hecs::Entity) {
         use crate::inventory::Inventory;
         let (mut world, mut data) = cast_world();
-        let player = world.query::<&Controllable>().iter().next().map(|(e, _)| e).unwrap();
+        let player = world.query::<(hecs::Entity, &Controllable)>().iter().next().map(|(e, _)| e).unwrap();
         let mut inv = Inventory::new(16);
         if stones > 0 {
             inv.add_item(STONE, stones, 99);
@@ -737,7 +737,7 @@ mod tests {
         let started: Vec<(String, Transform, PlanetSite)> = world
             .query::<(&Construction, &Transform, &PlanetSite)>()
             .iter()
-            .map(|(_e, (c, t, s))| (c.blueprint_id.clone(), t.clone(), s.clone()))
+            .map(|(c, t, s)| (c.blueprint_id.clone(), t.clone(), s.clone()))
             .collect();
         assert_eq!(started.len(), 1, "one campfire going up: {status}");
         assert_eq!(started[0].0, "campfire");
@@ -751,7 +751,7 @@ mod tests {
         // The scaffold finishes into a campfire.
         let mut build = ConstructionSystem::new();
         build.tick(&mut world, 60.0, &data);
-        let fires: Vec<String> = world.query::<&Structure>().iter().map(|(_e, s)| s.blueprint_id.clone()).collect();
+        let fires: Vec<String> = world.query::<&Structure>().iter().map(|s| s.blueprint_id.clone()).collect();
         assert_eq!(fires, vec!["campfire".to_string()], "a finished campfire");
 
         // The description names what it takes, by the blueprint's own numbers

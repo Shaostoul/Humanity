@@ -178,7 +178,7 @@ impl Falls {
 pub fn player_landed(world: &mut hecs::World, impact_m_s: f32) {
     use humanity_core::ecs::components::{Controllable, Dead, StatusEffects, Vitals};
     let body = world
-        .query::<(&Controllable, &Vitals, &StatusEffects, Option<&Dead>)>()
+        .query::<(hecs::Entity, (&Controllable, &Vitals, &StatusEffects, Option<&Dead>))>()
         .iter()
         .find(|(_, (_, _, _, dead))| dead.is_none())
         .map(|(e, _)| e);
