@@ -952,7 +952,7 @@ mod tests {
         let def: humanity_terrain::planet::PlanetDef =
             ron::from_str(&text).expect("earth.ron failed to parse");
         // Worst-case peak: the RON's fallback sea_level is LOWER than the
-        // heightmap's true value (0.55 vs ~0.629), so it bounds the real
+        // heightmap's true value (0.55 vs 11000 / 19900 = ~0.553), so it bounds the real
         // displacement from above: (1 - sea) * relief.
         let peak = 1.0 + (1.0 - def.sea_level) * def.surface_relief;
         let atmo = 1.0 + def.atmosphere_scale.max(0.005) * 2.0;

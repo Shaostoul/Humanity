@@ -14,7 +14,7 @@
 //
 // Layout of the source (and therefore of the output): equirectangular,
 // row 0 = northernmost band, col 0 = westernmost (lon -180), i.e. exactly
-// the registration the elevation grid uses (scripts/build-earth-heightmap.js
+// the registration the elevation grid uses (examples/build_earth_grid.rs
 // / crates/humanity-terrain/src/planet_heightmap.rs), so the colors line up with the real
 // elevation data with zero remapping.
 //
@@ -53,9 +53,10 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-// Output grid: 4096x2048 (2:1 equirectangular, ~0.088 degree cells --
-// comparable to the 0.1-degree elevation grid, so color and relief carry
-// matching levels of real detail).
+// Output grid: 4096x2048 (2:1 equirectangular, ~0.088 degree cells). Chosen
+// to match the 0.1-degree elevation grid of the time; the elevation grid has
+// been 0.05 degree since v0.870.0, so relief now carries somewhat finer
+// detail than color.
 const OUT_W = 4096;
 const OUT_H = 2048;
 const MAGIC = 'HOSALB1';

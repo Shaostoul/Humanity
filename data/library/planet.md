@@ -91,8 +91,11 @@ We will copy the Moon and turn it into your own world.
 Want real-world detail instead of generated terrain? Earth uses extra
 data files (`data/planets/earth_heightmap.bin`, `earth_albedo.bin`,
 `earth_ocean_mask.bin`, and the `earth_tiles` folder) built from NASA
-and NOAA sources by the scripts `scripts/build-earth-heightmap.js`,
-`scripts/build-earth-albedo.js`, and `scripts/build-planet-albedo.js`.
+and NOAA sources. The heights come from NOAA's ETOPO 2022, built by
+`examples/build_earth_grid.rs` and `examples/build_earth_tiles.rs`; the
+ocean mask by `scripts/build-ocean-mask.js`; the colors by
+`scripts/build-earth-albedo.js` (other worlds use
+`scripts/build-planet-albedo.js`).
 That is an advanced topic, but it is the same pattern: point the
 `heightmap:` and `albedo:` fields at the built files.
 

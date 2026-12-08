@@ -2,7 +2,7 @@
 //!
 //! Turns a `PlanetDef` (data/planets/<id>.ron) + an icosphere subdivision
 //! level into CPU-side mesh data: per-vertex elevation from seeded 3D Perlin
-//! FBM -- or, when the def ships a real elevation grid (Earth: NOAA ETOPO1
+//! FBM -- or, when the def ships a real elevation grid (Earth: NOAA ETOPO 2022
 //! via `terrain::planet_heightmap`), from bilinear samples of that grid, so
 //! the sky planet shows REAL continents -- outward displacement for land
 //! (oceans stay smooth at the sphere radius, so seas read as flat blue and
@@ -876,7 +876,7 @@ mod tests {
     }
 
     /// Build an in-memory PlanetHeightmap through its public byte format
-    /// (same layout scripts/build-earth-heightmap.js writes).
+    /// (same layout examples/build_earth_grid.rs writes).
     fn synth_heightmap(
         width: u32,
         height: u32,

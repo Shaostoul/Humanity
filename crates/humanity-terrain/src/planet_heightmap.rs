@@ -3,9 +3,10 @@
 //! A planet def (data/planets/<id>.ron) can point at a lat/lon elevation grid
 //! via its `heightmap` field. When present, `terrain::planet_surface` samples
 //! vertex elevations from this grid instead of the seeded Perlin noise, so
-//! the sky planet shows REAL continents (Earth's grid is downsampled from
-//! NOAA ETOPO1, public domain; see scripts/build-earth-heightmap.js for the
-//! full provenance + the exact file format written).
+//! the sky planet shows REAL continents (Earth's grid is 7200x3600 cells,
+//! 0.05 degree, box-averaged 12x12 from the NOAA ETOPO 2022 15 arc-second
+//! tiles, public domain; see examples/build_earth_grid.rs for the full
+//! provenance + the writer of the exact file format below).
 //!
 //! File format ("HOSHGT1", all little-endian):
 //!   bytes 0..7   magic b"HOSHGT1"
@@ -117,8 +118,8 @@ pub fn latlon_bilinear_tap(lat_deg: f32, lon_deg: f32, width: u32, height: u32) 
 /// Header size in bytes: magic(7) + width(4) + height(4) + min(4) + max(4).
 const HEADER_LEN: usize = 23;
 
-/// A loaded planet elevation grid. Earth's shipped grid is 3600x1800
-/// (0.1 degree cells) = ~12.4 MB resident, loaded once per session.
+/// A loaded planet elevation grid. Earth's shipped grid is 7200x3600
+/// (0.05 degree cells) = ~52 MB resident, loaded once per session.
 pub struct PlanetHeightmap {
     width: u32,
     height: u32,
@@ -254,7 +255,7 @@ impl PlanetHeightmap {
     }
 
     /// Bicubic (Catmull-Rom) elevation in meters at a geographic coordinate.
-    /// Where bilinear produces linear facets between the 0.1-degree cells
+    /// Where bilinear produces linear facets between the grid cells
     /// (the "jagged voxel edges" / pyramid-Fuji look, operator 2026-07-16),
     /// Catmull-Rom fits a smooth curve through a 4x4 neighborhood, so slopes
     /// roll instead of crease. Slight overshoot at sharp cliffs is inherent
@@ -304,9 +305,10 @@ impl PlanetHeightmap {
     }
 }
 
-/// Quantize meters to the file's u16 domain. Lives here (not only in the JS
-/// build script) so the round-trip precision is lockable by a Rust test;
-/// keep in sync with scripts/build-earth-heightmap.js `quantize()`.
+/// Quantize meters to the file's u16 domain. Lives here so the round-trip
+/// precision is lockable by a Rust test, and the grid writer
+/// (examples/build_earth_grid.rs) calls this same function, so writer and
+/// loader cannot drift.
 pub fn quantize_meters(h_m: f32, min_m: f32, max_m: f32) -> u16 {
     let t = ((h_m - min_m) / (max_m - min_m)).clamp(0.0, 1.0);
     (t * 65535.0).round() as u16

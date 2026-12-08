@@ -17,8 +17,8 @@ Valley, the Dead Sea shore, the Caspian depression); a sphere of water at
 from a known open-ocean seed cell across every cell with elevation <= 0 m.
 Cells reached by the fill are ocean; below-sea-level cells NOT reached are dry
 basins. Precompute once to `data/planets/earth_ocean_mask.bin` (1 bit per
-heightmap cell, ~810 KB at today's 3600x1800 grid) with a build script beside
-`build-earth-heightmap.js`. ETOPO already carries bathymetry, so depth under
+heightmap cell, ~3.2 MB at today's 7200x3600 grid), derived from the shipped
+heightmap by `scripts/build-ocean-mask.js`. ETOPO already carries bathymetry, so depth under
 the ocean surface is real data - submarines get a real seafloor.
 
 ## The golden rule (from the v0.835 see-through-ground incident)
@@ -64,13 +64,15 @@ masks + Archimedes gets "semi-realistic" at simulation-game cost.
 
 ## Higher-detail terrain for the same space (the star-catalog pattern)
 
-Current: one global 0.1-degree grid (11.1 km cells) - why Mount Fuji renders
-as a pyramid; the mesh (54 m triangles) far out-resolves the data.
+When this was written: one global 0.1-degree grid (11.1 km cells, from
+ETOPO1) - why Mount Fuji rendered as a pyramid; the mesh (54 m triangles) far
+out-resolves the data.
 
 Planned tiers, mirroring the star catalogs (ship small, download big):
-1. **Shipped base**: rebuild at 0.05 deg (7200x3600, ~52 MB) from a better
-   source; bicubic sampling (shipped v0.868) smooths between cells and
-   mildly restores averaged-away peaks.
+1. **Shipped base** (done, v0.870.0): rebuilt at 0.05 deg (7200x3600, ~52 MB)
+   from the ETOPO 2022 15-arc-second tiles by `examples/build_earth_grid.rs`;
+   bicubic sampling (shipped v0.868) smooths between cells and mildly restores
+   averaged-away peaks.
 2. **Downloadable region tiles**: quadtree tiles cut from ETOPO 2022
    15-arc-second (~460 m cells, global INCLUDING bathymetry - the successor
    to ETOPO1), int16 + compression, streamed by the existing patch quadtree

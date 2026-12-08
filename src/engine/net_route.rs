@@ -784,8 +784,8 @@ pub(crate) fn bake_planet_defs(data_dir: &std::path::Path) -> Vec<PlanetDefBake>
         // hand-edited mid-session.
         def.normalize_gravity_curve();
         let mut heightmap = None;
-        // Real-elevation grid (Earth: NOAA ETOPO1 via
-        // scripts/build-earth-heightmap.js). On success the RON's hand-tuned
+        // Real-elevation grid (Earth: NOAA ETOPO 2022 via
+        // examples/build_earth_grid.rs). On success the RON's hand-tuned
         // sea_level is OVERRIDDEN with the grid's true 0 m position so the
         // real coastline is exact; on failure we warn and keep the noise path
         // (a missing grid must never blank a planet).

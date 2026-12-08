@@ -97,8 +97,11 @@ face colors and texture colors agree by construction.
 
 ## Heightmaps and streamed tiles (Earth today, any body tomorrow)
 
-- Base grid: `data/planets/earth_heightmap.bin` from NOAA ETOPO1, built by
-  `scripts/build-earth-heightmap.js` (0.05 degree, ~5.5 km cells; same header
+- Base grid: `data/planets/earth_heightmap.bin` from NOAA ETOPO 2022, built by
+  `examples/build_earth_grid.rs` (`cargo run --release --example
+  build_earth_grid`) from the 15 arc-second tiles that
+  `scripts/download-etopo2022.js` fetches, box-averaged 12x12 (7200x3600
+  cells, 0.05 degree, ~5.5 km; -11000..8900 m quantization window; same header
   family as HOSALB1, see `crates/humanity-terrain/src/planet_heightmap.rs`). When a heightmap
   loads, the RON's hand-tuned `sea_level` is OVERRIDDEN with the grid's true
   0 m position so the real coastline is exact; on load failure the game warns

@@ -105,8 +105,8 @@ pub struct PlanetDef {
     #[serde(default = "default_polar_cap_latitude")]
     pub polar_cap_latitude: f32,
     /// Optional REAL elevation grid, path relative to data/ (Earth ships
-    /// "planets/earth_heightmap.bin", built from NOAA ETOPO1 by
-    /// scripts/build-earth-heightmap.js). When present, vertex elevations
+    /// "planets/earth_heightmap.bin", built from NOAA ETOPO 2022 by
+    /// examples/build_earth_grid.rs). When present, vertex elevations
     /// come from this grid instead of the seeded noise, and `sea_level` is
     /// OVERRIDDEN at load time with the grid's true 0 m position so the
     /// real coastline is exact (see `PlanetHeightmap::sea_level_normalized`).

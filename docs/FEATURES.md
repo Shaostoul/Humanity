@@ -3841,7 +3841,7 @@ frustum planes, both during tree descent; built patches carry measured
 radial bounds for tight culls. Depth-scaled skirts seal cross-depth seams.
 Streaming: budgeted builds (6/frame, worst-error first), restricted descent
 (no holes ever), 256 MB LRU cache (64 MB warm floor after departure, roots
-pinned, renderer slots recycled). Below the heightmap's 0.1 deg resolution,
+pinned, renderer slots recycled). Below the heightmap's 0.05 deg resolution,
 3 octaves of seeded land-masked detail noise (~30 m) keep close terrain
 from going flat. Toggle in Settings > Graphics > Planets ("Chunked surface
 detail"), persisted in AppConfig.

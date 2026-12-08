@@ -326,8 +326,8 @@ pub(crate) struct EngineState {
     /// `solar_body_materials` below.
     pub(crate) planet_defs: std::collections::HashMap<String, PlanetDef>,
     /// Loaded real-elevation grids for defs whose `heightmap` field
-    /// points at a data file (Earth ships one: NOAA ETOPO1 downsampled
-    /// to 0.1 degrees, ~12.4 MB resident). Keyed by body id; a body
+    /// points at a data file (Earth ships one: NOAA ETOPO 2022 box-averaged
+    /// to 0.05 degrees, 7200x3600 u16 samples, ~52 MB resident). Keyed by body id; a body
     /// absent here falls back to procedural noise, so a missing or
     /// corrupt grid degrades gracefully instead of blanking the planet.
     // Arc-wrapped (v0.930): background sky-sphere builds share these

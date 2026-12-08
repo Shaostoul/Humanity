@@ -141,8 +141,9 @@ fn main() {
     println!("tiles accumulated: {tiles_done}/288");
     assert!(tiles_done == 288, "refusing to write a partial globe");
 
-    // Quantize + write HOSHGT1 (same header the JS builder writes; the Rust
-    // loader's quantize_meters test pins the round-trip).
+    // Quantize + write HOSHGT1 (the header planet_heightmap.rs documents;
+    // quantize_meters is the loader's own function, and its test pins the
+    // round-trip).
     let out_path = root.join("data/planets/earth_heightmap.bin");
     let mut out = Vec::with_capacity(23 + OUT_W * OUT_H * 2);
     out.extend_from_slice(b"HOSHGT1");
