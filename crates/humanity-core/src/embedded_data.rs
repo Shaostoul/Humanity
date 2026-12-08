@@ -90,7 +90,6 @@ pub const STARS_NEARBY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 // ── TOML config ─────────────────────────────────────────────────────
 pub const CONFIG_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/config.toml"));
 pub const CALENDAR_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/calendar.toml"));
-pub const INPUT_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/input.toml"));
 pub const PLAYER_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/player.toml"));
 
 // ── GUI theme (RON) ─────────────────────────────────────────────────
@@ -465,7 +464,6 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         // TOML
         "config.toml" => Some(CONFIG_TOML),
         "calendar.toml" => Some(CALENDAR_TOML),
-        "input.toml" => Some(INPUT_TOML),
         "player.toml" => Some(PLAYER_TOML),
 
         // RON — GUI
@@ -795,7 +793,6 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     // TOML
     "config.toml",
     "calendar.toml",
-    "input.toml",
     "player.toml",
     // RON
     "gui/theme.ron",

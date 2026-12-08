@@ -146,7 +146,8 @@ In egui 0.31 the mouse's side buttons are `PointerButton::Extra1` and `Extra2`; 
 winit's `MouseButton::Back` to `Extra1` and `Forward` to `Extra2`, and winit on Windows maps
 `WM_XBUTTONDOWN` with `XBUTTON1` to `Back` and `XBUTTON2` to `Forward` (read in the crates'
 sources, egui-winit 0.31.1 `lib.rs` and winit 0.30.13 `platform_impl/windows/event_loop.rs`). The
-game's bindings (`data/input.toml`) use only `Mouse0` and `Mouse1`; nothing in the code reads
+game's rebindable actions (`crates/humanity-core/src/input/bindings.rs`, `ACTIONS`) are keyboard keys only, and its
+own mouse handling (`src/engine/frame_mouse.rs`) reads only the left and right buttons; nothing in the code reads
 `Extra1`, `Extra2` or winit's `Back` and `Forward`. One trap: egui's text box moves the cursor a
 word left or right on **Alt+Left and Alt+Right** as well as Ctrl (`text_selection/cursor_range.rs`:
 "alt on mac, ctrl on windows"), so those keys can only mean Back and Forward while no text box has
@@ -767,8 +768,8 @@ One press does the first of these that applies:
   the HUD is its own frame. Escape brings back the page you left, with its menus. The urgent layer
   and tooltips still show over the world.
 - **The mouse's back and forward buttons in the world are game buttons, unbound by default**,
-  bindable in Settings > Controls (`data/input.toml` gains `Mouse3` and `Mouse4` as names; the
-  game's own buttons are `Mouse0` and `Mouse1` today). They never leave the world: a gaming mouse's
+  bindable in Settings > Controls (`bindings.rs` gains mouse button names beside its key names; the
+  game's own buttons are the left and right ones today, handled in `src/engine/frame_mouse.rs`). They never leave the world: a gaming mouse's
   side buttons are pressed by a gripping thumb, and being thrown out to a menu mid-fight is worse
   than pressing Escape. (Question 4: the other way is "back leaves the world like Escape".)
 - **Entering the world is not a history step:** Play leaves the history where it is, and leaving

@@ -13,7 +13,6 @@ data/
 ├── recipes.csv            ← Crafting recipes (inputs → outputs)
 ├── game.csv               ← Runtime-tunable gameplay settings
 ├── config.toml            ← Master config (graphics, paths, accessibility)
-├── input.toml             ← Keybindings (remappable)
 ├── calendar.toml          ← Calendar events (recurring + one-time)
 ├── player.toml            ← New player defaults (stats, spawn, starter gear)
 ├── quests/                ← Quest definitions (one RON file per quest chain)

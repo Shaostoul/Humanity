@@ -491,6 +491,34 @@ mod tests {
         assert_eq!(kb.hotbar_slot("KeyW"), None);
     }
 
+    /// The keymap has ONE source, [`ACTIONS`] (2026-12-08). `data/input.toml`, a keymap that came
+    /// with the 2026-03 port and that no code ever read, disagreed with this table on most keys
+    /// (it put skills on K, maps on L, Y and G, a cursor toggle on Z, a screenshot on F12) and sent
+    /// anyone editing game data to a file the game ignored. It was deleted rather than wired up,
+    /// because each action here is welded to its handler (the comment on [`GameAction`]). A data
+    /// file of key binds would be a second source again: wire it to [`Keybinds`] in the same
+    /// change, and change this test, or do not add it.
+    #[test]
+    fn the_keymap_has_one_source() {
+        fn tomls(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("data/ is readable").flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    tomls(&path, out);
+                } else if path.extension().is_some_and(|e| e == "toml") {
+                    out.push(path);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        tomls(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &mut files);
+        let keymaps: Vec<_> = files
+            .iter()
+            .filter(|p| std::fs::read_to_string(p).is_ok_and(|t| t.lines().any(|l| l.trim() == "[[bindings]]")))
+            .collect();
+        assert!(keymaps.is_empty(), "a key-binding data file the game does not read: {keymaps:?}");
+    }
+
     /// One key, one action: no default key appears twice across the table.
     /// (This is what makes `action_for` well-defined, and it is the invariant
     /// try_bind/force_bind maintain at runtime.)
