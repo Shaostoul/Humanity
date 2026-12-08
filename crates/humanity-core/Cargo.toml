@@ -36,6 +36,11 @@ toml = { workspace = true }
 csv = { workspace = true }
 bytemuck = { workspace = true }
 blake3 = { workspace = true }
+# text_find (2026-12-08, the search over a person's own messages): compatibility decomposition,
+# recomposition and the Mark category, the same Unicode algorithms the website's String.normalize
+# runs. Already in the build under bip39 (the recovery phrase), so it downloads nothing; ICU4X's
+# icu_normalizer (also in the build) was the other choice, and has no Mark lookup of its own.
+unicode-normalization = "0.1.26"
 # det_math (BUG-426, 2026-11-28): the same transcendental bits on every platform.
 libm = { workspace = true }
 notify = { workspace = true, optional = true }

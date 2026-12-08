@@ -719,6 +719,12 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .size(11.0)
                 .color(theme.text_secondary()),
             );
+            // What a lost or wiped device keeps and loses (gap C11 (a) of
+            // docs/design/mobile-pilot.md): the server holds direct messages for
+            // `dm_mailbox_ttl_days` (src/relay/storage/dms.rs, 30 by default), older ones live only
+            // here, and deleting the app's data (an uninstall on a phone, android/README.md) takes
+            // the key with it.
+            indented_note(ui, RichText::new(humanity_core::i18n::t("onboarding.lost_device")).size(11.0).color(theme.text_secondary()));
             ui.add_space(8.0);
             // Covered until the person shows them (widgets/phrase_cover.rs): a streamer showing
             // people what first run looks like must not put their words on screen by accident.

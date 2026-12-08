@@ -60,8 +60,10 @@ pub(crate) use modals::{card_name, create_p2p_group, draw_call_bar, draw_incomin
 use modals::{
     draw_add_server_modal, draw_commons_info_modal, draw_create_group_modal,
     draw_edit_channel_modal, draw_help_modal, draw_join_group_modal, draw_pins_modal,
-    draw_search_modal,
 };
+/// Finding words in messages (C12): on this device (`local_search`), a room on its server, the dialog.
+pub(crate) mod local_search;
+mod search_dialog;
 
 /// Who can reach me (step B): the refused-message notice and the Requests rail section.
 /// See `chat/reach.rs`.
@@ -343,10 +345,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         draw_help_modal(ctx, theme, state);
     }
 
-    // ── SEARCH MODAL ──
-    if state.chat_search_open {
-        draw_search_modal(ctx, theme, state);
-    }
+    // ── SEARCH DIALOG (and its search forgotten once it closed) ──
+    search_dialog::draw(ctx, theme, state);
 
     // ── PINS MODAL ──
     if state.chat_pins_open {
@@ -639,7 +639,7 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // A Go to message waiting for its row (the chat videos' dock): the list neither sticks to its
     // bottom nor animates while it waits, or egui's stick to the bottom would undo the jump to the
     // row (it puts the offset back at the end every frame the list was at its end).
-    let going_to_row = state.chat_video.go_to.is_some();
+    let going_to_row = state.chat_video.go_to.is_some() || state.chat_local_search.jump_waiting(std::time::Instant::now()); // or a found message
     let reduce = state.settings.reduce_motion; // a finger's flick keeps the list going (widgets/fling.rs)
     let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
         crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, ScrollArea::vertical().stick_to_bottom(!going_to_row).animated(!going_to_row).auto_shrink([false, false]), |ui| {

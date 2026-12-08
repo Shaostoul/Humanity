@@ -339,6 +339,19 @@ help if the attacker is sitting where the decrypted copy lives. Protect your
 device, use the passphrase protection we offer for your keys, and understand
 that the endpoint is always the last line, and it is yours to hold.
 
+**A lost phone keeps what only it had.** The same thing that protects you, keys
+and history kept on your own device, means a lost or wiped device takes its own
+copies with it. As of 8 December 2026: your 24-word recovery phrase on a new
+device brings back your account and the direct messages the server still holds,
+which it keeps for 30 days by default (a server's admins can set anything from
+1 to 365). Older direct messages lived only on the lost device. Uninstalling
+the phone app, or clearing a browser's data for the website, deletes your
+account's key from that device, and nothing of the app moves to a new phone by
+itself. Write the 24 words down. (Forward secrecy for direct messages, which is
+being built, will change one part of this: after it, past messages will come
+back by transfer from another of your devices or from an encrypted backup, not
+from the recovery phrase.)
+
 **Old backups age out, they do not vanish instantly.** When we dropped those
 plaintext tables, backups taken before the change still contained them until
 they rotate out over the following days. We do not pretend a change is

@@ -301,6 +301,19 @@ pub struct DmStore {
     me: String,
     body: StoreBody,
     seen: HashSet<String>,
+    /// Bumped whenever the messages a search reads change (a message kept, a conversation deleted,
+    /// a scratch pad note kept) and new for every store loaded, from one counter for the whole app,
+    /// so no two states of any store share a number. The search over the device's own messages
+    /// (gui/pages/chat/local_search.rs) tags what it found with it and searches again when it moves.
+    /// reuse: a version its source bumps on every change, not a kept result.
+    version: u64,
+}
+
+/// Where every store's `version` comes from.
+static NEXT_VERSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn next_version() -> u64 {
+    NEXT_VERSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 impl DmStore {
@@ -342,6 +355,7 @@ impl DmStore {
             me: identity_hex.to_string(),
             body: StoreBody::default(),
             seen: HashSet::new(),
+            version: next_version(),
         };
         if let Ok(raw) = std::fs::read(&store.path) {
             if let Some((nonce_bytes, ct)) = raw.split_first_chunk::<12>() {
@@ -384,6 +398,11 @@ impl DmStore {
 
     pub fn high_water(&self) -> i64 {
         self.body.high_water
+    }
+
+    /// The version of the messages a search reads (the field's doc says when it moves).
+    pub fn version(&self) -> u64 {
+        self.version
     }
 
     /// The device-to-device transfers this device knows of (engine/file_transfer.rs).
@@ -442,6 +461,7 @@ impl DmStore {
         });
         // Keep sorted by the signed timestamp (arrival order can differ).
         list.sort_by_key(|m| m.ts);
+        self.version = next_version();
         true
     }
 
@@ -1012,6 +1032,7 @@ impl DmStore {
         self.body.scratchpad.push(note);
         let over = self.body.scratchpad.len().saturating_sub(SCRATCHPAD_KEPT);
         self.body.scratchpad.drain(..over);
+        self.version = next_version();
     }
     /// The scratch pad's notes, oldest first.
     pub fn scratch_notes(&self) -> &[ScratchNote] {
@@ -1088,6 +1109,7 @@ impl DmStore {
         self.body.outbox.retain(|e| e.peer != peer);
         let gone = format!("{peer}\n");
         self.body.not_sent.retain(|k, _| !k.starts_with(&gone));
+        self.version = next_version();
     }
 
     /// The direct messages waiting for the server, oldest first (the outbox).

@@ -189,6 +189,11 @@ function step1(mnemonic, phraseLocked) {
 
     ${wordGrid}
 
+    <!-- What a lost device or a cleared browser keeps and loses (gap C11 (a) of
+         docs/design/mobile-pilot.md): the server holds direct messages for its
+         dm_mailbox_ttl_days, 30 by default; older ones live only in this browser. -->
+    <p class="ob-lost-device" style="font-size:.75rem;line-height:1.5;color:var(--text-muted);margin:0 0 var(--space-md)">${window.i18n ? window.i18n.t("onboarding.lost_device_web") : ""}</p>
+
     <p style="font-size:.75rem;color:var(--text-muted);margin:0 0 var(--space-lg)">Choose at least one backup method below. Two is better.</p>
 
     <!-- Option A: Paper -->

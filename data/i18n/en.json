@@ -199,7 +199,7 @@
     "type_message": "Type a message...",
     "script_symbols": "symbols",
     "script_unshown": "Some letters here cannot be shown on this computer ({{scripts}}): none of its fonts has them, so they appear as boxes.",
-    "search_tip": "Search messages in this channel",
+    "search_tip": "Find words in your messages",
     "send": "Send",
     "loading_image": "Loading image… {{file}}",
     "mention_title": "Mention: @{{partial}}",
@@ -373,7 +373,7 @@
       "rooms": "Rooms",
       "rooms_hint": "Back to the list of rooms and conversations. Pick one to open it.",
       "search": "Search messages",
-      "search_hint": "Search the messages in this room by their words or by who wrote them.",
+      "search_hint": "Finds words in this conversation or in all your private conversations, on this device. A room on a server can also be searched by its server.",
       "sounds": "Notification sounds",
       "sounds_hint": "Choose which messages play a sound on this device.",
       "switch_server": "Switch server",
@@ -3573,6 +3573,8 @@
     "pie_row_label": "{{name}}, {{share}}, {{value}}"
   },
   "onboarding": {
+    "lost_device": "If this device is lost: these 24 words on another device bring back your account and the direct messages the server still holds, which it keeps for 30 days unless it sets another time. Older direct messages were kept only on this device, so they do not come back. If the app's data is deleted (uninstalling the app on a phone does that), your account's key is gone from this device, and only these 24 words bring it back.",
+    "lost_device_web": "If this device is lost or this browser's data is cleared: these 24 words bring back your account and the direct messages the server still holds, which it keeps for 30 days unless it sets another time. Older direct messages were kept only in this browser, so they do not come back. Clearing this site's data deletes your account's key from this browser, and only these 24 words bring it back.",
     "next": "Next",
     "all_done": "Every step done.",
     "chain_card_hint": "Opens this guide's steps in a window, where you can tick them off or go to the page a step is about.",
@@ -4980,6 +4982,54 @@
     "mobile_data_load_hint": "Pictures in the chat load by themselves on mobile data too. Each one uses data.",
     "mobile_data_tap": "Tap to load",
     "mobile_data_tap_hint": "On mobile data each picture waits and shows its size. Tap Load on the ones you want to see."
+  },
+  "chat_find": {
+    "accents": "Match accents exactly",
+    "accents_hint": "Off: \"cafe\" also finds \"café\" and \"resume\" finds \"résumé\". On: only the same accents count. Marks that change a letter, as in Thai, Hindi or Japanese, always count.",
+    "ask_server": "Search on the server",
+    "ask_server_hint": "Sends your words to this room's server, which looks through the room's history and sends back what it finds.",
+    "box_hint": "Type the words you want to find. A message is found when every word you type is in it. Any language works, with or without spaces between words.",
+    "capped": "{{n}} messages found. The newest {{shown}} are shown: add a word to narrow it down.",
+    "close": "Close search",
+    "close_hint": "Closes the search.",
+    "found": {
+      "one": "{{n}} message found",
+      "other": "{{n}} messages found"
+    },
+    "from": "from {{name}}",
+    "from_user": "From who",
+    "from_user_hint": "Only messages from this person, by name. Used only when the room's server is asked.",
+    "group": "Group",
+    "groups_note": "Groups: only the group open now is searched. The others are unlocked only when you open them.",
+    "local_note": "Searched on this device only. The words you type are not sent anywhere.",
+    "locked": "Your private messages are locked on this device. Unlock your key first, then search.",
+    "not_open": "Your private messages are not open on this device yet. Open Direct messages once, then search.",
+    "nothing": "Nothing found.",
+    "placeholder": "Words to find",
+    "result_hint": "Opens this conversation at this message.",
+    "scope_here": "This conversation",
+    "scope_here_hint": "Looks only in the conversation open now.",
+    "scope_hint": "Where to look: this conversation, all your private conversations on this device, or, in a room, the room's history on its server.",
+    "scope_label": "Where to look",
+    "scope_private": "All my private conversations",
+    "scope_private_hint": "Looks in every direct message and the scratch pad kept on this device, and in the group open now.",
+    "scope_server": "This room, on its server",
+    "scope_server_hint": "Asks this room's server to look through the room's history. The server sees the words you search for.",
+    "scratch_pad": "Scratch pad",
+    "searching": {
+      "one": "Searching… {{n}} message found so far",
+      "other": "Searching… {{n}} messages found so far"
+    },
+    "server_none": "No results yet: type words and press Search on the server.",
+    "server_note": "This asks the room's server, which sees the words you search for. Only a room on a server can be searched this way: private conversations never are.",
+    "server_result_hint": "Opens this room at this message.",
+    "server_results": {
+      "one": "{{n}} result from the server",
+      "other": "{{n}} results from the server"
+    },
+    "title": "Find in messages",
+    "type_first": "Type a word to find it in your messages.",
+    "you": "You"
   },
   "chat_footer": {
     "empty": "No messages here yet.",
@@ -10272,6 +10322,13 @@
     "world_hint": "Where the lift happens. The load weighs its mass times this world's gravity, so the same load on the Moon needs about a sixth of the pull it needs on Earth. The ship's rim is where its spin makes the floor's gravity.",
     "world_choice": "{{world}} ({{pct}}% of Earth's gravity)",
     "world_ship_rim": "The ship's habitat rim (its spin)"
+  },
+  "storage_card": {
+    "body": "A browser may clear a site's data to free space, or after weeks without a visit. Here that data is your account's key and the messages kept in this browser. If it is cleared, only your 24-word recovery phrase brings your account back, so keep it written down.",
+    "dismiss": "Got it",
+    "dismiss_hint": "Hide this note in this browser. It comes back only if this browser's data for the site is cleared.",
+    "help": "Browsers are more likely to keep a site's data when you add it to your home screen or install it, bookmark it, or use it often.",
+    "title": "This browser has not promised to keep this site's data"
   },
   "studio": {
     "pane_preview": "Preview",

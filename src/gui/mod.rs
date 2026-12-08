@@ -677,6 +677,8 @@ pub struct GuiState {
     pub chat_search_query: String,
     /// Most recent search results (cleared when the modal closes).
     pub chat_search_results: Vec<ChatSearchResult>,
+    /// The search on this device and a chosen result (chat/local_search.rs, C12).
+    pub(crate) chat_local_search: crate::gui::pages::chat::local_search::LocalSearch,
     /// Pins per channel (id → list of pinned messages).
     /// Populated by `pins_sync` and `pin_added` server messages.
     pub chat_pins: std::collections::HashMap<String, Vec<ChatPin>>,
@@ -3275,6 +3277,7 @@ impl Default for GuiState {
             chat_search_open: false,
             chat_search_query: String::new(),
             chat_search_results: Vec::new(),
+            chat_local_search: Default::default(),
             chat_pins: std::collections::HashMap::new(),
             chat_pins_open: false,
             chat_edit_target: None,

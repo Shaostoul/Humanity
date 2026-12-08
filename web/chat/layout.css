@@ -278,8 +278,10 @@ header h1 {
 }
 .notice-note,
 .notice-empty { font-size: var(--text-xs); color: var(--text-muted); }
-/* iPhone: Add to Home Screen to get notifications (chat-notify.js showIosHomeCard, 2026-11-30). */
-.ios-home-card {
+/* iPhone: Add to Home Screen to get notifications (chat-notify.js showIosHomeCard, 2026-11-30), and
+   the browser that will not promise to keep this site's data (chat-storage-card.js, 2026-12-08). */
+.ios-home-card,
+.storage-card {
   margin: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   background: var(--bg-card);
@@ -288,10 +290,14 @@ header h1 {
   font-size: var(--text-sm);
   color: var(--text);
 }
-.ios-home-title { margin: 0 0 var(--space-xs); font-weight: 600; }
+.ios-home-title,
+.storage-card-title { margin: 0 0 var(--space-xs); font-weight: 600; }
 .ios-home-steps { margin: 0 0 var(--space-xs); padding-left: 1.4em; }
-.ios-home-why { margin: 0 0 var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); }
-.ios-home-close {
+.storage-card-body { margin: 0 0 var(--space-xs); }
+.ios-home-why,
+.storage-card-help { margin: 0 0 var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); }
+.ios-home-close,
+.storage-card-close {
   min-height: 44px;
   min-width: 44px;
   padding: 0 var(--space-md);

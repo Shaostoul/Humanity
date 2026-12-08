@@ -61,14 +61,18 @@ async function generateKeypair() {
 }
 
 async function requestPersistentStorage() {
+  let granted = false;
   try {
     if (navigator.storage && navigator.storage.persist) {
-      const granted = await navigator.storage.persist();
+      granted = await navigator.storage.persist();
       console.log('Persistent storage:', granted ? 'granted' : 'denied');
-      return granted;
     }
   } catch (e) { console.warn('Persistent storage request failed:', e); }
-  return false;
+  // A browser that did not promise to keep this site's data (or cannot be asked) is said on the
+  // chat page, in plain words, with what to do (chat-storage-card.js, gap C11 (b) of
+  // docs/design/mobile-pilot.md). Other pages that load this file have no card.
+  if (typeof window !== 'undefined' && window.HosStorageCard) window.HosStorageCard.show(granted);
+  return granted;
 }
 
 /** Save key backup to localStorage as redundancy (IndexedDB can be evicted). */

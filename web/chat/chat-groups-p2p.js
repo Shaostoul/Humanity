@@ -834,6 +834,9 @@
     if (typeof messageReactions !== 'undefined' && messageReactions) {
       Object.keys(messageReactions).forEach((k) => delete messageReactions[k]);
     }
+    // The lines as drawn, for the search on this device (chat-local-search.js), with a version.
+    ag.shown = [];
+    ag.shownVersion = (ag.shownVersion || 0) + 1;
     if (msgs.length === 0) {
       msgsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:var(--space-xl);font-size:0.8rem;">No messages yet. Be the first to chat, your messages are end-to-end encrypted under the group epoch key.</div>';
       return;
@@ -848,6 +851,7 @@
         : (labelFromMap || (m.author_fp || '').slice(0, 12) + '…');
       const fromKey = isMe ? myKey : (ag.fpToKey && ag.fpToKey[m.author_fp]) || m.author_fp;
       const el = addGroupMessage(authorName, m.text, m.created_at, fromKey, true);
+      if (el) ag.shown.push({ from: fromKey, name: authorName, text: m.text, ts: m.created_at });
       markGroupObjectId(el, m.object_id);
       if (!isMe) groupMessageWarnings(el, m.text, fromKey, m.created_at, authorName);
     }

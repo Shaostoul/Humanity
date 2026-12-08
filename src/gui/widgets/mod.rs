@@ -135,6 +135,9 @@ pub mod qr;
 /// icon, every one the same size on both apps (data/social/sites.json `logo_tile`). Web twin
 /// `HosProfileLinks.tileHtml` + `.logo-tile`. See `widgets/logo_tile.rs`.
 pub mod logo_tile;
+/// Text with the words a search found washed in the accent (2026-12-08, the search inside
+/// messages). Web twin `.hos-mark`. See `widgets/marked_text.rs`.
+pub mod marked_text;
 
 use egui::{Color32, Rect, RichText, CornerRadius, Sense, Stroke, Ui, Vec2};
 use super::theme::Theme;

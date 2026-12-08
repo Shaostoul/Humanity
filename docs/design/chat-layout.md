@@ -59,7 +59,7 @@ Native refs are `src/gui/pages/chat.rs` unless noted.
 | `draw_user_row` (1554) | `view/rightRail.js` → `userRow()` | one friend/member row |
 | `draw_panel_lock_button` (3991) | `view/layout.js` → `panelLock()` | rail lock toggle |
 | `draw_pins_modal` (217) | `view/modals/pins.js` | pinned messages |
-| `draw_search_modal` (281) | `view/modals/search.js` | message search |
+| `search_dialog::draw` (`chat/search_dialog.rs`) | `chat-local-search.js` + the search bar in `chat-ui.js` | message search: on this device, or a room on its server (2026-12-08) |
 | `draw_user_modal` (3195) | `view/modals/user.js` | user profile/context |
 | `draw_create_channel_modal` (3658) | `view/modals/createChannel.js` | |
 | `draw_add_server_modal` (3714) | `view/modals/addServer.js` | |

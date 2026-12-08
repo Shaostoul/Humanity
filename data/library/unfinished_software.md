@@ -46,6 +46,13 @@ version 1.0, and each one is unfinished in its own ways.
   for you. (Even while a server keeps running, it holds a waiting message for a
   limited time, 30 days unless it sets another; one your device has not
   collected by then is gone.)
+- **A lost phone takes its own copies with it.** Your recovery phrase on another
+  device brings back your account and the direct messages a server still holds
+  (30 days of them, unless it sets another time). Older direct messages were kept
+  only on the lost device, so they do not come back. Deleting the app's data
+  deletes your account's key with it: uninstalling the phone app does that, and
+  so does clearing a browser's data for the website. Nothing of the app moves to
+  a new phone by itself. Only your 24 words bring the account back.
 - **Something can work today and not tomorrow.** If you rely on a feature, check
   it after each update.
 

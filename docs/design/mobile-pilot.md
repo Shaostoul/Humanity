@@ -261,13 +261,41 @@ Ranked by how much each stops a person using it as their everyday chat.
 - **Pieces.** (a) The words, on the recovery phrase step and in F3: what a lost phone keeps and
   loses; small. (b) Say on the website when lasting storage was refused; small. (c) Scanning in the
   app, after C3's camera; medium.
+- **Built 2026-12-08: (a) and (b).** (a) The first run's recovery phrase step in both apps
+  (`src/gui/pages/main_menu.rs` `draw_step_identity`, `web/chat/chat-onboarding.js` step 1) says
+  the 24 words bring back the account and the direct messages the server still holds (30 days
+  unless it sets another), that older ones lived only on the device, and that deleting the app's
+  data (an uninstall on a phone, clearing the browser's data on the website) deletes the key. F3's
+  short Library page does not exist yet, so the same words went into the Library's "Unfinished
+  software" (`docs/user/rights/unfinished_software.md`, the list of what can go wrong) and "How
+  your privacy is built" (the things it cannot control); F3's page, when written, takes them
+  from there. A test holds that the days the words name are the relay's own default. (b) When
+  `navigator.storage.persist()` says no, or the browser cannot be asked, a card above the chat's
+  messages says what that means and what to do; "Got it" is remembered in that browser
+  (`web/chat/chat-storage-card.js`, `scripts/tests/storage-card-web.test.js`). (c) stays open.
 
 ### C12. Searching inside direct messages and groups (medium)
 
-Room search goes to the server (`src/gui/pages/chat/modals.rs` `draw_search_modal`, `GET /api/search`).
+Room search goes to the server (`GET /api/search`).
 Direct messages and groups are sealed, so the server cannot search them, and no search over the
 device's own store exists. A search over the local DM store (`src/net/dm_store.rs`) and the group
 logs, in both apps; medium.
+
+**Built 2026-12-08, both apps.** One search with three choices: this conversation, all my private
+conversations (every direct message on the device, the scratch pad, the group that is open), and
+in a room only, the room on its server (sent only when its button is pressed). The private choices
+read the device's own decrypted store and send nothing (tested with every way out made to throw,
+and by a scan of the code). Matching is a normalised substring match on letter edges, shared by
+both apps and held to one set of cases (`crates/humanity-core/src/text_find.rs`,
+`web/shared/text-find.js`, `tests/fixtures/text-find-cases.json`): case and accents ignored by
+choice, Thai, Chinese and Japanese found without spaces. Choosing a result opens the conversation
+at that message. The search runs a slice at a time (50,000 messages, measured in the tests) and
+reuses results only while the question and the store's version hold, never with reuse turned off.
+Native `src/gui/pages/chat/local_search.rs`, `search_dialog.rs`; web `web/chat/chat-local-search.js`.
+Not searched: a group other than the open one (its lines are fetched and opened only when it is
+opened, and search must not open anything new), and a room's history beyond what is loaded (the
+server choice covers it). Needs a phone to prove: the feel of typing a Thai or Chinese query on a
+phone keyboard, and the time on a cheap phone's processor.
 
 ## 2. Organising and voting (second)
 

@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 73dce0758ab777a095f89310b56232fe252b7b4071bc67292f905b2ed0839865
-Body checksum: d864014142149f22490d0a697634a9fab8123280caea37dd82facca04517ac80
+Fingerprint: a36f4ed230306b98c9a514cd7d2068a505f18edfcdb33d90ce5fd7cd3cb65053
+Body checksum: c027fe649311cc9612e50ea13c4147d3db95b15816014861a93b10b8d940f284
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (719)
 ================================================================================
@@ -3537,7 +3537,7 @@ tinystr 0.8.5
 tinyvec 1.13.3
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/tinyvec
-    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
+    Built into: every program (7)
     Texts: 2 LICENSE-APACHE.md; 357 LICENSE-MIT.md; 72 LICENSE-ZLIB.md
 
 to_method 1.1.0
@@ -3747,7 +3747,7 @@ unicode-ident 1.0.27
 unicode-normalization 0.1.26
     Licence: (MIT OR Apache-2.0) AND Unicode-3.0
     Repository: https://github.com/unicode-rs/unicode-normalization
-    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
+    Built into: every program (7)
     Texts: 380 COPYRIGHT; 11 LICENSE-APACHE; 378 LICENSE-MIT; 379 LICENSE-UNICODE
 
 unicode-properties 0.1.5

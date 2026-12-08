@@ -237,6 +237,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             crate::gui::widgets::app_line::draw(ui, theme, voice, if sender_parity { bg_even } else { bg_odd });
             continue;
         }
+        let row_top = ui.cursor().top(); // a found message's row is outlined from here (local_search.rs)
         let sender_id = format!("{:?}\u{1f}{}\u{1f}{}", msg.origin, msg.sender_key, msg.sender_name);
         let show_header = sender_id != last_sender;
         if show_header {
@@ -977,6 +978,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 pending_send_again = Some(words);
             }
         }
+        local_search::mark_row(ui, theme, &mut state.chat_local_search, msg, row_top);
     }
 
     ui.add_space(8.0);

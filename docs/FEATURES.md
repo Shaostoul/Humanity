@@ -478,6 +478,29 @@ Pin important messages to a channel.
 Full-text search across channels.
 - Server: `src/relay/api.rs` (`GET /api/search`)
 
+Search inside private conversations, on the device only (2026-12-08, gap C12 of
+`docs/design/mobile-pilot.md`). The chat's Search button opens one search (a dialog in the app, the
+search bar on the website) with three choices: "This
+conversation", "All my private conversations" (every direct message kept on this device, the scratch pad, and the
+group that is open) and, in a room only, "This room, on its server" (the old server search, sent only
+when its button is pressed). The private tabs read the device's own decrypted store (native
+`src/net/dm_store.rs`, web `hosDmStore`) and send nothing: a test runs the search with every way
+out made to throw, and a source scan holds that only the room button names the socket. Results show
+the conversation, the sender, the time and the found words washed in the accent in their context
+(native widget `src/gui/widgets/marked_text.rs`, web class `.hos-mark`); choosing one opens the
+conversation scrolled to that message and outlines it for 2 seconds. Matching is a normalised
+substring match on letter edges, the same in both apps (`crates/humanity-core/src/text_find.rs`,
+`web/shared/text-find.js`, both held to `tests/fixtures/text-find-cases.json`): case and accents
+ignored unless "Match accents exactly" is ticked, Thai, Chinese and Japanese found without spaces, a match
+never splitting a letter from its marks, every word of the query required. A blocked person's words,
+a file's address and key and a control message are never found; a file is found by its name. The
+search runs a few milliseconds a frame (native) or a slice per timer turn (web) and keeps the newest
+200 results; its results are reused only while the question and the store's version hold, and
+never with "turn off all reuse" (Dev page, `HUMANITY_NO_REUSE=1`; web `humanity_no_reuse`). A locked
+key is said, never searched. Native `src/gui/pages/chat/local_search.rs` and `search_dialog.rs`,
+tests `local_search_tests.rs`; web `web/chat/chat-local-search.js`, tests
+`scripts/tests/local-search-web.test.js` and `text-find-web.test.js`.
+
 ### File Upload
 Upload images and files to chat (10MB limit).
 - Server: `src/relay/api.rs` (`POST /api/upload`), `src/relay/storage/uploads.rs`
@@ -1248,6 +1271,19 @@ eye that hides again when the window closes or the app is left (2026-11-22, nati
 `src/gui/widgets/secret_field.rs`, web `web/shared/secret-field.js` on every `input[type=password]`).
 24-word backup phrase for identity recovery.
 - Web: `web/chat/crypto.js` (mnemonic generation/restoration)
+
+What a lost phone keeps and loses, said where the words are shown (2026-12-08, gap C11 (a) and (b)
+of `docs/design/mobile-pilot.md`): the first run's recovery phrase step in both apps (native
+`src/gui/pages/main_menu.rs` `draw_step_identity`, web `web/chat/chat-onboarding.js` step 1,
+keys `onboarding.lost_device` and `lost_device_web`) says the 24 words bring back the account and
+the direct messages the server still holds (its `dm_mailbox_ttl_days`, 30 by default), that older
+ones lived only on the device, and that deleting the app's data (an uninstall on a phone, clearing a
+browser's data for the site) deletes the key. The same is in the Library's "Unfinished software"
+and "How your privacy is built". On the website, when the browser will not promise to keep the
+site's data (`navigator.storage.persist()` says no, or cannot be asked), a card above the chat's
+messages says what that means and what to do, with "Got it" remembered in this browser
+(`web/chat/chat-storage-card.js`, shown by `crypto.js` `requestPersistentStorage`; tests
+`scripts/tests/storage-card-web.test.js`).
 
 ### Key Rotation
 Rotate keypair with dual-signed certificate (old + new keys).

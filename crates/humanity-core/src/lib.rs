@@ -102,6 +102,10 @@ pub mod reuse;
 /// Cutting text by characters, never by bytes, never panicking: every prefix and suffix cut of a
 /// string goes through it (2026-11-21; `tests/text_cut_lint.rs` keeps the byte cut from returning).
 pub mod text;
+/// Finding words inside text in every writing system: a normalised substring match aligned to
+/// letters, the search over a person's own messages (2026-12-08, gap C12; web/shared/text-find.js is
+/// its twin, both held to tests/fixtures/text-find-cases.json).
+pub mod text_find;
 /// A clock a test moves by hand, for code that decides things by elapsed time
 /// (BUG-152). Test builds only: this crate's own, and another crate's through the
 /// `test-support` feature its [dev-dependencies] turn on (the crate split, rung 1).

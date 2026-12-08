@@ -1210,6 +1210,27 @@ fn snapshot_notice_banner() {
     });
 }
 
+/// The search inside messages (C12, 2026-12-08): the dialog open over a room with "tower" typed,
+/// the room's loaded lines searched on this device, "towers" found inside two messages with the
+/// found letters washed in the accent, the three choices (the server one only in a room) and the
+/// accents box. The lines get fixed times (8 December 2026 from 12:30 UTC) so the picture holds.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_search() {
+    render_page_png("chat_search", 1280, 900, |ctx, theme, state| {
+        for (i, m) in state.chat_messages.iter_mut().enumerate() {
+            if m.timestamp_ms == 0 {
+                m.timestamp_ms = 1_796_733_000_000 + i as u64 * 60_000;
+            }
+        }
+        state.chat_search_open = true;
+        if state.chat_search_query.is_empty() {
+            state.chat_search_query = "tower".into();
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+
 /// The chat with the active server muted until unmuted: the bell with a slash on its row.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
