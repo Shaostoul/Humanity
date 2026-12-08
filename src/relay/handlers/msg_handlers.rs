@@ -411,6 +411,16 @@ const DM_ENVELOPE_MAX: usize = 131_072;
 /// Rows per dm_batch page.
 const DM_FETCH_PAGE: usize = 200;
 
+/// Envelope bytes per dm_batch page (BUG-465, 2026-12-08). A page is ONE websocket message, and
+/// 200 envelopes near DM_ENVELOPE_MAX are about 26 MB, past the 16 MiB frame limit of the
+/// desktop's websocket client (tungstenite's default, src/net/ws_client.rs): its fetch failed and
+/// retried for ever, and anyone holding a friendship pass could cause that in about two minutes.
+/// A page stops before this many envelope bytes (always carrying at least one envelope) and says
+/// more remain; every client already pages on `done: false`. 1 MiB rather than more: one page is
+/// one write to a socket, and a slow phone's socket that stalls on a large write falls behind the
+/// relay's broadcast channel (relay.rs `recv_skipping_lag`). About 200 ordinary DMs still fit.
+const DM_BATCH_BYTES: usize = 1024 * 1024;
+
 /// Wire-shape gate: the relay can't see inside a sealed envelope, but it
 /// CAN refuse to store anything that isn't one. There is no plaintext DM
 /// path in the v2 protocol at all — this replaces the old HIGH-1
@@ -592,8 +602,20 @@ pub async fn handle_dm_fetch(
             return;
         }
     };
-    let done = rows.len() <= DM_FETCH_PAGE;
-    rows.truncate(DM_FETCH_PAGE);
+    // Keep rows up to DM_FETCH_PAGE and DM_BATCH_BYTES (BUG-465), always at least one. Done only
+    // when every row fetched was kept: the extra row, or a row cut for bytes, means more remain.
+    let fetched = rows.len();
+    let mut keep = 0;
+    let mut bytes = 0;
+    for row in rows.iter().take(DM_FETCH_PAGE) {
+        if keep > 0 && bytes + row.content.len() > DM_BATCH_BYTES {
+            break;
+        }
+        bytes += row.content.len();
+        keep += 1;
+    }
+    let done = keep == fetched;
+    rows.truncate(keep);
     let messages: Vec<DmMailItem> = rows
         .into_iter()
         .map(|r| DmMailItem { id: r.id, content: r.content })
@@ -4425,6 +4447,39 @@ mod dm_mailbox_tests {
             }
         }
         assert_eq!(second, Some((3, true)));
+        // BUG-465: a page is also bounded by BYTES. Forty envelopes near the size limit are about
+        // 5 MB, so the first page must stop under DM_BATCH_BYTES and say more remain, and paging on
+        // must hand out every one exactly once. (Before the byte bound, 200 such envelopes made
+        // one ~26 MB dm_batch, past the desktop's 16 MiB frame limit, and its fetch failed for ever.)
+        let big = "e".repeat(DM_ENVELOPE_MAX - 100);
+        for _ in 0..40 {
+            st.db.mailbox_put("dana_key", &big).unwrap();
+        }
+        let mut after = 0;
+        let mut seen = 0;
+        let mut pages = 0;
+        loop {
+            block(handle_dm_fetch(&st, "dana_key", after, None));
+            let mut page = None;
+            while let Ok(msg) = rx.try_recv() {
+                if let RelayMessage::DmBatch { messages, done, .. } = msg {
+                    page = Some((messages, done));
+                }
+            }
+            let (messages, done) = page.expect("a dm_batch must arrive");
+            let bytes: usize = messages.iter().map(|m| m.content.len()).sum();
+            assert!(!messages.is_empty(), "every page carries at least one envelope");
+            assert!(bytes <= DM_BATCH_BYTES, "a page of {bytes} bytes is past the byte bound");
+            seen += messages.len();
+            pages += 1;
+            after = messages.last().unwrap().id;
+            if done {
+                break;
+            }
+            assert!(pages < 40, "paging must end");
+        }
+        assert_eq!(seen, 40, "every envelope handed out exactly once");
+        assert!(pages >= 2, "five megabytes of envelopes cannot fit one page");
         // Serialized: the ref rides as `ref`, and is left out when there is none.
         let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, fetch_ref: Some("f2".into()) }).unwrap();
         assert_eq!(page["ref"], "f2");
