@@ -37,6 +37,9 @@ for old in tools media shared-files; do
   rm -f "$DST/${old}.html"
 done
 rm -f "$DST/pages/tools-app.js" "$DST/shared/media.css"
+# Retired 2026-12-08: the space background became a ladder of sizes (shared/bg/galaxy-core-<width>.jpg,
+# scripts/gen-web-galaxy-bg.js); the single picture and the hero crop nothing used went with it.
+rm -f "$DST/shared/bg/galaxy-core.jpg" "$DST/shared/bg/galaxy-core-hero.jpg"
 rm -f "$DST"/pages/media-*.js
 # Retired 2026-10-20 with the app's Platform tab: its developer tools are the Dev tab (the website's
 # /dev), its Calculator, Notes, Calendar and Browser are on Apps, and Recovery is linked from

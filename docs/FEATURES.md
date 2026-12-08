@@ -2095,6 +2095,19 @@ Global context switch between real-life tools and simulation mode. Stored in loc
 Theme toggle with CSS variables.
 - Web: `web/shared/shell.js`, `web/shared/theme.css`
 
+### Space background (website, v0.861.9; a ladder of sizes since 2026-12-08)
+The faint galactic core behind every page, a crop of our own Milky Way bake, with a slow drift and
+scroll parallax; hidden in the light theme and high contrast, off in Settings, still under reduced
+motion. It arrives as a ladder: a 64x36 copy written into shell.js shows blurred with the page's
+first frame (nothing to download), then the 640-wide step (about 12 KB), then the one step that fits
+the screen (1280, 1920 or 2560 wide; device pixels counted up to 2x, so a phone never fetches 2560),
+each progressive JPEG fading in once decoded. Save-data stops at 640; a hidden sky fetches nothing.
+The Maps page draws the same steps behind space views. Website only (the desktop app has the real sky).
+- Web: `web/shared/shell.js` (`SPACE_LADDER`, `spaceLadderPlan`, `window.hosSpaceSteps`),
+  `web/shared/bg/galaxy-core-<width>.jpg`, `web/pages/maps-app.js` (`loadGalaxySky`)
+- Made by `scripts/gen-web-galaxy-bg.js` (sharp; writes the files and the shell.js lines), held by
+  `scripts/tests/space-bg-ladder-web.test.js`
+
 ### Onboarding Tour (the first five minutes)
 A short guided tour on both apps (2026-10-23): the recovery phrase written down, a first
 message, the first steps in the world, and where help lives. A small card in the corner, never
