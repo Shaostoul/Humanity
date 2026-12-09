@@ -304,6 +304,14 @@ scripts/check-library-fresh.js` (in `just preflight`) now refuses a stale copy.
 **Infinite-of-X.** Anything that can exist more than once is a data file, not code: no hardcoded
 arrays of domain objects, no `vec![Thing::a(), Thing::b(), Thing::c()]`. The checklist every new
 feature must pass: `docs/design/infinite-of-x.md`.
+**Moddable with a text editor (operator, 2026-12-08).** Verbatim: "Can we not make all bindings
+rebindable in a human readable format editable with a text editor like notepad++? The notepad
+fallback always ensure people can edit variables we want editable without requiring rebuilding the
+exe. If someone wants to cheat or mod the game in any way we want to make it easy." So anything a
+person might want to change (key bindings, tuning numbers, rules, widget layouts) lives in a
+human-readable data file (TOML, RON, CSV, JSON) that Notepad can edit and the running app reloads,
+beside its in-app control; never only in Rust. Code holds what an action DOES; data holds which key,
+number or rule drives it. (Corrects 1f2ddc708, which kept the keymap in code "on purpose".)
 
 **The removed tables stay removed (privacy hardening, 2026-08-23/24).** The relay no longer has
 `direct_messages`, `listing_messages`, `groups`/`group_members`/`group_messages` or `follows`, nor
