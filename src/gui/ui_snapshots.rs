@@ -6628,6 +6628,78 @@ fn snapshot_curriculum() {
         crate::gui::pages::library::draw(ctx, theme, state);
     });
 }
+
+/// The Library's fourth face, Things (2026-12-08, docs/design/library-catalog.md): the shipped
+/// catalog read once, opened at `place` in `view` and searched for `search`, then the page drawn.
+fn library_things(name: &str, px: (u32, u32), phone: bool, view: crate::gui::pages::library::ThingsView, place: &str, search: &str) {
+    use crate::gui::pages::library as lib;
+    let ready = std::cell::Cell::new(false);
+    let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if !ready.replace(true) {
+            lib::use_things(lib::Things::from_dir(&humanity_core::storage::data_dir()));
+            lib::set_things_view(view);
+            lib::show_place(state, place);
+            lib::set_things_search(search);
+        }
+        lib::draw(ctx, theme, state);
+    };
+    if phone {
+        render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
+    } else {
+        render_page_png(name, px.0, px.1, frame);
+    }
+}
+
+/// Every real thing as tiles: the shelves of lists, the view toggle, a tile each.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_tiles() {
+    library_things("library_things_tiles", (1280, 900), false, crate::gui::pages::library::ThingsView::Cards, "things", "");
+}
+
+/// The plants as the detailed list: a row each with its kind, its sentence and its numbers.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_list() {
+    library_things("library_things_list", (1280, 900), false, crate::gui::pages::library::ThingsView::List, "things/plants", "");
+}
+
+/// The plants as the spreadsheet: their columns with units, the kinds as chips.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_table() {
+    library_things("library_things_table", (1280, 900), false, crate::gui::pages::library::ThingsView::Table, "things/plants", "");
+}
+
+/// Garlic's entry: the real plant's numbers with their ranges, the game's, what it is harvested as,
+/// its good neighbours, where it is used.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_entry() {
+    library_things("library_things_entry", (1280, 900), false, crate::gui::pages::library::ThingsView::Cards, "thing/plants/garlic", "");
+}
+
+/// On a phone (412 x 915 points drawn at 2x, the bars grey): the reader alone with the Shelves and
+/// Reading buttons, a search for "garlic" as tiles.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_phone() {
+    library_things("library_things_phone", PHONE_UPRIGHT, true, crate::gui::pages::library::ThingsView::Cards, "things", "garlic");
+}
+
+/// The phone's spreadsheet: the plants' columns scroll sideways inside the reader.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_phone_table() {
+    library_things("library_things_phone_table", PHONE_UPRIGHT, true, crate::gui::pages::library::ThingsView::Table, "things/plants", "");
+}
+
+/// The phone's entry for garlic.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_things_phone_entry() {
+    library_things("library_things_phone_entry", PHONE_UPRIGHT, true, crate::gui::pages::library::ThingsView::Cards, "thing/plants/garlic", "");
+}
 // snapshot_governance is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
 page_snapshot!(snapshot_identity, "identity", identity, 1280, 900);

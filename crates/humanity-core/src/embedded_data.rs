@@ -283,6 +283,14 @@ pub const TRADE_GOODS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const ECONOMY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/economy.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
 pub const CREATURES_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/creatures.csv"));
+/// The Library's catalog of things (2026-12-08, docs/design/library-catalog.md): which lists it
+/// shows and their columns, and the three lists it reads that nothing above builds in, so the page
+/// still shows everything when the data folder is missing.
+pub const THINGS_CATEGORIES_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/things/categories.csv"));
+pub const THINGS_COLUMNS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/things/columns.csv"));
+pub const ATTACHMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attachments.csv"));
+pub const MOUNT_KINDS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mount_kinds.csv"));
+pub const ENCHANTMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/enchantments.csv"));
 pub const LIVESTOCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/livestock.ron"));
 /// What each kept animal eats and drinks (2026-10-12, systems::animal_care).
 pub const LIVESTOCK_CARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/care.ron"));
@@ -590,6 +598,11 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "trade_goods.ron" => Some(TRADE_GOODS_RON),
         "economy.ron" => Some(ECONOMY_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
+        "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
+        "things/columns.csv" => Some(THINGS_COLUMNS_CSV),
+        "attachments.csv" => Some(ATTACHMENTS_CSV),
+        "mount_kinds.csv" => Some(MOUNT_KINDS_CSV),
+        "enchantments.csv" => Some(ENCHANTMENTS_CSV),
         "safety/report_reasons.json" => Some(REPORT_REASONS_JSON),
         "safety/file_risks.json" => Some(FILE_RISKS_JSON),
         "safety/warnings.json" => Some(WARNINGS_JSON),
@@ -889,6 +902,11 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "economy.ron",
     "equipment.csv",
     "creatures.csv",
+    "things/categories.csv",
+    "things/columns.csv",
+    "attachments.csv",
+    "mount_kinds.csv",
+    "enchantments.csv",
     "entities/livestock.ron",
     "livestock/care.ron",
     "entities/wild_spawns.ron",

@@ -1,0 +1,67 @@
+{
+  "about": "What the small catalog in this folder must give in BOTH apps (docs/design/library-catalog.md, rung 1). The native model (src/gui/pages/library/things_tests.rs) and the website's (scripts/tests/library-things-web.test.js) each read these files and must match every line: the same things in the same order for each query, the same links, the same reverse links, the same pairs, the same things made up, the same All counts, the same ranges ([lowest, highest, how many], or null when there is none to show). A thing is <list>/<id>; an id no list holds is <id>:none. sort is best, name, list, kind or field:<column>.",
+  "cases": [
+    { "what": "every real thing, no search: by name, a leading The set aside",
+      "query": { "text": "", "list": null, "kind": null, "made_up": false, "sort": "best", "descending": false },
+      "keys": ["herbs/basil", "tools/fork", "herbs/garlic", "tools/garlic_bulb", "tools/garlic_press", "tools/hanger", "herbs/onion", "tools/onion_bulb"] },
+    { "what": "a search: the name equal first, then names starting with it",
+      "query": { "text": "garlic", "list": null, "kind": null, "made_up": false, "sort": "best", "descending": false },
+      "keys": ["herbs/garlic", "tools/garlic_bulb", "tools/garlic_press"] },
+    { "what": "a search found in the kind and the sentence too: names containing it before the rest",
+      "query": { "text": "bulb", "list": null, "kind": null, "made_up": false, "sort": "best", "descending": false },
+      "keys": ["tools/garlic_bulb", "tools/onion_bulb", "herbs/garlic", "herbs/onion"] },
+    { "what": "every word of a search must be found",
+      "query": { "text": "press garlic", "list": null, "kind": null, "made_up": false, "sort": "best", "descending": false },
+      "keys": ["tools/garlic_press"] },
+    { "what": "the things made up for the game, apart: an alien herb and the dust only it gives",
+      "query": { "text": "", "list": null, "kind": null, "made_up": true, "sort": "best", "descending": false },
+      "keys": ["tools/glow_dust", "herbs/star_moss"] },
+    { "what": "one list by a number column, smallest first; a retired row is not listed",
+      "query": { "text": "", "list": "tools", "kind": null, "made_up": false, "sort": "field:weight_kg", "descending": false },
+      "keys": ["tools/hanger", "tools/fork", "tools/garlic_bulb", "tools/onion_bulb", "tools/garlic_press"] },
+    { "what": "the same, largest first",
+      "query": { "text": "", "list": "tools", "kind": null, "made_up": false, "sort": "field:weight_kg", "descending": true },
+      "keys": ["tools/garlic_press", "tools/onion_bulb", "tools/garlic_bulb", "tools/fork", "tools/hanger"] },
+    { "what": "one kind within a list",
+      "query": { "text": "", "list": "tools", "kind": "food", "made_up": false, "sort": "name", "descending": false },
+      "keys": ["tools/garlic_bulb", "tools/onion_bulb"] },
+    { "what": "by list, then name",
+      "query": { "text": "", "list": null, "kind": null, "made_up": false, "sort": "list", "descending": false },
+      "keys": ["herbs/basil", "herbs/garlic", "herbs/onion", "tools/fork", "tools/garlic_bulb", "tools/garlic_press", "tools/hanger", "tools/onion_bulb"] },
+    { "what": "by kind, then name",
+      "query": { "text": "", "list": null, "kind": null, "made_up": false, "sort": "kind", "descending": false },
+      "keys": ["herbs/garlic", "herbs/onion", "tools/fork", "tools/garlic_bulb", "tools/onion_bulb", "herbs/basil", "tools/garlic_press", "tools/hanger"] },
+    { "what": "by name, Z to A",
+      "query": { "text": "", "list": null, "kind": null, "made_up": false, "sort": "name", "descending": true },
+      "keys": ["tools/onion_bulb", "herbs/onion", "tools/hanger", "tools/garlic_press", "tools/garlic_bulb", "herbs/garlic", "tools/fork", "herbs/basil"] },
+    { "what": "a list that only adds numbers to another's things, opened on its own: its names borrowed",
+      "query": { "text": "", "list": "uses", "kind": null, "made_up": false, "sort": "best", "descending": false },
+      "keys": ["uses/fork"] }
+  ],
+  "names": { "uses/fork": "The Fork", "tools/fork": "The Fork" },
+  "links": {
+    "herbs/garlic harvest_item": ["tools/garlic_bulb"],
+    "herbs/garlic companions": ["herbs/onion", "herbs/basil"],
+    "tools/fork made_from": ["steel:none"],
+    "tools/garlic_press made_from": ["tools/fork", "tools/garlic_bulb"]
+  },
+  "back": {
+    "tools/garlic_bulb": ["herbs/garlic harvest_item", "tools/garlic_press made_from"],
+    "tools/fork": ["tools/garlic_press made_from"],
+    "herbs/basil": ["herbs/garlic companions"]
+  },
+  "pairs": {
+    "tools/garlic_press offers": ["tools/hanger"],
+    "tools/hanger fits": ["tools/garlic_press"]
+  },
+  "same": { "tools/fork": ["tools/fork", "uses/fork"], "uses/fork": ["uses/fork", "tools/fork"] },
+  "made_up": ["herbs/star_moss", "tools/glow_dust"],
+  "count_all": { "real": 8, "made_up": 2 },
+  "ranges": {
+    "tools/garlic_bulb weight_kg": [0.01, 0.2, 3],
+    "tools/garlic_press weight_kg": [0.02, 0.3, 2],
+    "herbs/garlic growth_days": [120, 240, 2],
+    "tools/fork weight_kg": null,
+    "herbs/basil growth_days": null
+  }
+}

@@ -20,8 +20,9 @@
 //     pages/, shared files under shared/). Read from git history, so nothing has to remember.
 //  2. The check catches what it is for: with a removal taken out of the script it names exactly
 //     the file that would stay live.
-//  3. The data step publishes git's list of tracked JSON, not a wildcard over data/, and refuses
-//     a folder that is not a git checkout.
+//  3. The data step publishes git's list of tracked JSON and CSV (the CSVs since 2026-12-08, for
+//     the Library's catalog of things), not a wildcard over data/, and refuses a folder that is
+//     not a git checkout.
 //  4. No removal names a file the website still ships. The removals run before the copy, so such
 //     a file survives only by being copied back. Red, 2026-10-20, on the script as v0.1526.1
 //     shipped it: "these files are shipped AND removed: + 'pages/shared-files-upload.js'" (the
@@ -113,7 +114,7 @@ function stillLive(text, files) {
 
 // True when the data step copies a wildcard over the server's data/ folder.
 function publishesWildcard(text) {
-  return /rsync[^\n]*(\\\n[^\n]*)*--include='\*\.json'[^\n]*(\\\n[^\n]*)*"\$SRC\/data\/"/.test(text);
+  return /rsync[^\n]*(\\\n[^\n]*)*--include='\*\.(?:json|csv)'[^\n]*(\\\n[^\n]*)*"\$SRC\/data\/"/.test(text);
 }
 
 const scriptText = () => fs.readFileSync(SCRIPT, 'utf8');
@@ -162,10 +163,10 @@ test('the check names the file a missing removal would leave live (a check that 
   assert.deepStrictEqual(stillLive(noMediaGlob, sample), ['pages/media-panes.js']);
 });
 
-test('the deploy publishes only the data JSON the repo tracks', () => {
+test('the deploy publishes only the data JSON and CSV the repo tracks', () => {
   const text = scriptText();
   assert.ok(!publishesWildcard(text), 'the data step publishes a wildcard over data/');
-  assert.match(text, /ls-files -z -- 'data\/\*\.json' \| rsync -a --from0 --files-from=- "\$SRC\/" "\$DST\/"/);
+  assert.match(text, /ls-files -z -- 'data\/\*\.json' 'data\/\*\.csv' \| rsync -a --from0 --files-from=- "\$SRC\/" "\$DST\/"/);
   assert.match(text, /not a git checkout[^\n]*refusing/);
   // The old line, which this check exists to catch.
   const old = `rsync -a --prune-empty-dirs \\\n  --include='*/' --include='*.json' --exclude='*' \\\n  "$SRC/data/" "$DST/data/"`;

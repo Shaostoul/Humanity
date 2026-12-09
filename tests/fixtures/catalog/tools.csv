@@ -1,0 +1,8 @@
+id,name,category,description,weight_kg,made_from,offers,fits,retired
+fork,The Fork,cutlery,A tine tool for eating.,0.05,steel,,,
+garlic_bulb,Garlic Bulb,food,A head of garlic.,0.06,,,,
+onion_bulb,Onion Bulb,food,An onion.,0.2,,,,
+glow_dust,Glow Dust,food,Dust from star moss.,0.01,,,,
+garlic_press,Garlic Press,kitchen,Presses garlic cloves.,0.3,fork|garlic_bulb,hook,,
+old_press,Old Press,kitchen,A press no longer made.,0.4,,,,true
+hanger,Hanger,kitchen,A hook to hang a press on.,0.02,,,hook,

@@ -116,10 +116,14 @@ mkdir -p "$DST/data"
 # as root, and git refuses such a checkout without it (relay-follow-releases.sh does the same).
 src_git() { git -c safe.directory="$SRC" -C "$SRC" "$@"; }
 if ! src_git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "sync-web-root: $SRC is not a git checkout, so the game data's JSON cannot be told from the server's own files; refusing to copy data/" >&2
+  echo "sync-web-root: $SRC is not a git checkout, so the game data's files cannot be told from the server's own; refusing to copy data/" >&2
   exit 1
 fi
-src_git ls-files -z -- 'data/*.json' | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
+# And the tracked data CSVs (2026-12-08): the Library's catalog of things on the website
+# (web/pages/library-things.js) reads data/things/categories.csv and then every list it names
+# (plants.csv, items.csv, chemistry/elements.csv, ...), the same files the app reads. Tracked only,
+# for the reason above.
+src_git ls-files -z -- 'data/*.json' 'data/*.csv' | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents
 # the native Library reads from disk.
 rsync -a --delete "$SRC/data/library/" "$DST/data/library/"
@@ -128,7 +132,7 @@ rsync -a --delete "$SRC/data/library/" "$DST/data/library/"
 # this checkout, which a deploy has just set to main: so the tab never asks GitHub's API and never
 # sends a reader's address to GitHub (BUG-281, 2026-11-07). The commit's subject is one line; its
 # backslashes and quotes are escaped for JSON and any control character dropped. Outside data/, on
-# purpose: the website's data/ holds only the tracked JSON above.
+# purpose: the website's data/ holds only the tracked JSON and CSV above.
 mkdir -p "$DST/dev-info"
 if subject=$(src_git log -1 --format=%s 2>/dev/null) && at=$(src_git log -1 --format=%cI 2>/dev/null); then
   subject=$(printf '%s' "$subject" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037')

@@ -1,0 +1,5 @@
+id,name,type,description,growth_days,harvest_item,companions
+garlic,Garlic,bulb,A bulb of cloves.,240,garlic_bulb,onion|basil
+onion,Onion,bulb,A layered bulb.,120,onion_bulb,garlic
+basil,Basil,herb,A leafy herb.,60,,
+star_moss,Star Moss,alien,A moss that glows.,30,glow_dust,

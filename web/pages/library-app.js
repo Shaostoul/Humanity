@@ -8,7 +8,6 @@
 
   var MANIFEST_URL = '/data/library/index.json';
   var DOC_BASE = '/data/library/';
-  var GLOSSARY_URL = '/data/glossary.json';
   var SEARCH_URL = '/data/library/search-index.json';
   var SYLLABUS_URL = '/data/curriculum/syllabus.json';
 
@@ -23,6 +22,9 @@
   var searchQuery = '';
   var syllabus = null;      // fetched in the background at load; 10 KB gzipped
   var curFilter = '';       // '' | written | absent | lethal | locale
+  // Things (2026-12-08, docs/design/library-catalog.md): every thing the data holds, drawn by
+  // web/pages/library-things.js (the twin of src/gui/pages/library/things_view.rs). Made on first use.
+  var thingsView = null;
   // Which rail sections (Learn, The Accord, ...) and categories are unfolded.
   // The rail shows the PATH to the open document, plus whatever the reader
   // unfolded or folded by hand, which is remembered here (category by index,
@@ -76,6 +78,8 @@
   }
 
   function contentEl() { return document.getElementById('lib-content'); }
+  /** Words by key from data/i18n/en.json (shell.js loads i18n; until it has, the key). */
+  function libWord(key) { return window.i18n && window.i18n.t ? window.i18n.t(key) : key; }
 
   /* Deep links: /library#the-five-adversaries opens that doc directly.
      Slugs match the /accord convention (filename minus .md, _ -> -), so the
@@ -120,6 +124,8 @@
     var hist = takeHistoryFlag();
     if (frag === 'curriculum') { openCurriculum(hist); return true; }
     if (frag === 'dictionary') { openDictionary(hist); return true; }
+    // The catalog's places, the app's grammar too: things, things/<list>, thing/<list>/<id>.
+    if (/^things(\/|$)/.test(frag) || /^thing\//.test(frag)) { openThings(frag, hist); return true; }
     var parts = splitFragment(location.hash.replace(/^#/, ''));
     var hit = findBySlug(parts.slug);
     if (hit) openDoc(hit.ci, hit.di, true, parts.anchor, hist);
@@ -486,6 +492,10 @@
     html += '<div class="lib-special">' +
       '<button class="lib-doc' + (current === 'dictionary' ? ' active" aria-current="page' : '') +
       '" data-dict="1" style="padding-left:0;font-weight:600;">Dictionary</button>' +
+      // Things (2026-12-08): its words and its hint by key.
+      '<button class="lib-doc lib-special-doc' + (current === 'things' ? ' active" aria-current="page' : '') +
+      '" data-things="1" data-i18n-tip="library.things_hint" data-tip-desc="' + esc(libWord('library.things_hint')) + '">' +
+      esc(libWord('library.things')) + '</button>' +
       '<button class="lib-doc' + (current === 'curriculum' ? ' active" aria-current="page' : '') +
       '" data-curriculum="1" style="padding-left:0;font-weight:600;">What there is to learn</button>' +
     '</div>';
@@ -565,6 +575,8 @@
     if (dictBtn) dictBtn.addEventListener('click', function() { openDictionary(); });
     var curBtn = rail.querySelector('[data-curriculum]');
     if (curBtn) curBtn.addEventListener('click', function() { openCurriculum(); });
+    var thingsBtn = rail.querySelector('[data-things]');
+    if (thingsBtn) thingsBtn.addEventListener('click', function() { openThings('things'); });
     if (railHadFocus) {
       var focusTo = focusOrder
         ? rail.querySelector('[data-order="' + focusOrder + '"]')
@@ -1053,6 +1065,40 @@
       });
     });
   }
+  /* ── Things: the catalog of every thing the data holds ──
+     web/pages/library-things.js reads data/things/ and draws the list and the entries into the
+     reader; this only opens it at a place and keeps the address in step. */
+  function openThings(frag, keepPosition) {
+    current = 'things';
+    renderRail();
+    var el = contentEl();
+    if (!thingsView) {
+      thingsView = new window.HosThings.Catalog(el, {
+        onPlace: function(place, push) {
+          var h = '#' + place;
+          if (location.hash === h) return;
+          if (push && history.pushState) history.pushState(null, '', h);
+          else if (history.replaceState) history.replaceState(null, '', h);
+          announceDoc();
+        },
+        onWord: function(term) { dictQuery = term; openDictionary(); },
+        glossary: function() { return glossary; },
+      });
+    }
+    thingsView.host = el;
+    // The dictionary's words for "Words to know": at once when the page's copy is there, else a
+    // redraw when it arrives.
+    var now = true;
+    withGlossary(function() { if (!now && current === 'things') thingsView.draw(); });
+    now = false;
+    if (thingsView.things) thingsView.go(frag);
+    else {
+      thingsView.draw();
+      thingsView.read(function() { if (current === 'things') thingsView.go(frag); });
+    }
+    if (!keepPosition) { readerToTop(el); revealReader(); }
+  }
+
   /* ── Dictionary: every glossary term, searchable ── */
   function openDictionary(keepPosition) {
     current = 'dictionary';
@@ -1062,16 +1108,20 @@
     // document; start the Dictionary at its top (its search box), not at the
     // old scroll depth. Not in renderDictionary(), which runs on every keystroke.
     if (!keepPosition) { readerToTop(contentEl()); revealReader(); }
-    if (!glossary) {
-      fetch(GLOSSARY_URL, { cache: 'no-cache' })
-        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
-        .then(function(j) { glossary = j; if (current === 'dictionary') renderDictionary(); })
-        .catch(function(err) {
-          console.error('library: could not load glossary', err);
-          glossary = { terms: {}, categories: {} };
-          if (current === 'dictionary') renderDictionary();
-        });
-    }
+    if (!glossary) withGlossary(function() { if (current === 'dictionary') renderDictionary(); });
+  }
+
+  /** The dictionary: the copy /shared/glossary.js already fetched (library.html loads it before
+   *  this script), so the page never asks for glossary.json twice (2026-12-08). `then` runs once
+   *  it has loaded or failed; failed, or on a page without glossary.js, the dictionary is empty. */
+  function withGlossary(then) {
+    if (glossary) { then(); return; }
+    var g = window.glossary;
+    if (!g || typeof g.whenLoaded !== 'function') { glossary = { terms: {}, categories: {} }; then(); return; }
+    g.whenLoaded(function(ok) {
+      if (!glossary) glossary = ok ? { terms: g.terms, categories: g.categories } : { terms: {}, categories: {} };
+      then();
+    });
   }
 
   function renderDictionary() {

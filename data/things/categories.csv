@@ -1,0 +1,49 @@
+# The Library's catalog of things (docs/design/library-catalog.md): every list of things the data
+# holds, one row each. A new list is one row here and nothing else: the desktop app's Library
+# (src/gui/things/) and the website's (web/pages/library-things.js) read this file, then read each
+# row's file as a table, generically. Which columns each list shows, and their units, are rows of
+# data/things/columns.csv. The words a person reads (a list's name, its explanation) are keys in
+# data/i18n/en.json: things.cat.<id> and things.cat.<id>_hint, things.shelf.<shelf>; a row whose
+# words are missing still shows, under its id.
+#
+# Columns:
+#   id            - the list's id (lower case, underscores)
+#   shelf         - the row of buttons it sits on: living, made, matter, game (things.shelf.<shelf>)
+#   file          - its file under data/ (any CSV with a header row; # lines are notes)
+#   key           - the column that names a row uniquely (its id)
+#   name          - the column holding its name, or <list>.<column> to borrow the name of the row
+#                   with the same key in another list (an attachment's name is its item's)
+#   text          - the column saying what it is in a sentence (or <list>.<column>, as name)
+#   group         - the column that sorts it into kinds (its buttons, and "others of its kind" for
+#                   the ranges); empty when it has none
+#   sub           - a second, finer kind column; empty when it has none
+#   listed        - yes: a list of its own; no: its rows only add their numbers to the entry of the
+#                   same thing in the list named in joins (equipment adds wearing and holding
+#                   numbers to an item)
+#   joins         - the list whose ids this file shares (attachments and equipment are items too),
+#                   so one thing is one entry wherever its numbers live; empty when none
+#   skip_when     - rows never shown, as conditions joined by |: column=value, column=start*,
+#                   column=* (any value at all). Enchantments that would change something real never
+#                   reach the Library (docs/design/respawn-and-revival.md 4.4)
+#   made_up_when  - rows that are made up for the game (magic, alien life, monsters), the same
+#                   conditions. A made-up row is marked as made up wherever it shows and is listed
+#                   under "Made up for the game", never among the real things. A row is also made up
+#                   when every row that names it through a column marked inherit in columns.csv is
+#                   made up (a dragon's scale comes only from a dragon)
+id,shelf,file,key,name,text,group,sub,listed,joins,skip_when,made_up_when
+plants,living,plants.csv,id,name,description,type,,yes,,,type=alien
+creatures,living,creatures.csv,id,name,description,type,,yes,,,type=alien|type=monster|type=demon|type=spirit
+items,made,items.csv,id,name,description,category,subcategory,yes,,,subcategory=alien|subcategory=exotic
+attachments,made,attachments.csv,id,items.name,description,group,,yes,items,,
+equipment,made,equipment.csv,id,items.name,description,slot,,no,items,,
+mount_kinds,made,mount_kinds.csv,id,name,description,family,,yes,,,
+components,made,components.csv,id,name,description,category,,yes,,,
+recipes,made,recipes.csv,id,name,description,category,,yes,,,
+materials,matter,materials.csv,id,name,description,category,,yes,,,
+elements,matter,chemistry/elements.csv,symbol,name,description,category,,yes,,,
+alloys,matter,chemistry/alloys.csv,id,name,description,,,yes,,,
+compounds,matter,chemistry/compounds.csv,id,name,description,category,,yes,,,
+gases,matter,chemistry/gases.csv,id,name,description,,,yes,,,
+toxins,matter,chemistry/toxins.csv,id,name,description,category,,yes,,,
+status_effects,game,status_effects.csv,id,name,description,type,,yes,,,
+enchantments,game,enchantments.csv,id,name,description,type,,yes,,touches_real=*,flavor=magic

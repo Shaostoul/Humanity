@@ -19,6 +19,16 @@ use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::markdown;
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
+use crate::gui::widgets::Hint as _;
+
+// THINGS (2026-12-08, docs/design/library-catalog.md): the catalog of every thing the data holds,
+// read generically through data/things/categories.csv. The model, the list's three views and an
+// entry each have a file of their own beside this one.
+mod things;
+mod things_entry;
+mod things_view;
+pub use things::Things;
+pub use things_view::{set_search as set_things_search, set_view as set_things_view, use_catalog as use_things, View as ThingsView};
 
 /// Which view the right pane shows.
 #[derive(Clone, PartialEq)]
@@ -32,6 +42,9 @@ enum Sel {
     /// The syllabus: every subject a person needs, and how far each one has
     /// got. The Library's own map of itself.
     Curriculum,
+    /// Things: every thing the data holds, what it is and how it connects
+    /// (things_view.rs; docs/design/library-catalog.md).
+    Things,
 }
 
 struct LibState {
@@ -130,6 +143,7 @@ pub fn shown_place(state: &GuiState) -> Option<String> {
         _ if !s.initialized => Some(None),
         Sel::Curriculum => Some(Some("curriculum".to_string())),
         Sel::Dictionary => Some(Some("dictionary".to_string())),
+        Sel::Things => Some(Some(things_view::place())),
         Sel::Doc(..) => None,
     });
     match view {
@@ -144,6 +158,10 @@ pub fn show_place(state: &GuiState, id: &str) {
         "curriculum" => show_curriculum(),
         "dictionary" => lib_state(|s| {
             s.sel = Sel::Dictionary;
+            s.initialized = true;
+        }),
+        place if things_view::open_place(place) => lib_state(|s| {
+            s.sel = Sel::Things;
             s.initialized = true;
         }),
         slug => {
@@ -203,6 +221,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     };
     let mut want_back = false;
     let mut guide_read: Option<String> = None;
+    // A phone (2026-12-08): the rail and the reader side by side need RAIL_W + 24 + 320 points, more
+    // than a phone held upright has, so there the page shows one at a time with a row of buttons
+    // naming each (widgets/one_pane.rs, as Crafting does). None on a desktop: both, as before.
+    let pane = crate::gui::widgets::one_pane::chosen(ctx, theme, "library", &LIBRARY_PANES, &[RAIL_W + 24.0, 320.0], 1);
+    let sel_before = lib_state(|s| s.sel.clone());
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
@@ -242,7 +265,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // four groups of chips. Tags cross-cut the categories: a doc sits in
             // exactly one category but carries as many tags as apply, so this is
             // the only way to ask "show me everything safety-critical".
-            if !state.library_tags.is_empty() {
+            // On a phone they filter the shelves, so they show with the Shelves pane, not above the
+            // reading (four rows of chips took half of an upright phone's screen, 2026-12-08).
+            if !state.library_tags.is_empty() && pane != Some(1) {
                 let active = lib_state(|s| s.tag_filter.clone());
                 let mut picked: Option<Option<String>> = None;
                 for group in state.library_tags.iter() {
@@ -275,8 +300,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.separator();
             }
 
-            let rail_w = 250.0;
-            let content_w = (ui.available_width() - rail_w - 24.0).max(320.0);
+            // One pane at a time on a phone: the one shown takes the whole width.
+            let (show_rail, show_reader) = (pane != Some(1), pane != Some(0));
+            let rail_w = if show_reader { RAIL_W } else { ui.available_width() };
+            let content_w = if show_rail { (ui.available_width() - rail_w - 24.0).max(320.0) } else { ui.available_width() };
             let body_h = ui.available_height();
 
             // Set by a click on an inline link in the doc pane; resolved after
@@ -286,7 +313,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             ui.horizontal_top(|ui| {
                 // ── Left rail: document tree + the Dictionary entry ──
-                ui.allocate_ui_with_layout(Vec2::new(rail_w, body_h), Layout::top_down(Align::Min), |ui| {
+                if show_rail { ui.allocate_ui_with_layout(Vec2::new(rail_w, body_h), Layout::top_down(Align::Min), |ui| {
                     // ── Document search ──
                     // The Library had none: the only search box on this page
                     // searched the Dictionary's glossary terms. Browsing a
@@ -532,6 +559,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             if dict_entry.clicked() {
                                 s.sel = Sel::Dictionary;
                             }
+                            // Things: what every thing in the data truly is.
+                            let things_active = s.sel == Sel::Things;
+                            let things_entry = rail_entry(ui, theme, humanity_core::i18n::t("library.things"), things_active, true).hint("library.things_hint");
+                            if things_active && s.revealed.as_ref() != Some(&s.sel) {
+                                things_entry.scroll_to_me(None);
+                                s.revealed = Some(s.sel.clone());
+                            }
+                            if things_entry.clicked() {
+                                s.sel = Sel::Things;
+                            }
                             // The syllabus, in the app. It is what makes "how
                             // complete is this Library" answerable, and until
                             // now the only way to read it was a command line,
@@ -550,13 +587,22 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                         });
                     });
-                });
+                }); }
 
-                ui.separator();
+                if show_rail && show_reader {
+                    ui.separator();
+                }
 
                 // ── Right pane ──
-                ui.allocate_ui_with_layout(Vec2::new(content_w, body_h), Layout::top_down(Align::Min), |ui| {
+                if show_reader { ui.allocate_ui_with_layout(Vec2::new(content_w, body_h), Layout::top_down(Align::Min), |ui| {
                     lib_state(|s| match s.sel.clone() {
+                        Sel::Things => {
+                            if let Some(things_view::Act::Dictionary(word)) = things_view::draw(ui, theme, reduce) {
+                                s.dict_query = word;
+                                s.dict_cat = None;
+                                s.sel = Sel::Dictionary;
+                            }
+                        }
                         Sel::Doc(si, ci, ei) => {
                             let entry = state
                                 .library
@@ -1108,7 +1154,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             });
                         }
                     });
-                });
+                }); }
             });
 
             // ── Follow a cross-reference ──
@@ -1137,6 +1183,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         lib_state(|s| s.sel = Sel::Dictionary);
                         return;
                     }
+                    // The catalog's places: `things`, `things/<list>`, `thing/<list>/<id>`.
+                    if things_view::open_place(frag) {
+                        lib_state(|s| s.sel = Sel::Things);
+                        return;
+                    }
                     let found = state.library.iter().enumerate().find_map(|(si, sec)| {
                         sec.categories.iter().enumerate().find_map(|(ci, c)| {
                             c.entries.iter().position(|e| e.slug == slug
@@ -1161,7 +1212,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if guide_read.is_some() {
         state.practice.guide_read = guide_read;
     }
+    // A pick on the shelves of a phone opens the reader to show it.
+    if pane == Some(0) && lib_state(|s| s.sel != sel_before) {
+        crate::gui::widgets::one_pane::show_pane(ctx, "library", 1);
+    }
 }
+
+/// The rail's width beside the reader.
+const RAIL_W: f32 = 250.0;
+
+/// The page's two panes on a phone: the shelves (the rail) and the reader.
+const LIBRARY_PANES: [crate::gui::widgets::one_pane::Pane; 2] = [
+    crate::gui::widgets::one_pane::Pane { word: "library.pane_shelves", hint: "library.pane_shelves_hint" },
+    crate::gui::widgets::one_pane::Pane { word: "library.pane_reading", hint: "library.pane_reading_hint" },
+];
 
 /// Whether the open document `slug` has just been read to its end (skills rung 2, 2026-11-15,
 /// docs/design/skills.md section 3, "Help"): its end (`end`, a mark under the last line) is on
@@ -1271,16 +1335,19 @@ fn tag_chip_resp(ui: &mut egui::Ui, theme: &Theme, label: &str, active: bool) ->
     } else {
         (theme.bg_card(), theme.text_secondary())
     };
-    let resp = Frame::NONE
-        .fill(fill)
-        .corner_radius(egui::CornerRadius::same(10))
-        .inner_margin(egui::Margin::symmetric(10, 3))
-        .stroke(Stroke::new(1.0_f32, theme.border()))
-        .show(ui, |ui| {
-            ui.add(Label::new(RichText::new(label).size(theme.font_size_small).color(text)).sense(Sense::click()))
-                .on_hover_cursor(CursorIcon::PointingHand)
-        })
-        .inner;
+    // Measured first and allocated whole, so a wrapping row moves a chip that does not fit to the
+    // next line. A frame around a label squeezed its words into a column one letter wide instead,
+    // and on a phone the row grew taller than the screen (2026-12-08).
+    let galley = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(theme.font_size_small), text);
+    let margin = Vec2::new(11.0, 4.0);
+    let (rect, resp) = ui.allocate_exact_size(galley.size() + margin * 2.0, Sense::click());
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        painter.rect(rect, egui::CornerRadius::same(10), fill, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+        painter.galley(rect.min + margin, galley, text);
+    }
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
+    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
     ui.add_space(4.0);
     resp
 }
@@ -1459,5 +1526,37 @@ mod tests {
         let got = rail_order(&sample(), false);
         assert_eq!(got[0][1].ci, 1);
         assert_eq!(got[0][1].docs, [3, 2, 1, 0]);
+    }
+
+    /// A row of tag chips narrower than its chips: a chip that does not fit moves whole to the next
+    /// line, its words on one line. On a phone the Library squeezed "Materials" into a column one
+    /// letter wide, taller than the screen, and the reader went below it (2026-12-08).
+    #[test]
+    fn a_tag_chip_that_does_not_fit_moves_whole_to_the_next_line() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let width = 360.0;
+        let mut chips: Vec<(String, egui::Rect)> = Vec::new();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(width, 800.0))), ..Default::default() };
+        let _ = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("Domain");
+                        for w in ["Food", "Water", "Power", "Making and repair", "Materials", "Governance", "Health and first aid"] {
+                            chips.push((w.to_string(), tag_chip_resp(ui, &theme, w, false).rect));
+                        }
+                    });
+                });
+            });
+        });
+        let line = ctx.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
+        for (w, r) in &chips {
+            assert!(r.height() < line * 2.0, "\"{w}\" is drawn on one line ({line} high): {r:?}");
+            assert!(r.right() <= width, "\"{w}\" stays inside the window: {r:?}");
+        }
+        assert!(chips.iter().any(|(_, r)| r.top() > chips[0].1.top()), "the row wraps: {chips:?}");
     }
 }

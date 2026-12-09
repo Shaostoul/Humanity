@@ -52,18 +52,57 @@ impl ListView {
     }
 }
 
+/// The small picture a segment draws before its word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Picture {
+    /// Three rows under a header line, with a column line: a spreadsheet.
+    Table,
+    /// Three rows, each with a small square at its start: a detailed list.
+    List,
+    /// Four tiles.
+    Cards,
+}
+
+/// One segment of [`show_choices`]: its word and the key of its hover hint, and its picture.
+#[derive(Debug, Clone, Copy)]
+pub struct Choice<'a> {
+    pub word: &'a str,
+    pub hint: &'a str,
+    pub picture: Picture,
+}
+
 /// The toggle. `view` is changed when the other segment is clicked; returns whether it was.
 pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, view: &mut ListView) -> bool {
+    let choices = ListView::ALL.map(|v| Choice {
+        word: v.word(),
+        hint: v.hint_key(),
+        picture: match v {
+            ListView::Table => Picture::Table,
+            ListView::Cards => Picture::Cards,
+        },
+    });
+    let mut chosen = ListView::ALL.iter().position(|v| v == view).unwrap_or(0);
+    let changed = show_choices(ui, theme, id_salt, &choices, &mut chosen);
+    if changed {
+        *view = ListView::ALL[chosen];
+    }
+    changed
+}
+
+/// The same joined segments for any number of ways to see a list (the Library's things: cards, a
+/// detailed list and a spreadsheet, 2026-12-08). `chosen` is the index of the segment lit, changed
+/// when another is clicked; returns whether it was.
+pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, choices: &[Choice], chosen: &mut usize) -> bool {
     let base = Id::unique(("hos_view_toggle", id_salt));
     let size = theme.font_size_small;
     let pad = Vec2::new(theme.spacing_sm, theme.spacing_xs);
     let icon = size;
-    // Measure both segments first, so the outline can be drawn round the pair. Laid out in the
+    // Measure every segment first, so the outline can be drawn round them all. Laid out in the
     // placeholder colour so each is painted in its segment's ink (an explicit colour here would
     // win over the ink: the chosen word drew grey on the accent).
-    let galleys: Vec<_> = ListView::ALL
+    let galleys: Vec<_> = choices
         .iter()
-        .map(|v| ui.painter().layout_no_wrap(v.word().to_string(), egui::FontId::proportional(size), Color32::PLACEHOLDER))
+        .map(|v| ui.painter().layout_no_wrap(v.word.to_string(), egui::FontId::proportional(size), Color32::PLACEHOLDER))
         .collect();
     let widths: Vec<f32> = galleys.iter().map(|g| pad.x * 2.0 + icon + theme.spacing_xs + g.size().x).collect();
     let height = (size + pad.y * 2.0).max(theme.compact_button_height);
@@ -73,17 +112,17 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, view: &mut
     painter.rect_filled(outer, egui::CornerRadius::same(radius), theme.bg_secondary());
     let mut changed = false;
     let mut x = outer.left();
-    for (k, v) in ListView::ALL.iter().copied().enumerate() {
+    let last = choices.len().saturating_sub(1);
+    for (k, v) in choices.iter().enumerate() {
         let rect = Rect::from_min_size(Pos2::new(x, outer.top()), Vec2::new(widths[k], height));
         x += widths[k];
         let resp = ui.interact(rect, base.with(k), Sense::click());
-        let resp = resp.hint_dyn(v.hint_key());
-        let on = *view == v;
-        let corners = if k == 0 {
-            egui::CornerRadius { nw: radius, sw: radius, ne: 0, se: 0 }
-        } else {
-            egui::CornerRadius { nw: 0, sw: 0, ne: radius, se: radius }
-        };
+        let resp = resp.hint_dyn(v.hint);
+        let on = *chosen == k;
+        // The first segment rounds its left end, the last its right; any between are square.
+        let left = if k == 0 { radius } else { 0 };
+        let right = if k == last { radius } else { 0 };
+        let corners = egui::CornerRadius { nw: left, sw: left, ne: right, se: right };
         if on {
             painter.rect_filled(rect, corners, theme.accent());
         } else if resp.hovered() {
@@ -91,15 +130,15 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, view: &mut
         }
         let ink = if on { theme.text_on_accent() } else if resp.hovered() { theme.text_primary() } else { theme.text_secondary() };
         let icon_rect = Rect::from_min_size(Pos2::new(rect.left() + pad.x, rect.center().y - icon / 2.0), Vec2::splat(icon));
-        paint_icon(&painter, v, icon_rect, ink);
+        paint_icon(&painter, v.picture, icon_rect, ink);
         let text_pos = Pos2::new(icon_rect.right() + theme.spacing_xs, rect.center().y - galleys[k].size().y / 2.0);
         painter.galley(text_pos, galleys[k].clone(), ink);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, v.word()));
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, v.word));
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         if resp.clicked() && !on {
-            *view = v;
+            *chosen = k;
             changed = true;
         }
     }
@@ -127,12 +166,21 @@ fn memory_id(id_salt: impl egui::AsIdSalt) -> Id {
     Id::unique(("hos_view_toggle_view", id_salt))
 }
 
-/// The view's small picture in `rect`: three rows under a header line for the table, four tiles
-/// for the cards.
-fn paint_icon(painter: &egui::Painter, view: ListView, rect: Rect, ink: Color32) {
+/// The view's small picture in `rect`: three rows under a header line for the table, three rows
+/// each led by a small square for the list, four tiles for the cards.
+fn paint_icon(painter: &egui::Painter, picture: Picture, rect: Rect, ink: Color32) {
     let r = rect.shrink(rect.width() * 0.08);
-    match view {
-        ListView::Table => {
+    match picture {
+        Picture::List => {
+            let stroke = Stroke::new(1.0_f32, ink);
+            let s = (r.height() / 4.0).max(1.0);
+            for k in 0..3 {
+                let y = r.top() + r.height() * (k as f32 + 0.5) / 3.0;
+                painter.rect_filled(Rect::from_center_size(Pos2::new(r.left() + s / 2.0, y), Vec2::splat(s)), egui::CornerRadius::same(1), ink);
+                painter.hline((r.left() + s * 1.8)..=r.right(), y, stroke);
+            }
+        }
+        Picture::Table => {
             let stroke = Stroke::new(1.0_f32, ink);
             painter.rect_stroke(r, egui::CornerRadius::same(1), stroke, egui::StrokeKind::Inside);
             for k in 1..4 {
@@ -141,7 +189,7 @@ fn paint_icon(painter: &egui::Painter, view: ListView, rect: Rect, ink: Color32)
             }
             painter.vline(r.left() + r.width() * 0.38, r.y_range(), stroke);
         }
-        ListView::Cards => {
+        Picture::Cards => {
             let gap = (r.width() * 0.14).max(1.0);
             let s = (r.width() - gap) / 2.0;
             for (i, j) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {

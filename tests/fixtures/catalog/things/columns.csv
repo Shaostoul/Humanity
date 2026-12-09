@@ -1,0 +1,9 @@
+category,field,unit,kind,link,split,part,table,side,inherit,pair
+herbs,growth_days,days,number,,,,y,real,,
+herbs,harvest_item,,link,tools,,,,real,y,
+herbs,companions,,link,herbs,|,0,,real,,
+tools,weight_kg,kg,number,,,,y,real,,
+tools,made_from,,link,tools,|,0,y,real,,
+tools,offers,,link,tools,|,0,,real,,tools.fits
+tools,fits,,link,tools,|,0,,real,,tools.offers
+uses,reach_m,m,number,,,,,game,,

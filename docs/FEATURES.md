@@ -1986,6 +1986,38 @@ siblings.
 - Native: `src/gui/pages/library.rs`, loader in `src/gui/mod.rs` (`load_library`)
 - Web: `web/pages/library-app.js`, `web/pages/library.html`
 
+### Library Things: the catalog of every thing (rung 1, 2026-12-08)
+"Things" in the Library rail, in both apps: every thing the game's data holds (plants, creatures,
+items, attachments, mounts, parts, recipes, materials, elements, alloys, compounds, gases, poisons,
+conditions, enchantments; 3,743 rows over 16 lists on 2026-12-08), searchable, shown as Tiles, a detailed
+List or a Spreadsheet (sortable columns with their units), filtered by list and kind, with real
+things and things made up for the game kept in separate views. Each thing opens an entry with every
+value the data holds: the real thing's numbers, each with a bar placing it among its kind; the
+game's rules; the same thing in other lists (an item's equipment numbers); what mounts on it and
+what it mounts on; WHERE IT IS USED (every recipe, plant, creature or list that names it); the
+Dictionary's words in it; and, folded, every column of its files as written. No prose is written by
+the app: cited entry text is rung 3. Operator, 2026-12-08: "That way when someone picks up an item
+they can learn what it truly is." Plan and rungs: `docs/design/library-catalog.md`.
+- Data (a list is one ROW, no code): `data/things/categories.csv` (the lists, their files, name and
+  kind columns, made-up rules), `data/things/columns.csv` (each list's columns, units, links, pairs);
+  words `things.*` in `data/i18n/en.json`; the two files and every list they name are built into the
+  exe (`humanity_core::embedded_data`), so a missing data folder still shows the whole catalog
+- Native: `src/gui/pages/library/things.rs` (the model: `Things::load`, `visible`, `links`,
+  `back_links`, `pairs`, `range`), `things_view.rs` (toolbar, three views drawn only on screen),
+  `things_entry.rs` (the entry); `library::show_place(state, "thing/<list>/<id>")` opens one entry
+  (the game hook and its callers come in rung 2); `widgets/view_toggle.rs` `show_choices` (three or
+  more views, `Picture::List`). The Library page shows one pane at a time on a phone (`one_pane`,
+  Shelves and Reading; the tag rows with Shelves, BUG-476).
+- Web: `web/pages/library-things.js` (model and views), wired by `web/pages/library-app.js`
+  (`#things`, `#things/<list>`, `#thing/<list>/<id>`); `.view-list` in `web/shared/list-views.css`;
+  the deploy now publishes tracked data CSVs (`scripts/sync-web-root.sh`); the Library's Dictionary
+  and Things reuse `/shared/glossary.js`'s copy of the dictionary (`glossary.whenLoaded`), one fetch
+- Tests: `things_tests.rs` and `scripts/tests/library-things-web.test.js` both match
+  `tests/fixtures/catalog/expected.json` (order, links, reverse links, pairs, made up, All counts,
+  ranges), a new list is one data row (in both apps), the shipped data reads with no problem;
+  `things_view_tests.rs` (the three views draw the same order, an entry's link opens what it
+  names); `tests/page_parity_lint.rs` "Library (Things)"; snapshots `library_things_*`
+
 ### Library Order: A to Z or Suggested (2026-10-10)
 The Library rail lists every shelf and every document A to Z by default
 (operator: "it's hard to search through while not alphabetical"): by title,

@@ -98,6 +98,23 @@ const PARITY_PAIRS: &[ParityPair] = &[
         data_file: "library/index.json",
         reads: &[],
     },
+    // Library, Things (2026-12-08, docs/design/library-catalog.md): the catalog of every thing the
+    // data holds. Both apps start from data/things/categories.csv (which names every list and its
+    // file) and data/things/columns.csv; the model and the expected answers are shared too
+    // (tests/fixtures/catalog/, scripts/tests/library-things-web.test.js and things_tests.rs).
+    ParityPair {
+        page: "Library (Things)",
+        native: &["src/gui/pages/library/things.rs"],
+        web: &["web/pages/library-things.js"],
+        data_file: "things/categories.csv",
+        reads: &[
+            ("src/gui/pages/library/things.rs", "pub const CATEGORIES_FILE: &str = \"things/categories.csv\";"),
+            ("src/gui/pages/library/things.rs", "let cats = match read(CATEGORIES_FILE)"),
+            ("web/pages/library-things.js", "var CATEGORIES_FILE = 'things/categories.csv';"),
+            ("web/pages/library-things.js", "var catText = read(CATEGORIES_FILE);"),
+            ("web/pages/library-things.js", "fetch('/data/' + rel, { cache: 'no-cache' })"),
+        ],
+    },
     // Browser: the websites database. Until 2026-09-16 native read
     // data/browser/bookmarks.json and web.html carried its own DEFAULT_SITES
     // array (17 shared URLs out of 42). Both now read this one file, which

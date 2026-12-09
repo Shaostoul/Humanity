@@ -1,0 +1,7 @@
+# A small catalog both apps' tests read (docs/design/library-catalog.md): the native model
+# (src/gui/pages/library/things_tests.rs) and the website's (scripts/tests/library-things-web.test.js)
+# must list the same things in the same order for every query in expected.json.
+id,shelf,file,key,name,text,group,sub,listed,joins,skip_when,made_up_when
+herbs,living,herbs.csv,id,name,description,type,,yes,,,type=alien
+tools,made,tools.csv,id,name,description,category,,yes,,retired=true,
+uses,made,uses.csv,id,tools.name,tools.description,slot,,no,tools,,

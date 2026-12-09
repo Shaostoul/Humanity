@@ -189,6 +189,17 @@
     linear-gradient(currentColor, currentColor) 0 100% / 5px 5px no-repeat,
     linear-gradient(currentColor, currentColor) 100% 100% / 5px 5px no-repeat;
 }
+/* The detailed list (view_toggle::Picture::List, 2026-12-08, the Library's Things): three rows,
+   each led by a small square. */
+.view-list .view-toggle-icon {
+  background:
+    linear-gradient(currentColor, currentColor) 0 1px / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) 5px 2px / 7px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 5px / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) 5px 6px / 7px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 9px / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) 5px 10px / 7px 1px no-repeat;
+}
 
 .data-table-wrap { overflow-x: auto; margin: 0 0 var(--space-md); }
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
