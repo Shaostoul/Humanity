@@ -1757,3 +1757,10 @@ mod voice_rejoin_tests {
 #[cfg(test)]
 #[path = "app_voice_sweep_tests.rs"]
 mod app_voice_sweep;
+
+// The open room read again on `resync` and the read merged into what is shown (BUG-466 (1)): the
+// chat page's gui::pages::chat::room_history driven through this file's arms and
+// engine/bg_connections.rs, so the tests sit here, above both (the crate layers lint).
+#[cfg(test)]
+#[path = "room_history_tests.rs"]
+mod room_history_tests;

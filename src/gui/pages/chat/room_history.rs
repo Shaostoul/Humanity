@@ -38,6 +38,39 @@ pub(crate) const PAGE: usize = 50;
 /// them.
 pub(crate) const REACTIONS: usize = 500;
 
+/// Chat history fetch + drain, one call per frame (extracted from the
+/// lib.rs frame loop, 2026-08-13, alongside the freeze fix it carries).
+///
+/// The fetch runs on a BACKGROUND thread with short timeouts. The old
+/// inline ureq call had no timeout and ran on the render thread; with the
+/// relay unreachable, the OS connect timeout froze the whole app ~21 s per
+/// reconnect cycle (the operator's "app froze while watching chat" report,
+/// log-proven). The is_connected gate is honest now (ws_client::LinkState),
+/// so this does not even spawn while the relay is dark.
+/// The server room whose history the pump asks for, for the view that is open, or None.
+///
+/// Never a direct message, a P2P group or the scratchpad (`chat::is_private_channel`): their
+/// history lives on this device, and asking `/api/messages?channel=dm:<key>` put who the person was
+/// talking to into the server's request log, the very thing sealed-sender DMs keep from it
+/// (found 2026-10-10: opening a DM, or reconnecting with one open, made that request).
+///
+/// A Commons view fetches the underlying room's history, but only when the ACTIVE server actually
+/// carries the bridged room. A non-carrier's same-named local channel is a different room and must
+/// not be pulled into the merged view (carrier history comes from the background fetch in
+/// engine/bg_connections.rs instead). Here, not in engine/net_route.rs (its caller), because it
+/// reads only the chat page's state, and gui code never reaches up into the engine (the crate
+/// layers lint, 2026-12-08).
+pub(crate) fn history_channel(gs: &GuiState) -> Option<String> {
+    let active = gs.chat_active_channel.as_str();
+    if crate::gui::pages::chat::is_private_channel(active) {
+        return None;
+    }
+    match crate::gui::pages::chat::commons_room_of(active) {
+        Some(room) => gs.chat_channels.iter().any(|c| c.id == room && c.federated).then(|| room.to_string()),
+        None => Some(active.to_string()),
+    }
+}
+
 /// The most lines the app keeps in memory: the live `chat` arm's bound (engine/frame_ws_poll.rs).
 const KEPT: usize = 200;
 
@@ -47,7 +80,7 @@ const KEPT: usize = 200;
 /// for a read still on its way and then reads again). Nothing for a direct message, a group or the
 /// scratch pad, whose history lives on this device (`history_channel`).
 pub(crate) fn on_resync(gs: &mut GuiState) {
-    if crate::engine::net_route::history_channel(gs).is_some() {
+    if history_channel(gs).is_some() {
         gs.history_fetched = false;
     }
 }
@@ -333,6 +366,5 @@ pub(crate) fn take_pins(gs: &mut GuiState, channel: &str, list: &[Value]) {
     gs.chat_pins.insert(channel.to_string(), pins);
 }
 
-#[cfg(test)]
-#[path = "room_history_tests.rs"]
-mod tests;
+// Its tests drive the engine's frame arms end to end, so they live on the engine side of the
+// layer: engine/room_history_tests.rs, declared in engine/frame_ws_poll.rs.

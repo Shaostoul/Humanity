@@ -970,36 +970,6 @@ pub(crate) fn reload_planet_defs(state: &mut EngineState) {
     install_planet_defs(state, bakes);
 }
 
-/// Chat history fetch + drain, one call per frame (extracted from the
-/// lib.rs frame loop, 2026-08-13, alongside the freeze fix it carries).
-///
-/// The fetch runs on a BACKGROUND thread with short timeouts. The old
-/// inline ureq call had no timeout and ran on the render thread; with the
-/// relay unreachable, the OS connect timeout froze the whole app ~21 s per
-/// reconnect cycle (the operator's "app froze while watching chat" report,
-/// log-proven). The is_connected gate is honest now (ws_client::LinkState),
-/// so this does not even spawn while the relay is dark.
-/// The server room whose history the pump asks for, for the view that is open, or None.
-///
-/// Never a direct message, a P2P group or the scratchpad (`chat::is_private_channel`): their
-/// history lives on this device, and asking `/api/messages?channel=dm:<key>` put who the person was
-/// talking to into the server's request log, the very thing sealed-sender DMs keep from it
-/// (found 2026-10-10: opening a DM, or reconnecting with one open, made that request).
-///
-/// A Commons view fetches the underlying room's history, but only when the ACTIVE server actually
-/// carries the bridged room. A non-carrier's same-named local channel is a different room and must
-/// not be pulled into the merged view (carrier history comes from the background fetch in
-/// engine/bg_connections.rs instead).
-pub(crate) fn history_channel(gs: &crate::gui::GuiState) -> Option<String> {
-    let active = gs.chat_active_channel.as_str();
-    if crate::gui::pages::chat::is_private_channel(active) {
-        return None;
-    }
-    match crate::gui::pages::chat::commons_room_of(active) {
-        Some(room) => gs.chat_channels.iter().any(|c| c.id == room && c.federated).then(|| room.to_string()),
-        None => Some(active.to_string()),
-    }
-}
 
 pub(crate) fn chat_history_pump(state: &mut EngineState) {
     if !state.gui_state.history_fetched
@@ -1009,7 +979,7 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
     {
         state.gui_state.history_fetched = true;
         let base_url = state.gui_state.server_url.trim_end_matches('/').to_string();
-        let Some(channel) = history_channel(&state.gui_state) else {
+        let Some(channel) = crate::gui::pages::chat::room_history::history_channel(&state.gui_state) else {
             return; // history_fetched stays true; nothing to ask the server for here
         };
         // Signed as this member: a channel not open to Anyone is served only so (net/chat_read.rs).
@@ -1068,7 +1038,7 @@ mod tests {
         gs.chat_channels.push(crate::gui::ChatChannel { id: "garden".into(), name: "garden".into(), federated: true, ..Default::default() });
         let at = |gs: &mut crate::gui::GuiState, ch: &str| {
             gs.chat_active_channel = ch.to_string();
-            super::history_channel(gs)
+            crate::gui::pages::chat::room_history::history_channel(gs)
         };
         assert_eq!(at(&mut gs, "dm:ab12"), None, "a DM is never asked of the server");
         assert_eq!(at(&mut gs, "p2pgroup:g1"), None, "nor a P2P group");

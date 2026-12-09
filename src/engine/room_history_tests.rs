@@ -1,9 +1,12 @@
 //! BUG-466 (1), 2026-12-08: the open room read again when the relay says this socket fell behind
-//! (`resync`), and what the read brings merged into what is shown (room_history.rs). Each test was
-//! seen red first; the list is at the end of this file.
+//! (`resync`), and what the read brings merged into what is shown (gui/pages/chat/room_history.rs).
+//! Each test was seen red first; the list is at the end of this file. It lives in engine/ because it
+//! drives the engine's frame arms (frame_ws_poll.rs, bg_connections.rs), and gui code never reaches
+//! up into the engine (the crate layers lint, 2026-12-08).
 
-use super::*;
-use serde_json::json;
+use crate::gui::pages::chat::room_history::*;
+use crate::gui::GuiState;
+use serde_json::{json, Value};
 
 const ME: &str = "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
 const ANN: &str = "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2";

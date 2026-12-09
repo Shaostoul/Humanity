@@ -1,6 +1,6 @@
 // The open room read again when the relay says this socket fell behind (BUG-466 (1), 2026-12-08),
 // in the web chat client. The desktop app's twin is src/gui/pages/chat/room_history.rs, tested by
-// src/gui/pages/chat/room_history_tests.rs.
+// src/engine/room_history_tests.rs.
 //
 // Run: node --test scripts/tests/room-resync-web.test.js   (in `just rig-tests`)
 //
