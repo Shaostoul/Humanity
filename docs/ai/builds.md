@@ -42,6 +42,13 @@ For each compile of our crate (the 700 dependency crates are not gated) it:
   nothing compiling held 14 compiles behind it for 17 minutes, and then peaked at 10.7 GB. The
   rule is `decide()` in the wrapper's source; its tests simulate the line, red on the old rule.
   `just build-slot-status` lists the line in order with what the rule says to each.
+- **stops waiting for room the machine never has** (2026-12-08). A head that cannot fit even
+  with none of ours running starts once it has waited 10 minutes (`HOS_BUILD_SLOT_IDLE_WAIT_MIN`),
+  at the next moment none of ours runs, and nobody behind it is passed ahead of it after that.
+  Before this, the engine's lib-test expected 18.1 GB (its largest of ten, 16.9 GB, plus 10%)
+  while this PC never had more than 17.2 GB free, so every lib-test waited the full 60-minute
+  ceiling, and agents switched the slot off to get past it. Waiting longer frees nothing of
+  ours; the out-of-memory retry stays the net.
 - **retries** a compile that died of memory (exit 0xC0000409, "memory allocation of N bytes
   failed", "LLVM ERROR: out of memory", Win32 error 1455, E0786), up to three attempts, asking
   for more room each time. The dead attempt's error lines are not passed to cargo, so a compile

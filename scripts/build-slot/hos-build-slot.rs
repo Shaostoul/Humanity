@@ -26,9 +26,10 @@
 //!      physical memory (what a compile can get without paging; no paging is allowed by
 //!      default) and the free commit memory (what an allocation can get at all). With none of
 //!      our compiles running, the first in line that fits on its own with a smaller margin
-//!      starts, so the line never waits on room only its own head could free (2026-11-14; the
-//!      rule and its reasons: decide()). It logs the wait and gives up waiting after a
-//!      ceiling, compiling anyway with a loud line.
+//!      starts, so the line never waits on room only its own head could free (2026-11-14), and
+//!      a head that cannot fit even then starts once it has waited 10 minutes, at the next
+//!      moment none of ours runs (2026-12-08; the rules and their reasons: decide()). It logs
+//!      the wait and gives up waiting after a ceiling, compiling anyway with a loud line.
 //!   2. RUN rustc, passing its output straight through to cargo line by line (cargo needs
 //!      the artifact lines as they come). Error diagnostics are held back until rustc exits.
 //!   3. RETRY. When rustc died of memory (an out-of-memory signature in its output, or an
@@ -65,6 +66,8 @@
 //!   HOS_BUILD_SLOT_IDLE_MARGIN_MB=<margin/2>  the margin with none of our compiles running
 //!   HOS_BUILD_SLOT_PAGING_MB=0       how far past free physical memory a compile may page
 //!   HOS_BUILD_SLOT_MAX_WAIT_MIN=60   the ceiling on one wait
+//!   HOS_BUILD_SLOT_IDLE_WAIT_MIN=10  how long the head waits for room it cannot get even with
+//!                                    none of ours running before it starts anyway
 //!   HOS_BUILD_SLOT_POLL_MS=2000      how often a waiting compile looks again
 //!   HOS_BUILD_SLOT_ATTEMPTS=3        attempts per compile (1 = never retry)
 //!   HOS_BUILD_SLOT_PEAK_MB=<n>       use this expected peak for every unit (tests)
@@ -325,14 +328,23 @@ struct Policy {
     paging_mb: u64,
     /// the margin when none of our compiles is running (see decide)
     idle_margin_mb: u64,
+    /// how long the head of the line waits for room it cannot get even with none of ours
+    /// running before it starts anyway (decide, rule 3)
+    overdue_ms: u64,
 }
 
 /// The rule's numbers, from the environment or the defaults: 2 GB kept free beyond the
 /// expected peak, and no paging. Paging is the waste this exists to stop (see the header).
-/// With none of our compiles running, half the margin (see decide).
+/// With none of our compiles running, half the margin, and the head of the line stops waiting
+/// for room it cannot get after 10 minutes (see decide).
 fn policy() -> Policy {
     let margin_mb = env_u64("HOS_BUILD_SLOT_MARGIN_MB", 2048);
-    Policy { margin_mb, paging_mb: env_u64("HOS_BUILD_SLOT_PAGING_MB", 0), idle_margin_mb: env_u64("HOS_BUILD_SLOT_IDLE_MARGIN_MB", margin_mb / 2).min(margin_mb) }
+    Policy {
+        margin_mb,
+        paging_mb: env_u64("HOS_BUILD_SLOT_PAGING_MB", 0),
+        idle_margin_mb: env_u64("HOS_BUILD_SLOT_IDLE_MARGIN_MB", margin_mb / 2).min(margin_mb),
+        overdue_ms: env_u64("HOS_BUILD_SLOT_IDLE_WAIT_MIN", 10) * 60_000,
+    }
 }
 
 /// What a compile needs at its peak, or what is promised to compiles: commit memory (what
@@ -389,6 +401,9 @@ enum Verdict {
     /// None of ours is running and it is the first in line that fits on its own (with the idle
     /// margin); `passed` compiles ahead of it cannot start even so.
     Alone { passed: usize },
+    /// None of ours is running, it is the head of the line, it cannot fit even on its own, and
+    /// it has waited the overdue time: it starts anyway (rule 3).
+    Overdue,
     /// Wait and look again.
     Wait,
 }
@@ -416,7 +431,18 @@ enum Verdict {
 ///      runs, rule 1 counts the head against everyone again. When it finishes, none of ours runs
 ///      again, so the head is looked at first, and it starts before anyone behind it the moment
 ///      the machine has room for it. Nobody behind it ever holds the head's room hostage.
-fn decide(mem: &Mem, policy: &Policy, running: usize, growth: Need, line: &[InLine], me: u32) -> Verdict {
+/// 3. A HEAD THAT NEVER FITS (2026-12-08). Rule 2 still leaves the head waiting for room the
+///    machine may never have: on 2026-12-08 a lib-test's expected peak (its largest of ten,
+///    16.9 GB, plus 10%) was 18.1 GB, the most this PC had free with none of ours running was
+///    17.2 GB, so every lib-test waited the full 60-minute ceiling and then compiled anyway, and
+///    agents took to switching the slot off to get past it. Waiting longer frees nothing of
+///    ours: the memory is held by the rest of the machine. So once the head has waited
+///    `overdue_ms` (10 minutes by default, HOS_BUILD_SLOT_IDLE_WAIT_MIN), the next moment none
+///    of ours runs it starts, and nobody behind it is passed ahead of it from then on. The
+///    ceiling stays the backstop for a head that never sees none of ours running, and the
+///    out-of-memory retry stays the net under a compile that outgrows the room.
+/// `now_ms` is the clock the line's `since_ms` are on.
+fn decide(mem: &Mem, policy: &Policy, running: usize, growth: Need, line: &[InLine], me: u32, now_ms: u64) -> Verdict {
     let mut line: Vec<InLine> = line.to_vec();
     line.sort_by_key(|w| (w.since_ms, w.pid));
     let Some(pos) = line.iter().position(|w| w.pid == me) else {
@@ -430,6 +456,11 @@ fn decide(mem: &Mem, policy: &Policy, running: usize, growth: Need, line: &[InLi
         return Verdict::Wait;
     }
     let alone = |w: &InLine| fits(mem, policy, Need::default(), w.need, policy.idle_margin_mb);
+    // Rule 3: the head that cannot fit even on its own goes once it is overdue.
+    let head = &line[0];
+    if !alone(head) && now_ms.saturating_sub(head.since_ms) >= policy.overdue_ms {
+        return if pos == 0 { Verdict::Overdue } else { Verdict::Wait };
+    }
     match line.iter().position(alone) {
         Some(first) if first == pos => Verdict::Alone { passed: pos },
         _ => Verdict::Wait,
@@ -1638,7 +1669,7 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
             let mut line: Vec<InLine> = waiters.iter().filter(|w| w.pid != slot.me).map(|w| InLine { pid: w.pid, since_ms: w.since_ms, need: w.need() }).collect();
             line.push(InLine { pid: slot.me, since_ms: arrived_ms, need });
             let growth = promised_by_holders(&holders, slot.me);
-            let verdict = decide(&mem, policy, holders.len(), growth, &line, slot.me);
+            let verdict = decide(&mem, policy, holders.len(), growth, &line, slot.me, now_ms());
             let over_ceiling = t0.elapsed() >= ceiling;
             if verdict != Verdict::Wait || over_ceiling {
                 let held = Record { since_ms: now_ms(), ..mine.clone() };
@@ -1659,6 +1690,13 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
                     let msg = format!(
                         "{} ({}): WAITED {} min, the ceiling, and the machine never had room for {} (+{} margin); compiling anyway. Room now {} with {} promised to {} other compile(s). Out of memory here is retried.",
                         unit.crate_name, unit.kind, waited / 60, need_text(need), gb(policy.margin_mb), gb(room_mb(&mem, policy, 0).max(0) as u64), need_text(growth), n_holders
+                    );
+                    say(&msg);
+                    slot.log(&msg);
+                } else if verdict == Verdict::Overdue {
+                    let msg = format!(
+                        "{} ({}): starting after {} s although the machine has no room for {} (+{} idle margin): none of our compiles is running, so waiting longer frees nothing of ours (the overdue time is {} min, HOS_BUILD_SLOT_IDLE_WAIT_MIN). Physical free {}, commit free {}. Out of memory here is retried.",
+                        unit.crate_name, unit.kind, waited, need_text(need), gb(policy.idle_margin_mb), policy.overdue_ms / 60_000, gb(mem.avail_phys_mb), gb(mem.avail_commit_mb)
                     );
                     say(&msg);
                     slot.log(&msg);
@@ -1985,7 +2023,7 @@ fn print_status() -> i32 {
     let growth = promised_by_holders(&holders, 0);
     println!("waiting         {} (first in line first)", waiters.len());
     for w in &waiters {
-        let v = decide(&m, &policy, holders.len(), growth, &line, w.pid);
+        let v = decide(&m, &policy, holders.len(), growth, &line, w.pid, now_ms());
         println!("  {} ({}) pid {}: needs {}, waiting {} s, rule says {:?}, in {}", w.crate_name, w.kind, w.pid, need_text(w.need()), now_ms().saturating_sub(w.since_ms) / 1000, v, w.cwd);
     }
     let kinds = ["lib-check-native", "lib-build-native", "lib-test-native", "lib-release-native", "lib-check-relay", "lib-test-relay", "bin-release-native", "bin-build-native"];
@@ -2161,7 +2199,7 @@ mod tests {
         Mem { avail_commit_mb: commit, avail_phys_mb: phys, commit_limit_mb: 0, total_phys_mb: 0 }
     }
     // The defaults: 2 GB margin, no paging, half the margin with none of ours running.
-    const P: Policy = Policy { margin_mb: 2048, paging_mb: 0, idle_margin_mb: 1024 };
+    const P: Policy = Policy { margin_mb: 2048, paging_mb: 0, idle_margin_mb: 1024, overdue_ms: 10 * 60_000 };
 
     #[test]
     fn admission_keys_on_physical_memory_then_commit_and_counts_promises() {
@@ -2177,7 +2215,7 @@ mod tests {
         assert!(!fits(&mem(118_000, 24_000), &P, Need::both(12_000), Need::both(11_000), P.margin_mb));
         assert!(fits(&mem(118_000, 24_000), &P, Need::both(10_000), Need::both(11_000), P.margin_mb));
         // A paging allowance, when someone sets one, is counted on the physical side only.
-        let paging = Policy { margin_mb: 2048, paging_mb: 8192, idle_margin_mb: 1024 };
+        let paging = Policy { margin_mb: 2048, paging_mb: 8192, idle_margin_mb: 1024, overdue_ms: 10 * 60_000 };
         assert!(fits(&mem(118_000, 6_000), &paging, Need::both(0), Need::both(11_000), paging.margin_mb));
         assert!(!fits(&mem(6_000, 6_000), &paging, Need::both(0), Need::both(11_000), paging.margin_mb));
     }
@@ -2336,7 +2374,7 @@ mod tests {
                     .filter(|&j| jobs[j].arrive <= t && started[j].is_none())
                     .map(|j| InLine { pid: j as u32 + 1, since_ms: jobs[j].arrive * 2000, need: jobs[j].need })
                     .collect();
-                if decide(&mem, policy, running.len(), growth, &line, i as u32 + 1) != Verdict::Wait {
+                if decide(&mem, policy, running.len(), growth, &line, i as u32 + 1, t * 2000) != Verdict::Wait {
                     started[i] = Some(t);
                 }
             }
@@ -2388,8 +2426,11 @@ mod tests {
         // 13 GB free on an idle machine until tick 300, then 16 GB: room for the head only with
         // nothing of ours running.
         let outside = |t: u64| if t < 300 { 32_768 - 13_000 } else { 32_768 - 16_000 };
+        // Rule 2 on its own: tick 300 is also the overdue time (10 min of 2 s ticks), so rule 3
+        // is put out of reach here; it has its own test below.
+        let rule2 = Policy { overdue_ms: u64::MAX, ..P };
         for newest_first in [true, false] {
-            let s = simulate(&jobs, &outside, &P, 1_200, newest_first);
+            let s = simulate(&jobs, &outside, &rule2, 1_200, newest_first);
             for (i, j) in jobs.iter().enumerate().skip(1) {
                 if j.arrive < 290 {
                     let st = s[i].unwrap_or_else(|| panic!("small compile {i} (arrived at tick {}) never started: it waited behind a head that could not start", j.arrive));
@@ -2401,6 +2442,38 @@ mod tests {
             let jumped: Vec<usize> = (1..jobs.len()).filter(|&i| matches!(s[i], Some(st) if st > 300 && st < h)).collect();
             assert!(jumped.is_empty(), "compiles {jumped:?} started after the room appeared and before the head (tick {h})");
             assert!(s.iter().all(|x| x.is_some()), "every compile ran in the end: {s:?}");
+        }
+    }
+
+    /// The 2026-12-08 dead wait, in its own numbers (the slot log, pids 7704 and 25088): a lib-test
+    /// expected at 18.1 GB (18,580 MB: 16,891 plus 10%), the machine never more than 17.2 GB free
+    /// with none of ours running, small compiles arriving behind it. The head is overdue after 10
+    /// minutes (300 ticks of 2 s) and goes at the next moment none of ours runs; the small compiles
+    /// keep moving until then, and none of them is passed ahead of it after that.
+    ///
+    /// RED with rule 3 put out of reach (overdue_ms = u64::MAX, the rule before 2026-12-08), seen
+    /// running this test that day: "the head never started in 40 minutes: it waited for room the
+    /// machine never had".
+    #[test]
+    fn a_head_that_never_fits_starts_once_overdue_and_is_not_passed_after() {
+        let head = SimJob { arrive: 0, need: Need { commit_mb: 16_896, phys_mb: 18_580 }, uses: Need { commit_mb: 15_385, phys_mb: 16_891 }, ticks: 172 };
+        let mut jobs = vec![head];
+        for k in 0..400u64 {
+            jobs.push(SimJob { arrive: 1 + 3 * k, need: Need::both(1_536), uses: Need::both(110), ticks: 2 });
+        }
+        let outside = |_t: u64| 32_768 - 17_600;
+        for newest_first in [true, false] {
+            let s = simulate(&jobs, &outside, &P, 1_200, newest_first);
+            let h = s[0].expect("the head never started in 40 minutes: it waited for room the machine never had");
+            assert!((300..=303).contains(&h), "the head went at tick {h}, not at the overdue time (tick 300) or as soon as the compile running then finished");
+            for (i, j) in jobs.iter().enumerate().skip(1) {
+                if j.arrive < 290 {
+                    let st = s[i].unwrap_or_else(|| panic!("small compile {i} (arrived at tick {}) never started", j.arrive));
+                    assert!(st <= j.arrive + 10, "small compile {i} arrived at {} and started at {st}: it waited behind the head", j.arrive);
+                }
+            }
+            let jumped: Vec<usize> = (1..jobs.len()).filter(|&i| matches!(s[i], Some(st) if st >= 300 && st < h)).collect();
+            assert!(jumped.is_empty(), "compiles {jumped:?} started after the head was overdue and before it (tick {h})");
         }
     }
 
