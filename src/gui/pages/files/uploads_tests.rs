@@ -15,9 +15,36 @@ use std::time::{Duration, Instant};
 /// A file of `len` bytes to upload, and the form that picked it.
 pub(crate) fn picked(tag: &str, len: usize, title: &str) -> (humanity_core::test_temp::TempPath, add::Form) {
     let file = humanity_core::test_temp::file(tag, "webm");
-    std::fs::write(&file, (0..len).map(|i| (i % 251) as u8).collect::<Vec<u8>>()).unwrap();
+    std::fs::write(&file, plain_webm(len)).unwrap();
     let form = add::Form { title: title.into(), ..add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: format!("{tag}.webm"), len: len as u64 }) };
     (file, form)
+}
+
+/// A real WebM of exactly `len` bytes with nothing in it to clean: its EBML header, then a Segment
+/// holding one Void element filled with a counting pattern. Since 2026-12-09 a WebM is cleaned
+/// before it is sent and a file named ".webm" whose bytes are not one could not be checked
+/// (BUG-471), so a stand-in video has to be a WebM for its upload to go ahead untouched.
+pub(crate) fn plain_webm(len: usize) -> Vec<u8> {
+    // EBMLVersion 1, DocType "webm", DocTypeVersion 4, DocTypeReadVersion 2: 19 bytes of children.
+    const HEAD: [u8; 24] = [
+        0x1A, 0x45, 0xDF, 0xA3, 0x93, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84, b'w', b'e', b'b', b'm', 0x42, 0x87, 0x81, 0x04, 0x42,
+        0x85, 0x81, 0x02,
+    ];
+    // An element size written in eight bytes: a first byte of 0x01, then the size in seven.
+    let size8 = |n: usize| {
+        let mut v = vec![0x01];
+        v.extend_from_slice(&(n as u64).to_be_bytes()[1..]);
+        v
+    };
+    assert!(len >= HEAD.len() + 12 + 9, "a WebM stand-in needs at least 45 bytes");
+    let fill = len - HEAD.len() - 12 - 9;
+    let mut b = HEAD.to_vec();
+    b.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]); // the Segment
+    b.extend(size8(9 + fill));
+    b.push(0xEC); // a Void
+    b.extend(size8(fill));
+    b.extend((0..fill).map(|i| (i % 251) as u8));
+    b
 }
 
 /// Poll the uploads until `done` says so (ten seconds at most).

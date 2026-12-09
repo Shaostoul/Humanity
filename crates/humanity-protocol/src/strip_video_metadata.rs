@@ -1,4 +1,5 @@
-//! Video metadata removal, in place (privacy hardening, 2026-10-11).
+//! Video metadata removal, in place (privacy hardening, 2026-10-11; WebM, Matroska and the
+//! movie headers' dates since the privacy review of 2026-12-08).
 //!
 //! A phone video carries where it was filmed. Apple phones write the place
 //! into QuickTime metadata (a `meta` box inside `moov`, under the key
@@ -7,7 +8,7 @@
 //! `moov/udta`; 3GPP files use a `loci` box inside `udta`; and editing
 //! tools put XMP (which can carry GPS) in a top-level `uuid` box. Pictures
 //! have been stripped since 2026-08-23 (`strip_metadata.rs`); this module
-//! does the same job for MP4, MOV and 3GP video.
+//! does the same job for MP4, MOV and 3GP video, and for WebM and Matroska.
 //!
 //! HOW, in plain words. An MP4 file is a row of "boxes" (Apple calls them
 //! atoms). Each starts with an 8-byte header: a 4-byte size and a 4-byte
@@ -23,20 +24,46 @@
 //! moves, and every player already skips a `free` box. No re-encoding, so
 //! the picture and sound are untouched.
 //!
-//! What is neutralised:
+//! What is neutralised in the MP4 family:
 //! - every `udta` (user data) and `meta` box directly inside `moov`, and
 //!   directly inside each `trak` (one track) in `moov`;
-//! - every XMP `uuid` box at the top level, directly inside `moov`, and
-//!   directly inside each `trak`;
+//! - every XMP `uuid` box at the top level, directly inside `moov`, directly
+//!   inside each `trak` and directly inside each track's `mdia`;
 //! - a top-level `meta` box, but only in a file that also has a `moov`.
 //!   A HEIF or AVIF still picture shares this file format and keeps the
 //!   picture itself in its top-level `meta`, so a file with no movie in it
-//!   is never touched there.
+//!   is never touched there;
+//! - a top-level `prft` box (the wall-clock time a live encoder made a part
+//!   of the file).
 //!
-//! What is never touched: `mdat`, `mvhd`, a track's `tkhd`, `mdia` and
-//! `edts`, and every other box. The walk reads box headers only and seeks
-//! past everything else, so even a file of many gigabytes costs a few
-//! dozen small reads: the work grows with the metadata, not the file.
+//! What is set to zero where it stands (2026-12-08), the box keeping its
+//! name: the creation and modification times (when it was filmed and last
+//! changed) in the movie header `mvhd`, in each track header `tkhd` and in
+//! each media header `mdhd` (inside the track's `mdia`), 32-bit or 64-bit
+//! by the box's version, only when they are not zero already. A zero time
+//! means "not known" to every player; the time scale and the duration that
+//! playback needs, beside them, are untouched.
+//!
+//! What is never touched: `mdat`, the rest of `mvhd`, `tkhd` and `mdhd`,
+//! `edts`, `minf` and every other box. The walk reads box headers (and the
+//! few bytes of a version and two times) and seeks past everything else, so
+//! even a file of many gigabytes costs a few dozen small reads: the work
+//! grows with the metadata, not the file.
+//!
+//! WEBM AND MATROSKA (2026-12-08) are a different format, EBML: a row of
+//! elements, each an id, a size and its data. Their dates and names sit in
+//! the Segment's `Info` (`DateUTC`, when it was made; a `Title`; the file
+//! names `SegmentFilename`, `PrevFilename` and `NextFilename`; and the names
+//! of the programs that wrote it, `MuxingApp` and `WritingApp`, which may say
+//! the computer or phone) and in `Tags` (where a recording's place and date
+//! are written). The optional ones become a `Void` element (EBML's own "skip
+//! me") of exactly their length, and the two program names, which the format
+//! requires, are blanked to zeros, which read as an empty name; a `CRC-32` in
+//! `Info` (no longer right once something in it changed) becomes a Void too.
+//! The clusters (the frames) and the tracks are only stepped over. A live
+//! recording (a browser's or a phone's) writes its Segment and Clusters with
+//! no size; such a Cluster is walked by its children's headers to find
+//! where it ends, so `Tags` written after the last one are still found.
 //!
 //! Broken files. If a box claims a size under 8, or a size that runs past
 //! the end of the box holding it (or past the end of the file), the walk
@@ -44,13 +71,17 @@
 //! in `VideoStrip::stopped_early`. Boxes after the broken one at that
 //! level cannot be found (nobody can know where the next one starts), so
 //! the caller should read a report with `stopped_early` entries as "made
-//! better, not proven clean". It never writes outside the file and never
-//! panics on any input. This differs from the picture strip, which falls
-//! back to the original bytes on trouble: here the original is the leak,
-//! and every neutralised box is a strict improvement on it.
+//! better, not proven clean". In WebM an element running past its parent's
+//! end is read as far as the data goes (a recording that stopped, a
+//! download that did not finish), and said the same way. It never writes
+//! outside the file and never panics on any input. This differs from the
+//! picture strip, which falls back to the original bytes on trouble: here
+//! the original is the leak, and every neutralised box is a strict
+//! improvement on it.
 //!
-//! Not an MP4 at all (no `ftyp` box first, or a WebM/Matroska file): the
-//! file is never opened for writing and is reported as left untouched.
+//! Neither an MP4 nor a WebM (anything else): the file is never opened for
+//! writing and is reported as left untouched; nor is a file with nothing to
+//! remove ([`survey_video_file`] says what would be done without writing).
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
@@ -65,10 +96,11 @@ pub const XMP_UUID: [u8; 16] = [
 /// The first four bytes of every WebM and Matroska file (the EBML magic).
 const EBML_MAGIC: [u8; 4] = [0x1A, 0x45, 0xDF, 0xA3];
 
-/// The most box headers one call will read. A phone video has a few dozen
-/// at the levels walked here, a long fragmented stream some tens of
-/// thousands. The cap only stops a crafted file made of millions of tiny
-/// empty boxes from keeping the relay busy.
+/// The most box (or element) headers one call will read. A phone video has
+/// a few dozen at the levels walked here, a long fragmented stream some tens
+/// of thousands, a long live WebM a few hundred thousand (each frame of a
+/// Cluster with no size is one). The cap only stops a crafted file made of
+/// millions of tiny empty boxes from keeping the relay busy.
 const MAX_BOXES: u32 = 1_000_000;
 
 /// Zero bytes are written in pieces of this size, so a big metadata box
@@ -81,18 +113,22 @@ pub enum VideoKind {
     /// MP4, MOV, 3GP and the rest of the ISO base media family (the file
     /// starts with an `ftyp` box): its boxes were walked.
     Mp4Family,
-    /// WebM or Matroska: a different format, left untouched.
+    /// WebM or Matroska (the file starts with the EBML magic): its elements
+    /// were walked.
     Matroska,
     /// Anything else, or too short to tell: left untouched.
     Other,
 }
 
-/// One box that was neutralised.
+/// One box (or WebM element) that was neutralised.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NeutralisedBox {
     /// Where it sat: "moov/udta", "moov/meta", "moov/trak/udta",
     /// "moov/trak/meta", "uuid(xmp)", "moov/uuid(xmp)",
-    /// "moov/trak/uuid(xmp)" or "meta" (a top-level meta box).
+    /// "moov/trak/uuid(xmp)", "moov/trak/mdia/uuid(xmp)", "meta" (a
+    /// top-level meta box) or "prft", renamed `free`; in WebM "Info/DateUTC",
+    /// "Info/Title", "Info/SegmentFilename", "Info/PrevFilename",
+    /// "Info/NextFilename", "Info/CRC-32" or "Tags", made a Void element.
     pub path: String,
     /// Byte position of the box's first byte in the file.
     pub offset: u64,
@@ -100,20 +136,38 @@ pub struct NeutralisedBox {
     pub size: u64,
 }
 
+/// One field set to zero where it stands, its box or element keeping its
+/// name and size (2026-12-08).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZeroedField {
+    /// Where it sat: "moov/mvhd", "moov/trak/tkhd" or "moov/trak/mdia/mdhd"
+    /// (the creation and modification times), "Info/MuxingApp" or
+    /// "Info/WritingApp" (the programs' names).
+    pub path: String,
+    /// Byte position of its first byte in the file.
+    pub offset: u64,
+    /// How many bytes were set to zero.
+    pub len: u64,
+}
+
 /// What `strip_video_metadata_in_place` did to one file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VideoStrip {
-    /// What kind of file it was. Only `Mp4Family` files are ever changed.
+    /// What kind of file it was. Only `Mp4Family` and `Matroska` files are
+    /// ever changed.
     pub kind: VideoKind,
-    /// True when a `moov` box (the movie itself) was found and walked.
-    /// False for a still picture in this format (HEIF, AVIF) and for a
-    /// file cut off before its `moov`.
+    /// True when the movie itself was found and walked: a `moov` box in the
+    /// MP4 family, a Segment in WebM. False for a still picture in the MP4
+    /// format (HEIF, AVIF) and for a file cut off before its movie.
     pub found_moov: bool,
-    /// Every box that was renamed `free` and filled with zeros, in file
-    /// order. Empty when nothing needed doing.
+    /// Every box that was renamed `free` and filled with zeros (and every
+    /// WebM element made a Void), in file order. Empty when nothing needed
+    /// doing.
     pub neutralised: Vec<NeutralisedBox>,
-    /// How many bytes were overwritten with zeros (box contents, not the
-    /// four renamed letters of each header).
+    /// Every field set to zero where it stands, in file order.
+    pub fields_zeroed: Vec<ZeroedField>,
+    /// How many bytes were overwritten with zeros (box contents and zeroed
+    /// fields, not the renamed letters of each header or a Void's header).
     pub bytes_zeroed: u64,
     /// One plain sentence for each place the walk had to stop early
     /// because a box size made no sense. Empty for a well-formed file.
@@ -123,18 +177,19 @@ pub struct VideoStrip {
 impl VideoStrip {
     /// The report for a file that was not walked at all.
     fn left_untouched(kind: VideoKind) -> Self {
-        VideoStrip { kind, found_moov: false, neutralised: Vec::new(), bytes_zeroed: 0, stopped_early: Vec::new() }
+        VideoStrip { kind, found_moov: false, neutralised: Vec::new(), fields_zeroed: Vec::new(), bytes_zeroed: 0, stopped_early: Vec::new() }
     }
 
-    /// True when at least one box was neutralised (the file was changed).
+    /// True when at least one box was neutralised or one field zeroed (the
+    /// file was changed).
     pub fn changed(&self) -> bool {
-        !self.neutralised.is_empty()
+        !self.neutralised.is_empty() || !self.fields_zeroed.is_empty()
     }
 
     /// True when this was a movie whose whole box structure walked cleanly,
     /// so every place this module knows to look was looked at.
     pub fn complete(&self) -> bool {
-        self.kind == VideoKind::Mp4Family && self.found_moov && self.stopped_early.is_empty()
+        matches!(self.kind, VideoKind::Mp4Family | VideoKind::Matroska) && self.found_moov && self.stopped_early.is_empty()
     }
 
     /// Just the paths of the neutralised boxes, for logs and tests.
@@ -169,32 +224,30 @@ fn sniff(first_bytes: &[u8]) -> VideoKind {
     }
 }
 
-/// Remove location and other personal metadata from the MP4, MOV or 3GP
-/// file at `path`, in place, without changing its size or re-encoding it.
-/// See the module notes for exactly what is neutralised.
+/// Remove location and other personal metadata from the MP4, MOV, 3GP,
+/// WebM or Matroska file at `path`, in place, without changing its size or
+/// re-encoding it. See the module notes for exactly what is done.
 ///
 /// Returns an error only when the file cannot be opened, read or written.
-/// A file that is not an MP4 is never opened for writing; a broken one is
-/// walked as far as it makes sense and the report says where it stopped.
+/// The walk runs on a read-only handle first, so a file of another kind, or
+/// one with nothing to remove, is never opened for writing at all; a broken
+/// one is walked as far as it makes sense and the report says where it
+/// stopped.
 pub fn strip_video_metadata_in_place(path: &Path) -> io::Result<VideoStrip> {
-    // Look at the first bytes through a read-only handle first, so a file
-    // that is not an MP4 is never opened for writing at all.
-    let mut first = [0u8; 8];
-    let got = read_up_to(&mut File::open(path)?, &mut first)?;
-    let kind = sniff(&first[..got]);
-    if kind != VideoKind::Mp4Family {
-        return Ok(VideoStrip::left_untouched(kind));
+    let planned = {
+        let mut file = File::open(path)?;
+        let len = file.metadata()?.len();
+        plan(&mut file, len)?
+    };
+    if planned.plans.is_empty() {
+        return Ok(planned.report());
     }
-
     // Opening for reading and writing never shortens or grows the file.
     let mut file = OpenOptions::new().read(true).write(true).open(path)?;
-    let len = file.metadata()?.len();
-    // The zeros reach the disk before any box is renamed (see `strip_stream`).
-    let report = strip_stream(&mut file, len, |f| f.sync_all())?;
-    if report.changed() {
-        // Make sure the zeros are on the disk before anyone serves the file.
-        file.sync_all()?;
-    }
+    // The zeros reach the disk before any header is rewritten (see `apply`).
+    let report = apply(&mut file, planned, |f| f.sync_all())?;
+    // Make sure every change is on the disk before anyone serves the file.
+    file.sync_all()?;
     Ok(report)
 }
 
@@ -202,7 +255,21 @@ pub fn strip_video_metadata_in_place(path: &Path) -> io::Result<VideoStrip> {
 /// disk). The buffer keeps its length; it cannot grow.
 pub fn strip_video_metadata_in_buffer(data: &mut [u8]) -> io::Result<VideoStrip> {
     let len = data.len() as u64;
-    strip_stream(&mut Cursor::new(data), len, |_| Ok(()))
+    let planned = plan(&mut Cursor::new(&*data), len)?;
+    if planned.plans.is_empty() {
+        return Ok(planned.report());
+    }
+    apply(&mut Cursor::new(data), planned, |_| Ok(()))
+}
+
+/// What [`strip_video_metadata_in_place`] would do to the file at `path`,
+/// without writing a byte (it is opened read-only): the same report, as if
+/// the work were done. The desktop's attach step reads a big video this way,
+/// and decides by it whether a cleaned copy is needed at all.
+pub fn survey_video_file(path: &Path) -> io::Result<VideoStrip> {
+    let mut file = File::open(path)?;
+    let len = file.metadata()?.len();
+    Ok(plan(&mut file, len)?.report())
 }
 
 /// Fill `buf` from the reader, stopping early only at the end of the data.
@@ -219,69 +286,163 @@ fn read_up_to<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<usize> {
     Ok(got)
 }
 
-/// The whole job on anything that can be read, written and moved around
-/// in: a file on disk, or bytes in memory. `len` is the data's length.
-/// `sync` makes what was written so far durable (`File::sync_all` for a
-/// file; nothing for memory). It runs between zeroing and renaming: every
-/// planned box is zeroed and synced FIRST, and only then renamed `free`. In
-/// the other order a crash between the two left a box already called `free`
-/// with the place still inside it, and a second run skips `free` boxes, so
-/// the file would be stored with its location (review, 2026-10-11). In this
-/// order a crash leaves a box with its old name and zeros inside, which the
-/// next run plans and finishes.
-fn strip_stream<F: Read + Write + Seek>(
-    f: &mut F,
-    len: u64,
-    mut sync: impl FnMut(&mut F) -> io::Result<()>,
-) -> io::Result<VideoStrip> {
+/// What one planned change does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Action {
+    /// Zero the box's contents, then rename it `free`.
+    Free,
+    /// Zero the bytes from `body_start` to `end` (`offset` is `body_start`).
+    Zero,
+    /// Zero the element's data, then write a Void element's header over its
+    /// own (and zeros up to where its data began).
+    Void,
+}
+
+/// One planned change.
+pub(crate) struct Plan {
+    pub(crate) path: String,
+    pub(crate) offset: u64,
+    pub(crate) body_start: u64,
+    pub(crate) end: u64,
+    pub(crate) action: Action,
+}
+
+impl Plan {
+    fn new(path: String, b: &BoxHeader) -> Self {
+        Plan { path, offset: b.start, body_start: b.body_start, end: b.end, action: Action::Free }
+    }
+
+    /// The header a Void plan writes over the element's own.
+    fn void_header(&self) -> Vec<u8> {
+        void_header(self.end - self.offset)
+    }
+
+    /// True when the plan lies wholly inside data `len` long and its header
+    /// fits where it goes: the second lock on the same door, never write
+    /// outside the file.
+    fn fits(&self, len: u64) -> bool {
+        let inside = self.end <= len && self.offset <= self.body_start && self.body_start <= self.end;
+        inside
+            && match self.action {
+                Action::Free => self.offset + 8 <= self.body_start,
+                Action::Zero => self.offset == self.body_start,
+                Action::Void => self.end - self.offset >= 2 && self.offset + self.void_header().len() as u64 <= self.body_start,
+            }
+    }
+}
+
+/// The header of a Void element (id 0xEC) that is `total` bytes long in all
+/// (at least 2): its id, then the size of the rest in the fewest bytes that
+/// can say it. It is never longer than the header of the element it
+/// replaces (that one held an id and a size for less data).
+fn void_header(total: u64) -> Vec<u8> {
+    for w in 1..=8u32 {
+        let Some(data) = total.checked_sub(1 + w as u64) else { break };
+        if data < (1u64 << (7 * w)) - 1 {
+            let v = data | (1u64 << (7 * w));
+            let mut h = vec![0xEC];
+            h.extend_from_slice(&v.to_be_bytes()[8 - w as usize..]);
+            return h;
+        }
+    }
+    vec![0xEC, 0x80]
+}
+
+/// The walk's answer: the kind, whether the movie was found, the changes to
+/// make (in file order) and where the walk had to stop.
+pub(crate) struct Planned {
+    pub(crate) kind: VideoKind,
+    pub(crate) found_moov: bool,
+    pub(crate) plans: Vec<Plan>,
+    pub(crate) stopped_early: Vec<String>,
+}
+
+impl Planned {
+    /// The report the plans make once done (nothing is written here).
+    fn report(&self) -> VideoStrip {
+        let mut r = VideoStrip { stopped_early: self.stopped_early.clone(), found_moov: self.found_moov, ..VideoStrip::left_untouched(self.kind) };
+        for p in &self.plans {
+            match p.action {
+                Action::Free => {
+                    r.bytes_zeroed += p.end - p.body_start;
+                    r.neutralised.push(NeutralisedBox { path: p.path.clone(), offset: p.offset, size: p.end - p.offset });
+                }
+                Action::Zero => {
+                    r.bytes_zeroed += p.end - p.body_start;
+                    r.fields_zeroed.push(ZeroedField { path: p.path.clone(), offset: p.offset, len: p.end - p.offset });
+                }
+                Action::Void => {
+                    r.bytes_zeroed += p.end - p.offset - p.void_header().len() as u64;
+                    r.neutralised.push(NeutralisedBox { path: p.path.clone(), offset: p.offset, size: p.end - p.offset });
+                }
+            }
+        }
+        r
+    }
+}
+
+/// Step 1: walk the box (or element) headers and list what to change.
+/// Nothing is written during the walk, so a decision that depends on the
+/// whole file (a top-level meta only counts in a file with a movie) can be
+/// made before the first byte changes, and a file with nothing to change is
+/// never written at all.
+pub(crate) fn plan<F: Read + Seek>(f: &mut F, len: u64) -> io::Result<Planned> {
     f.seek(SeekFrom::Start(0))?;
     let mut first = [0u8; 8];
     let got = read_up_to(f, &mut first)?;
     let kind = sniff(&first[..got]);
-    if kind != VideoKind::Mp4Family {
-        return Ok(VideoStrip::left_untouched(kind));
+    if kind == VideoKind::Other {
+        return Ok(Planned { kind, found_moov: false, plans: Vec::new(), stopped_early: Vec::new() });
     }
-
-    // Step 1: walk the box headers and make a list of what to neutralise.
-    // Nothing is written during the walk, so a decision that depends on the
-    // whole file (a top-level meta only counts in a file with a movie) can
-    // be made before the first byte changes.
-    let mut walk = Walk {
-        f: &mut *f,
-        boxes_read: 0,
-        found_moov: false,
-        plans: Vec::new(),
-        top_meta: Vec::new(),
-        stopped_early: Vec::new(),
-    };
-    walk.level(0, len, Level::Top)?;
+    let mut walk = Walk { f, boxes_read: 0, found_moov: false, plans: Vec::new(), top_meta: Vec::new(), stopped_early: Vec::new() };
+    if kind == VideoKind::Mp4Family {
+        walk.level(0, len, Level::Top)?;
+    } else {
+        walk.ebml_top(len)?;
+    }
     let Walk { found_moov, mut plans, top_meta, stopped_early, .. } = walk;
     if found_moov {
         plans.extend(top_meta);
     }
     plans.sort_by_key(|p| p.offset);
+    // The walk only plans what lies wholly inside the data. This is a second
+    // lock on the same door: never write outside the file.
+    plans.retain(|p| p.fits(len));
+    Ok(Planned { kind, found_moov, plans, stopped_early })
+}
 
-    // The walk only plans boxes that lie wholly inside the data. This is a
-    // second lock on the same door: never write outside the file.
-    plans.retain(|p| p.end <= len && p.offset + 8 <= p.body_start && p.body_start <= p.end);
-
-    // Step 2: zero what is inside every planned box, and make it durable.
-    let mut report = VideoStrip { kind, found_moov, neutralised: Vec::new(), bytes_zeroed: 0, stopped_early };
-    for p in &plans {
+/// Steps 2 and 3, on anything that can be written and moved around in: a
+/// file on disk, or bytes in memory. `sync` makes what was written so far
+/// durable (`File::sync_all` for a file; nothing for memory). It runs
+/// between zeroing and renaming: every planned box is zeroed and synced
+/// FIRST, and only then renamed `free` (or given a Void's header). In the
+/// other order a crash between the two left a box already called `free` with
+/// the place still inside it, and a second run skips `free` boxes, so the
+/// file would be stored with its location (review, 2026-10-11). In this
+/// order a crash leaves a box with its old name and zeros inside, which the
+/// next run plans and finishes.
+fn apply<F: Write + Seek>(f: &mut F, planned: Planned, mut sync: impl FnMut(&mut F) -> io::Result<()>) -> io::Result<VideoStrip> {
+    let report = planned.report();
+    for p in &planned.plans {
         write_zeros(f, p.body_start, p.end)?;
-        report.bytes_zeroed += p.end - p.body_start;
     }
-    if !plans.is_empty() {
-        f.flush()?;
-        sync(f)?;
-    }
-
-    // Step 3: only now rename each one `free`. The name sits after the
-    // 4-byte size, whichever size form is used.
-    for p in plans {
-        f.seek(SeekFrom::Start(p.offset + 4))?;
-        f.write_all(b"free")?;
-        report.neutralised.push(NeutralisedBox { path: p.path, offset: p.offset, size: p.end - p.offset });
+    f.flush()?;
+    sync(f)?;
+    for p in &planned.plans {
+        match p.action {
+            // The name sits after the 4-byte size, whichever size form is used.
+            Action::Free => {
+                f.seek(SeekFrom::Start(p.offset + 4))?;
+                f.write_all(b"free")?;
+            }
+            Action::Zero => {}
+            Action::Void => {
+                let h = p.void_header();
+                f.seek(SeekFrom::Start(p.offset))?;
+                f.write_all(&h)?;
+                write_zeros(f, p.offset + h.len() as u64, p.body_start)?;
+            }
+        }
     }
     f.flush()?;
     Ok(report)
@@ -300,15 +461,16 @@ fn write_zeros<F: Write + Seek>(f: &mut F, from: u64, to: u64) -> io::Result<()>
     Ok(())
 }
 
-/// Which level of the box tree the walk is on. Only three are ever
-/// walked: the top of the file, the inside of `moov`, and the inside of
-/// each `trak` in `moov`. Nothing deeper is read, so the recursion can
-/// never go deeper than this however the file is built.
+/// Which level of the box tree the walk is on. Only four are ever walked:
+/// the top of the file, the inside of `moov`, the inside of each `trak` in
+/// `moov`, and the inside of each track's `mdia`. Nothing deeper is read, so
+/// the recursion can never go deeper than this however the file is built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Level {
     Top,
     Moov,
     Trak,
+    Mdia,
 }
 
 impl Level {
@@ -318,6 +480,7 @@ impl Level {
             Level::Top => "",
             Level::Moov => "moov/",
             Level::Trak => "moov/trak/",
+            Level::Mdia => "moov/trak/mdia/",
         }
     }
 
@@ -327,6 +490,7 @@ impl Level {
             Level::Top => "the top level of the file",
             Level::Moov => "moov",
             Level::Trak => "a moov/trak",
+            Level::Mdia => "a moov/trak/mdia",
         }
     }
 }
@@ -355,18 +519,46 @@ enum Header {
     Bad(String),
 }
 
-/// A box the walk decided to neutralise.
-struct Plan {
-    path: String,
-    offset: u64,
-    body_start: u64,
-    end: u64,
+// ── WebM and Matroska (EBML) ─────────────────────────────────────────────
+
+/// The element ids the walk acts on (as written, their length marker kept).
+const EBML_HEADER: u32 = 0x1A45_DFA3;
+const SEGMENT: u32 = 0x1853_8067;
+const CLUSTER: u32 = 0x1F43_B675;
+const INFO: u32 = 0x1549_A966;
+const TAGS: u32 = 0x1254_C367;
+/// The Segment's other children: one of these (or a new EBML header) ends a
+/// Cluster that has no size.
+const SEGMENT_CHILDREN: [u32; 8] = [0x114D_9B74, INFO, 0x1654_AE6B, CLUSTER, 0x1C53_BB6B, 0x1941_A469, 0x1043_A770, TAGS];
+
+/// The Info children that become a Void, with their names.
+const INFO_VOIDED: [(u32, &str); 6] = [
+    (0xBF, "CRC-32"),
+    (0x4461, "DateUTC"),
+    (0x7BA9, "Title"),
+    (0x7384, "SegmentFilename"),
+    (0x3C_83AB, "PrevFilename"),
+    (0x3E_83BB, "NextFilename"),
+];
+/// The Info children (required ones) whose text is blanked to zeros.
+const INFO_BLANKED: [(u32, &str); 2] = [(0x4D80, "MuxingApp"), (0x5741, "WritingApp")];
+
+/// One element header as read from the file.
+struct ElHeader {
+    id: u32,
+    start: u64,
+    data_start: u64,
+    /// The data's size, or None for "unknown" (all ones).
+    size: Option<u64>,
 }
 
-impl Plan {
-    fn new(path: String, b: &BoxHeader) -> Self {
-        Plan { path, offset: b.start, body_start: b.body_start, end: b.end }
-    }
+/// What reading an element header found.
+enum El {
+    At(ElHeader),
+    /// The level's end was reached exactly.
+    End,
+    /// An id or a size that makes no sense. The sentence says why.
+    Bad(String),
 }
 
 /// The walk's state while it reads the box headers.
@@ -374,7 +566,7 @@ struct Walk<'a, F> {
     f: &'a mut F,
     boxes_read: u32,
     found_moov: bool,
-    /// Boxes to neutralise, whatever else the file holds.
+    /// Changes to make, whatever else the file holds.
     plans: Vec<Plan>,
     /// Top-level meta boxes: neutralised only if the file has a moov.
     top_meta: Vec<Plan>,
@@ -382,18 +574,23 @@ struct Walk<'a, F> {
 }
 
 impl<F: Read + Seek> Walk<'_, F> {
+    /// Count one header read; false (said in `stopped_early`) past the cap.
+    fn one_more(&mut self) -> bool {
+        if self.boxes_read >= MAX_BOXES {
+            self.stopped_early.push(format!("stopped after reading {MAX_BOXES} box headers, more than any real video has"));
+            return false;
+        }
+        self.boxes_read += 1;
+        true
+    }
+
     /// Walk the boxes lying between `start` and `end` at one level.
     fn level(&mut self, start: u64, end: u64, level: Level) -> io::Result<()> {
         let mut pos = start;
         while pos < end {
-            if self.boxes_read >= MAX_BOXES {
-                self.stopped_early.push(format!(
-                    "stopped after reading {MAX_BOXES} box headers, more than any real video has"
-                ));
+            if !self.one_more() {
                 return Ok(());
             }
-            self.boxes_read += 1;
-
             let b = match self.header(pos, end, level)? {
                 Header::Box(b) => b,
                 Header::NoRoom => return Ok(()),
@@ -413,13 +610,19 @@ impl<F: Read + Seek> Walk<'_, F> {
                     self.found_moov = true;
                     self.level(b.body_start, b.end, Level::Moov)?;
                 }
-                // One track: look inside it too.
+                // One track, and its media: look inside them too.
                 (Level::Moov, b"trak") => self.level(b.body_start, b.end, Level::Trak)?,
+                (Level::Trak, b"mdia") => self.level(b.body_start, b.end, Level::Mdia)?,
                 // A top-level meta: only if the file turns out to hold a movie.
                 (Level::Top, b"meta") => self.top_meta.push(Plan::new(path("meta"), &b)),
+                // The wall-clock time a live encoder made this part of the file.
+                (Level::Top, b"prft") => self.plans.push(Plan::new(path("prft"), &b)),
                 // User data and metadata of the movie and of each track.
                 (Level::Moov | Level::Trak, b"udta") => self.plans.push(Plan::new(path("udta"), &b)),
                 (Level::Moov | Level::Trak, b"meta") => self.plans.push(Plan::new(path("meta"), &b)),
+                // When it was filmed and last changed: the movie's, each
+                // track's and each track's media's header.
+                (Level::Moov, b"mvhd") | (Level::Trak, b"tkhd") | (Level::Mdia, b"mdhd") => self.times(&b, path(&show_name(&b.name)))?,
                 // A uuid box is only ours when it is the XMP one; any other
                 // uuid (360-degree video settings, a camera maker's data)
                 // may be needed and is left alone.
@@ -428,11 +631,36 @@ impl<F: Read + Seek> Walk<'_, F> {
                         self.plans.push(Plan::new(path("uuid(xmp)"), &b));
                     }
                 }
-                // Everything else (mdat, mvhd, tkhd, mdia, edts, free, ...)
-                // is stepped over without reading a byte of it.
+                // Everything else (mdat, edts, minf, free, ...) is stepped
+                // over without reading a byte of it.
                 _ => {}
             }
             pos = b.end;
+        }
+        Ok(())
+    }
+
+    /// Plan the creation and modification times of a full box (`mvhd`,
+    /// `tkhd`, `mdhd`) to be set to zero: after its version and flags, two
+    /// 64-bit times when the version is 1, else two 32-bit times. Nothing
+    /// when they are zero already, or the box is too short to hold them.
+    fn times(&mut self, b: &BoxHeader, path: String) -> io::Result<()> {
+        let body = b.end - b.body_start;
+        if body < 4 {
+            return Ok(());
+        }
+        let mut version = [0u8; 1];
+        self.read_at(b.body_start, &mut version)?;
+        let n: u64 = if version[0] == 1 { 16 } else { 8 };
+        if body < 4 + n {
+            return Ok(());
+        }
+        let mut times = [0u8; 16];
+        let times = &mut times[..n as usize];
+        self.read_at(b.body_start + 4, times)?;
+        if times.iter().any(|&x| x != 0) {
+            let at = b.body_start + 4;
+            self.plans.push(Plan { path, offset: at, body_start: at, end: at + n, action: Action::Zero });
         }
         Ok(())
     }
@@ -494,6 +722,238 @@ impl<F: Read + Seek> Walk<'_, F> {
     fn read_at(&mut self, pos: u64, buf: &mut [u8]) -> io::Result<()> {
         self.f.seek(SeekFrom::Start(pos))?;
         self.f.read_exact(buf)
+    }
+
+    // ── WebM and Matroska ────────────────────────────────────────────────
+
+    /// Read the header of the element starting at `pos`, at a level (called
+    /// `inside` in the sentences) that ends at `end`. Its size is checked
+    /// against `end` by [`Walk::el_end`].
+    fn el_header(&mut self, pos: u64, end: u64, inside: &str) -> io::Result<El> {
+        if pos >= end {
+            return Ok(El::End);
+        }
+        let n = (end - pos).min(12) as usize;
+        let mut h = [0u8; 12];
+        self.read_at(pos, &mut h[..n])?;
+        let bad = |what: &str| El::Bad(format!("in {inside}, the element at byte {pos} {what}"));
+        if h[0] == 0 {
+            return Ok(bad("starts with a zero byte, which no element id does"));
+        }
+        let il = h[0].leading_zeros() as usize + 1;
+        if il > 4 {
+            return Ok(bad("has an id longer than 4 bytes"));
+        }
+        if il >= n {
+            return Ok(bad("is cut off before its size"));
+        }
+        let id = h[..il].iter().fold(0u32, |a, &x| (a << 8) | x as u32);
+        let s0 = h[il];
+        if s0 == 0 {
+            return Ok(bad("has a size longer than 8 bytes"));
+        }
+        let sl = s0.leading_zeros() as usize + 1;
+        if il + sl > n {
+            return Ok(bad("is cut off inside its size"));
+        }
+        let mut size = (s0 as u64) & ((1u64 << (8 - sl)) - 1);
+        for &x in &h[il + 1..il + sl] {
+            size = (size << 8) | x as u64;
+        }
+        let unknown = size == (1u64 << (7 * sl)) - 1;
+        Ok(El::At(ElHeader { id, start: pos, data_start: pos + (il + sl) as u64, size: (!unknown).then_some(size) }))
+    }
+
+    /// Where an element of known size ends inside a level ending at `end`,
+    /// and true when its size runs past that end: then it is read as far as
+    /// the data goes, said in `stopped_early`, and the level ends with it.
+    fn el_end(&mut self, h: &ElHeader, size: u64, end: u64, inside: &str) -> (u64, bool) {
+        let left = end - h.data_start.min(end);
+        if size > left {
+            self.stopped_early.push(format!("in {inside}, the element 0x{:X} at byte {} claims {size} bytes, but only {left} are left there", h.id, h.start));
+            return (end, true);
+        }
+        (h.data_start + size, false)
+    }
+
+    /// The sentence for an element with no size where none is allowed.
+    fn no_size(&mut self, h: &ElHeader, inside: &str) {
+        self.stopped_early.push(format!("in {inside}, the element 0x{:X} at byte {} has no size, which only a Segment or a Cluster may have", h.id, h.start));
+    }
+
+    /// The top level of a WebM: the EBML header (stepped over) and the
+    /// Segment (walked), and anything else stepped over.
+    fn ebml_top(&mut self, len: u64) -> io::Result<()> {
+        let inside = "the top level of the file";
+        let mut pos = 0;
+        while pos < len {
+            if !self.one_more() {
+                return Ok(());
+            }
+            let h = match self.el_header(pos, len, inside)? {
+                El::At(h) => h,
+                El::End => return Ok(()),
+                El::Bad(why) => {
+                    self.stopped_early.push(why);
+                    return Ok(());
+                }
+            };
+            let (end, cut) = match h.size {
+                Some(size) => self.el_end(&h, size, len, inside),
+                None if h.id == SEGMENT => (len, false),
+                None => {
+                    self.no_size(&h, inside);
+                    return Ok(());
+                }
+            };
+            if h.id == SEGMENT {
+                self.found_moov = true;
+                self.ebml_segment(h.data_start, end)?;
+            }
+            if cut {
+                return Ok(());
+            }
+            pos = end;
+        }
+        Ok(())
+    }
+
+    /// The Segment's children: Info walked, Tags made a Void, a Cluster
+    /// with no size walked to find its end, the rest stepped over.
+    fn ebml_segment(&mut self, start: u64, end: u64) -> io::Result<()> {
+        let inside = "the Segment";
+        let mut pos = start;
+        while pos < end {
+            if !self.one_more() {
+                return Ok(());
+            }
+            let h = match self.el_header(pos, end, inside)? {
+                El::At(h) => h,
+                El::End => return Ok(()),
+                El::Bad(why) => {
+                    self.stopped_early.push(why);
+                    return Ok(());
+                }
+            };
+            let Some(size) = h.size else {
+                if h.id != CLUSTER {
+                    self.no_size(&h, inside);
+                    return Ok(());
+                }
+                match self.cluster_end(h.data_start, end)? {
+                    Some(e) => {
+                        pos = e;
+                        continue;
+                    }
+                    None => return Ok(()),
+                }
+            };
+            let (e, cut) = self.el_end(&h, size, end, inside);
+            match h.id {
+                INFO => self.ebml_info(h.data_start, e)?,
+                TAGS => self.plans.push(Plan { path: "Tags".to_string(), offset: h.start, body_start: h.data_start, end: e, action: Action::Void }),
+                _ => {}
+            }
+            if cut {
+                return Ok(());
+            }
+            pos = e;
+        }
+        Ok(())
+    }
+
+    /// The Segment's Info: the dates, the title and the file names made
+    /// Voids, the programs' names blanked, and a CRC-32 made a Void when
+    /// anything else in it changes.
+    fn ebml_info(&mut self, start: u64, end: u64) -> io::Result<()> {
+        let inside = "the Segment's Info";
+        let before = self.plans.len();
+        let mut crc = None;
+        let mut pos = start;
+        while pos < end {
+            if !self.one_more() {
+                break;
+            }
+            let h = match self.el_header(pos, end, inside)? {
+                El::At(h) => h,
+                El::End => break,
+                El::Bad(why) => {
+                    self.stopped_early.push(why);
+                    break;
+                }
+            };
+            let Some(size) = h.size else {
+                self.no_size(&h, inside);
+                break;
+            };
+            let (e, cut) = self.el_end(&h, size, end, inside);
+            if let Some((_, name)) = INFO_VOIDED.iter().find(|(id, _)| *id == h.id) {
+                let p = Plan { path: format!("Info/{name}"), offset: h.start, body_start: h.data_start, end: e, action: Action::Void };
+                if h.id == 0xBF {
+                    crc = Some(p);
+                } else {
+                    self.plans.push(p);
+                }
+            } else if let Some((_, name)) = INFO_BLANKED.iter().find(|(id, _)| *id == h.id) {
+                if self.has_content(h.data_start, e)? {
+                    self.plans.push(Plan { path: format!("Info/{name}"), offset: h.data_start, body_start: h.data_start, end: e, action: Action::Zero });
+                }
+            }
+            if cut {
+                break;
+            }
+            pos = e;
+        }
+        if self.plans.len() > before {
+            self.plans.extend(crc);
+        }
+        Ok(())
+    }
+
+    /// True when any byte from `from` to `to` is not zero (a text longer
+    /// than 4 KB counts as holding something without being read).
+    fn has_content(&mut self, from: u64, to: u64) -> io::Result<bool> {
+        if to - from > 4096 {
+            return Ok(true);
+        }
+        let mut buf = vec![0u8; (to - from) as usize];
+        self.read_at(from, &mut buf)?;
+        Ok(buf.iter().any(|&x| x != 0))
+    }
+
+    /// Where a Cluster with no size, its data starting at `start`, ends: at
+    /// the first element that cannot be inside a Cluster (one of the
+    /// Segment's own children, or a new EBML header), or at `end`. None
+    /// when its children stop making sense (said in `stopped_early`).
+    fn cluster_end(&mut self, start: u64, end: u64) -> io::Result<Option<u64>> {
+        let inside = "a Cluster";
+        let mut pos = start;
+        while pos < end {
+            if !self.one_more() {
+                return Ok(None);
+            }
+            let h = match self.el_header(pos, end, inside)? {
+                El::At(h) => h,
+                El::End => break,
+                El::Bad(why) => {
+                    self.stopped_early.push(why);
+                    return Ok(None);
+                }
+            };
+            if h.id == EBML_HEADER || SEGMENT_CHILDREN.contains(&h.id) {
+                return Ok(Some(pos));
+            }
+            let Some(size) = h.size else {
+                self.no_size(&h, inside);
+                return Ok(None);
+            };
+            let (e, cut) = self.el_end(&h, size, end, inside);
+            if cut {
+                return Ok(None);
+            }
+            pos = e;
+        }
+        Ok(Some(end))
     }
 }
 
@@ -798,37 +1258,68 @@ mod tests {
     }
 
     /// The file is the same size, every reported box now says `free` and
-    /// holds only zeros (its size field kept), the zero count matches, and
-    /// no byte outside a reported box changed.
+    /// holds only zeros (its size field kept; in WebM, a Void element of the
+    /// same length holding only zeros), every reported field is zeros, the
+    /// zero count matches, and no byte outside a reported box or field
+    /// changed.
     fn assert_only_reported_boxes_changed(before: &[u8], after: &[u8], r: &VideoStrip) {
         assert_eq!(before.len(), after.len(), "the size must never change");
         let mut zeroed = 0u64;
         for b in &r.neutralised {
             let (s, e) = (b.offset as usize, (b.offset + b.size) as usize);
             assert!(e <= after.len(), "{} reported past the end", b.path);
-            assert_eq!(&after[s + 4..s + 8], b"free", "{} must be renamed free", b.path);
-            let body = if before[s..s + 4] == [0, 0, 0, 1] { s + 16 } else { s + 8 };
-            assert_eq!(&after[s..s + 4], &before[s..s + 4], "{}: size field kept", b.path);
-            assert_eq!(&after[s + 8..body], &before[s + 8..body], "{}: 64-bit size kept", b.path);
+            let body = if r.kind == VideoKind::Matroska {
+                let h = void_header(b.size);
+                assert_eq!(&after[s..s + h.len()], &h[..], "{} must be a Void of its length", b.path);
+                s + h.len()
+            } else {
+                assert_eq!(&after[s + 4..s + 8], b"free", "{} must be renamed free", b.path);
+                let body = if before[s..s + 4] == [0, 0, 0, 1] { s + 16 } else { s + 8 };
+                assert_eq!(&after[s..s + 4], &before[s..s + 4], "{}: size field kept", b.path);
+                assert_eq!(&after[s + 8..body], &before[s + 8..body], "{}: 64-bit size kept", b.path);
+                body
+            };
             assert!(after[body..e].iter().all(|&x| x == 0), "{} must hold only zeros", b.path);
             zeroed += (e - body) as u64;
+        }
+        for z in &r.fields_zeroed {
+            let (s, e) = (z.offset as usize, (z.offset + z.len) as usize);
+            assert!(e <= after.len() && after[s..e].iter().all(|&x| x == 0), "{} must be zeros", z.path);
+            zeroed += z.len;
         }
         assert_eq!(zeroed, r.bytes_zeroed, "bytes_zeroed must add up");
         for i in 0..before.len() {
             if before[i] != after[i] {
-                let inside = r.neutralised.iter().any(|b| b.offset as usize <= i && i < (b.offset + b.size) as usize);
-                assert!(inside, "byte {i} changed outside every reported box");
+                let inside = r.neutralised.iter().any(|b| b.offset as usize <= i && i < (b.offset + b.size) as usize)
+                    || r.fields_zeroed.iter().any(|z| z.offset as usize <= i && i < (z.offset + z.len) as usize);
+                assert!(inside, "byte {i} changed outside every reported box and field");
             }
         }
     }
 
-    /// The boxes playback needs are byte-identical, and the chunk offsets
+    /// `before` with the creation and modification times of its `mvhd`,
+    /// `tkhd` and `mdhd` set to zero: what the strip makes of those boxes.
+    fn with_times_zeroed(before: &[u8]) -> Vec<u8> {
+        let mut out = before.to_vec();
+        for name in [b"mvhd", b"tkhd", b"mdhd"] {
+            if let Some(at) = find(&before[4..], name) {
+                let s = at; // the box's start (find ran from byte 4, the name is 4 bytes in)
+                let n = if before[s + 8] == 1 { 16 } else { 8 };
+                out[s + 12..s + 12 + n].fill(0);
+            }
+        }
+        out
+    }
+
+    /// The boxes playback needs are byte-identical (but for the creation
+    /// and modification times, which are zeroed), and the chunk offsets
     /// still point at the same frame bytes.
     fn assert_playback_bytes_identical(before: &[u8], after: &[u8]) {
         assert_eq!(before.len(), after.len(), "the size must never change");
+        let expected = with_times_zeroed(before);
         for name in [b"ftyp", b"mvhd", b"tkhd", b"edts", b"mdia", b"stco", b"mdat"] {
             let r = find_box(before, name);
-            assert_eq!(before[r.clone()], after[r], "'{}' must be byte-identical", show_name(name));
+            assert_eq!(expected[r.clone()], after[r], "'{}' must be byte-identical but for its times", show_name(name));
         }
         let stco = find_box(before, b"stco");
         let mdat = find_box(before, b"mdat");
@@ -917,7 +1408,9 @@ mod tests {
         let head = android_udta()[..8].to_vec();
         let at = data.windows(8).position(|w| w == head.as_slice()).expect("test setup: the udta box");
         let synced = std::cell::Cell::new(0);
-        let crashed = strip_stream(&mut CrashAtRename(Cursor::new(&mut data[..])), len, |_| {
+        let mut crash = CrashAtRename(Cursor::new(&mut data[..]));
+        let planned = plan(&mut crash, len).unwrap();
+        let crashed = apply(&mut crash, planned, |_| {
             synced.set(synced.get() + 1);
             Ok(())
         });
@@ -1122,7 +1615,9 @@ mod tests {
     }
 
     /// Seen red: with every file sniffed as MP4, the read-only WebM file was
-    /// opened for writing and the call failed with "Access is denied."
+    /// opened for writing and the call failed with "Access is denied." Since
+    /// WebM is cleaned too (2026-12-08), this holds for a WebM with nothing in
+    /// it to remove: it is walked through a read-only handle only.
     #[test]
     fn webm_is_left_untouched_and_never_opened_for_writing() {
         // An EBML header for a WebM file, then bytes that happen to spell
@@ -1269,7 +1764,20 @@ mod tests {
     }
 
     fn random_file(rng: &mut Rng, i: usize) -> Vec<u8> {
-        match rng.below(4) {
+        match rng.below(5) {
+            // A real WebM (sizes known, or a live recording's), damaged, maybe cut short.
+            4 => {
+                let mut f = webm(rng.below(2) == 0, rng.below(2) == 0);
+                for _ in 0..rng.below(4) {
+                    let at = rng.below(f.len() as u64) as usize;
+                    f[at] = rng.next() as u8;
+                }
+                if rng.below(3) == 0 {
+                    let keep = rng.below(f.len() as u64 + 1) as usize;
+                    f.truncate(keep);
+                }
+                f
+            }
             // Plain noise, sometimes with an ftyp header in front.
             0 => {
                 let n = rng.below(200) as usize;
@@ -1321,5 +1829,249 @@ mod tests {
             }
         }
         assert!(walked > 2000, "most inputs should reach the box walk, got {walked}");
+    }
+    // ---------- when it was filmed (the privacy review, 2026-12-08) ----------
+
+    /// A full box: version and flags, then a creation and a modification time (64-bit for
+    /// version 1, 32-bit otherwise), then `rest`.
+    fn dated(name: &[u8; 4], version: u8, created: u64, modified: u64, rest: &[u8]) -> Vec<u8> {
+        let mut p = vec![version, 0, 0, 0];
+        if version == 1 {
+            p.extend_from_slice(&created.to_be_bytes());
+            p.extend_from_slice(&modified.to_be_bytes());
+        } else {
+            p.extend_from_slice(&(created as u32).to_be_bytes());
+            p.extend_from_slice(&(modified as u32).to_be_bytes());
+        }
+        p.extend_from_slice(rest);
+        bx(name, &p)
+    }
+
+    /// 2026-06-01, in seconds since 1904 (the movie headers' clock).
+    const FILMED: u64 = 3_863_548_800;
+
+    /// A movie whose movie, track and media headers all say when it was filmed: `mvhd` and
+    /// `mdhd` in the 32-bit form, `tkhd` in the 64-bit form.
+    fn dated_movie() -> Vec<u8> {
+        let minf = bx(b"minf", &bx(b"vmhd", &filler(12, 7)));
+        let mdia = bx(b"mdia", &cat(&[dated(b"mdhd", 0, FILMED, FILMED + 5, &filler(12, 21)), bx(b"hdlr", &filler(25, 9)), minf]));
+        let trak = bx(b"trak", &cat(&[dated(b"tkhd", 1, FILMED, FILMED + 5, &filler(68, 22)), mdia]));
+        let moov = bx(b"moov", &cat(&[dated(b"mvhd", 0, FILMED, FILMED + 5, &filler(88, 23)), trak]));
+        cat(&[ftyp_mp4(), moov, bx(b"mdat", &frames())])
+    }
+
+    /// WHEN IT WAS FILMED GOES TOO (the privacy review, 2026-12-08). The creation and modification
+    /// times in the movie header (`mvhd`), each track header (`tkhd`) and each media header
+    /// (`mdhd`) are set to zero where they stand, 32-bit or 64-bit by the box's version, and
+    /// nothing else in those boxes changes (the time scale and the duration that playback needs
+    /// stay). Seen red 2026-12-08 against the strip before, which never touched those boxes:
+    /// "mvhd: its times must be zero".
+    #[test]
+    fn when_it_was_filmed_is_zeroed_in_every_movie_header() {
+        let before = dated_movie();
+        let (after, r) = strip_mem(&before);
+        assert_eq!(after.len(), before.len(), "the size must never change");
+        for (name, version) in [(b"mvhd", 0u8), (b"tkhd", 1), (b"mdhd", 0)] {
+            let b = find_box(&before, name);
+            let times = b.start + 12..b.start + 12 + if version == 1 { 16 } else { 8 };
+            assert!(after[times.clone()].iter().all(|&x| x == 0), "{}: its times must be zero", show_name(name));
+            assert_eq!(after[b.start..times.start], before[b.start..times.start], "{}: its header and version kept", show_name(name));
+            assert_eq!(after[times.end..b.end], before[times.end..b.end], "{}: the rest kept", show_name(name));
+        }
+        assert!(r.changed() && r.complete(), "{r:?}");
+        let fields: Vec<(&str, u64)> = r.fields_zeroed.iter().map(|z| (z.path.as_str(), z.len)).collect();
+        assert_eq!(fields, vec![("moov/mvhd", 8), ("moov/trak/tkhd", 16), ("moov/trak/mdia/mdhd", 8)]);
+        assert!(r.neutralised.is_empty() && r.bytes_zeroed == 32, "{r:?}");
+        assert_only_reported_boxes_changed(&before, &after, &r);
+        assert_eq!(find_box(&after, b"mdat"), find_box(&before, b"mdat"));
+        assert_eq!(after[find_box(&before, b"mdat")], before[find_box(&before, b"mdat")], "the frames untouched");
+        // Times already zero are left as they are: a second run changes nothing.
+        let (again, r2) = strip_mem(&after);
+        assert!(!r2.changed() && again == after, "{r2:?}");
+    }
+
+    /// A producer reference time (`prft`: the wall-clock time a live encoder made a piece of the
+    /// file, in NTP form) is neutralised like the other metadata boxes. Seen red 2026-12-08
+    /// against the strip before: the report was `[]` where `["prft"]` was expected.
+    #[test]
+    fn a_producer_reference_time_is_neutralised() {
+        let ntp = 0xEA1F_3B80_1234_5678u64.to_be_bytes();
+        let prft = bx(b"prft", &cat(&[vec![0; 4], 1u32.to_be_bytes().to_vec(), ntp.to_vec(), 0u32.to_be_bytes().to_vec()]));
+        let before = cat(&[movie(Layout::MoovFirst, ftyp_mp4(), &Extras::default()), prft]);
+        let (after, r) = strip_mem(&before);
+        assert_eq!(r.paths(), vec!["prft"]);
+        assert!(!contains(&after, &ntp), "the wall-clock time must be gone");
+        assert_only_reported_boxes_changed(&before, &after, &r);
+    }
+
+    // ---------- WebM and Matroska (the privacy review, 2026-12-08) ----------
+
+    /// The size of an EBML element as a variable-length number, in the fewest bytes.
+    fn vsize(n: usize) -> Vec<u8> {
+        for w in 1..=8usize {
+            if (n as u64) < (1u64 << (7 * w)) - 1 {
+                let v = (n as u64) | (1u64 << (7 * w));
+                return v.to_be_bytes()[8 - w..].to_vec();
+            }
+        }
+        unreachable!()
+    }
+
+    /// One EBML element: its id as written, its size, its data.
+    fn el(id: &[u8], data: &[u8]) -> Vec<u8> {
+        cat(&[id.to_vec(), vsize(data.len()), data.to_vec()])
+    }
+
+    /// An element whose size is "unknown" (all ones), as a live recording writes its Segment and
+    /// Clusters: it runs until something that cannot be inside it begins.
+    fn el_open(id: &[u8], data: &[u8]) -> Vec<u8> {
+        cat(&[id.to_vec(), vec![0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], data.to_vec()])
+    }
+
+    /// 2026-06-01, in nanoseconds since 2001 (Matroska's DateUTC).
+    const MADE_NS: i64 = 801_964_800_000_000_000;
+
+    const INFO: [u8; 4] = [0x15, 0x49, 0xA9, 0x66];
+    const SEGMENT: [u8; 4] = [0x18, 0x53, 0x80, 0x67];
+    const CLUSTER: [u8; 4] = [0x1F, 0x43, 0xB6, 0x75];
+
+    fn ebml_header() -> Vec<u8> {
+        el(&[0x1A, 0x45, 0xDF, 0xA3], &cat(&[el(&[0x42, 0x86], &[1]), el(&[0x42, 0x82], b"webm"), el(&[0x42, 0x87], &[4]), el(&[0x42, 0x85], &[2])]))
+    }
+
+    /// The Segment's Info: the time scale, the muxing and writing programs, when it was made, a
+    /// title and a file name, and the duration; `crc` puts a CRC-32 element first.
+    fn mkv_info(crc: bool) -> Vec<u8> {
+        let mut parts = Vec::new();
+        if crc {
+            parts.push(el(&[0xBF], &[0x12, 0x34, 0x56, 0x78]));
+        }
+        parts.extend([
+            el(&[0x2A, 0xD7, 0xB1], &[0x0F, 0x42, 0x40]),
+            el(&[0x4D, 0x80], b"Lavf60.3.100"),
+            el(&[0x57, 0x41], b"Lavf60.3.100 on Bob's laptop"),
+            el(&[0x44, 0x61], &MADE_NS.to_be_bytes()),
+            el(&[0x7B, 0xA9], b"Grandma's 90th birthday"),
+            el(&[0x73, 0x84], b"grandma-party.mkv"),
+            el(&[0x44, 0x89], &[0x40, 0x8F, 0x40, 0, 0, 0, 0, 0]),
+        ]);
+        el(&INFO, &cat(&parts))
+    }
+
+    fn mkv_tracks() -> Vec<u8> {
+        el(&[0x16, 0x54, 0xAE, 0x6B], &el(&[0xAE], &cat(&[el(&[0xD7], &[1]), el(&[0x83], &[1]), el(&[0x86], b"V_VP9")])))
+    }
+
+    /// One frame's bytes (filler, so no element id can be read out of them by accident).
+    fn mkv_frame(n: usize) -> Vec<u8> {
+        el(&[0xA3], &filler(200, n))
+    }
+
+    fn mkv_cluster(n: usize, open: bool) -> Vec<u8> {
+        let body = cat(&[el(&[0xE7], &[n as u8]), mkv_frame(n)]);
+        if open { el_open(&CLUSTER, &body) } else { el(&CLUSTER, &body) }
+    }
+
+    /// Where it was recorded and when, as a tag.
+    fn mkv_tags() -> Vec<u8> {
+        let simple = |name: &[u8], value: &[u8]| el(&[0x67, 0xC8], &cat(&[el(&[0x45, 0xA3], name), el(&[0x44, 0x87], value)]));
+        el(&[0x12, 0x54, 0xC3, 0x67], &el(&[0x73, 0x73], &cat(&[simple(b"RECORDING_LOCATION", PLACE), simple(b"DATE_RECORDED", b"2026-06-01")])))
+    }
+
+    /// A whole WebM. `live`: as a browser or a phone records one, the Segment and every Cluster of
+    /// unknown size (the tags then come after the last cluster, where a reader finds them only by
+    /// walking the clusters).
+    fn webm(live: bool, crc: bool) -> Vec<u8> {
+        let body = cat(&[mkv_info(crc), mkv_tracks(), mkv_cluster(1, live), mkv_cluster(2, live), mkv_tags()]);
+        let segment = if live { el_open(&SEGMENT, &body) } else { el(&SEGMENT, &body) };
+        cat(&[ebml_header(), segment])
+    }
+
+    /// The (id, data range) of each element between `start` and `end`, read the way any EBML
+    /// reader reads them (sizes known: the test files below have known sizes where this is used).
+    fn ebml_children(b: &[u8], start: usize, end: usize) -> Vec<(Vec<u8>, Range<usize>)> {
+        let vlen = |x: u8| x.leading_zeros() as usize + 1;
+        let mut out = Vec::new();
+        let mut pos = start;
+        while pos < end {
+            let il = vlen(b[pos]);
+            let id = b[pos..pos + il].to_vec();
+            let sl = vlen(b[pos + il]);
+            let mut size = (b[pos + il] as u64) & ((1u64 << (8 - sl)) - 1);
+            for k in 1..sl {
+                size = (size << 8) | b[pos + il + k] as u64;
+            }
+            let data = pos + il + sl;
+            out.push((id, data..data + size as usize));
+            pos = data + size as usize;
+        }
+        assert_eq!(pos, end, "the elements fill their parent exactly");
+        out
+    }
+
+    /// WEBM AND MATROSKA ARE CLEANED TOO (the privacy review, 2026-12-08: they were sent as they
+    /// came, by both apps and the relay). In the Segment's Info, DateUTC (when it was made), the
+    /// Title and the file names become Void elements of exactly their length; the muxing and
+    /// writing programs' names (required elements) are blanked to zeros, which read as empty;
+    /// the Tags, where a recording's place and date are written, become a Void. The file keeps its
+    /// length, every other element stays where it was, and the tracks and frames are untouched, in
+    /// a file with known sizes and in a live recording whose Segment and Clusters have none. Seen
+    /// red 2026-12-08 against the strip before, which left every WebM untouched: "the date it was
+    /// made must be gone".
+    #[test]
+    fn webm_loses_its_date_title_programs_and_tags() {
+        for live in [false, true] {
+            let before = webm(live, false);
+            let (after, r) = strip_mem(&before);
+            assert_eq!(after.len(), before.len(), "live {live}: the size must never change");
+            assert!(!contains(&after, &MADE_NS.to_be_bytes()), "live {live}: the date it was made must be gone");
+            assert!(!contains(&after, b"Grandma") && !contains(&after, b"grandma-party"), "live {live}: the title and file name must be gone");
+            assert!(!contains(&after, b"Lavf60") && !contains(&after, b"Bob's laptop"), "live {live}: the programs' names must be gone");
+            assert!(!contains(&after, PLACE) && !contains(&after, b"DATE_RECORDED"), "live {live}: the tags must be gone");
+            assert!(contains(&after, &mkv_tracks()), "live {live}: the tracks untouched");
+            for n in [1, 2] {
+                assert!(contains(&after, &mkv_frame(n)), "live {live}: frame {n} untouched");
+            }
+            assert_eq!(r.kind, VideoKind::Matroska);
+            assert!(r.changed() && r.complete(), "live {live}: {r:?}");
+            assert_eq!(r.paths(), vec!["Info/DateUTC", "Info/Title", "Info/SegmentFilename", "Tags"], "live {live}");
+            let fields: Vec<&str> = r.fields_zeroed.iter().map(|z| z.path.as_str()).collect();
+            assert_eq!(fields, vec!["Info/MuxingApp", "Info/WritingApp"], "live {live}");
+            assert_only_reported_boxes_changed(&before, &after, &r);
+            let (again, r2) = strip_mem(&after);
+            assert!(!r2.changed() && again == after, "live {live}: a second run changes nothing: {r2:?}");
+        }
+        // Any EBML reader still reads it: the Info's children are where they were, the removed ones
+        // now Void elements (0xEC), and the programs' names the same length, all zeros.
+        let before = webm(false, true);
+        let (after, _) = strip_mem(&before);
+        let seg = &ebml_children(&after, ebml_header().len(), after.len())[0];
+        assert_eq!(seg.0, SEGMENT.to_vec());
+        let level1 = ebml_children(&after, seg.1.start, seg.1.end);
+        let ids: Vec<Vec<u8>> = level1.iter().map(|(id, _)| id.clone()).collect();
+        assert_eq!(ids, vec![INFO.to_vec(), vec![0x16, 0x54, 0xAE, 0x6B], CLUSTER.to_vec(), CLUSTER.to_vec(), vec![0xEC]], "the tags became a Void");
+        let info = ebml_children(&after, level1[0].1.start, level1[0].1.end);
+        let ids: Vec<Vec<u8>> = info.iter().map(|(id, _)| id.clone()).collect();
+        assert_eq!(
+            ids,
+            vec![vec![0xEC], vec![0x2A, 0xD7, 0xB1], vec![0x4D, 0x80], vec![0x57, 0x41], vec![0xEC], vec![0xEC], vec![0xEC], vec![0x44, 0x89]],
+            "the CRC-32 (no longer right) and the removed ones became Voids"
+        );
+        assert!(after[info[2].1.clone()].iter().all(|&x| x == 0) && info[2].1.len() == 12, "the muxing program blanked");
+        assert!(after[info[3].1.clone()].iter().all(|&x| x == 0), "the writing program blanked");
+    }
+
+    /// A WebM cut off part way (a recording that stopped, a download that did not finish) is
+    /// cleaned as far as it reads and says it stopped early, so the apps count it as not checked.
+    /// Seen red 2026-12-08 against the strip before: the cut file was not changed at all.
+    #[test]
+    fn a_cut_webm_is_cleaned_as_far_as_it_reads_and_says_so() {
+        let whole = webm(false, false);
+        let cut_at = whole.len() - 30; // inside the tags
+        let before = whole[..cut_at].to_vec();
+        let (after, r) = strip_mem(&before);
+        assert!(!contains(&after, &MADE_NS.to_be_bytes()), "what was read is cleaned");
+        assert!(!r.complete() && !r.stopped_early.is_empty(), "and it says it stopped: {r:?}");
+        assert_only_reported_boxes_changed(&before, &after, &r);
     }
 }

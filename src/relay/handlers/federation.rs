@@ -706,24 +706,19 @@ pub async fn handle_peer_message(
                     .unwrap_or_else(|e| Some(format!("the check stopped ({e})")))
             };
             if let Some(why) = refusal {
-                tracing::warn!(
-                    "Federation: refused a profile copy for {} from {}: {why}",
-                    key_in_log(&public_key),
-                    key_in_log(source_server_id)
-                );
+                tracing::warn!("Federation: refused a profile copy from {}: {why}", key_in_log(source_server_id));
                 return;
             }
             let kept = match state.db.store_signed_profile(&public_key, &copy, timestamp, &signature) {
                 Ok(kept) => kept,
                 Err(e) => {
-                    tracing::error!("Federation: could not keep a profile copy for {}: {e}", key_in_log(&public_key));
+                    tracing::error!("Federation: could not keep a profile copy from {}: {e}", key_in_log(source_server_id));
                     return;
                 }
             };
             if !kept {
                 tracing::debug!(
-                    "Federation: profile copy for {} from {}: not newer than the one held, or a withdrawal of nothing held",
-                    key_in_log(&public_key),
+                    "Federation: a profile copy from {}: not newer than the one held, or a withdrawal of nothing held",
                     key_in_log(source_server_id)
                 );
                 return;
@@ -737,13 +732,12 @@ pub async fn handle_peer_message(
             let ours = match state.db.name_for_key(&public_key) {
                 Ok(name) => name.is_some(),
                 Err(e) => {
-                    tracing::error!("Federation: could not look up an account for {}, so its copy is not passed on: {e}", key_in_log(&public_key));
+                    tracing::error!("Federation: could not look up the account of a profile copy, so it is not passed on: {e}");
                     false
                 }
             };
             tracing::debug!(
-                "Federation: kept the profile copy for {} from {}{}",
-                key_in_log(&public_key),
+                "Federation: kept a profile copy from {}{}",
                 key_in_log(source_server_id),
                 if ours { ", one of ours, so it goes on to the other links" } else { "" }
             );
@@ -953,7 +947,7 @@ fn copy_exposes_now(state: &Arc<RelayState>, key: &str, copy: &PublicCopy) -> bo
         Ok(Some((_, socials, _, _, _, _, _, privacy))) => humanity_protocol::profile_copy::exposes_now(copy, &privacy, &socials),
         Ok(None) => humanity_protocol::profile_copy::exposes_now(copy, "{}", "{}"),
         Err(e) => {
-            tracing::error!("Federation: could not read a profile to check its copy before sending it ({}): {e}", key_in_log(key));
+            tracing::error!("Federation: could not read a profile to check its copy before sending it: {e}");
             true
         }
     }
@@ -1033,7 +1027,7 @@ pub async fn send_own_copies_again(state: &Arc<RelayState>, peer_id: &str) -> us
         // since turned off, or the person since unlisted. Its person's next connect is asked to sign
         // the narrower copy (`profile_copy::sign_wanted`), which is passed on then.
         if copy_exposes_now(state, &row.public_key, &row.copy()) {
-            tracing::info!("Federation: not sending {} a profile copy that shows more than its person allows now: {}", key_in_log(peer_id), key_in_log(&row.public_key));
+            tracing::info!("Federation: not sending {} a profile copy that shows more than its person allows now", key_in_log(peer_id));
             continue;
         }
         let Some(text) = profile_gossip_text(&row.public_key, &row.copy(), row.timestamp, &row.signature) else {

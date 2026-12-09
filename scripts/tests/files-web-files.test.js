@@ -75,6 +75,12 @@ async function upload(doc) {
   for (let i = 0; i < 20; i++) await settle();
 }
 
+/** "Send anyway" on the form's own question (a file this page could not clean, a HEIC among them). */
+async function sendAnyway(doc) {
+  byId(doc, "files-form-send-anyway").click();
+  for (let i = 0; i < 20; i++) await settle();
+}
+
 function turnSwitch(doc, on) {
   const box = byId(doc, "files-form-remove-details");
   box.checked = on;
@@ -177,13 +183,15 @@ test("3. a video that could not be checked is asked about: Don't send first, Sen
   } finally {
     H.FakeElement.prototype.focus = realFocus;
   }
-  // A HEIC photo goes up as picked, without keep_metadata, so the relay cleans it (2026-10-11).
+  // A HEIC photo would leave this device with where it was taken (this page has no HEIF strip), so it
+  // is asked about first (the privacy review, 2026-12-08; seen red against the page before: "a HEIC:
+  // asked about before it goes" got ""). On "Send anyway" it goes up as picked, without
+  // keep_metadata, so the relay cleans it (2026-10-11).
   const heic = fileOf(B.heic(), "IMG_0003.HEIC", "image/heic");
   const { doc, relay } = await page();
   await pickFile(doc, heic);
-  assert.equal(text(byId(doc, "files-form-unchecked")), "", "a HEIC: nothing in the way");
-  assert.equal(byId(doc, "files-form-go").disabled, false, "a HEIC: Upload on");
-  await upload(doc);
+  assert.ok(text(byId(doc, "files-form-unchecked")).includes("upload_keep.question_heif"), "a HEIC: asked about before it goes");
+  await sendAnyway(doc);
   assert.ok(!("keep_metadata" in startBody(relay)), "a HEIC: no keep_metadata, so the server cleans it");
   assert.ok(same(sent(relay), new Uint8Array(await heic.arrayBuffer())), "a HEIC: as picked");
 });
@@ -209,11 +217,12 @@ test("4. with the protected setup on: no switch, a photo always cleaned, an unch
   assert.ok(text(byId(p.doc, "files-form-unchecked")).includes(UC.WORDS.protectedRefused), "saying why");
   assert.equal(byId(p.doc, "files-form-remove-details"), null, "and no way round it");
 
-  // A HEIC goes to the server, which cleans it, under the protected setup too.
+  // A HEIC is not added under the protected setup: this page cannot remove its details before it
+  // leaves (2026-12-08), and the setup sends no such file.
   p = await page({ storage });
   await pickFile(p.doc, fileOf(B.heic(), "IMG_0003.HEIC", "image/heic"));
-  await upload(p.doc);
-  assert.ok(!("keep_metadata" in startBody(p.relay)), "a HEIC under the protected setup: never keep_metadata");
+  assert.equal(byId(p.doc, "files-form-go").disabled, true, "a HEIC under the protected setup: Upload off");
+  assert.ok(text(byId(p.doc, "files-form-unchecked")).includes(UC.WORDS.protectedRefused), "saying why");
 });
 
 // ── 5. A big video ───────────────────────────────────────────────────────
@@ -286,10 +295,10 @@ test("6. the server's 422 at the finish asks: Don't send stores nothing, Send an
   const realFocus = H.FakeElement.prototype.focus;
   H.FakeElement.prototype.focus = function () { focused.el = this; realFocus.call(this); };
   try {
-    // Don't send.
+    // Don't send. (The HEIC is asked about first, 2026-12-08: "Send anyway" sends it for the server to clean.)
     let p = await page({ hooks: refusingFirstFinish(422, HEIF_REFUSED) });
     await pickFile(p.doc, heic);
-    await upload(p.doc);
+    await sendAnyway(p.doc);
     let q = question(p.doc);
     assert.ok(q, "a HEIC refused at the finish: the question opens");
     assert.ok(text(q.overlay).includes("upload_keep.question_picture"), "the chat's question, by key");
@@ -308,7 +317,7 @@ test("6. the server's 422 at the finish asks: Don't send stores nothing, Send an
     // Send anyway.
     p = await page({ hooks: refusingFirstFinish(422, HEIF_REFUSED) });
     await pickFile(p.doc, heic);
-    await upload(p.doc);
+    await sendAnyway(p.doc);
     question(p.doc).buttons[1].onclick();
     for (let i = 0; i < 30; i++) await settle();
     const starts = startsOf(p.relay);
@@ -337,8 +346,9 @@ test("6. the server's 422 at the finish asks: Don't send stores nothing, Send an
   // Under the protected setup: the server's words, no question.
   const storage = fakeStorage();
   storage.setItem(UC.PROTECTED_STORAGE_KEY, JSON.stringify({ v: 1, on: true }));
+  // (A phone photo here: under the protected setup a HEIC is never sent at all, test 4.)
   p = await page({ storage, hooks: refusingFirstFinish(422, HEIF_REFUSED) });
-  await pickFile(p.doc, heic);
+  await pickFile(p.doc, fileOf(PHOTO, "IMG_0001.jpg", "image/jpeg"));
   await upload(p.doc);
   assert.equal(question(p.doc), null, "the protected setup: no question");
   assert.ok(text(p.doc.body).includes(HEIF_REFUSED), "the protected setup: the server's words");
@@ -347,7 +357,7 @@ test("6. the server's 422 at the finish asks: Don't send stores nothing, Send an
   // Any other refusal at the finish: its own words, no question.
   p = await page({ hooks: refusingFirstFinish(400, "This server no longer takes files of this kind.") });
   await pickFile(p.doc, heic);
-  await upload(p.doc);
+  await sendAnyway(p.doc);
   assert.equal(question(p.doc), null, "another refusal: no question");
   assert.ok(text(p.doc.body).includes("This server no longer takes files of this kind."), "another refusal: its words");
 });

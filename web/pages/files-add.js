@@ -160,7 +160,8 @@
       const d = cleaner.decide(f.clean, { where: 'public', remove: f.remove !== false, protectedOn: !!f.protectedOn });
       if (d.action === 'send') return { file: d.file, keepMetadata: d.keepMetadata, refused: null, ask: null };
       if (d.action === 'ask') {
-        return f.anyway ? { file: d.file, keepMetadata: true, refused: null, ask: null } : { file: null, keepMetadata: false, refused: null, ask: d.words };
+        // decide() says whether "Send anyway" keeps the details (a HEIC goes for the server to clean).
+        return f.anyway ? { file: d.file, keepMetadata: d.keepMetadata, refused: null, ask: null } : { file: null, keepMetadata: false, refused: null, ask: d.words };
       }
       return { file: null, keepMetadata: false, refused: d.words, ask: null };
     }
@@ -798,7 +799,7 @@
       // A file that could not be checked: the chat's question in its own window (BUG-264), "Don't
       // send" first; "Send anyway" adds it exactly as picked, with the signed choice.
       if (sending.ask && typeof cleaner.askSendAnyway === 'function') {
-        if (!await cleaner.askSendAnyway(doc, file.name, f.clean.kind)) return T('upload_keep.not_sent');
+        if (!await cleaner.askSendAnyway(doc, file.name, f.clean.kind, sending.ask)) return T('upload_keep.not_sent');
         f.anyway = true;
         sending = sendingOf(f);
       }

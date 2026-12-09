@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 1 December 2026. This page covers the server at united-humanity.us and its website.*
+*Last changed 9 December 2026. This page covers the server at united-humanity.us and its website.*
 
 HumanityOS is free, open-source software. Anyone can run a server of their own, and each server's
 operator decides for that server; this page is about the one at **united-humanity.us**, run by the
@@ -9,7 +9,7 @@ company. There are no ads, nothing is sold, nobody is paid for your data, and th
 analytics or tracking scripts.
 
 What you read here was checked against the server's code and its settings on 7 November 2026, and
-the fixes since against the code on 8 November and again on 1 December, not written from memory.
+the fixes since against the code on 8 November, 1 December and 8 December, not written from memory.
 Where the server does something we would rather it did not, this page says so
 (see "What is not right yet").
 
@@ -39,12 +39,12 @@ not filled this in says so in those words.
 |---|---|---|
 | **The web server's log** of each visit: your IP address, the time, the address you asked for, the page that sent you, and your browser's name | To keep the site working and to block attacks and abuse | Deleted after about 3 days |
 | **The block list's log**: the addresses blocked for too many requests | To stop attacks | About 5 weeks; a block itself lasts 1 hour or 1 day |
-| **The chat server's log**: your key and chosen name when you connect; an IP address only when it hits a limit | To find and fix faults and abuse | Kept until the log reaches its size limit (on 7 November 2026 it reached back about 3 weeks) |
+| **The chat server's log**: what happened and when (someone signed in, a limit refused someone), never who: since 8 December 2026 it writes no key, name or IP address. When a limit refuses many attempts from one place, it writes a short code for that address that changes every day and cannot be turned back into it. One exception: if your game app makes a move nobody could make, the line names the start of your key | To find and fix faults and abuse | 14 days; lines from before 8 December 2026, which name keys and names, are gone by 23 December 2026 |
 | **Your key and chosen name, your role, when you joined** | So people know who wrote what, and so the server knows your role | Until you erase your account |
 | **Your profile** (what you choose to fill in) | So others can see it; fields you mark for friends only are kept back from everyone else | Until you change it or erase your account |
 | **Messages in rooms**, reactions | So the room can read them. Rooms open to anyone are public | Kept until you delete them or erase your account |
 | **Private messages** | To deliver them when the other person comes online | Sealed; deleted after 30 days |
-| **Files you upload** | To share them. A picture's hidden details (where and when it was taken, the camera, its colour profile, anything added after it) are removed on your device and again on the server, keeping only what is needed to show it; a picture sent in chat goes at phone size, made new from its pixels, unless you choose to send the original. If a file's details cannot be removed, the app asks before sending it as it is | Until you delete them or erase your account; files sent in private messages, 30 days |
+| **Files you upload** | To share them. A picture's or a video's hidden details (where and when it was taken or filmed, the camera, its colour profile, anything added after it) are removed on your device and again on the server, keeping only what is needed to show or play it; a picture sent in chat goes at phone size, made new from its pixels, unless you choose to send the original. If a file's details cannot be removed, the app asks before sending it as it is | Until you delete them or erase your account; files sent in private messages, 30 days |
 | **Your settings sync** (notes, to-dos, garden, settings, sealed with a key from your recovery phrase) | So your settings follow you | Until you erase your account |
 | **Notifications** you turned on: your browser's push address | To send you a notification | Until you turn them off or your browser drops them |
 | **Reports** you make or that name you | So moderators can act on them | 90 days after a decision |

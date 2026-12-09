@@ -96,11 +96,50 @@ fn what_could_not_be_checked() {
             assert_eq!(after, before, "{file}: a picture that cannot be walked is given back as it came");
         }
     }
-    for (file, name) in [("other.txt", "notes.txt"), ("gif.gif", "g.gif"), ("webm.webm", "c.webm"), ("jpeg-clean.jpg", "a.jpg"), ("mp4-clean.mp4", "a.mp4")] {
+    for (file, name) in [("other.txt", "notes.txt"), ("gif.gif", "g.gif"), ("jpeg-clean.jpg", "a.jpg"), ("mp4-clean.mp4", "a.mp4"), ("bmp.bmp", "paint.bmp")] {
         let b = fixture(file);
         assert!(!clean_bytes(b.clone(), name).1.unchecked, "{file} is fine as it is");
         assert!(!look_bytes(&b, name).unchecked, "{file}: the look agrees");
     }
+}
+
+/// WEBM, TIFF, DNG AND CAMERA RAW FILES (the privacy review, 2026-12-08). Before, a WebM and a TIFF
+/// left the device as they came and nothing said so. Now a WebM loses its date, title, programs'
+/// names and tags; a TIFF or DNG loses where, when and which camera; a maker's raw file is cleaned
+/// as far as is safe and counted as not checked (its make, model and maker's notes stay, for it to
+/// be shown at all); one this app cannot read is not checked; a WebM that cannot be read through is
+/// not checked either. Seen red against file_clean.rs before: "webm-dated.webm: Cleaned { changed:
+/// false, unchecked: false }".
+#[test]
+fn a_webm_a_tiff_and_a_dng_are_cleaned_and_a_raw_file_is_never_counted_as_cleaned() {
+    for (file, name, gone) in [("webm-dated.webm", "clip.webm", &b"Holiday"[..]), ("tiff-gps.tif", "scan.tif", b"SN-0042-SECRET"), ("dng-gps.dng", "PXL_0001.dng", b"DNG-SERIAL-31337")] {
+        let before = fixture(file);
+        let (after, c) = clean_bytes(before.clone(), name);
+        assert!(c.changed && !c.unchecked, "{file}: {c:?}");
+        assert_eq!(after.len(), before.len(), "{file}: nothing moves");
+        assert!(!after.windows(gone.len()).any(|w| w == gone), "{file}: it no longer says {}", String::from_utf8_lossy(gone));
+        assert!(describe(&after, name).details.is_empty(), "{file}: the look finds nothing once cleaned");
+        assert!(!look_bytes(&before, name).unchecked, "{file}: the look says it can be cleaned");
+    }
+    for (file, name) in [("nef-gps.nef", "DSC_0001.NEF"), ("raf.raf", "DSCF0001.RAF"), ("cr3.cr3", "IMG_0001.CR3"), ("webm.webm", "c.webm")] {
+        let before = fixture(file);
+        let (_, c) = clean_bytes(before.clone(), name);
+        assert!(c.unchecked, "{file} could not be cleaned all the way: {c:?}");
+        assert!(look_bytes(&before, name).unchecked, "{file}: the look says so too");
+    }
+    // The NEF lost its GPS, dates and serial number all the same; its maker's notes stayed.
+    let (nef, _) = clean_bytes(fixture("nef-gps.nef"), "DSC_0001.NEF");
+    assert!(!nef.windows(14).any(|w| w == b"SN-0042-SECRET") && nef.windows(9).any(|w| w == b"MAKERNOTE"));
+    // A big WebM is cleaned in a copy too, its own file never written.
+    let work = humanity_core::test_temp::dir("clean_copy_webm");
+    let own = work.join("clip.webm");
+    let before = fixture("webm-dated.webm");
+    std::fs::write(&own, &before).unwrap();
+    let (copy, c) = clean_copy(&own, "clip.webm", &work.join("cleaned")).unwrap();
+    assert!(c.changed && !c.unchecked, "{c:?}");
+    let copy = std::fs::read(copy.expect("a copy")).unwrap();
+    assert!(!copy.windows(7).any(|w| w == b"Holiday") && !copy.windows(6).any(|w| w == b"Lavf60"), "the copy no longer says its title or programs");
+    assert_eq!(std::fs::read(&own).unwrap(), before, "the person's own file is never written");
 }
 
 /// The look from disk (what the attach step shows) agrees with the clean on every shared fixture.

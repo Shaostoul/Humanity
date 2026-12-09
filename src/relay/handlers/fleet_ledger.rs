@@ -445,7 +445,7 @@ pub fn gives_json(world: &GameWorld, db: &Storage, key: &str, raw: &serde_json::
     match db.fleet_gives_for_home(key, home, world.fleet_ledger.file.gives_replayed) {
         Ok(gives) => serde_json::json!({ "type": "game_fleet_gives", "home": home, "gives": gives }),
         Err(e) => {
-            tracing::error!("Fleet ledger: could not read {key}'s gives: {e}");
+            tracing::error!("Fleet ledger: could not read a player's gives: {e}");
             serde_json::json!({ "type": "game_fleet_gives", "home": home, "error": "failed" })
         }
     }
@@ -553,7 +553,7 @@ pub fn ledger_json(world: &GameWorld, db: &Storage, key: &str) -> serde_json::Va
             })).collect::<Vec<_>>(),
         }),
         Err(e) => {
-            tracing::error!("Fleet ledger: could not read {key}'s ledger: {e}");
+            tracing::error!("Fleet ledger: could not read a player's ledger: {e}");
             serde_json::json!({ "type": "game_fleet_ledger", "error": "failed" })
         }
     }

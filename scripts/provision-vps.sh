@@ -177,6 +177,18 @@ fi
 say "journald"
 mkdir -p /var/log/journal
 systemd-tmpfiles --create --prefix /var/log/journal 2>/dev/null || true
+# ...and kept 14 days, no longer (operator, 2026-12-09). The journal holds the relay's log
+# and every other service's; two weeks is enough to look into an outage or abuse, and
+# nothing older stays for anyone who reads the disk, a court order included
+# (docs/admin/court-orders-and-removals.md). A drop-in, so Debian's own journald.conf
+# stays as shipped; written only when it says something else.
+mkdir -p /etc/systemd/journald.conf.d
+retention=/etc/systemd/journald.conf.d/90-humanity-retention.conf
+retention_says=$'[Journal]\nMaxRetentionSec=14day'
+if [ "$(cat "$retention" 2>/dev/null || true)" != "$retention_says" ]; then
+  printf '%s\n' "$retention_says" > "$retention"
+  echo "the system log is now kept 14 days ($retention)"
+fi
 systemctl restart systemd-journald
 
 # ── 5. SSH: key-only, no passwords. (Console tty login is unaffected.) ───────
@@ -602,6 +614,7 @@ nft_rules="$(/usr/sbin/nft list ruleset 2>/dev/null || true)"
 grep -q "policy drop" <<<"$nft_rules" || { echo "!! firewall is not default-deny"; fail=1; }
 swapon --show | grep -q swap || { echo "!! no swap"; fail=1; }
 [ -d /var/log/journal ] || { echo "!! journal is not persistent"; fail=1; }
+grep -qx 'MaxRetentionSec=14day' /etc/systemd/journald.conf.d/90-humanity-retention.conf 2>/dev/null || { echo "!! the system log is not kept 14 days (/etc/systemd/journald.conf.d/90-humanity-retention.conf), which the privacy page and SELF-HOSTING.md say"; fail=1; }
 grep -Eq '^[[:space:]]*rotate[[:space:]]+2[[:space:]]*$' /etc/logrotate.d/nginx 2>/dev/null || { echo "!! nginx logs are not kept about 3 days (/etc/logrotate.d/nginx), which the privacy page says"; fail=1; }
 ok=0; for i in $(seq 1 15); do curl -fsS -m 3 http://127.0.0.1:3210/health >/dev/null 2>&1 && { ok=1; break; }; sleep 2; done
 [ $ok = 1 ] || { echo "!! relay /health not answering after 30s"; fail=1; }

@@ -21,7 +21,8 @@
 //! count before the code, so one key's thirty wrong guesses closed the claim for everyone, and kept
 //! doing so window after window). Wrong guesses are counted per key (kept across reconnects, for
 //! [`MISS_WINDOW_MS`] after a key's latest, at most [`MISS_KEYS_MAX`] keys: the second review, R7),
-//! per connection and on the whole server, logged with the key, and each costs its connection a
+//! per connection and on the whole server, logged with the key's short-lived tag (never the key:
+//! client_addr.rs `tag_for_log`, 2026-12-08), and each costs its connection a
 //! pause before the answer ([`WRONG_CODE_PAUSE_MS`], longer past [`MISSES_PER_KEY`]); the counts
 //! only decide the words and the pause, never whether a right code works. What an attacker cannot
 //! do is find the code: 64 random bits at even a thousand guesses a second take on average about 290
@@ -433,11 +434,13 @@ fn count_wrong(state: &RelayState, me: &str, misses: &mut u32, now: i64) -> (Str
     }
     m.overall += 1;
     let mine = m.count(me, now);
-    let who = crate::relay::handlers::federation::key_in_log(me);
+    // A wrong code is said with the key's short-lived tag, never the key (the relay's log names
+    // nobody, tests/relay_log_privacy_lint.rs): enough to see one key guessing over and over.
+    let tag = crate::relay::client_addr::tag_for_log(me);
     if m.overall >= MISSES_OVERALL {
-        tracing::warn!("Owner claim: {} wrong codes on this server in the last ten minutes; the latest from {who} ({mine} from that key). Guessing cannot find the code; the right code still works.", m.overall);
+        tracing::warn!("Owner claim: {} wrong codes on this server in the last ten minutes; the latest from key {tag} ({mine} from that key). Guessing cannot find the code; the right code still works.", m.overall);
     } else {
-        tracing::warn!("Owner claim: a wrong code from {who} ({misses} on this connection, {mine} from that key, {} on the server in this window)", m.overall);
+        tracing::warn!("Owner claim: a wrong code from key {tag} ({misses} on this connection, {mine} from that key, {} on the server in this window)", m.overall);
     }
     let words = if *misses >= MISSES_PER_CONNECTION || mine >= MISSES_PER_KEY {
         "Wrong claim code, again. Copy it exactly as the server's log (or data/owner-claim-code.txt) shows it: 16 letters and digits. Each wrong code is logged, and a right one always works."

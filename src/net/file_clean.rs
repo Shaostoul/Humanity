@@ -6,13 +6,21 @@
 //! ever reaches it as a sealed blob it can never open, so until now a photo sent in a DM kept where
 //! it was taken. The sender's app is the one place that sees every file in the clear, so it cleans
 //! every file on every upload path, with the relay's own Rust strips (`strip_metadata`,
-//! `strip_video_metadata`, `strip_heif_metadata`), so the rules are the server's to the byte. The
-//! relay still strips public uploads as a backstop; a second pass changes nothing.
+//! `strip_video_metadata`, `strip_heif_metadata`, `strip_tiff_metadata`), so the rules are the
+//! server's to the byte. The relay still strips public uploads as a backstop; a second pass changes
+//! nothing.
+//!
+//! WEBM, TIFF, DNG, BMP AND CAMERA RAW FILES (the privacy review, 2026-12-08): a WebM loses its
+//! date, title, programs' names and tags; a TIFF or DNG loses where, when and which camera; a BMP
+//! holds none of these and goes as it is. A maker's own raw file (NEF, CR2, ARW...) built on TIFF is
+//! cleaned of where and when and its serial numbers, but keeps its make, model and maker's notes (it
+//! cannot be shown without them), so it always counts as not checked; one in any other raw format
+//! (RAF, CR3, ORF...) is not read at all, and counts as not checked too.
 //!
 //! A FILE THAT COULD NOT BE CHECKED: a picture whose structure cannot be walked (the strip gives it
 //! back as it came), a video whose boxes stop making sense, a video cut off before its movie box, a
-//! HEIC or AVIF whose item tables cannot be read with certainty, or a file named as one of these
-//! whose bytes are not one. The verdict is the relay's own (relay/upload_rules.rs
+//! HEIC or AVIF whose item tables cannot be read with certainty, a camera raw file, or a file named
+//! as one of these whose bytes are not one. The verdict is the relay's own (relay/upload_rules.rs
 //! `finish_file_as`), so a file the app sends to a public place as cleaned is one the server takes.
 //! In a private conversation the person may send it anyway, and its marker says so (`unchecked`).
 //!
@@ -25,7 +33,7 @@
 use std::path::{Path, PathBuf};
 
 use humanity_protocol::describe_metadata::{self, Description};
-use humanity_protocol::{strip_heif_metadata as heif, strip_metadata as pictures, strip_video_metadata as video};
+use humanity_protocol::{strip_heif_metadata as heif, strip_metadata as pictures, strip_tiff_metadata as tiff, strip_video_metadata as video};
 
 /// What the attach step shows about a file.
 #[derive(Debug, Clone, PartialEq)]
@@ -63,9 +71,28 @@ fn picture_type(kind: &str) -> Option<&'static str> {
 }
 
 /// The web's rule for a file whose bytes are none of the kinds cleaned: it could not be checked when
-/// its name says it is one of them (a ".jpg" that is not a JPEG), and is fine otherwise (a PDF).
+/// its name says it is one of them (a ".jpg" that is not a JPEG, a ".webm" that is not a WebM, any
+/// camera raw file), and is fine otherwise (a PDF).
 fn named_as_cleanable(name: &str) -> bool {
-    matches!(describe_metadata::claimed_kind(name), Some("jpeg" | "png" | "webp" | "gif" | "mp4" | "heif"))
+    describe_metadata::claimed_kind(name).is_some()
+}
+
+/// A WebM or Matroska file in memory: its date, title, programs' names and tags removed. It counts
+/// as checked only when its Segment was found and walked all the way through.
+fn clean_matroska(bytes: &mut [u8]) -> Cleaned {
+    match video::strip_video_metadata_in_buffer(bytes) {
+        Ok(v) => Cleaned { changed: v.changed(), unchecked: !v.complete() },
+        Err(_) => Cleaned { changed: false, unchecked: true },
+    }
+}
+
+/// A TIFF or DNG in memory (or a maker's raw file built on TIFF, named as one): where and when it
+/// was taken and which camera removed. A maker's raw file keeps its make, model and maker's notes,
+/// so it never counts as checked.
+fn clean_tiff(bytes: &mut [u8], name: &str) -> Cleaned {
+    let raw = describe_metadata::claimed_kind(name) == Some("raw");
+    let t = tiff::strip_tiff_metadata_in_buffer(bytes, raw);
+    Cleaned { changed: t.changed(), unchecked: raw || !t.complete() }
 }
 
 /// The video strip, then for a file with no movie the HEIF strip, on bytes in memory; the verdict is
@@ -99,14 +126,17 @@ pub fn clean_bytes(mut bytes: Vec<u8>, name: &str) -> (Vec<u8>, Cleaned) {
         let changed = out != bytes;
         return (out, Cleaned { changed, unchecked: !walked });
     }
-    match kind {
-        "webm" => (bytes, Cleaned::default()),
-        "mp4" => {
-            let c = clean_boxes(&mut bytes);
-            (bytes, c)
-        }
-        _ => (bytes, Cleaned { changed: false, unchecked: named_as_cleanable(name) }),
-    }
+    let c = match kind {
+        "mp4" => clean_boxes(&mut bytes),
+        "webm" => clean_matroska(&mut bytes),
+        "tiff" => clean_tiff(&mut bytes, name),
+        // Another camera raw format: not read, so where it was taken may still be in it.
+        "raw" => Cleaned { changed: false, unchecked: true },
+        // A BMP holds no location, date or camera.
+        "bmp" => Cleaned::default(),
+        _ => Cleaned { changed: false, unchecked: named_as_cleanable(name) },
+    };
+    (bytes, c)
 }
 
 /// What the attach step shows for a file held in memory (a pasted picture, the tests): a dry run of
@@ -126,14 +156,21 @@ fn read_bounded(path: &Path, max: u64) -> std::io::Result<Option<Vec<u8>>> {
 }
 
 /// What the attach step shows for the file at `path`, named `name`. A video is read by its box
-/// headers only; a picture whole (up to the describe's own limit); a HEIC whole (up to
-/// [`NO_MOVIE_READ_MAX`]) to run the HEIF strip's check on a copy in memory; anything else not past
-/// its first bytes.
+/// headers only; a picture, a TIFF or a DNG whole (up to the describe's own limit); a HEIC whole (up
+/// to [`NO_MOVIE_READ_MAX`]) to run the HEIF strip's check on a copy in memory; anything else not
+/// past its first bytes.
 pub fn look_file(path: &Path, name: &str) -> std::io::Result<Look> {
     let description = describe_metadata::describe_file(path, name)?;
     let unchecked = match description.kind {
         "jpeg" | "png" | "webp" | "gif" => !description.complete,
-        "webm" => false,
+        // The strip's own walk over its element headers, writing nothing.
+        "webm" => !video::survey_video_file(path)?.complete(),
+        "tiff" => match read_bounded(path, describe_metadata::PICTURE_READ_MAX)? {
+            Some(mut bytes) => clean_tiff(&mut bytes, name).unchecked,
+            None => true,
+        },
+        "raw" => true,
+        "bmp" => false,
         // A movie read all the way through: the strip walks the same boxes the same way.
         "mp4" if description.complete => false,
         // A movie whose boxes stop early, or a file in the family with no movie and no HEIF brand.
@@ -169,8 +206,9 @@ fn fresh_path(dir: &Path) -> PathBuf {
 
 /// Clean a COPY of the big file at `path` into `dir`, never touching the person's own file. Returns
 /// the copy, or None when there is nothing to remove (upload the file itself) or it could not be
-/// checked (`unchecked`: the caller decides; nothing is copied). A picture is read and cleaned in
-/// memory; a video or a HEIC is copied whole, then its metadata boxes are zeroed in place in the copy.
+/// checked (`unchecked`: the caller decides; nothing is copied). A picture, a TIFF or a DNG is read
+/// and cleaned in memory; a video or a HEIC is copied whole, then its metadata boxes (a WebM's
+/// elements) are zeroed in place in the copy.
 pub fn clean_copy(path: &Path, name: &str, dir: &Path) -> std::io::Result<(Option<PathBuf>, Cleaned)> {
     let look = look_file(path, name)?;
     if look.unchecked {
@@ -178,7 +216,7 @@ pub fn clean_copy(path: &Path, name: &str, dir: &Path) -> std::io::Result<(Optio
     }
     std::fs::create_dir_all(dir)?;
     let kind = look.description.kind;
-    if picture_type(kind).is_some() {
+    if picture_type(kind).is_some() || kind == "tiff" {
         let Some(bytes) = read_bounded(path, describe_metadata::PICTURE_READ_MAX)? else {
             return Ok((None, Cleaned { changed: false, unchecked: true }));
         };
@@ -190,7 +228,13 @@ pub fn clean_copy(path: &Path, name: &str, dir: &Path) -> std::io::Result<(Optio
         std::fs::write(&to, &out)?;
         return Ok((Some(to), c));
     }
-    if !matches!(kind, "mp4" | "heif") || (look.description.complete && look.description.details.is_empty()) {
+    let worth_a_copy = match kind {
+        // The strip's own survey: a WebM's programs' names are removed though nothing describes them.
+        "mp4" | "webm" => video::survey_video_file(path)?.changed(),
+        "heif" => !(look.description.complete && look.description.details.is_empty()),
+        _ => false,
+    };
+    if !worth_a_copy {
         // Nothing in it to remove (or not a kind that carries any): the file goes as it is.
         return Ok((None, Cleaned::default()));
     }
@@ -198,8 +242,8 @@ pub fn clean_copy(path: &Path, name: &str, dir: &Path) -> std::io::Result<(Optio
     std::fs::copy(path, &to)?;
     let result = (|| -> std::io::Result<Cleaned> {
         let v = video::strip_video_metadata_in_place(&to)?;
-        if v.found_moov {
-            return Ok(Cleaned { changed: v.changed(), unchecked: !v.stopped_early.is_empty() });
+        if v.found_moov || v.kind == video::VideoKind::Matroska {
+            return Ok(Cleaned { changed: v.changed(), unchecked: !v.complete() });
         }
         let h = heif::strip_heif_metadata_in_place(&to)?;
         Ok(Cleaned { changed: v.changed() || h.changed(), unchecked: h.kind != heif::HeifKind::Still || !h.complete() || !v.stopped_early.is_empty() })

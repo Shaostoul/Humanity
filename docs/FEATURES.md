@@ -1193,6 +1193,32 @@ phone photo never publishes GPS coordinates or a camera serial.
   question draws (`chat/attach_step.rs` `keep_ask_window`); web: `files-upload.js` (`cannotClean`),
   `files-add.js` (`askAfterServer`, `asPicked`), `shared-files-upload.js` (`send`'s `picked`). Under
   the protected setup the server's words stay, in the chat too since BUG-276.
+- **Videos lose when they were filmed; WebM, TIFF, DNG and camera raw files are cleaned or asked
+  about (both apps, the relay, 2026-12-08, BUG-470 to BUG-473).** An MP4, MOV or 3GP has the
+  creation and modification times in `mvhd`, each `tkhd` and each `mdhd` set to zero where they
+  stand, and its `prft` neutralised. A WebM or Matroska loses DateUTC, Title, the file names and
+  Tags (Void elements of the same size), and its programs' names are blanked; one with no Segment,
+  or cut part way, counts as not checked (asked about; the relay refuses it for a public place). A
+  TIFF or DNG loses its GPS IFD, dates, serial numbers, owner, text tags, XMP and IPTC, and its make,
+  model and maker's notes (a DNG keeps UniqueCameraModel); a maker's raw file built on TIFF keeps
+  those three (it cannot be shown without them) and is asked about, as is any other raw format (not
+  read); a BMP goes as it is. On the website a HEIC or AVIF for a room or Files is asked about
+  before it leaves ("Send anyway" sends it for the server to clean, never keeping its details); under
+  the protected setup it is not sent. Every format is cleaned in place, nothing moving. Strips:
+  `crates/humanity-protocol/src/strip_video_metadata.rs`, `strip_tiff_metadata.rs` (new), ported to
+  `web/shared/strip-metadata.js`; wiring: `src/net/file_clean.rs` (`clean_matroska`,
+  `clean_tiff`), `web/shared/upload-clean.js` (`cleanFile`, `decide`), `src/relay/upload_rules.rs`
+  (`finish_file_as`); both describes name the new kinds.
+
+### The relay's log names nobody (server, 2026-12-08, BUG-474)
+A sign-in, a disconnect, a member joining, a device being linked, a call or a game join is logged
+as what happened, with no key, key prefix, name or internet address. A refusal for too many
+identify attempts or new identities from one place carries a short tag of the address (`a-` and 8
+hex digits, a keyed BLAKE3 under a key made at random in memory and replaced daily), never the
+address. A server's key (a federation peer) may be named; a line that must name a person says why
+in a `// log-names-person:` comment (one: the game's move correction). The system log itself is kept 14
+days (a journald drop-in `scripts/provision-vps.sh` installs and checks, 2026-12-09).
+- Server: `src/relay/client_addr.rs` (`tag_for_log`); the rule held by `tests/relay_log_privacy_lint.rs` (in `just lints`); the 14 days by `scripts/tests/provision-identity.test.js`
 
 ### Encrypted Backups (server, 2026-08-23)
 Both backup layers sealed at rest (in-process 6h AES-256-GCM `.db.enc`; VPS

@@ -33,9 +33,11 @@ only what is true, that private messages are sealed so the server cannot read th
 |---|---|---|
 | Each person's public key, chosen name, role, when they joined | Private messages (sealed on the sender's device; kept at most the mailbox's days, 30 by default) | Phone numbers, real names, emails, passwords: HumanityOS never asks for them |
 | Profiles, messages in rooms, reactions, files shared in rooms and on the Files page | Files sent in private messages and in groups | Internet addresses in its database |
+| Each group's name, who is in it, and who wrote when, copied to every server it is linked with ([BUG-468](../BUGS.md)) | What is said in groups (sealed, with no end date: deleted only when the writer, or the person who started the group, erases their account here) | |
 | Reports, bans, bug reports, the admin log | Each person's settings sync and vault backup | Anything about people from other websites |
-| The relay's log: keys and names at sign-in, an internet address only when one hits a limit | Hidden-and-kept copies (sealed to the owner: only the owner's own device can open them) | |
+| The relay's log: what happened and when, never who (since 2026-12-08 no key, name or internet address; a refusal that keeps coming from one place carries a tag that changes every day and cannot be turned back into the address; one exception, a move in the game world no honest app makes, names the first 16 characters of that player's key). Kept 14 days on united-humanity.us (since 2026-12-09; `scripts/provision-vps.sh` gives every new server the same limit), so lines written before 2026-12-08, which name keys and names, are gone by 2026-12-23 | Hidden-and-kept copies (sealed to the owner: only the owner's own device can open them) | |
 | The web server's log: visitors' internet addresses, about 3 days on a server set up the standard way | | |
+| Copies of all of the above in its backups, sealed under the server's own key, so whoever runs the server can open them. On united-humanity.us: the relay's own, every 6 hours (the newest 5 kept); the server's 30-minute timer (the newest 15); the continuous backup (72 hours); the pull to the operator's computer (about 15 days); and backups an admin makes by hand (the newest 10, with no age limit) | The sealed messages and files in those copies stay sealed there too | |
 
 The mobile network knows which phone connected (in the Philippines every SIM card is registered,
 RA 11934); the server does not. A court that wants to know who a phone belongs to asks the network,

@@ -30,11 +30,7 @@ pub async fn handle_privacy_update(state: &Arc<RelayState>, key: &str, hide: boo
     if was_hidden == hide {
         return;
     }
-    tracing::info!(
-        "privacy_update: presence {} for {}…",
-        if hide { "hidden" } else { "visible" },
-        humanity_core::text::prefix(key, 12)
-    );
+    tracing::info!("privacy_update: a member's presence is now {}", if hide { "hidden" } else { "visible" });
     // Roster refresh so the change is immediate for everyone.
     crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
     let _ = state.broadcast_tx.send(RelayMessage::Private {

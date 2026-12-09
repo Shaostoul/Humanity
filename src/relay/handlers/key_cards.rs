@@ -68,19 +68,19 @@ pub async fn keep_from_sign_in(state: &Arc<RelayState>, signed_in: &str, value: 
         None => false,
     };
     let Some(card) = card.filter(|_| good) else {
-        tracing::warn!("Key cards: refused the card sent with the sign-in of {}: it did not check out as theirs", key_in_log(signed_in));
+        tracing::warn!("Key cards: refused a card sent with a sign-in: it did not check out as the signer's");
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: signed_in.to_string(), message: REFUSED_SENTENCE.to_string() });
         return None;
     };
     let keep = match state.db.store_key_card(&card) {
         Ok(keep) => keep,
         Err(e) => {
-            tracing::error!("Key cards: could not keep the card of {}: {e}", key_in_log(signed_in));
+            tracing::error!("Key cards: could not keep a card sent with a sign-in: {e}");
             return None;
         }
     };
     if keep.stored() {
-        tracing::info!("Key cards: kept the card of {} ({keep:?})", key_in_log(signed_in));
+        tracing::info!("Key cards: kept a card sent with a sign-in ({keep:?})");
         gossip_card(state, &card, None).await;
     }
     Some(keep)
@@ -94,18 +94,18 @@ pub async fn keep_from_sign_in(state: &Arc<RelayState>, signed_in: &str, value: 
 pub async fn keep_from_link(state: &Arc<RelayState>, source: &str, card: KeyCard) -> bool {
     let key = card.key.clone();
     if !checks_out(&card, &key).await {
-        tracing::warn!("Federation: refused a key card for {} from {}: it did not check out", key_in_log(&key), key_in_log(source));
+        tracing::warn!("Federation: refused a key card from {}: it did not check out", key_in_log(source));
         return false;
     }
     let keep = match state.db.store_key_card(&card) {
         Ok(keep) => keep,
         Err(e) => {
-            tracing::error!("Federation: could not keep a key card for {}: {e}", key_in_log(&key));
+            tracing::error!("Federation: could not keep a key card from {}: {e}", key_in_log(source));
             return false;
         }
     };
     if !keep.stored() {
-        tracing::debug!("Federation: key card for {} from {}: not kept ({keep:?})", key_in_log(&key), key_in_log(source));
+        tracing::debug!("Federation: a key card from {}: not kept ({keep:?})", key_in_log(source));
         return false;
     }
     let ours = state.db.name_for_key(&key).ok().flatten().is_some();

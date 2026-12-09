@@ -1068,6 +1068,223 @@
    "place": null
   }
  },
+ "webm-dated.webm": {
+  "nameOrType": "clip.webm",
+  "answer": {
+   "kind": "webm",
+   "claimed": "webm",
+   "hasLocation": true,
+   "hasCamera": false,
+   "details": [
+    {
+     "key": "location",
+     "words": "Where it was filmed"
+    },
+    {
+     "key": "time",
+     "words": "When it was filmed"
+    },
+    {
+     "key": "comment",
+     "words": "A title, caption or comment"
+    }
+   ],
+   "summary": "This video says where it was filmed.",
+   "complete": true,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "tiff-gps.tif": {
+  "nameOrType": "scan.tif",
+  "answer": {
+   "kind": "tiff",
+   "claimed": "tiff",
+   "hasLocation": true,
+   "hasCamera": true,
+   "details": [
+    {
+     "key": "location",
+     "words": "Where it was taken"
+    },
+    {
+     "key": "camera",
+     "words": "Which camera or phone took it (Canon EOS R5)"
+    },
+    {
+     "key": "serial",
+     "words": "The camera's own serial number"
+    },
+    {
+     "key": "time",
+     "words": "When it was taken"
+    },
+    {
+     "key": "person",
+     "words": "A person's name (who made it or who owns the camera)"
+    },
+    {
+     "key": "software",
+     "words": "Which program or app made or edited it"
+    },
+    {
+     "key": "other",
+     "words": "Other hidden details"
+    }
+   ],
+   "summary": "This photo says where it was taken and which camera took it.",
+   "complete": true,
+   "coordinates": {
+    "latitude": 37.334900000000005,
+    "longitude": -122.009
+   },
+   "place": null
+  }
+ },
+ "tiff-plain.tif": {
+  "nameOrType": "image/tiff",
+  "answer": {
+   "kind": "tiff",
+   "claimed": "tiff",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [],
+   "summary": null,
+   "complete": true,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "dng-gps.dng": {
+  "nameOrType": "PXL_0001.dng",
+  "answer": {
+   "kind": "tiff",
+   "claimed": "tiff",
+   "hasLocation": true,
+   "hasCamera": true,
+   "details": [
+    {
+     "key": "location",
+     "words": "Where it was taken"
+    },
+    {
+     "key": "camera",
+     "words": "Which camera or phone took it (Canon EOS R5)"
+    },
+    {
+     "key": "serial",
+     "words": "The camera's own serial number"
+    },
+    {
+     "key": "time",
+     "words": "When it was taken"
+    },
+    {
+     "key": "person",
+     "words": "A person's name (who made it or who owns the camera)"
+    },
+    {
+     "key": "software",
+     "words": "Which program or app made or edited it"
+    }
+   ],
+   "summary": "This photo says where it was taken and which camera took it.",
+   "complete": true,
+   "coordinates": {
+    "latitude": 37.334900000000005,
+    "longitude": -122.009
+   },
+   "place": null
+  }
+ },
+ "nef-gps.nef": {
+  "nameOrType": "DSC_0001.NEF",
+  "answer": {
+   "kind": "tiff",
+   "claimed": "raw",
+   "hasLocation": true,
+   "hasCamera": true,
+   "details": [
+    {
+     "key": "location",
+     "words": "Where it was taken"
+    },
+    {
+     "key": "camera",
+     "words": "Which camera or phone took it (Canon EOS R5)"
+    },
+    {
+     "key": "serial",
+     "words": "The camera's own serial number"
+    },
+    {
+     "key": "time",
+     "words": "When it was taken"
+    },
+    {
+     "key": "person",
+     "words": "A person's name (who made it or who owns the camera)"
+    },
+    {
+     "key": "software",
+     "words": "Which program or app made or edited it"
+    },
+    {
+     "key": "other",
+     "words": "Other hidden details"
+    }
+   ],
+   "summary": "This photo says where it was taken and which camera took it.",
+   "complete": true,
+   "coordinates": {
+    "latitude": 37.334900000000005,
+    "longitude": -122.009
+   },
+   "place": null
+  }
+ },
+ "raf.raf": {
+  "nameOrType": "DSCF0001.RAF",
+  "answer": {
+   "kind": "raw",
+   "claimed": "raw",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [],
+   "summary": null,
+   "complete": false,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "cr3.cr3": {
+  "nameOrType": "IMG_0001.CR3",
+  "answer": {
+   "kind": "raw",
+   "claimed": "raw",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [],
+   "summary": null,
+   "complete": false,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "bmp.bmp": {
+  "nameOrType": "paint.bmp",
+  "answer": {
+   "kind": "bmp",
+   "claimed": "bmp",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [],
+   "summary": null,
+   "complete": true,
+   "coordinates": null,
+   "place": null
+  }
+ },
  "other.txt": {
   "nameOrType": "notes.txt",
   "answer": {
@@ -1527,6 +1744,25 @@
    "hasCamera": false,
    "details": [],
    "summary": null,
+   "complete": true,
+   "coordinates": null,
+   "place": null
+  }
+ },
+ "mp4-dated.mp4": {
+  "nameOrType": "v.mp4",
+  "answer": {
+   "kind": "mp4",
+   "claimed": "mp4",
+   "hasLocation": false,
+   "hasCamera": false,
+   "details": [
+    {
+     "key": "time",
+     "words": "When it was filmed"
+    }
+   ],
+   "summary": "This video carries other hidden details.",
    "complete": true,
    "coordinates": null,
    "place": null

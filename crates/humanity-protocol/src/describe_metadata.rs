@@ -29,7 +29,10 @@
 //! JPEG's APP13 (place names, people, captions), PNG text chunks (by keyword, including
 //! ImageMagick's raw Exif profile), and in an MP4, MOV or 3GP: Apple's QuickTime keys, the
 //! copyright-sign items (`\xA9xyz` is where Android writes the place), Android's own keys, and
-//! 3GPP's `loci` place box.
+//! 3GPP's `loci` place box. Since the privacy review of 2026-12-08 also: when a video was filmed
+//! (the movie, track and media headers' times, read by the video strip's own walk), a WebM's date,
+//! title, file names and tags (the WebM strip's own plan, strip_video_metadata.rs `plan`), and a
+//! TIFF or DNG file's own IFDs (the Exif reader, a TIFF file being the same structure).
 //!
 //! A big video is read from disk by its box headers only ([`describe_file`]): the metadata boxes are
 //! loaded, the frames never are.
@@ -52,8 +55,9 @@ pub struct Detail {
 /// What a file's hidden information says (`HosStrip.describe`'s answer).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Description {
-    /// What the BYTES are: "jpeg", "png", "webp", "gif", "mp4" (MOV and 3GP too), "heif", "webm" or
-    /// "other".
+    /// What the BYTES are: "jpeg", "png", "webp", "gif", "mp4" (MOV and 3GP too), "heif", "webm",
+    /// "tiff" (DNG and the camera raw files built on TIFF too), "raw" (a maker's own raw format),
+    /// "bmp" or "other".
     pub kind: &'static str,
     /// What the name or type said, in the same words, if anything.
     pub claimed: Option<&'static str>,
@@ -1069,6 +1073,12 @@ fn type_kind(t: &str) -> Option<&'static str> {
         "video/mp4" | "video/quicktime" | "video/3gpp" | "video/3gpp2" | "video/x-m4v" | "audio/mp4" | "audio/x-m4a" | "audio/m4a" => "mp4",
         "image/heic" | "image/heif" | "image/heic-sequence" | "image/heif-sequence" | "image/avif" => "heif",
         "video/webm" | "audio/webm" | "video/x-matroska" => "webm",
+        // TIFF, DNG, BMP and camera raw files (the privacy review, 2026-12-08).
+        "image/tiff" | "image/tif" | "image/x-tiff" | "image/dng" | "image/x-adobe-dng" => "tiff",
+        "image/bmp" | "image/x-bmp" | "image/x-ms-bmp" => "bmp",
+        "image/x-nikon-nef" | "image/x-canon-cr2" | "image/x-canon-cr3" | "image/x-canon-crw" | "image/x-sony-arw" | "image/x-fuji-raf"
+        | "image/x-olympus-orf" | "image/x-panasonic-rw2" | "image/x-pentax-pef" | "image/x-samsung-srw" | "image/x-sigma-x3f"
+        | "image/x-minolta-mrw" => "raw",
         _ => return None,
     })
 }
@@ -1083,6 +1093,10 @@ fn ext_kind(x: &str) -> Option<&'static str> {
         "mp4" | "m4v" | "m4a" | "mov" | "qt" | "3gp" | "3g2" => "mp4",
         "heic" | "heif" | "hif" | "avif" => "heif",
         "webm" | "mkv" => "webm",
+        "tif" | "tiff" | "dng" => "tiff",
+        "bmp" | "dib" => "bmp",
+        "nef" | "nrw" | "cr2" | "cr3" | "crw" | "arw" | "srf" | "sr2" | "pef" | "srw" | "erf" | "3fr" | "fff" | "dcr" | "kdc" | "mos" | "iiq"
+        | "rwl" | "mef" | "orf" | "rw2" | "raf" | "raw" | "x3f" | "mrw" => "raw",
         _ => return None,
     })
 }
@@ -1112,10 +1126,20 @@ fn is_mp4_family(b: &[u8]) -> bool {
     size == 1 || size >= 8
 }
 
-/// What the bytes are (only the first twelve are looked at): "jpeg", "png", "webp", "gif", "webm",
-/// "mp4" or "other". (A HEIC is "mp4" here: its box family; `describe` names it.)
+/// The sizes a BMP's own header can have (BITMAPCOREHEADER 12 to BITMAPV5HEADER 124).
+const BMP_HEADERS: [u32; 7] = [12, 40, 52, 56, 64, 108, 124];
+
+/// True for a TIFF file's first bytes, either byte order, classic or BigTIFF.
+fn is_tiff(b: &[u8]) -> bool {
+    b.len() >= 4 && (&b[..4] == b"II*\0" || &b[..4] == b"MM\0*" || &b[..4] == b"II+\0" || &b[..4] == b"MM\0+")
+}
+
+/// What the bytes are (only the first 18 are looked at): "jpeg", "png", "webp", "gif", "webm",
+/// "tiff", "raw", "mp4", "bmp" or "other". (A HEIC is "mp4" here: its box family; `describe`
+/// names it.)
 pub fn sniff_kind(b: &[u8]) -> &'static str {
     let n = b.len();
+    let four = |s: &[u8; 4]| n >= 4 && &b[..4] == s;
     if n >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF {
         "jpeg"
     } else if n >= 4 && b[..4] == [0x89, 0x50, 0x4E, 0x47] {
@@ -1126,8 +1150,16 @@ pub fn sniff_kind(b: &[u8]) -> &'static str {
         "gif"
     } else if n >= 4 && b[..4] == [0x1A, 0x45, 0xDF, 0xA3] {
         "webm"
+    } else if is_tiff(b) {
+        "tiff"
+    } else if four(b"IIRO") || four(b"IIRS") || four(b"IIU\0") || four(b"FOVb") || four(b"\0MRM") || b.starts_with(b"FUJIFILMCCD") || b.starts_with(b"II\x1a\0\0\0HEAP") {
+        "raw"
+    } else if is_mp4_family(b) && n >= 12 && &b[8..12] == b"crx " {
+        "raw"
     } else if is_mp4_family(b) {
         "mp4"
+    } else if n >= 18 && &b[..2] == b"BM" && BMP_HEADERS.contains(&le32(b, 14)) {
+        "bmp"
     } else {
         "other"
     }
@@ -1353,6 +1385,7 @@ enum Level {
     Top,
     Moov,
     Trak,
+    Mdia,
 }
 
 /// Which kind of box a plan neutralises (the last part of its path).
@@ -1375,6 +1408,9 @@ struct Mp4Walk {
     boxes_read: u32,
     found_moov: bool,
     stopped: bool,
+    /// A movie, track or media header says when it was filmed, or a `prft` box when a live
+    /// encoder made a part of it: the times the strip zeroes (2026-12-08).
+    time: bool,
     plans: Vec<BoxPlan>,
     top_meta: Vec<BoxPlan>,
 }
@@ -1451,6 +1487,21 @@ fn walk_level(src: &mut dyn Src, st: &mut Mp4Walk, start: u64, end: u64, level: 
             walk_level(src, st, body_start, box_end, Level::Moov);
         } else if level == Level::Moov && &nm == b"trak" {
             walk_level(src, st, body_start, box_end, Level::Trak);
+        } else if level == Level::Trak && &nm == b"mdia" {
+            walk_level(src, st, body_start, box_end, Level::Mdia);
+        } else if level == Level::Top && &nm == b"prft" {
+            st.time = true;
+        } else if (level == Level::Moov && &nm == b"mvhd") || (level == Level::Trak && &nm == b"tkhd") || (level == Level::Mdia && &nm == b"mdhd") {
+            // The strip's `times`: after the version and flags, two 64-bit times for version 1, else
+            // two 32-bit times, zeroed when any byte of them is not zero.
+            let mut v = [0u8; 1];
+            if box_end - body_start >= 4 && src.read_at(body_start, &mut v) {
+                let n = if v[0] == 1 { 16 } else { 8 };
+                let mut t = [0u8; 16];
+                if box_end - body_start >= 4 + n && src.read_at(body_start + 4, &mut t[..n as usize]) && t.iter().any(|&x| x != 0) {
+                    st.time = true;
+                }
+            }
         } else if level == Level::Top && &nm == b"meta" {
             st.top_meta.push(plan(Leaf::Meta)); // only if the file has a movie
         } else if (level == Level::Moov || level == Level::Trak) && (&nm == b"udta" || &nm == b"meta") {
@@ -1474,6 +1525,36 @@ fn walk_mp4(src: &mut dyn Src) -> Mp4Walk {
     st.plans.sort_by_key(|p| p.offset);
     st.plans.retain(|p| p.end <= len && p.offset + 8 <= p.body_start && p.body_start <= p.end);
     st
+}
+
+/// What one change the WebM strip plans says, `body` being its data. The programs' names it blanks
+/// (MuxingApp, WritingApp) are not listed: a required field naming a program, as an MP4's handler
+/// names are, with nothing for the person to decide.
+fn note_webm(f: &mut Found, body: &[u8], x: &crate::strip_video_metadata::Plan) {
+    use crate::strip_video_metadata::Action;
+    match x.path.as_str() {
+        "Info/DateUTC" => f.note("time"),
+        "Info/Title" => {
+            if has_text(body, 0, body.len()) {
+                f.note("comment");
+            }
+        }
+        "Tags" => inspect(f, body, 0, body.len(), |f| {
+            // A recording's place and its date are tags by those names.
+            if find_from(body, b"LOCATION", 0).is_some() || find_from(body, b"GPS", 0).is_some() {
+                f.note("location");
+            }
+            if find_from(body, b"DATE", 0).is_some() {
+                f.note("time");
+            }
+        }),
+        "Info/CRC-32" => {}
+        _ => {
+            if x.action == Action::Void && has_text(body, 0, body.len()) {
+                f.note("text");
+            }
+        }
+    }
 }
 
 /// Look inside one neutralised box: `b[s..e]` is its body.
@@ -1652,10 +1733,30 @@ pub fn describe(bytes: &[u8], name_or_type: &str) -> Description {
             } else {
                 medium = if brands.first().is_some_and(|x| AUDIO_BRANDS.contains(&x)) { Medium::Recording } else { Medium::Video };
             }
+            if w.time {
+                f.note("time");
+            }
             for p in &w.plans {
                 inspect_box(&mut f, b, p.body_start as usize, p.end as usize, p.leaf, &mut budget);
             }
         }
+        "webm" => {
+            // The WebM strip's own plan, and what it removes (2026-12-08).
+            if let Ok(p) = crate::strip_video_metadata::plan(&mut std::io::Cursor::new(b), b.len() as u64) {
+                complete = p.found_moov && p.stopped_early.is_empty();
+                for x in &p.plans {
+                    note_webm(&mut f, &b[x.body_start as usize..x.end as usize], x);
+                }
+            }
+            medium = Medium::Video;
+        }
+        "tiff" => {
+            // A TIFF or DNG file is itself the structure an Exif block is (2026-12-08).
+            complete = b.len() >= 8 && (b.starts_with(b"II*\0") || b.starts_with(b"MM\0*"));
+            read_tiff(b, 0, b.len(), &mut f);
+        }
+        // Nothing in a BMP says where, when or which camera.
+        "bmp" => complete = true,
         "gif" => {
             // The GIF strip's own walk (strip_metadata.rs `walk_gif`, 2026-11-07), and what it drops.
             if let Some(w) = crate::strip_metadata::walk_gif(b) {
@@ -1699,8 +1800,21 @@ pub fn describe_file(path: &Path, name_or_type: &str) -> std::io::Result<Descrip
     let mut head = vec![0u8; len.min(272) as usize];
     file.read_exact(&mut head)?;
     let kind = sniff_kind(&head);
+    if kind == "webm" {
+        // The WebM strip's plan from the file, then only the planned elements' data read.
+        let mut f = Found::default();
+        let p = crate::strip_video_metadata::plan(&mut file, len)?;
+        for x in &p.plans {
+            let end = x.end.min(x.body_start + BOX_READ_MAX);
+            let mut body = vec![0u8; (end - x.body_start) as usize];
+            file.seek(SeekFrom::Start(x.body_start))?;
+            file.read_exact(&mut body)?;
+            note_webm(&mut f, &body, x);
+        }
+        return Ok(finish(kind, name_or_type, Medium::Video, p.found_moov && p.stopped_early.is_empty(), f));
+    }
     if kind != "mp4" {
-        if matches!(kind, "jpeg" | "png" | "webp" | "gif") {
+        if matches!(kind, "jpeg" | "png" | "webp" | "gif" | "tiff") {
             if len > PICTURE_READ_MAX {
                 return Ok(finish(kind, name_or_type, Medium::Photo, false, Found::default()));
             }
@@ -1722,6 +1836,9 @@ pub fn describe_file(path: &Path, name_or_type: &str) -> std::io::Result<Descrip
     };
     let mut f = Found::default();
     let mut budget: i64 = 100_000;
+    if w.time {
+        f.note("time");
+    }
     for p in &w.plans {
         // The box's body and one byte after it (the place box may look one byte past its end, as
         // it does in a whole file in memory).

@@ -253,3 +253,43 @@ test("while root has no key, password login is left on and the script says why",
   assert.ok(!/reload ssh/.test(r.log), "sshd was not reloaded");
   assert.match(r.out, /root has no SSH key in \S+authorized_keys, so password login is left as it is \(turning it off now would lock you out\)/);
 });
+
+// ── Section 4: the system log is kept 14 days (operator, 2026-12-09) ───────────────────────────
+// The journal holds the relay's log; it had only a size cap, so it kept whatever it held with no time
+// limit, for anyone who reads the disk (a court order included). Section 4 now installs a journald
+// drop-in with a 14-day limit, writes it only when it says something else, and restarts journald;
+// section 13 fails a provision whose system log has no such limit. Run here with /etc/systemd and
+// /var/log/journal pointed into a scratch "machine" folder. Seen red on the script as it was (HEAD,
+// through HOS_PROVISION_SCRIPT): "the drop-in is written" (no such file).
+const section4 = (() => {
+  const at = sh.indexOf("# ── 4.");
+  const end = sh.indexOf("# ── 5.");
+  assert.ok(at > 0 && end > at, "the script has its sections 4 and 5");
+  return sh.slice(at, end).split("/etc/systemd/").join("$MACHINE/etc/systemd/").split("/var/log/journal").join("$MACHINE/var/log/journal");
+})();
+const runSection4 = (m) => run(`set -euo pipefail\nsay() { echo "=== $* ==="; }\n${section4}`, { MACHINE: px(m) });
+test("section 4 keeps the system log 14 days with a journald drop-in, idempotently, and section 13 checks it", () => {
+  const m = tmp("hos-prov-journal-");
+  const dropIn = path.join(m, "etc", "systemd", "journald.conf.d", "90-humanity-retention.conf");
+  const want = "[Journal]\nMaxRetentionSec=14day\n";
+  const once = runSection4(m);
+  assert.strictEqual(once.code, 0, once.out);
+  assert.ok(fs.existsSync(dropIn), "the drop-in is written");
+  assert.strictEqual(fs.readFileSync(dropIn, "utf8"), want, "exactly a 14-day limit");
+  assert.match(once.log, /^systemctl restart systemd-journald$/m, "journald restarted to take it");
+  assert.match(once.out, /the system log is now kept 14 days/);
+  const again = runSection4(m);
+  assert.strictEqual(again.code, 0, again.out);
+  assert.ok(!/now kept 14 days/.test(again.out), "a second run leaves the drop-in as it is");
+  assert.strictEqual(fs.readFileSync(dropIn, "utf8"), want);
+  // A drop-in that says something else is put right.
+  fs.writeFileSync(dropIn, "[Journal]\nMaxRetentionSec=1year\n");
+  const fixed = runSection4(m);
+  assert.strictEqual(fixed.code, 0, fixed.out);
+  assert.strictEqual(fs.readFileSync(dropIn, "utf8"), want, "a different limit is replaced");
+  const assertions = sh.slice(sh.indexOf("# ── 13."));
+  assert.ok(
+    assertions.split("\n").some((l) => l.includes("grep -qx 'MaxRetentionSec=14day' /etc/systemd/journald.conf.d/90-humanity-retention.conf") && l.includes("fail=1")),
+    "section 13 fails a provision without the limit",
+  );
+});

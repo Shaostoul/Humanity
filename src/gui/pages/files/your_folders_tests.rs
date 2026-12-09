@@ -157,7 +157,7 @@ fn two_files_ticked_and_put_on_media_open_add_to_media() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = on_the_tab();
     let root = humanity_core::test_temp::dir("yf_put");
-    std::fs::write(root.join("first.webm"), vec![1u8; 4000]).unwrap();
+    std::fs::write(root.join("first.webm"), crate::gui::pages::files::uploads_tests::plain_webm(4000)).unwrap();
     std::fs::write(root.join("second.stl"), b"solid s\nendsolid s\n").unwrap();
     add_folder(&mut state, &root);
     tap(&ctx, &theme, &mut state, "first.webm");
@@ -207,7 +207,7 @@ fn a_file_put_on_media_from_here_is_marked_until_it_changes() {
     state.private_key_bytes = Some(vec![7u8; 32]);
     let root = humanity_core::test_temp::dir("yf_marks");
     let file = root.join("dusk.webm");
-    std::fs::write(&file, (0..20_000).map(|i| (i % 251) as u8).collect::<Vec<u8>>()).unwrap();
+    std::fs::write(&file, crate::gui::pages::files::uploads_tests::plain_webm(20_000)).unwrap();
     std::fs::write(root.join("other.webm"), vec![3u8; 500]).unwrap();
     let form = add::Form { title: "Dusk".into(), ..add::Form::new(add::Source::Picked { path: file.clone(), name: "dusk.webm".into(), len: 20_000 }) };
     uploading::start_with(&mut state, &form, crate::gui::pages::files::resumable::tests::Fake::new(8192)).expect("it starts");

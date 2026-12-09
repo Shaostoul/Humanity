@@ -453,10 +453,8 @@ impl Storage {
         let seed_hex = hex::encode(seed);
         self.set_state("server_pq_public_key", &pk_hex)?;
         self.set_state("server_pq_seed", &seed_hex)?;
-        tracing::info!(
-            "Generated server Dilithium3 identity: {}",
-            humanity_protocol::did::did_for_pubkey(&kp.public_key())
-        );
+        let server_did = humanity_protocol::did::did_for_pubkey(&kp.public_key());
+        tracing::info!("Generated server Dilithium3 identity: {server_did}");
         Ok((pk_hex, seed_hex))
     }
 

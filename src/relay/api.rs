@@ -2977,11 +2977,7 @@ pub async fn post_account_export(
     let data = state.db.export_account(&req.key, &name);
     let body = serde_json::to_string_pretty(&data).unwrap_or_else(|_| "{}".to_string());
 
-    tracing::info!(
-        "Account export served for {}… ({} bytes)",
-        humanity_core::text::prefix(&req.key, 12),
-        body.len()
-    );
+    tracing::info!("Account export served ({} bytes)", body.len());
 
     Ok((
         StatusCode::OK,

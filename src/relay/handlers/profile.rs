@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use humanity_protocol::profile_copy::{self, public_copy, PublicCopy, BIO_MAX_CHARS, MAX_AHEAD_MS};
 use humanity_protocol::profile_links;
 use crate::relay::handlers::broadcast::broadcast_full_user_list;
-use crate::relay::handlers::federation::{gossip_profile, key_in_log};
+use crate::relay::handlers::federation::gossip_profile;
 use crate::relay::handlers::friend_passes::friend_pass_from_owner;
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::profile::{LinksSent, ProfileSave};
@@ -454,7 +454,7 @@ pub fn ask_for_copy(state: &RelayState, key: &str, now: &PublicCopy, privacy: &s
     let held = match state.db.get_signed_profile(key) {
         Ok(held) => held,
         Err(e) => {
-            tracing::error!("Profile: could not read the copy for other servers of {}: {e}", key_in_log(key));
+            tracing::error!("Profile: could not read a copy for other servers: {e}");
             return CopyAsk::default();
         }
     };
@@ -492,7 +492,6 @@ fn take_ask(state: &RelayState, key: &str) {
 ///    fixture catches, and a notice nobody can act on is noise;
 /// 9. kept, the ask used up, and passed on to every linked server.
 pub async fn handle_profile_sign(state: &Arc<RelayState>, my_key: &str, at: u64, signature: String) {
-    let who = key_in_log(my_key);
     let asked = state
         .profile_sign_asks
         .lock()
@@ -500,11 +499,11 @@ pub async fn handle_profile_sign(state: &Arc<RelayState>, my_key: &str, at: u64,
         .get(my_key)
         .is_some_and(|asked| asked.elapsed() < ASK_LIFETIME);
     if !asked {
-        tracing::debug!("Profile: dropped a copy for other servers from {who}: nobody asked for one");
+        tracing::debug!("Profile: dropped a copy for other servers: nobody asked for one");
         return;
     }
     if !profile_copy::is_signature_text(&signature) {
-        tracing::debug!("Profile: dropped a copy for other servers from {who}: not a signature");
+        tracing::debug!("Profile: dropped a copy for other servers: not a signature");
         return;
     }
     let Some(name) = state.peers.read().await.get(my_key).and_then(|p| p.display_name.clone()) else {
@@ -517,7 +516,7 @@ pub async fn handle_profile_sign(state: &Arc<RelayState>, my_key: &str, at: u64,
         Ok(Some(row)) => row,
         Ok(None) => return,
         Err(e) => {
-            tracing::error!("Profile: could not read the profile of {who} to check its copy: {e}");
+            tracing::error!("Profile: could not read a profile to check its copy: {e}");
             return;
         }
     };
@@ -532,19 +531,19 @@ pub async fn handle_profile_sign(state: &Arc<RelayState>, my_key: &str, at: u64,
     match state.db.get_signed_profile(my_key) {
         Ok(Some(held)) if held.timestamp >= at => {
             take_ask(state, my_key);
-            tracing::debug!("Profile: dropped a copy for other servers from {who}: not newer than the one held");
+            tracing::debug!("Profile: dropped a copy for other servers: not newer than the one held");
             return;
         }
         Ok(_) => {}
         Err(e) => {
-            tracing::error!("Profile: could not read the copy for other servers of {who}: {e}");
+            tracing::error!("Profile: could not read a held copy for other servers: {e}");
             return;
         }
     }
     let (key, checked, sig) = (my_key.to_string(), copy.clone(), signature.clone());
     let good = tokio::task::spawn_blocking(move || profile_copy::verify_copy(&key, &checked, at, &sig)).await.unwrap_or(false);
     if !good {
-        tracing::info!("Profile: the copy for other servers from {who} does not match what this server stored; kept the one held");
+        tracing::info!("Profile: a copy for other servers does not match what this server stored; kept the one held");
         return;
     }
     match state.db.store_signed_profile(my_key, &copy, at, &signature) {
@@ -553,10 +552,10 @@ pub async fn handle_profile_sign(state: &Arc<RelayState>, my_key: &str, at: u64,
             if kept {
                 gossip_profile(state, my_key, &copy, at, &signature, None).await;
                 let withdrawn = if profile_copy::is_withdrawal(&copy) { " (withdrawn)" } else { "" };
-                tracing::info!("Profile: kept and passed on the copy for other servers of {who}{withdrawn}");
+                tracing::info!("Profile: kept and passed on a copy for other servers{withdrawn}");
             }
         }
-        Err(e) => tracing::error!("Profile: could not keep the copy for other servers of {who}: {e}"),
+        Err(e) => tracing::error!("Profile: could not keep a copy for other servers: {e}"),
     }
 }
 

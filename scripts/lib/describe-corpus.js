@@ -155,7 +155,8 @@ const ftypMp4 = () => bx('ftyp', 'isom\x00\x00\x02\x00isomiso2avc1mp41');
 const ftyp3gp = () => bx('ftyp', '3gp4\x00\x00\x02\x003gp4isom');
 const ftypM4a = () => bx('ftyp', 'M4A \x00\x00\x02\x00M4A isom');
 const ftypHeic = () => bx('ftyp', 'heic\x00\x00\x00\x00mif1heic');
-const mvhd = () => bx('mvhd', filler(100, 1));
+// The movie headers carry when it was filmed (zero here, "not known"; mp4-dated.mp4 has times).
+const mvhd = () => bx('mvhd', cat(zeros(12), filler(88, 1)));
 const mdat = () => bx('mdat', cat(filler(80, 2), bx('udta', 'DECOY-inside-the-frames'), filler(40, 3)));
 const XMP_UUID = [0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac];
 const xmpUuid = (x) => bx('uuid', cat(XMP_UUID, utf8(x)));
@@ -187,8 +188,8 @@ function loci(name, utf16, lat, lon) {
 }
 
 function trak(...extra) {
-  const tkhd = bx('tkhd', filler(84, 11));
-  const mdia = bx('mdia', cat(bx('mdhd', filler(24, 8)), bx('hdlr', filler(25, 9)), bx('minf', filler(30, 10))));
+  const tkhd = bx('tkhd', cat(zeros(12), filler(72, 11)));
+  const mdia = bx('mdia', cat(bx('mdhd', cat(zeros(12), filler(12, 8))), bx('hdlr', filler(25, 9)), bx('minf', filler(30, 10))));
   return bx('trak', cat(tkhd, mdia, ...extra));
 }
 
@@ -224,6 +225,41 @@ function gifFrame(delay, index) {
 }
 /** A whole GIF: a 1x1 screen with a two-colour table, `blocks`, then the trailer. */
 function gif(...blocks) { return cat('GIF89a', [1, 0, 1, 0, 0x80, 0, 0], [0, 0, 0, 255, 255, 255], ...blocks, [0x3b]); }
+
+// ── TIFF and DNG files, camera raw files, BMP (the privacy review, 2026-12-08) ─────────────────
+
+const long = (tag, v, little) => ({ tag, type: 4, count: 1, data: little ? u32le(v) : u32be(v) });
+
+/** A whole 4x4 grey TIFF picture: its own entries, then `extra` in IFD0, an Exif IFD and a GPS IFD
+ * when given, then the pixels (StripOffsets pointing at them). */
+function tiffFile(little, extra, exif, gps) {
+  const pixels = filler(16, 31);
+  const ifd0 = (at) => [short(0x0100, 4, little), short(0x0101, 4, little), short(0x0102, 8, little), short(0x0103, 1, little),
+    short(0x0106, 1, little), long(0x0111, at, little), short(0x0115, 1, little), short(0x0116, 4, little), long(0x0117, 16, little), ...extra];
+  const head = tiff(little, ifd0(0), exif, gps);
+  return cat(tiff(little, ifd0(head.length), exif, gps), pixels);
+}
+const CAMERA_IFD0 = [ascii(0x010f, 'Canon'), ascii(0x0110, 'Canon EOS R5'), ascii(0x0131, 'Firmware 1.8.1'), ascii(0x0132, '2026:06:01 14:30:00'), ascii(0x013b, 'Ann Example')];
+const cameraExif = (little, makerNote) => [rationals(0x829a, [[1, 250]], little), ascii(0x9003, '2026:06:01 14:30:00'),
+  ...(makerNote ? [undef(0x927c, 'MAKERNOTE-serial-777777\0')] : []), ascii(0xa431, 'SN-0042-SECRET')];
+const cameraGps = (little) => [ascii(1, 'N'), rationals(2, [[37, 1], [20, 1], [564, 100]], little), ascii(3, 'W'), rationals(4, [[122, 1], [0, 1], [3240, 100]], little)];
+
+/** A WebM made by a program that wrote when, a title, its own name and where it was recorded. */
+function el(id, data) {
+  const d = bytes(data);
+  const n = d.length;
+  const size = n < 127 ? [0x80 | n] : n < 16383 ? [0x40 | (n >> 8), n & 0xff] : [0x10, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+  return cat(id, size, d);
+}
+function datedWebm() {
+  const header = el([0x1a, 0x45, 0xdf, 0xa3], cat(el([0x42, 0x86], [1]), el([0x42, 0x82], 'webm')));
+  const info = el([0x15, 0x49, 0xa9, 0x66], cat(el([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40]), el([0x4d, 0x80], 'Lavf60.3.100'),
+    el([0x57, 0x41], 'Lavf60.3.100'), el([0x44, 0x61], [0x0b, 0x21, 0x2f, 0xd5, 0xa4, 0x40, 0x00, 0x00]), el([0x7b, 0xa9], 'Holiday')));
+  const tracks = el([0x16, 0x54, 0xae, 0x6b], el([0xae], cat(el([0xd7], [1]), el([0x83], [1]), el([0x86], 'V_VP9'))));
+  const cluster = el([0x1f, 0x43, 0xb6, 0x75], cat(el([0xe7], [0]), el([0xa3], filler(40, 32))));
+  const tags = el([0x12, 0x54, 0xc3, 0x67], el([0x73, 0x73], el([0x67, 0xc8], cat(el([0x45, 0xa3], 'RECORDING_LOCATION'), el([0x44, 0x87], '+37.33-122.00/')))));
+  return cat(header, el([0x18, 0x53, 0x80, 0x67], cat(info, tracks, cluster, tags)));
+}
 
 // ── the fixed set ───────────────────────────────────────────────────────────────────────────────
 
@@ -278,6 +314,16 @@ function fixed() {
   add('gif-cut.gif', 'g.gif', gif(gifExtension(0xfe, 'note'), gifLoop(), gifFrame(12, 0)).subarray(0, 40));
   add('gif-junk.gif', 'g.gif', cat('GIF89a', filler(20, 7)));
   add('webm.webm', 'clip.webm', cat([0x1a, 0x45, 0xdf, 0xa3], filler(30, 8)));
+  add('webm-dated.webm', 'clip.webm', datedWebm());
+  // TIFF, DNG, camera raw files and BMP (the privacy review, 2026-12-08)
+  add('tiff-gps.tif', 'scan.tif', tiffFile(true, CAMERA_IFD0, cameraExif(true, true), cameraGps(true)));
+  add('tiff-plain.tif', 'image/tiff', tiffFile(false, [], null, null));
+  add('dng-gps.dng', 'PXL_0001.dng', tiffFile(true, [...CAMERA_IFD0, { tag: 0xc612, type: 1, count: 4, data: [1, 4, 0, 0] },
+    ascii(0xc614, 'Canon EOS R5'), ascii(0xc62f, 'DNG-SERIAL-31337')], cameraExif(true, false), cameraGps(true)));
+  add('nef-gps.nef', 'DSC_0001.NEF', tiffFile(false, CAMERA_IFD0, cameraExif(false, true), cameraGps(false)));
+  add('raf.raf', 'DSCF0001.RAF', cat('FUJIFILMCCD-RAW 0201FF383501', filler(60, 33)));
+  add('cr3.cr3', 'IMG_0001.CR3', cat(bx('ftyp', 'crx \0\0\0\x01crx isom'), bx('moov', cat(mvhd(), bx('uuid', filler(40, 34)))), mdat()));
+  add('bmp.bmp', 'paint.bmp', cat('BM', u32le(70), [0, 0, 0, 0], u32le(54), u32le(40), u32le(2), u32le(2), u16le(1), u16le(24), zeros(24), filler(16, 35)));
   add('other.txt', 'notes.txt', utf8('just some words'));
   add('named-jpeg-not-one.jpg', 'IMG_0002.JPG', utf8('not a picture at all'));
   // Videos
@@ -300,6 +346,8 @@ function fixed() {
   add('mp4-broken-box.mp4', 'v.mp4', cat(ftypMp4(), bx('moov', cat(mvhd(), qtItem('\xA9xyz', 'x'), cat(u32be(5000), 'trak', filler(40, 12)), appleMeta(APPLE))), mdat()));
   add('mp4-no-moov.mp4', 'v.mp4', cat(ftypMp4(), mdat()));
   add('mp4-clean.mp4', 'v.mp4', movie(ftypMp4(), [trak()]));
+  // When it was filmed, in the movie's header (the privacy review, 2026-12-08): 2026-06-01 in seconds since 1904.
+  add('mp4-dated.mp4', 'v.mp4', cat(ftypMp4(), bx('moov', cat(bx('mvhd', cat(zeros(4), u32be(3863424600), u32be(3863424605), filler(88, 1))), trak())), mdat()));
   add('heic-xmp.heic', 'IMG_0004.HEIC', cat(ftypHeic(), bx('meta', cat(zeros(4), bx('hdlr', filler(25, 15)))), xmpUuid('<x exif:GPSLatitude="1,2N" exif:GPSLongitude="3,4E"/>'), mdat()));
   add('heic-plain.heic', 'image/heic', cat(ftypHeic(), bx('meta', cat(zeros(4), bx('hdlr', filler(25, 15)))), mdat()));
   const full = movie(ftypMp4(), [appleMeta(APPLE), bx('udta', loci('Here', false, 1, 2))]);

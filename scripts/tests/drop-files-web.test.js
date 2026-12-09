@@ -379,7 +379,12 @@ test("3c. an item's Edit: the server's 422 at the finish asks; Don't send adds n
       page.openViewer(page.state.items[0]);
       byId(doc, "files-item-edit-open").click();
       await dropOn(win, [new File([heicBytes], "IMG_0003.HEIC", { type: "image/heic" })]);
+      // First the HEIC's own question, before it leaves (2026-12-08, BUG-473): "Send anyway" sends
+      // it for the server to clean.
       await until(() => byId(doc, "keep-ask-overlay"), 120);
+      assert.ok(text(byId(doc, "keep-ask-overlay")).includes("upload_keep.question_heif"), `${answer}: a HEIC is asked about before it leaves`);
+      byId(doc, "keep-ask-overlay").querySelectorAll("button").find((b) => b.dataset.keepAsk === "send-anyway").onclick();
+      await until(() => relay.log.some((l) => l.kind === "start") && byId(doc, "keep-ask-overlay"), 120);
       const overlay = byId(doc, "keep-ask-overlay");
       assert.ok(overlay, `${answer}: the question opens`);
       assert.ok(relay.log.some((l) => l.kind === "start" && !("keep_metadata" in l.c.body)), `${answer}: test setup: it went for the server to clean`);
@@ -602,8 +607,16 @@ test("7c. Shared Files: the server's 422 asks; Don't send sends nothing more, Se
   const realFocus = H.FakeElement.prototype.focus;
   H.FakeElement.prototype.focus = function () { focused.el = this; realFocus.call(this); };
   try {
+    // A HEIC is asked about before it leaves (2026-12-08, BUG-473); "Send anyway" sends it for the
+    // server to clean, and the server's 422 asks again.
+    const heicAnyway = async (x) => {
+      await until(() => byId(x.doc, "sf-upload-send-anyway"));
+      assert.ok(text(byId(x.doc, "sf-upload-refused")).includes("upload_keep.question_heif"), "a HEIC: its own question first");
+      byId(x.doc, "sf-upload-send-anyway").click();
+    };
     const s = sharedFiles({ answers: [refuse(422, words)] });
     await dropOn(s.win, [heic()]);
+    await heicAnyway(s);
     await until(() => question(s.doc));
     const buttons = question(s.doc);
     assert.ok(buttons, "a HEIC refused: the question opens");
@@ -619,6 +632,7 @@ test("7c. Shared Files: the server's 422 asks; Don't send sends nothing more, Se
 
     const y = sharedFiles({ answers: [refuse(422, words)] });
     await dropOn(y.win, [heic()]);
+    await heicAnyway(y);
     await until(() => question(y.doc));
     question(y.doc)[1].onclick();
     await until(() => y.reloaded() > 0);
@@ -650,13 +664,16 @@ test("7c. Shared Files: the server's 422 asks; Don't send sends nothing more, Se
   // The protected setup, and any other refusal: the server's words, no question.
   const storage = fakeStorage();
   storage.setItem(UC.PROTECTED_STORAGE_KEY, JSON.stringify({ v: 1, on: true }));
+  // (A phone photo: under the protected setup a HEIC is not sent at all since 2026-12-08.)
   const pr = sharedFiles({ storage, answers: [refuse(422, words)] });
-  await dropOn(pr.win, [heic()]);
+  await dropOn(pr.win, [new File([photoBytes], "IMG_0001.jpg", { type: "image/jpeg" })]);
   await until(() => text(byId(pr.doc, "sf-upload-status")).startsWith("Not uploaded"));
   assert.equal(question(pr.doc), null, "the protected setup: no question");
   assert.equal(text(byId(pr.doc, "sf-upload-status")), "Not uploaded: " + words, "the protected setup: the server's words");
   const o = sharedFiles({ answers: [refuse(400, "This server no longer takes files of this kind.")] });
   await dropOn(o.win, [heic()]);
+  await until(() => byId(o.doc, "sf-upload-send-anyway"));
+  byId(o.doc, "sf-upload-send-anyway").click();
   await until(() => text(byId(o.doc, "sf-upload-status")).startsWith("Not uploaded"));
   assert.equal(question(o.doc), null, "another refusal: no question");
   assert.equal(text(byId(o.doc, "sf-upload-status")), "Not uploaded: This server no longer takes files of this kind.", "another refusal: its words");

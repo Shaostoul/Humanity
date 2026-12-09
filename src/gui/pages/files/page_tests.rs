@@ -577,7 +577,7 @@ fn cancel_stops_the_upload() {
     let mut state = page_state(demo_answer(), true);
     state.private_key_bytes = Some(vec![7u8; 32]);
     let file = humanity_core::test_temp::file("media_cancel", "webm");
-    std::fs::write(&file, vec![5u8; 40_000]).unwrap();
+    std::fs::write(&file, super::uploads_tests::plain_webm(40_000)).unwrap();
     let form = add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: "clip.webm".into(), len: 40_000 });
     let fake = resumable::tests::Fake::new(8192);
     state.upload_token = Some((SERVER.to_string(), resumable::tests::TOKEN.to_string()));

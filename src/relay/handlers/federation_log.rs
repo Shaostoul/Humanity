@@ -565,7 +565,7 @@ async fn apply(state: &Arc<RelayState>, peer: &str, event: &Value) {
             match action.as_str() {
                 "ban" => {
                     let _ = state.db.fed_ban_put(peer, &target, &name, ts as i64);
-                    tracing::info!("Federation: {} banned {}, so that key cannot post in the rooms shared with it", key_in_log(peer), key_in_log(&target));
+                    tracing::info!("Federation: {} banned a key, so that key cannot post in the rooms shared with it", key_in_log(peer));
                 }
                 "unban" => {
                     let _ = state.db.fed_ban_remove(peer, &target);

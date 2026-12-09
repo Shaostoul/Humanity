@@ -59,7 +59,7 @@ pub async fn refused_join(state: &Arc<RelayState>, my_key: &str, join: &JoinHome
         JoinRefusal::NoShip => ("no_ship", humanity_ship::ship_structure::NO_SHIP_SENTENCE),
         JoinRefusal::NoShipNamed => ("no_ship_named", humanity_ship::ship_structure::OWN_SHIP_SENTENCE),
     };
-    tracing::info!("Game: {} join refused ({reason}, theirs {:?}); nothing spawned", crate::relay::handlers::federation::key_in_log(my_key), join.ship_hash);
+    tracing::info!("Game: a join refused ({reason}, theirs {:?}); nothing spawned", join.ship_hash);
     if present {
         despawn_player_now(state, my_key).await;
     }
@@ -183,7 +183,7 @@ pub async fn give_up_plot_if_asked(state: &Arc<RelayState>, player_key: &str, ra
             tracing::info!("Game: a player gave up plot {} (their home does not fit it)", plot);
         }
         Ok(None) => {}
-        Err(e) => tracing::warn!("Game: could not give back {}'s plot: {e}", crate::relay::handlers::federation::key_in_log(player_key)),
+        Err(e) => tracing::warn!("Game: could not give back a player's plot: {e}"),
     }
 }
 
@@ -245,7 +245,7 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
                 ),
                 Ok(Some(_)) => match state.db.release_plot_by_id(&ship, &target) {
                     Ok(_) => {
-                        tracing::info!("Game: admin {} released plot {}", crate::relay::handlers::federation::key_in_log(my_key), target);
+                        tracing::info!("Game: an admin released plot {}", target);
                         let note = came_down_note(take_down_plot(state, &mut world, &state.db, &target));
                         reply(format!("Released plot {target}. The next player to join without a plot gets it.{note}"), true)
                     }
@@ -264,7 +264,7 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
         } else {
             match world.release_home(&state.db, &target) {
                 Ok(Some(plot)) => {
-                    tracing::info!("Game: admin {} released plot {} held by {}", crate::relay::handlers::federation::key_in_log(my_key), plot, crate::relay::handlers::federation::key_in_log(&target));
+                    tracing::info!("Game: an admin released plot {}", plot);
                     let note = came_down_note(take_down_plot(state, &mut world, &state.db, &plot));
                     reply(format!("Released plot {plot}, held by {short}. The next player to join without a plot gets it.{note}"), true)
                 }

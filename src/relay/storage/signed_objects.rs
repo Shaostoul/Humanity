@@ -287,11 +287,13 @@ impl Storage {
             match self.apply_mod_action(object) {
                 Ok(super::moderation::ModOutcome::NotApplicable) => {}
                 Ok(outcome) => {
-                    tracing::info!(
-                        "mod_action_v1 from {}: {:?}",
-                        humanity_core::text::prefix(&hex::encode(&object.author_public_key), 16),
-                        outcome
-                    );
+                    // What was done and on whose authority, never who did it or to whom (the
+                    // object itself is kept, signed; the admin log's rule, storage/admin_log.rs).
+                    let what = match &outcome {
+                        super::moderation::ModOutcome::Applied { action, authority, .. } => format!("{action} applied ({authority:?})"),
+                        other => format!("{other:?}"),
+                    };
+                    tracing::info!("mod_action_v1: {what}");
                 }
                 Err(e) => tracing::error!("mod_action_v1 apply failed: {e}"),
             }

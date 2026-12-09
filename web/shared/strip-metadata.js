@@ -10,7 +10,9 @@
 // THE SPECIFICATION IS THE RELAY'S RUST, and this is a port of it with the
 // same rules and the same results, byte for byte:
 //   crates/humanity-protocol/src/strip_metadata.rs        JPEG, PNG, WebP and GIF pictures
-//   crates/humanity-protocol/src/strip_video_metadata.rs  MP4, MOV and 3GP videos
+//   crates/humanity-protocol/src/strip_video_metadata.rs  MP4, MOV, 3GP, WebM and Matroska videos
+//   crates/humanity-protocol/src/strip_tiff_metadata.rs   TIFF and DNG pictures (and the safe
+//                                                         part of a camera raw file built on TIFF)
 // scripts/tests/strip-metadata.test.js builds the same test files as the Rust
 // tests, and where rustc is installed it strips thousands of inputs with the
 // Rust itself and compares every byte and every report.
@@ -42,12 +44,29 @@
 //         zeros, then renamed `free`), so the file keeps its exact size. The
 //         boxes: `udta` and `meta` inside `moov` and inside each `trak`, every
 //         XMP `uuid` box at those levels and the top level, and a top-level
-//         `meta` only in a file that also has a `moov`. Only box headers are
-//         read; `mdat` (the frames) is never looked at.
-//   HEIC, AVIF  NOT cleaned yet (the relay refuses them for the same reason):
-//         their location sits in a top-level `meta` box that also holds the
-//         picture itself. The report says so.
-//   WebM and anything else  left as they are, as the relay leaves them.
+//         `meta` only in a file that also has a `moov`, and a `prft` (the
+//         wall-clock time it was recorded). Since 2026-12-08 the creation and
+//         modification times in `mvhd`, each `tkhd` and each `mdhd` are set
+//         to zero where they stand (the player never reads them). Only box
+//         headers are read; `mdat` (the frames) is never looked at.
+//   WebM, Matroska  (since 2026-12-08) DateUTC, Title and the three file
+//         names in Info become Void elements of the same size, and so does
+//         Tags; MuxingApp and WritingApp (the programs' names) are blanked
+//         where they stand; Info's CRC-32 is voided when Info changed. Only
+//         element headers are read; the frames are never looked at. A file
+//         with no Segment, or whose elements stop making sense, is cleaned
+//         as far as the walk got and is `unfinished`.
+//   TIFF, DNG  (since 2026-12-08) the GPS IFD, the dates, the serial numbers,
+//         the owner, the text tags, XMP, IPTC and the make, model and maker's
+//         notes come out of every IFD; the pixels never move. A maker's own
+//         raw file built on TIFF (named .NEF, .CR2, .ARW...) keeps its make,
+//         model and maker's notes (it cannot be shown without them) and is
+//         always `unfinished`; any other raw format is not read and is
+//         `unfinished` too. A BMP holds none of these and is left as it is.
+//   HEIC, AVIF  NOT cleaned here: their location sits in a top-level `meta`
+//         box that also holds the picture itself. The relay cleans a public
+//         one; upload-clean.js asks before one leaves (2026-12-08).
+//   Anything else  left as it is, as the relay leaves it.
 //
 // No re-encoding anywhere: pictures and sound are untouched.
 //
@@ -64,12 +83,16 @@
 //                      // something changed it is a new array. A picture may
 //                      // come back shorter; a video always the same length.
 //     kind,            // what the BYTES are: 'jpeg' 'png' 'webp' 'gif' 'mp4'
-//                      // (MOV and 3GP too) 'heif' 'webm' 'other'
+//                      // (MOV and 3GP too) 'heif' 'webm' 'tiff' (DNG too)
+//                      // 'bmp' 'raw' 'other'
 //     claimed,         // what the name or type said, same words, or null
 //     changed,         // true when `bytes` differs from the input
 //     removed,         // [{path, offset, size}]: each segment, chunk or box
 //                      // taken out (pictures) or neutralised (videos), with
 //                      // its byte position and size in the ORIGINAL file
+//     fieldsZeroed,    // videos: [{path, offset, len}], each field set to
+//                      // zero where it stands (times, programs' names)
+//     tagsRemoved,     // TIFF: each tag number taken out, in order
 //     bytesZeroed,     // videos: how many bytes were overwritten with zeros
 //     foundMoov,       // videos: a movie index was found and walked
 //     stoppedEarly,    // videos: one sentence per place the walk had to stop
@@ -171,6 +194,12 @@
     'image/heic': 'heif', 'image/heif': 'heif', 'image/heic-sequence': 'heif',
     'image/heif-sequence': 'heif', 'image/avif': 'heif',
     'video/webm': 'webm', 'audio/webm': 'webm', 'video/x-matroska': 'webm',
+    // TIFF, DNG, BMP and camera raw files (the privacy review, 2026-12-08).
+    'image/tiff': 'tiff', 'image/tif': 'tiff', 'image/x-tiff': 'tiff', 'image/dng': 'tiff', 'image/x-adobe-dng': 'tiff',
+    'image/bmp': 'bmp', 'image/x-bmp': 'bmp', 'image/x-ms-bmp': 'bmp',
+    'image/x-nikon-nef': 'raw', 'image/x-canon-cr2': 'raw', 'image/x-canon-cr3': 'raw', 'image/x-canon-crw': 'raw',
+    'image/x-sony-arw': 'raw', 'image/x-fuji-raf': 'raw', 'image/x-olympus-orf': 'raw', 'image/x-panasonic-rw2': 'raw',
+    'image/x-pentax-pef': 'raw', 'image/x-samsung-srw': 'raw', 'image/x-sigma-x3f': 'raw', 'image/x-minolta-mrw': 'raw',
   };
   const EXT_KIND = {
     jpg: 'jpeg', jpeg: 'jpeg', jpe: 'jpeg', jfif: 'jpeg', png: 'png', apng: 'png',
@@ -178,6 +207,10 @@
     mp4: 'mp4', m4v: 'mp4', m4a: 'mp4', mov: 'mp4', qt: 'mp4', '3gp': 'mp4', '3g2': 'mp4',
     heic: 'heif', heif: 'heif', hif: 'heif', avif: 'heif',
     webm: 'webm', mkv: 'webm',
+    tif: 'tiff', tiff: 'tiff', dng: 'tiff', bmp: 'bmp', dib: 'bmp',
+    nef: 'raw', nrw: 'raw', cr2: 'raw', cr3: 'raw', crw: 'raw', arw: 'raw', srf: 'raw', sr2: 'raw', pef: 'raw',
+    srw: 'raw', erf: 'raw', '3fr': 'raw', fff: 'raw', dcr: 'raw', kdc: 'raw', mos: 'raw', iiq: 'raw', rwl: 'raw',
+    mef: 'raw', orf: 'raw', rw2: 'raw', raf: 'raw', raw: 'raw', x3f: 'raw', mrw: 'raw',
   };
 
   /** What a file name, a type, or a File-like {name, type} says the file is, or null. */
@@ -202,10 +235,16 @@
     return size === 1 || size >= 8;
   }
 
+  // The sizes a BMP's own header can have (BITMAPCOREHEADER 12 to BITMAPV5HEADER 124).
+  const BMP_HEADERS = [12, 40, 52, 56, 64, 108, 124];
+
   /**
-   * What the bytes are. The picture signatures are the relay's own
-   * (`picture_is_what_it_says` in src/relay/upload_rules.rs); the video ones
-   * are the video strip's (`sniff`).
+   * What the bytes are (the first 18 are looked at). The picture signatures
+   * are the relay's own (`picture_is_what_it_says` in src/relay/upload_rules.rs);
+   * the video ones are the video strip's (`sniff`). Since 2026-12-08 also
+   * 'tiff' (TIFF, DNG, and the camera raw files built on TIFF: NEF, CR2, ARW
+   * and more), 'raw' (camera raw files in a maker's own format: ORF, RW2,
+   * RAF, CRW, CR3, X3F, MRW) and 'bmp'.
    */
   function sniffKind(b) {
     b = asBytes(b);
@@ -215,7 +254,12 @@
     if (n >= 12 && is4(b, 0, 'RIFF') && is4(b, 8, 'WEBP')) return 'webp';
     if (n >= 6 && (startsWithAscii(b, 0, 'GIF87a') || startsWithAscii(b, 0, 'GIF89a'))) return 'gif';
     if (n >= 4 && b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return 'webm';
+    if (isTiff(b)) return 'tiff';
+    if (n >= 4 && (is4(b, 0, 'IIRO') || is4(b, 0, 'IIRS') || is4(b, 0, 'IIU\0') || is4(b, 0, 'FOVb') || is4(b, 0, '\0MRM'))) return 'raw';
+    if (startsWithAscii(b, 0, 'FUJIFILMCCD') || startsWithAscii(b, 0, 'II\x1a\0\0\0HEAP')) return 'raw';
+    if (isMp4Family(b) && n >= 12 && is4(b, 8, 'crx ')) return 'raw';
     if (isMp4Family(b)) return 'mp4';
+    if (n >= 18 && b[0] === 0x42 && b[1] === 0x4D && BMP_HEADERS.includes(le32(b, 14))) return 'bmp';
     return 'other';
   }
 
@@ -243,7 +287,9 @@
     videoUnreadable: 'This video could not be read all the way through, so where it was filmed may still be in it.',
     noMovie: 'No movie index was found in this file (it may have been cut off), so where it was filmed could not be checked.',
     heif: 'HEIC and AVIF photos cannot be cleaned of where they were taken yet. Save it as a JPEG and send that.',
-    webm: 'WebM videos are not cleaned yet (the server does not clean them either), so it is sent as it is.',
+    tiffUnreadable: 'This picture could not be read all the way through, so where it was taken may still be in it.',
+    raw: "A camera's raw file cannot be cleaned all the way: the camera's own notes stay, because the picture cannot be shown without them, and they may say which camera took it. Save it as a JPEG and send that.",
+    bmp: 'A BMP picture holds no location or camera details, so it is sent as it is.',
     other: 'This is not a picture or video this app can clean, so it is sent as it is.',
     notWhatItSays: (claimed) => `This file is named as ${claimed === 'heif' ? 'a HEIC' : claimed === 'mp4' ? 'a video' : 'a ' + claimed.toUpperCase()} file but its first bytes are not one, so it could not be checked: where it was taken may still be in it.`,
   };
@@ -507,6 +553,7 @@
   const TOP = { prefix: '', name: 'the top level of the file' };
   const MOOV = { prefix: 'moov/', name: 'moov' };
   const TRAK = { prefix: 'moov/trak/', name: 'a moov/trak' };
+  const MDIA = { prefix: 'moov/trak/mdia/', name: 'a moov/trak/mdia' };
 
   /** The Rust's show_name: printable ASCII as it is, anything else as '?'. */
   function showName(b, i) {
@@ -567,19 +614,51 @@
     return true;
   }
 
-  function plan(path, h) {
-    return { path, offset: h.start, bodyStart: h.bodyStart, end: h.end };
+  /**
+   * One planned change, the Rust's Plan: `action` 'free' (zero the box's
+   * contents, then rename it `free`), 'zero' (zero bodyStart..end, a field in
+   * a box that keeps its name) or 'void' (a WebM element: zero its data, then
+   * write a Void element's header over its own).
+   */
+  function plan(path, h, action) {
+    return { path, offset: h.start, bodyStart: h.bodyStart, end: h.end, action: action || 'free' };
+  }
+
+  /** The Rust's Walk::one_more: count one header read; false (said) past the cap. */
+  function oneMore(st) {
+    if (st.boxesRead >= MAX_BOXES) {
+      st.stoppedEarly.push(`stopped after reading ${MAX_BOXES} box headers, more than any real video has`);
+      return false;
+    }
+    st.boxesRead++;
+    return true;
+  }
+
+  /**
+   * The Rust's Walk::times: the creation and modification times of a full box
+   * (`mvhd`, `tkhd`, `mdhd`), after its version and flags: two 64-bit times
+   * when the version is 1, else two 32-bit times, planned to be zeroed only
+   * when they are not zero already.
+   */
+  function times(b, st, h, path) {
+    const body = h.end - h.bodyStart;
+    if (body < 4) return;
+    const n = b[h.bodyStart] === 1 ? 16 : 8;
+    if (body < 4 + n) return;
+    const at = h.bodyStart + 4;
+    for (let k = at; k < at + n; k++) {
+      if (b[k] !== 0) {
+        st.plans.push({ path, offset: at, bodyStart: at, end: at + n, action: 'zero' });
+        return;
+      }
+    }
   }
 
   /** The Rust's Walk::level: the boxes between `start` and `end` at one level. */
   function walkLevel(b, st, start, end, level) {
     let pos = start;
     while (pos < end) {
-      if (st.boxesRead >= MAX_BOXES) {
-        st.stoppedEarly.push(`stopped after reading ${MAX_BOXES} box headers, more than any real video has`);
-        return;
-      }
-      st.boxesRead++;
+      if (!oneMore(st)) return;
       const h = boxHeader(b, pos, end, level);
       if (h === null) return; // too little room left to hold a box
       if (typeof h === 'string') {
@@ -594,49 +673,418 @@
         walkLevel(b, st, h.bodyStart, h.end, MOOV);
       } else if (level === MOOV && nm === 'trak') {
         walkLevel(b, st, h.bodyStart, h.end, TRAK);
+      } else if (level === TRAK && nm === 'mdia') {
+        walkLevel(b, st, h.bodyStart, h.end, MDIA);
       } else if (level === TOP && nm === 'meta') {
         st.topMeta.push(plan('meta', h)); // only if the file has a movie
+      } else if (level === TOP && nm === 'prft') {
+        st.plans.push(plan('prft', h)); // the wall-clock time a live encoder made this part
       } else if ((level === MOOV || level === TRAK) && (nm === 'udta' || nm === 'meta')) {
         st.plans.push(plan(level.prefix + nm, h));
+      } else if ((level === MOOV && nm === 'mvhd') || (level === TRAK && nm === 'tkhd') || (level === MDIA && nm === 'mdhd')) {
+        times(b, st, h, level.prefix + nm); // when it was filmed and last changed
       } else if (nm === 'uuid') {
         // Only the XMP uuid: any other (360-degree video, a maker's data) may
         // be needed and is left alone.
         if (isXmpUuid(b, h)) st.plans.push(plan(level.prefix + 'uuid(xmp)', h));
       }
-      // Everything else (mdat, mvhd, tkhd, mdia, edts, free...) is stepped
-      // over without reading a byte of it.
+      // Everything else (mdat, edts, minf, free...) is stepped over without
+      // reading a byte of it.
       pos = h.end;
     }
   }
 
-  /** Step 1 of strip_stream: walk the headers and list what to neutralise. */
-  function walkMp4(b) {
-    const st = { boxesRead: 0, foundMoov: false, plans: [], topMeta: [], stoppedEarly: [] };
-    walkLevel(b, st, 0, b.length, TOP);
+  /** The Rust's Plan::fits: the second lock on the same door, never write outside the data. */
+  function fits(p, len) {
+    if (!(p.end <= len && p.offset <= p.bodyStart && p.bodyStart <= p.end)) return false;
+    if (p.action === 'free') return p.offset + 8 <= p.bodyStart;
+    if (p.action === 'zero') return p.offset === p.bodyStart;
+    return p.end - p.offset >= 2 && p.offset + voidHeader(p.end - p.offset).length <= p.bodyStart;
+  }
+
+  /** The Rust's plan(): walk the headers and list what to change, in file order. */
+  function finishWalk(st, len) {
     let plans = st.foundMoov ? st.plans.concat(st.topMeta) : st.plans;
     plans.sort((x, y) => x.offset - y.offset);
-    // A second lock on the same door: never write outside the data.
-    const len = b.length;
-    plans = plans.filter((p) => p.end <= len && p.offset + 8 <= p.bodyStart && p.bodyStart <= p.end);
+    plans = plans.filter((p) => fits(p, len));
     return { foundMoov: st.foundMoov, plans, stoppedEarly: st.stoppedEarly };
   }
 
-  /** Steps 2 and 3, on a copy: zero every planned box's contents, then rename it `free`. */
+  function newWalk() {
+    return { boxesRead: 0, foundMoov: false, plans: [], topMeta: [], stoppedEarly: [] };
+  }
+
+  /** Step 1 of the Rust's strip for the MP4 family. */
+  function walkMp4(b) {
+    const st = newWalk();
+    walkLevel(b, st, 0, b.length, TOP);
+    return finishWalk(st, b.length);
+  }
+
+  // ── WebM and Matroska (EBML), strip_video_metadata.rs line for line ──────
+
+  const EBML_HEADER = 0x1A45DFA3;
+  const SEGMENT = 0x18538067;
+  const CLUSTER = 0x1F43B675;
+  const INFO = 0x1549A966;
+  const TAGS = 0x1254C367;
+  /** The Segment's other children: one of these (or a new EBML header) ends a Cluster with no size. */
+  const SEGMENT_CHILDREN = [0x114D9B74, INFO, 0x1654AE6B, CLUSTER, 0x1C53BB6B, 0x1941A469, 0x1043A770, TAGS];
+  /** The Info children that become a Void, with their names. */
+  const INFO_VOIDED = new Map([[0xBF, 'CRC-32'], [0x4461, 'DateUTC'], [0x7BA9, 'Title'], [0x7384, 'SegmentFilename'],
+    [0x3C83AB, 'PrevFilename'], [0x3E83BB, 'NextFilename']]);
+  /** The Info children (required ones) whose text is blanked to zeros. */
+  const INFO_BLANKED = new Map([[0x4D80, 'MuxingApp'], [0x5741, 'WritingApp']]);
+
+  /** The Rust's void_header: a Void element's header for `total` bytes in all (at least 2). */
+  function voidHeader(total) {
+    for (let w = 1; w <= 8; w++) {
+      const data = total - 1 - w;
+      if (data < 0) break;
+      if (data < 2 ** (7 * w) - 1) {
+        const h = [0xEC];
+        let v = data;
+        const bytes = [];
+        for (let k = 0; k < w; k++) { bytes.unshift(v % 256); v = Math.floor(v / 256); }
+        bytes[0] |= 0x80 >> (w - 1);
+        return h.concat(bytes);
+      }
+    }
+    return [0xEC, 0x80];
+  }
+
+  /** The Rust's Walk::el_header: the element at `pos` on a level (`inside`) ending at `end`. */
+  function elHeader(b, pos, end, inside) {
+    if (pos >= end) return null; // the level's end, reached exactly
+    const n = Math.min(end - pos, 12);
+    const bad = (what) => `in ${inside}, the element at byte ${pos} ${what}`;
+    const h0 = b[pos];
+    if (h0 === 0) return bad('starts with a zero byte, which no element id does');
+    const il = Math.clz32(h0) - 24 + 1;
+    if (il > 4) return bad('has an id longer than 4 bytes');
+    if (il >= n) return bad('is cut off before its size');
+    let id = 0;
+    for (let k = 0; k < il; k++) id = id * 256 + b[pos + k];
+    const s0 = b[pos + il];
+    if (s0 === 0) return bad('has a size longer than 8 bytes');
+    const sl = Math.clz32(s0) - 24 + 1;
+    if (il + sl > n) return bad('is cut off inside its size');
+    // All ones is "unknown"; a size past 2^53 is kept as BigInt for its sentence.
+    let allOnes = (s0 & (0xFF >> sl)) === 0xFF >> sl;
+    let big = BigInt(s0 & (0xFF >> sl));
+    for (let k = 1; k < sl; k++) {
+      const x = b[pos + il + k];
+      if (x !== 0xFF) allOnes = false;
+      big = big * 256n + BigInt(x);
+    }
+    const size = allOnes ? null : (big <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(big) : big);
+    return { id, start: pos, dataStart: pos + il + sl, size };
+  }
+
+  /** The Rust's Walk::el_end: [where the element ends, true when it ran past `end` (said)]. */
+  function elEnd(st, h, end, inside) {
+    const left = end - Math.min(h.dataStart, end);
+    if (typeof h.size === 'bigint' || h.size > left) {
+      st.stoppedEarly.push(`in ${inside}, the element 0x${h.id.toString(16).toUpperCase()} at byte ${h.start} claims ${String(h.size)} bytes, but only ${left} are left there`);
+      return [end, true];
+    }
+    return [h.dataStart + h.size, false];
+  }
+
+  function noSize(st, h, inside) {
+    st.stoppedEarly.push(`in ${inside}, the element 0x${h.id.toString(16).toUpperCase()} at byte ${h.start} has no size, which only a Segment or a Cluster may have`);
+  }
+
+  /** The top level of a WebM: the EBML header stepped over, the Segment walked. */
+  function ebmlTop(b, st) {
+    const inside = 'the top level of the file';
+    const len = b.length;
+    let pos = 0;
+    while (pos < len) {
+      if (!oneMore(st)) return;
+      const h = elHeader(b, pos, len, inside);
+      if (h === null) return;
+      if (typeof h === 'string') { st.stoppedEarly.push(h); return; }
+      let end;
+      let cut = false;
+      if (h.size !== null) [end, cut] = elEnd(st, h, len, inside);
+      else if (h.id === SEGMENT) end = len;
+      else { noSize(st, h, inside); return; }
+      if (h.id === SEGMENT) {
+        st.foundMoov = true;
+        ebmlSegment(b, st, h.dataStart, end);
+      }
+      if (cut) return;
+      pos = end;
+    }
+  }
+
+  /** The Segment's children: Info walked, Tags made a Void, a Cluster with no size walked to its end. */
+  function ebmlSegment(b, st, start, end) {
+    const inside = 'the Segment';
+    let pos = start;
+    while (pos < end) {
+      if (!oneMore(st)) return;
+      const h = elHeader(b, pos, end, inside);
+      if (h === null) return;
+      if (typeof h === 'string') { st.stoppedEarly.push(h); return; }
+      if (h.size === null) {
+        if (h.id !== CLUSTER) { noSize(st, h, inside); return; }
+        const e = clusterEnd(b, st, h.dataStart, end);
+        if (e === null) return;
+        pos = e;
+        continue;
+      }
+      const [e, cut] = elEnd(st, h, end, inside);
+      if (h.id === INFO) ebmlInfo(b, st, h.dataStart, e);
+      else if (h.id === TAGS) st.plans.push({ path: 'Tags', offset: h.start, bodyStart: h.dataStart, end: e, action: 'void' });
+      if (cut) return;
+      pos = e;
+    }
+  }
+
+  /** The Segment's Info: dates, title and file names made Voids, the programs blanked, a CRC-32 voided with them. */
+  function ebmlInfo(b, st, start, end) {
+    const inside = "the Segment's Info";
+    const before = st.plans.length;
+    let crc = null;
+    let pos = start;
+    while (pos < end) {
+      if (!oneMore(st)) break;
+      const h = elHeader(b, pos, end, inside);
+      if (h === null) break;
+      if (typeof h === 'string') { st.stoppedEarly.push(h); break; }
+      if (h.size === null) { noSize(st, h, inside); break; }
+      const [e, cut] = elEnd(st, h, end, inside);
+      if (INFO_VOIDED.has(h.id)) {
+        const p = { path: 'Info/' + INFO_VOIDED.get(h.id), offset: h.start, bodyStart: h.dataStart, end: e, action: 'void' };
+        if (h.id === 0xBF) crc = p;
+        else st.plans.push(p);
+      } else if (INFO_BLANKED.has(h.id)) {
+        if (e - h.dataStart > 4096 || hasNonZero(b, h.dataStart, e)) {
+          st.plans.push({ path: 'Info/' + INFO_BLANKED.get(h.id), offset: h.dataStart, bodyStart: h.dataStart, end: e, action: 'zero' });
+        }
+      }
+      if (cut) break;
+      pos = e;
+    }
+    if (st.plans.length > before && crc) st.plans.push(crc);
+  }
+
+  function hasNonZero(b, s, e) {
+    for (let i = s; i < e; i++) if (b[i] !== 0) return true;
+    return false;
+  }
+
+  /** Where a Cluster with no size ends: at the first element no Cluster holds, or `end`; null when it stops making sense. */
+  function clusterEnd(b, st, start, end) {
+    const inside = 'a Cluster';
+    let pos = start;
+    while (pos < end) {
+      if (!oneMore(st)) return null;
+      const h = elHeader(b, pos, end, inside);
+      if (h === null) break;
+      if (typeof h === 'string') { st.stoppedEarly.push(h); return null; }
+      if (h.id === EBML_HEADER || SEGMENT_CHILDREN.includes(h.id)) return pos;
+      if (h.size === null) { noSize(st, h, inside); return null; }
+      const [e, cut] = elEnd(st, h, end, inside);
+      if (cut) return null;
+      pos = e;
+    }
+    return end;
+  }
+
+  /** Step 1 of the Rust's strip for WebM and Matroska. */
+  function walkMatroska(b) {
+    const st = newWalk();
+    ebmlTop(b, st);
+    return finishWalk(st, b.length);
+  }
+
+  /**
+   * Steps 2 and 3, on a copy: zero every planned body, then rename each box
+   * `free` or give each element a Void's header. Returns the bytes and the
+   * report's parts, the Rust's Planned::report.
+   */
   function neutralise(b, plans) {
     const out = new Uint8Array(b.length);
     out.set(b); // never Buffer.slice, which would share the caller's memory
     let zeroed = 0;
+    const removed = [];
+    const fieldsZeroed = [];
+    for (const p of plans) out.fill(0, p.bodyStart, p.end);
     for (const p of plans) {
-      out.fill(0, p.bodyStart, p.end);
-      zeroed += p.end - p.bodyStart;
+      if (p.action === 'free') {
+        out[p.offset + 4] = 0x66; // f
+        out[p.offset + 5] = 0x72; // r
+        out[p.offset + 6] = 0x65; // e
+        out[p.offset + 7] = 0x65; // e
+        zeroed += p.end - p.bodyStart;
+        removed.push({ path: p.path, offset: p.offset, size: p.end - p.offset });
+      } else if (p.action === 'zero') {
+        zeroed += p.end - p.bodyStart;
+        fieldsZeroed.push({ path: p.path, offset: p.offset, len: p.end - p.offset });
+      } else {
+        const h = voidHeader(p.end - p.offset);
+        out.set(h, p.offset);
+        out.fill(0, p.offset + h.length, p.bodyStart);
+        zeroed += p.end - p.offset - h.length;
+        removed.push({ path: p.path, offset: p.offset, size: p.end - p.offset });
+      }
     }
-    for (const p of plans) {
-      out[p.offset + 4] = 0x66; // f
-      out[p.offset + 5] = 0x72; // r
-      out[p.offset + 6] = 0x65; // e
-      out[p.offset + 7] = 0x65; // e
+    return { out, zeroed, removed, fieldsZeroed };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // TIFF and DNG: strip_tiff_metadata.rs line for line
+  // ════════════════════════════════════════════════════════════════════════
+
+  const TIFF_MAX_IFDS = 64;
+  const TIFF_REMOVED = new Set([
+    0x0132, 0x9003, 0x9004, 0x9010, 0x9011, 0x9012, 0x9290, 0x9291, 0x9292, // when
+    0xA431, 0xA435, 0xC62F, 0xA430, 0xA420, 0xC65D, 0x013B, 0x8298, 0x013C, 0x0131, 0xA433, 0xA434, // who, which one
+    0x010E, 0x9286, 0x9C9B, 0x9C9C, 0x9C9D, 0x9C9E, 0x9C9F, 0x02BC, 0x83BB, 0x8649, 0xC634, 0xC68B, 0xC68C, // text, packed
+  ]);
+  const TIFF_REMOVED_UNLESS_RAW = new Set([0x010F, 0x0110, 0x927C]);
+
+  function isTiff(b) {
+    return b.length >= 4 && (startsWithAscii(b, 0, 'II*\0') || startsWithAscii(b, 0, 'MM\0*') ||
+      startsWithAscii(b, 0, 'II+\0') || startsWithAscii(b, 0, 'MM\0+'));
+  }
+
+  /**
+   * The Rust's strip_tiff_metadata_in_buffer, on a copy: returns {out, walked,
+   * dng, tagsRemoved, stoppedEarly}; `out` is the very array given when
+   * nothing changed.
+   */
+  function stripTiff(b, keepMakerData) {
+    const r = { out: b, walked: false, dng: false, tagsRemoved: [], stoppedEarly: [] };
+    if (b.length < 8 || !isTiff(b)) return r;
+    const little = b[0] === 0x49;
+    if (!((b[2] === 42 && b[3] === 0) || (b[2] === 0 && b[3] === 42))) {
+      r.stoppedEarly.push('a BigTIFF file is not read by this app');
+      return r;
     }
-    return { out, zeroed };
+    const len = b.length;
+    const u16 = (i) => (i + 2 <= len ? (little ? b[i] | (b[i + 1] << 8) : be16(b, i)) : null);
+    const u32 = (i) => (i + 4 <= len ? (little ? le32(b, i) : be32(b, i)) : null);
+    const value = (e) => {
+      const ty = u16(e + 2);
+      const n = u32(e + 4);
+      if (ty === null || n === null) return null;
+      const l = (TIFF_UNIT[ty] || 0) * n;
+      if (l <= 4) return [e + 8, l];
+      const at = u32(e + 8);
+      if (at === null || at + l > len) return null;
+      return [at, l];
+    };
+
+    const ifds = [];
+    const gps = [];
+    const queue = [[u32(4) || 0, 'main']];
+    const seen = [];
+    while (queue.length) {
+      const [at, kind] = queue.pop();
+      if (at === 0 || seen.includes(at)) continue;
+      if (seen.length >= TIFF_MAX_IFDS) {
+        r.stoppedEarly.push(`stopped after reading ${TIFF_MAX_IFDS} IFDs, more than any real file has`);
+        break;
+      }
+      seen.push(at);
+      const count = u16(at);
+      if (count === null) {
+        r.stoppedEarly.push(`the IFD at byte ${at} lies past the end of the file`);
+        continue;
+      }
+      if (at + 2 + 12 * count + 4 > len) {
+        r.stoppedEarly.push(`the IFD at byte ${at} runs past the end of the file`);
+        continue;
+      }
+      r.walked = true;
+      const entries = [];
+      for (let k = 0; k < count; k++) {
+        const e = at + 2 + 12 * k;
+        const tag = u16(e);
+        if (tag === 0xC612) r.dng = true;
+        if (tag === 0x8769) queue.push([u32(e + 8) || 0, 'exif']);
+        else if (tag === 0x8825) gps.push(u32(e + 8) || 0);
+        else if (tag === 0x014A && kind === 'main') {
+          const v = value(e);
+          if (v) for (let i = Math.floor(v[1] / 4) - 1; i >= 0; i--) queue.push([u32(v[0] + 4 * i) || 0, 'main']);
+        }
+        const goes = tag === 0x8825 || TIFF_REMOVED.has(tag) || (!keepMakerData && TIFF_REMOVED_UNLESS_RAW.has(tag));
+        entries.push([e, goes]);
+      }
+      if (kind === 'main') {
+        const next = u32(at + 2 + 12 * count);
+        if (next !== null) queue.push([next, 'main']);
+      }
+      ifds.push({ at, count, entries });
+    }
+
+    const keep = ifds.map((d) => [d.at, 2 + 12 * d.count + 4]);
+    const wipe = [];
+    for (const d of ifds) {
+      for (const [e, goes] of d.entries) {
+        const v = value(e);
+        if (v && v[0] !== e + 8) (goes ? wipe : keep).push(v);
+      }
+    }
+    const gpsIfds = [];
+    for (const at of gps) {
+      const count = u16(at);
+      if (count === null || at === 0) continue;
+      const size = 2 + 12 * count + 4;
+      if (at + size > len) {
+        r.stoppedEarly.push(`the GPS IFD at byte ${at} runs past the end of the file`);
+        continue;
+      }
+      gpsIfds.push([at, size]);
+      for (let k = 0; k < count; k++) {
+        const v = value(at + 2 + 12 * k);
+        if (v && v[0] !== at + 2 + 12 * k + 8) wipe.push(v);
+      }
+    }
+    for (const d of ifds) for (const [e, goes] of d.entries) if (goes) r.tagsRemoved.push(u16(e));
+    if (!r.tagsRemoved.length) {
+      // Nothing removed: the Rust writes nothing, so the very array goes back.
+      if (r.walked && stillCarries(b)) r.stoppedEarly.push('a picture inside the file still carries its own details');
+      return r;
+    }
+    const overlaps = ([a, n], list) => list.some(([c, m]) => a < c + m && c < a + n);
+    const out = new Uint8Array(len);
+    out.set(b);
+    for (const w of wipe) if (!overlaps(w, keep)) out.fill(0, w[0], w[0] + w[1]);
+    for (const g of gpsIfds) if (!overlaps(g, keep)) out.fill(0, g[0], g[0] + g[1]);
+    for (const d of ifds) {
+      if (!d.entries.some(([, g]) => g)) continue;
+      const kept = d.entries.filter(([, g]) => !g).map(([e]) => out.slice(e, e + 12));
+      const tail = d.at + 2 + 12 * d.count;
+      const next = out.slice(tail, tail + 4);
+      const n = kept.length;
+      out[d.at] = little ? n & 0xFF : n >> 8;
+      out[d.at + 1] = little ? n >> 8 : n & 0xFF;
+      let at = d.at + 2;
+      for (const k of kept) { out.set(k, at); at += 12; }
+      out.set(next, at);
+      out.fill(0, at + 4, tail + 4);
+    }
+    r.out = out;
+    if (r.walked && stillCarries(out)) r.stoppedEarly.push('a picture inside the file still carries its own details');
+    return r;
+  }
+
+  /** Anything that still says Exif, or holds an XMP packet (a preview picture inside the file). */
+  function stillCarries(b) {
+    const has = (s) => {
+      const n = s.length;
+      outer: for (let i = 0; i + n <= b.length; i++) {
+        for (let k = 0; k < n; k++) if (b[i + k] !== s.charCodeAt(k)) continue outer;
+        return true;
+      }
+      return false;
+    };
+    return has('Exif\0\0') || has('<x:xmpmeta') || has('http://ns.adobe.com/xap/1.0/');
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -647,8 +1095,8 @@
     const bytes = asBytes(input);
     const kind = sniffKind(bytes);
     const r = {
-      bytes, kind, claimed: claimedKind(nameOrType), changed: false, removed: [],
-      bytesZeroed: 0, foundMoov: false, stoppedEarly: [], unfinished: false, untouchedReason: null,
+      bytes, kind, claimed: claimedKind(nameOrType), changed: false, removed: [], fieldsZeroed: [],
+      tagsRemoved: [], bytesZeroed: 0, foundMoov: false, stoppedEarly: [], unfinished: false, untouchedReason: null,
     };
 
     if (PICTURE_WALK[kind]) {
@@ -668,8 +1116,8 @@
       return r;
     }
 
-    if (kind === 'mp4') {
-      const w = walkMp4(bytes);
+    if (kind === 'mp4' || kind === 'webm') {
+      const w = kind === 'mp4' ? walkMp4(bytes) : walkMatroska(bytes);
       r.foundMoov = w.foundMoov;
       r.stoppedEarly = w.stoppedEarly;
       if (w.plans.length) {
@@ -677,9 +1125,17 @@
         r.bytes = n.out;
         r.changed = true;
         r.bytesZeroed = n.zeroed;
-        r.removed = w.plans.map((p) => ({ path: p.path, offset: p.offset, size: p.end - p.offset }));
+        r.removed = n.removed;
+        r.fieldsZeroed = n.fieldsZeroed;
       }
-      if (!w.foundMoov) {
+      if (kind === 'webm') {
+        // A WebM with no Segment (cut off before its movie), or one whose elements stop making
+        // sense, is cleaned as far as the walk got and says so.
+        if (!w.foundMoov || w.stoppedEarly.length) {
+          r.unfinished = true;
+          r.untouchedReason = w.foundMoov ? SAY.videoUnreadable : SAY.noMovie;
+        }
+      } else if (!w.foundMoov) {
         const heif = ftypBrands(bytes).some((x) => HEIF_BRANDS.has(x));
         if (heif) r.kind = 'heif';
         r.unfinished = true;
@@ -691,8 +1147,31 @@
       return r;
     }
 
-    if (kind === 'webm') r.untouchedReason = SAY.webm;
-    else if (r.claimed && r.claimed !== 'webm') {
+    if (kind === 'tiff') {
+      // A camera raw file built on TIFF (NEF, CR2, ARW...) keeps its maker's notes, make and
+      // model, without which it cannot be shown, so it is never counted as cleaned.
+      const raw = r.claimed === 'raw';
+      const t = stripTiff(bytes, raw);
+      r.tagsRemoved = t.tagsRemoved;
+      r.stoppedEarly = t.stoppedEarly;
+      if (t.out !== bytes) {
+        r.bytes = t.out;
+        r.changed = true;
+      }
+      if (raw) {
+        r.unfinished = true;
+        r.untouchedReason = SAY.raw;
+      } else if (!t.walked || t.stoppedEarly.length) {
+        r.unfinished = true;
+        r.untouchedReason = SAY.tiffUnreadable;
+      }
+      return r;
+    }
+    if (kind === 'raw' || (kind === 'other' && r.claimed === 'raw')) {
+      r.unfinished = true;
+      r.untouchedReason = SAY.raw;
+    } else if (kind === 'bmp') r.untouchedReason = SAY.bmp;
+    else if (r.claimed) {
       // Named as something this module cleans, but the bytes are not that.
       r.unfinished = true;
       r.untouchedReason = SAY.notWhatItSays(r.claimed);
@@ -1118,6 +1597,20 @@
     'person', 'software', 'comment', 'text', 'unread', 'other'];
 
   /** The camera's name from its make and model ("Apple iPhone 15 Pro"; "Canon EOS R5", not "Canon Canon EOS R5"). */
+  /** A WebM's Tags: a recording's place and its date are tags by those names. */
+  function matroskaTags(b, s, e, f) {
+    const has = (word) => {
+      const n = word.length;
+      outer: for (let i = s; i + n <= e; i++) {
+        for (let k = 0; k < n; k++) if (b[i + k] !== word.charCodeAt(k)) continue outer;
+        return true;
+      }
+      return false;
+    };
+    if (has('LOCATION') || has('GPS')) note(f, 'location');
+    if (has('DATE')) note(f, 'time');
+  }
+
   function cameraName(f) {
     const make = f.make.trim();
     const model = f.model.trim();
@@ -1210,10 +1703,32 @@
       else medium = AUDIO_BRANDS.has(brands[0]) ? 'recording' : 'video';
       for (const p of w.plans) {
         const leaf = p.path.slice(p.path.lastIndexOf('/') + 1);
-        if (leaf === 'uuid(xmp)') inspect(f, b, p.bodyStart + 16, p.end, () => scanXmp(b, p.bodyStart + 16, p.end, f));
+        // When it was filmed (the movie's, a track's or its media's header), or when a live
+        // encoder made a part of it (2026-12-08).
+        if (p.action === 'zero' || leaf === 'prft') note(f, 'time');
+        else if (leaf === 'uuid(xmp)') inspect(f, b, p.bodyStart + 16, p.end, () => scanXmp(b, p.bodyStart + 16, p.end, f));
         else if (leaf === 'meta') inspect(f, b, p.bodyStart, p.end, () => metaBox(b, p.bodyStart, p.end, f, budget));
         else inspect(f, b, p.bodyStart, p.end, () => udtaBox(b, p.bodyStart, p.end, f, budget));
       }
+    } else if (kind === 'webm') {
+      // The WebM strip's own walk, and what it removes (2026-12-08). The programs' names it blanks
+      // (MuxingApp, WritingApp) are not listed: a required field naming a program, as an MP4's
+      // handler names are, and the person has nothing to decide about them.
+      const w = walkMatroska(b);
+      complete = w.foundMoov && !w.stoppedEarly.length;
+      medium = 'video';
+      for (const p of w.plans) {
+        if (p.path === 'Info/DateUTC') note(f, 'time');
+        else if (p.path === 'Info/Title') { if (hasText(b, p.bodyStart, p.end)) note(f, 'comment'); }
+        else if (p.path === 'Tags') inspect(f, b, p.bodyStart, p.end, () => matroskaTags(b, p.bodyStart, p.end, f));
+        else if (p.action === 'void' && p.path !== 'Info/CRC-32') { if (hasText(b, p.bodyStart, p.end)) note(f, 'text'); }
+      }
+    } else if (kind === 'tiff') {
+      // A TIFF or DNG file is itself the structure an Exif block is (2026-12-08).
+      complete = b.length >= 8 && (startsWithAscii(b, 0, 'II*\0') || startsWithAscii(b, 0, 'MM\0*'));
+      readTiff(b, 0, b.length, f);
+    } else if (kind === 'bmp') {
+      complete = true; // nothing in a BMP says where, when or which camera
     } else if (kind === 'gif') {
       // The GIF strip's own walk, and what it drops (describe_metadata.rs, 2026-11-07).
       const w = walkGif(b);
@@ -1246,7 +1761,7 @@
   }
 
   const api = {
-    stripFile, describe, claimedKind, sniffKind, isMp4Family,
+    stripFile, describe, claimedKind, sniffKind, isMp4Family, isTiff,
     XMP_UUID, MAX_BOXES, SAY,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

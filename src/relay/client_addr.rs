@@ -287,6 +287,51 @@ pub fn decide(onion_door: bool, circuit: Option<Ipv6Addr>, peer: Option<IpAddr>,
     Decided { ip, direct, via_proxy: ip.is_some_and(|ip| trusted.trusts(ip)) }
 }
 
+/// How long one key of [`tag_for_log`] lives before a new one, made at random, replaces it.
+pub const LOG_TAG_KEY_LIFETIME: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// What an address (or any other identifier, such as a key) is called in the relay's log, when a
+/// line must say that refusals keep coming from one place (2026-12-08, the privacy review): a
+/// short tag (`a-` and 8 hex digits) from a keyed BLAKE3 of the text, under a key made at random
+/// in memory and replaced every [`LOG_TAG_KEY_LIFETIME`] and at every start. Nobody can turn a
+/// tag back into the address, not even with a list of every address or every member's public key
+/// (the key is never written anywhere), and tags from different days or runs cannot be matched.
+/// The log names no address and no person (tests/relay_log_privacy_lint.rs): the journal keeps
+/// everything with no time limit of its own, and nginx's own log, which keeps addresses about 3
+/// days for fail2ban, is where an address can be found while it still matters.
+pub(crate) fn tag_for_log(text: &str) -> String {
+    tag_for_log_at(text, std::time::Instant::now())
+}
+
+/// [`tag_for_log`] at `now` (the tests move the clock).
+fn tag_for_log_at(text: &str, now: std::time::Instant) -> String {
+    use std::sync::Mutex;
+    // reuse: not a reuse. A secret that must change on a schedule, never data kept to save work;
+    // turning reuse off could only make every tag a fresh guess.
+    static KEY: Mutex<Option<(std::time::Instant, [u8; 32])>> = Mutex::new(None);
+    let key = {
+        let mut held = KEY.lock().unwrap_or_else(|e| e.into_inner());
+        match *held {
+            Some((made, key)) if now.saturating_duration_since(made) < LOG_TAG_KEY_LIFETIME => key,
+            _ => {
+                let fresh = rand::random::<[u8; 32]>();
+                *held = Some((now, fresh));
+                fresh
+            }
+        }
+    };
+    tag_under(&key, text)
+}
+
+/// The tag `text` gets under `key`.
+fn tag_under(key: &[u8; 32], text: &str) -> String {
+    let mut h = blake3::Hasher::new_keyed(key);
+    h.update(b"hum/log-tag/v1\n");
+    h.update(text.as_bytes());
+    // text-cut-ok: a BLAKE3 hex string is ASCII, one byte per character
+    format!("a-{}", &h.finalize().to_hex()[..8])
+}
+
 /// Replace the client headers with the one address decided here, so every reader after the edge
 /// reads what can be believed: `X-Forwarded-For` goes, `X-Real-IP` is the address (or goes).
 pub fn rewrite(headers: &mut HeaderMap, ip: Option<IpAddr>) {
@@ -302,6 +347,28 @@ pub fn rewrite(headers: &mut HeaderMap, ip: Option<IpAddr>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE LOG'S STAND-IN FOR AN ADDRESS (2026-12-08): the same address gives the same tag while
+    /// one key lives, two addresses give two tags, the tag holds nothing of the address, and once
+    /// the key's day is over the same address gets a different tag (so tags cannot be matched
+    /// across days). The key itself changes the tag: nobody without it can work one out.
+    #[test]
+    fn a_log_tag_hides_the_address_and_lasts_a_day() {
+        let t0 = std::time::Instant::now();
+        let a = tag_for_log_at("203.0.113.7", t0);
+        assert_eq!(a.len(), 10, "a- and 8 hex digits: {a}");
+        // text-cut-ok: the tag is "a-" and hex digits, all ASCII
+        assert!(a.starts_with("a-") && a[2..].chars().all(|c| c.is_ascii_hexdigit()), "{a}");
+        // The address itself never appears. (Not "no 203 or 113 anywhere": the tag's 8 hex digits come
+        // from a random key, so such digits turn up by chance about 0.3% of the time; that check
+        // failed once on 2026-12-09 with the code correct.)
+        assert!(!a.contains("203.0.113.7") && !a.contains('.'), "the tag holds none of the address: {a}");
+        assert_eq!(tag_for_log_at("203.0.113.7", t0 + std::time::Duration::from_secs(3600)), a, "the same address an hour later");
+        assert_ne!(tag_for_log_at("203.0.113.8", t0), a, "a different address, a different tag");
+        let later = t0 + LOG_TAG_KEY_LIFETIME + std::time::Duration::from_secs(1);
+        assert_ne!(tag_for_log_at("203.0.113.7", later), a, "a tag a day later still matched");
+        assert_ne!(tag_under(&[1; 32], "203.0.113.7"), tag_under(&[2; 32], "203.0.113.7"), "the key changes the tag");
+    }
 
     fn headers(pairs: &[(&str, &str)]) -> HeaderMap {
         let mut h = HeaderMap::new();

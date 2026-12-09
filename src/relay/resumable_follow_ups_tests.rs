@@ -170,6 +170,10 @@ async fn a_write_failure_at_the_finish_keeps_the_upload() {
     fill_share(&r, "ann", 1, 100);
     assert_eq!(r.send(&id, "tok_ann", 0, &video).await.unwrap_err().status(), StatusCode::INSUFFICIENT_STORAGE, "test setup: kept for no room");
     unfill(&r);
+    // The 507's finish already cleaned the pieces' file, and since 2026-12-08 the strip opens a
+    // file for writing only when it has something to change, so the place goes back in: the
+    // strip then has work, and the read-only file stops it.
+    std::fs::write(r.part(&id), &video).unwrap();
 
     let set_read_only = |on: bool| {
         let mut p = std::fs::metadata(r.part(&id)).unwrap().permissions();

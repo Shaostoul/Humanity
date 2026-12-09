@@ -64,11 +64,7 @@ pub fn new_identity_capped(state: &RelayState, client_ip: &str, public_key: &str
         table.over(NEW_ID_TABLE_CAP, client_ip, public_key, Instant::now())
     };
     if blocked {
-        tracing::warn!(
-            "New-identity-per-IP cap hit for ip={}, new pubkey prefix={}",
-            client_ip,
-            humanity_core::text::prefix(&public_key, 16),
-        );
+        tracing::warn!("New-identity-per-address cap hit for address {}", crate::relay::client_addr::tag_for_log(client_ip));
     }
     blocked
 }
@@ -187,7 +183,7 @@ pub fn join_as_member(state: &RelayState, public_key: &str, final_name: &Option<
     }
     match state.db.join_server_unless_erased(public_key, member_name) {
         Ok(true) => {
-            tracing::info!("Auto-joined member: {public_key} as '{member_name}'");
+            tracing::info!("A new member joined the server");
             // A new member starts presence-hidden (`join_server_on`), and "X joined" sent to every
             // socket is the news that X is online right now (BUG-278, 2026-11-07). So it goes out
             // only for someone who shows their presence; the hidden newcomer still appears in the
@@ -234,19 +230,6 @@ pub fn erased_at_identify(state: &RelayState, public_key: &str, sign_up_again: b
     }
     tracing::info!("An erased account reconnected: told, not signed up");
     true
-}
-
-/// How the socket teardown in relay.rs names whoever left in its log lines: the key, except
-/// a key whose erase this relay remembers, which is named only as "an erased account"
-/// (review of BUG-135 option 2, second round, finding 2). The erasing client closes its
-/// socket a moment after the erase, and its "Peer disconnected: <key>" line put the key back
-/// beside the erase's own line, which names none.
-pub fn log_name_for(state: &RelayState, key: &str) -> String {
-    if !key.starts_with("bot_") && state.db.erased_account_remembered(key) {
-        "an erased account".to_string()
-    } else {
-        key.to_string()
-    }
 }
 
 /// The answer to an identify from a key erased here earlier: the same `account_erased` the
@@ -398,7 +381,9 @@ mod tests {
     /// (profile.rs `withdraw_on_erase`, BUG-191),
     /// and the teardown that runs when the erasing client closes its socket a moment later
     /// (relay.rs, from "Another socket for this identity is still open" to the departure),
-    /// which names whoever left through `log_name_for` so an erased key is not named there.
+    /// which names nobody since 2026-12-08 (tests/relay_log_privacy_lint.rs holds every relay log
+    /// line to that; until then it named whoever left through `log_name_for`, "an erased account"
+    /// for a key erased here).
     /// Both `tracing::info!(...)` and the bare `info!(...)` relay.rs uses are read, and a call
     /// names the key when any name in it (outside a string, or captured inside one as
     /// `{name}`) is `key` or ends in `_key`, or it calls `short(`.
@@ -517,22 +502,6 @@ mod tests {
             .filter(|c| c.contains("short(") || names(c).iter().any(|n| n == "key" || n.ends_with("_key")))
             .collect();
         assert!(naming.is_empty(), "a log line about an erased account names the key: {naming:?}");
-    }
-
-    /// The teardown's name for whoever left: the key, except for a key whose erase this relay
-    /// remembers, which is named only as an erased account (review of BUG-135 option 2, second
-    /// round, finding 2: the erasing client closes its socket right after the erase, and its
-    /// "Peer disconnected: <key>" line sat next to the erase's own key-free line).
-    ///
-    /// Seen red 2026-10-04 with `log_name_for` giving the key always (as the teardown named
-    /// it): "assertion `left == right` failed: an erased key was named in the teardown's log /
-    /// left: \"c3c3\" / right: \"an erased account\"".
-    #[test]
-    fn the_teardown_names_an_erased_key_only_as_an_erased_account() {
-        let state = fresh_state("logname");
-        assert_eq!(log_name_for(&state, "c3c3"), "c3c3", "an ordinary key is named as before");
-        remember_erase(&state, "c3c3");
-        assert_eq!(log_name_for(&state, "c3c3"), "an erased account", "an erased key was named in the teardown's log");
     }
 
     /// Review of BUG-135 option 2, second round, finding 8: every write the identify path makes

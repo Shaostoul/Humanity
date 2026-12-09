@@ -121,7 +121,7 @@ pub async fn push_subscribe(state: State<Arc<RelayState>>, Json(body): Json<Push
         .db
         .save_push_subscription(&body.key, &body.endpoint, &body.p256dh, &body.auth)
         .map_err(|e| refused(StatusCode::INTERNAL_SERVER_ERROR, "storage", &format!("DB error: {e}")))?;
-    tracing::info!("Push subscription registered for key {}", body.key.get(..8).unwrap_or(""));
+    tracing::info!("A push subscription was registered");
     Ok(Json(json!({ "status": "subscribed" })))
 }
 

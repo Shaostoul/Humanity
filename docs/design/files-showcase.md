@@ -1727,6 +1727,12 @@ has no HEIF yet, so a HEIC on the web counts as "could not be checked" (part 2).
 - **Kept by choice:** the upload says `keep_metadata=1` (the relay then skips its own strip on a
   public shelf); removed: the app strips, and the relay strips again on a public shelf (the same
   rules, so a second pass changes nothing).
+- **Since 2026-12-08 (the privacy review, BUG-470 to BUG-473):** a video also loses when it was
+  filmed (the times in its movie, track and media headers, and `prft`); WebM and Matroska are
+  cleaned (DateUTC, Title, the file names, Tags, the programs' names); TIFF and DNG are cleaned
+  (`strip_tiff_metadata`); a camera raw file is cleaned in part (built on TIFF) or not read, and is
+  asked about either way; a BMP goes as it is; and on the web a HEIC or AVIF for a public place is
+  asked about before it leaves ("Send anyway" sends it for the server to clean).
 
 **2. A file that could not be checked (answer 5).** When the strip reports it stopped early (or
 failed open on a picture, or it is a HEIC on the web): on a public shelf the app says so and does

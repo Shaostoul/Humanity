@@ -3,7 +3,8 @@
 // operator's answers of 2026-10-11, answer 4), with the same rules and the same results as the
 // relay's own strips, which are the specification:
 //   crates/humanity-protocol/src/strip_metadata.rs        JPEG, PNG, WebP, GIF
-//   crates/humanity-protocol/src/strip_video_metadata.rs  MP4, MOV, 3GP
+//   crates/humanity-protocol/src/strip_video_metadata.rs  MP4, MOV, 3GP, and WebM and Matroska
+//   crates/humanity-protocol/src/strip_tiff_metadata.rs   TIFF, DNG, and the camera raw files built on TIFF
 //
 // Run: node --test scripts/tests/strip-metadata.test.js
 //
@@ -143,6 +144,58 @@ function movie(layout, ftyp, ex = {}) {
 /** Every kind of metadata the video strip neutralises, in one movie. */
 const everything = () => ({ top: [xmpUuid(), sphericalUuid()], moov: [appleMeta(), androidUdta()], trak: [lociUdta(), trackMeta()] });
 
+// ---------- when it was filmed, and WebM (the privacy review, 2026-12-08; the Rust test's builders) ----------
+
+const FILMED = 3863548800;
+/** A full box with its version, its two times (64-bit for version 1) and the rest. */
+function dated(name, version, created, modified, rest) {
+  const t = version === 1 ? cat(u64be(created), u64be(modified)) : cat(u32be(created), u32be(modified));
+  return bx(name, cat([version, 0, 0, 0], t, rest));
+}
+function datedMovie() {
+  const minf = bx("minf", bx("vmhd", filler(12, 7)));
+  const mdia = bx("mdia", cat(dated("mdhd", 0, FILMED, FILMED + 5, filler(12, 21)), bx("hdlr", filler(25, 9)), minf));
+  const trk = bx("trak", cat(dated("tkhd", 1, FILMED, FILMED + 5, filler(68, 22)), mdia));
+  const moov = bx("moov", cat(dated("mvhd", 0, FILMED, FILMED + 5, filler(88, 23)), trk));
+  return cat(ftypMp4(), moov, bx("mdat", frames()));
+}
+
+/** An EBML size in the fewest bytes. */
+function vsize(n) {
+  for (let w = 1; w <= 8; w++) {
+    if (n < 2 ** (7 * w) - 1) {
+      const out = [];
+      let v = n;
+      for (let k = 0; k < w; k++) { out.unshift(v % 256); v = Math.floor(v / 256); }
+      out[0] |= 0x80 >> (w - 1);
+      return out;
+    }
+  }
+  throw new Error("too big");
+}
+const el = (id, data) => { const d = bytes(data); return cat(id, vsize(d.length), d); };
+const elOpen = (id, data) => cat(id, [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], data);
+const MADE_NS = u64be(801964800000000000n);
+const SEGMENT_ID = [0x18, 0x53, 0x80, 0x67];
+const CLUSTER_ID = [0x1f, 0x43, 0xb6, 0x75];
+const ebmlHeader = () => el([0x1a, 0x45, 0xdf, 0xa3], cat(el([0x42, 0x86], [1]), el([0x42, 0x82], "webm"), el([0x42, 0x87], [4]), el([0x42, 0x85], [2])));
+function mkvInfo(crc) {
+  return el([0x15, 0x49, 0xa9, 0x66], cat(crc ? el([0xbf], [0x12, 0x34, 0x56, 0x78]) : [], el([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40]),
+    el([0x4d, 0x80], "Lavf60.3.100"), el([0x57, 0x41], "Lavf60.3.100 on Bob's laptop"), el([0x44, 0x61], MADE_NS),
+    el([0x7b, 0xa9], "Grandma's 90th birthday"), el([0x73, 0x84], "grandma-party.mkv"), el([0x44, 0x89], [0x40, 0x8f, 0x40, 0, 0, 0, 0, 0])));
+}
+const mkvTracks = () => el([0x16, 0x54, 0xae, 0x6b], el([0xae], cat(el([0xd7], [1]), el([0x83], [1]), el([0x86], "V_VP9"))));
+const mkvFrame = (n) => el([0xa3], filler(200, n));
+const mkvCluster = (n, open) => { const body = cat(el([0xe7], [n]), mkvFrame(n)); return open ? elOpen(CLUSTER_ID, body) : el(CLUSTER_ID, body); };
+function mkvTags() {
+  const simple = (name, value) => el([0x67, 0xc8], cat(el([0x45, 0xa3], name), el([0x44, 0x87], value)));
+  return el([0x12, 0x54, 0xc3, 0x67], el([0x73, 0x73], cat(simple("RECORDING_LOCATION", PLACE), simple("DATE_RECORDED", "2026-06-01"))));
+}
+function webm(live, crc) {
+  const body = cat(mkvInfo(crc), mkvTracks(), mkvCluster(1, live), mkvCluster(2, live), mkvTags());
+  return cat(ebmlHeader(), live ? elOpen(SEGMENT_ID, body) : el(SEGMENT_ID, body));
+}
+
 // ---------- checking a video result (the Rust test's checks) ----------
 
 /** The byte range of the first box with this name (names that appear once in the file only). */
@@ -157,7 +210,10 @@ function findBox(buf, name) {
   return [start, start + size];
 }
 
-/** Same size, every reported box renamed free with only zeros inside, nothing else changed. */
+/**
+ * Same size, every reported box renamed free with only zeros inside (in a WebM, a Void element of
+ * the same length holding only zeros), every reported field only zeros, nothing else changed.
+ */
 function assertOnlyReportedBoxesChanged(before, after, r) {
   assert.strictEqual(after.length, before.length, "the size must never change");
   const inside = new Uint8Array(before.length);
@@ -165,13 +221,28 @@ function assertOnlyReportedBoxesChanged(before, after, r) {
   for (const b of r.removed) {
     const s = b.offset, e = b.offset + b.size;
     assert.ok(e <= after.length, `${b.path} reported past the end`);
-    assert.strictEqual(latin(after, s + 4, s + 8), "free", `${b.path} must be renamed free`);
-    const body = before[s] === 0 && before[s + 1] === 0 && before[s + 2] === 0 && before[s + 3] === 1 ? s + 16 : s + 8;
-    assert.ok(same(after.subarray(s, s + 4), before.subarray(s, s + 4)), `${b.path}: size field kept`);
-    assert.ok(same(after.subarray(s + 8, body), before.subarray(s + 8, body)), `${b.path}: 64-bit size kept`);
+    let body;
+    if (r.kind === "webm") {
+      assert.strictEqual(after[s], 0xec, `${b.path} must be a Void`);
+      const sl = Math.clz32(after[s + 1]) - 24 + 1;
+      let size = after[s + 1] & (0xff >> sl);
+      for (let k = 1; k < sl; k++) size = size * 256 + after[s + 1 + k];
+      body = s + 1 + sl;
+      assert.strictEqual(body + size, e, `${b.path}: the Void is the element's length`);
+    } else {
+      assert.strictEqual(latin(after, s + 4, s + 8), "free", `${b.path} must be renamed free`);
+      body = before[s] === 0 && before[s + 1] === 0 && before[s + 2] === 0 && before[s + 3] === 1 ? s + 16 : s + 8;
+      assert.ok(same(after.subarray(s, s + 4), before.subarray(s, s + 4)), `${b.path}: size field kept`);
+      assert.ok(same(after.subarray(s + 8, body), before.subarray(s + 8, body)), `${b.path}: 64-bit size kept`);
+    }
     assert.ok(after.subarray(body, e).every((x) => x === 0), `${b.path} must hold only zeros`);
     zeroed += e - body;
     inside.fill(1, s, e);
+  }
+  for (const z of r.fieldsZeroed || []) {
+    assert.ok(after.subarray(z.offset, z.offset + z.len).every((x) => x === 0), `${z.path} must be zeros`);
+    zeroed += z.len;
+    inside.fill(1, z.offset, z.offset + z.len);
   }
   assert.strictEqual(r.bytesZeroed, zeroed, "bytesZeroed must add up");
   for (let i = 0; i < before.length; i++) {
@@ -179,12 +250,25 @@ function assertOnlyReportedBoxesChanged(before, after, r) {
   }
 }
 
-/** The boxes playback needs are byte-identical, and the chunk offsets still point at the same frames. */
+/** `before` with the times in its mvhd, tkhd and mdhd zeroed: what the strip makes of those boxes. */
+function withTimesZeroed(before) {
+  const out = cat(before);
+  for (const name of ["mvhd", "tkhd", "mdhd"]) {
+    const at = find(before, name, 4);
+    if (at < 4) continue;
+    const s = at - 4;
+    out.fill(0, s + 12, s + 12 + (before[s + 8] === 1 ? 16 : 8));
+  }
+  return out;
+}
+
+/** The boxes playback needs are byte-identical but for their times, and the chunk offsets still point at the same frames. */
 function assertPlaybackBytesIdentical(before, after) {
   assert.strictEqual(after.length, before.length, "the size must never change");
+  const expected = withTimesZeroed(before);
   for (const name of ["ftyp", "mvhd", "tkhd", "edts", "mdia", "stco", "mdat"]) {
     const [s, e] = findBox(before, name);
-    assert.ok(same(before.subarray(s, e), after.subarray(s, e)), `'${name}' must be byte-identical`);
+    assert.ok(same(expected.subarray(s, e), after.subarray(s, e)), `'${name}' must be byte-identical but for its times`);
   }
   const [stco] = findBox(before, "stco");
   const [ms, me] = findBox(before, "mdat");
@@ -487,18 +571,109 @@ test("a box running past its parent stops only that level", () => {
 });
 
 // Seen red: with sniffKind no longer recognising the EBML magic, the kind came back 'other' where
-// 'webm' was expected.
-test("WebM and plain text are left untouched", () => {
-  const webm = cat([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01], "\x42\x82\x84webm",
+// 'webm' was expected. Since 2026-12-08 a WebM is cleaned; one with no Segment in it (this one is an
+// EBML header and MP4 boxes, which must not matter) has nothing to clean and says it could not be
+// checked.
+test("a WebM with no Segment is given back untouched and says so; plain text is left alone", () => {
+  const notMovie = cat([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01], "\x42\x82\x84webm",
     bx("moov", androidUdta()), xmpUuid());
-  let r = S.stripFile(webm, "clip.webm");
+  let r = S.stripFile(notMovie, "clip.webm");
   assert.strictEqual(r.kind, "webm");
-  assert.strictEqual(r.bytes, webm, "the very array given back, untouched");
-  assert.ok(!r.changed && !r.unfinished);
-  assert.strictEqual(r.untouchedReason, S.SAY.webm);
+  assert.strictEqual(r.bytes, notMovie, "the very array given back, untouched");
+  assert.ok(!r.changed && r.unfinished && !r.foundMoov);
+  assert.strictEqual(r.untouchedReason, S.SAY.noMovie);
   r = S.stripFile(bytes("just some text, not a video"), "notes.txt");
   assert.strictEqual(r.kind, "other");
   assert.ok(!r.changed && !r.unfinished && r.untouchedReason === S.SAY.other);
+});
+
+// WHEN IT WAS FILMED GOES TOO (the privacy review, 2026-12-08): the times in the movie, track and
+// media headers are zeroed where they stand. Seen red against the walk before (which never read
+// those boxes): "mvhd: its times must be zero".
+test("when it was filmed is zeroed in every movie header, and nothing else in them", () => {
+  const before = datedMovie();
+  const r = S.stripFile(before, "video/mp4");
+  for (const [name, version] of [["mvhd", 0], ["tkhd", 1], ["mdhd", 0]]) {
+    const [s, e] = findBox(before, name);
+    const t = s + 12 + (version === 1 ? 16 : 8);
+    assert.ok(r.bytes.subarray(s + 12, t).every((x) => x === 0), `${name}: its times must be zero`);
+    assert.ok(same(r.bytes.subarray(s, s + 12), before.subarray(s, s + 12)) && same(r.bytes.subarray(t, e), before.subarray(t, e)), `${name}: the rest kept`);
+  }
+  assert.deepStrictEqual(r.fieldsZeroed.map((z) => [z.path, z.len]), [["moov/mvhd", 8], ["moov/trak/tkhd", 16], ["moov/trak/mdia/mdhd", 8]]);
+  assert.ok(r.changed && complete(r) && r.removed.length === 0 && r.bytesZeroed === 32);
+  assertOnlyReportedBoxesChanged(before, r.bytes, r);
+  assert.deepStrictEqual(S.describe(before, "video/mp4").details.map((d) => d.words), ["When it was filmed"]);
+  const again = S.stripFile(r.bytes, "video/mp4");
+  assert.ok(!again.changed && again.bytes === r.bytes, "a second run changes nothing");
+});
+
+// Seen red against the walk before: the report was [] where ["prft"] was expected.
+test("a producer reference time (a live encoder's wall clock) is neutralised", () => {
+  const ntp = u64be(0xea1f3b8012345678n);
+  const before = cat(movie("moovFirst", ftypMp4()), bx("prft", cat(zeros(4), u32be(1), ntp, u32be(0))));
+  const r = S.stripFile(before, "video/mp4");
+  assert.ok(paths(r).includes("prft"), JSON.stringify(paths(r)));
+  assert.ok(!contains(r.bytes, ntp), "the wall-clock time must be gone");
+  assertOnlyReportedBoxesChanged(before, r.bytes, r);
+});
+
+// WEBM AND MATROSKA ARE CLEANED (2026-12-08). Seen red against the module before, which sent WebM
+// as it came: "live false: the date it was made must be gone".
+test("a WebM loses its date, title, programs and tags; its tracks and frames stay", () => {
+  for (const live of [false, true]) {
+    const before = webm(live, false);
+    const r = S.stripFile(before, "clip.webm");
+    assert.ok(!contains(r.bytes, MADE_NS), `live ${live}: the date it was made must be gone`);
+    for (const word of ["Grandma", "grandma-party", "Lavf60", "Bob's laptop", PLACE, "DATE_RECORDED"]) {
+      assert.ok(!contains(r.bytes, word), `live ${live}: "${word}" must be gone`);
+    }
+    assert.ok(contains(r.bytes, mkvTracks()) && contains(r.bytes, mkvFrame(1)) && contains(r.bytes, mkvFrame(2)), `live ${live}: tracks and frames untouched`);
+    assert.deepStrictEqual(paths(r), ["Info/DateUTC", "Info/Title", "Info/SegmentFilename", "Tags"]);
+    assert.deepStrictEqual(r.fieldsZeroed.map((z) => z.path), ["Info/MuxingApp", "Info/WritingApp"]);
+    assert.ok(r.changed && r.foundMoov && !r.unfinished && r.stoppedEarly.length === 0, JSON.stringify(r.stoppedEarly));
+    assertOnlyReportedBoxesChanged(before, r.bytes, r);
+    const d = S.describe(before, "clip.webm");
+    assert.deepStrictEqual(d.details.map((x) => x.key), ["location", "time", "comment", "text"]);
+    assert.deepStrictEqual(S.describe(r.bytes, "clip.webm").details, [], "describe finds nothing once cleaned");
+    assert.ok(!S.stripFile(r.bytes, "clip.webm").changed, "a second run changes nothing");
+  }
+  // A CRC-32 in the Info, no longer right once something in it changed, becomes a Void too.
+  const r = S.stripFile(webm(false, true), "clip.webm");
+  assert.deepStrictEqual(paths(r), ["Info/CRC-32", "Info/DateUTC", "Info/Title", "Info/SegmentFilename", "Tags"]);
+  // A WebM cut inside its tags is cleaned as far as it reads, and says so.
+  const whole = webm(false, false);
+  const cut = S.stripFile(whole.subarray(0, whole.length - 30), "clip.webm");
+  assert.ok(!contains(cut.bytes, MADE_NS) && cut.unfinished && cut.stoppedEarly.length > 0, JSON.stringify(cut.stoppedEarly));
+});
+
+// TIFF, DNG AND CAMERA RAW FILES (2026-12-08): before, they went as they came and nothing said so.
+// Seen red against the module before: the kind was 'other' where 'tiff' was expected.
+test("a TIFF and a DNG lose where, when and which camera; a maker's raw file is cleaned in part and says so", () => {
+  const corpus = require(path.join(REPO, "scripts", "lib", "describe-corpus.js"));
+  const fx = Object.fromEntries(corpus.fixed().map(([f, n, b]) => [f, { name: n, b }]));
+  for (const f of ["tiff-gps.tif", "dng-gps.dng"]) {
+    const { name, b } = fx[f];
+    const r = S.stripFile(b, name);
+    assert.strictEqual(r.kind, "tiff", f);
+    assert.ok(r.changed && !r.unfinished, `${f}: ${JSON.stringify(r.stoppedEarly)}`);
+    assert.ok(r.tagsRemoved.includes(0x8825) && r.tagsRemoved.includes(0x9003) && r.tagsRemoved.includes(0xa431), f);
+    assert.ok(!contains(r.bytes, "SN-0042-SECRET") && !contains(r.bytes, "Ann Example") && !contains(r.bytes, "2026:06:01"), `${f}: serial, owner and date gone`);
+    assert.ok(S.describe(b, name).hasLocation && S.describe(r.bytes, name).details.length === 0, `${f}: describe finds nothing once cleaned`);
+    assert.strictEqual(r.bytes.length, b.length, `${f}: nothing moves`);
+  }
+  assert.ok(!contains(S.stripFile(fx["dng-gps.dng"].b, "x.dng").bytes, "DNG-SERIAL-31337"), "the DNG camera serial number");
+  // A NEF keeps its make, model and maker's notes (it cannot be shown without them), so it is never counted as cleaned.
+  const nef = S.stripFile(fx["nef-gps.nef"].b, "DSC_0001.NEF");
+  assert.ok(nef.changed && nef.unfinished && nef.untouchedReason === S.SAY.raw);
+  assert.ok(contains(nef.bytes, "MAKERNOTE") && !contains(nef.bytes, "SN-0042-SECRET"), "maker's notes kept, serial gone");
+  for (const f of ["raf.raf", "cr3.cr3"]) {
+    const r = S.stripFile(fx[f].b, fx[f].name);
+    assert.ok(r.kind === "raw" && r.unfinished && !r.changed && r.untouchedReason === S.SAY.raw, f);
+  }
+  const bmp = S.stripFile(fx["bmp.bmp"].b, "paint.bmp");
+  assert.ok(bmp.kind === "bmp" && !bmp.unfinished && !bmp.changed);
+  // A file named as a raw file whose bytes this module does not know is not counted as checked either.
+  assert.ok(S.stripFile(bytes("not a picture at all"), "IMG_0001.x3f").unfinished);
 });
 
 // Seen red: with the "only in a file with a movie" condition removed, the HEIC picture's own meta
@@ -854,7 +1029,8 @@ test("describe: a phone photo says where and with which camera, in plain words, 
 test("describe: videos from an iPhone, an Android phone and a 3GPP camera", () => {
   let d = S.describe(movie("mdatFirst", ftypQt(), { moov: [appleMeta()] }), "IMG_0003.MOV", { coordinates: true });
   assert.strictEqual(d.summary, "This video says where it was filmed and which camera filmed it.");
-  assert.deepStrictEqual(d.details.map((x) => x.words), ["Where it was filmed", "Which camera or phone filmed it (Apple iPhone 15 Pro)"]);
+  // The test movies' headers hold times (their filler bytes), so "when" is listed too (2026-12-08).
+  assert.deepStrictEqual(d.details.map((x) => x.words), ["Where it was filmed", "Which camera or phone filmed it (Apple iPhone 15 Pro)", "When it was filmed"]);
   assert.deepStrictEqual(d.coordinates, { latitude: 37.3349, longitude: -122.009 });
 
   d = S.describe(movie("moovFirst", ftypMp4(), { moov: [androidUdta()] }), "video/mp4", { coordinates: true });
@@ -863,7 +1039,7 @@ test("describe: videos from an iPhone, an Android phone and a 3GPP camera", () =
   assert.deepStrictEqual(d.coordinates, { latitude: 37.3349, longitude: -122.009 });
 
   d = S.describe(movie("moovFirst", ftypMp4(), { trak: [lociUdta()] }), "video/3gpp", { coordinates: true });
-  assert.deepStrictEqual(d.details.map((x) => x.key), ["location", "place-name"]);
+  assert.deepStrictEqual(d.details.map((x) => x.key), ["location", "place-name", "time"]);
   assert.strictEqual(d.place, "Grandma's house");
   assert.ok(Math.abs(d.coordinates.latitude - 37.3349) < 1e-4 && Math.abs(d.coordinates.longitude + 122.009) < 1e-4);
 
@@ -953,7 +1129,13 @@ function randomBoxes(g, depth) {
 
 /** The Rust test's random_file: noise, a random box tree, or a real movie damaged and maybe cut. */
 function randomVideo(g, i) {
-  const which = g.below(4);
+  const which = g.below(5);
+  if (which === 4) {
+    // A WebM (sizes known, or a live recording's), damaged, maybe cut short.
+    const f = webm(g.below(2) === 0, g.below(2) === 0);
+    for (let k = g.below(4); k > 0; k--) f[g.below(f.length)] = g.next() & 0xff;
+    return g.below(3) === 0 ? f.subarray(0, g.below(f.length + 1)) : f;
+  }
   if (which === 0) { const noise = g.bytes(g.below(200)); return g.below(2) === 0 ? cat(ftypMp4(), noise) : noise; }
   if (which === 1) return cat(ftypMp4(), randomBoxes(g, 0));
   const f = movie(i % 2 === 0 ? "moovFirst" : "mdatFirst", ftypMp4(), everything());
@@ -1135,6 +1317,8 @@ function harnessSource() {
 mod strip_metadata;
 #[path = ${src("strip_video_metadata.rs")}]
 mod strip_video_metadata;
+#[path = ${src("strip_tiff_metadata.rs")}]
+mod strip_tiff_metadata;
 
 use strip_video_metadata::VideoKind;
 
@@ -1167,15 +1351,30 @@ fn main() {
         let data = &input[i + 5..i + 5 + len];
         i += 5 + len;
         let ct = match code { 1 => "image/jpeg", 2 => "image/png", 3 => "image/webp", 4 => "image/gif", _ => "application/octet-stream" };
-        let pic = strip_metadata::strip_image_metadata(ct, data);
+        let pic = if code == 5 || code == 6 {
+            // A TIFF (5), or a maker's raw file built on TIFF (6), whose make, model and notes stay.
+            let mut t = data.to_vec();
+            let r = strip_tiff_metadata::strip_tiff_metadata_in_buffer(&mut t, code == 6);
+            let tags: Vec<String> = r.tags_removed.iter().map(|x| x.to_string()).collect();
+            let stops: Vec<String> = r.stopped_early.iter().map(|s| format!("\\"{}\\"", esc(s))).collect();
+            let rep = format!("{{\\"walked\\":{},\\"dng\\":{},\\"tags\\":[{}],\\"stopped_early\\":[{}]}}", r.walked, r.dng, tags.join(","), stops.join(","));
+            put(&mut out, &t);
+            put(&mut out, &[]);
+            put(&mut out, rep.as_bytes());
+            continue;
+        } else {
+            strip_metadata::strip_image_metadata(ct, data)
+        };
         let mut vid = data.to_vec();
         let r = strip_video_metadata::strip_video_metadata_in_buffer(&mut vid).expect("in memory never fails");
         let kind = match r.kind { VideoKind::Mp4Family => "mp4", VideoKind::Matroska => "matroska", VideoKind::Other => "other" };
         let boxes: Vec<String> = r.neutralised.iter()
             .map(|b| format!("{{\\"path\\":\\"{}\\",\\"offset\\":{},\\"size\\":{}}}", esc(&b.path), b.offset, b.size)).collect();
+        let fields: Vec<String> = r.fields_zeroed.iter()
+            .map(|z| format!("{{\\"path\\":\\"{}\\",\\"offset\\":{},\\"len\\":{}}}", esc(&z.path), z.offset, z.len)).collect();
         let stops: Vec<String> = r.stopped_early.iter().map(|s| format!("\\"{}\\"", esc(s))).collect();
-        let rep = format!("{{\\"kind\\":\\"{}\\",\\"found_moov\\":{},\\"bytes_zeroed\\":{},\\"neutralised\\":[{}],\\"stopped_early\\":[{}]}}",
-            kind, r.found_moov, r.bytes_zeroed, boxes.join(","), stops.join(","));
+        let rep = format!("{{\\"kind\\":\\"{}\\",\\"found_moov\\":{},\\"bytes_zeroed\\":{},\\"neutralised\\":[{}],\\"fields_zeroed\\":[{}],\\"stopped_early\\":[{}]}}",
+            kind, r.found_moov, r.bytes_zeroed, boxes.join(","), fields.join(","), stops.join(","));
         put(&mut out, &pic);
         put(&mut out, &vid);
         put(&mut out, rep.as_bytes());
@@ -1253,9 +1452,21 @@ test("agrees byte for byte with the relay's Rust strips", (t) => {
   const gp = rng(0x0dd5eed2);
   for (let i = 0; i < 5000; i++) corpus.push(randomPicture(gp));
 
+  // TIFF, DNG and the raw files built on TIFF (2026-12-08): the corpus's own, whole and damaged, each
+  // once as a TIFF and once named as a maker's raw file (its make, model and notes kept).
+  const names = corpus.map(() => "x");
+  const fx = require(path.join(REPO, "scripts", "lib", "describe-corpus.js")).fixed().filter(([f]) => /\.(tif|dng|nef)$/.test(f));
+  const gt = rng(0x0dd5eed3);
+  for (let i = 0; i < 3000; i++) {
+    const [, , b] = fx[i % fx.length];
+    corpus.push(i < fx.length ? b : damage(gt, b));
+    names.push(i % 2 === 0 ? "scan.tif" : "DSC_0001.NEF");
+  }
+
   const CODE = { jpeg: 1, png: 2, webp: 3, gif: 4 };
-  const js = corpus.map((b) => S.stripFile(b, "x"));
-  const packed = cat(...corpus.flatMap((b, i) => [[CODE[js[i].kind] || 0, ...u32le(b.length)], b]));
+  const code = (r) => (r.kind === "tiff" ? (r.claimed === "raw" ? 6 : 5) : CODE[r.kind] || 0);
+  const js = corpus.map((b, i) => S.stripFile(b, names[i]));
+  const packed = cat(...corpus.flatMap((b, i) => [[code(js[i]), ...u32le(b.length)], b]));
   fs.writeFileSync(path.join(dir, "in.bin"), packed);
   const ran = spawnSync(exe, [path.join(dir, "in.bin"), path.join(dir, "out.bin")], { encoding: "utf8", timeout: 300000 });
   assert.strictEqual(ran.status, 0, `the harness must run: ${ran.stderr}`);
@@ -1264,13 +1475,20 @@ test("agrees byte for byte with the relay's Rust strips", (t) => {
   let at = 0;
   const take = () => { const n = (out[at] | (out[at + 1] << 8) | (out[at + 2] << 16) | (out[at + 3] << 24)) >>> 0; const b = out.subarray(at + 4, at + 4 + n); at += 4 + n; return b; };
   const KIND = { mp4: ["mp4", "heif"], matroska: ["webm"], other: ["jpeg", "png", "webp", "gif", "other"] };
-  let pictures = 0, picturesChanged = 0, gifsChanged = 0, videos = 0, changedByBoth = 0, stopped = 0;
+  let pictures = 0, picturesChanged = 0, gifsChanged = 0, videos = 0, changedByBoth = 0, stopped = 0, tiffs = 0, tiffsChanged = 0, webms = 0;
   for (let i = 0; i < corpus.length; i++) {
     const pic = take(), vid = take();
     const rep = JSON.parse(new TextDecoder().decode(take()));
     const r = js[i];
     const label = `input ${i} (${r.kind})`;
-    if (CODE[r.kind]) {
+    if (r.kind === "tiff") {
+      tiffs++;
+      assert.ok(same(r.bytes, pic), `${label}: the bytes differ from the Rust's`);
+      assert.strictEqual(r.changed, !same(pic, corpus[i]), `${label}: changed`);
+      assert.deepStrictEqual(r.tagsRemoved, rep.tags, `${label}: the tags`);
+      assert.deepStrictEqual(r.stoppedEarly, rep.stopped_early, `${label}: the sentences`);
+      if (r.changed) tiffsChanged++;
+    } else if (CODE[r.kind]) {
       pictures++;
       assert.ok(same(r.bytes, pic), `${label}: the bytes differ from the Rust's`);
       assert.strictEqual(r.changed, !same(pic, corpus[i]), `${label}: changed`);
@@ -1280,16 +1498,19 @@ test("agrees byte for byte with the relay's Rust strips", (t) => {
       videos++;
       assert.ok(KIND[rep.kind].includes(r.kind), `${label}: the Rust says ${rep.kind}`);
       assert.ok(same(r.bytes, vid), `${label}: the bytes differ from the Rust's`);
-      if (rep.kind === "mp4") {
+      if (rep.kind === "mp4" || rep.kind === "matroska") {
+        if (rep.kind === "matroska") webms++;
         assert.strictEqual(r.foundMoov, rep.found_moov, `${label}: foundMoov`);
         assert.strictEqual(r.bytesZeroed, rep.bytes_zeroed, `${label}: bytesZeroed`);
         assert.deepStrictEqual(r.removed, rep.neutralised, `${label}: the boxes`);
+        assert.deepStrictEqual(r.fieldsZeroed, rep.fields_zeroed, `${label}: the fields`);
         assert.deepStrictEqual(r.stoppedEarly, rep.stopped_early, `${label}: the sentences`);
         if (r.changed) changedByBoth++;
         if (r.stoppedEarly.length) stopped++;
       }
     }
   }
-  t.diagnostic(`${corpus.length} inputs: ${pictures} pictures (${picturesChanged} changed, ${gifsChanged} of them GIFs), ${videos} others (${changedByBoth} videos changed, ${stopped} stopped early), all identical to the Rust`);
-  assert.ok(picturesChanged > 1000 && gifsChanged > 100 && changedByBoth > 1000 && stopped > 200, `a real spread of inputs: ${picturesChanged} ${gifsChanged} ${changedByBoth} ${stopped}`);
+  t.diagnostic(`${corpus.length} inputs: ${pictures} pictures (${picturesChanged} changed, ${gifsChanged} of them GIFs), ${tiffs} TIFFs (${tiffsChanged} changed), ${videos} others (${webms} WebM, ${changedByBoth} videos changed, ${stopped} stopped early), all identical to the Rust`);
+  assert.ok(picturesChanged > 1000 && gifsChanged > 100 && changedByBoth > 1000 && stopped > 200 && tiffsChanged > 1000 && webms > 500,
+    `a real spread of inputs: ${picturesChanged} ${gifsChanged} ${changedByBoth} ${stopped} ${tiffsChanged} ${webms}`);
 });

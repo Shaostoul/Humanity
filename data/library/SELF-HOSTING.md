@@ -1292,9 +1292,22 @@ Browser ↔ nginx (TLS) ↔ Relay (port 3210)
 ## Privacy
 
 By default, the relay:
-- Stores no IP address in its database, and its log names an address only when it is limiting
-  it: too many identify attempts, or too many new identities, from one address
-  (`src/relay/relay.rs`, `src/relay/handlers/sign_ups.rs`). nginx in front of it keeps access logs
+- Stores no IP address in its database, and its log names nobody (since 2026-12-08): a sign-in,
+  a disconnect, a member joining, a device being linked, a call or a game join is logged as what
+  happened, with no key, name or address. A refusal for too many identify attempts or too many new
+  identities from one place carries only a short tag of the address (`a-` and 8 hex digits), made
+  under a key that is random, lives only in memory and changes every day, so it shows that the
+  refusals keep coming from one place and can never be turned back into the address
+  (`src/relay/client_addr.rs` `tag_for_log`; `tests/relay_log_privacy_lint.rs` holds every log line
+  under `src/relay/` to this). The one exception: when the game world corrects a move no honest app
+  makes, the line names the first 16 characters of that player's key (abuse an admin acts on, and
+  the multiplayer test rigs count corrections by it). The system log that holds it (journald) is
+  kept 14 days and no longer: `scripts/provision-vps.sh` installs
+  `/etc/systemd/journald.conf.d/90-humanity-retention.conf` (`[Journal]`, `MaxRetentionSec=14day`)
+  and its final checks fail without it (the operator's choice, 2026-12-09; united-humanity.us has it
+  since that day). On a machine you set up by hand, put the same two lines in that file and run
+  `systemctl restart systemd-journald`. Lines an older relay wrote go as they pass 14 days. nginx in
+  front of it keeps access logs
   with addresses; the provisioned rotation keeps today's file and 2 older ones, about 3 days, for
   fail2ban (`/etc/logrotate.d/nginx`, `daily`, `rotate 2`; checked on united-humanity.us 2026-10-12
   and 2026-11-07).

@@ -3016,7 +3016,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let (tier, puzzle_bits) = match gate {
                         crate::relay::flood::Gate::Go { tier, puzzle } => (tier, puzzle),
                         crate::relay::flood::Gate::Refuse { words, close } => {
-                            tracing::warn!("Sign-in refused for ip={client_ip}: {words}");
+                            tracing::warn!("Sign-in refused for address {}: {words}", crate::relay::client_addr::tag_for_log(&client_ip));
                             if close {
                                 refuse_unsigned(&mut ws_tx, words).await;
                                 return;
@@ -3162,7 +3162,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     use crate::relay::storage::erased_accounts::LinkRedeemed;
                     match state.db.redeem_link_code_unless_erased(code, &public_key) {
                         Ok(LinkRedeemed::Linked(linked_name)) => {
-                            info!("Link code redeemed: {public_key} linked to name '{linked_name}'");
+                            info!("A link code was redeemed: a device joined an account");
                             final_name = Some(linked_name);
                         }
                         Ok(LinkRedeemed::ErasedHere) => {
@@ -3246,7 +3246,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         match state.db.redeem_invite_code(code, &public_key) {
                                             Ok(true) => {
                                                 invite_ok = true;
-                                                info!("Invite code redeemed by {public_key} during lockdown");
+                                                info!("An invite code was redeemed during lockdown");
                                             }
                                             Ok(false) => {}
                                             Err(e) => {
@@ -3268,7 +3268,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 // one name at once), and not released from this key by an admin today.
                                 use crate::relay::storage::erased_accounts::NameRegistered;
                                 match state.db.register_name_unless_erased(name, &public_key) {
-                                    Ok(NameRegistered::Registered) => info!("Name '{name}' registered to {}", crate::relay::handlers::federation::key_in_log(&public_key)),
+                                    Ok(NameRegistered::Registered) => info!("A new name was registered"),
                                     Ok(NameRegistered::ErasedHere) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
                                     Ok(refused @ NameRegistered::Taken) => {
                                         let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
@@ -3292,8 +3292,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                             }
                             Ok(Some(true)) => {
-                                // Key is authorized for this name — all good.
-                                info!("Name '{name}' authorized for {public_key}");
+                                // Key is authorized for this name: all good, and nothing to log (a routine sign-in).
                             }
                             Ok(Some(false)) => {
                                 // Name taken by someone else!
@@ -3358,7 +3357,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // socket is taken off the list again and closed, before it has an upload token or anyone
                 // is told it arrived (handlers/profile_gate.rs).
                 if !crate::relay::handlers::profile_gate::bound_name_still_held(&state, &public_key, final_name.as_deref(), my_conn_id).await {
-                    info!("A socket of {} lost its name while signing in; closed", crate::relay::handlers::federation::key_in_log(&public_key));
+                    info!("A socket lost its name while signing in; closed");
                     let err = RelayMessage::NameHeld { message: crate::relay::handlers::live_conns::NAME_LOST_WHILE_SIGNING_IN.to_string() };
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                     let _ = ws_tx.close().await;
@@ -3381,7 +3380,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     }
                 }
 
-                info!("Peer connected: {} ({:?})", crate::relay::handlers::federation::key_in_log(&public_key), final_name);
+                info!("Peer connected");
 
                 // Unclaimed-server notice (v0.936): while no admin exists, tell
                 // each connecting (non-bot) user how the owner claims it. Tells
@@ -4061,7 +4060,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         }
                     }
                     if let Err(deser_err) = serde_json::from_str::<RelayMessage>(&text).as_ref() {
-                        tracing::warn!("RelayMessage deserialization failed: {} | raw: {}", deser_err, humanity_core::text::prefix(&text, 200));
+                        // The frame's kind and where the error is, never its text or serde's sentence (which quotes
+                        // the value it choked on): a frame carries names, messages and keys.
+                        let kind = serde_json::from_str::<serde_json::Value>(&text).ok().and_then(|v| v.get("type").and_then(|t| t.as_str()).map(|t| humanity_core::text::prefix(t, 40).to_string())).unwrap_or_else(|| "?".to_string());
+                        tracing::warn!("RelayMessage deserialization failed for a {kind:?} frame ({:?} at column {})", deser_err.classify(), deser_err.column());
                     }
                     if let Ok(relay_msg) = serde_json::from_str::<RelayMessage>(&text) {
                         match relay_msg {
@@ -6162,14 +6164,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // seats are the exception: they belong to the socket that took them, so
     // its close departs them even while another socket stays open (quitting
     // the game with a web tab open left the avatar and the voice seat behind).
-    // Who left, as the log lines below name them: the key, or "an erased account" for a key
-    // this relay remembers erasing (the erasing client closes its socket right after the
-    // erase, and the erase's own log line names no key: handlers/sign_ups.rs).
-    let who = crate::relay::handlers::sign_ups::log_name_for(&state, &my_key);
     crate::relay::handlers::live_conns::forget_upload_token(&state, Some(my_upload_token.as_str())).await;
     let seats_left =crate::relay::handlers::live_conns::depart_owned_seats(&state, &my_key, my_conn_id).await;
     if let Some(other) = crate::relay::handlers::live_conns::release_closed(&state, &my_key, my_conn_id).await {
-        tracing::debug!("socket {my_conn_id} for {who} closed; socket {other} is still open");
+        tracing::debug!("socket {my_conn_id} closed; socket {other} of the same account is still open");
         return;
     }
 
@@ -6191,7 +6189,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         .is_some_and(|p| p.conn_id != my_conn_id);
     if superseded {
         tracing::debug!(
-            "socket {my_conn_id} for {who} was superseded by a newer connection; \
+            "socket {my_conn_id} was superseded by a newer connection; \
              skipping teardown"
         );
         return;
@@ -6229,7 +6227,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         }
     }
 
-    info!("Peer disconnected: {who}");
+    info!("Peer disconnected");
     // Presence-hidden members leave as silently as they arrived.
     if !state.db.presence_hidden(&my_key) {
         let _ = state.broadcast_tx.send(RelayMessage::PeerLeft {

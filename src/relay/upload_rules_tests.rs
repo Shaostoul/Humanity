@@ -256,6 +256,35 @@ fn finish_file_as_cleans_a_heic_and_refuses_what_it_cannot_read() {
     );
 }
 
+/// A PUBLIC WEBM IS STORED WITHOUT ITS DATE, TITLE, PROGRAMS' NAMES AND TAGS (the privacy review,
+/// 2026-12-08): the strip both routes call blanks them where they stand, the size unchanged; a WebM
+/// with no Segment, or one whose elements stop making sense, is refused like any video the strip
+/// cannot read through (the route then deletes it). Seen red against `finish_file_as` before (the
+/// strip already walking WebM): "a WebM with no Segment is refused", left `Ok(())`.
+#[test]
+fn finish_file_as_cleans_a_webm_and_refuses_one_it_cannot_read() {
+    let fixture = |n: &str| std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/describe").join(n)).unwrap();
+    let path = humanity_core::test_temp::file("rules_webm_finish", "webm");
+    let dated = fixture("webm-dated.webm");
+    std::fs::write(&path, &dated).unwrap();
+    assert_eq!(finish_file_as(&path, false), Ok(()), "a WebM read all the way through is cleaned and kept");
+    let after = std::fs::read(&path).unwrap();
+    assert_eq!(after.len(), dated.len(), "nothing moves");
+    for gone in [&b"Holiday"[..], b"Lavf60"] {
+        assert!(!contains(&after, gone), "it no longer says {}", String::from_utf8_lossy(gone));
+    }
+    // An EBML header and nothing after it: read through, but no movie in it.
+    let header_only = vec![0x1A, 0x45, 0xDF, 0xA3, 0x87, 0x42, 0x82, 0x84, b'w', b'e', b'b', b'm'];
+    for (what, bytes) in [("a WebM with no Segment", header_only), ("a WebM cut inside its header", fixture("webm.webm")), ("a WebM cut part way", dated[..dated.len() - 9].to_vec())] {
+        std::fs::write(&path, &bytes).unwrap();
+        assert_eq!(finish_file_as(&path, false).map_err(|e| e.1), Err(VIDEO_UNREADABLE.to_string()), "{what} is refused");
+        if what.contains("no Segment") {
+            assert_eq!(std::fs::read(&path).unwrap(), bytes, "{what}: nothing written to it");
+        }
+        assert_eq!(finish_file_as(&path, true), Ok(()), "{what}: kept by choice");
+    }
+}
+
 /// A HEIC UPLOAD IS STORED WITHOUT WHERE IT WAS TAKEN, instead of refused: sent through the
 /// resumable upload route (`start_core` and `piece_core`, with folders of the test's own) as
 /// `image/heic`, as `application/octet-stream`, and as an AVIF, each photo is stored as a plain

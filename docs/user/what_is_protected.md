@@ -1,6 +1,6 @@
 # What is protected, and what is not
 
-*Checked against the app's code, and the settings of united-humanity.us, on 8
+*Checked against the app's code, and the settings of united-humanity.us, on 9
 December 2026. The long version is
 [How Your Privacy Is Built](../outreach/how_your_privacy_is_built.md).*
 
@@ -59,9 +59,11 @@ the truth is uncomfortable, it says so.
   A server keeps room messages for as long as its owner chose; unless the
   owner changes it, that is forever, and united-humanity.us keeps them
   forever. Say there only what you would say in a public place.
-- **The server knows who you are and whose mailbox you write to.** Each time
-  you sign in, its log writes down the first part of your key and your name;
-  on united-humanity.us that log has no time limit. For each sealed direct
+- **The server knows who you are and whose mailbox you write to.** It sees
+  who you are each time you sign in, but since 8 December 2026 its log does
+  not write down your key or your name (one exception: if your game app
+  makes a move nobody could make, the line names the first part of your key).
+  On united-humanity.us that log is kept 14 days. For each sealed direct
   message it stores whose mailbox it is for and the day it arrived. It sees
   who sent it at the moment of sending, but does not store that. A server
   that someone changed could keep more, so who runs your server matters as
@@ -118,8 +120,10 @@ every notice whole on its locked screen: that is how Android works.
   HumanityOS does not put it in its database, but logs keep it. On
   united-humanity.us, the web server's log keeps every visitor's address for
   about three days; an address that asks too often is kept about five weeks by
-  the guard that blocks it; and the server's own log, which has no time limit,
-  writes an address down when it turns away a sign-in for coming too often.
+  the guard that blocks it; and the server's own log, kept 14 days, writes no
+  address at all: when it turns away sign-ins for coming too often, it writes
+  a short code that changes every day and cannot be turned back into the
+  address.
 - **What a court orders a server to hand over.** *This is a law.* Each server
   must obey the law where its computer is. A court can order it to hand over
   what it holds: the messages and files in its rooms, its members' names and

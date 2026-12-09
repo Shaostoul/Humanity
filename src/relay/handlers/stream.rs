@@ -75,7 +75,7 @@ pub async fn handle_stream_start(
             db_id,
         };
         *state.active_stream.write().await = Some(stream);
-        tracing::info!("Stream started by {} ({}): {}", streamer_name, my_key, title);
+        tracing::info!("A stream started");
         let info_msg = RelayMessage::StreamInfo {
             active: true,
             streamer_name: Some(streamer_name),
@@ -106,7 +106,7 @@ pub async fn handle_stream_stop(
             if let Some(db_id) = stream.db_id {
                 let _ = state.db.end_stream(db_id, viewer_peak);
             }
-            tracing::info!("Stream stopped by {}", my_key);
+            tracing::info!("The stream stopped");
             *stream_lock = None;
             drop(stream_lock);
             let info_msg = RelayMessage::StreamInfo {
@@ -130,7 +130,6 @@ pub async fn handle_stream_offer(
     to: String,
     data: serde_json::Value,
 ) {
-    tracing::info!("StreamOffer from {} to {}", humanity_core::text::prefix(&my_key, 8), humanity_core::text::prefix(&to, 8));
     let _ = state.broadcast_tx.send(RelayMessage::StreamOffer {
         from: my_key.to_string(),
         to,
@@ -144,7 +143,6 @@ pub async fn handle_stream_answer(
     to: String,
     data: serde_json::Value,
 ) {
-    tracing::info!("StreamAnswer from {} to {}", humanity_core::text::prefix(&my_key, 8), humanity_core::text::prefix(&to, 8));
     let _ = state.broadcast_tx.send(RelayMessage::StreamAnswer {
         from: my_key.to_string(),
         to,
@@ -158,7 +156,6 @@ pub async fn handle_stream_ice(
     to: String,
     data: serde_json::Value,
 ) {
-    tracing::info!("StreamIce from {} to {}", humanity_core::text::prefix(&my_key, 8), humanity_core::text::prefix(&to, 8));
     let _ = state.broadcast_tx.send(RelayMessage::StreamIce {
         from: my_key.to_string(),
         to,
@@ -170,7 +167,6 @@ pub async fn handle_stream_viewer_join(
     state: &Arc<RelayState>,
     my_key: &str,
 ) {
-    tracing::info!("Stream viewer join from {}", my_key);
     let mut stream_lock = state.active_stream.write().await;
     if let Some(ref mut stream) = *stream_lock {
         stream.viewer_keys.insert(my_key.to_string());
@@ -193,7 +189,6 @@ pub async fn handle_stream_viewer_join(
         };
         drop(stream_lock);
         let _ = state.broadcast_tx.send(info_msg);
-        tracing::info!("Sending __stream_viewer_ready__ to streamer {} for viewer {}", streamer_key, my_key);
         let notify = RelayMessage::Private {
             to: streamer_key,
             message: format!("__stream_viewer_ready__:{}", my_key),

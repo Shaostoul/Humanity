@@ -549,7 +549,9 @@
     "3": "git:c9343af70152",
     "4": "git:c6bed1e0b037",
     "5": "git:4d82831c5c94",
-    "6": "a2975cc6ec21aefe31e04262b42daab95a97a21b0c8e78ffb27cb8527d2cf57b"
+    "6": "a2975cc6ec21aefe31e04262b42daab95a97a21b0c8e78ffb27cb8527d2cf57b",
+    "7": "358c2f90c02a7cb7858a298bd1c0486cd4498b966a33e3e8ea9806098349cd11",
+    "8": "78adec1fb7f32d4841d416784fabdc1b037b9f93cee9295d2250347de2383f00"
   },
   "pages/files-admin.js": {
     "3": "c1257aecf24de5420e0e3523e3edee13dede4ae266310df2d1af23a0495ad70e"
@@ -971,7 +973,8 @@
     "1": "git:3375ebd04676",
     "2": "fdac34b05203469c88f913759902a7b9aa081a1df3dce437a3a0ff85d969aab2",
     "3": "61e8e3a24e691a04ad701553d8b8b8d1a7a4f667608316ba1ad1272f2bd606a5",
-    "4": "648f1d0118d1c6e469833972f67f2d611228211cfdac38f4da695b2617674c2a"
+    "4": "648f1d0118d1c6e469833972f67f2d611228211cfdac38f4da695b2617674c2a",
+    "5": "ac7fa579dfc6218a0965c4a8270a39a9d5ee4ea8143fe8a7b14f3a518c7002c9"
   },
   "shared/text-find.js": {
     "1": "cbb1cac720de613fc53620d8f643711a913f976daa3e6d5e89142454fa20a384"
@@ -979,7 +982,9 @@
   "shared/upload-clean.js": {
     "1": "git:3375ebd04676",
     "2": "git:c6bed1e0b037",
-    "3": "d0a3a951f4ecfac4d9f66de85fc2ec23fbc1e940a463262d06df7f64aee5874a"
+    "3": "d0a3a951f4ecfac4d9f66de85fc2ec23fbc1e940a463262d06df7f64aee5874a",
+    "4": "23d33226afc83ae5502ee7fa31a871b9950ab8c558d95fd4aa08955ccd3faaaf",
+    "5": "08b9456566bf9aaabcf568394bb7ecb78ac8dd481115f6dafda6355d7c62311b"
   },
   "shared/upload-window.js": {
     "1": "git:18f9bdcfab8d",

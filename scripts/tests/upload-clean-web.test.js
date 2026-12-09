@@ -133,6 +133,35 @@ test("a GIF is cleaned to the strip's own bytes, and one cut off part way could 
   assert.deepEqual([plain.changed, plain.unchecked, plain.summary], [false, false, null], "a GIF with nothing in it goes as it is");
 });
 
+// WEBM, TIFF, DNG AND CAMERA RAW FILES (the privacy review, 2026-12-08). Before, a WebM and a TIFF
+// left this page as they came and nothing said so. Now a WebM and a TIFF or DNG are cleaned to the
+// strip's own bytes; a maker's raw file is cleaned in part and asked about; one this page cannot
+// read at all is asked about; a WebM over the whole-file limit is asked about; a BMP goes as it is.
+// Seen red against the page before: "a WebM: its date, title and tags are removed" (changed false).
+test("a WebM and a TIFF are cleaned before they leave; a camera raw file, or a WebM too big to read, is asked about", async () => {
+  const fx = (n) => new Uint8Array(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "describe", n)));
+  for (const [n, name, type, gone] of [["webm-dated.webm", "clip.webm", "video/webm", "Holiday"], ["tiff-gps.tif", "scan.tif", "image/tiff", "SN-0042-SECRET"],
+    ["dng-gps.dng", "PXL_0001.dng", "", "DNG-SERIAL-31337"]]) {
+    const b = fx(n);
+    const f = fileOf(b, name, type);
+    const c = await C.cleanFile(f);
+    assert.equal(c.changed, true, `${n}: its date, title and tags are removed`);
+    assert.ok(same(await bytesOf(c.cleaned), S.stripFile(b, f).bytes), `${n}: the strip's own bytes`);
+    assert.ok(!B.contains(await bytesOf(c.cleaned), gone), `${n}: "${gone}" is gone`);
+    assert.ok(!c.unchecked && c.summary, `${n}: checked, and the step says what was in it`);
+    assert.equal(C.decide(c, { where: "public", remove: true }).action, "send", `${n}: it goes, cleaned`);
+  }
+  for (const [n, name] of [["nef-gps.nef", "DSC_0001.NEF"], ["raf.raf", "DSCF0001.RAF"], ["cr3.cr3", "IMG_0001.CR3"]]) {
+    const c = await C.cleanFile(fileOf(fx(n), name, ""));
+    assert.ok(c.unchecked && c.reason === S.SAY.raw, `${n}: could not be cleaned all the way, and says so`);
+    assert.equal(C.decide(c, { where: "public", remove: true }).action, "ask", `${n}: asked about before it goes`);
+  }
+  const big = await C.cleanFile(fileOf(fx("webm-dated.webm"), "clip.webm", "video/webm"), { wholeMax: 100 });
+  assert.ok(big.unchecked && big.reason === C.WORDS.videoTooLarge && !big.changed, "a WebM over the whole-file limit is asked about");
+  const bmp = await C.cleanFile(fileOf(fx("bmp.bmp"), "paint.bmp", "image/bmp"));
+  assert.deepEqual([bmp.changed, bmp.unchecked, bmp.summary], [false, false, null], "a BMP has nothing to remove and goes as it is");
+});
+
 // ── 4. A big video, by its box headers ───────────────────────────────────
 
 const LAYOUTS = [
@@ -206,11 +235,14 @@ test("a file that could not be checked: said so, asked about in public and in pr
 
     const pub = C.decide(c, { where: "public", remove: true });
     if (heif) {
-      // A HEIC to a public shelf goes to the server as picked: the relay cleans HEIF stills itself
-      // since 2026-10-11 and refuses one it cannot read through (seen red with the HEIC rule taken
-      // out of decide: "a HEIC goes to the server, which cleans it" got "refuse").
-      assert.deepEqual([pub.action, pub.keepMetadata, pub.file], ["send", false, f], `${name}: a HEIC goes to the server, which cleans it`);
-      assert.equal(C.stepNeeded(c, { where: "public", remove: true }), false, "with no step in the way");
+      // A HEIC to a public shelf leaves this device with where it was taken (this page has no HEIF
+      // strip), so the person is told before it goes (the privacy review, 2026-12-08); on "Send
+      // anyway" it goes as picked for the server to clean, never with a choice to keep its details.
+      // Seen red against the rule before (it went without a word): ["send", false, f] where
+      // ["ask", false, f] was expected.
+      assert.deepEqual([pub.action, pub.keepMetadata, pub.file], ["ask", false, f], `${name}: a HEIC is asked about, then goes for the server to clean`);
+      assert.equal(pub.words, "upload_keep.question_heif", `${name}: its own question, by key`);
+      assert.equal(C.stepNeeded(c, { where: "public", remove: true }), true, "the step says so before it is sent");
     } else {
       assert.equal(pub.action, "ask", `${name}: a public place asks`);
       assert.deepEqual([pub.keepMetadata, pub.file, pub.unchecked], [true, f, false], `${name}: "Send anyway" sends it as picked, its details kept by a signed choice`);
@@ -226,11 +258,8 @@ test("a file that could not be checked: said so, asked about in public and in pr
 
     for (const where of ["public", "private"]) {
       const prot = C.decide(c, { where, remove: false, protectedOn: true });
-      if (heif && where === "public") {
-        assert.equal(prot.action, "send", `${name}: a public HEIC goes to the server, which cleans it, even under the protected setup`);
-        assert.equal(prot.keepMetadata, false, "never keep_metadata under the protected setup");
-        continue;
-      }
+      // A public HEIC too since 2026-12-08: this page cannot clean it before it leaves, and the
+      // protected setup sends no file whose details could not be removed on this device.
       assert.equal(prot.action, "refuse", `${name}: the protected setup sends only files it could check (${where})`);
       assert.ok(prot.words.includes(C.WORDS.protectedRefused), "with no way round it");
       assert.ok(C.stepNeeded(c, { where, remove: false, protectedOn: true }), "and the step says so");

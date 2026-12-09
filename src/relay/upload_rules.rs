@@ -512,14 +512,15 @@ pub(crate) fn finish_picture_as(picture: &str, data: Vec<u8>, keep_metadata: boo
 }
 
 /// Anything that is neither a picture nor encrypted, before it is stored: a video's hidden
-/// metadata removed (BUG-190, 2026-10-11), and a HEIC or AVIF photo's too (2026-10-11).
+/// metadata removed (BUG-190, 2026-10-11), a HEIC or AVIF photo's too (2026-10-11), and a
+/// WebM's: its date, title, programs' names and tags (the privacy review, 2026-12-08).
 ///
 /// Phone cameras write where a recording was made into an MP4's metadata (Apple's location key,
 /// the `©xyz` atom, the 3GPP `loci` box, XMP), so a phone video published as it arrived told
 /// everyone where it was filmed. The strip (relay/core/strip_video_metadata.rs) turns those boxes
 /// into zeroed `free` boxes of the same size, in place: no re-encode, nothing moves, so the video
 /// plays as before and a file of many GB costs only a walk over its box headers. A file whose
-/// first bytes are not an MP4-family file is only looked at, never opened for writing.
+/// first bytes are neither an MP4-family file nor a WebM is only looked at, never opened for writing.
 ///
 /// A HEIC or AVIF photo is in the same box family with no movie in it: its location is in an
 /// `Exif` item (and sometimes an XMP one) inside the top-level `meta` box, beside the picture's
@@ -530,7 +531,8 @@ pub(crate) fn finish_picture_as(picture: &str, data: Vec<u8>, keep_metadata: boo
 /// Refused, and not stored: a video whose walk had to stop early on a box size that made no sense
 /// (422 [`VIDEO_UNREADABLE`]: the boxes behind it could still hold the location; a damaged file
 /// is rarely a playable one), and so is a file in the MP4 family with no movie and no HEIF brand,
-/// a video cut off before its movie box; a HEIC or AVIF photo whose item tables could not be read
+/// a video cut off before its movie box, and a WebM with no Segment (cut off before its movie, or
+/// not a video at all); a HEIC or AVIF photo whose item tables could not be read
 /// all the way through, or one of whose Exif or XMP items could not be found with certainty (422
 /// [`HEIF_REFUSED`]). A read or write failure is a 500, which a resumable upload keeps its session
 /// for (R3). Not caught: a location recorded inside the video stream itself (GoPro, DJI, some
@@ -564,6 +566,10 @@ pub(crate) fn finish_file_as(path: &std::path::Path, keep_metadata: bool) -> Res
         // Not a HEIF photo: a video whose movie box never arrived. It would not play, and where
         // it was filmed cannot be ruled out, since the movie box is where that is kept.
         tracing::info!("Upload video strip: refused a video with no movie box ({})", report.stopped_early.join("; "));
+        return Err((CANNOT_CLEAN, VIDEO_UNREADABLE.to_string()));
+    }
+    if report.kind == video::VideoKind::Matroska && !report.found_moov {
+        tracing::info!("Upload video strip: refused a WebM with no Segment");
         return Err((CANNOT_CLEAN, VIDEO_UNREADABLE.to_string()));
     }
     if !report.stopped_early.is_empty() {

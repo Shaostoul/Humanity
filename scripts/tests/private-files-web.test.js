@@ -1299,14 +1299,19 @@ test("poster: a video posted in a room goes with its poster picture before the f
   const fx = await fixture();
   const made = [];
   const page = await loadChat(fx.ann, { makePoster: async (file) => { made.push(file); return new Blob([POSTER_JPEG], { type: "image/jpeg" }); } });
-  await pick(page, new File([FIXTURE_VIDEO], "colour_bar.webm", { type: "video/webm" }));
+  // The WebM's Tags (ffmpeg's encoder and durations) and its programs' names are removed on this
+  // device since 2026-12-08 (BUG-471), so the attach step says so first and the CLEANED video goes.
+  const cleanedVideo = require(path.join(WEB, "shared", "strip-metadata.js")).stripFile(FIXTURE_VIDEO, "colour_bar.webm").bytes;
+  assert.ok(!sameBytes(cleanedVideo, FIXTURE_VIDEO), "test setup: the strip changes this WebM");
+  let step = await pickToStep(page, new File([FIXTURE_VIDEO], "colour_bar.webm", { type: "video/webm" }));
+  await press(page, step.going, "send");
   assert.equal(page.uploads.length, 1, "the video went up");
   const up = page.uploads[0];
   assert.deepEqual(up.parts, ["poster", "file"], "its poster picture first, then the file");
   assert.ok(up.poster && up.poster.type === "image/jpeg" && up.poster.name === "poster.jpg" && sameBytes(up.poster.bytes, POSTER_JPEG), "the picture made from it, a JPEG");
-  assert.ok(!/encrypted=1/.test(up.query) && sameBytes(up.bytes, FIXTURE_VIDEO), "beside the video's own bytes");
+  assert.ok(!/encrypted=1/.test(up.query) && sameBytes(up.bytes, cleanedVideo), "beside the video's own bytes, cleaned");
   assert.equal(made.length, 1, "made once");
-  assert.ok(made[0] instanceof Blob && sameBytes(new Uint8Array(await made[0].arrayBuffer()), FIXTURE_VIDEO), "from the very file going up");
+  assert.ok(made[0] instanceof Blob && sameBytes(new Uint8Array(await made[0].arrayBuffer()), cleanedVideo), "from the very file going up");
   assert.equal(page.sock.sent.filter((m) => m.type === "chat").pop().content, up.url, "and its address is posted");
 
   await pick(page, picture("image.png"));
@@ -1315,7 +1320,8 @@ test("poster: a video posted in a room goes with its poster picture before the f
 
   page.fn("openDmConversation")(fx.ben.key, "Ben");
   await settle();
-  await pick(page, new File([FIXTURE_VIDEO], "colour_bar.webm", { type: "video/webm" }));
+  step = await pickToStep(page, new File([FIXTURE_VIDEO], "colour_bar.webm", { type: "video/webm" }));
+  await press(page, step.going, "send");
   const sealed = page.uploads[page.uploads.length - 1];
   assert.ok(/encrypted=1/.test(sealed.query), "a DM's video goes sealed");
   assert.deepEqual(sealed.parts, ["file"], "with no poster picture");
@@ -2604,13 +2610,18 @@ test("files: in a DM it asks; Send anyway marks the marker unchecked, and the re
   assert.equal(row.querySelector(".enc-attach").querySelector(".enc-attach-unchecked").textContent, UC.WORDS.recipientLine, "in the spec's words");
 });
 
-test("files: a HEIC photo, which the website cannot clean yet: to a room it goes to the server, which cleans it; in a DM the HEIC question", async () => {
+// A HEIC to a room is asked about before it leaves (2026-12-08, BUG-473): the website cannot clean
+// it, so it would travel to the server with where it was taken. Seen red against the page before:
+// "attach step is shown" timed out (it went with no step).
+test("files: a HEIC photo, which the website cannot clean yet: to a room it is asked about, then goes for the server to clean; in a DM the HEIC question", async () => {
   const fx = await fixture();
   const page = await loadChat(fx.ann);
-  await page.fn("handleFileAttachment")({ target: { files: [heicPhoto()], value: "x" } });
-  await settle();
-  assert.equal(attachStep(page), null, "no step in a room");
-  assert.equal(page.uploads.length, 1, "sent to the room's server, which cleans HEIC photos itself");
+  const room = await pickToStep(page, heicPhoto());
+  const r = stepParts(attachStep(page));
+  assert.equal(r.said.textContent, "upload_keep.question_heif", "in a room, its own question first, by key");
+  assert.equal(page.uploads.length, 0, "nothing sent before the answer");
+  await press(page, room.going, "send");
+  assert.equal(page.uploads.length, 1, "Send anyway: sent to the room's server, which cleans HEIC photos itself");
   assert.ok(!hasQuery(page.uploads[0], "keep_metadata=1"), "without keep_metadata, so the server strips it");
   page.fn("openDmConversation")(fx.ben.key, "Ben");
   await settle();

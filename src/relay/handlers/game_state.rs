@@ -1214,7 +1214,7 @@ impl GameWorld {
         let held = if all.is_empty() {
             None
         } else if !is_this_ship(sp, join) {
-            tracing::info!("Game: {} names no ship (or not ours, {}); a guest, no plot claimed", crate::relay::handlers::federation::key_in_log(&owner_key), sp.ship_hash);
+            tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
             match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
@@ -1224,7 +1224,7 @@ impl GameWorld {
                 }
                 Ok(id) => id,
                 Err(e) => {
-                    tracing::warn!("Game: could not claim a plot for {}: {e}; joining as a guest", crate::relay::handlers::federation::key_in_log(&owner_key));
+                    tracing::warn!("Game: could not claim a plot: {e}; joining as a guest");
                     None
                 }
             }
@@ -1782,7 +1782,7 @@ impl GameWorld {
                                 xp,
                                 rep,
                             ) {
-                                tracing::warn!("Could not persist ghost progress for {}: {e}", crate::relay::handlers::federation::key_in_log(&owner));
+                                tracing::warn!("Could not persist a ghost's progress: {e}");
                             }
                         }
                     }

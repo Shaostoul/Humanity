@@ -6229,6 +6229,7 @@
   },
   "upload_keep": {
     "title": "Send it with its hidden details?",
+    "question_heif": "We can't remove the hidden details from HEIC and AVIF photos on this device yet (they can include where and when it was taken), so this photo leaves your device with them, and the server removes them when it arrives. Send it anyway, or don't send?",
     "question_picture": "We couldn't remove the hidden details from this picture (they can include where and when it was taken). Send it anyway, or don't send?",
     "question_video": "We couldn't remove the hidden details from this video (they can include where and when it was filmed). Send it anyway, or don't send?",
     "dont_send": "Don't send",

@@ -86,7 +86,11 @@ pub mod strip_heif_metadata;
 pub mod strip_metadata;
 /// One limited picture decode for every picture from other people or the network (BUG-442).
 pub mod picture_decode;
-/// Video (MP4, MOV, 3GP) metadata removal in place: renames the boxes that
-/// carry where a video was filmed to `free` and zeroes them, so the file
+/// TIFF and DNG metadata removal (and the safe part of a camera raw file): where,
+/// when and which camera come out of the IFDs, in a buffer (2026-12-08).
+pub mod strip_tiff_metadata;
+/// Video metadata removal in place: MP4, MOV and 3GP (the boxes that carry where a
+/// video was filmed renamed `free` and zeroed, the times in its headers zeroed) and
+/// WebM and Matroska (date, title, programs and tags turned into Void), so the file
 /// keeps its exact size and nothing it plays from moves.
 pub mod strip_video_metadata;

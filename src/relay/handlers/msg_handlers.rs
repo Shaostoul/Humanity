@@ -2902,12 +2902,12 @@ pub async fn handle_game_join(
                     "chat_unaffected": true,
                     "message": "You are banned from the game world. Chat is unaffected.",
                 })).await;
-                tracing::info!("Game-join denied for banned key {} (chat unaffected)", crate::relay::handlers::federation::key_in_log(my_key));
+                tracing::info!("Game-join denied for a banned key (chat unaffected)");
                 return;
             }
             Ok(None) => {}
             Err(e) => {
-                tracing::error!("is_game_banned failed for {}: {} -- denying join (fail closed)", crate::relay::handlers::federation::key_in_log(my_key), e);
+                tracing::error!("is_game_banned failed: {e} -- denying join (fail closed)");
                 send_game_private(state, my_key, &serde_json::json!({
                     "type": "game_join_denied",
                     "reason": "server error",
@@ -2949,12 +2949,9 @@ pub async fn handle_game_join(
             // position and in-progress state intact.
             held_for_grace = state.link_dead.write().await.remove(my_key).is_some();
             if held_for_grace {
-                tracing::info!(
-                    "Game: {} reconnected within the grace period; place kept",
-                    my_key
-                );
+                tracing::info!("Game: a player reconnected within the grace period; place kept");
             }
-            tracing::info!("Game: rejoin for {} -- resyncing entity {}", crate::relay::handlers::federation::key_in_log(my_key), id);
+            tracing::info!("Game: rejoin -- resyncing entity {}", id);
             (id, true)
         }
         None => {
@@ -2980,13 +2977,10 @@ pub async fn handle_game_join(
                     p.xp,
                     p.reputation,
                 );
-                tracing::info!(
-                    "Restored player progress for {}: quest={:?}, xp={}, rep={}",
-                    my_key, p.current_quest, p.xp, p.reputation
-                );
+                tracing::info!("Restored player progress: quest={:?}, xp={}, rep={}", p.current_quest, p.xp, p.reputation);
             }
             Ok(None) => {} // new player — nothing to restore
-            Err(e) => tracing::warn!("Could not load player progress for {}: {e}", my_key),
+            Err(e) => tracing::warn!("Could not load a player's progress: {e}"),
         }
     }
     // The plot their quest's "find your home" step reads (increment 3, ship_world.rs).
@@ -3122,7 +3116,7 @@ pub async fn handle_game_join(
     // describes, so no later move can be sent ahead of it (increment 4 review, P4).
     drop(world);
 
-    tracing::info!("Game: player '{}' ({}) joined as entity {}", player_name, crate::relay::handlers::federation::key_in_log(my_key), player_id);
+    tracing::info!("Game: a player joined as entity {}", player_id);
 }
 
 // ── Game admin: game-world bans (v0.474), SEPARATE from chat moderation ──
@@ -3187,7 +3181,9 @@ pub async fn handle_game_ban(state: &Arc<RelayState>, my_key: &str, raw: &serde_
         })).await;
         return;
     }
-    tracing::info!("Game-ban issued by {} against {} (reason: {})", crate::relay::handlers::federation::key_in_log(my_key), crate::relay::handlers::federation::key_in_log(&target), reason);
+    // Who banned whom is the banned list's (it goes with the account), never the log's: the
+    // admin log's rule (storage/admin_log.rs).
+    tracing::info!("Game-ban issued (reason: {})", reason);
     // Evict from the live world only: despawn now and broadcast
     // game_player_left, and do NOT close the chat socket. Not
     // handle_game_disconnect (2026-10-03): with a reconnect grace above zero
@@ -3215,7 +3211,7 @@ pub async fn handle_game_unban(state: &Arc<RelayState>, my_key: &str, raw: &serd
     if let Err(e) = state.db.game_unban(&target, None) {
         tracing::error!("game_unban({}) failed: {}", target, e);
     } else {
-        tracing::info!("Game-unban issued by {} for {}", crate::relay::handlers::federation::key_in_log(my_key), crate::relay::handlers::federation::key_in_log(&target));
+        tracing::info!("Game-unban issued");
     }
     handle_game_banned_list(state, my_key).await;
 }
@@ -3330,6 +3326,7 @@ pub async fn handle_game_position_update(
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
             // `relayCorrections`, the increment 4 review, R7).
+            // log-names-person: a correction refuses a move no honest client makes (an abuse signal an operator acts on), and the copresence rigs count each player's by this prefix (scripts/lib/copresence-judge.js relayCorrections).
             tracing::warn!("Game: corrected {}.. (correction {}{}, {}): {}", my_key.get(..16).unwrap_or(my_key), c["seq"], if verdict == super::move_check::Verdict::Resend { " sent again" } else { "" }, c["reason"].as_str().unwrap_or("?"), c["position"]);
             send_game_private(state, my_key, &c).await;
         }
@@ -3478,11 +3475,7 @@ pub async fn handle_game_disconnect(
                 .write()
                 .await
                 .insert(player_key.to_string(), std::time::Instant::now());
-            tracing::info!(
-                "Game: player {} lost their link; holding their place for {}s",
-                crate::relay::handlers::federation::key_in_log(player_key),
-                state.reconnect_grace.as_secs()
-            );
+            tracing::info!("Game: a player lost their link; holding their place for {}s", state.reconnect_grace.as_secs());
             return;
         }
     }
@@ -3543,11 +3536,11 @@ pub async fn despawn_player_now(
                 xp,
                 reputation,
             ) {
-                tracing::warn!("Could not persist progress on disconnect for {}: {e}", player_key);
+                tracing::warn!("Could not persist a player's progress on disconnect: {e}");
             }
         }
 
-        tracing::info!("Game: player {} left (entity {})", crate::relay::handlers::federation::key_in_log(player_key), entity_id);
+        tracing::info!("Game: a player left (entity {})", entity_id);
     }
 }
 
@@ -3569,10 +3562,7 @@ pub async fn sweep_link_dead(state: &Arc<RelayState>) {
             .collect()
     };
     for key in expired {
-        tracing::info!(
-            "Game: grace period expired for {}; despawning",
-            key
-        );
+        tracing::info!("Game: a player's grace period expired; despawning");
         despawn_player_now(state, &key).await;
     }
 }
@@ -4039,7 +4029,7 @@ async fn persist_player_progress(state: &Arc<RelayState>, player_key: &str, play
             xp,
             reputation,
         ) {
-            tracing::warn!("Could not persist player progress for {}: {e}", player_key);
+            tracing::warn!("Could not persist a player's progress: {e}");
         }
     }
 }
