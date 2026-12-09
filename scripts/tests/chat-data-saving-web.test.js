@@ -72,9 +72,46 @@ function fileOf(bytes, name, size) {
   return { name, size: size || bytes.length, type: '', arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
 }
 
-/** A stand-in browser: the decoded picture is w x h; the canvas saves `outBytes` bytes. */
-function env(w, h, outBytes, alpha) {
+const ascii = (s) => Uint8Array.from(Buffer.from(s, 'latin1'));
+function cat(...parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+/** A JPEG segment: its marker, then a length that counts itself. */
+function jpegSegment(marker, body) {
+  const n = body.length + 2;
+  return cat(Uint8Array.from([0xFF, marker, n >> 8, n & 255]), body);
+}
+/** A PNG chunk (its CRC left zero: the strip walks chunks, it does not check them). */
+function pngChunk(name, data) {
+  const n = data.length;
+  return cat(Uint8Array.from([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]), ascii(name), data, new Uint8Array(4));
+}
+/** The colour profile Chromium's canvas puts in every JPEG it saves, in short: Skia's sRGB, whose
+ *  copyright names Google (seen 2026-12-09, a 456-byte profile in an APP2 segment). */
+const BROWSER_ICC = jpegSegment(0xE2, cat(ascii('ICC_PROFILE\0'), Uint8Array.from([1, 1]), ascii('mntrRGB XYZ desc sRGB cprt Google Inc. 2016')));
+/** What a browser's canvas saves: a whole picture of `total` bytes (its smallest, when that is more)
+ *  carrying the browser's colour profile (a JPEG's APP2 as Chromium writes it; an iCCP in a PNG, as
+ *  a browser may). */
+function canvasPicture(type, total) {
+  if (type === 'image/png') {
+    const head = cat(pngOf(1600, 1600), pngChunk('iCCP', cat(ascii('sRGB\0\0'), ascii('packed profile'))));
+    const end = pngChunk('IEND', new Uint8Array(0));
+    return cat(head, pngChunk('IDAT', new Uint8Array(Math.max(0, total - head.length - end.length - 12))), end);
+  }
+  const j = jpegOf(1600, 1200);
+  const sos = Uint8Array.from([0xFF, 0xDA, 0, 12, 3, 1, 0, 2, 0x11, 3, 0x11, 0, 0x3F, 0]);
+  const head = cat(j.subarray(0, 20), BROWSER_ICC, j.subarray(20), sos);
+  return cat(head, new Uint8Array(Math.max(0, total - head.length - 2)), Uint8Array.from([0xFF, 0xD9]));
+}
+
+/** A stand-in browser: the decoded picture is w x h; the canvas saves `outBytes` bytes, made by
+ *  `picture(type, outBytes)` (canvasPicture unless a test says otherwise). */
+function env(w, h, outBytes, alpha, picture) {
   const drawn = [];
+  const make = picture || canvasPicture;
   return {
     drawn,
     createImageBitmap: async (file, opts) => { drawn.push(['decode', opts && opts.imageOrientation]); return { width: w, height: h, close() {} }; },
@@ -84,7 +121,7 @@ function env(w, h, outBytes, alpha) {
         drawImage: (b, x, y, dw, dh) => drawn.push(['draw', dw, dh]),
         getImageData: () => ({ data: Uint8Array.from([0, 0, 0, alpha ? 0 : 255]) }),
       }),
-      convertToBlob: async (o) => { drawn.push(['save', o.type, o.quality]); return new Blob([new Uint8Array(outBytes)], { type: o.type }); },
+      convertToBlob: async (o) => { drawn.push(['save', o.type, o.quality]); return new Blob([make(o.type, outBytes)], { type: o.type }); },
     }),
   };
 }
@@ -102,7 +139,7 @@ test('a phone photo goes at phone size, as the canvas drew it', async () => {
   assert.ok(p, 'made smaller');
   assert.deepStrictEqual([p.width, p.height, p.wasWidth, p.wasHeight, p.wasSize], [1600, 1200, 4000, 3000, 4 * 1024 * 1024]);
   assert.deepStrictEqual(e.drawn, [['decode', 'from-image'], ['draw', 1600, 1200], ['save', 'image/jpeg', 0.8]], 'turned as its camera said, drawn at phone size, a JPEG at 0.8');
-  assert.strictEqual(p.file.size, 300 * 1024, "what goes is the canvas's picture");
+  assert.strictEqual(p.file.size, 300 * 1024 - BROWSER_ICC.length, "what goes is the canvas's picture, less the browser's colour profile");
   assert.strictEqual(p.file.name, 'IMG_0001.jpg');
   assert.strictEqual(p.file.type, 'image/jpeg');
 
@@ -116,6 +153,30 @@ test('a phone photo goes at phone size, as the canvas drew it', async () => {
   assert.strictEqual(sticker.file.type, 'image/png', 'see-through parts: still a PNG');
   assert.strictEqual(sticker.file.name, 'sticker.png');
   assert.ok(D.mayShrink('IMG_0001.JPG', 7 * 1024 * 1024) && !D.mayShrink('a.jpg', D.READ_MAX + 1) && !D.mayShrink('a.gif', 1) && !D.mayShrink('a.pdf', 1));
+});
+
+// THE BROWSER'S OWN COLOUR PROFILE DOES NOT GO WITH THE COPY (BUG-477, 2026-12-09). A canvas holds
+// pixels only, but the browser's encoder adds a block of its own: Chromium puts Skia's sRGB colour
+// profile, whose copyright names Google, in every JPEG it saves. The copy goes unstripped ("clean by
+// how it was made", chat-messages.js), so it would tell every recipient which browser sent it, and
+// the attach step's describe listed it as "Other hidden details". The copy now goes through the
+// same strip as every file (BUG-442: colour profiles go in every format), as the desktop's copy
+// never had one. A copy the strip cannot read through is not sent: the original goes through the
+// attach step instead, cleaned or asked about as every file is.
+// Seen red 2026-12-09 against shrinkPicture as merged (b81e0e848), the canvas's blob sent as saved.
+test("the browser's own colour profile does not go with the copy", async () => {
+  const S = require(path.join(WEB, 'shared', 'strip-metadata.js'));
+  const photo = await D.shrinkPicture(fileOf(JPEG, 'IMG_0001.JPG', 4 * 1024 * 1024), env(4000, 3000, 300 * 1024));
+  const sent = Buffer.from(await photo.file.arrayBuffer());
+  assert.ok(!sent.includes('ICC_PROFILE') && !sent.includes('Google'), "a JPEG: no colour profile, no name of the browser's maker");
+  assert.deepStrictEqual(S.describe(sent, photo.file.name).details, [], 'nothing hidden for the describe to say');
+  const sticker = await D.shrinkPicture(fileOf(pngOf(2400, 2400), 'sticker.png', 3 * 1024 * 1024), env(2400, 2400, 900 * 1024, true));
+  const png = Buffer.from(await sticker.file.arrayBuffer());
+  assert.ok(!png.includes('iCCP'), 'a PNG: no colour profile');
+  assert.deepStrictEqual(S.describe(png, sticker.file.name).details, [], 'nothing hidden in the PNG either');
+  const cut = (type, total) => canvasPicture(type, total).subarray(0, total - 2); // no end marker
+  assert.strictEqual(await D.shrinkPicture(fileOf(JPEG, 'IMG_0001.JPG', 4 * 1024 * 1024), env(4000, 3000, 300 * 1024, false, cut)), null,
+    'a copy the strip cannot read through is not sent');
 });
 
 // A PICTURE'S PIXELS ARE COUNTED FROM ITS HEADER BEFORE IT IS DECODED (2026-11-30 review): a file of

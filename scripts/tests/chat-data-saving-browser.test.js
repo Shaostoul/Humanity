@@ -11,7 +11,9 @@
 // temp folder, every process gone at the end). HOS_WEB_DIR is not read: it serves this checkout.
 //
 // Seen red 2026-11-30 against a shrinkPicture that sent the original's bytes ("the location tag is
-// gone" failed: the Exif segment was still there).
+// gone" failed: the Exif segment was still there). Red again on main 2026-12-09 (BUG-477): Chromium's
+// canvas puts its own colour profile (Skia's sRGB, copyright Google) in every JPEG it saves, and the
+// describe called it "Other hidden details"; the copy now goes through the strip.
 'use strict';
 
 const test = require('node:test');
@@ -68,7 +70,7 @@ async function IN_PAGE(arg) {
   const p = await HosDataSaving.shrinkPicture(new File([photo], 'IMG_0001.JPG', { type: 'image/jpeg' }));
   const bytes = new Uint8Array(await p.file.arrayBuffer());
   const back = await createImageBitmap(p.file);
-  Object.assign(out, { width: p.width, height: p.height, drawnW: back.width, drawnH: back.height, name: p.file.name, type: p.file.type, size: bytes.length, wasSize: photo.length, exif: has(bytes, 'Exif'), says: HosStrip.describe(bytes, p.file.name).details.length });
+  Object.assign(out, { width: p.width, height: p.height, drawnW: back.width, drawnH: back.height, name: p.file.name, type: p.file.type, size: bytes.length, wasSize: photo.length, exif: has(bytes, 'Exif'), icc: has(bytes, 'ICC_PROFILE'), says: HosStrip.describe(bytes, p.file.name).details.length });
   const side = withSegment(await jpeg(3000, 2000), b64(arg.turn));
   const q = await HosDataSaving.shrinkPicture(new File([side], 'side.jpg', { type: 'image/jpeg' }));
   out.side = [q.width, q.height];
@@ -93,6 +95,7 @@ test('a phone photo goes at phone size without where it was taken, in a real bro
     const r = await PW.run(browser.cdp, sessionId, IN_PAGE, { exif, turn });
     assert.ok(r.originalSays > 0, 'test setup: the original says where it was taken');
     assert.strictEqual(r.exif, false, 'the location tag is gone: no Exif segment');
+    assert.strictEqual(r.icc, false, "the browser's own colour profile is gone too (BUG-477)");
     assert.strictEqual(r.says, 0, 'nothing hidden for the describe to say');
     assert.deepStrictEqual([r.width, r.height, r.drawnW, r.drawnH], [1600, 1200, 1600, 1200], 'its longest side is 1600');
     assert.deepStrictEqual([r.name, r.type], ['IMG_0001.jpg', 'image/jpeg']);

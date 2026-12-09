@@ -62,7 +62,8 @@
   },
   "chat/chat-data-saving.js": {
     "1": "8673c493e013cf7e5e1d2480be1287ab651cb86706e079dd960463ec57d1aa5e",
-    "2026113021": "d5a199592ce4b31039b5ab54ba8f1cb26e4cdcfcc0306e9b26448f55df5a5231"
+    "2026113021": "d5a199592ce4b31039b5ab54ba8f1cb26e4cdcfcc0306e9b26448f55df5a5231",
+    "2026120901": "fd1a7b3a47f733f01e9ac791ae588f2d0cf1126c1bb532c758ccd39b515fb3ef"
   },
   "chat/chat-dm-store.js": {
     "1": "git:786ce77288c5",

@@ -20,7 +20,14 @@ original" switch (off by default).
   original goes with it: where it was taken, the camera, the time. The camera's "this way up" mark
   is applied to the pixels first, so a photo taken sideways arrives standing up. The step says so
   ("At phone size a new picture is made, so none of its hidden details go with it."); the
-  "Remove location and camera details" switch applies to the original only.
+  "Remove location and camera details" switch applies to the original only. The copy goes
+  without a second strip ("clean by how it was made"), so it must carry nothing of its own
+  either: the desktop's JPEG encoder writes none, but a browser's canvas adds its own colour
+  profile (Chromium: Skia's 456-byte sRGB, its copyright "Google Inc. 2016", in every JPEG and
+  WebP it saves), so the website runs the copy through `/shared/strip-metadata.js` and sends the
+  original through the attach step if the strip cannot read the copy through (BUG-477). A
+  standard sRGB profile is not named as harmless: colour profiles go in every format (BUG-442),
+  and this one would tell each recipient which browser sent the picture.
 - **Left alone** (sent as before, cleaned as every file is): anything that is not a still JPEG,
   PNG or WebP (an animated GIF, PNG or WebP would lose its movement; a HEIC the app cannot decode;
   every file that is not a picture), a picture already within 1600 whose new copy would not save a
