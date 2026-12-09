@@ -152,3 +152,11 @@ bother putting arbitrary limits if these groups are meant to survive forever?"
 - **Q7: a minute book by default for new groups.** This replaces his 2026-12-07 "Keep both, default no book";
   both kinds stay, and someone starting alone turns the book off after seeing what a group without one cannot
   promise.
+
+**Q8 and Q9, answered the same day (2026-12-09, after v15):**
+
+- **Q9: option A.** He chose the recommendation, verbatim: "Let's go with this." In a group without a minute
+  book only the owner or an organiser may start the next volume; if all of them leave for good, the group stops
+  after about 9,500 changes and its history stays readable.
+- **Q8: accepted as written** (the plain-words text members are told when a new volume starts, design v15
+  section 10), verbatim: "Okay. Sounds good."
