@@ -91,6 +91,11 @@ pub const STARS_NEARBY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 pub const CONFIG_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/config.toml"));
 pub const CALENDAR_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/calendar.toml"));
 pub const PLAYER_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/player.toml"));
+/// The default key of every action (2026-12-08, operator: "Can we not make all bindings rebindable in
+/// a human readable format editable with a text editor like notepad++?"): read from the data folder
+/// first, this copy when it is missing or does not read (input/bindings.rs says how it meets the
+/// person's own keybinds.toml). Ungated like every file the data folder is written from (the relay writes one too).
+pub const KEYBINDS_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/keybinds.toml"));
 
 // ── GUI theme (RON) ─────────────────────────────────────────────────
 pub const THEME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/theme.ron"));
@@ -473,6 +478,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "config.toml" => Some(CONFIG_TOML),
         "calendar.toml" => Some(CALENDAR_TOML),
         "player.toml" => Some(PLAYER_TOML),
+        "keybinds.toml" => Some(KEYBINDS_TOML),
 
         // RON — GUI
         "gui/theme.ron" => Some(THEME_RON),
@@ -807,6 +813,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "config.toml",
     "calendar.toml",
     "player.toml",
+    "keybinds.toml",
     // RON
     "gui/theme.ron",
     "scenic_views.ron",

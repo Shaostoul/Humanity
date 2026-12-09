@@ -1047,20 +1047,14 @@ pub struct AppConfig {
     pub voice_echo_cancel: bool,
     #[serde(default)]
     pub voice_transmit_mode: VoiceTransmitMode,
-    /// The push-to-talk / push-to-mute key, as an egui Key name (e.g. "V").
-    /// Empty => unbound (the UI prompts the user to set one).
-    #[serde(default = "default_voice_ptt_key")]
-    pub voice_ptt_key: String,
     /// Voice-activation RMS threshold (0.0..=1.0) for the voice-activated mode.
     #[serde(default = "default_voice_vad_threshold")]
     pub voice_vad_threshold: f32,
 
-    /// Game keybind overrides (Settings > Controls, 2026-08-12). Only actions
-    /// that differ from their defaults are stored, so a future default change
-    /// reaches everyone who has not overridden that action. Empty = all
-    /// defaults. See `crates/humanity-core/src/input/bindings.rs` for the action table.
-    #[serde(default)]
-    pub keybind_overrides: Vec<humanity_core::input::bindings::KeybindOverride>,
+    // Key bindings, the push-to-talk key among them, are NOT here (2026-12-08): they live in the
+    // person's own keybinds.toml beside this file, which Settings > Controls writes and Notepad can
+    // edit (src/config/keybinds_file.rs). A config.json from before still loads; its old
+    // "keybind_overrides" and "voice_ptt_key" are not read (no compatibility before v1.0).
 
     /// Chat timestamp display format (operator-configurable). One of
     /// TimestampFormat::as_str() — "hour_min" (default) … "full". Empty/unknown
@@ -1351,26 +1345,13 @@ fn default_panel_width() -> f32 { 220.0 }
 // Matches the v0.772 hardcoded ScrollArea max_height so existing installs
 // see no visual change until they move the Options-tab slider.
 fn default_ingame_chat_panel_height() -> f32 { 160.0 }
-// v0.488 voice input prefs: unity gain, "V" push key, a modest activation floor.
-/// Prettify a stored winit-KeyCode name for display, e.g. "KeyV" -> "V",
-/// "Digit1" -> "1", "CapsLock" -> "CapsLock", "Space" -> "Space".
-pub fn pretty_ptt_key_name(name: &str) -> String {
-    if let Some(c) = name.strip_prefix("Key") {
-        return c.to_string();
-    }
-    if let Some(d) = name.strip_prefix("Digit") {
-        return d.to_string();
-    }
-    name.to_string()
-}
+// v0.488 voice input prefs: unity gain and a modest activation floor (the push key is a key
+// binding, data/keybinds.toml's push_to_talk, since 2026-12-08).
 fn default_cloud_res_div() -> u32 {
     4
 }
 
 fn default_voice_gain() -> f32 { 1.0 }
-// CapsLock as the default push-to-talk key (operator choice). Stored as the
-// winit KeyCode debug name so the raw-input PTT reader can match it directly.
-fn default_voice_ptt_key() -> String { "CapsLock".to_string() }
 fn default_voice_vad_threshold() -> f32 { 0.05 }
 
 // The vault key's derivation (`pbkdf2_sha256`) is the protocol's, `relay::core::kdf`, since the
@@ -1579,6 +1560,13 @@ thread_local! {
 #[cfg(test)]
 pub(crate) fn keep_saves_off_disk() {
     SAVES_OFF_DISK.with(|off| off.set(true));
+}
+
+/// Test-only: has this thread asked [`keep_saves_off_disk`]? Every save of the person's own files
+/// beside config.json asks it too (the key file, src/config/keybinds_file.rs).
+#[cfg(test)]
+pub(crate) fn saves_kept_off_disk() -> bool {
+    SAVES_OFF_DISK.with(|off| off.get())
 }
 
 impl AppConfig {
@@ -1845,9 +1833,7 @@ impl AppConfig {
             voice_filter_mode: state.voice_filter_mode,
             voice_echo_cancel: state.voice_echo_cancel,
             voice_transmit_mode: state.voice_transmit_mode,
-            voice_ptt_key: state.voice_ptt_key.clone(),
             voice_vad_threshold: state.voice_vad_threshold,
-            keybind_overrides: state.keybinds.overrides(),
             timestamp_format: crate::gui::pages::chat::timestamp_format().as_str().to_string(),
             timestamp_zone: crate::gui::pages::chat::timestamp_zone().as_str().to_string(),
             // Never write plaintext key back; use encrypted fields from state
@@ -2248,12 +2234,7 @@ impl AppConfig {
         state.voice_filter_mode = self.voice_filter_mode;
         state.voice_echo_cancel = self.voice_echo_cancel;
         state.voice_transmit_mode = self.voice_transmit_mode;
-        state.voice_ptt_key = self.voice_ptt_key.clone();
         state.voice_vad_threshold = self.voice_vad_threshold;
-        // Game keybinds: defaults plus the user's stored overrides. Rebuilt
-        // from defaults first so a removed override falls back cleanly.
-        state.keybinds = humanity_core::input::bindings::Keybinds::default();
-        state.keybinds.apply_overrides(&self.keybind_overrides);
         // Timestamp display format → the app-wide formatter (process global).
         crate::gui::pages::chat::set_timestamp_format(
             crate::gui::pages::chat::TimestampFormat::from_config_str(&self.timestamp_format),
@@ -3484,6 +3465,10 @@ mod identity_kept;
 
 /// The identity in its own file, identity.json, written only by identity actions (2026-12-01).
 pub mod identity_file;
+
+/// The key files (2026-12-08): data/keybinds.toml's defaults and the person's own keybinds.toml
+/// beside this file, both plain text a person edits in Notepad and the running game reads again.
+pub mod keybinds_file;
 
 /// A test build never reaches the person's own folders (BUG-443).
 #[cfg(test)]

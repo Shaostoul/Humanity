@@ -99,7 +99,6 @@ const NOT_VISUAL = new Set([
   "voice_filter_mode",
   "voice_echo_cancel",
   "voice_transmit_mode",
-  "voice_ptt_key",
   "voice_vad_threshold",
   "chat_connection_collapsed",
   "chat_dm_collapsed",

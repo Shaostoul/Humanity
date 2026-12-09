@@ -23,16 +23,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
     if let PhysicalKey::Code(key) = event.physical_key {
         let pressed = event.state.is_pressed();
 
-        // Rebindable controls (2026-08-12): gameplay keys are
-        // identified by their KeyCode debug name ("KeyW",
-        // "Space", "ShiftLeft" -- the same convention the
-        // voice push key established in v0.490) and resolved
-        // through GuiState::keybinds, so Settings > Controls
-        // rebinds take effect the same frame. Resolved once
-        // per event here. Fixed shortcuts (Esc, the F row,
-        // build-mode Ctrl combos, Ctrl+V paste) still compare
-        // raw KeyCodes below by design -- see
-        // input::bindings::FIXED_BINDS.
+        // EVERY KEY GOES THROUGH THE KEYMAP (2026-12-08). A key is named by its KeyCode debug
+        // name ("KeyW", "Space", "F2": W3C key codes, the names data/keybinds.toml uses) and
+        // resolved through GuiState::keybinds, data/keybinds.toml's defaults with the person's own
+        // key file over them, so a key changed on Settings > Controls or in Notepad works on the
+        // next press. No key is compared here by name: the only KeyCodes below are the three
+        // modifier trackers, which say what is HELD with a key rather than what a key does.
         let key_name = format!("{:?}", key);
         use humanity_core::input::bindings::GameAction as GA;
 
@@ -48,22 +44,39 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             state.shift_held = pressed; // for Ctrl+Shift+Z redo (v0.575)
         }
         if matches!(key, KeyCode::AltLeft | KeyCode::AltRight) {
-            // Hold-Alt free-look cursor (v0.735) — reconcile_cursor
-            // reads this every frame.
             state.alt_held = pressed;
         }
+        let mods = humanity_core::input::bindings::Mods {
+            ctrl: state.ctrl_held,
+            shift: state.shift_held,
+            alt: state.alt_held,
+        };
 
         // Keybind CAPTURE (Settings > Controls, 2026-08-12):
         // while a bind cell is armed, the next key press
-        // becomes that bind (Esc cancels, Delete clears,
-        // reserved keys refuse, taken keys raise a confirm).
+        // becomes that bind (the Back key cancels, Delete
+        // clears, keys the operating system keeps are refused,
+        // taken keys raise a confirm).
         // Full flow + tests: engine::keybind_capture.
         if crate::engine::keybind_capture::handle_keybind_capture(
             &mut state.gui_state,
             &key_name,
+            mods,
             pressed,
         ) {
             return;
+        }
+
+        // What this key does, once per event: every action it drives with the modifiers held
+        // (a release: every action with this key, so a held action lets go). `does` reads it.
+        let acts = state.gui_state.keybinds.actions_for(&key_name, mods, pressed);
+        let does = |a: GA| acts.contains(&a);
+        let back = pressed && does(GA::MenuBack);
+
+        // Hold-to-free-the-cursor (v0.735, Alt as shipped): reconcile_cursor reads this every
+        // frame. Its own flag, apart from `alt_held`, which says only that Alt is down.
+        if does(GA::FreeCursor) {
+            state.free_cursor_held = pressed;
         }
 
         // Escape closes the F10 Cloud dev sidebar FIRST, and does
@@ -88,13 +101,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // repeat would open the menu, and a held Escape on the
         // menu would toggle it open and shut. Only the first
         // press of a hold counts (review finding, 2026-09-18).
-        if key == KeyCode::Escape && pressed && event.repeat {
+        if back && event.repeat {
             return;
         }
-        if key == KeyCode::Escape
-            && pressed
-            && crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state)
-        {
+        if back && crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state) {
             return;
         }
 
@@ -113,7 +123,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // key was released while a panel was open. No action
         // handler below fires on a release (all check `pressed`).
         if state.gui_state.in_world_modal_open() {
-            if key == KeyCode::Escape && pressed {
+            if back {
                 state.gui_state.close_in_world_modals();
             }
             // Repeat-E cycles the open NPC dialogue card's line
@@ -121,7 +131,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             // when the talk card is the open modal: in the chat
             // panel a typed 'e' is just a letter, and the creature
             // editor has a Name text field.
-            if state.gui_state.keybinds.is(GA::Interact, &key_name)
+            if does(GA::Interact)
                 && pressed
                 && state.gui_state.npc_talk_target.is_some()
                 && !state.gui_state.chat_input_active
@@ -145,9 +155,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // trackers clear. The modifiers come from the raw
         // trackers this handler already keeps.
         if state.gui_state.active_page == GuiPage::None
-            && (state.screens.keyboard_captured() || (key == KeyCode::Escape && state.screens.focused.is_some()))
+            && (state.screens.keyboard_captured() || (does(GA::MenuBack) && state.screens.focused.is_some()))
         {
-            let mods = egui::Modifiers {
+            let egui_mods = egui::Modifiers {
                 alt: state.alt_held,
                 ctrl: state.ctrl_held,
                 shift: state.shift_held,
@@ -155,46 +165,45 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 command: state.ctrl_held,
             };
             let typed = event.text.as_ref().map(|t| t.as_str());
-            if state.screens.route_key(&key_name, pressed, typed, mods) && pressed {
+            if state.screens.route_key(&key_name, does(GA::MenuBack), pressed, typed, egui_mods) && pressed {
                 return;
             }
         }
 
         // A built piece in hand (engine/build_place.rs): E builds, R turns, Esc stops.
-        if pressed && crate::engine::build_place::key(state, &key_name, key == KeyCode::Escape, event.repeat) {
+        if pressed && crate::engine::build_place::key(state, &acts, event.repeat) {
             return;
         }
         // Undo/redo in the construction editor (v0.575): Ctrl+Z undo, Ctrl+Shift+Z (or
-        // Ctrl+Y) redo. Gated to build mode so it never fights the chat Ctrl+V path.
-        if pressed && state.ctrl_held && state.gui_state.construction_active {
-            if key == KeyCode::KeyZ && state.shift_held {
+        // Ctrl+Y) redo, Ctrl+D duplicate (v0.600) as shipped. Gated to build mode so it never
+        // fights the chat's paste.
+        if pressed && state.gui_state.construction_active {
+            if does(GA::Redo) {
                 construction_redo(state);
-            } else if key == KeyCode::KeyZ {
+            } else if does(GA::Undo) {
                 construction_undo(state);
-            } else if key == KeyCode::KeyY {
-                construction_redo(state);
-            } else if key == KeyCode::KeyD {
-                construction_duplicate(state); // v0.600: stamp a copy of the selection
+            } else if does(GA::Duplicate) {
+                construction_duplicate(state); // stamp a copy of the selection
             }
         }
-        // Rotate the held STRUCTURE piece with [ and ] (v0.583): 15-degree steps. Only
+        // Rotate the held STRUCTURE piece ([ and ] as shipped, v0.583): 15-degree steps. Only
         // while a structure is held for placement, so it never fights other keys.
         if pressed
             && state.gui_state.construction_active
             && state.gui_state.construction_structure_type.is_some()
         {
-            if key == KeyCode::BracketLeft {
+            if does(GA::RotatePieceLeft) {
                 state.gui_state.construction_structure_yaw =
                     (state.gui_state.construction_structure_yaw - 15.0).rem_euclid(360.0);
-            } else if key == KeyCode::BracketRight {
+            } else if does(GA::RotatePieceRight) {
                 state.gui_state.construction_structure_yaw =
                     (state.gui_state.construction_structure_yaw + 15.0).rem_euclid(360.0);
             }
         }
 
-        // F1 (hold) shows the keymap for the current screen/mode. Works on every
+        // The key list (F1 held, as shipped) for the current screen/mode. Works on every
         // page so you can always see what keys do something here. (v0.465)
-        if key == KeyCode::F1 {
+        if does(GA::KeymapOverlay) {
             state.gui_state.keymap_visible = pressed;
             if pressed && state.gui_state.keymaps.is_empty() {
                 state.gui_state.keymaps =
@@ -203,25 +212,31 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
         // Diagnostics dev-HUD overlays (v0.482): F2 perf, F3 network,
-        // F4 system. Toggle on press; stack in the top-right corner.
-        if key == KeyCode::F2 && pressed {
+        // F4 system as shipped. Toggle on press; stack in the top-right corner.
+        if pressed && does(GA::PerfOverlay) {
             state.gui_state.show_perf_overlay = !state.gui_state.show_perf_overlay;
             return;
         }
-        if key == KeyCode::F3 && pressed {
+        if pressed && does(GA::NetworkOverlay) {
             state.gui_state.show_network_overlay = !state.gui_state.show_network_overlay;
             return;
         }
-        if key == KeyCode::F4 && pressed {
+        if pressed && does(GA::SystemOverlay) {
             state.gui_state.show_system_overlay = !state.gui_state.show_system_overlay;
             return;
         }
-        // F11 (v0.1050, operator request): the live WEATHER
+        // The debug console (F12 as shipped): the latest log lines over everything. Toggled here
+        // with the other developer keys since 2026-12-08 (the console used to read F12 itself).
+        if pressed && does(GA::DebugConsole) {
+            state.gui_state.debug_console_visible = !state.gui_state.debug_console_visible;
+            return;
+        }
+        // F11 as shipped (v0.1050, operator request): the live WEATHER
         // panel. Presets from glassy calm to hurricane, plus
         // condition buttons and wind/intensity sliders. Wind is
         // what the ocean spectrum is built from, so this is
         // also the sea-state control.
-        if key == KeyCode::F11 && pressed {
+        if pressed && does(GA::WeatherPanel) {
             state.gui_state.show_weather_panel =
                 !state.gui_state.show_weather_panel;
             return;
@@ -243,7 +258,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // The rule itself is engine::input::toggle_cloud_dev_panel
         // (2026-09-18): the same function the dev IPC's "f10"
         // verb calls, so the key and the rig cannot diverge.
-        if key == KeyCode::F10 && pressed {
+        if pressed && does(GA::CloudDevPanel) {
             crate::engine::input::toggle_cloud_dev_panel(&mut state.gui_state);
             return;
         }
@@ -253,14 +268,14 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // debug/camera_request.json {"bookmark":"bm-N"}, so a
         // screenshot teleport lands exactly where the operator
         // stood and looked, instead of staring into the dirt.
-        if key == KeyCode::F6 && pressed {
+        if pressed && does(GA::SaveBookmark) {
             state.bookmark_save_requested = true;
             return;
         }
         // F8 (2026-10-24): Mark this moment for the play journal, on any page: a
         // numbered mark with this frame's picture, taken at the end of the frame
         // (engine/play_journal_frame.rs `take_mark`, docs/design/play-journal.md).
-        if key == KeyCode::F8 && pressed {
+        if pressed && does(GA::PlayMark) {
             state.gui_state.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand());
             return;
         }
@@ -275,7 +290,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Cheats-gated like every other dev-travel affordance
         // (the per-frame sync at the top of the loop would
         // force it back off anyway; refusing here says why).
-        if key == KeyCode::F9 && pressed {
+        if pressed && does(GA::DevFlight) {
             if state.gui_state.dev_cheats_active(&state.theme) {
                 let on = !state.gui_state.dev_hover;
                 state.gui_state.dev_hover = on;
@@ -301,27 +316,14 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Voice push key (v0.490): tracked from RAW winit input so
         // it works in-game (where egui isn't focused) AND supports
         // keys egui lacks, like CapsLock (the default push key).
-        // The stored name is the KeyCode debug string (e.g.
-        // "CapsLock", "KeyV"). Also captures a new binding when the
-        // Settings UI is waiting for one.
-        {
-            let name = key_name.clone();
-            if state.gui_state.voice_binding_key {
-                if pressed {
-                    if key != KeyCode::Escape {
-                        // Escape cancels; any other key binds.
-                        state.gui_state.voice_ptt_key = name;
-                        state.gui_state.settings_dirty = true;
-                    }
-                    state.gui_state.voice_binding_key = false;
-                    return;
-                }
-            } else if name == state.gui_state.voice_ptt_key {
-                state.gui_state.voice_ptt_held = pressed;
-            }
+        // A key binding like any other since 2026-12-08 (push_to_talk;
+        // Settings > Audio's push key arms the same capture as the
+        // Controls page). Not consumed: the key may also type.
+        if does(GA::PushToTalk) {
+            state.gui_state.voice_ptt_held = pressed;
         }
 
-        // Ctrl+V clipboard image paste — detected HERE at the
+        // Clipboard image paste (Ctrl+V as shipped) — detected HERE at the
         // raw winit layer because egui-winit intercepts the
         // paste shortcut, reads clipboard TEXT only, and
         // returns early without emitting a V key event. For
@@ -330,9 +332,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // frame (the actual clipboard read + upload lives in
         // chat.rs so the networking/state code stays there).
         // Operator-reported 2026-05-15 (3rd attempt).
-        if key == KeyCode::KeyV && pressed && state.ctrl_held
-            && state.gui_state.active_page == GuiPage::Chat
-        {
+        if pressed && does(GA::PasteImage) && state.gui_state.active_page == GuiPage::Chat {
             state.gui_state.pending_clipboard_paste = true;
         }
 
@@ -348,26 +348,26 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // the popup opened last (gui/layers.rs, the one close path; a popup asking
         // for a decision keeps the press and nothing else moves). A popup is nearer
         // than the pinned help panel: its shade covers the panel (navigation rung 3).
-        if key == KeyCode::Escape && pressed && crate::gui::history::close_popup(&state.egui_ctx) {
+        if back && crate::gui::history::close_popup(&state.egui_ctx) {
             return;
         }
         // Then the pinned help panel (v0.1212): dismissing it is what Esc means
         // while it is up; everything below (showroom cancel, nav back, drop to
         // FPS) happens on the next press, unchanged.
-        if key == KeyCode::Escape && pressed && state.gui_state.help_panel_pinned {
+        if back && state.gui_state.help_panel_pinned {
             state.gui_state.help_panel_pinned = false;
             return;
         }
         // Then the top menu's preview (navigation rung 2, section 10.4 rule 1): the
         // second row goes back to the page's own row at once.
-        if key == KeyCode::Escape && pressed
+        if back
             && !matches!(state.gui_state.active_page, GuiPage::None | GuiPage::MainMenu)
             && crate::gui::pages::escape_menu::end_preview(&state.egui_ctx)
         {
             return;
         }
 
-        if key == KeyCode::Escape && pressed {
+        if back {
             // Esc cancels the showroom cleanly. Leaving showroom_active
             // set would make the next Play render the showroom instead
             // of the world. The character picker (mode 0, opened from a
@@ -410,7 +410,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // when the panel is NOT already open (once open its input
         // has egui focus, so egui_consumed is true and this is
         // skipped; the panel handles Enter-to-send + Esc-to-close).
-        if state.gui_state.keybinds.is(GA::OpenChat, &key_name) && pressed
+        if does(GA::OpenChat) && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.chat_input_active
             && !state.gui_state.showroom_active
@@ -455,14 +455,14 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Tab = HOLD to reveal hidden labels (v0.429): peek markers
         // through walls across owned/explored rooms at x3 distance.
         // Tracks held state (true on press, false on release).
-        if state.gui_state.keybinds.is(GA::RevealPeek, &key_name) {
+        if does(GA::RevealPeek) {
             state.gui_state.reveal_held = pressed;
             if state.gui_state.active_page == GuiPage::None {
                 return; // consume in-game (Tab was inventory pre-v0.429)
             }
         }
         // I opens inventory (took over from Tab when Tab became the reveal peek).
-        if state.gui_state.keybinds.is(GA::Inventory, &key_name) && pressed
+        if does(GA::Inventory) && pressed
             && state.gui_state.active_page == GuiPage::None
         {
             state.gui_state.go(GuiPage::Inventory, crate::gui::How::Beside);
@@ -472,7 +472,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // E opens/pins the targeted machine's info card (walk-up
         // interaction, v0.431). No early return: E still drives
         // input.interact for the ECS interaction system below.
-        if state.gui_state.keybinds.is(GA::Interact, &key_name) && pressed
+        if does(GA::Interact) && pressed
             && state.gui_state.active_page == GuiPage::None
         {
             // Vehicle take-over (Stage 3, v0.690) -- checked FIRST:
@@ -684,7 +684,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
-            let slot = state.gui_state.keybinds.hotbar_slot(&key_name);
+            let slot = humanity_core::input::bindings::HOTBAR.iter().position(|a| does(*a));
             if let Some(i) = slot {
                 let id = state
                     .gui_state
@@ -708,7 +708,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // F swings the held tool (or bare hands) at the faced
         // creature (v0.765). The frame bridge settles it with
         // the worn hands-slot weapon's damage + reach.
-        if state.gui_state.keybinds.is(GA::AttackSwing, &key_name)
+        if does(GA::AttackSwing)
             && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
@@ -722,7 +722,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // its values into the edit buffers runs next frame in
         // the main loop (queries live there); opening frees the
         // cursor + disables look/move via the modal guard above.
-        if state.gui_state.keybinds.is(GA::CreatureEditor, &key_name)
+        if does(GA::CreatureEditor)
             && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
@@ -744,7 +744,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // default so the sky (stars + the real solar system) shows through the
         // open top; on for a sealed look or atmosphere tests. Also exposed as a
         // checkbox on the Settings page (GUI-first).
-        if state.gui_state.keybinds.is(GA::ToggleRoof, &key_name) && pressed
+        if does(GA::ToggleRoof) && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
@@ -757,7 +757,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // the ship reads as a vessel from outside; off for unobstructed
         // interior screenshots or a clear top-down build view. Also exposed
         // as a Settings checkbox next to Show roof (GUI-first).
-        if state.gui_state.keybinds.is(GA::ToggleHull, &key_name) && pressed
+        if does(GA::ToggleHull) && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
@@ -767,7 +767,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
 
         // B toggles the construction editor (v0.455): craft each room's walls
         // live. On open, mirror the live layout into the editable GuiState.
-        if state.gui_state.keybinds.is(GA::BuildEditor, &key_name) && pressed
+        if does(GA::BuildEditor) && pressed
             && state.gui_state.active_page == GuiPage::None
             && !state.gui_state.showroom_active
         {
@@ -783,12 +783,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
-        // Camera + movement route through the rebindable keymap
-        // (2026-08-12): resolve the key to its single action and
-        // forward it. Replaces process_keyboard's hardcoded
-        // W/A/S/D/F/V/M/O/Q/E match in camera.rs.
-        let key_action = state.gui_state.keybinds.action_for(&key_name);
-        if let Some(act) = key_action {
+        // Camera + movement route through the keymap (2026-08-12):
+        // every action the key drives is forwarded (one, as shipped:
+        // one key does one thing). Replaces process_keyboard's
+        // hardcoded W/A/S/D/F/V/M/O/Q/E match in camera.rs.
+        for &act in &acts {
             // The controller takes it, and a key going down
             // releases the probe hold (the pin exists only for
             // scripted captures; a human at the keys wins at
@@ -802,14 +801,16 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             .get::<InputState>("input_state")
             .cloned()
             .unwrap_or_default();
-        match key_action {
-            Some(GA::MoveForward) => input.forward = pressed,
-            Some(GA::MoveBack) => input.backward = pressed,
-            Some(GA::MoveLeft) => input.left = pressed,
-            Some(GA::MoveRight) => input.right = pressed,
-            Some(GA::Jump) => input.jump = pressed,
-            Some(GA::Interact) => input.interact = pressed,
-            _ => {}
+        for &act in &acts {
+            match act {
+                GA::MoveForward => input.forward = pressed,
+                GA::MoveBack => input.backward = pressed,
+                GA::MoveLeft => input.left = pressed,
+                GA::MoveRight => input.right = pressed,
+                GA::Jump => input.jump = pressed,
+                GA::Interact => input.interact = pressed,
+                _ => {}
+            }
         }
         // Dead players do not walk: freeze movement input while
         // the death screen is up (v0.745). Held keys clear too.

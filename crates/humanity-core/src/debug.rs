@@ -46,17 +46,13 @@ pub fn drain_debug_log() -> Vec<String> {
     }
 }
 
-/// Draw the debug console overlay (F12 toggle).
+/// Draw the debug console overlay, while `visible` (its key, `debug_console` in data/keybinds.toml,
+/// F12 by default, toggles it in the engine's key handler, src/engine/frame_keys.rs).
 ///
 /// Renders a semi-transparent panel at the bottom of the screen showing
 /// the most recent log lines. Includes a scrollable area and a Clear button.
 #[cfg(feature = "native")]
 pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visible: &mut bool) {
-    // F12 toggle
-    if ctx.input(|i| i.key_pressed(egui::Key::F12)) {
-        *visible = !*visible;
-    }
-
     if !*visible {
         return;
     }

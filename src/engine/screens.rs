@@ -625,16 +625,17 @@ impl Screens {
     }
 
     /// Route a key event (and the text it typed, if any) to the focused
-    /// screen while its page wants keyboard input. Escape always releases
-    /// focus instead. Returns true when the screen took the event, in which
-    /// case the caller runs no gameplay handler for it.
+    /// screen while its page wants keyboard input. The Back key (`back`: the
+    /// keymap's menu_back, Escape as shipped) always releases focus instead.
+    /// Returns true when the screen took the event, in which case the caller
+    /// runs no gameplay handler for it.
     ///
     /// `key_name` is the winit `KeyCode` debug name ("KeyA", "Digit1",
     /// "Enter", "ArrowLeft"); egui's `Key::from_name` reads the un-prefixed
     /// forms, so the two prefixes are stripped here.
-    pub fn route_key(&mut self, key_name: &str, pressed: bool, text: Option<&str>, modifiers: egui::Modifiers) -> bool {
+    pub fn route_key(&mut self, key_name: &str, back: bool, pressed: bool, text: Option<&str>, modifiers: egui::Modifiers) -> bool {
         let Some(si) = self.focused else { return false };
-        if key_name == "Escape" {
+        if back {
             if pressed {
                 self.set_focus(None);
             }

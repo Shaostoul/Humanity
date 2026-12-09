@@ -146,7 +146,7 @@ In egui 0.31 the mouse's side buttons are `PointerButton::Extra1` and `Extra2`; 
 winit's `MouseButton::Back` to `Extra1` and `Forward` to `Extra2`, and winit on Windows maps
 `WM_XBUTTONDOWN` with `XBUTTON1` to `Back` and `XBUTTON2` to `Forward` (read in the crates'
 sources, egui-winit 0.31.1 `lib.rs` and winit 0.30.13 `platform_impl/windows/event_loop.rs`). The
-game's rebindable actions (`crates/humanity-core/src/input/bindings.rs`, `ACTIONS`) are keyboard keys only, and its
+game's key bindings (`data/keybinds.toml`, with the person's own keybinds.toml over it since 2026-12-08) are keyboard keys only, and its
 own mouse handling (`src/engine/frame_mouse.rs`) reads only the left and right buttons; nothing in the code reads
 `Extra1`, `Extra2` or winit's `Back` and `Forward`. One trap: egui's text box moves the cursor a
 word left or right on **Alt+Left and Alt+Right** as well as Ctrl (`text_selection/cursor_range.rs`:
@@ -768,7 +768,7 @@ One press does the first of these that applies:
   the HUD is its own frame. Escape brings back the page you left, with its menus. The urgent layer
   and tooltips still show over the world.
 - **The mouse's back and forward buttons in the world are game buttons, unbound by default**,
-  bindable in Settings > Controls (`bindings.rs` gains mouse button names beside its key names; the
+  bindable in Settings > Controls (`data/keybinds.toml` gains mouse button names beside its key names; the
   game's own buttons are the left and right ones today, handled in `src/engine/frame_mouse.rs`). They never leave the world: a gaming mouse's
   side buttons are pressed by a gripping thumb, and being thrown out to a menu mid-fight is worse
   than pressing Escape. (Question 4: the other way is "back leaves the world like Escape".)
@@ -789,9 +789,10 @@ One press does the first of these that applies:
   pointer); **Up** returns; Enter or Space opens; **Escape** ends a preview and returns to the page.
 - **F6 and Shift+F6** jump between the regions (the primary row, the secondary row, the page, the
   footer), as Windows programs and browsers do.
-- **The new keys are data:** Back, Forward, F6 and the mouse's side buttons go into the keymap files
-  the help panel lists (`data/keymaps.ron` on the desktop, `data/keybindings/web.json` on the
-  website).
+- **The new keys are data:** Back, Forward, F6 and the mouse's side buttons go into the keymap: on
+  the desktop `data/keybinds.toml` (Back and Forward are its `history_back` and `history_forward`
+  since 2026-12-08), which the help panel's list (`data/keymaps.ron`) names by action; on the website
+  `data/keybindings/web.json`, its own page shortcuts (the website does not run the 3D game).
 - **Names and states:** every button carries its words (also in Icons only mode, as its accessible
   name) and its hint by key; the page's button says it is the current one (the website's
   `aria-current="page"`, its category's button `aria-current="true"`); the two rows are two `<nav>`

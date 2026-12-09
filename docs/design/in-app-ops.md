@@ -104,6 +104,8 @@ Server Settings (native `src/gui/pages/server_settings.rs` + web) already does a
 
 Also: the theme system is the gold standard, `theme_editor_coverage` test ENFORCES that 100% of theme tokens are editable in-app. The action registry should eventually get the same kind of coverage test ("every admin action is reachable in the GUI").
 
+The keys are the same in both directions (2026-12-08): every key the game reads is in `data/keybinds.toml` and the person's own `keybinds.toml` beside config.json, and Settings > Controls changes, resets and opens that same file (Open my key file, Show the folder, Open the defaults), so nothing about keys needs a shell, and nothing needs the app either: a text editor works while the game runs. No CLI debt to list.
+
 ## Build order (recommendation)
 
 1. **System/Health dashboard (read-only)**, lowest risk, fastest, immediately replaces a bunch of SSH. Live uptime/disk/version/watchdog/cert in Server Settings. Proves the read path + a small `/api/admin/system` endpoint. **Done** (web v0.287.0, native v0.720.0).

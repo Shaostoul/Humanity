@@ -594,7 +594,7 @@ fn full_window_keeps_close_inside_it_at_every_size_and_font_size() {
         let mut out = None;
         for _ in 0..4 {
             let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
-            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
+            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size, &Default::default());
             out = Some(ctx.run_pass(input, |ctx| draw_video_window(ctx, &theme, &mut videos)));
         }
         let out = out.expect("four passes ran");

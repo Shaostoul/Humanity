@@ -468,6 +468,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     if humanity_core::audio::start_volume::take_unsaved() {
         state.gui_state.settings_dirty = true;
     }
+    // A key changed on Settings > Controls: the person's own key file is written (never
+    // config.json, 2026-12-08: config/keybinds_file.rs).
+    crate::config::keybinds_file::save_if_changed(&mut state.gui_state);
     // ── Apply settings changes from GUI to engine ──
     if state.gui_state.settings_dirty {
         state.gui_state.settings_dirty = false;

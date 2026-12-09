@@ -65,16 +65,16 @@ pub fn escape_closes_cloud_dev(gui: &mut GuiState) -> bool {
 /// 2026-10-04: they needed Alt held) and while dead (the Respawn button
 /// needs the cursor). Everything else is first-person play: grabbed.
 pub(crate) fn cursor_want_free(state: &EngineState) -> bool {
-    cursor_free_for(&state.gui_state, state.alt_held)
+    cursor_free_for(&state.gui_state, state.free_cursor_held)
 }
 
 /// `cursor_want_free` read from the flags alone, so a test needs no window
 /// (2026-10-04). Every term is described on `cursor_want_free`.
-pub fn cursor_free_for(gui: &GuiState, alt_held: bool) -> bool {
+pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
     gui.active_page != GuiPage::None
         || gui.showroom_active
         || gui.construction_active
-        || alt_held
+        || free_cursor_held
         || gui.cloud_dev_sidebar_expanded()
         || gui.in_world_modal_open()
         || gui.in_world_panel_open()
@@ -91,9 +91,9 @@ pub fn cursor_free_for(gui: &GuiState, alt_held: bool) -> bool {
 /// camera controller decides. Anything that frees the cursor in first person
 /// must also be off here, or the camera turns under the pointer the player
 /// is aiming at a button (`a_panel_that_frees_the_cursor_also_stops_the_look`).
-pub fn mouse_look_allowed(gui: &GuiState, alt_held: bool) -> bool {
+pub fn mouse_look_allowed(gui: &GuiState, free_cursor_held: bool) -> bool {
     gui.active_page == GuiPage::None
-        && !alt_held
+        && !free_cursor_held
         && !gui.cloud_dev_sidebar_expanded()
         && !gui.in_world_modal_open()
         && !gui.in_world_panel_open()

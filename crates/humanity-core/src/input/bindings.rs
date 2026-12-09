@@ -1,146 +1,177 @@
-//! Rebindable game keybinds (Settings > Controls, 2026-08-12).
+//! Key bindings: which key drives which action (Settings > Controls since 2026-08-12; the keys
+//! moved into data files on 2026-12-08).
 //!
-//! The single source of truth for which physical key drives which game
-//! action. lib.rs's raw winit handler resolves every key event through
-//! [`Keybinds`] instead of comparing against hardcoded `KeyCode`s, so a
-//! player can rebind movement, interaction, camera, and world toggles from
-//! Settings > Controls and the game honours it the same frame.
+//! WHERE THE KEYS LIVE. Operator, 2026-12-08: "Can we not make all bindings rebindable in a human
+//! readable format editable with a text editor like notepad++? The notepad fallback always ensure
+//! people can edit variables we want editable without requiring rebuilding the exe." So:
+//! - `data/keybinds.toml` holds the DEFAULT key of every action (built into the exe as well, and read
+//!   from the data folder first, as every data file is: `embedded_data.rs`).
+//! - The person's own `keybinds.toml`, beside their config.json, holds only what they changed, in the
+//!   same format; Settings > Controls writes it and nothing else (src/config/keybinds_file.rs).
+//! - Both are read again while the game runs (the data folder's watcher); a file that does not read
+//!   is refused whole, the keys stay as they were, and the screen says which line and why
+//!   ([`super::keymap_file`]).
+//! - The website has no copy of this keymap, because the website does not run the 3D game (its own
+//!   page shortcuts are `data/keybindings/web.json`); the web-mirrors-native rule has nothing to
+//!   mirror here.
 //!
-//! Key identity convention: the `format!("{:?}", winit::keyboard::KeyCode)`
-//! debug name, e.g. "KeyW", "Space", "ShiftLeft", "Digit1", "CapsLock".
-//! This matches the voice push-to-talk key convention established in v0.490
-//! (`GuiState::voice_ptt_key`), and keeps this module free of a winit
-//! dependency so it compiles under every feature set (relay included,
-//! because `AppConfig` carries the override list).
+//! THIS MODULE holds what code must: the actions (each one welded to the handler that does it), their
+//! stable ids, the chord grammar, the live map and its one rule (one key, one action). No key is
+//! written here as a default: `no_key_is_written_into_rust_as_a_default` reads this file and fails
+//! on one.
 //!
-//! Each action has a PRIMARY and an optional SECONDARY key. Defaults live in
-//! [`ACTIONS`]; only NON-default binds persist to the config
-//! ([`Keybinds::overrides`]), so a future default change reaches everyone who
-//! has not overridden that action.
-//!
-//! Invariant: one key resolves to at most ONE action. [`Keybinds::try_bind`]
-//! refuses a key another action holds (returning the holder so the UI can
-//! offer a confirmed steal via [`Keybinds::force_bind`]), which is what makes
-//! `action_for` a function and not a broadcast.
-//!
-//! NOT routed through this map (fixed, listed in [`FIXED_BINDS`] so the
-//! Controls page can say so): Esc (menu/back/cancel), the F1..F12
-//! dev/diagnostic row, hold-Alt free-look, the build-mode Ctrl shortcuts,
-//! and Ctrl+V chat paste. Their handlers in lib.rs still compare raw
-//! `KeyCode`s; converting them is tracked work, not silent debt.
+//! KEY NAMES are W3C key codes, which are winit's `KeyCode` names (`key_names.rs`): the handler
+//! names a key `format!("{:?}", KeyCode)` and asks [`Keybinds::matches`]. A CHORD is a key with the
+//! modifiers held, stored as `Ctrl+Shift+Alt+KeyZ` (that order, those words, any of the three). A
+//! key bound ALONE works whatever modifiers are held (so walking and sprinting mix); a chord with
+//! modifiers needs exactly those held (so Ctrl+Z undoes and Ctrl+Shift+Z redoes).
 
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::{Arc, OnceLock};
 
-/// Every rebindable game action. One variant per handler site that consults
-/// the map; an action only exists here if code somewhere honours it (this is
-/// why the list is code, not a data file: each variant is welded to an input
-/// handler, exactly like a settings field is welded to its consumer).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum GameAction {
+use super::key_names;
+use crate::i18n::{t, t_dyn, tf};
+
+/// Declares the actions: the enum, the list of them all (so a test can hold every one to a default
+/// in the data file) and each one's stable id, the name the files use. One line each, so the three
+/// cannot drift.
+macro_rules! game_actions {
+    ($($(#[$meta:meta])* $variant:ident => $id:literal,)*) => {
+        /// Every action a key can drive. An action exists here only if code somewhere does it; its
+        /// keys, its group on the Controls page and its words are data (data/keybinds.toml,
+        /// data/i18n/en.json `controls.action.<id>`).
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub enum GameAction {
+            $($(#[$meta])* $variant,)*
+        }
+
+        impl GameAction {
+            /// Every action, in declaration order.
+            pub const ALL: &'static [GameAction] = &[$(GameAction::$variant,)*];
+
+            /// The stable id the keymap files name this action by.
+            pub fn id(self) -> &'static str {
+                match self {
+                    $(GameAction::$variant => $id,)*
+                }
+            }
+        }
+    };
+}
+
+game_actions! {
     // Movement (held)
-    MoveForward,
-    MoveBack,
-    MoveLeft,
-    MoveRight,
-    /// Space: jump on foot, ascend in dev flight.
-    Jump,
-    /// Shift: sprint on foot, descend in dev flight.
-    Sprint,
-    /// C (held): crouch on foot (character animation rung 2a, 2026-11-09): the walk slows to the
-    /// crouch pace, the view lowers, the body crouches and others see it.
-    Crouch,
+    MoveForward => "move_forward",
+    MoveBack => "move_back",
+    MoveLeft => "move_left",
+    MoveRight => "move_right",
+    /// Jump on foot; ascend in dev flight; an elevator's car up one stop.
+    Jump => "jump",
+    /// Sprint on foot; descend in dev flight; an elevator's car down one stop.
+    Sprint => "sprint",
+    /// Held (or toggled, Settings > Controls > Crouch) to crouch on foot (character animation rung 2a).
+    Crouch => "crouch",
     // Interaction
-    /// E: talk / doors / machines / vehicles; banks right in dev flight.
-    Interact,
-    /// F: swing the held tool (or bare hands) at the faced creature.
-    AttackSwing,
-    Inventory,
-    /// Tab (hold): peek hidden labels through walls.
-    RevealPeek,
-    /// Enter: open the in-world chat panel.
-    OpenChat,
-    // Hotbar (HUD ability bar slots 1..9)
-    Hotbar1,
-    Hotbar2,
-    Hotbar3,
-    Hotbar4,
-    Hotbar5,
-    Hotbar6,
-    Hotbar7,
-    Hotbar8,
-    Hotbar9,
+    /// Talk, doors, machines, vehicles, seats; banks right in dev flight; builds a piece in hand.
+    Interact => "interact",
+    /// Swing the held tool (or bare hands) at the faced creature; takes down a piece in hand.
+    AttackSwing => "attack_swing",
+    Inventory => "inventory",
+    /// Held: peek hidden labels through walls.
+    RevealPeek => "reveal_peek",
+    /// Open the in-world chat panel.
+    OpenChat => "open_chat",
+    // Hotbar (the HUD ability bar's slots 1 to 9)
+    Hotbar1 => "hotbar_1",
+    Hotbar2 => "hotbar_2",
+    Hotbar3 => "hotbar_3",
+    Hotbar4 => "hotbar_4",
+    Hotbar5 => "hotbar_5",
+    Hotbar6 => "hotbar_6",
+    Hotbar7 => "hotbar_7",
+    Hotbar8 => "hotbar_8",
+    Hotbar9 => "hotbar_9",
     // Camera
-    /// V: toggle first / third person. (Was F or V; F now belongs to
-    /// AttackSwing alone, so one key means one thing.)
-    ToggleView,
-    /// M: enter / leave the orbit camera.
-    OrbitCamera,
-    /// O: perspective / orthographic toggle (orbit camera only).
-    ToggleOrtho,
-    /// Q: swap the third-person shoulder; banks left in dev flight.
-    ShoulderSwap,
-    // World / build
-    /// B: open / close the construction editor.
-    BuildEditor,
-    /// R: show / hide the home roof. While a built piece is in hand
-    /// (engine/build_place.rs) it turns the piece a quarter instead.
-    ToggleRoof,
-    /// H: show / hide the ship hull wrap.
-    ToggleHull,
-    /// G: walk-up creature editor (Dev play mode + cheats only).
-    CreatureEditor,
+    /// First or third person.
+    ToggleView => "toggle_view",
+    /// Enter or leave the orbit camera.
+    OrbitCamera => "orbit_camera",
+    /// Perspective or orthographic (orbit camera only).
+    ToggleOrtho => "toggle_ortho",
+    /// Swap the third-person shoulder; banks left in dev flight.
+    ShoulderSwap => "shoulder_swap",
+    /// Held: free the mouse cursor in the world (v0.735).
+    FreeCursor => "free_cursor",
+    // World
+    /// Open or close the construction editor.
+    BuildEditor => "build_editor",
+    /// Show or hide the home's roof; turns a built piece in hand a quarter (engine/build_place.rs).
+    ToggleRoof => "toggle_roof",
+    /// Show or hide the ship's hull wrap.
+    ToggleHull => "toggle_hull",
+    /// The walk-up creature editor (Dev play mode and cheats only).
+    CreatureEditor => "creature_editor",
+    // The construction editor
+    Undo => "undo",
+    Redo => "redo",
+    /// Stamp a copy of the selection.
+    Duplicate => "duplicate",
+    /// Turn the held structure piece 15 degrees one way or the other.
+    RotatePieceLeft => "rotate_piece_left",
+    RotatePieceRight => "rotate_piece_right",
+    // On every screen
+    /// Close what is nearest, go back a page, or go into the world (gui/history.rs `escape`);
+    /// cancels a key capture on the Controls page.
+    MenuBack => "menu_back",
+    /// Held: the keymap overlay for the current screen.
+    KeymapOverlay => "keymap_overlay",
+    /// Back and forward through the pages visited (navigation rung 4); never while a text box has
+    /// the keyboard, where the same keys may move the cursor.
+    HistoryBack => "history_back",
+    HistoryForward => "history_forward",
+    /// The Font Size setting, which is the whole app's zoom (gui/font_size.rs).
+    FontLarger => "font_larger",
+    FontSmaller => "font_smaller",
+    FontReset => "font_reset",
+    /// Fold or unfold the chat footer (gui/bottom_strip/chat_footer.rs).
+    ChatFooterFold => "chat_footer_fold",
+    /// Paste a clipboard image on the Chat page.
+    PasteImage => "paste_image",
+    /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).
+    PushToTalk => "push_to_talk",
+    // Diagnostics and developer tools
+    PerfOverlay => "perf_overlay",
+    NetworkOverlay => "network_overlay",
+    SystemOverlay => "system_overlay",
+    /// Save the camera's place and aim to debug/bookmarks.json.
+    SaveBookmark => "save_bookmark",
+    /// Mark this moment for the play journal.
+    PlayMark => "play_mark",
+    /// Dev flight on or off (cheats).
+    DevFlight => "dev_flight",
+    CloudDevPanel => "cloud_dev_panel",
+    WeatherPanel => "weather_panel",
+    DebugConsole => "debug_console",
 }
 
-/// Static description of one action: stable config id, UI label, UI group,
-/// and the default keys. `default_secondary` empty = no secondary default.
-pub struct ActionInfo {
-    pub action: GameAction,
-    pub id: &'static str,
-    pub label: &'static str,
-    pub category: &'static str,
-    pub default_primary: &'static str,
-    pub default_secondary: &'static str,
+impl GameAction {
+    /// The action a file names, or None.
+    pub fn from_id(id: &str) -> Option<GameAction> {
+        Self::ALL.iter().copied().find(|a| a.id() == id)
+    }
+
+    /// The action's name as a person reads it (data/i18n/en.json `controls.action.<id>`).
+    pub fn label(self) -> &'static str {
+        t_dyn(&format!("controls.action.{}", self.id()))
+    }
+
+    /// The i18n key of the action's plain-language hint.
+    pub fn hint_key(self) -> String {
+        format!("controls.action.{}_hint", self.id())
+    }
 }
 
-/// The canonical action table, in the order the Controls page displays.
-pub const ACTIONS: &[ActionInfo] = &[
-    ActionInfo { action: GameAction::MoveForward, id: "move_forward", label: "Move forward", category: "Movement", default_primary: "KeyW", default_secondary: "" },
-    ActionInfo { action: GameAction::MoveBack, id: "move_back", label: "Move back", category: "Movement", default_primary: "KeyS", default_secondary: "" },
-    ActionInfo { action: GameAction::MoveLeft, id: "move_left", label: "Move left", category: "Movement", default_primary: "KeyA", default_secondary: "" },
-    ActionInfo { action: GameAction::MoveRight, id: "move_right", label: "Move right", category: "Movement", default_primary: "KeyD", default_secondary: "" },
-    ActionInfo { action: GameAction::Jump, id: "jump", label: "Jump / fly up", category: "Movement", default_primary: "Space", default_secondary: "" },
-    ActionInfo { action: GameAction::Sprint, id: "sprint", label: "Sprint / fly down", category: "Movement", default_primary: "ShiftLeft", default_secondary: "ShiftRight" },
-    ActionInfo { action: GameAction::Crouch, id: "crouch", label: "Crouch", category: "Movement", default_primary: "KeyC", default_secondary: "" },
-    ActionInfo { action: GameAction::Interact, id: "interact", label: "Interact / talk", category: "Interaction", default_primary: "KeyE", default_secondary: "" },
-    ActionInfo { action: GameAction::AttackSwing, id: "attack_swing", label: "Swing tool / attack", category: "Interaction", default_primary: "KeyF", default_secondary: "" },
-    ActionInfo { action: GameAction::Inventory, id: "inventory", label: "Inventory", category: "Interaction", default_primary: "KeyI", default_secondary: "" },
-    ActionInfo { action: GameAction::RevealPeek, id: "reveal_peek", label: "Reveal labels (hold)", category: "Interaction", default_primary: "Tab", default_secondary: "" },
-    ActionInfo { action: GameAction::OpenChat, id: "open_chat", label: "Open chat panel", category: "Interaction", default_primary: "Enter", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar1, id: "hotbar_1", label: "Ability 1", category: "Hotbar", default_primary: "Digit1", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar2, id: "hotbar_2", label: "Ability 2", category: "Hotbar", default_primary: "Digit2", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar3, id: "hotbar_3", label: "Ability 3", category: "Hotbar", default_primary: "Digit3", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar4, id: "hotbar_4", label: "Ability 4", category: "Hotbar", default_primary: "Digit4", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar5, id: "hotbar_5", label: "Ability 5", category: "Hotbar", default_primary: "Digit5", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar6, id: "hotbar_6", label: "Ability 6", category: "Hotbar", default_primary: "Digit6", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar7, id: "hotbar_7", label: "Ability 7", category: "Hotbar", default_primary: "Digit7", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar8, id: "hotbar_8", label: "Ability 8", category: "Hotbar", default_primary: "Digit8", default_secondary: "" },
-    ActionInfo { action: GameAction::Hotbar9, id: "hotbar_9", label: "Ability 9", category: "Hotbar", default_primary: "Digit9", default_secondary: "" },
-    ActionInfo { action: GameAction::ToggleView, id: "toggle_view", label: "First / third person", category: "Camera", default_primary: "KeyV", default_secondary: "" },
-    ActionInfo { action: GameAction::OrbitCamera, id: "orbit_camera", label: "Orbit camera", category: "Camera", default_primary: "KeyM", default_secondary: "" },
-    ActionInfo { action: GameAction::ToggleOrtho, id: "toggle_ortho", label: "Ortho view (orbit cam)", category: "Camera", default_primary: "KeyO", default_secondary: "" },
-    ActionInfo { action: GameAction::ShoulderSwap, id: "shoulder_swap", label: "Shoulder swap / roll", category: "Camera", default_primary: "KeyQ", default_secondary: "" },
-    ActionInfo { action: GameAction::BuildEditor, id: "build_editor", label: "Construction editor", category: "World", default_primary: "KeyB", default_secondary: "" },
-    ActionInfo { action: GameAction::ToggleRoof, id: "toggle_roof", label: "Toggle roof / turn a piece being placed", category: "World", default_primary: "KeyR", default_secondary: "" },
-    ActionInfo { action: GameAction::ToggleHull, id: "toggle_hull", label: "Toggle hull", category: "World", default_primary: "KeyH", default_secondary: "" },
-    ActionInfo { action: GameAction::CreatureEditor, id: "creature_editor", label: "Creature editor (dev)", category: "World", default_primary: "KeyG", default_secondary: "" },
-];
-
-/// Display order of the category groups on the Controls page.
-pub const CATEGORIES: &[&str] = &["Movement", "Interaction", "Camera", "World", "Hotbar"];
-
-/// Hotbar actions in slot order, so lib.rs can map a key press to a slot
-/// index without spelling out nine comparisons.
+/// Hotbar actions in slot order, so the key handler maps a press to a slot index.
 pub const HOTBAR: &[GameAction] = &[
     GameAction::Hotbar1,
     GameAction::Hotbar2,
@@ -153,476 +184,450 @@ pub const HOTBAR: &[GameAction] = &[
     GameAction::Hotbar9,
 ];
 
-/// Fixed (not rebindable) shortcuts, shown on the Controls page so the list
-/// there is a truthful, complete reference: (keys, what it does). Converting
-/// one of these to a rebindable action means moving its row into [`ACTIONS`]
-/// and routing its lib.rs handler through the map.
-pub const FIXED_BINDS: &[(&str, &str)] = &[
-    ("Esc", "Menu / back / close panel; cancels a key capture"),
-    ("F1 (hold)", "Keymap overlay for the current screen"),
-    ("F2", "Performance overlay (FPS, frame graph)"),
-    ("F3", "Network overlay"),
-    ("F4", "System overlay (RAM, uptime)"),
-    ("F6", "Save location bookmark (dev)"),
-    ("F8", "Mark this moment for the play journal (dev)"),
-    ("F9", "Dev flight on / off (cheats)"),
-    ("F10", "Cloud dev panel (dev)"),
-    ("F11", "Weather panel"),
-    ("F12", "Debug console"),
-    ("Alt (hold)", "Free the cursor while in-world"),
-    ("Ctrl+Z / Ctrl+Y", "Undo / redo (construction editor)"),
-    ("Ctrl+D", "Duplicate selection (construction editor)"),
-    ("[ / ]", "Rotate held piece 15 degrees (construction editor)"),
-    ("Ctrl+V", "Paste a clipboard image (Chat page)"),
-    ("Ctrl+Plus / Ctrl+Minus / Ctrl+0", "Font size larger / smaller / back to 100% (Settings > Appearance)"),
-    ("Enter", "Send message (while the chat input is open)"),
-    ("1-9", "See Hotbar binds above; cast HUD abilities"),
-];
+/// The modifiers held with a key. Ctrl is Control or, on a Mac, Command (the key handler tracks
+/// both as one).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Mods {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
 
-/// Keys the capture flow refuses outright, with the reason shown to the user.
-/// Esc and Delete are capture controls (cancel / clear); the F row is the
-/// dev/diagnostic surface whose handlers run before the game keymap; Ctrl,
-/// Alt and the OS key are shortcut modifiers tracked separately in lib.rs, so
-/// binding a game action to them would double-fire. Shift stays bindable on
-/// purpose: it IS the default sprint key.
-pub fn reserved_reason(key_name: &str) -> Option<&'static str> {
-    match key_name {
-        "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11" | "F12" => {
-            Some("Function keys are reserved for the dev and diagnostic tools.")
-        }
-        "ControlLeft" | "ControlRight" | "SuperLeft" | "SuperRight" => {
-            Some("Ctrl and the OS key are shortcut modifiers and cannot be game binds.")
-        }
-        "AltLeft" | "AltRight" => {
-            Some("Alt is the hold-to-free-the-cursor key and cannot be a game bind.")
-        }
-        _ => None,
+impl Mods {
+    pub const NONE: Mods = Mods { ctrl: false, shift: false, alt: false };
+
+    fn any(self) -> bool {
+        self.ctrl || self.shift || self.alt
     }
 }
 
-/// One persisted override row: the action id plus the full bind pair as the
-/// user left it. Only actions that differ from their defaults are stored.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
-pub struct KeybindOverride {
-    pub action: String,
-    #[serde(default)]
-    pub primary: String,
-    #[serde(default)]
-    pub secondary: String,
+/// The modifier words of the chord grammar, in their written order.
+const CTRL: &str = "Ctrl";
+const SHIFT: &str = "Shift";
+const ALT: &str = "Alt";
+
+/// A chord as stored: `Ctrl+Shift+Alt+<code>`, the modifiers held (in that order) and the key code.
+pub fn chord_text(mods: Mods, code: &str) -> String {
+    let mut s = String::new();
+    for (on, word) in [(mods.ctrl, CTRL), (mods.shift, SHIFT), (mods.alt, ALT)] {
+        if on {
+            s.push_str(word);
+            s.push('+');
+        }
+    }
+    s.push_str(code);
+    s
 }
 
-/// Outcome of a bind attempt. `Conflict` carries the action currently
-/// holding the key so the UI can name it and offer a confirmed steal.
+/// A stored chord's modifiers and key code. Stored chords are canonical (every way into the map
+/// checks them), so this only splits.
+pub fn split_chord(chord: &str) -> (Mods, &str) {
+    let mut mods = Mods::NONE;
+    let mut rest = chord;
+    while let Some((word, tail)) = rest.split_once('+') {
+        match word {
+            CTRL => mods.ctrl = true,
+            SHIFT => mods.shift = true,
+            ALT => mods.alt = true,
+            _ => break,
+        }
+        rest = tail;
+    }
+    (mods, rest)
+}
+
+/// Why a chord written in a file cannot be used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChordProblem {
+    /// An empty string.
+    Empty,
+    /// No key is called that.
+    UnknownKey(String),
+    /// A modifier that is not Ctrl, Shift or Alt.
+    UnknownModifier(String),
+    /// The operating system acts on it first; the i18n key of the reason.
+    Reserved(&'static str),
+}
+
+/// Read a chord as a person writes it ("Ctrl+Shift+Z", "space", "W") into its stored form
+/// ("Ctrl+Shift+KeyZ", "Space", "KeyW"). Modifiers in any case and order; Control is Ctrl.
+pub fn parse_chord(text: &str) -> Result<String, ChordProblem> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Err(ChordProblem::Empty);
+    }
+    let parts: Vec<&str> = text.split('+').map(str::trim).collect();
+    let (key, modifiers) = parts.split_last().expect("split yields at least one part");
+    let mut mods = Mods::NONE;
+    for word in modifiers {
+        if word.eq_ignore_ascii_case(CTRL) || word.eq_ignore_ascii_case("control") {
+            mods.ctrl = true;
+        } else if word.eq_ignore_ascii_case(SHIFT) {
+            mods.shift = true;
+        } else if word.eq_ignore_ascii_case(ALT) {
+            mods.alt = true;
+        } else if key_names::is_os_modifier_word(word) {
+            return Err(ChordProblem::Reserved(key_names::SUPER_REASON));
+        } else {
+            return Err(ChordProblem::UnknownModifier(word.to_string()));
+        }
+    }
+    let code = key_names::canonical(key).ok_or_else(|| ChordProblem::UnknownKey(key.to_string()))?;
+    let chord = chord_text(mods, code);
+    if let Some(why) = reserved_reason(&chord) {
+        return Err(ChordProblem::Reserved(why));
+    }
+    Ok(chord)
+}
+
+/// The i18n key of why the operating system keeps this stored chord, or None when the game may
+/// have it. Matches the key alone too: the Windows key is the system's with or without Ctrl.
+pub fn reserved_reason(chord: &str) -> Option<&'static str> {
+    let (mods, code) = split_chord(chord);
+    key_names::OS_RESERVED.iter().find_map(|(written, why)| {
+        let (want_mods, want_key) = split_written(written)?;
+        let alone = !want_mods.any();
+        (want_key == code && (alone || want_mods == mods)).then_some(*why)
+    })
+}
+
+/// One of `key_names::OS_RESERVED`'s written chords as modifiers and a code.
+fn split_written(written: &str) -> Option<(Mods, &'static str)> {
+    let (mods, key) = split_chord(written);
+    Some((mods, key_names::canonical(key)?))
+}
+
+/// A stored chord as the files write it: "Ctrl+Shift+KeyZ" as "Ctrl+Shift+Z".
+pub fn file_chord(chord: &str) -> String {
+    let (mods, code) = split_chord(chord);
+    chord_text(mods, key_names::file_name(code))
+}
+
+/// A stored chord as a person reads it on screen ("Ctrl+Z", "Left Shift", "Space"), the words from
+/// data/i18n/en.json (`keys.<code>`; letters, digits and F keys show as themselves). An empty
+/// string is no key: "(none)".
+pub fn pretty_key_name(chord: &str) -> String {
+    if chord.is_empty() {
+        return t("keys.none").to_string();
+    }
+    let (mods, code) = split_chord(chord);
+    let mut s = String::new();
+    for (on, key) in [(mods.ctrl, "keys.ctrl"), (mods.shift, "keys.shift"), (mods.alt, "keys.alt")] {
+        if on {
+            s.push_str(t_dyn(key));
+            s.push('+');
+        }
+    }
+    let own = format!("keys.{code}");
+    if crate::i18n::has(&own) {
+        s.push_str(t_dyn(&own));
+    } else if let Some(n) = code.strip_prefix("Numpad").filter(|n| n.len() == 1) {
+        s.push_str(&tf("keys.numpad_digit", &[("n", &n)]));
+    } else {
+        s.push_str(key_names::file_name(code));
+    }
+    s
+}
+
+/// One action's default, as data/keybinds.toml gives it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DefaultKeys {
+    pub action: GameAction,
+    /// The `[group]` line it sits under: its group on the Controls page (`controls.group.<group>`).
+    pub group: String,
+    /// Stored chords, first is the primary.
+    pub keys: Vec<String>,
+}
+
+/// The default keymap: every action's default keys, in the data file's order.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Keymap {
+    pub entries: Vec<DefaultKeys>,
+}
+
+impl Keymap {
+    /// The keymap built into the exe (data/keybinds.toml as compiled), read once. Its file is
+    /// pinned by `the_shipped_keymap_reads_and_gives_every_action_a_default`.
+    pub fn shipped() -> Arc<Keymap> {
+        static SHIPPED: OnceLock<Arc<Keymap>> = OnceLock::new();
+        SHIPPED
+            .get_or_init(|| {
+                let text = crate::embedded_data::KEYBINDS_TOML;
+                Arc::new(super::keymap_file::parse_defaults(text).unwrap_or_else(|problems| {
+                    panic!("the keymap built into the exe does not read: {problems:?}")
+                }))
+            })
+            .clone()
+    }
+
+    /// The default keys of an action (empty when it has none, or is missing).
+    pub fn keys_of(&self, action: GameAction) -> &[String] {
+        self.entries.iter().find(|e| e.action == action).map(|e| e.keys.as_slice()).unwrap_or(&[])
+    }
+
+    /// The groups in the order the file first names them.
+    pub fn groups(&self) -> Vec<&str> {
+        let mut out: Vec<&str> = Vec::new();
+        for e in &self.entries {
+            if !out.contains(&e.group.as_str()) {
+                out.push(&e.group);
+            }
+        }
+        out
+    }
+
+    /// The actions of one group, in the file's order.
+    pub fn in_group<'a>(&'a self, group: &'a str) -> impl Iterator<Item = GameAction> + 'a {
+        self.entries.iter().filter(move |e| e.group == group).map(|e| e.action)
+    }
+}
+
+/// Outcome of a bind attempt. `Conflict` carries the action holding the key so the page can name
+/// it and offer a confirmed move.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BindOutcome {
     Bound,
-    /// The key is already on this same action (either slot); nothing changed
-    /// beyond possibly moving it between slots.
+    /// The key is already on this action; at most it moved between slots.
     AlreadyBound,
     Conflict(GameAction),
 }
 
-/// The live bind map: every action to its (primary, secondary) key names.
-/// Empty string = that slot is unbound.
+/// The live map: every action's keys (the defaults with the person's changes over them).
+/// Invariant: one stored chord belongs to at most one action.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Keybinds {
-    binds: HashMap<GameAction, (String, String)>,
+    defaults: Arc<Keymap>,
+    binds: HashMap<GameAction, Vec<String>>,
 }
 
 impl Default for Keybinds {
+    /// The keys built into the exe, with no changes: what a test starts from, and what the game
+    /// shows until boot reads the files (src/config/keybinds_file.rs).
     fn default() -> Self {
-        let mut binds = HashMap::with_capacity(ACTIONS.len());
-        for info in ACTIONS {
-            binds.insert(
-                info.action,
-                (info.default_primary.to_string(), info.default_secondary.to_string()),
-            );
-        }
-        Self { binds }
+        Self::from_defaults(Keymap::shipped())
     }
 }
 
 impl Keybinds {
-    /// Static info row for an action (label, defaults, id).
-    pub fn info(action: GameAction) -> &'static ActionInfo {
-        ACTIONS
-            .iter()
-            .find(|i| i.action == action)
-            .expect("every GameAction variant has an ACTIONS row")
+    /// The map with every action on its defaults.
+    pub fn from_defaults(defaults: Arc<Keymap>) -> Self {
+        let binds = GameAction::ALL.iter().map(|a| (*a, defaults.keys_of(*a).to_vec())).collect();
+        Self { defaults, binds }
     }
 
-    /// Look up an action by its stable config id.
-    pub fn action_by_id(id: &str) -> Option<GameAction> {
-        ACTIONS.iter().find(|i| i.id == id).map(|i| i.action)
+    /// The defaults this map sits on.
+    pub fn defaults(&self) -> &Keymap {
+        &self.defaults
     }
 
-    /// The bind pair for an action: (primary, secondary), "" = unbound slot.
+    /// An action's keys, primary first.
+    pub fn keys(&self, action: GameAction) -> &[String] {
+        self.binds.get(&action).map(|v| v.as_slice()).unwrap_or(&[])
+    }
+
+    /// The first two keys: (primary, secondary), "" for an empty slot.
     pub fn pair(&self, action: GameAction) -> (&str, &str) {
-        self.binds
-            .get(&action)
-            .map(|(p, s)| (p.as_str(), s.as_str()))
-            .unwrap_or(("", ""))
+        let k = self.keys(action);
+        (k.first().map(String::as_str).unwrap_or(""), k.get(1).map(String::as_str).unwrap_or(""))
     }
 
-    /// Does `key_name` currently trigger `action`? Consults the LIVE map
-    /// (defaults + user overrides), never the defaults table directly; the
-    /// red-proof for this is `rebind_changes_what_the_resolver_returns`,
-    /// which fails if resolution ignores the override map.
-    pub fn is(&self, action: GameAction, key_name: &str) -> bool {
-        let (p, s) = self.pair(action);
-        (!key_name.is_empty()) && (p == key_name || s == key_name)
+    /// The first key as a person reads it, or "(none)": what a hint names ("Press E to use").
+    pub fn key_words(&self, action: GameAction) -> String {
+        pretty_key_name(self.pair(action).0)
     }
 
-    /// The single action `key_name` resolves to, if any. One key holds at
-    /// most one action (try_bind/force_bind maintain the invariant).
-    pub fn action_for(&self, key_name: &str) -> Option<GameAction> {
-        if key_name.is_empty() {
-            return None;
+    /// Does `code` alone drive `action`? A key bound alone, whatever modifiers are held: what a
+    /// HELD key (movement, the reveal peek) and a key's release ask. Consults the LIVE map, never
+    /// the defaults (`a_change_moves_what_the_key_does`).
+    pub fn is(&self, action: GameAction, code: &str) -> bool {
+        !code.is_empty() && self.keys(action).iter().any(|c| split_chord(c) == (Mods::NONE, code))
+    }
+
+    /// Does pressing `code` with `mods` held drive `action`? A key bound alone matches whatever is
+    /// held; a chord with modifiers needs exactly those.
+    pub fn matches(&self, action: GameAction, code: &str, mods: Mods) -> bool {
+        !code.is_empty()
+            && self.keys(action).iter().any(|c| {
+                let (want, key) = split_chord(c);
+                key == code && (!want.any() || want == mods)
+            })
+    }
+
+    /// Every action a key event drives, in the defaults' order. A press matches by [`matches`],
+    /// except that a chord held exactly wins over the same key bound alone (Ctrl+D duplicates in the
+    /// construction editor without also stepping right on D); a release matches by the key alone,
+    /// so a held action lets go even when a modifier was let go first.
+    pub fn actions_for(&self, code: &str, mods: Mods, pressed: bool) -> Vec<GameAction> {
+        if !pressed {
+            return self.order().filter(|a| self.keys(*a).iter().any(|c| split_chord(c).1 == code)).collect();
         }
-        // Deliberately iterate ACTIONS (stable order) rather than the map, so
-        // resolution is deterministic even if the invariant is ever violated
-        // by a hand-edited config.
-        ACTIONS.iter().map(|i| i.action).find(|a| self.is(*a, key_name))
-    }
-
-    /// Hotbar slot index (0-based) for a key, if it is bound to one.
-    pub fn hotbar_slot(&self, key_name: &str) -> Option<usize> {
-        HOTBAR.iter().position(|a| self.is(*a, key_name))
-    }
-
-    /// Attempt to put `key_name` in `action`'s primary or secondary slot.
-    /// Refuses (without changing anything) when another action holds the key.
-    /// If the SAME action already holds the key in its other slot, the key
-    /// moves to the requested slot (the old slot clears).
-    pub fn try_bind(&mut self, action: GameAction, secondary: bool, key_name: &str) -> BindOutcome {
-        if key_name.is_empty() {
-            return BindOutcome::AlreadyBound; // nothing to do
+        let chord = |a: &GameAction| {
+            mods.any() && self.keys(*a).iter().any(|c| split_chord(c) == (mods, code))
+        };
+        let exact: Vec<GameAction> = self.order().filter(chord).collect();
+        if !exact.is_empty() {
+            return exact;
         }
-        if let Some(holder) = self.action_for(key_name) {
-            if holder != action {
-                return BindOutcome::Conflict(holder);
-            }
-            // Same action: move between slots (or no-op if already there).
-            let (p, s) = self.pair(action);
-            let already_there = if secondary { s == key_name } else { p == key_name };
-            if already_there {
-                return BindOutcome::AlreadyBound;
-            }
-            let entry = self.binds.entry(action).or_default();
-            if secondary {
-                entry.0 = String::new();
-                entry.1 = key_name.to_string();
-            } else {
-                entry.1 = String::new();
-                entry.0 = key_name.to_string();
-            }
+        self.order().filter(|a| self.matches(*a, code, mods)).collect()
+    }
+
+    /// The action holding exactly this stored chord.
+    pub fn holder(&self, chord: &str) -> Option<GameAction> {
+        self.order().find(|a| self.keys(*a).iter().any(|c| c == chord))
+    }
+
+    /// Hotbar slot index (0-based) for a key bound alone to one.
+    pub fn hotbar_slot(&self, code: &str) -> Option<usize> {
+        HOTBAR.iter().position(|a| self.is(*a, code))
+    }
+
+    /// The actions in the defaults' order, then any the defaults do not list.
+    fn order(&self) -> impl Iterator<Item = GameAction> + '_ {
+        let listed = self.defaults.entries.iter().map(|e| e.action);
+        let unlisted = GameAction::ALL.iter().copied().filter(|a| !self.defaults.entries.iter().any(|e| e.action == *a));
+        listed.chain(unlisted)
+    }
+
+    /// Put `chord` in an action's primary or secondary slot. Refuses (changing nothing) when
+    /// another action holds it. If this action already holds it in its other slot, it moves.
+    pub fn try_bind(&mut self, action: GameAction, secondary: bool, chord: &str) -> BindOutcome {
+        if chord.is_empty() {
             return BindOutcome::AlreadyBound;
         }
-        let entry = self.binds.entry(action).or_default();
-        if secondary {
-            entry.1 = key_name.to_string();
-        } else {
-            entry.0 = key_name.to_string();
+        match self.holder(chord) {
+            Some(holder) if holder != action => BindOutcome::Conflict(holder),
+            Some(_) => {
+                let at = usize::from(secondary);
+                if self.keys(action).get(at).is_some_and(|c| c == chord) {
+                    return BindOutcome::AlreadyBound;
+                }
+                self.binds.entry(action).or_default().retain(|c| c != chord);
+                self.set_slot(action, secondary, chord);
+                BindOutcome::AlreadyBound
+            }
+            None => {
+                self.set_slot(action, secondary, chord);
+                BindOutcome::Bound
+            }
         }
-        BindOutcome::Bound
     }
 
-    /// Bind unconditionally: first strip `key_name` from whatever action
-    /// holds it, then set it. This is the confirmed side of a Conflict.
-    pub fn force_bind(&mut self, action: GameAction, secondary: bool, key_name: &str) {
-        if key_name.is_empty() {
+    /// Bind unconditionally: take `chord` from whatever action holds it, then set it. The confirmed
+    /// side of a Conflict.
+    pub fn force_bind(&mut self, action: GameAction, secondary: bool, chord: &str) {
+        if chord.is_empty() {
             return;
         }
-        for (_, pair) in self.binds.iter_mut() {
-            if pair.0 == key_name {
-                pair.0 = String::new();
-            }
-            if pair.1 == key_name {
-                pair.1 = String::new();
-            }
-        }
-        let entry = self.binds.entry(action).or_default();
-        if secondary {
-            entry.1 = key_name.to_string();
+        self.strip(chord);
+        self.set_slot(action, secondary, chord);
+    }
+
+    /// Slot 0 or 1 of an action set to `chord`: replaced when the slot has a key, else added after
+    /// the keys there are (an empty primary is no slot: the keys close up).
+    fn set_slot(&mut self, action: GameAction, secondary: bool, chord: &str) {
+        let keys = self.binds.entry(action).or_default();
+        let at = usize::from(secondary);
+        if at < keys.len() {
+            keys[at] = chord.to_string();
         } else {
-            entry.0 = key_name.to_string();
+            keys.push(chord.to_string());
         }
     }
 
-    /// Clear one slot of an action (unbind).
+    /// Take `chord` from every action.
+    fn strip(&mut self, chord: &str) {
+        for keys in self.binds.values_mut() {
+            keys.retain(|c| c != chord);
+        }
+    }
+
+    /// Clear one slot of an action (the keys after it close up).
     pub fn clear_slot(&mut self, action: GameAction, secondary: bool) {
-        if let Some(entry) = self.binds.get_mut(&action) {
-            if secondary {
-                entry.1 = String::new();
-            } else {
-                entry.0 = String::new();
+        if let Some(keys) = self.binds.get_mut(&action) {
+            let at = usize::from(secondary);
+            if at < keys.len() {
+                keys.remove(at);
             }
         }
     }
 
-    /// Is this action still on its defaults?
+    /// Is this action on its defaults?
     pub fn is_default(&self, action: GameAction) -> bool {
-        let info = Self::info(action);
-        let (p, s) = self.pair(action);
-        p == info.default_primary && s == info.default_secondary
+        self.keys(action) == self.defaults.keys_of(action)
     }
 
-    /// Reset one action to its defaults. If a default key is now held by
-    /// ANOTHER action (the user moved it there), the reset strips it from
-    /// that holder first, keeping the one-key-one-action invariant.
+    /// Put one action back on its defaults, taking its default keys back from any other action
+    /// that holds them now.
     pub fn reset(&mut self, action: GameAction) {
-        let info = Self::info(action);
-        // Take the keys back from any current holder.
-        let (dp, ds) = (info.default_primary.to_string(), info.default_secondary.to_string());
-        for key in [dp.as_str(), ds.as_str()] {
-            if key.is_empty() {
-                continue;
-            }
-            for (_, pair) in self.binds.iter_mut() {
-                if pair.0 == key {
-                    pair.0 = String::new();
-                }
-                if pair.1 == key {
-                    pair.1 = String::new();
-                }
-            }
+        let keys = self.defaults.keys_of(action).to_vec();
+        for k in &keys {
+            self.strip(k);
         }
-        self.binds.insert(action, (dp, ds));
+        self.binds.insert(action, keys);
     }
 
-    /// Reset every action to its defaults.
+    /// Every action back on its defaults.
     pub fn reset_all(&mut self) {
-        *self = Self::default();
+        *self = Self::from_defaults(self.defaults.clone());
     }
 
-    /// The persisted form: only actions that differ from their defaults.
-    pub fn overrides(&self) -> Vec<KeybindOverride> {
-        ACTIONS
-            .iter()
-            .filter(|i| !self.is_default(i.action))
-            .map(|i| {
-                let (p, s) = self.pair(i.action);
-                KeybindOverride {
-                    action: i.id.to_string(),
-                    primary: p.to_string(),
-                    secondary: s.to_string(),
-                }
-            })
-            .collect()
+    /// What differs from the defaults: the person's own keys, in the defaults' order. What their
+    /// file holds (`keymap_file::person_file_text`).
+    pub fn changes(&self) -> Vec<(GameAction, Vec<String>)> {
+        self.order().filter(|a| !self.is_default(*a)).map(|a| (a, self.keys(a).to_vec())).collect()
     }
 
-    /// Apply persisted overrides on top of the defaults. Unknown action ids
-    /// (a removed action, a hand-edited config) are ignored. A key claimed by
-    /// an override is stripped from whichever default held it, keeping the
-    /// one-key-one-action invariant no matter what the config says.
-    pub fn apply_overrides(&mut self, list: &[KeybindOverride]) {
-        for ov in list {
-            let Some(action) = Self::action_by_id(&ov.action) else {
-                continue;
-            };
-            // Free both incoming keys from any current holder, then set the
-            // pair exactly as stored (empty strings clear slots).
-            for key in [ov.primary.as_str(), ov.secondary.as_str()] {
-                if key.is_empty() {
-                    continue;
-                }
-                for (_, pair) in self.binds.iter_mut() {
-                    if pair.0 == key {
-                        pair.0 = String::new();
-                    }
-                    if pair.1 == key {
-                        pair.1 = String::new();
-                    }
-                }
+    /// The defaults with the person's changes over them. Each change takes its keys from whichever
+    /// action the defaults gave them to (the person's file wins); a key written twice in the
+    /// person's own file never gets here (`keymap_file::parse_person` refuses it).
+    pub fn with_changes(defaults: Arc<Keymap>, changes: &[(GameAction, Vec<String>)]) -> Self {
+        let mut kb = Self::from_defaults(defaults);
+        for (_, keys) in changes {
+            for k in keys {
+                kb.strip(k);
             }
-            self.binds.insert(action, (ov.primary.clone(), ov.secondary.clone()));
         }
+        for (action, keys) in changes {
+            kb.binds.insert(*action, keys.clone());
+        }
+        kb
     }
-}
 
-/// Human-friendly display for a stored key name: "KeyW" -> "W",
-/// "Digit1" -> "1", "ShiftLeft" -> "Left Shift", "Space" stays "Space".
-/// Mirrors `config::pretty_ptt_key_name` for the voice key; kept here so the
-/// Controls page and any future overlay share one prettifier.
-pub fn pretty_key_name(raw: &str) -> String {
-    if raw.is_empty() {
-        return "(none)".to_string();
+    /// This map's changes laid over other defaults (the data folder's keymap was saved).
+    pub fn rebased(&self, defaults: Arc<Keymap>) -> Self {
+        Self::with_changes(defaults, &self.changes())
     }
-    if let Some(rest) = raw.strip_prefix("Key") {
-        return rest.to_string();
+
+    /// Every key of an action as a person reads them, joined ("Left Shift, Right Shift"), or
+    /// "(none)": the F1 key list's words (`{action_id}` in data/keymaps.ron).
+    pub fn all_key_words(&self, action: GameAction) -> String {
+        let keys = self.keys(action);
+        if keys.is_empty() {
+            return pretty_key_name("");
+        }
+        keys.iter().map(|k| pretty_key_name(k)).collect::<Vec<_>>().join(", ")
     }
-    if let Some(rest) = raw.strip_prefix("Digit") {
-        return rest.to_string();
-    }
-    match raw {
-        "ShiftLeft" => "Left Shift".to_string(),
-        "ShiftRight" => "Right Shift".to_string(),
-        "ControlLeft" => "Left Ctrl".to_string(),
-        "ControlRight" => "Right Ctrl".to_string(),
-        "AltLeft" => "Left Alt".to_string(),
-        "AltRight" => "Right Alt".to_string(),
-        "BracketLeft" => "[".to_string(),
-        "BracketRight" => "]".to_string(),
-        "ArrowUp" => "Up".to_string(),
-        "ArrowDown" => "Down".to_string(),
-        "ArrowLeft" => "Left".to_string(),
-        "ArrowRight" => "Right".to_string(),
-        other => other.to_string(),
+
+    /// Does this egui key event press one of the action's keys? For the shortcuts the app's pages
+    /// read from egui (the text size, Back and Forward, the chat footer), where the window's raw keys
+    /// do not reach. egui names keys by what they type and by where they sit, more coarsely than the
+    /// files (the number row and the keypad's digits are both `Num0`), so a key matches when its
+    /// egui name equals either; the modifiers follow [`Keybinds::matches`] (Ctrl is egui's
+    /// `command`: Control, or Command on a Mac).
+    #[cfg(feature = "native")]
+    pub fn egui_pressed(&self, action: GameAction, event: &egui::Event) -> bool {
+        let egui::Event::Key { key, physical_key, pressed: true, modifiers, .. } = event else {
+            return false;
+        };
+        let held = Mods { ctrl: modifiers.command || modifiers.ctrl, shift: modifiers.shift, alt: modifiers.alt };
+        self.keys(action).iter().any(|c| {
+            let (want, code) = split_chord(c);
+            let Some(k) = egui::Key::from_name(code) else { return false };
+            (k == *key || Some(k) == *physical_key) && (!want.any() || want == held)
+        })
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Defaults resolve: the shipped map answers the keys the handlers
-    /// actually receive (the KeyCode debug names).
-    #[test]
-    fn defaults_resolve() {
-        let kb = Keybinds::default();
-        assert!(kb.is(GameAction::MoveForward, "KeyW"));
-        assert!(kb.is(GameAction::Inventory, "KeyI"));
-        assert!(kb.is(GameAction::Sprint, "ShiftLeft"));
-        // Secondary slot works: both shifts sprint, like the hardcoded era.
-        assert!(kb.is(GameAction::Sprint, "ShiftRight"));
-        assert_eq!(kb.action_for("KeyE"), Some(GameAction::Interact));
-        assert_eq!(kb.action_for("Escape"), None, "Esc is fixed, never a game bind");
-        assert_eq!(kb.hotbar_slot("Digit3"), Some(2));
-        assert_eq!(kb.hotbar_slot("KeyW"), None);
-    }
-
-    /// The keymap has ONE source, [`ACTIONS`] (2026-12-08). `data/input.toml`, a keymap that came
-    /// with the 2026-03 port and that no code ever read, disagreed with this table on most keys
-    /// (it put skills on K, maps on L, Y and G, a cursor toggle on Z, a screenshot on F12) and sent
-    /// anyone editing game data to a file the game ignored. It was deleted rather than wired up,
-    /// because each action here is welded to its handler (the comment on [`GameAction`]). A data
-    /// file of key binds would be a second source again: wire it to [`Keybinds`] in the same
-    /// change, and change this test, or do not add it.
-    #[test]
-    fn the_keymap_has_one_source() {
-        fn tomls(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-            for entry in std::fs::read_dir(dir).expect("data/ is readable").flatten() {
-                let path = entry.path();
-                if path.is_dir() {
-                    tomls(&path, out);
-                } else if path.extension().is_some_and(|e| e == "toml") {
-                    out.push(path);
-                }
-            }
-        }
-        let mut files = Vec::new();
-        tomls(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &mut files);
-        let keymaps: Vec<_> = files
-            .iter()
-            .filter(|p| std::fs::read_to_string(p).is_ok_and(|t| t.lines().any(|l| l.trim() == "[[bindings]]")))
-            .collect();
-        assert!(keymaps.is_empty(), "a key-binding data file the game does not read: {keymaps:?}");
-    }
-
-    /// One key, one action: no default key appears twice across the table.
-    /// (This is what makes `action_for` well-defined, and it is the invariant
-    /// try_bind/force_bind maintain at runtime.)
-    #[test]
-    fn no_default_key_is_shared() {
-        let mut seen: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
-        for info in ACTIONS {
-            for key in [info.default_primary, info.default_secondary] {
-                if key.is_empty() {
-                    continue;
-                }
-                if let Some(prev) = seen.insert(key, info.id) {
-                    panic!("default key {key} is bound to both {prev} and {}", info.id);
-                }
-            }
-        }
-    }
-
-    /// THE REBIND TEST: after binding Inventory to T, the resolver must
-    /// answer T and stop answering I. This is the test that fails when the
-    /// override map is ignored (resolution reading only the defaults table).
-    #[test]
-    fn rebind_changes_what_the_resolver_returns() {
-        let mut kb = Keybinds::default();
-        assert_eq!(kb.try_bind(GameAction::Inventory, false, "KeyT"), BindOutcome::Bound);
-        assert!(kb.is(GameAction::Inventory, "KeyT"), "new bind must resolve");
-        assert!(!kb.is(GameAction::Inventory, "KeyI"), "old default must stop resolving");
-        assert_eq!(kb.action_for("KeyT"), Some(GameAction::Inventory));
-        assert_eq!(kb.action_for("KeyI"), None);
-    }
-
-    /// A key another action holds is refused and NOTHING changes.
-    #[test]
-    fn conflicting_bind_is_refused_and_map_unchanged() {
-        let mut kb = Keybinds::default();
-        let before = kb.clone();
-        // KeyE belongs to Interact; Inventory may not silently take it.
-        assert_eq!(
-            kb.try_bind(GameAction::Inventory, false, "KeyE"),
-            BindOutcome::Conflict(GameAction::Interact)
-        );
-        assert_eq!(kb, before, "a refused bind must not corrupt the map");
-        // The confirmed steal moves the key and clears the old holder.
-        kb.force_bind(GameAction::Inventory, false, "KeyE");
-        assert_eq!(kb.action_for("KeyE"), Some(GameAction::Inventory));
-        assert!(!kb.is(GameAction::Interact, "KeyE"));
-    }
-
-    /// Overrides round-trip: what `overrides()` stores, `apply_overrides()`
-    /// restores, including through the serde JSON the config file uses.
-    #[test]
-    fn overrides_round_trip_through_config_form() {
-        let mut kb = Keybinds::default();
-        kb.force_bind(GameAction::Inventory, false, "KeyT");
-        kb.force_bind(GameAction::Sprint, true, "CapsLock"); // secondary slot
-        kb.clear_slot(GameAction::ToggleRoof, false);
-
-        let stored = kb.overrides();
-        // Only the changed actions persist; untouched ones ride the defaults.
-        assert!(stored.iter().any(|o| o.action == "inventory"));
-        assert!(!stored.iter().any(|o| o.action == "move_forward"));
-
-        let json = serde_json::to_string(&stored).expect("serialize");
-        let parsed: Vec<KeybindOverride> = serde_json::from_str(&json).expect("parse");
-
-        let mut fresh = Keybinds::default();
-        fresh.apply_overrides(&parsed);
-        assert_eq!(fresh, kb, "a restart must restore the exact same map");
-        assert!(fresh.is(GameAction::Sprint, "CapsLock"));
-        assert!(!fresh.is(GameAction::ToggleRoof, "KeyR"));
-    }
-
-    /// Reset returns an action to defaults even when its default key has
-    /// wandered onto another action, and reset_all clears everything.
-    #[test]
-    fn reset_reclaims_default_keys() {
-        let mut kb = Keybinds::default();
-        kb.force_bind(GameAction::ToggleRoof, false, "KeyI"); // steal I from Inventory
-        assert!(!kb.is(GameAction::Inventory, "KeyI"));
-        kb.reset(GameAction::Inventory);
-        assert!(kb.is(GameAction::Inventory, "KeyI"));
-        assert!(!kb.is(GameAction::ToggleRoof, "KeyI"), "reset strips the key back");
-        kb.reset_all();
-        assert_eq!(kb, Keybinds::default());
-    }
-
-    /// Reserved keys are refused with a reason; Shift is NOT reserved
-    /// (it is the sprint default).
-    #[test]
-    fn reserved_keys_have_reasons() {
-        assert!(reserved_reason("F2").is_some());
-        assert!(reserved_reason("ControlLeft").is_some());
-        assert!(reserved_reason("AltRight").is_some());
-        assert!(reserved_reason("ShiftLeft").is_none());
-        assert!(reserved_reason("KeyW").is_none());
-    }
-
-    /// Pretty names for the UI.
-    #[test]
-    fn pretty_names() {
-        assert_eq!(pretty_key_name("KeyW"), "W");
-        assert_eq!(pretty_key_name("Digit1"), "1");
-        assert_eq!(pretty_key_name("ShiftLeft"), "Left Shift");
-        assert_eq!(pretty_key_name("Space"), "Space");
-        assert_eq!(pretty_key_name(""), "(none)");
-    }
-}
+#[path = "bindings_tests.rs"]
+mod tests;

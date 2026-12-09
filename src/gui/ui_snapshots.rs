@@ -402,7 +402,7 @@ thread_local! {
 /// What the app's frame loop does to the input before every pass: the Font Size, then the visible
 /// area.
 fn before_pass(ctx: &egui::Context, input: &mut egui::RawInput, percent: &mut f32) {
-    crate::gui::font_size::before_frame(ctx, input, percent);
+    crate::gui::font_size::before_frame(ctx, input, percent, &Default::default());
     crate::gui::visible_area::apply(ctx, input, SNAPSHOT_COVER.with(|c| c.get()));
 }
 
@@ -2664,11 +2664,11 @@ fn snapshot_cloud_dev_collapsed() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_controls_settings() {
-    // 1900 tall (2026-08-12): the Controls section grew the full rebindable
-    // keymap (five grouped bind grids) plus the Fixed-keys reference card;
-    // at the settings-default 900 everything below the Camera group fell
-    // off the bottom of the capture.
-    render_page_png("controls_settings", 960, 1900, |ctx, theme, state| {
+    // 2800 tall (2026-12-08): every key the game reads is on the page now
+    // (eight groups from data/keybinds.toml), then the key-file card and the
+    // keys the operating system keeps; 1900 (2026-08-12, five groups and the
+    // old Fixed-keys card) cut the developer keys and both cards off.
+    render_page_png("controls_settings", 960, 2800, |ctx, theme, state| {
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_controls_content);
     });
 }

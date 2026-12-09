@@ -17,3 +17,21 @@ fn the_go_back_key_is_androids_back_button_and_nothing_else() {
         assert!(!is_go_back(&other), "{other:?} is not the go-back key");
     }
 }
+
+/// NO KEY IS COMPARED BY NAME IN THE KEY HANDLER (2026-12-08): every key goes through the keymap
+/// (data/keybinds.toml and the person's own key file), so a `KeyCode::` here may only be one of the
+/// modifier trackers, which say what is HELD with a key, never what a key does. (The phone's Back
+/// button above is the operating system's, as the Windows key is on a desktop.)
+///
+/// Seen red 2026-12-08 against the handler as it was (576c4ff38's frame_keys.rs): "the key handler
+/// compares a key by name: KeyCode::Escape".
+#[test]
+fn no_key_is_compared_by_name_in_the_key_handler() {
+    const TRACKERS: [&str; 8] = ["ControlLeft", "ControlRight", "SuperLeft", "SuperRight", "ShiftLeft", "ShiftRight", "AltLeft", "AltRight"];
+    let src = include_str!("frame_keys.rs");
+    let code = src.split("#[cfg(test)]").next().unwrap_or(src);
+    for (at, _) in code.match_indices("KeyCode::") {
+        let name: String = code[at + "KeyCode::".len()..].chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+        assert!(TRACKERS.contains(&name.as_str()), "the key handler compares a key by name: KeyCode::{name}");
+    }
+}

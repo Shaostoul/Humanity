@@ -1,0 +1,113 @@
+# HumanityOS key bindings: which key does what.
+#
+# This is a plain text file. Open it in Notepad, Notepad++ or any text editor, change a line and
+# save it: the game uses the new keys at once, even while it runs. Nothing is rebuilt.
+#
+# THIS FILE HOLDS THE DEFAULTS every copy of the game starts with. Changing it changes the keys for
+# everyone who plays from this game folder (a mod). To change keys for YOURSELF, use
+# Settings > Controls, or your own key file, which that page opens for you ("Open my key file"). It
+# sits beside your settings (on Windows, %APPDATA%\HumanityOS\keybinds.toml), uses this same
+# format, and holds only what you changed: a line there wins over the line here.
+#
+# HOW A LINE READS
+#   jump = ["Space"]                        one key
+#   sprint = ["ShiftLeft", "ShiftRight"]    more than one: any of them works
+#   undo = ["Ctrl+Z"]                       a key with Ctrl, Shift or Alt held ("Ctrl+Shift+Z")
+#   creature_editor = []                    no key at all
+#
+# A key written alone works whatever else is held, so you can sprint and walk at once. A key
+# written with Ctrl+, Shift+ or Alt+ needs exactly those held. Ctrl is Command on a Mac.
+#
+# One key does one thing: a key written for two actions is refused, and so is a key name or an
+# action name the game does not know. Then the game keeps the keys it had and says on screen which
+# line is wrong and why. The [group] lines group the actions the way Settings > Controls shows them.
+#
+# KEY NAMES
+#   Letters and digits as themselves: "W", "1".
+#   Space, Enter, Tab, Escape, Backspace, Delete, Insert, Home, End, PageUp, PageDown,
+#   ArrowUp, ArrowDown, ArrowLeft, ArrowRight, CapsLock, ShiftLeft, ShiftRight, ControlLeft,
+#   ControlRight, AltLeft, AltRight, F1 to F24, BracketLeft for [, BracketRight for ], Minus for -,
+#   Equal for =, Semicolon for ;, Quote for ', Comma for ,, Period for ., Slash for /,
+#   Backslash for \, Backquote for `, Numpad0 to Numpad9, NumpadAdd, NumpadSubtract,
+#   NumpadMultiply, NumpadDivide, NumpadDecimal, NumpadEnter, and the other standard key codes
+#   (https://www.w3.org/TR/uievents-code/). A name says where a key SITS on a US keyboard, not the
+#   letter printed on it, so "W" is the key above "S" on every layout and walking keeps its shape.
+#
+# KEYS THE OPERATING SYSTEM KEEPS are refused here, because Windows, macOS or Linux acts on them
+# before the game sees them: the Windows key (Command on a Mac; SuperLeft, SuperRight) alone or
+# with anything, PrintScreen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape,
+# Ctrl+Shift+Escape and Ctrl+Alt+Delete. Every other key the game reads is in this file.
+#
+# INSIDE A TEXT BOX the keys keep their usual meaning (typing, Enter, Esc, the arrows, Ctrl+C,
+# Ctrl+V): these bindings are for the game and the app around it, not for editing text.
+
+[movement]
+move_forward = ["W"]
+move_back = ["S"]
+move_left = ["A"]
+move_right = ["D"]
+jump = ["Space"]
+sprint = ["ShiftLeft", "ShiftRight"]
+crouch = ["C"]
+
+[interaction]
+interact = ["E"]
+attack_swing = ["F"]
+inventory = ["I"]
+reveal_peek = ["Tab"]
+open_chat = ["Enter"]
+
+[camera]
+toggle_view = ["V"]
+orbit_camera = ["M"]
+toggle_ortho = ["O"]
+shoulder_swap = ["Q"]
+free_cursor = ["AltLeft", "AltRight"]
+
+[world]
+build_editor = ["B"]
+toggle_roof = ["R"]
+toggle_hull = ["H"]
+creature_editor = ["G"]
+
+[hotbar]
+hotbar_1 = ["1"]
+hotbar_2 = ["2"]
+hotbar_3 = ["3"]
+hotbar_4 = ["4"]
+hotbar_5 = ["5"]
+hotbar_6 = ["6"]
+hotbar_7 = ["7"]
+hotbar_8 = ["8"]
+hotbar_9 = ["9"]
+
+[construction]
+undo = ["Ctrl+Z"]
+redo = ["Ctrl+Shift+Z", "Ctrl+Y"]
+duplicate = ["Ctrl+D"]
+rotate_piece_left = ["BracketLeft"]
+rotate_piece_right = ["BracketRight"]
+
+[everywhere]
+menu_back = ["Escape"]
+keymap_overlay = ["F1"]
+history_back = ["Alt+ArrowLeft"]
+history_forward = ["Alt+ArrowRight"]
+# Ctrl and = (and Ctrl and + typed with Shift, or the number pad's +): a bigger Font Size.
+font_larger = ["Ctrl+Equal", "Ctrl+Shift+Equal", "Ctrl+NumpadAdd"]
+font_smaller = ["Ctrl+Minus", "Ctrl+NumpadSubtract"]
+font_reset = ["Ctrl+0", "Ctrl+Numpad0"]
+chat_footer_fold = ["Alt+C"]
+paste_image = ["Ctrl+V"]
+push_to_talk = ["CapsLock"]
+
+[developer]
+perf_overlay = ["F2"]
+network_overlay = ["F3"]
+system_overlay = ["F4"]
+save_bookmark = ["F6"]
+play_mark = ["F8"]
+dev_flight = ["F9"]
+cloud_dev_panel = ["F10"]
+weather_panel = ["F11"]
+debug_console = ["F12"]

@@ -28,8 +28,8 @@
 //! bottom panels come later and stand on it. Its height goes into `bottom_strip::height`, so every
 //! window anchored to the bottom (the toasts, the dialogs, the chat videos' dock) stands on it too.
 //!
-//! THE KEY: data/keymaps.ron's row with the id [`KEY_ID`] (Alt+C as shipped) folds and unfolds it
-//! on any page it shows on; the key is read from that row, so the F1 list shows the key that works.
+//! THE KEY: the keymap's `chat_footer_fold` (data/keybinds.toml, Alt+C as shipped; a person changes
+//! it on Settings > Controls or in their key file) folds and unfolds it on any page it shows on.
 //!
 //! COST: folded, one line built from the newest message each frame it draws (a filter over the
 //! conversation's messages, microseconds), no cache; unfolded, the Chat page's rows for the last
@@ -45,8 +45,6 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint;
 use crate::gui::{GuiPage, GuiState};
 
-/// The keymap row (data/keymaps.ron) whose keys fold and unfold the footer.
-pub const KEY_ID: &str = "chat_footer_fold";
 /// The unfolded strip's height until the person drags it, in points. The design said "about 180";
 /// at 180 the who-can-read line and the box left about 85 points for messages, three lines or so,
 /// so 220 (the builder's recommendation, taken at merge 2026-11-15) shows a few more.
@@ -147,10 +145,15 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> 
     if !shows(state) {
         return 0.0;
     }
-    if let Some(key) = crate::gui::pages::keymap::shortcut(&state.keymaps, KEY_ID) {
-        if ctx.input_mut(|i| i.consume_shortcut(&key)) {
-            fold_or_unfold(state);
-        }
+    let fold = humanity_core::input::bindings::GameAction::ChatFooterFold;
+    let keys = &state.keybinds;
+    let pressed = ctx.input_mut(|i| {
+        let before = i.events.len();
+        i.events.retain(|e| !keys.egui_pressed(fold, e));
+        i.events.len() != before
+    });
+    if pressed {
+        fold_or_unfold(state);
     }
     match state.chat_footer.mode {
         Mode::Off => 0.0,
@@ -328,12 +331,13 @@ pub(crate) fn setting_row(ui: &mut egui::Ui, theme: &Theme, footer: &mut ChatFoo
 }
 
 /// The Settings row's description: what the footer is, and the key that folds it (read from the
-/// keymap, so the words name the key that works).
-pub(crate) fn setting_words(keymaps: &[crate::gui::pages::keymap::KeymapContext]) -> String {
-    match crate::gui::pages::keymap::shortcut_words(keymaps, KEY_ID) {
-        Some(key) => format!("{} {}", t("chat_footer.setting_hint"), tf("chat_footer.key_hint", &[("key", &key)])),
-        None => t("chat_footer.setting_hint").to_string(),
+/// keymap, so the words name the key that works; no words about a key when it has none).
+pub(crate) fn setting_words(keys: &humanity_core::input::bindings::Keybinds) -> String {
+    let fold = humanity_core::input::bindings::GameAction::ChatFooterFold;
+    if keys.keys(fold).is_empty() {
+        return t("chat_footer.setting_hint").to_string();
     }
+    format!("{} {}", t("chat_footer.setting_hint"), tf("chat_footer.key_hint", &[("key", &keys.key_words(fold))]))
 }
 
 #[cfg(test)]

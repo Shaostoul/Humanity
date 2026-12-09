@@ -366,7 +366,7 @@ fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<Str
     let mut out = None;
     for i in 0..3 {
         let mut input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), time: Some(i as f64 / 60.0), ..Default::default() };
-        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size);
+        crate::gui::font_size::before_frame(&ctx, &mut input, &mut state.settings.font_size, &Default::default());
         out = Some(ctx.run_pass(input, |ctx| draw_nav_bar(ctx, &theme, &mut state)));
     }
     let out = out.expect("ran");

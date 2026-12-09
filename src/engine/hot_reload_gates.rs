@@ -77,6 +77,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.ends_with(crate::gui::navigation::FILE)) {
         crate::gui::navigation::reload(&humanity_core::storage::data_dir());
     }
+    // The keys (2026-12-08): saving data/keybinds.toml or the person's own key file beside
+    // config.json reads both again, so a key changed in Notepad works on the next press; a file
+    // that does not read keeps the keys as they were and says which line and why, on Settings >
+    // Controls and in a toast (config/keybinds_file.rs).
+    crate::config::keybinds_file::apply_changes(&mut state.gui_state, &changes, &state.data_dir);
     // The sites the Social links recognise (2026-11-29): saving data/social/sites.json reads it again,
     // so a new site's name and icon show without a restart (pages/profile_links.rs).
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::gui::pages::profile_links::FILE)) {

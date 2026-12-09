@@ -62,18 +62,20 @@ pub(crate) enum PlaceKey {
 
 /// The placement meaning of a key press, or None when nothing is in hand, a
 /// page is open, or the key is not one of placing's (so it keeps its usual
-/// meaning). Pure over the GUI state, so it is tested without a window.
-pub(crate) fn key_action(gui: &GuiState, key_name: &str, escape: bool) -> Option<PlaceKey> {
+/// meaning). `acts` is what the key drives (`Keybinds::actions_for`): placing reads the Back,
+/// roof, interact and swing keys, wherever the person put them. Pure over the GUI state, so it is
+/// tested without a window.
+pub(crate) fn key_action(gui: &GuiState, acts: &[GameAction]) -> Option<PlaceKey> {
     if gui.build_placing.is_none() || gui.active_page != GuiPage::None {
         return None;
     }
-    if escape {
+    if acts.contains(&GameAction::MenuBack) {
         Some(PlaceKey::Stop)
-    } else if gui.keybinds.is(GameAction::ToggleRoof, key_name) {
+    } else if acts.contains(&GameAction::ToggleRoof) {
         Some(PlaceKey::Turn)
-    } else if gui.keybinds.is(GameAction::Interact, key_name) {
+    } else if acts.contains(&GameAction::Interact) {
         Some(PlaceKey::Build)
-    } else if gui.keybinds.is(GameAction::AttackSwing, key_name) {
+    } else if acts.contains(&GameAction::AttackSwing) {
         Some(PlaceKey::TakeDown)
     } else {
         None
@@ -84,8 +86,8 @@ pub(crate) fn key_action(gui: &GuiState, key_name: &str, escape: bool) -> Option
 /// placing used the key, so the handler stops there. A held key's repeats
 /// are swallowed without acting, so holding E cannot build a stack of walls
 /// in one spot.
-pub(crate) fn key(state: &mut EngineState, key_name: &str, escape: bool, repeat: bool) -> bool {
-    let Some(action) = key_action(&state.gui_state, key_name, escape) else { return false };
+pub(crate) fn key(state: &mut EngineState, acts: &[GameAction], repeat: bool) -> bool {
+    let Some(action) = key_action(&state.gui_state, acts) else { return false };
     if repeat {
         return true;
     }
@@ -1018,20 +1020,23 @@ mod tests {
     /// last assertion fails.
     #[test]
     fn placing_keys_follow_the_binds_and_only_while_placing() {
+        let press = |g: &GuiState, key: &str| {
+            key_action(g, &g.keybinds.actions_for(key, humanity_core::input::bindings::Mods::NONE, true))
+        };
         let mut g = holding();
-        assert_eq!(key_action(&g, "KeyE", false), Some(PlaceKey::Build));
-        assert_eq!(key_action(&g, "KeyR", false), Some(PlaceKey::Turn));
-        assert_eq!(key_action(&g, "Escape", true), Some(PlaceKey::Stop));
-        assert_eq!(key_action(&g, "KeyF", false), Some(PlaceKey::TakeDown), "the Swing tool key takes down");
-        assert_eq!(key_action(&g, "KeyW", false), None, "walking still walks");
+        assert_eq!(press(&g, "KeyE"), Some(PlaceKey::Build));
+        assert_eq!(press(&g, "KeyR"), Some(PlaceKey::Turn));
+        assert_eq!(press(&g, "Escape"), Some(PlaceKey::Stop));
+        assert_eq!(press(&g, "KeyF"), Some(PlaceKey::TakeDown), "the Swing tool key takes down");
+        assert_eq!(press(&g, "KeyW"), None, "walking still walks");
         g.keybinds.force_bind(GameAction::ToggleRoof, false, "KeyT");
-        assert_eq!(key_action(&g, "KeyT", false), Some(PlaceKey::Turn));
-        assert_eq!(key_action(&g, "KeyR", false), None);
+        assert_eq!(press(&g, "KeyT"), Some(PlaceKey::Turn));
+        assert_eq!(press(&g, "KeyR"), None);
         g.active_page = GuiPage::Inventory;
-        assert_eq!(key_action(&g, "KeyE", false), None, "a page open: keys are the page's");
+        assert_eq!(press(&g, "KeyE"), None, "a page open: keys are the page's");
         let mut empty = holding();
         empty.build_placing = None;
-        assert_eq!(key_action(&empty, "KeyR", false), None, "nothing in hand: R toggles the roof");
+        assert_eq!(press(&empty, "KeyR"), None, "nothing in hand: R toggles the roof");
     }
 
     /// The hint names the piece, its turn, whether it rests on top, and the

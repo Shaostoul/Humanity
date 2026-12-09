@@ -36,6 +36,18 @@ impl HotReloadCoordinator {
         Self { watcher }
     }
 
+    /// Also report changes to `file`, outside the data folder, as `report_as` (the person's own
+    /// keybinds.toml, 2026-12-08: `FileWatcher::watch_file`). A coordinator whose watcher did not
+    /// start reports nothing, as for the data folder.
+    #[cfg(feature = "native")]
+    pub fn watch_file(&mut self, file: &std::path::Path, report_as: &str) {
+        if let Some(w) = self.watcher.as_mut() {
+            if let Err(e) = w.watch_file(file, report_as) {
+                log::warn!("Hot-reload: {e}");
+            }
+        }
+    }
+
     /// Create a no-op coordinator (WASM).
     #[cfg(feature = "wasm")]
     pub fn new() -> Self {

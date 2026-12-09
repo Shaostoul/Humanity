@@ -15,7 +15,7 @@ any new content category.
 |--------|----------|----------|
 | CSV | Tabular databases | `data/items.csv`, `data/recipes.csv`, `data/plants.csv`, `data/creatures.csv`, `data/materials.csv`, `data/skills/`, `data/equipment.csv` |
 | RON | Structured configs | `data/machines/home.ron`, `data/quests/*.ron`, `data/blueprints/*.ron`, `data/entities/*.ron`, `data/planets/*.ron`, `data/plants_visual.ron`, `data/vehicles/kits.ron` |
-| TOML | Settings + catalogs | `data/config.toml`, `data/calendar.toml`, `data/sounds.toml` |
+| TOML | Settings + catalogs | `data/config.toml`, `data/keybinds.toml`, `data/calendar.toml`, `data/sounds.toml` |
 | JSON | Web-facing + big generated data | `data/glossary.json`, `data/star_systems/sol.json`, `data/i18n/`, `data/tools/` |
 
 `data/README.md` has the full directory map (76+ entries). Loading goes

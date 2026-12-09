@@ -1510,11 +1510,11 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         }
 
         // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
-        // Off, Folded, Unfolded; its key is the keymap's (data/keymaps.ron), named in the hint.
+        // Off, Folded, Unfolded; its key is the keymap's (data/keybinds.toml), named in the hint.
         if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat_footer) {
             state.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.keymaps));
+        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.keybinds));
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
@@ -3074,27 +3074,12 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         });
         widgets::setting_hint(ui, theme, hint, state.voice_transmit_mode.hint());
 
-        // Push key binding (push-to-talk / push-to-mute only). The actual key
-        // capture happens in the raw winit handler (so it can bind CapsLock and
-        // any key, and read them in-game); clicking here just arms it.
+        // Push key binding (push-to-talk / push-to-mute only): the keymap's push_to_talk, armed
+        // here as on the Controls page (the raw winit handler takes the key, so it can bind
+        // CapsLock and read it in-game; settings_controls.rs).
         if state.voice_transmit_mode.uses_key() {
             ui.add_space(theme.spacing_xs);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Push key").size(theme.font_size_small).color(theme.text_secondary()));
-                let lbl = if state.voice_binding_key {
-                    "Press any key (Esc cancels)...".to_string()
-                } else if state.voice_ptt_key.is_empty() {
-                    "Unbound".to_string()
-                } else {
-                    crate::config::pretty_ptt_key_name(&state.voice_ptt_key)
-                };
-                if ui.selectable_label(state.voice_binding_key, lbl).clicked() {
-                    state.voice_binding_key = !state.voice_binding_key;
-                }
-            });
-            if state.voice_ptt_key == "CapsLock" {
-                widgets::setting_hint(ui, theme, hint, "Heads up: CapsLock also toggles caps each push. Rebind if that bothers you.");
-            }
+            super::settings_controls::push_key_row(ui, theme, state);
         }
 
         // Activation threshold (voice-activated only). Stored 0.0..=1.0, shown as %.
@@ -3440,7 +3425,6 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 }
 
 pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::input::bindings as kb;
     let hint = state.settings.hint_display;
     widgets::card(ui, theme, |ui| {
         // Range max 1.0 keeps the slider in the usable band AND selects the widget's
@@ -3484,207 +3468,14 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             widgets::setting_hint(ui, theme, hint, t("settings.crouch_mode_hint"));
         }
 
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new("Keybinds").color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "Click a key to rebind it: press the new key to bind, Esc cancels, Delete clears \
-             the slot. Each key can drive only one action; binding a taken key asks before \
-             moving it.",
-        );
-
-        // One-line status from the last capture attempt ("Function keys are
-        // reserved...", the voice-key overlap note). Cleared by the next
-        // successful capture or cancel.
-        if !state.keybind_status.is_empty() {
-            ui.add_space(theme.spacing_xs);
-            ui.label(
-                RichText::new(state.keybind_status.clone())
-                    .size(theme.font_size_small)
-                    .color(theme.warning()),
-            );
-        }
-
-        // Conflict confirm (the capture found the key on another action):
-        // name both sides and let the user move the key or keep it.
-        if let Some((c_action, c_secondary, c_key, c_holder)) = state.keybind_conflict.clone() {
-            ui.add_space(theme.spacing_xs);
-            egui::Frame::NONE
-                .fill(theme.bg_tertiary())
-                .corner_radius(CornerRadius::same(4))
-                .inner_margin(Vec2::new(10.0, 8.0))
-                .show(ui, |ui| {
-                    ui.label(
-                        RichText::new(format!(
-                            "{} is already bound to {}.",
-                            kb::pretty_key_name(&c_key),
-                            kb::Keybinds::info(c_holder).label
-                        ))
-                        .color(theme.text_primary()),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    ui.horizontal(|ui| {
-                        let move_label = format!(
-                            "Move it to {}",
-                            kb::Keybinds::info(c_action).label
-                        );
-                        if widgets::compact_button(ui, theme, &move_label, widgets::ButtonVariant::Primary) {
-                            state.keybinds.force_bind(c_action, c_secondary, &c_key);
-                            state.keybind_conflict = None;
-                            state.settings_dirty = true;
-                        }
-                        if widgets::compact_button(ui, theme, "Cancel", widgets::ButtonVariant::Secondary) {
-                            state.keybind_conflict = None;
-                        }
-                    });
-                });
-        }
-
-        // The bind grid, grouped by category. Four LEFT-aligned columns
-        // [Action | Primary | Secondary | Reset] so each key sits right next
-        // to its action (the far-right layout was flagged hard to match up).
-        // The key cells are BUTTONS: clicking one arms capture for that slot.
-        for cat in kb::CATEGORIES {
-            ui.add_space(theme.spacing_sm);
-            ui.label(
-                RichText::new(*cat)
-                    .color(theme.text_muted())
-                    .size(theme.font_size_small)
-                    .strong(),
-            );
-            crate::gui::widgets::fitted_grid(format!("keybinds_grid_{cat}"), 4, ui)
-                .spacing([24.0, theme.row_gap])
-                .show(ui, |ui| {
-                    ui.label(RichText::new("Action").color(theme.text_muted()).size(theme.font_size_small));
-                    ui.label(RichText::new("Primary").color(theme.text_muted()).size(theme.font_size_small));
-                    ui.label(RichText::new("Secondary").color(theme.text_muted()).size(theme.font_size_small));
-                    ui.label(RichText::new("").size(theme.font_size_small));
-                    ui.end_row();
-                    for info in kb::ACTIONS.iter().filter(|i| i.category == *cat) {
-                        ui.label(RichText::new(info.label).color(theme.text_secondary()));
-                        for secondary in [false, true] {
-                            let capturing =
-                                state.keybind_capture == Some((info.action, secondary));
-                            let (p, s) = state.keybinds.pair(info.action);
-                            let raw = if secondary { s } else { p };
-                            let text = if capturing {
-                                "Press a key...".to_string()
-                            } else {
-                                kb::pretty_key_name(raw)
-                            };
-                            let (fill, color) = if capturing {
-                                (theme.accent(), theme.text_on_accent())
-                            } else if raw.is_empty() {
-                                (theme.bg_tertiary(), theme.text_muted())
-                            } else {
-                                (theme.bg_tertiary(), theme.text_primary())
-                            };
-                            let btn = egui::Button::new(
-                                RichText::new(text)
-                                    .color(color)
-                                    .size(theme.font_size_small)
-                                    .strong(),
-                            )
-                            .fill(fill)
-                            .corner_radius(CornerRadius::same(3));
-                            let resp = ui.add(btn);
-                            // Only a real POINTER click toggles the cell. egui
-                            // also reports clicked() when Space/Enter activates
-                            // the focused button, but while capturing those
-                            // keystrokes are capture INPUT (the raw handler
-                            // binds them), not a toggle request; without this
-                            // gate, binding Space would instantly re-arm the
-                            // cell it just closed.
-                            if resp.clicked() && ui.input(|i| i.pointer.any_click()) {
-                                if capturing {
-                                    // Clicking the armed cell disarms it.
-                                    state.keybind_capture = None;
-                                } else {
-                                    state.keybind_capture = Some((info.action, secondary));
-                                    state.keybind_conflict = None;
-                                    state.keybind_status.clear();
-                                }
-                            }
-                            if capturing {
-                                // Keep egui focus off the armed cell so the
-                                // captured key can never double as a button
-                                // activation.
-                                resp.surrender_focus();
-                            }
-                        }
-                        if state.keybinds.is_default(info.action) {
-                            // Blank cell keeps the grid aligned.
-                            ui.label(RichText::new("").size(theme.font_size_small));
-                        } else if widgets::compact_button(ui, theme, "Reset", widgets::ButtonVariant::Secondary) {
-                            state.keybinds.reset(info.action);
-                            state.keybind_capture = None;
-                            state.settings_dirty = true;
-                        }
-                        ui.end_row();
-                    }
-                });
-        }
-
-        ui.add_space(theme.spacing_sm);
-        if widgets::Button::ghost("Reset all binds to defaults").show(ui, theme) {
-            state.keybinds.reset_all();
-            state.keybind_capture = None;
-            state.keybind_conflict = None;
-            state.keybind_status.clear();
-            state.settings_dirty = true;
-        }
+        // The keys (2026-12-08): every action by group, from data/keybinds.toml and the
+        // person's own key file, which this page writes (settings_controls.rs).
+        super::settings_controls::draw_keys(ui, theme, state);
     });
-
-    // Fixed shortcuts: real, discoverable, deliberately not rebindable (dev
-    // and diagnostic surface, shortcut-modifier combos, capture controls).
-    // Sourced from input::bindings::FIXED_BINDS so this list and the audit
-    // stay one source of truth.
-    widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new("Fixed keys").color(theme.text_secondary()).strong());
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            "These shortcuts are built in and cannot be rebound yet. Hold F1 in any screen to \
-             see the keys that work there.",
-        );
-        crate::gui::widgets::fitted_grid("fixed_keys_grid", 2, ui)
-            .spacing([24.0, theme.row_gap])
-            .show(ui, |ui| {
-                for (keys, what) in kb::FIXED_BINDS {
-                    egui::Frame::NONE
-                        .fill(theme.bg_tertiary())
-                        .corner_radius(CornerRadius::same(3))
-                        .inner_margin(Vec2::new(8.0, 2.0))
-                        .show(ui, |ui| {
-                            ui.label(
-                                RichText::new(*keys)
-                                    .color(theme.text_primary())
-                                    .size(theme.font_size_small)
-                                    .strong(),
-                            );
-                        });
-                    ui.label(
-                        RichText::new(*what)
-                            .color(theme.text_secondary())
-                            .size(theme.font_size_small),
-                    );
-                    ui.end_row();
-                }
-            });
-        ui.add_space(theme.spacing_xs);
-        ui.label(
-            RichText::new(
-                "Voice push-to-talk key: set under Settings > Audio > Voice (default CapsLock).",
-            )
-            .size(theme.font_size_small)
-            .color(theme.text_muted()),
-        );
-    });
+    // The key files are plain text a person may change by hand (operator, 2026-12-08), and the
+    // keys the operating system keeps are listed with why.
+    super::settings_controls::draw_file_card(ui, theme, state);
+    super::settings_controls::draw_reserved_card(ui, theme, state);
 }
 
 pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -3825,7 +3616,7 @@ fn media_status_line(setting: &str) -> String {
 
 /// Open a folder (or a file's parent folder) in the OS file manager.
 /// Windows explorer / macOS open / Linux xdg-open; spawn-and-forget.
-fn open_in_file_manager(path: &std::path::Path) {
+pub(crate) fn open_in_file_manager(path: &std::path::Path) {
     let dir = if path.is_file() { path.parent().unwrap_or(path) } else { path };
     #[cfg(target_os = "windows")]
     let _ = std::process::Command::new("explorer").arg(dir).spawn();

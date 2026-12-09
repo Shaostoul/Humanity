@@ -1,57 +1,54 @@
 //! Keymap reference overlay (v0.465). Held-F1 shows the bindings for the screen / mode you are
 //! in, so the keys listed are the ones that actually do something where you are (no world
-//! hotkeys while a menu is open). Data-driven from `data/keymaps.ron`; the input handlers stay
-//! the source of truth, so the list is description, not binding. Display-only (not editable);
-//! actual REBINDING lives in Settings > Controls (crates/humanity-core/src/input/bindings.rs, 2026-08-12), and this
-//! overlay lists the DEFAULT keys, so it reads stale for a user who has rebound. Making it
-//! render the live map is tracked follow-up work.
+//! hotkeys while a menu is open). Data-driven from `data/keymaps.ron`, which DESCRIBES; the keys
+//! themselves are the live keymap's (data/keybinds.toml and the person's own key file, 2026-12-08):
+//! a row writes `{action_id}` where a key goes ([`live_keys`]), so the list names the key that
+//! works for this person, rebound or not. Display-only (not editable); REBINDING lives in
+//! Settings > Controls and the key files.
 
 use egui::{Context, RichText};
 use serde::Deserialize;
 
 use crate::gui::theme::Theme;
 use crate::gui::{GuiPage, GuiState};
+use humanity_core::input::bindings::{GameAction, Keybinds};
 
-/// One row: a human action and the key combo (with modifiers spelled out) that triggers it.
+/// One row: a human action and the keys that trigger it, `{action_id}` standing for that action's
+/// live keys ("{interact} (look at a target)").
 #[derive(Debug, Clone, Deserialize)]
 pub struct KeyBind {
     pub action: String,
     pub keys: String,
-    /// For an app shortcut whose handler reads its key from this file (2026-11-15): the name it is
-    /// looked up by ([`shortcut`]), so the key shown on this list is the key that works. Empty for
-    /// a row that only describes.
-    #[serde(default)]
-    pub id: String,
 }
 
-/// The shortcut the row named `id` gives, from the keymaps as loaded (`GuiState::keymaps`): its
-/// `keys` read as modifiers and one key joined by `+` ("Alt+C", "Ctrl+Shift+K"). None when no row
-/// has that name or its keys are not one plain combination, so a broken row does nothing rather
-/// than something else (a test holds every row with an id to a combination that reads).
-pub(crate) fn shortcut(keymaps: &[KeymapContext], id: &str) -> Option<egui::KeyboardShortcut> {
-    let bind = keymaps.iter().flat_map(|c| c.binds.iter()).find(|b| !id.is_empty() && b.id == id)?;
-    parse_shortcut(&bind.keys)
-}
-
-/// "Alt+C" as egui's shortcut: any of Ctrl, Alt and Shift, then exactly one key egui names.
-pub(crate) fn parse_shortcut(keys: &str) -> Option<egui::KeyboardShortcut> {
-    let mut modifiers = egui::Modifiers::NONE;
-    let mut key = None;
-    for part in keys.split('+').map(str::trim) {
-        match part {
-            "Ctrl" => modifiers = modifiers | egui::Modifiers::COMMAND,
-            "Alt" => modifiers = modifiers | egui::Modifiers::ALT,
-            "Shift" => modifiers = modifiers | egui::Modifiers::SHIFT,
-            _ if key.is_none() => key = Some(egui::Key::from_name(part)?),
-            _ => return None,
+/// A row's keys with every `{action_id}` replaced by that action's keys as a person reads them
+/// ("{move_forward}" is "W", or whatever the person moved it to). A brace pair that names no action
+/// stays as written (a test holds the shipped file to real actions).
+pub(crate) fn live_keys(text: &str, keys: &Keybinds) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        match after.find('}').and_then(|close| GameAction::from_id(&after[..close]).map(|a| (close, a))) {
+            Some((close, action)) => {
+                out.push_str(&keys.all_key_words(action));
+                rest = &after[close + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = after;
+            }
         }
     }
-    Some(egui::KeyboardShortcut::new(modifiers, key?))
+    out.push_str(rest);
+    out
 }
 
-/// The shortcut's keys as the keymap writes them, for a hint ("Alt+C").
-pub(crate) fn shortcut_words(keymaps: &[KeymapContext], id: &str) -> Option<String> {
-    keymaps.iter().flat_map(|c| c.binds.iter()).find(|b| !id.is_empty() && b.id == id).map(|b| b.keys.clone())
+/// Every `{name}` a text writes.
+#[cfg(test)]
+fn placeholders(text: &str) -> Vec<String> {
+    text.split('{').skip(1).filter_map(|s| s.split_once('}').map(|(id, _)| id.to_string())).collect()
 }
 
 /// All bindings for one screen / mode, matched by `context`.
@@ -74,7 +71,7 @@ pub fn load_keymaps(data_dir: &std::path::Path) -> Vec<KeymapContext> {
 fn fallback() -> Vec<KeymapContext> {
     vec![KeymapContext {
         context: "World".into(),
-        binds: vec![KeyBind { action: "Keymap (this list)".into(), keys: "F1 (hold)".into(), id: String::new() }],
+        binds: vec![KeyBind { action: "Keymap (this list)".into(), keys: "{keymap_overlay} (hold)".into() }],
     }]
 }
 
@@ -94,15 +91,21 @@ pub(crate) fn current_context(state: &GuiState) -> &'static str {
 }
 
 /// The key rows for one context, falling back to "Menu" when the data file has no
-/// block for this screen. Pulled out of `draw` so the panel and the button share
-/// one lookup (there is exactly one place that decides which keys you see).
+/// block for this screen, each row's keys the live keymap's ([`live_keys`]). Pulled out of `draw`
+/// so the panel and the button share one lookup (there is exactly one place that decides which
+/// keys you see).
 pub(crate) fn binds_for(state: &GuiState, name: &str) -> Vec<KeyBind> {
     state
         .keymaps
         .iter()
         .find(|c| c.context == name)
         .or_else(|| state.keymaps.iter().find(|c| c.context == "Menu"))
-        .map(|c| c.binds.clone())
+        .map(|c| {
+            c.binds
+                .iter()
+                .map(|b| KeyBind { action: b.action.clone(), keys: live_keys(&b.keys, &state.keybinds) })
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -382,35 +385,51 @@ mod tests {
             .find(|c| c.context == "World")
             .expect("a World context must exist - it is what the FPS view shows");
         assert!(world.binds.len() > 10, "the World keymap lost most of its rows");
-        // Every dev hotkey the raw winit handler owns is DESCRIBED here, since
-        // this list is the only place a player can discover them (v0.1109
-        // added F9 = dev flight; the file header says to keep them in sync).
-        for key in ["F1 (hold)", "F2", "F6", "F8", "F9", "F10", "F11", "F12"] {
+        // Every developer key the key handler owns is DESCRIBED here, since this list is the only
+        // place a player can discover them (v0.1109 added F9 = dev flight).
+        let developer = humanity_core::input::bindings::Keymap::shipped();
+        for action in developer.in_group("developer").chain([GameAction::KeymapOverlay]) {
+            let wanted = format!("{{{}}}", action.id());
             assert!(
-                world.binds.iter().any(|b| b.keys == key),
-                "the World keymap does not mention {key}; the F1 overlay is the \
+                world.binds.iter().any(|b| b.keys.contains(&wanted)),
+                "the World keymap does not mention {wanted}; the F1 overlay is the \
                  discovery surface for it, so an unlisted hotkey is invisible"
             );
         }
     }
 
-    /// A ROW WITH AN ID IS A SHORTCUT THAT WORKS (2026-11-15): its handler reads its key from this
-    /// file by the id, so every such row must read as one combination, and the chat footer's must
-    /// be there (gui/bottom_strip/chat_footer.rs). Seen red 2026-11-15 with the row's id taken out
-    /// of data/keymaps.ron: "data/keymaps.ron has no chat_footer_fold row".
+    /// A word written the way a key is named: a key code ("Space", "F2"), its short name in the
+    /// files ("W", "1"), or a modifier word. Case matters, so prose ("a target") is not a key.
+    fn names_a_key(word: &str) -> bool {
+        use humanity_core::input::key_names::{file_name, KEY_CODES};
+        ["Esc", "Ctrl", "Shift", "Alt"].contains(&word) || KEY_CODES.iter().any(|c| *c == word || file_name(c) == word)
+    }
+
+    /// THE F1 LIST NAMES THE KEYS THAT WORK (2026-12-08): no key is written in data/keymaps.ron, a
+    /// row writes `{action_id}`, every one names an action the code has, and a rebound key shows.
+    ///
+    /// Seen red 2026-12-08 against data/keymaps.ron as it was (its keys written out): "data/keymaps.ron
+    /// writes a key name, \"W / A / S / D\", where `{action_id}` belongs".
     #[test]
-    fn every_shortcut_row_reads_and_the_chat_footers_is_there() {
+    fn the_key_list_names_the_live_keys() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let maps = load_keymaps(&dir);
-        for b in maps.iter().flat_map(|c| c.binds.iter()).filter(|b| !b.id.is_empty()) {
-            assert!(parse_shortcut(&b.keys).is_some(), "{:?} ({:?}) is not one key combination", b.id, b.keys);
+        for b in maps.iter().flat_map(|c| c.binds.iter()) {
+            for id in placeholders(&b.keys) {
+                assert!(GameAction::from_id(&id).is_some(), "data/keymaps.ron's {{{id}}} names no action");
+            }
+            let shown = live_keys(&b.keys, &Keybinds::default());
+            let outside: Vec<&str> = b.keys.split(['{', '}']).step_by(2).collect();
+            for word in outside.join(" ").split(|c: char| c.is_whitespace() || "/,+()".contains(c)) {
+                assert!(!names_a_key(word), "data/keymaps.ron writes a key name, {:?}, where `{{action_id}}` belongs (shows as {shown:?})", b.keys);
+            }
         }
-        let id = crate::gui::bottom_strip::chat_footer::KEY_ID;
-        assert!(shortcut(&maps, id).is_some(), "data/keymaps.ron has no {id} row");
-        assert_eq!(parse_shortcut("Alt+C"), Some(egui::KeyboardShortcut::new(egui::Modifiers::ALT, egui::Key::C)));
-        assert_eq!(parse_shortcut("Ctrl+Shift+K").map(|s| s.modifiers), Some(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT));
-        assert_eq!(parse_shortcut("F1 (hold)"), None, "a description is not a shortcut");
-        assert_eq!(parse_shortcut("Alt+C+D"), None, "two keys are not one combination");
+        let mut kb = Keybinds::default();
+        assert_eq!(live_keys("{interact} / {menu_back}", &kb), "E / Esc");
+        kb.force_bind(GameAction::Interact, false, "KeyT");
+        assert_eq!(live_keys("{interact} (look at a target)", &kb), "T (look at a target)", "a rebound key shows");
+        assert_eq!(live_keys("{sprint} (hold)", &kb), "Left Shift, Right Shift (hold)", "every key of the action");
+        assert_eq!(live_keys("{nope} {", &kb), "{nope} {", "a brace pair that names nothing stays");
     }
 
     /// REPORT A PROBLEM IS IN THE PINNED HELP PANEL (navigation rung 2; docs/design/navigation.md,

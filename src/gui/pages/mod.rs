@@ -9,6 +9,8 @@ pub mod settings_time;
 pub mod settings_garden;
 /// Settings > Gameplay's settings with levels, drawn from data/gameplay/levels.json (2026-11-11).
 pub mod settings_gameplay;
+/// Settings > Controls' keys: the grid, the key files and the keys the system keeps (2026-12-08).
+pub mod settings_controls;
 /// Settings > Music: the live music, its genre, the tuning, the ship's hum, the tones (2026-11-06).
 pub mod settings_music;
 // The Music page (docs/design/music-page.md): explore, tune, keep, export and see the game's music.

@@ -363,7 +363,7 @@ fn the_files_3d_view_keeps_its_close_button_inside_its_pane_at_every_size() {
         let mut out = None;
         for _ in 0..4 {
             let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
-            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
+            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size, &Default::default());
             out = Some(ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state)));
         }
         let out = out.expect("four passes ran");

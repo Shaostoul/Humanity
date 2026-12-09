@@ -505,12 +505,29 @@ pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
     state.note_place();
     let (mouse_back, mouse_forward) =
         ctx.input(|i| (i.pointer.button_pressed(egui::PointerButton::Extra1), i.pointer.button_pressed(egui::PointerButton::Extra2)));
-    // A text box with the keyboard keeps Alt+arrows as its word jumps (and the keys stay its).
+    // A text box with the keyboard keeps Alt+arrows as its word jumps (and the keys stay its). The
+    // keys are the keymap's history_back and history_forward (data/keybinds.toml, 2026-12-08).
     let typing = ctx.egui_wants_keyboard_input();
     let (alt_back, alt_forward) = if typing {
         (false, false)
     } else {
-        ctx.input_mut(|i| (i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowLeft), i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowRight)))
+        use humanity_core::input::bindings::GameAction;
+        let keys = &state.keybinds;
+        ctx.input_mut(|i| {
+            let (mut back, mut forward) = (false, false);
+            i.events.retain(|e| {
+                if keys.egui_pressed(GameAction::HistoryBack, e) {
+                    back = true;
+                    false
+                } else if keys.egui_pressed(GameAction::HistoryForward, e) {
+                    forward = true;
+                    false
+                } else {
+                    true
+                }
+            });
+            (back, forward)
+        })
     };
     if mouse_back || alt_back {
         ask_back(ctx, state);

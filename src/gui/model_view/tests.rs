@@ -431,7 +431,7 @@ fn the_chat_3d_window_keeps_its_close_button_inside_it_at_every_size() {
         let mut out = None;
         for _ in 0..4 {
             let mut input = egui::RawInput { screen_rect: Some(measured_screen(&ctx, px)), ..Default::default() };
-            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size);
+            crate::gui::font_size::before_frame(&ctx, &mut input, &mut size, &Default::default());
             out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::chat::draw_model_window(ctx, &theme, &mut view)));
         }
         let out = out.expect("four passes ran");

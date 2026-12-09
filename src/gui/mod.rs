@@ -1828,32 +1828,36 @@ pub struct GuiState {
     pub voice_echo_cancel: bool,
     /// When the mic is actually transmitted (open mic / PTT / VAD / push-to-mute).
     pub voice_transmit_mode: crate::net::voice::VoiceTransmitMode,
-    /// The push key (egui Key name) for PTT / push-to-mute.
-    pub voice_ptt_key: String,
     /// Voice-activation RMS threshold (0.0..=1.0).
     pub voice_vad_threshold: f32,
-    /// Runtime: is the push key currently held this frame? Set by lib.rs from
-    /// the input state; gates transmit for PTT / push-to-mute. Not persisted.
+    /// Runtime: is the push key (the `push_to_talk` binding) held this frame? Set by the key
+    /// handler; gates transmit for PTT / push-to-mute. Not persisted.
     pub voice_ptt_held: bool,
-    /// Runtime: the settings UI is waiting for the user to press a key to bind
-    /// as the push key. Not persisted.
-    pub voice_binding_key: bool,
-    /// The rebindable game keymap (Settings > Controls, 2026-08-12). Defaults
-    /// plus the user's persisted overrides (config `keybind_overrides`);
-    /// lib.rs resolves every gameplay key event through this.
+    /// The keymap (Settings > Controls): data/keybinds.toml's defaults with the person's own
+    /// keybinds.toml over them (2026-12-08, src/config/keybinds_file.rs); the key handler resolves
+    /// every key event through it.
     pub keybinds: humanity_core::input::bindings::Keybinds,
-    /// Runtime: Some((action, secondary_slot)) while the Controls page waits
-    /// for the next key press to become that bind. Esc cancels, Delete clears
+    /// reuse: a request: a change to `keybinds` the person's own key file has not had yet. The frame's tail
+    /// writes the file (`config::keybinds_file::save_if_changed`); config.json is never touched for a key.
+    pub keybinds_dirty: bool,
+    /// Runtime: what is wrong with a key file the game refused (its name and each problem's words),
+    /// shown on Settings > Controls until the file reads. Empty when both files read.
+    pub keybind_file_problems: Vec<(String, Vec<String>)>,
+    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
+    /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
     pub keybind_capture: Option<(humanity_core::input::bindings::GameAction, bool)>,
+    /// Runtime: while a capture is armed, the modifier key pressed on its own (Left Ctrl, ...): a
+    /// key pressed while it is held makes a chord, letting it go binds the modifier itself.
+    pub keybind_capture_modifier: Option<String>,
     /// Runtime: a bind attempt hit a key another action already holds. The
     /// Controls page shows a confirm (move the key or keep it). Fields:
     /// (action being bound, secondary slot, key name, current holder).
     /// Not persisted.
     pub keybind_conflict:
         Option<(humanity_core::input::bindings::GameAction, bool, String, humanity_core::input::bindings::GameAction)>,
-    /// Runtime: one-line status under the bind grid ("Function keys are
-    /// reserved..."). Empty = nothing to say. Not persisted.
+    /// Runtime: one-line status under the bind grid (a key the operating system keeps, and why).
+    /// Empty = nothing to say. Not persisted.
     pub keybind_status: String,
     /// Live diagnostics sampled from EngineState each frame (only while the
     /// relevant overlay is open, so they cost nothing when hidden). entity_count
@@ -3821,12 +3825,13 @@ impl Default for GuiState {
             voice_filter_mode: crate::net::voice::VoiceFilterMode::default(),
             voice_echo_cancel: true,
             voice_transmit_mode: crate::net::voice::VoiceTransmitMode::default(),
-            voice_ptt_key: "CapsLock".to_string(),
             voice_vad_threshold: 0.05,
             voice_ptt_held: false,
-            voice_binding_key: false,
             keybinds: humanity_core::input::bindings::Keybinds::default(),
+            keybinds_dirty: false,
+            keybind_file_problems: Vec::new(),
             keybind_capture: None,
+            keybind_capture_modifier: None,
             keybind_conflict: None,
             keybind_status: String::new(),
             diag_entity_count: 0,

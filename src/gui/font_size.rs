@@ -37,14 +37,17 @@
 //! THE KEYBOARD. Ctrl and + (or =) makes everything 10% larger, Ctrl and - 10% smaller, and Ctrl
 //! and 0 puts it back to 100%, the way a web browser zooms. egui has these keys built in, but its
 //! zoom is not saved and the setting would undo it on the next frame, so its own is turned off and
-//! [`before_frame`] takes the keys out of the frame's input and changes the setting instead.
+//! [`before_frame`] takes the keys out of the frame's input and changes the setting instead. The
+//! keys are the keymap's (`font_larger`, `font_smaller`, `font_reset` in data/keybinds.toml since
+//! 2026-12-08), so a person changes them on Settings > Controls or in their key file.
 //!
 //! DRAGGING THE SLIDER. The new size is applied when the slider is let go, not while it is
 //! dragged: the slider's place under the pointer moves when the size changes, so a size applied
 //! during the drag would feed back into the drag. While the button is held the value beside the
 //! slider shows where it will land.
 
-use egui::{Context, Event, Key, RawInput, RichText};
+use egui::{Context, Event, RawInput, RichText};
+use humanity_core::input::bindings::{GameAction, Keybinds};
 
 use crate::gui::theme::Theme;
 
@@ -71,20 +74,20 @@ pub fn zoom_for(percent: f32) -> f32 {
     checked(percent) / 100.0
 }
 
-/// What a press of one of the size keys does to the size, or `None` for any other event.
-/// Ctrl, not Alt (Ctrl and Alt together is AltGr on many keyboards, which types characters);
-/// Shift is allowed, because + is Shift and = on most keyboards.
-fn key_step(event: &Event) -> Option<fn(f32) -> f32> {
-    let Event::Key { key, pressed: true, modifiers, .. } = event else { return None };
-    if !modifiers.command || modifiers.alt {
-        return None;
-    }
-    match key {
+/// What a press of one of the size keys does to the size, or `None` for any other event. The keys
+/// are the keymap's; as shipped each is a Ctrl chord, never Ctrl and Alt (AltGr on many keyboards,
+/// which types characters), and Ctrl, Shift and = counts as Ctrl and + (+ is Shift and = on most
+/// keyboards).
+fn key_step(event: &Event, keys: &Keybinds) -> Option<fn(f32) -> f32> {
+    if keys.egui_pressed(GameAction::FontLarger, event) {
         // To the next step up or down, so 137% goes to 140% or 130%, then on by tens.
-        Key::Plus | Key::Equals => Some(|p| ((checked(p) / KEY_STEP_PERCENT).floor() + 1.0) * KEY_STEP_PERCENT),
-        Key::Minus => Some(|p| ((checked(p) / KEY_STEP_PERCENT).ceil() - 1.0) * KEY_STEP_PERCENT),
-        Key::Num0 => Some(|_| DEFAULT_PERCENT),
-        _ => None,
+        Some(|p| ((checked(p) / KEY_STEP_PERCENT).floor() + 1.0) * KEY_STEP_PERCENT)
+    } else if keys.egui_pressed(GameAction::FontSmaller, event) {
+        Some(|p| ((checked(p) / KEY_STEP_PERCENT).ceil() - 1.0) * KEY_STEP_PERCENT)
+    } else if keys.egui_pressed(GameAction::FontReset, event) {
+        Some(|_| DEFAULT_PERCENT)
+    } else {
+        None
     }
 }
 
@@ -92,17 +95,18 @@ fn key_step(event: &Event) -> Option<fn(f32) -> f32> {
 /// (lib.rs, just after `take_egui_input`) and the snapshot harness both call it before every
 /// `ctx.run`, so a page is laid out at the person's size from its first widget on.
 ///
-/// The size keys (Ctrl and +, -, 0) are taken out of `input` here and change `percent`; the
-/// return value is true when they did, so the caller saves the setting. A size changed on the
-/// Settings page is applied on the next frame, the way every setting is.
-pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32) -> bool {
+/// The size keys (`keys`' font_larger, font_smaller and font_reset: Ctrl and +, -, 0 as shipped)
+/// are taken out of `input` here and change `percent`; the return value is true when they did, so
+/// the caller saves the setting. A size changed on the Settings page is applied on the next frame,
+/// the way every setting is.
+pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32, keys: &Keybinds) -> bool {
     // egui's own keyboard zoom would change the scale behind the setting's back, and its quit key
     // (Ctrl+Q since egui 0.34) would close the window past the app's own way out (engine/quit.rs).
     if ctx.options(|o| o.zoom_with_keyboard || !o.quit_shortcuts.is_empty()) {
         ctx.options_mut(|o| (o.zoom_with_keyboard, o.quit_shortcuts) = (false, Vec::new()));
     }
     let before = *percent;
-    input.events.retain(|event| match key_step(event) {
+    input.events.retain(|event| match key_step(event, keys) {
         Some(step) => {
             *percent = checked(step(*percent));
             false
@@ -148,6 +152,7 @@ pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::Key;
 
     /// The operator's screen: a 65-inch TV at 2560 by 1440, Windows at 100% (one pixel per point
     /// before the setting). The window's size in points is what egui-winit hands egui: its pixels
@@ -168,7 +173,7 @@ mod tests {
     fn frame(ctx: &Context, percent: &mut f32, events: Vec<Event>) -> (f32, f32) {
         let mut input = input_for(ctx);
         input.events = events;
-        before_frame(ctx, &mut input, percent);
+        before_frame(ctx, &mut input, percent, &Default::default());
         let mut line = 0.0;
         let _ = ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
@@ -214,7 +219,7 @@ mod tests {
         let step = |percent: &mut f32, k: Key, ctrl: bool| {
             let mut input = input_for(&ctx);
             input.events = vec![key(k, ctrl)];
-            let changed = before_frame(&ctx, &mut input, percent);
+            let changed = before_frame(&ctx, &mut input, percent, &Default::default());
             (changed, input.events.len())
         };
         let mut p = 100.0;
@@ -266,7 +271,7 @@ mod tests {
         let mut out = None;
         for _ in 0..3 {
             let mut input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, px / ctx.pixels_per_point())), ..Default::default() };
-            before_frame(&ctx, &mut input, &mut state.settings.font_size);
+            before_frame(&ctx, &mut input, &mut state.settings.font_size, &Default::default());
             out = Some(ctx.run_pass(input, |ctx| {
                 crate::gui::pages::escape_menu::draw_nav_bar(ctx, &theme, &mut state);
                 height = ctx.root_ui(|r| r.available_rect_before_wrap()).top();
@@ -328,7 +333,7 @@ mod tests {
         let lib = humanity_terrain::planet_chunks::frame_loop_source();
         let take = lib.find("gpu.egui_state.take_egui_input(&gpu.window)").expect("the main window's input");
         let run = lib[take..].find("state.egui_ctx.run_pass(raw_input").map(|i| take + i).expect("the main pass");
-        let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.settings.font_size)");
+        let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.settings.font_size, &state.gui_state.keybinds)");
         assert!(set.is_some(), "lib.rs does not set the Font Size before the main pass");
     }
 }

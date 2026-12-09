@@ -1,122 +1,110 @@
-// Keymap reference (v0.465). Held-F1 shows the bindings for the SCREEN / MODE you are in, so
-// the keys listed are the ones that actually do something where you are (you should not see a
-// world hotkey while a menu is open). Show the full combo incl. modifiers (Shift/Ctrl/Alt) so
-// nobody reads "F" when it is really "Shift+F". This is pure DESCRIPTION; the input handlers
-// are the source of truth for now, so keep these in sync when you add or change a binding.
-// Add a new context block (matched by `context`) to give a specific page its own list; an
-// unmatched page falls back to "Menu".
+// The F1 key list (v0.465): hold F1 (or click the top-right "?") to see the keys for the SCREEN
+// or MODE you are in, so the keys listed are the ones that do something where you are (no world
+// key while a menu is open). This file DESCRIBES; it binds nothing.
 //
-// 2026-08-12: gameplay keys are REBINDABLE via Settings > Controls (crates/humanity-core/src/input/bindings.rs);
-// the keys listed here are the DEFAULTS. Audit fixes the same day: "Cycle camera mode: Tab"
-// removed (dead; in-world Tab is consumed by the reveal peek before the camera ever sees it),
-// first/third person moved from F to V (F was double-firing as both the tool swing and the
-// camera toggle; one key now means one thing), and the previously unlisted binds (swing, hull,
-// ortho, shoulder swap, hotbar, creature editor, hold-Alt cursor) are listed.
+// THE KEYS ARE NOT WRITTEN HERE (2026-12-08). Where a key goes, a row writes the action's id in
+// braces, `{interact}`, and the list shows that action's keys from the live keymap: the game's
+// defaults in data/keybinds.toml with the person's own key file over them (Settings > Controls).
+// So the list always names the key that works, rebound or not, and a key changes in ONE place.
+// The ids are the names on the left in data/keybinds.toml; a test fails on an id that names no
+// action, and on a key written out here instead of its id (gui/pages/keymap.rs).
 //
-// The F2-F4 + F12 dev-HUD keys (v0.482) are GLOBAL (work in every context), so they are listed
-// in each block. F2 = performance (FPS + frame-time graph), F3 = network, F4 = system (RAM).
-// F10 (v0.1254.4) opens the cloud dev sidebar; its collapse tab frees the cursor without
-// closing the panel. It was handled in lib.rs but listed nowhere, so the F1 overlay, which is
-// the only place a player can discover a dev hotkey, did not know it existed.
-// Ctrl+Plus / Ctrl+Minus / Ctrl+0 (2026-11-03, BUG-225) step the Font Size setting, the whole
-// app's zoom, from every context: handled in gui/font_size.rs before each egui pass.
-// Back and Forward (2026-11-04, navigation rung 4, gui/history.rs): the mouse's side buttons and
-// Alt+Left / Alt+Right on every page (Alt+arrows only while no text box has the keyboard: there
-// they jump a word). In the world the side buttons do nothing yet (unbound), so World lists none.
-// F11 (v0.1050) opens the live weather panel: condition presets plus wind and intensity
-// sliders. Wind is what the ocean spectrum is built from, so it doubles as the sea-state
-// control - glassy calm through to a storm sea.
+// Mouse buttons and the wheel are not in the keymap yet, so they are written as words.
+//
+// Add a context block (matched by `context`) to give a screen its own list; a page with no block
+// of its own shows "Menu". Every developer key is listed in each block: this list is the only place
+// a player can discover them.
 [
     (context: "World", binds: [
         (action: "Look around", keys: "Move the mouse"),
-        (action: "Move", keys: "W / A / S / D"),
-        (action: "Sprint (fly: descend)", keys: "Shift (hold)"),
-        (action: "Jump (fly: ascend)", keys: "Space"),
-        (action: "Crouch", keys: "C (hold)"),
-        (action: "Interact / talk / pin info card", keys: "E (look at a target)"),
-        (action: "Swing tool / attack", keys: "F"),
-        (action: "Inventory", keys: "I"),
-        (action: "Hotbar abilities", keys: "1 - 9"),
-        (action: "Construction editor", keys: "B"),
-        (action: "Toggle roof", keys: "R"),
-        (action: "Placing a built piece (Build on the Crafting page): build it / turn it / done", keys: "E / R / Esc"),
-        (action: "Toggle hull", keys: "H"),
-        (action: "First / third person", keys: "V"),
-        (action: "Orbit camera", keys: "M"),
-        (action: "Ortho view (orbit cam)", keys: "O"),
-        (action: "Shoulder swap (3rd person)", keys: "Q"),
-        (action: "Creature editor (dev)", keys: "G (face a creature)"),
-        (action: "Open / close chat", keys: "Enter"),
-        (action: "Menu / back", keys: "Esc"),
-        (action: "Peek through walls (hold)", keys: "Tab (hold)"),
-        (action: "Free the cursor (hold)", keys: "Alt (hold)"),
-        (action: "Rebind these keys", keys: "Settings > Controls"),
-        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "Ctrl+Plus / Ctrl+Minus / Ctrl+0"),
-        (action: "Keymap (this list)", keys: "F1 (hold)"),
-        (action: "Performance overlay (FPS, frame graph)", keys: "F2"),
-        (action: "Network overlay", keys: "F3"),
-        (action: "System overlay (RAM, uptime)", keys: "F4"),
-        (action: "Save location bookmark (debug/bookmarks.json)", keys: "F6"),
-        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "F8"),
-        (action: "Dev flight on / off (hover, no gravity)", keys: "F9"),
-        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "F10"),
-        (action: "Weather panel (presets, wind = sea state)", keys: "F11"),
-        (action: "Debug console", keys: "F12"),
+        (action: "Move", keys: "{move_forward} / {move_left} / {move_back} / {move_right}"),
+        (action: "Sprint (fly: descend)", keys: "{sprint} (hold)"),
+        (action: "Jump (fly: ascend)", keys: "{jump}"),
+        (action: "Crouch", keys: "{crouch} (hold)"),
+        (action: "Interact / talk / pin info card", keys: "{interact} (look at a target)"),
+        (action: "Swing tool / attack", keys: "{attack_swing}"),
+        (action: "Inventory", keys: "{inventory}"),
+        (action: "Hotbar abilities", keys: "{hotbar_1} to {hotbar_9}"),
+        (action: "Construction editor", keys: "{build_editor}"),
+        (action: "Toggle roof", keys: "{toggle_roof}"),
+        (action: "Placing a built piece (Build on the Crafting page): build it / turn it / done", keys: "{interact} / {toggle_roof} / {menu_back}"),
+        (action: "Toggle hull", keys: "{toggle_hull}"),
+        (action: "First / third person", keys: "{toggle_view}"),
+        (action: "Orbit camera", keys: "{orbit_camera}"),
+        (action: "Ortho view (orbit cam)", keys: "{toggle_ortho}"),
+        (action: "Shoulder swap (3rd person)", keys: "{shoulder_swap}"),
+        (action: "Creature editor (dev)", keys: "{creature_editor} (face a creature)"),
+        (action: "Open / close chat", keys: "{open_chat}"),
+        (action: "Talk in a call (push to talk; Settings > Audio)", keys: "{push_to_talk} (hold)"),
+        (action: "Menu / back", keys: "{menu_back}"),
+        (action: "Peek through walls (hold)", keys: "{reveal_peek} (hold)"),
+        (action: "Free the cursor (hold)", keys: "{free_cursor} (hold)"),
+        (action: "Change these keys", keys: "Settings > Controls, or your key file"),
+        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "{font_larger} / {font_smaller} / {font_reset}"),
+        (action: "Keymap (this list)", keys: "{keymap_overlay} (hold)"),
+        (action: "Performance overlay (FPS, frame graph)", keys: "{perf_overlay}"),
+        (action: "Network overlay", keys: "{network_overlay}"),
+        (action: "System overlay (RAM, uptime)", keys: "{system_overlay}"),
+        (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
+        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
+        (action: "Dev flight on / off (hover, no gravity)", keys: "{dev_flight}"),
+        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
+        (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
+        (action: "Debug console", keys: "{debug_console}"),
     ]),
     (context: "Construction editor", binds: [
         (action: "Orbit camera", keys: "Middle-mouse drag"),
         (action: "Pan along floor", keys: "Right-mouse drag"),
         (action: "Zoom in / out", keys: "Mouse wheel"),
-        (action: "Fly focal point", keys: "W / A / S / D"),
-        (action: "Move up / down (levels)", keys: "Space / Shift"),
+        (action: "Fly focal point", keys: "{move_forward} / {move_left} / {move_back} / {move_right}"),
+        (action: "Move up / down (levels)", keys: "{jump} / {sprint}"),
         (action: "Select / move a room", keys: "Left-click (coming soon)"),
-        (action: "Undo / redo", keys: "Ctrl+Z / Ctrl+Y"),
-        (action: "Duplicate selection", keys: "Ctrl+D"),
-        (action: "Rotate held piece (15 degrees)", keys: "[ / ]"),
+        (action: "Undo / redo", keys: "{undo} / {redo}"),
+        (action: "Duplicate selection", keys: "{duplicate}"),
+        (action: "Rotate held piece (15 degrees)", keys: "{rotate_piece_left} / {rotate_piece_right}"),
         (action: "Top-down plan overlay", keys: "checkbox in panel"),
-        (action: "Close editor", keys: "B"),
-        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "Ctrl+Plus / Ctrl+Minus / Ctrl+0"),
-        (action: "Keymap (this list)", keys: "F1 (hold)"),
-        (action: "Performance overlay (FPS, frame graph)", keys: "F2"),
-        (action: "Network overlay", keys: "F3"),
-        (action: "System overlay (RAM, uptime)", keys: "F4"),
-        (action: "Save location bookmark (debug/bookmarks.json)", keys: "F6"),
-        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "F8"),
-        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "F10"),
-        (action: "Weather panel (presets, wind = sea state)", keys: "F11"),
-        (action: "Debug console", keys: "F12"),
+        (action: "Close editor", keys: "{build_editor}"),
+        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "{font_larger} / {font_smaller} / {font_reset}"),
+        (action: "Keymap (this list)", keys: "{keymap_overlay} (hold)"),
+        (action: "Performance overlay (FPS, frame graph)", keys: "{perf_overlay}"),
+        (action: "Network overlay", keys: "{network_overlay}"),
+        (action: "System overlay (RAM, uptime)", keys: "{system_overlay}"),
+        (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
+        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
+        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
+        (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
+        (action: "Debug console", keys: "{debug_console}"),
     ]),
     (context: "Showroom", binds: [
         (action: "Orbit the avatar", keys: "Drag (any mouse button)"),
         (action: "Zoom in / out", keys: "Mouse wheel"),
-        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "Ctrl+Plus / Ctrl+Minus / Ctrl+0"),
-        (action: "Keymap (this list)", keys: "F1 (hold)"),
-        (action: "Performance overlay (FPS, frame graph)", keys: "F2"),
-        (action: "Network overlay", keys: "F3"),
-        (action: "System overlay (RAM, uptime)", keys: "F4"),
-        (action: "Save location bookmark (debug/bookmarks.json)", keys: "F6"),
-        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "F8"),
-        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "F10"),
-        (action: "Weather panel (presets, wind = sea state)", keys: "F11"),
-        (action: "Debug console", keys: "F12"),
+        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "{font_larger} / {font_smaller} / {font_reset}"),
+        (action: "Keymap (this list)", keys: "{keymap_overlay} (hold)"),
+        (action: "Performance overlay (FPS, frame graph)", keys: "{perf_overlay}"),
+        (action: "Network overlay", keys: "{network_overlay}"),
+        (action: "System overlay (RAM, uptime)", keys: "{system_overlay}"),
+        (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
+        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
+        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
+        (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
+        (action: "Debug console", keys: "{debug_console}"),
     ]),
     (context: "Menu", binds: [
         (action: "Navigate", keys: "Click (top nav bar + page)"),
-        (action: "Back / Forward (where you were before; Back closes a popup first)", keys: "Mouse back / forward button, Alt+Left / Alt+Right (not while typing), the arrows at the top left"),
-        (action: "Close a popup, back out of a page opened from another, else into the world", keys: "Esc"),
-        (action: "Rebind game keys", keys: "Settings > Controls"),
-        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "Ctrl+Plus / Ctrl+Minus / Ctrl+0"),
-        // The chat footer's key is READ from this row by its id (gui/bottom_strip/chat_footer.rs):
-        // change the keys here and the shortcut changes with them.
-        (action: "Fold or unfold the chat footer (any page but Chat; Settings > Appearance turns it off)", keys: "Alt+C", id: "chat_footer_fold"),
-        (action: "Keymap (this list)", keys: "F1 (hold)"),
-        (action: "Performance overlay (FPS, frame graph)", keys: "F2"),
-        (action: "Network overlay", keys: "F3"),
-        (action: "System overlay (RAM, uptime)", keys: "F4"),
-        (action: "Save location bookmark (debug/bookmarks.json)", keys: "F6"),
-        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "F8"),
-        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "F10"),
-        (action: "Weather panel (presets, wind = sea state)", keys: "F11"),
-        (action: "Debug console", keys: "F12"),
+        (action: "Back / Forward (where you were before; Back closes a popup first)", keys: "Mouse back / forward button, {history_back} / {history_forward} (not while typing), the arrows at the top left"),
+        (action: "Close a popup, back out of a page opened from another, else into the world", keys: "{menu_back}"),
+        (action: "Change the keys", keys: "Settings > Controls, or your key file"),
+        (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "{font_larger} / {font_smaller} / {font_reset}"),
+        (action: "Fold or unfold the chat footer (any page but Chat; Settings > Appearance turns it off)", keys: "{chat_footer_fold}"),
+        (action: "Send a copied picture (Chat page)", keys: "{paste_image}"),
+        (action: "Keymap (this list)", keys: "{keymap_overlay} (hold)"),
+        (action: "Performance overlay (FPS, frame graph)", keys: "{perf_overlay}"),
+        (action: "Network overlay", keys: "{network_overlay}"),
+        (action: "System overlay (RAM, uptime)", keys: "{system_overlay}"),
+        (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
+        (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
+        (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
+        (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
+        (action: "Debug console", keys: "{debug_console}"),
     ]),
 ]

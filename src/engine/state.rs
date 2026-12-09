@@ -1234,12 +1234,14 @@ pub(crate) struct EngineState {
     pub(crate) ctrl_held: bool,
     /// Shift modifier state (v0.575), for Ctrl+Shift+Z redo in the construction editor.
     pub(crate) shift_held: bool,
-    /// Alt modifier state (v0.735, operator directive): HOLDING Alt in
-    /// first-person frees the OS cursor so the pinned machine card's
-    /// buttons/dropdowns are clickable without leaving FPS; releasing Alt
-    /// re-grabs. Mouse look is suppressed while held (reaching for a
-    /// button must not spin the camera).
+    /// Alt modifier state: is Alt down, for the keymap's chords (Alt+C, Alt+arrows).
     pub(crate) alt_held: bool,
+    /// The keymap's free_cursor is held (Alt as shipped; v0.735, operator directive): HOLDING it
+    /// in first-person frees the OS cursor so the pinned machine card's buttons/dropdowns are
+    /// clickable without leaving FPS; letting go re-grabs. Mouse look is suppressed while held
+    /// (reaching for a button must not spin the camera). Its own flag since 2026-12-08, so the key
+    /// can be moved off Alt.
+    pub(crate) free_cursor_held: bool,
     /// Left-mouse-button held state (v0.575): true while dragging a gizmo or a slider, so the undo
     /// history coalesces a continuous drag into one step (checkpoint on release).
     pub(crate) lmb_held: bool,

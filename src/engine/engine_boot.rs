@@ -61,7 +61,11 @@ impl EngineState {
 
         // Minimal asset/ECS (lightweight, no file I/O)
         let asset_manager = AssetManager::new(data_dir.clone());
-        let hot_reload = HotReloadCoordinator::new(&data_dir);
+        let mut hot_reload = HotReloadCoordinator::new(&data_dir);
+        // The person's own key file sits beside config.json, outside data/: the same watcher
+        // reports a save to it (config/keybinds_file.rs; hot_reload_gates reads both again).
+        let key_file = crate::config::keybinds_file::person_path();
+        hot_reload.watch_file(&key_file, crate::config::keybinds_file::PERSON_TAG);
         // The world's simulation, built without the GPU (engine/sim_boot.rs, the headless sim
         // runner's increment 1): the ECS world, the DataStore's slots, every system, the live
         // save, the fresh player, the asteroids and the menu's live home power.
@@ -100,6 +104,9 @@ impl EngineState {
         // tooltips just won't appear. (v0.195.0.)
         crate::gui::glossary::install();
         let mut gui_state = GuiState::default();
+        // The keys (2026-12-08): data/keybinds.toml's defaults with the person's own key file over
+        // them. Not part of config.json, so read whether or not a config exists.
+        crate::config::keybinds_file::load_at_boot(&mut gui_state, &data_dir, &key_file);
 
         // Load data-driven catalogs into GUI state
         gui_state.external_catalog = crate::gui::load_external_catalog(&data_dir);
@@ -604,6 +611,7 @@ impl EngineState {
             ctrl_held: false,
             shift_held: false,
             alt_held: false,
+            free_cursor_held: false,
             lmb_held: false,
             construction_history: ConstructionHistory::default(),
             live_publisher: None,

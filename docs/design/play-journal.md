@@ -40,8 +40,8 @@ without him describing it.
 - **Capped**: each kind's file holds at most 256 KB; past that the oldest half is dropped (the
   newest is what a report is about). The `mark` screenshots keep the last 30. No file grows
   without bound, so it can stay on for every session.
-- **Mark this moment**: a key (`GameAction::MarkMoment`, default F8, free on 2026-10-24 (F9 is dev flight), rebindable in Settings >
-  Keybinds like every action) and a button on the Dev page. It writes a `mark` event, saves a
+- **Mark this moment**: a key (`play_mark` in `data/keybinds.toml`, `GameAction::PlayMark`, default F8, free on 2026-10-24 (F9 is dev flight), rebindable in Settings >
+  Controls like every key since 2026-12-08) and a button on the Dev page. It writes a `mark` event, saves a
   screenshot to `journal/marks/<n>.png` through the existing screenshot path, and shows a short
   note on screen ("Marked #12. A Claude session can read what happened around it."). Marks number
   up from 1 per journal folder.
@@ -74,7 +74,7 @@ without him describing it.
    deliberately unreachable server) read back through `dev_play_marks` and `dev_play_journal`.
    **The store and the Mark key**: `crates/humanity-core/src/play_journal.rs` (the queue, the writer thread, the
    caps, the kinds read from `data/dev/journal_kinds.json`), the `log` and `panic` kinds (the
-   logger and the panic hook feed it), `GameAction::MarkMoment` with its screenshot, and the
+   logger and the panic hook feed it), `GameAction::PlayMark` with its screenshot, and the
    bridge's `dev_play_journal` / `dev_play_marks`. Tests: the cap drops the oldest half; a mark's
    number survives a restart; nothing on the never-in-it list can be written (the event type has
    no field for it); the bridge reads a fixture journal.

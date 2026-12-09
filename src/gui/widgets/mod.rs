@@ -814,6 +814,13 @@ pub fn collapsible_section(ui: &mut Ui, title: &str, default_open: bool, add_con
 /// ([`settings_row`]).
 const NARROW_ROW_CONTROL: f32 = 260.0;
 
+/// Too narrow for a settings label and its control side by side (a phone held upright): the one
+/// rule for when a settings row, or a page laid out like rows (Settings > Controls' keys), stacks
+/// its control under its words instead.
+pub fn settings_row_stacks(ui: &Ui, theme: &Theme) -> bool {
+    ui.available_width() < theme.settings_label_width + NARROW_ROW_CONTROL
+}
+
 /// Aligned settings row: fixed-width label on left, control on right.
 ///
 /// The label column is pinned to `settings_label_width` with BOTH min and max
@@ -829,7 +836,7 @@ pub fn settings_row(ui: &mut Ui, theme: &Theme, label: &str, add_control: impl F
     // above and the control under it, its pieces wrapping (BUG-432, 2026-11-29: a row of choice
     // buttons beside a 200-point label ran past a phone's edge, and every row after it in Settings
     // was laid out that much wider).
-    if ui.available_width() < theme.settings_label_width + NARROW_ROW_CONTROL {
+    if settings_row_stacks(ui, theme) {
         let label_resp = ui.add(egui::Label::new(RichText::new(label).color(theme.text_secondary())).wrap());
         hint::apply_pending(ui, label_resp);
         ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));

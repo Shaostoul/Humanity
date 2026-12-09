@@ -1004,7 +1004,9 @@ impl CameraController {
     ///
     /// Context stays inside the controller: Jump doubles as fly-up, Sprint
     /// as fly-down, ShoulderSwap banks left while flying (v0.890), Interact
-    /// banks right while flying. Non-camera actions are ignored.
+    /// banks right while flying. Non-camera actions are ignored. Desktop only: the keymap is
+    /// native (the relay, which still compiles this module, reads no keys).
+    #[cfg(feature = "native")]
     pub fn apply_action(&mut self, action: humanity_core::input::bindings::GameAction, pressed: bool) {
         use humanity_core::input::bindings::GameAction as A;
         match action {

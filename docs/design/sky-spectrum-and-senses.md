@@ -149,9 +149,9 @@ says that record "needs correcting whatever is decided").
   buttons and separators, holds a static colour when `theme.animations_enabled` is off, and is
   mirrored on the web by `@keyframes channeling` in `web/shared/shell.js`. His "RGB" is this
   family.
-- **Bindings**: `crates/humanity-core/src/input/bindings.rs` defaults use W, A, S, D, B, C, E, F, G,
-  H, I, M, O, Q, R, V and Tab among the keys; N, P, T, U, X are free there (read; `data/input.toml` also
-  names K, L, Y and Z, and the two lists should be reconciled by whoever adds a binding).
+- **Bindings**: `data/keybinds.toml` (since 2026-12-08 the one keymap; Settings > Controls and a
+  person's own keybinds.toml change it) uses W, A, S, D, B, C, E, F, G, H, I, M, O, Q, R, V and Tab
+  among the letter keys; N, P, T, U, X are free there.
 - **The web Maps page** (`web/pages/maps-app.js`) has no Night Sky view, writes its stars as a
   hand-typed list (`{ name: 'Sirius', ... }`), and draws the website background crop behind its
   galaxy.
