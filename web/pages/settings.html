@@ -1389,11 +1389,8 @@
             <span>Display language for the interface</span>
           </div>
           <select class="setting-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
+            <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
             <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="fr">Français</option>
-            <option value="ja">日本語</option>
-            <option value="zh">中文</option>
           </select>
         </div>
         <div class="setting-row">
@@ -2466,6 +2463,6 @@
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=1"></script>
-<script src="/pages/settings-app.js?v=20261211"></script>
+<script src="/pages/settings-app.js?v=2026120890"></script>
 </body>
 </html>

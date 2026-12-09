@@ -9,6 +9,13 @@
  * through this generated copy. Never edit i18n-en.js by hand; edit en.json and
  * run this (scripts/tests/i18n-web.test.js fails while the two differ).
  *
+ * It also lists the languages there are, each by its own name, read from the
+ * language files themselves (data/i18n/<code>.json, `meta.language`), English
+ * first: window.HOS_I18N_LANGUAGES, which i18n.languages() hands to the first
+ * run's language step and to Settings (2026-12-08). A new language file is
+ * offered once this runs again, with no other change; the desktop app reads
+ * the same files (`humanity_core::i18n::languages`).
+ *
  * Usage:
  *   node scripts/gen-i18n.js           # write web/shared/i18n-en.js
  *   node scripts/gen-i18n.js --check   # exit 1 when it is out of date
@@ -18,17 +25,34 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const EN_PATH = path.join(ROOT, 'data', 'i18n', 'en.json');
+const I18N_DIR = path.join(ROOT, 'data', 'i18n');
+const EN_PATH = path.join(I18N_DIR, 'en.json');
 const OUT_PATH = path.join(ROOT, 'web', 'shared', 'i18n-en.js');
 
-function build(enText) {
+/** Every language file's code and own name, English first, then by code. */
+function languageList(dir) {
+  dir = dir || I18N_DIR;
+  const out = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    let meta;
+    try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
+    const code = file.slice(0, -'.json'.length);
+    out.push({ code, name: meta.language || code });
+  }
+  return out.filter((l) => l.code === 'en').concat(out.filter((l) => l.code !== 'en'));
+}
+
+function build(enText, languages) {
   const en = JSON.parse(enText);
+  const langs = languages || languageList();
   return (
     '// GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:\n' +
     '// edit data/i18n/en.json and run `node scripts/gen-i18n.js`.\n' +
     '// The website\'s English words, here at once so a page can use i18n.t() while it\n' +
     '// builds (web/shared/i18n.js). Load it before i18n.js.\n' +
-    'window.HOS_I18N_EN = ' + JSON.stringify(en, null, 2) + ';\n'
+    'window.HOS_I18N_EN = ' + JSON.stringify(en, null, 2) + ';\n' +
+    '// The languages there are, each by its own name, English first (data/i18n/*.json).\n' +
+    'window.HOS_I18N_LANGUAGES = ' + JSON.stringify(langs) + ';\n'
   );
 }
 
@@ -48,4 +72,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, EN_PATH, OUT_PATH };
+module.exports = { build, languageList, EN_PATH, OUT_PATH };

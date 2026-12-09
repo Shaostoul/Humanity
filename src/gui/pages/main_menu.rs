@@ -1,6 +1,7 @@
 //! Main menu / onboarding screen.
 //!
-//! First-run: walks user through welcome, server connection, identity setup.
+//! First-run: walks user through the language (main_menu_language.rs), welcome, server connection,
+//! identity setup.
 //! Returning user: shows the main hub with quick-access buttons.
 
 use egui::{Align2, RichText, Vec2};
@@ -8,6 +9,7 @@ use crate::gui::widgets::TouchField;
 use crate::gui::{connect_target, GuiPage, GuiState, OFFICIAL_SERVER, VERSION};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::Hint;
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 #[cfg(test)]
@@ -45,6 +47,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let screen = ctx.root_ui(|r| r.available_rect_before_wrap());
     let painter = ctx.layer_painter(egui::LayerId::background());
     painter.rect_filled(screen, 0.0, crate::gui::theme::translucent(bg, 240));
+
+    // The language comes first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md):
+    // a person who cannot read the next screens' words cannot choose anything on them. Before the
+    // storage chooser too, which it leaves undecided (the language is kept in memory until the
+    // settings are saved).
+    if !state.onboarding_complete && state.onboarding_step == language::STEP {
+        draw_onboarding(ctx, theme, state);
+        return;
+    }
 
     // First-boot storage chooser (v0.707, operator design): on a truly fresh
     // machine (nothing beside the exe, nothing in the OS dir) the user picks
@@ -158,6 +169,7 @@ fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .frame(frame)
         .show_fitted(ctx, |ui| {
             let mut steps = |ui: &mut egui::Ui| match state.onboarding_step {
+                language::STEP => language::draw(ui, theme, state),
                 0 => draw_step_welcome(ui, theme, state),
                 1 => draw_step_server(ui, theme, state),
                 2 => draw_step_identity(ui, theme, state),
@@ -171,6 +183,11 @@ fn draw_onboarding(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         });
 }
+
+/// The Library slug of docs/user/what_is_protected.md, "What is protected, and what is not" (gap F3
+/// of docs/design/mobile-pilot.md; `gui/loaders.rs` `library_slug_of_file`), which the welcome step
+/// and Settings > Safety open. A test keeps it shipped.
+pub(crate) const PROTECTED_SLUG: &str = "what-is-protected";
 
 /// Step 0: Welcome
 fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -204,6 +221,23 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if crate::gui::widgets::touch::small_button(ui, "Skip setup (offline mode)").clicked() {
             skip_setup(state);
             crate::config::AppConfig::from_gui_state(state).save();
+        }
+        ui.add_space(4.0);
+        // Back to the language step, which comes first (2026-12-08).
+        if crate::gui::widgets::touch::small_button(ui, humanity_core::i18n::t("onboarding.back")).hint("onboarding.welcome_back_hint").clicked() {
+            state.onboarding_step = language::STEP;
+        }
+        ui.add_space(12.0);
+        // What is protected, and what is not (2026-12-08, gap F3 of docs/design/mobile-pilot.md):
+        // the short page in plain words, in a window over the setup (bottom_strip.rs
+        // `open_library_doc`), so it is read without leaving the setup.
+        if crate::gui::widgets::touch::link(ui, RichText::new(humanity_core::i18n::t("onboarding.protected_link")).size(13.0).color(theme.accent()).underline())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .hint("onboarding.protected_link_hint")
+            .clicked()
+        {
+            let ctx = ui.ctx().clone();
+            crate::gui::bottom_strip::open_library_doc(&ctx, state, PROTECTED_SLUG, "protected_page.body");
         }
 
         ui.add_space(16.0);
@@ -1051,3 +1085,7 @@ mod restore_tests;
 // (2026-11-30, gap C1 of docs/design/mobile-pilot.md).
 #[path = "main_menu_stay.rs"]
 pub(crate) mod stay;
+
+// The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
+#[path = "main_menu_language.rs"]
+pub(crate) mod language;

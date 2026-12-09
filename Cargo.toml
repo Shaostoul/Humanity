@@ -141,7 +141,9 @@ blahaj = { version = "0.7" }
 # Moving to 0.101 now would add a second family of twelve crates (windows, -core, -strings,
 # -result, -implement, -interface and six more, measured with `cargo update`) beside it, for no
 # API we use. It moves when wgpu and cpal do; windows-core below moves with it.
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
+# Win32_Globalization (2026-12-08): the person's display languages, which the first run's language
+# step preselects from (humanity_core::i18n `device_languages`).
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Globalization", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power"] }
 
 [package]
 name = "humanity-engine"

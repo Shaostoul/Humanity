@@ -3635,9 +3635,12 @@ window.HOS_I18N_EN = {
     "lost_device_web": "If this device is lost or this browser's data is cleared: these 24 words bring back your account and the direct messages the server still holds, which it keeps for 30 days unless it sets another time. Older direct messages were kept only in this browser, so they do not come back. Clearing this site's data deletes your account's key from this browser, and only these 24 words bring it back.",
     "next": "Next",
     "all_done": "Every step done.",
+    "back": "Back",
     "chain_card_hint": "Opens this guide's steps in a window, where you can tick them off or go to the page a step is about.",
     "chain_intro": "Tick a step once you have done it, in any order. Your progress stays in this browser.",
     "phone_start": "You start on the Chat page. The menu at the top opens every other page; tap a word there to see its pages.",
+    "protected_link": "What is protected, and what is not",
+    "protected_link_hint": "Opens a short page in plain words: what HumanityOS keeps private, what it cannot, and why.",
     "stay_body": "HumanityOS can keep a small connection open, so messages arrive even when the app is closed. It uses a little battery, and Android shows a small notice in the bar while it is on.",
     "stay_later": "You can change this any time in Settings, Notifications.",
     "stay_notices": "Either way, Android then asks whether HumanityOS may show notifications. Allow it to see new messages and calls in the bar at the top of your screen.",
@@ -3647,11 +3650,18 @@ window.HOS_I18N_EN = {
     "stay_on_hint": "Keep a small connection open while the app is closed, so messages arrive. Android may ask you to allow notifications.",
     "stay_private": "Messages come straight from your server, not through Google or any other company.",
     "stay_title": "Get messages while HumanityOS is closed?",
+    "step_of": "{{n}} of {{total}}",
     "tick_hint": "Marks this step done, or not done again. Kept in this browser.",
     "go": "Go",
     "go_hint": "Opens the page this step is about.",
     "close_hint": "Closes this window and goes back to the guides.",
+    "language_continue": "Continue",
+    "language_continue_hint": "Keeps this language and goes on to the welcome. You can change it any time in Settings.",
+    "language_option_hint": "Shows the app's words in this language. Any word not translated yet shows in English.",
+    "language_title": "Choose your language",
+    "language_untranslated": "Translations are still being written: any word not translated yet shows in English. You can change the language any time in Settings.",
     "load_failed": "Could not load quests ({{error}}). Try refreshing, or start with the Chat.",
+    "welcome_back_hint": "Goes back to choosing your language.",
     "wizard_messages_privacy": "Your direct messages are sealed: only you and the person you write to can read them. Each channel says above the box you type in who can read it: some are for people on this server, and some anyone can read, even without signing up."
   },
   "home": {
@@ -10344,6 +10354,12 @@ window.HOS_I18N_EN = {
     "your_streams": "Your stream links",
     "yours": "Your links"
   },
+  "protected_page": {
+    "body": "A short page in plain words: what HumanityOS keeps private, what it does not, and what it cannot protect, and why.",
+    "heading": "What is protected, and what is not",
+    "open": "Read what is protected",
+    "open_hint": "Opens the page in the Library: what is sealed and what is not, what a server can see, what your 24 words mean, and what nobody can protect."
+  },
   "pulley": {
     "intro": "Say what you are lifting and who pulls. The designer picks the block and tackle that does it with the least gear, sizes every part from the load, and says what it costs you in rope.",
     "no_data": "The pulley data (data/pulleys/pulleys.ron) or the steel row of data/materials.csv could not be read, so nothing can be worked out.",
@@ -10996,3 +11012,5 @@ window.HOS_I18N_EN = {
     "tempo_name": "beats a minute"
   }
 };
+// The languages there are, each by its own name, English first (data/i18n/*.json).
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文"}];

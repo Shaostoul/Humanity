@@ -1,0 +1,129 @@
+//! The first run's language step, first of all its steps (2026-12-08, gap C10 (b) of
+//! docs/design/mobile-pilot.md; the website's twin is the first step of web/chat/chat-onboarding.js).
+//!
+//! WHY. A village where English is a second language, or not known at all, meets the app's first
+//! words in English. Settings already chose the language (`pages::settings::language_picker`), but a
+//! person who cannot read the setup cannot find Settings. So the first run asks first, before the
+//! storage chooser and the welcome: every language the app has, each by its own name ("Español",
+//! "日本語"), from the language files themselves (`humanity_core::i18n::languages`, so a new
+//! `data/i18n/<code>.json` appears here with no code change), and one plain line saying a word not
+//! translated yet shows in English. Settings keeps the choice for later.
+//!
+//! PRESELECTED from the device's language when the system names one this app has
+//! (`humanity_core::i18n::device_choice`: Windows' display languages, the phone's language, a Linux
+//! locale), unless a language other than English was chosen already. A tap applies the language at
+//! once, so the step's own words change with it and the person sees what they chose; Continue keeps
+//! it (saved with the settings, `settings_dirty`) and goes on to the welcome.
+//!
+//! ON A PHONE every control is a finger's size (the theme's touch target, 44 points: the buttons
+//! are `widgets::Button`, which takes it there), and the step holds no text box, so it needs no
+//! keyboard (gui/phone_path_tests.rs holds it at no fault).
+//!
+//! The step is numbered [`STEP`] (5) though it comes first, so everything that names the welcome
+//! step 0, the server step 1 and so on is unchanged; a new `GuiState` starts on it.
+
+use egui::RichText;
+
+use humanity_core::i18n::t;
+
+use crate::gui::theme::Theme;
+use crate::gui::widgets;
+use crate::gui::GuiState;
+
+/// This step's number in `GuiState::onboarding_step`: where a new `GuiState` starts.
+pub(crate) const STEP: u8 = 5;
+/// The welcome step's, which Continue goes on to.
+const WELCOME: u8 = 0;
+
+#[cfg(test)]
+thread_local! {
+    /// Test-only stand-in for the device's language: a test build never reads the machine's own
+    /// (the snapshot would change with the computer it ran on). `None` unless a test sets one.
+    static DEVICE_HERE: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+
+/// Test-only: the device language the step preselects from on the calling thread.
+#[cfg(test)]
+pub(crate) fn set_device_language_for_test(code: Option<&'static str>) {
+    DEVICE_HERE.with(|d| d.set(code));
+}
+
+/// The language file that fits this device's language, if any (in a test build, the stand-in).
+fn device_choice() -> Option<&'static str> {
+    #[cfg(test)]
+    return DEVICE_HERE.with(|d| d.get());
+    #[cfg(not(test))]
+    humanity_core::i18n::device_choice()
+}
+
+/// Use `code` for every word from now on: the language, the setting that keeps it (`value`, the
+/// settings' `language`), and the fonts, since Chinese, Japanese and Korean characters follow the
+/// interface language's design (gui/fonts/system.rs). False, and nothing changed, for a code no
+/// language file provides. Settings' language picker chooses through it too.
+pub(crate) fn apply(ctx: &egui::Context, value: &mut String, code: &str) -> bool {
+    if !humanity_core::i18n::set_language(code) {
+        return false;
+    }
+    *value = code.to_string();
+    crate::gui::fonts::language_changed(ctx);
+    true
+}
+
+/// The preselection, once per run (the first time the step is drawn): the device's language when
+/// it has a file here, unless a language other than English was chosen already (a choice saved by
+/// an earlier, unfinished first run stands). Later taps are the person's own.
+pub(crate) fn preselect(ctx: &egui::Context, state: &mut GuiState, device: Option<&str>) {
+    if state.language_step_preselected {
+        return;
+    }
+    state.language_step_preselected = true;
+    if state.settings.language != "en" {
+        return;
+    }
+    if let Some(code) = device {
+        apply(ctx, &mut state.settings.language, code);
+    }
+}
+
+/// Continue: the language stays as chosen, it is saved with the settings, and the welcome follows.
+pub(crate) fn continue_to_welcome(state: &mut GuiState) {
+    state.settings_dirty = true;
+    state.onboarding_step = WELCOME;
+}
+
+/// The widest the list of languages grows on a wide window: a column, not a banner.
+const LIST_WIDTH: f32 = 320.0;
+
+/// Draw the step.
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let ctx = ui.ctx().clone();
+    preselect(&ctx, state, device_choice());
+    ui.vertical_centered(|ui| {
+        ui.add_space(theme.spacing_lg);
+        ui.label(RichText::new(t("onboarding.language_title")).size(theme.font_size_title).color(theme.accent()));
+        ui.add_space(theme.spacing_md);
+        ui.add(egui::Label::new(RichText::new(t("onboarding.language_untranslated")).size(theme.font_size_body).color(theme.text_secondary())).wrap());
+        ui.add_space(theme.spacing_md);
+        // Each language by its own name, one under another, the chosen one lit.
+        let width = ui.available_width().min(LIST_WIDTH);
+        ui.allocate_ui(egui::vec2(width, 0.0), |ui| {
+            for (code, name) in humanity_core::i18n::languages() {
+                let chosen = state.settings.language == code;
+                let pressed = widgets::Button::secondary(name).active(chosen).full_width().hint("onboarding.language_option_hint").show(ui, theme);
+                if pressed && !chosen {
+                    apply(&ctx, &mut state.settings.language, code);
+                }
+                ui.add_space(theme.spacing_xs);
+            }
+        });
+        ui.add_space(theme.spacing_md);
+        if widgets::Button::primary(t("onboarding.language_continue")).hint("onboarding.language_continue_hint").show(ui, theme) {
+            continue_to_welcome(state);
+        }
+        ui.add_space(theme.spacing_md);
+    });
+}
+
+#[cfg(test)]
+#[path = "main_menu_language_tests.rs"]
+mod tests;

@@ -68,8 +68,8 @@ and an "add me" code (C6), smaller photos and Wi-Fi-only pictures (C7), the keyb
 then voice messages (C4); beside them the plain-words safety page (F3), and the village's
 organisation features (O1, O2) once chat holds. **Done since, in that order:** C1 (a) to (d), C2
 (c), C3 (a) and (b), C8 (a) and (b), C6 (a) to (c), C7 (a) and (b), C5 (b) (after the operator's own
-check found swipe typing and emoji failing) and C4's first rung; beside them C9 (b), C10 (a), C11
-(a) and (b), and C12. **What remains, in the same order:**
+check found swipe typing and emoji failing) and C4's first rung; beside them C9 (b), C10 (a) and
+(b), C11 (a) to (c), C12, and F3's page. **What remains, in the same order:**
 
 1. **The operator's phone session** (his phone on USB with `adb logcat`; PRIORITIES TIER 0 item 1
    already puts it next): C1's notice tap and battery list, C3's echo-cancelling source and the
@@ -84,12 +84,15 @@ check found swipe typing and emoji failing) and C4's first rung; beside them C9 
    (2026-12-08, C3's status below); what remains of them is the operator's: the DNS names and
    applying the server config (call-forwarder.md, "Calls over TLS on port 443").
 4. **C8 (c), delivered and read marks,** medium, only if the operator wants them (question 7).
-5. **C10 (b), the language choice in the first run,** small (it matters once a translation exists).
-6. **F3, the plain-words page,** small.
-7. **O1, organisation decisions,** large, in design review; then **O2**'s rung 3 (calendar,
+5. (Done 2026-12-08: **C10 (b)**, the language step that opens the first run in both apps, and
+   **F3**, the plain-words page, linked from the first run and Settings > Safety in both apps.
+   What is left of them: the web guide's own steps still carry English written in the code, so a
+   chosen language changes only the words that come by key; and a phone check of the language
+   step on the operator's phone.)
+6. **O1, organisation decisions,** large, in design review; then **O2**'s rung 3 (calendar,
    announcements, a members' chat), medium to large, and the Calendar page's 73 phone faults, small
    to medium.
-8. Then the market's 6 phone faults and listing pictures at phone size (small to medium), F1's
+7. Then the market's 6 phone faults and listing pictures at phone size (small to medium), F1's
    translator's view (medium), F2's load test (small), C9 (c)'s lighter phone program (large,
    later), and servers run by other people (question 3).
 
@@ -444,7 +447,7 @@ Ranked by how much each stops a person using it as their everyday chat.
 - **Missing (2026-11-30).** The phone app opens no links: the manifest's only intent filter is the
   launcher, so a link to the village server opens the browser, and the server step needs its address
   typed by hand (an empty box means united-humanity.us) (now built: (a)). No language choice in the
-  first run (it matters once a translation exists). Google's developer verification goes global in
+  first run (it matters once a translation exists) (now built: (b)). Google's developer verification goes global in
   2027: after that an app from
   an unregistered developer installs only through a one-time "advanced flow" with a 24-hour wait, or
   ADB; a free Limited Distribution account covers up to 50 authorized devices
@@ -460,10 +463,28 @@ Ranked by how much each stops a person using it as their everyday chat.
   (`src/links/mod.rs`, `src/links/join.rs`). The app asks "Join <name>?" and connects only on yes;
   during the first run the link fills the server step. It is a custom scheme opened from that page,
   not a verified App Link, on purpose: an APK cannot name a village server's address before the
-  server exists (section 13 gives the reasons; App Links stay the upgrade). **Still open:** (b), the
-  language choice in the first run (no language step in `src/gui/pages/main_menu.rs` or
-  `web/chat/chat-onboarding.js`); whether Chrome's intent link opens the app needs a phone;
-  question 5.
+  server exists (section 13 gives the reasons; App Links stay the upgrade).
+- **Built 2026-12-08: (b).** The first run opens on a language step in both apps, before the
+  storage chooser and the welcome: every language file by its own name ("Español", "日本語"), from
+  the files themselves (`humanity_core::i18n::languages`; on the website `i18n.languages()`, which
+  `scripts/gen-i18n.js` writes from `data/i18n/*.json`), and one line saying a word not translated
+  yet shows in English. It is preselected from the device's language when there is a file for it:
+  Windows' display languages, the phone's `Locale.getDefault()` through JNI, a Linux locale, or the
+  browser's `navigator.languages`, matched by one rule in both apps (RFC 4647 Lookup, then any file
+  of the same language), held to one list of cases by both apps' tests
+  (`scripts/tests/fixtures/language-match.json`). A tap uses the language at once; Continue keeps
+  it (the settings on the desktop, `humanity_language` on the website). A join link (piece (a))
+  that opens the app for the first time leaves the language step first and puts its address in
+  the server step that follows the welcome (`src/links/join.rs`). Every control is a
+  finger's size and the step needs no keyboard (`src/gui/phone_path_tests.rs` holds
+  `first_run_language` at no fault). Desktop: `src/gui/pages/main_menu_language.rs`; website: the
+  first step of `web/chat/chat-onboarding.js`; Settings' language list on the website now comes
+  from the same files instead of a list in the markup. Tests: `main_menu_language_tests.rs`,
+  `scripts/tests/first-run-language-web.test.js`; snapshots `first_run_language` and
+  `first_run_language_phone`. **Still open:** whether Chrome's intent link opens the app needs a
+  phone; question 5; the web guide's own steps carry English written in the code (only the words
+  that come by key follow the chosen language); the Android language read is not compiled locally
+  (no Android target on the build machine), so CI's Android build is its first compile.
 
 ### C11. A lost, broken or second phone (small for words, medium for scanning)
 
@@ -485,11 +506,11 @@ Ranked by how much each stops a person using it as their everyday chat.
   (`src/gui/pages/main_menu.rs` `draw_step_identity`, `web/chat/chat-onboarding.js` step 1) says
   the 24 words bring back the account and the direct messages the server still holds (30 days
   unless it sets another), that older ones lived only on the device, and that deleting the app's
-  data (an uninstall on a phone, clearing the browser's data on the website) deletes the key. F3's
-  short Library page does not exist yet, so the same words went into the Library's "Unfinished
-  software" (`docs/user/rights/unfinished_software.md`, the list of what can go wrong) and "How
-  your privacy is built" (the things it cannot control); F3's page, when written, takes them
-  from there. A test holds that the days the words name are the relay's own default. (b) When
+  data (an uninstall on a phone, clearing the browser's data on the website) deletes the key. The
+  same words went into the Library's "Unfinished software"
+  (`docs/user/rights/unfinished_software.md`, the list of what can go wrong) and "How your privacy
+  is built" (the things it cannot control), and on 2026-12-08 into F3's short page
+  (`docs/user/what_is_protected.md`). A test holds that the days the words name are the relay's own default. (b) When
   `navigator.storage.persist()` says no, or the browser cannot be asked, a card above the chat's
   messages says what that means and what to do; "Got it" is remembered in that browser
   (`web/chat/chat-storage-card.js`, `scripts/tests/storage-card-web.test.js`).
@@ -498,7 +519,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   Device, scanned (or pasted on a desktop), becomes this device's account through the path the
   typed 24 words take (`main_menu::recover_from_seed`, `net::identity::device_link_seed`, which reads
   the link and the website's copied JSON alike); a My code scanned there says what it is. Not yet
-  run on a phone. **Still open:** F3's short page.
+  run on a phone. Nothing of C11 is still open.
 
 ### C12. Searching inside direct messages and groups (medium)
 
@@ -656,35 +677,65 @@ Nothing started by 2026-12-08.
 
 ### F3. Telling people plainly what is protected (small)
 
-What the apps protect: direct messages and groups are sealed and the server keeps only a
-recipient-only mailbox, 30 days by default; no email, phone number or password is held anywhere; a
+What the apps protect: direct messages and groups are sealed, and the server's mailbox stores no
+sender (each direct message is two sealed copies, the recipient's and the sender's own, 30 days by
+default, read or not; group messages have no end date); no email, phone number or password is held
+anywhere; a
 notice on a locked phone (with a PIN, pattern or password) shows nothing (now: since 2026-12-01 it
 shows by default a line naming nobody, "Something new arrived", and the whole notice if the phone
 is set to show sensitive content when locked; turned off, nothing); a stranger cannot message you
-until you accept; location data is stripped from uploads.
+until you accept; location data is stripped from most photos before they leave (not yet from every
+kind: the page below lists the gaps).
 
 What a person must be told, in the first run and a short Library page (the long version is
 [how your privacy is built](../outreach/how_your_privacy_is_built.md)):
 
 - **Rooms are not sealed.** The server and its admins can read every room line; a room open to
   Anyone is readable on the web and may be shared with linked servers.
-- **The server knows some things at the moment you send:** who you are, whom a sealed message is
-  for, and your phone's network address. It does not write that down, but a server changed to do
-  so could. So who runs the village server matters as much as the code.
+- **The server knows who you are and whose mailbox you write to:** its log writes the first part
+  of your key and your name at every sign-in (no time limit on united-humanity.us), the mailbox
+  stores whom each sealed message is for, and an address goes into the logs (the web server's,
+  about three days; the rate-limit guard's, about five weeks; the relay's, when it refuses a sign-in
+  for rate). Only the sender of a sealed direct message is never written down. So who runs the
+  village server matters as much as the code.
 - **The recovery phrase is the account.** Lose the phone and the paper and the account is gone,
   unless trusted people hold pieces. A lost phone loses direct messages older than the server's
-  30 days.
+  30 days. Whoever later gets the 24 words opens every sealed message a server or a backup still
+  holds (no forward secrecy yet).
 - **A shared phone is a shared account** unless the key is locked with a passphrase or PIN; a phone
   locked only by a swipe shows every notice whole.
 - **Who sent a bug report** is seen by the server's admins and moderators.
 
-**Status 2026-12-08: partly built.** The short Library page is not written. Meanwhile some of its
-points are said elsewhere: what a lost phone keeps and loses, in the first run's recovery phrase
-step and in the Library's "Unfinished software", which also says rooms are not sealed (C11 (a));
-the first run's line that direct messages are sealed and that each room says above its box who can
-read it (`onboarding.wizard_messages_privacy` in `data/i18n/en.json`); and who runs the server, in
-its owner's notice (F2). Not yet in the first run or a short page: what the server knows at the
-moment of sending, a shared phone as a shared account, and who sees a bug report's sender.
+**Status 2026-12-08: built.** The short page is "What is protected, and what is not"
+([docs/user/what_is_protected.md](../user/what_is_protected.md)), first on the Library's Your
+Privacy shelf (slug `what-is-protected`). It says every point above in plain words and names no
+algorithm. The first version promised more than the code does; an independent check the same day
+found it, and the page now says the uncomfortable parts: the mailbox stores whom each message is
+for and keeps two copies, read or not (`src/relay/storage/dms.rs`), and backups keep them up to
+about 15 days longer, plus the newest ten made by hand; the relay's log writes key and name at
+every sign-in and an address when it refuses one for rate (`src/relay/relay.rs`,
+`src/relay/handlers/sign_ups.rs`); the logs' times on united-humanity.us (web server about three
+days, the rate-limit guard about five weeks, the relay's log no limit); room messages kept forever
+by default (`message_retention_days` 0, which united-humanity.us reports); groups' names, members,
+times and sealed messages copied to linked servers and kept until an erasure (`src/relay/api_v2_objects.rs`,
+`src/relay/storage/account.rs`); the photo gaps (an MP4's recording time, WebM and MKV, TIFF, DNG,
+BMP and raw, the website's HEIC and AVIF to public places, the switch remembered off:
+`crates/humanity-protocol/src/strip_video_metadata.rs`, `src/net/file_clean.rs`,
+`web/shared/upload-clean.js`); no forward secrecy yet (docs/reference/cryptography.md); a server
+whose owner said nothing says so (`web/shared/server-operator.js`); and the push company, used only
+while the site is closed, learns which server sent a notice (`src/relay/push_send.rs`). Still true as
+first written: the sealed messages, no sign-up, the locked-screen line and the notice's default
+(`notifications.lock_screen_line_hint`, `notifications.show_*`), strangers asking first, a bug
+report's privacy, and the generic Web Push words (`src/relay/handlers/msg_handlers.rs`). Under "What
+nobody can protect, and why" it names which limit is a law (a court order where the server's
+computer is) and which a platform holder's rule (browsers deliver notices only through their
+maker's service). Both apps link it: the first run's welcome step (in the desktop app, a window
+over the setup, `bottom_strip::open_library_doc`, so it never leaves the setup; on the website, a
+new tab) and first on Settings > Safety (`src/gui/pages/safety_what_is_protected.rs`,
+`web/chat/chat-privacy.js` `protectedPageSafetyHtml`). Tests: `safety_what_is_protected_tests.rs`,
+`main_menu_language_tests.rs` (the welcome's link), `scripts/tests/what-is-protected-web.test.js`
+(which also refuses an algorithm name or the retired account words on the page); snapshot
+`first_run_what_is_protected`.
 
 ## Questions only the operator can answer
 

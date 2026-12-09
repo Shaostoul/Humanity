@@ -77,10 +77,16 @@ enum Wipe {
 
 /// The app's class `call.class`, through the Application's class loader.
 fn app_class<'l>(env: &mut Env<'l>, app: &JObject, call: &JavaCall) -> jni::errors::Result<JClass<'l>> {
+    class_named(env, app, &call.class_name())
+}
+
+/// The class `name` ("java.util.Locale", or one of the app's own), through the Application's class
+/// loader, which asks Android's own loader first and so finds Android's classes as well as the app's.
+fn class_named<'l>(env: &mut Env<'l>, app: &JObject, name: &str) -> jni::errors::Result<JClass<'l>> {
     let loader = env
         .call_method(app, JNIString::from("getClassLoader"), RuntimeMethodSignature::from_str("()Ljava/lang/ClassLoader;")?.method_signature(), &[])?
         .l()?;
-    let name = env.new_string(call.class_name())?;
+    let name = env.new_string(name)?;
     let class = env
         .call_method(
             &loader,
@@ -523,6 +529,29 @@ pub fn update_commit() -> Result<String, String> {
         let activity = unsafe { env.as_cast_raw::<JObject>(&raw) }?;
         let out = call_static(env, app, &java::UPDATE_COMMIT, &[JValue::Object(&activity)])?.l()?;
         string_of(env, out)
+    })
+}
+
+// ── The phone's language (2026-12-08) ───────────────────────────────────────
+
+/// The phone's language as a language tag ("es-MX", "zh-Hant-TW"): `Locale.getDefault()`, which
+/// Android sets from the phone's own language when the app starts, and its `toLanguageTag()`
+/// (API 21). The first run's language step preselects from it (humanity_core::i18n
+/// `device_languages`, gap C10 (b) of docs/design/mobile-pilot.md). Two of Android's own methods,
+/// called directly rather than through a Java class of the app's, as `activity_ending` calls its two.
+pub fn device_language() -> Result<String, String> {
+    with_app("device_language", |env, app| {
+        let class = class_named(env, app, "java.util.Locale")?;
+        let locale = env
+            .call_static_method(&class, JNIString::from("getDefault"), RuntimeMethodSignature::from_str("()Ljava/util/Locale;")?.method_signature(), &[])?
+            .l()?;
+        if locale.is_null() {
+            return Ok(String::new());
+        }
+        let tag = env
+            .call_method(&locale, JNIString::from("toLanguageTag"), RuntimeMethodSignature::from_str("()Ljava/lang/String;")?.method_signature(), &[])?
+            .l()?;
+        string_of(env, tag)
     })
 }
 

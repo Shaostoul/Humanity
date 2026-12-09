@@ -2235,15 +2235,14 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
             .show_ui(ui, |ui| {
                 for (code, name) in &langs {
                     let on = value.as_str() == *code;
+                    // The first run's language step chooses the same way (main_menu_language.rs):
+                    // the language, this setting and the fonts, which follow it for Chinese,
+                    // Japanese and Korean (gui/fonts/system.rs).
                     if ui.selectable_label(on, label_for(code, name)).hint("settings.language_hint").clicked()
                         && !on
-                        && i18n::set_language(code)
+                        && crate::gui::pages::main_menu::language::apply(ui.ctx(), value, code)
                     {
-                        *value = code.to_string();
                         changed = true;
-                        // Chinese, Japanese and Korean characters follow the interface
-                        // language's design: look them up again (gui/fonts/system.rs).
-                        crate::gui::fonts::language_changed(ui.ctx());
                     }
                 }
             })

@@ -42,6 +42,9 @@ pub mod safety_group_reports;
 /// Settings > Safety > What is not allowed, and how to report it: the content policy one press
 /// away (2026-11-20).
 pub mod safety_content_policy;
+/// Settings > Safety > What is protected, and what is not: the short page in plain words one press
+/// away (2026-12-08, gap F3 of docs/design/mobile-pilot.md).
+pub mod safety_what_is_protected;
 pub mod profile;
 /// The Profile page itself (`GuiPage::Profile`; `real.rs` until 2026-11-27): the section_nav over
 /// the profile's sections (`profile`) and the pages it folds in.

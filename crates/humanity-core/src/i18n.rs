@@ -65,6 +65,26 @@ struct Lang {
 static CATALOG: OnceLock<Vec<Lang>> = OnceLock::new();
 /// The language the person chose, as an index into `CATALOG`.
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
+
+#[cfg(any(test, feature = "test-support"))]
+thread_local! {
+    /// A test build only: the language chosen on THIS thread (2026-12-08, the first run's language
+    /// step). The tests run side by side on many threads in one process, and most of them compare
+    /// the English words; a test that chose Español through the process-wide [`CURRENT`] changed
+    /// the words every other test read while it ran. So in a test build [`set_language`] chooses
+    /// for the calling thread alone, and every lookup reads this first. A product build has no
+    /// such thing: one language for the whole app.
+    static CHOSEN_HERE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+/// The index of the language in use: the person's choice (in a test build, this thread's).
+fn current() -> usize {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(i) = CHOSEN_HERE.with(|c| c.get()) {
+        return i;
+    }
+    CURRENT.load(Ordering::Relaxed)
+}
 /// Keys asked for that no language has, kept so `t_dyn` can hand back a
 /// `&'static str` without leaking one string per frame.
 static MISSING: OnceLock<Mutex<HashMap<String, &'static str>>> = OnceLock::new();
@@ -246,13 +266,13 @@ fn lookup(langs: &[Lang], idx: usize, key: &str, marked: bool) -> Option<&'stati
 /// Falls back to English, then to the key itself (never blank, never a panic:
 /// a missing word shows its key, which a person can report).
 pub fn t(key: &'static str) -> &'static str {
-    lookup(catalog(), CURRENT.load(Ordering::Relaxed), key, false).unwrap_or(key)
+    lookup(catalog(), current(), key, false).unwrap_or(key)
 }
 
 /// `t` for a key built at run time (`format!("nav.{id}")`). Same answer; a
 /// key no language has is kept once rather than leaked every frame.
 pub fn t_dyn(key: &str) -> &'static str {
-    if let Some(s) = lookup(catalog(), CURRENT.load(Ordering::Relaxed), key, false) {
+    if let Some(s) = lookup(catalog(), current(), key, false) {
         return s;
     }
     let missing = MISSING.get_or_init(|| Mutex::new(HashMap::new()));
@@ -268,14 +288,14 @@ pub fn t_dyn(key: &str) -> &'static str {
 /// The words for `key` with their `[[term]]` glossary marks kept, for
 /// `widgets::glossary_text`.
 pub fn t_marked(key: &'static str) -> &'static str {
-    lookup(catalog(), CURRENT.load(Ordering::Relaxed), key, true).unwrap_or(key)
+    lookup(catalog(), current(), key, true).unwrap_or(key)
 }
 
 /// `t_marked` for a key read from data at run time (a tour step's words in
 /// `data/onboarding/tour.json`). A key no language has shows as itself, kept
 /// once as `t_dyn` keeps it.
 pub fn t_marked_dyn(key: &str) -> &'static str {
-    match lookup(catalog(), CURRENT.load(Ordering::Relaxed), key, true) {
+    match lookup(catalog(), current(), key, true) {
         Some(s) => s,
         None => t_dyn(key),
     }
@@ -329,6 +349,10 @@ pub fn tn(key: &'static str, n: i64, vars: &[(&str, &dyn std::fmt::Display)]) ->
 pub fn set_language(code: &str) -> bool {
     match catalog().iter().position(|l| l.code == code) {
         Some(i) => {
+            // A test build chooses for the calling thread alone (`CHOSEN_HERE` says why).
+            #[cfg(any(test, feature = "test-support"))]
+            CHOSEN_HERE.with(|c| c.set(Some(i)));
+            #[cfg(not(any(test, feature = "test-support")))]
             CURRENT.store(i, Ordering::Relaxed);
             true
         }
@@ -339,7 +363,7 @@ pub fn set_language(code: &str) -> bool {
 /// The code of the language in use ("en").
 pub fn language() -> &'static str {
     let langs = catalog();
-    langs.get(CURRENT.load(Ordering::Relaxed)).or_else(|| langs.first()).map(|l| l.code.as_str()).unwrap_or("en")
+    langs.get(current()).or_else(|| langs.first()).map(|l| l.code.as_str()).unwrap_or("en")
 }
 
 /// Every language this run can show, as (code, its own name), English first:
@@ -360,6 +384,115 @@ pub fn coverage(code: &str) -> (usize, usize) {
         .map(|l| l.plain.keys().filter(|k| !k.starts_with("meta.") && langs[0].plain.contains_key(*k)).count())
         .unwrap_or(0);
     (done, total)
+}
+
+/// Which of `codes` (the language files' codes, "en", "es", a future "pt-BR") best fits `wanted`:
+/// the languages a device or a browser names, most wanted first, as language tags ("es-MX",
+/// "zh-Hant-TW") or as a Linux locale name ("es_MX.UTF-8"). For each wanted language in turn: a
+/// file of exactly that tag, then the file of its language alone ("es" for "es-MX"), then any file
+/// of the same language ("pt-BR" for "pt-PT"). `None` when no file fits any of them. The first
+/// run's language step preselects with it (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
+///
+/// The website's twin is `i18n.matchLanguage` (web/shared/i18n.js); both tests read the cases in
+/// scripts/tests/fixtures/language-match.json, so the two apps cannot disagree about a device.
+pub fn match_language<S: AsRef<str>>(wanted: &[S], codes: &[&str]) -> Option<usize> {
+    // "es_MX.UTF-8@euro" -> "es-mx": the encoding and the modifier say nothing about the language.
+    let norm = |s: &str| -> String { s.split(['.', '@']).next().unwrap_or("").trim().replace('_', "-").to_ascii_lowercase() };
+    let codes: Vec<String> = codes.iter().map(|c| norm(c)).collect();
+    let primary = |tag: &str| -> String { tag.split('-').next().unwrap_or("").to_string() };
+    for w in wanted {
+        let w = norm(w.as_ref());
+        // "C" and "POSIX" are a Linux machine with no language set, not a language.
+        if w.is_empty() || w == "c" || w == "posix" {
+            continue;
+        }
+        // The tag, then the tag with its last part taken off, and so on ("zh-hant-tw", "zh-hant",
+        // "zh"): the "Lookup" of RFC 4647, section 3.4, so a Traditional Chinese phone finds a
+        // Traditional Chinese file before the Simplified one.
+        let mut tag = w.clone();
+        loop {
+            if let Some(i) = codes.iter().position(|c| *c == tag) {
+                return Some(i);
+            }
+            match tag.rfind('-') {
+                Some(cut) => tag.truncate(cut),
+                None => break,
+            }
+        }
+        // Then any file of the same language ("pt-br" for "pt-pt").
+        let lang = primary(&w);
+        if let Some(i) = codes.iter().position(|c| primary(c) == lang) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// The languages this device's owner set, most wanted first, as the system gives them ("es-MX").
+/// Empty when the system says none. Windows: the display languages (GetUserPreferredUILanguages).
+/// Android: the phone's language (`Locale.getDefault()`, platform/android_jni.rs). Elsewhere (Linux,
+/// macOS started from a terminal): the locale's environment, in GNU gettext's order.
+pub fn device_languages() -> Vec<String> {
+    #[cfg(all(windows, feature = "native"))]
+    {
+        let found = windows_languages();
+        if !found.is_empty() {
+            return found;
+        }
+    }
+    #[cfg(all(target_os = "android", feature = "native"))]
+    {
+        match crate::platform::android_jni::device_language() {
+            Ok(tag) if !tag.is_empty() => return vec![tag],
+            Ok(_) => {}
+            Err(e) => log::info!("i18n: Android did not say the phone's language ({e})"),
+        }
+    }
+    env_languages(|k| std::env::var(k).ok())
+}
+
+/// The languages a locale's environment names, in GNU gettext's order: `LANGUAGE` (a list, by
+/// colons), then the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. `var` reads one
+/// variable, so a test can hand in its own.
+fn env_languages(var: impl Fn(&str) -> Option<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    if let Some(list) = var("LANGUAGE") {
+        out.extend(list.split(':').filter(|s| !s.trim().is_empty()).map(|s| s.trim().to_string()));
+    }
+    if let Some(v) = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| var(k)).find(|v| !v.trim().is_empty()) {
+        out.push(v.trim().to_string());
+    }
+    out
+}
+
+/// Windows' display languages for this user, most wanted first ("es-MX"): Settings, Time and
+/// language, Language. Empty when Windows refuses (then the environment is asked).
+#[cfg(all(windows, feature = "native"))]
+fn windows_languages() -> Vec<String> {
+    use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let mut count = 0u32;
+    let mut len = 0u32;
+    // SAFETY: the first call passes no buffer and only writes the length it needs (in UTF-16 units,
+    // the list's ending included); the second passes a buffer of exactly that length.
+    unsafe {
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut len).is_err() || len == 0 {
+            return Vec::new();
+        }
+        let mut buf = vec![0u16; len as usize];
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, Some(windows::core::PWSTR(buf.as_mut_ptr())), &mut len).is_err() {
+            return Vec::new();
+        }
+        // A list of names each ended by a 0, the whole list by another.
+        buf.split(|&c| c == 0).filter(|s| !s.is_empty()).map(String::from_utf16_lossy).collect()
+    }
+}
+
+/// The language file that best fits this device's languages ([`match_language`] over
+/// [`device_languages`]), as its code; `None` when none fits (the first run then keeps English).
+pub fn device_choice() -> Option<&'static str> {
+    let langs = catalog();
+    let codes: Vec<&str> = langs.iter().map(|l| l.code.as_str()).collect();
+    match_language(&device_languages(), &codes).map(|i| langs[i].code.as_str())
 }
 
 #[cfg(test)]
@@ -467,5 +600,61 @@ mod tests {
         };
         let bad: Vec<&str> = pairs.iter().filter(|(_, v)| single(v)).map(|(k, _)| k.as_str()).collect();
         assert!(bad.is_empty(), "words with a single-brace placeholder (write {{{{name}}}}): {bad:?}");
+    }
+
+    /// The first run's preselection (2026-12-08, gap C10 (b)): the cases both apps' tests read, so
+    /// the website's `i18n.matchLanguage` (scripts/tests/first-run-language-web.test.js) and this
+    /// cannot disagree. Seen red 2026-12-08 with the tag-shortening loop taken out (only the whole
+    /// tag, then any file of the language): "zh-Hant-TW" chose "zh", the Simplified file listed
+    /// first, not "zh-Hant".
+    #[test]
+    fn a_device_language_picks_the_closest_language_file() {
+        let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/language-match.json")).expect("read the shared cases");
+        let v: serde_json::Value = serde_json::from_str(&text).expect("the cases are JSON");
+        let codes: Vec<&str> = v["codes"].as_array().expect("codes").iter().map(|c| c.as_str().expect("a code")).collect();
+        let cases = v["cases"].as_array().expect("cases");
+        assert!(cases.len() >= 10, "the shared cases are nearly empty");
+        for case in cases {
+            let wanted: Vec<&str> = case["wanted"].as_array().expect("wanted").iter().map(|w| w.as_str().expect("a tag")).collect();
+            let got = match_language(&wanted, &codes).map(|i| codes[i]);
+            assert_eq!(got, case["want"].as_str(), "for {wanted:?}");
+        }
+    }
+
+    /// A Linux machine's languages, in GNU gettext's order.
+    #[test]
+    fn the_environment_names_its_languages_in_gettexts_order() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |k: &str| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
+        assert_eq!(env_languages(env(&[("LANGUAGE", "fr:de"), ("LANG", "es_MX.UTF-8")])), vec!["fr", "de", "es_MX.UTF-8"]);
+        assert_eq!(env_languages(env(&[("LC_ALL", "ja_JP.UTF-8"), ("LANG", "en_US.UTF-8")])), vec!["ja_JP.UTF-8"], "LC_ALL wins over LANG");
+        assert_eq!(env_languages(env(&[("LC_ALL", ""), ("LANG", "en_US.UTF-8")])), vec!["en_US.UTF-8"], "an empty one is not set");
+        assert!(env_languages(env(&[])).is_empty());
+    }
+
+    /// In a test build a language chosen on one thread is that thread's alone, so a test that
+    /// picks Español never changes the words the tests beside it read. Seen red 2026-12-08 with
+    /// `set_language` storing the process-wide choice: the other thread read "Inicio".
+    #[test]
+    fn a_test_threads_language_is_its_own() {
+        assert!(set_language("es"));
+        assert_eq!(language(), "es");
+        assert_eq!(t("nav.home"), "Inicio", "chosen on this thread, used on this thread");
+        let elsewhere = std::thread::spawn(|| (language(), t("nav.home"))).join().expect("the other thread ran");
+        assert_eq!(elsewhere, ("en", "Home"), "another thread still reads English");
+        assert!(set_language("en"));
+        assert!(!set_language("no-such-language"), "a code no file provides is refused");
+        assert_eq!(language(), "en");
+    }
+
+    /// Windows names this user's display languages as language tags ("en-US"), at least one: the
+    /// two calls to GetUserPreferredUILanguages agree on the length and the list splits into names.
+    #[cfg(all(windows, feature = "native"))]
+    #[test]
+    fn windows_names_its_display_languages() {
+        let found = windows_languages();
+        assert!(!found.is_empty(), "Windows named no display language");
+        for tag in &found {
+            assert!(!tag.is_empty() && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'), "{tag:?} is not a language tag");
+        }
     }
 }

@@ -3679,6 +3679,8 @@ fn snapshot_wip_strip_title() {
     crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title", 1280, 720, |ctx, theme, state| {
         state.active_page = crate::gui::GuiPage::MainMenu;
+        // The welcome (a new first run starts on the language step since 2026-12-08).
+        state.onboarding_step = 0;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::main_menu::draw(ctx, theme, state);
     });
@@ -4227,6 +4229,50 @@ fn snapshot_onboarding_ready() {
     });
 }
 
+/// The first run's first step (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md): every
+/// language file by its own name, English chosen (a test build reads no device language), the line
+/// saying an untranslated word shows in English, and Continue.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_first_run_language() {
+    render_page_png("first_run_language", 1280, 900, |ctx, theme, state| {
+        state.onboarding_complete = false;
+        state.onboarding_step = crate::gui::pages::main_menu::language::STEP;
+        crate::gui::pages::main_menu::draw(ctx, theme, state);
+    });
+}
+
+/// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
+/// language a finger-sized button across the card.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_first_run_language_phone() {
+    render_page_png_covered("first_run_language_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.onboarding_complete = false;
+        state.onboarding_step = crate::gui::pages::main_menu::language::STEP;
+        crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+        crate::gui::pages::main_menu::draw(ctx, theme, state);
+    });
+}
+
+/// The welcome step's "What is protected, and what is not" (2026-12-08, gap F3): the Library's page
+/// in a window over the setup, never the Library page itself.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_first_run_what_is_protected() {
+    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    render_page_png("first_run_what_is_protected", 1280, 900, |ctx, theme, state| {
+        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.onboarding_complete = false;
+        state.onboarding_step = 0;
+        crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::main_menu::PROTECTED_SLUG, "protected_page.body");
+        crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+        crate::gui::pages::main_menu::draw(ctx, theme, state);
+    });
+    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+}
+
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_governance() {
@@ -4564,6 +4610,8 @@ fn snapshot_file_picker_phone() {
 fn snapshot_main_menu() {
     crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("main_menu", 1280, 900, |ctx, theme, state| {
+        // The welcome (a new first run starts on the language step since 2026-12-08).
+        state.onboarding_step = 0;
         crate::gui::pages::main_menu::draw(ctx, theme, state);
     });
     crate::gui::pages::main_menu::set_version_for_snapshot(None);

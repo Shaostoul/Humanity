@@ -41,5 +41,10 @@
     "theme": "Tema",
     "notifications": "Notificaciones",
     "privacy": "Privacidad"
+  },
+  "onboarding": {
+    "language_continue": "Continuar",
+    "language_title": "Elige tu idioma",
+    "language_untranslated": "Las traducciones aún se están escribiendo: cualquier palabra que todavía no esté traducida se muestra en inglés. Puedes cambiar el idioma cuando quieras en Configuración."
   }
 }

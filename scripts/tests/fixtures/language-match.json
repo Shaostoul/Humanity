@@ -1,0 +1,22 @@
+{
+  "_comment": "Which language file the first run's language step preselects for a device's or a browser's languages (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md). Read by BOTH apps' tests, so the desktop's rule (crates/humanity-core/src/i18n.rs match_language) and the website's (web/shared/i18n.js matchLanguage) are held to one list. `codes` stands in for the language files that exist (two that do not exist yet included, to test them); each case names the languages wanted, most wanted first, and the code chosen, or null for none.",
+  "codes": ["en", "es", "fr", "ja", "zh", "pt-BR", "zh-Hant"],
+  "cases": [
+    { "wanted": ["es-MX", "en-US"], "want": "es" },
+    { "wanted": ["fil-PH", "en-US"], "want": "en" },
+    { "wanted": ["fil-PH"], "want": null },
+    { "wanted": ["tl"], "want": null },
+    { "wanted": [], "want": null },
+    { "wanted": ["zh-Hant-TW"], "want": "zh-Hant" },
+    { "wanted": ["zh-CN"], "want": "zh" },
+    { "wanted": ["zh-Hans-CN"], "want": "zh" },
+    { "wanted": ["pt-PT"], "want": "pt-BR" },
+    { "wanted": ["pt-BR"], "want": "pt-BR" },
+    { "wanted": ["es_MX.UTF-8"], "want": "es" },
+    { "wanted": ["C"], "want": null },
+    { "wanted": ["POSIX", "fr_FR.UTF-8@euro"], "want": "fr" },
+    { "wanted": ["EN-us"], "want": "en" },
+    { "wanted": ["ja-JP", "es-ES"], "want": "ja" },
+    { "wanted": ["", "  ", "fr-CA"], "want": "fr" }
+  ]
+}

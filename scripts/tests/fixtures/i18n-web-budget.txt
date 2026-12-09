@@ -11,7 +11,7 @@
 1 web/chat/chat-home.js
 1 web/chat/chat-key-cards.js
 23 web/chat/chat-messages.js
-91 web/chat/chat-onboarding.js
+90 web/chat/chat-onboarding.js
 2 web/chat/chat-p2p.js
 47 web/chat/chat-privacy.js
 147 web/chat/chat-profile.js
@@ -73,7 +73,7 @@
 30 web/pages/roadmap.html
 101 web/pages/rules.html
 191 web/pages/settings-app.js
-499 web/pages/settings.html
+495 web/pages/settings.html
 8 web/pages/tasks-app.js
 1 web/pages/wallet-guide-app.js
 7 web/pages/wallet-guide.html

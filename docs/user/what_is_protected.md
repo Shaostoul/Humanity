@@ -1,0 +1,146 @@
+# What is protected, and what is not
+
+*Checked against the app's code, and the settings of united-humanity.us, on 8
+December 2026. The long version is
+[How Your Privacy Is Built](../outreach/how_your_privacy_is_built.md).*
+
+This page is for anyone new to HumanityOS. It says, in plain words, what the
+app keeps private, what it does not, and what nobody can protect for you. Where
+the truth is uncomfortable, it says so.
+
+## What is kept private
+
+- **Your direct messages and group chats are sealed.** Your phone or computer
+  locks each one before it leaves, and only the people it is for can open it.
+  The server that carries it cannot read it.
+- **The server does not write down who sent a direct message.** It keeps two
+  sealed copies: one in the mailbox of the person it is for, and one in yours,
+  so your other devices can show what you sent. Neither copy says who sent it.
+  It keeps them for 30 days unless that server sets another time, read or not,
+  and then deletes them. Its backups keep copies longer: on united-humanity.us,
+  up to about 15 days more, and a backup an admin makes by hand stays until ten
+  newer ones replace it. You can empty your own server mailbox sooner (a button
+  you hold down, with your direct messages); the copy in the other person's
+  mailbox stays until its days run out.
+- **There is no sign-up.** No email address, no phone number, and no password
+  is stored on any server. Your account is a key that lives on your own device.
+- **A locked phone keeps your messages to itself.** A notice says who a
+  message is from, never what it says (unless you choose that). If your phone
+  is set to hide sensitive content on the locked screen, a locked phone with a
+  PIN, pattern or password shows only that something new arrived. You can
+  turn even that off in Settings, Notifications, and then it shows nothing.
+- **Strangers ask first.** Someone who is not your friend cannot send you a
+  message. They can only ask to be in contact, and you choose. You can change
+  who may reach you in Settings, Safety in the app, or with the Safety button
+  under your name in the website's chat.
+- **Most photos lose where they were taken.** Before a photo leaves your
+  device, the app takes out the hidden details, such as where and when it was
+  taken and the camera, from the usual kinds of photo: JPEG, PNG, WebP and GIF,
+  and in the app HEIC and AVIF too. If it cannot read one, it tells you before
+  anything is sent. It does not cover everything:
+  - A video (MP4 or MOV) loses the place written in it, but keeps the time it
+    was recorded.
+  - WebM and MKV videos, and TIFF, DNG, BMP and camera raw photos, go exactly
+    as they are, with no warning. A DNG from a phone camera can carry where it
+    was taken.
+  - On the website, a HEIC or AVIF photo sent to a room or the Files page
+    leaves your device with its place still in it. The server takes it out
+    when the photo arrives.
+  - Taking the details out is a switch, on at first. If you turn it off, the
+    app remembers, and later photos go with their details until you turn it
+    back on.
+
+## What is not private
+
+- **Rooms are not sealed.** The people who run a server can read every
+  message in its rooms. A room open to Anyone can be read on the website by
+  people who never joined, and its new messages are copied to the servers it
+  is linked with. Each room says, above the box you type in, who can read it.
+  A server keeps room messages for as long as its owner chose; unless the
+  owner changes it, that is forever, and united-humanity.us keeps them
+  forever. Say there only what you would say in a public place.
+- **The server knows who you are and whose mailbox you write to.** Each time
+  you sign in, its log writes down the first part of your key and your name;
+  on united-humanity.us that log has no time limit. For each sealed direct
+  message it stores whose mailbox it is for and the day it arrived. It sees
+  who sent it at the moment of sending, but does not store that. A server
+  that someone changed could keep more, so who runs your server matters as
+  much as the app. Every server's privacy page (at /privacy on its website)
+  says who runs it, or says plainly that its owner has not said yet.
+- **A group shows who is talking, on more than one server.** What is said in a
+  group chat is sealed, but the server can see the group's name, who is in
+  it, and who wrote when, and it copies all of that, with the sealed messages,
+  to every server it is linked with. A group's messages have no end date: a
+  server deletes them only when the person who wrote them, or the person who
+  started the group, erases their account there.
+- **A bug report is seen.** Anyone can read what a bug report says. Who sent
+  it, and the page and the browser it came from, only the server's admins and
+  moderators can see.
+
+## Your recovery phrase is your account
+
+Your 24 words are the way back into your account. Write them on paper and keep
+them somewhere safe. Nobody can reset them for you, not even the people who
+make HumanityOS.
+
+- **Lose your phone and the paper, and the account is gone**, unless you chose
+  trusted people to hold pieces of it (Settings, Account, Recovery through
+  trusted people).
+- **A lost phone loses old messages.** Your 24 words on another device bring
+  back your account and the direct messages the server still holds, 30 days of
+  them unless it sets another time. Older ones were kept only on the lost
+  phone.
+- **Deleting the app's data deletes your key.** Uninstalling the phone app
+  does that, and so does clearing a browser's data for the website. Your 24
+  words bring it back, or the trusted people you chose.
+- **Your 24 words also open your old sealed messages.** Whoever gets them,
+  even years later, can open every sealed message for you that a server or a
+  backup still holds. The app does not yet change its keys as a conversation
+  goes on, which would keep old messages closed; that is planned, not in use.
+  Keep the paper as safe as you keep the phone.
+
+## A shared phone is a shared account
+
+Anyone who can open the app on your phone can read your messages and write as
+you. Lock your key with a passphrase or a PIN, so the app asks for it when it
+opens. A phone locked only by a swipe, with no PIN, pattern or password, shows
+every notice whole on its locked screen: that is how Android works.
+
+## What nobody can protect, and why
+
+- **The person you write to.** They can take a picture of the screen, copy your
+  message or show it to others. Every message carries your signature, so they
+  can prove you wrote it.
+- **Your own device.** Anyone holding it unlocked, or harmful software on it,
+  can read what you can read.
+- **Your network address, from the server you use.** Every server sees the
+  address of a device connected to it: that is how the internet works.
+  HumanityOS does not put it in its database, but logs keep it. On
+  united-humanity.us, the web server's log keeps every visitor's address for
+  about three days; an address that asks too often is kept about five weeks by
+  the guard that blocks it; and the server's own log, which has no time limit,
+  writes an address down when it turns away a sign-in for coming too often.
+- **What a court orders a server to hand over.** *This is a law.* Each server
+  must obey the law where its computer is. A court can order it to hand over
+  what it holds: the messages and files in its rooms, its members' names and
+  keys, reports and bans, the names and members of groups and who wrote when,
+  its logs, and its backups. That includes every sealed message still in its
+  mailboxes and groups, read or not, and the senders' own copies. The server
+  cannot open the sealed ones, so it cannot hand over what they say.
+- **Notices on the website.** *This is a platform holder's rule.* While the
+  website is not open, web browsers deliver its notices only through their
+  own company's service (Google's for Chrome, Mozilla's for Firefox, Apple's
+  for Safari). That company sees which server sent a notice, when it arrives
+  and how big it is, never the words. If you would rather it did not, leave
+  the website's notices off, or use the app.
+
+## Read more
+
+- [How Your Privacy Is Built](../outreach/how_your_privacy_is_built.md): the
+  long version, with the reasons behind each choice.
+- [Who Can Read Your Messages](../outreach/who_can_read_your_messages.md):
+  HumanityOS beside 13 other platforms.
+- [Unfinished Software](rights/unfinished_software.md): what can go wrong while
+  the app is being built.
+- [Your Privacy in Calls and Voice Rooms](privacy.md): who can see your network
+  address in a call.

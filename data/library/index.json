@@ -1920,6 +1920,15 @@
       "name": "Your Privacy",
       "docs": [
         {
+          "title": "What Is Protected, and What Is Not",
+          "file": "what_is_protected.md",
+          "tags": [
+            "project",
+            "beginner",
+            "real"
+          ]
+        },
+        {
           "title": "Privacy: What This Server Keeps About You",
           "file": "privacy_policy.md",
           "tags": [

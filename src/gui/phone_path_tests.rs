@@ -202,7 +202,25 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 /// Every scene on the tester's path.
 fn scenes() -> Vec<Scene> {
     let mut out = vec![
+        // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
+        first_run("first_run_language", |s| s.onboarding_step = crate::gui::pages::main_menu::language::STEP),
         first_run("first_run_welcome", |s| s.onboarding_step = 0),
+        // The welcome's "What is protected, and what is not" (2026-12-08, gap F3): the Library's
+        // page in a window over the setup.
+        Scene {
+            name: "first_run_what_is_protected".into(),
+            held: true,
+            setup: Box::new(|s| {
+                s.active_page = GuiPage::MainMenu;
+                s.onboarding_complete = false;
+                s.onboarding_step = 0;
+                s.library = crate::gui::load_library(std::path::Path::new("data")).sections;
+            }),
+            draw: Box::new(|ctx, theme, state| {
+                crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::main_menu::PROTECTED_SLUG, "protected_page.body");
+                (first_run_draw())(ctx, theme, state);
+            }),
+        },
         first_run("first_run_server", |s| s.onboarding_step = 1),
         first_run("first_run_identity", |s| s.onboarding_step = 2),
         first_run("first_run_phrase", |s| {

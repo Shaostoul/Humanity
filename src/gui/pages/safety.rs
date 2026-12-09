@@ -1,5 +1,6 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
-//! "Who can reach me", one row per kind of contact the server checks (Messages, Calls, Trades)
+//! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
+//! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks (Messages, Calls, Trades)
 //! with the five audiences in plain words and a line under each saying what the current choice
 //! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
 //! (Message, Call, Trade); the Requests list (also in Chat, under DMs), where a request can
@@ -34,6 +35,9 @@ use crate::net::reach::{Audience, FriendTicks, ReachKind, ReachSettings};
 pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
     // Step G: the protected setup's always-visible line, first on the page while it is on (10h).
     super::safety_protected::draw_status_line(ui, theme, state);
+    // What is protected, and what is not (2026-12-08, gap F3): the short page in plain words, first,
+    // online or not (safety_what_is_protected.rs).
+    super::safety_what_is_protected::draw_section(ui, theme, state, accent);
     widgets::subsection_header(
         ui,
         theme,

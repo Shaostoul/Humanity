@@ -265,7 +265,8 @@ fn add_height(ctx: &egui::Context, h: f32) {
     ctx.data_mut(|d| d.insert_temp(height_key(), (pass, total)));
 }
 
-/// The window that shows the warning's page over the first-run setup, by id.
+/// The window that shows a Library page over the first-run setup (the warning's, or since
+/// 2026-12-08 the welcome step's "What is protected, and what is not"), by id.
 const DETAILS_WINDOW: &str = "hos_wip_details";
 
 /// The first-run setup: the title screen before `onboarding_complete` (name, server, identity and
@@ -274,36 +275,54 @@ fn in_first_run_setup(state: &GuiState) -> bool {
     state.active_page == GuiPage::MainMenu && !state.onboarding_complete
 }
 
-/// Is the warning's page open in its window over the setup? Kept in egui's memory: it lasts only
-/// while the setup shows, so it is not app state.
+/// The Library page open in its window over the setup, if one is: its slug, and the key of the
+/// words shown should the shipped Library lack it. Kept in egui's memory: it lasts only while the
+/// setup shows, so it is not app state.
+fn details_window_doc(ctx: &egui::Context) -> Option<(String, &'static str)> {
+    ctx.data(|d| d.get_temp::<(String, &'static str)>(egui::Id::unique(DETAILS_WINDOW)))
+}
+
 fn details_window_open(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(DETAILS_WINDOW))).unwrap_or(false)
+    details_window_doc(ctx).is_some()
 }
 
 fn close_details_window(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique(DETAILS_WINDOW)));
+    ctx.data_mut(|d| d.remove::<(String, &'static str)>(egui::Id::unique(DETAILS_WINDOW)));
 }
 
-/// The warning's page in a window over the first-run setup (2026-10-30): the Library's document,
-/// from the copy already loaded, with Close. It reads nothing from disk and opens no browser, so
-/// it works offline and the person never leaves the setup.
+/// A Library page in a window over the first-run setup (2026-10-30, the warning's; any page since
+/// 2026-12-08): the Library's document, from the copy already loaded, with Close. It reads nothing
+/// from disk and opens no browser, so it works offline and the person never leaves the setup.
 fn draw_details_window(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
+    let Some((slug, missing_words)) = details_window_doc(ctx) else { return };
     let doc = state
         .library
         .iter()
         .flat_map(|s| s.categories.iter())
         .flat_map(|c| c.entries.iter())
-        .find(|e| e.slug == DETAILS_SLUG);
+        .find(|e| e.slug == slug);
     let title = doc.map_or_else(|| t("wip.more").to_string(), |d| d.title.clone());
     let mut open = true;
     let mut close = false;
     crate::gui::widgets::dialog::dialog_scrolling(ctx, theme, DETAILS_WINDOW, &title, &mut open, |ui| {
-        ui.set_max_width(640.0_f32.min(ctx.content_rect().width() - 80.0).max(240.0));
+        // A column of at most 640 points. On a phone, never wider than the window has: there the
+        // window is fitted to the screen (widgets/window_fit.rs), and a width taken from the screen
+        // widened the body past it, so every line ran off the right edge (2026-12-08, the phone
+        // path's first_run_what_is_protected; the same fault as BUG-452's Send a file). On a desktop
+        // the width is taken from the screen, as before: the window only grows to what its words
+        // ask for, so the window's own width would keep it at egui's narrow first size.
+        let width = if crate::gui::widgets::window_fit::small(ctx) {
+            ui.available_width().min(640.0)
+        } else {
+            640.0_f32.min(ctx.content_rect().width() - 80.0).max(240.0)
+        };
+        ui.set_max_width(width);
         match doc {
             Some(d) => crate::gui::widgets::markdown::render_markdown(ui, theme, &d.body),
-            // Only when data/library/ is missing the page (the test keeps it shipped): the line itself.
+            // Only when data/library/ is missing the page (each page's test keeps it shipped): the
+            // words the opener named (the warning's own line, for the warning's page).
             None => {
-                widgets::glossary_words(ui, theme, t_marked("wip.line"), theme.font_size_body, theme.text_primary());
+                widgets::glossary_words(ui, theme, humanity_core::i18n::t_marked_dyn(missing_words), theme.font_size_body, theme.text_primary());
             }
         }
         ui.add_space(theme.spacing_md);
@@ -324,17 +343,31 @@ pub(crate) fn open_details_for_snapshot(ctx: &egui::Context, state: &mut GuiStat
     open_details(ctx, state);
 }
 
-/// What this means: the Library, open on the page about the warning. During the first-run setup
-/// the same page opens in a window over the setup instead: the Library page carries the top menu,
-/// a way into the whole app before the person has an identity (the seams review, 2026-10-30).
+/// The slug of the Library page open in its window over the setup, for a test.
+#[cfg(test)]
+pub(crate) fn setup_window_slug(ctx: &egui::Context) -> Option<String> {
+    details_window_doc(ctx).map(|(slug, _)| slug)
+}
+
+/// What this means: the Library, open on the page about the warning ([`open_library_doc`]).
 fn open_details(ctx: &egui::Context, state: &mut GuiState) {
+    open_library_doc(ctx, state, DETAILS_SLUG, "wip.line");
+}
+
+/// Open the Library on the page `slug`. During the first-run setup the same page opens in a window
+/// over the setup instead: the Library page carries the top menu, a way into the whole app before
+/// the person has an identity (the seams review, 2026-10-30). `missing_words` is the key of the
+/// words that window shows should the shipped Library lack the page (a test keeps each slug
+/// shipped). The warning's What this means, and since 2026-12-08 the welcome step's "What is
+/// protected, and what is not" (docs/user/what_is_protected.md), open their pages through it.
+pub(crate) fn open_library_doc(ctx: &egui::Context, state: &mut GuiState, slug: &str, missing_words: &'static str) {
     if in_first_run_setup(state) {
-        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DETAILS_WINDOW), true));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DETAILS_WINDOW), (slug.to_string(), missing_words)));
         return;
     }
-    if !crate::gui::pages::library::show_doc(state, DETAILS_SLUG) {
-        // Only when data/library/ is missing the page; the test below keeps the slug shipped.
-        log::warn!("bottom strip: the Library has no {DETAILS_SLUG:?} document; opening the Library as it is");
+    if !crate::gui::pages::library::show_doc(state, slug) {
+        // Only when data/library/ is missing the page; each page's test keeps its slug shipped.
+        log::warn!("the Library has no {slug:?} document; opening the Library as it is");
     }
     state.go(GuiPage::Library, crate::gui::How::From);
 }

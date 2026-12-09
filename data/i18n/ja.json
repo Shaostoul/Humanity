@@ -41,5 +41,10 @@
     "theme": "テーマ",
     "notifications": "通知",
     "privacy": "プライバシー"
+  },
+  "onboarding": {
+    "language_continue": "続ける",
+    "language_title": "言語を選んでください",
+    "language_untranslated": "翻訳はまだ作成中です。まだ翻訳されていない言葉は英語で表示されます。言語はいつでも設定で変更できます。"
   }
 }

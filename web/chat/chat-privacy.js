@@ -815,6 +815,8 @@ function safetyPanelHtml(model) {
     + '<button class="vr-btn" data-safety-close style="font-size:0.75rem;">Close</button></div>';
   // The protected setup's always-visible line, at the top while it is on (10h).
   if (typeof protectedStatusLineHtml === 'function') html += protectedStatusLineHtml('safety');
+  // What is protected, and what is not (2026-12-08): first, as on the desktop.
+  html += protectedPageSafetyHtml();
   html += `<h3 style="${SAFETY_H3}">Who can reach me</h3>`
     + `<p style="${SAFETY_NOTE}">Choose who can reach you for each kind of contact. This server enforces your choice.</p>`;
   if (!model.known) {
@@ -898,6 +900,24 @@ function contentPolicySafetyHtml() {
     + `<a class="vr-btn" href="/library#content-policy" target="_blank" rel="noopener" data-i18n="content_policy.open"`
     + ` data-i18n-tip="content_policy.open_hint" data-tip-desc="${reachEsc(T('content_policy.open_hint'))}"`
     + ` style="display:inline-block;font-size:0.75rem;text-decoration:none;">${reachEsc(T('content_policy.open'))}</a>`
+    + '</div>';
+}
+
+/**
+ * What is protected, and what is not (2026-12-08, gap F3 of docs/design/mobile-pilot.md): the short
+ * page in plain words, docs/user/what_is_protected.md in the Library (slug what-is-protected), one
+ * press away and opened in a new tab, so the chat stays where it was. Words and the hint by key; the
+ * desktop's twin is src/gui/pages/safety_what_is_protected.rs, and
+ * scripts/tests/what-is-protected-web.test.js checks what this draws.
+ */
+function protectedPageSafetyHtml() {
+  const T = (key) => (window.i18n ? i18n.t(key) : key);
+  return '<div class="safety-protected-page" data-protected-page>'
+    + `<h3 style="${SAFETY_H3}" data-i18n="protected_page.heading">${reachEsc(T('protected_page.heading'))}</h3>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(T('protected_page.body'))}</p>`
+    + `<a class="vr-btn" href="/library#what-is-protected" target="_blank" rel="noopener" data-i18n="protected_page.open"`
+    + ` data-i18n-tip="protected_page.open_hint" data-tip-desc="${reachEsc(T('protected_page.open_hint'))}"`
+    + ` style="display:inline-flex;align-items:center;min-height:var(--touch-target);font-size:0.75rem;text-decoration:none;">${reachEsc(T('protected_page.open'))}</a>`
     + '</div>';
 }
 

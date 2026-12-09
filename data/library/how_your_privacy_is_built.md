@@ -112,8 +112,10 @@ backups are kept.
 
 What the database still cannot hide, said plainly: at the moment you send, the
 server you are connected to knows it is you and whom the sealed envelope is
-for, because it arrives on your signed-in connection. It does not write that
-down, but a server changed to record it could. And the server's write log and
+for, because it arrives on your signed-in connection. It writes down whom the
+envelope is for (that is what a mailbox is) but never who sent it, though a
+server changed to record that could. Its log also notes each sign-in, with the
+first part of the key and the name. And the server's write log and
 its continuous backup keep the order things were written in for as long as they
 are kept, so on a server so quiet that nothing else happens in the minutes
 between your message and your own copy, someone holding them could still guess

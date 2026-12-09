@@ -112,9 +112,11 @@ const KNOWN_OFFENDERS: &[(&str, &str)] = &[(
 /// the field is only the remembered choice: (setting, file, the line that applies it). The
 /// lint fails if the line is not in the file.
 const APPLIED_WHERE_SET: &[(&str, &str, &str)] = &[
-    // Settings > Appearance > Language: the picker applies the code it shows, and the load
-    // applies the saved one (a code no file provides falls back to English).
-    ("language", "src/gui/pages/settings.rs", "i18n::set_language(code)"),
+    // Settings > Appearance > Language: the picker applies the code it shows, through the first
+    // run's language step's `apply` (2026-12-08), which the step itself chooses with too; and the
+    // load applies the saved one (a code no file provides falls back to English).
+    ("language", "src/gui/pages/settings.rs", "main_menu::language::apply(ui.ctx(), value, code)"),
+    ("language", "src/gui/pages/main_menu_language.rs", "humanity_core::i18n::set_language(code)"),
     ("language", "src/config.rs", "humanity_core::i18n::set_language(&self.language)"),
     // Settings > Graphics > Prepare the 3D world (2026-11-20, engine/world_prep.rs): applied at the
     // next start, by the saved config read before the renderer is made, in lib.rs.

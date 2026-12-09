@@ -136,6 +136,24 @@ fn a_join_link_during_the_first_run_fills_the_server_step() {
     assert!(!state.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
 }
 
+/// A join link that opens the app for the first time (the village's way in, mobile-pilot.md C10)
+/// meets the language step, which stays first (2026-12-08): the yes fills the server step's address
+/// and leaves the person choosing their language; the welcome and then the server step follow, the
+/// address already in it. Seen red 2026-12-08 with the yes jumping to the server step: "the
+/// language step stays first" (left: 1, right: 5).
+#[test]
+fn a_join_link_on_the_language_step_leaves_the_language_first() {
+    let mut state = GuiState::default();
+    state.onboarding_complete = false;
+    let language = crate::gui::pages::main_menu::language::STEP;
+    assert_eq!(state.onboarding_step, language, "a new first run opens on the language step");
+    arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
+    answer(&mut state, Answer::Join);
+    assert_eq!(state.onboarding_step, language, "the language step stays first");
+    assert_eq!(state.server_url, VILLAGE, "the server step's address waits filled in");
+    assert!(!state.server_connected && state.ws_client.is_none(), "the first run's yes must not dial");
+}
+
 /// What a notice's tap carries (Arrive.java's array) reaches the conversation it names: the extras
 /// read as `Arrival::from_java` reads them open that room on that saved server, the Chat page in
 /// front; a tap that came before the app was ready (the passphrase still to type) waits and opens

@@ -768,8 +768,12 @@ pub struct GuiState {
 
     /// Whether the user has completed first-run onboarding.
     pub onboarding_complete: bool,
-    /// Current onboarding step (0 = welcome, 1 = server connect, 2 = identity, 3 = done).
+    /// Current onboarding step (0 = welcome, 1 = server connect, 2 = identity, 3 = done; the
+    /// language step, first of all, is `pages::main_menu::language::STEP`, where a new state starts).
     pub onboarding_step: u8,
+    /// Whether the first run's language step has preselected the device's language this run (it
+    /// does so once, the first time it is drawn: `pages::main_menu::language::preselect`).
+    pub language_step_preselected: bool,
     /// Server URL input field.
     pub server_url: String,
     /// The URL the CURRENT ws_client was actually dialed for. server_url
@@ -3325,7 +3329,8 @@ impl Default for GuiState {
             update_toast_visible: false,
 
             onboarding_complete: false,
-            onboarding_step: 0,
+            onboarding_step: crate::gui::pages::main_menu::language::STEP,
+            language_step_preselected: false,
             server_url: OFFICIAL_SERVER.to_string(),
             connected_server_url: String::new(),
             server_field_draft: false,

@@ -1804,6 +1804,15 @@
       "name": "Your Privacy",
       "docs": [
         {
+          "title": "What Is Protected, and What Is Not",
+          "src": "docs/user/what_is_protected.md",
+          "tags": [
+            "project",
+            "beginner",
+            "real"
+          ]
+        },
+        {
           "title": "Privacy: What This Server Keeps About You",
           "src": "docs/outreach/privacy_policy.md",
           "tags": [
