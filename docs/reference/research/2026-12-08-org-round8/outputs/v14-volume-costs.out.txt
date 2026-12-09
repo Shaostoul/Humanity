@@ -1,0 +1,52 @@
+Constants: MAX_ENTRIES 10000, RESERVE 512 (honest ceiling 9488), VOLUME_FILL 8192, fallback step 512
+  no-book turn thresholds: owner 8192, organiser 8704, any member 9216; all under the honest ceiling: true
+  room above the fill for the crossing page and the boundary: 1296 entries
+
+1. The summary, canonical CBOR bytes (names 12 characters, open questions with 400-character bodies, decided
+   questions of the volume, losses with one keeping entry each, 30 pages still waiting for confirmation):
+   64 members (case a)            23666 bytes (23.1 KiB), 370 bytes a member, 1 note(s)
+   250 members                    45677 bytes (44.6 KiB), 183 bytes a member, 1 note(s)
+   2,500 members (village)       290382 bytes (283.6 KiB), 116 bytes a member, 6 note(s)
+   2,500 members with nothing but the member list: 198633 bytes, 79.5 bytes a member
+
+2. Days per volume (a volume turns at 8192 entries; v13's per-day use, section 6; the first volume also holds
+   the joinings, 2 per member, which later volumes do not repeat: members carry over in the summary):
+   (a) book, 64, one change each a day, a result a day            122-138/day: 59-67 days (first volume 58-66); 5.4-6.1 turns a year
+   (b) book, 64, quiet, weekly results                            23-33/day: 248-356 days (first volume 244-351); 1.0-1.5 turns a year
+   (c) book, 20, one change each a day                            48-53/day: 155-171 days (first volume 154-170); 2.1-2.4 turns a year
+   (d) book, 20, three changes each a day                         88-93/day: 88-93 days (first volume 88-93); 3.9-4.1 turns a year
+   (e) no book, 64, one change each a day, a close a day          101-115/day: 71-81 days (first volume 70-80); 4.5-5.1 turns a year
+   (a) plus one misbehaving member at RECORD_DAY 128              250-266/day: 31-33 days (first volume 30-32); 11.1-11.9 turns a year
+   village: book, 2,500, one change each a week, a weekly result  728-1085/day: 8-11 days (first volume 3-4); 32.4-48.3 turns a year
+   The group's life: unbounded (each turn starts a new volume); v13's single life was 68 to 77 days in case (a).
+   Village per-day use: 357 changes + 14 pages + 357 to 714 carries (one or two per member per weekly result).
+
+3. A newcomer's join: the founding, the newest turn, its summary, and the volume so far (v13's rates: 1.05 s a note,
+   87 to 101 KiB a note, 2.33 ms a signature check):
+   64 members (case a)        worst (just before a turn, 8198 entries): 1173 notes, 20.5 min, 99-116 MiB, checks 19.1 s
+                              average (mid-volume, 4096 entries):         587 notes, 10.3 min, 50-58 MiB, checks 9.5 s
+   250 members                worst (just before a turn, 8212 entries): 1175 notes, 20.6 min, 99-116 MiB, checks 19.1 s
+                              average (mid-volume, 4096 entries):         587 notes, 10.3 min, 50-58 MiB, checks 9.5 s
+   2,500 members (village)    worst (just before a turn, 8237 entries): 1183 notes, 20.7 min, 100-117 MiB, checks 19.2 s
+                              average (mid-volume, 4096 entries):         592 notes, 10.4 min, 50-58 MiB, checks 9.5 s
+   v13 for comparison (a full 10,000-entry log, no summary): 1429 notes, 25.0 min, 121-141 MiB, checks 23.3 s
+   (above 64 members the join also waits on X2's asking and on told seeds, as v13 section 6 says; village delivery is rung 8)
+
+4. A turn, for members already in the group: one page (book) or one turn entry (no book) to every member,
+   64 notes at 64 members (about a minute idle, as any change); each app computes the summary from what it holds
+   (no summary is ever sent to a member who holds the volume); the boundary entries no page recorded are signed
+   again in the new volume, votes automatically.
+
+5. Old volumes kept on each phone (v13: 75 to 80 MB per 10,000 entries, so 61 to 66 MB a volume):
+   (a) book, 64, one change each a day, a result a day            334-403 MB a year
+   (b) book, 64, quiet, weekly results                            63-96 MB a year
+   (c) book, 20, one change each a day                            131-155 MB a year
+   (d) book, 20, three changes each a day                         241-272 MB a year
+   (e) no book, 64, one change each a day, a close a day          276-336 MB a year
+   (a) plus one misbehaving member at RECORD_DAY 128              684-777 MB a year
+   village: book, 2,500, one change each a week, a weekly result  1993-3168 MB a year
+
+6. No group runs out of life (no book): with the owner and every organiser away, any member may turn once its own past
+   holds 9216; honest apps sign nothing whose past would pass 9488:
+   proposed ladder 8192/8704/9216: turn always possible (any member at 9216 <= 9488)
+   red, step 1,024 (8,192/9,216/10,240):     STALLS: a threshold above the honest ceiling 9488

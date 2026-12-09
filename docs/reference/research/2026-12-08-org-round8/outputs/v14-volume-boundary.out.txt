@@ -1,0 +1,18 @@
+PRNG check (first draw of seeds 1, 2, 3, must differ): 0.588394 0.704134 0.927763 ok
+
+Part 1 (book), v14 as designed: 3000 questions of 30 voters
+  boundary votes (signed before hearing of the turn, arriving after it): 233; signed again: 233
+  a voter's counted vote differs from the twin in 7 questions (7 voters); the tally differs in 7
+  every difference is a boundary vote whose voter went offline before hearing of the turn and came back after the deadline's last page: 7 of 7
+
+Part 1 (book), red r1, summary without votes so far: 3000 questions of 30 voters
+  boundary votes (signed before hearing of the turn, arriving after it): 233; signed again: 233
+  a voter's counted vote differs from the twin in 2915 questions (38718 voters); the tally differs in 2915
+
+Part 1 (book), red r2, no redo: 3000 questions of 30 voters
+  boundary votes (signed before hearing of the turn, arriving after it): 233; signed again: 0
+  a voter's counted vote differs from the twin in 159 questions (163 voters); the tally differs in 159
+
+Part 2 (no book): 3000 histories, late votes from old copies that a later close counts
+  change a counted result in the twin: 29879; with volumes: 20331 (the rest were signed from a copy of a volume already turned, and count nowhere)
+  red r3, old-volume entries arriving after the turn count: 29879 (the twin's 29879)

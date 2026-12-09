@@ -1,0 +1,9 @@
+PRNG check (first draw of seeds 1, 2, 3, must differ): 0.588394 0.704134 0.927763 ok
+
+2000 histories with members joining and leaving on pages; 79851 (entry, page) checks in the new volume
+waiting pages listed in the summary: 8.9 on average, 26 at most
+not vacuous: B5 confirms past confirmed_through in 12422 checks, and the turn page itself in 2792
+newcomer rule (summary with bases and supporters) equals B5 over the whole book: 79851 of 79851
+red r1, no supporters in the summary:            differs in 10542 checks (879 histories)
+red r2, every base taken as the summary's members: differs in 29797 checks (1670 histories)
+red r3, the root confirmed on its own support:     differs in 77059 checks (2000 histories)

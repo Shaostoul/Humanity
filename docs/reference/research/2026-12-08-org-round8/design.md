@@ -1,4 +1,11 @@
-# Organisation decisions: round eight rules, version 13 (design, 2026-12-08)
+# Organisation decisions: round eight rules, version 14 (design, 2026-12-09)
+
+Version 14 folds in the operator's answers of 2026-12-09 to the seven questions (operator-brief.md, *His answers*):
+volumes are in the first build, a minute book is the default for a new group, and Q1, Q2, Q3, Q5 and Q6 are
+accepted as recommended. v13, the version both critics called READY, is kept beside this file as
+org-round8-design-v13.md; versions 1 to 12 stayed in the session scratchpad and are not kept here (each version's
+changes are in the tables below). v14's new code facts were read from the repository on 2026-12-09 and carry their
+file:line; its new scripts are this folder's scripts/v14-volume-*.mjs, with what they printed in outputs/.
 
 Written after the eighth review, the two critics' delta check of v8 (scratchpad\org-round8-v8-review.md), and then
 their delta checks of v9, v10, v11 and v12. The critics' scripts: critic-orgproto7\v5\ written R\, \v6\ written
@@ -7,13 +14,55 @@ itself (v9-rules-*.mjs with their .out.txt; v9-delivery-*.mjs with outputs in v9
 (v10-rules-*.mjs with their .out.txt; v10-delivery-*.mjs with outputs in v10d\), and the v11 checks' too
 (v11-rules-*.mjs with their .out.txt; v11-delivery-*.mjs with outputs in v11d\), and the v12 checks'
 (v12-rules-*.mjs with their .out.txt; v12-delivery-*.mjs with outputs in v12d\). A specification-lines pass: only
-what those reviews name changed, and no rule they did not name. Versions 1 to 12 are kept beside this file as
-org-round8-design-v1.md to -v12.md. Nothing in the repository was edited; every code fact below was read from the
-repository on 2026-12-08 and carries its file:line. Round seven's organisation code is on its own branch (commits
-66e27fc41 and f466b3ba7), not on main: a citation of src/gui/org_mail.rs past line 214, or of
-crates/humanity-protocol/src/org_count.rs, is to that branch.
+what those reviews name changed, and no rule they did not name. Nothing in the repository was edited; every code
+fact below was read from the repository on 2026-12-08 and carries its file:line. Round seven's organisation code is
+on its own branch (commits 66e27fc41 and f466b3ba7), not on main: a citation of src/gui/org_mail.rs past line 214,
+or of crates/humanity-protocol/src/org_count.rs, is to that branch.
 
-## v13 changes (both critics' delta check of v12)
+## For the critics: what to check in v14
+
+1. **D5 for rung 0 is v13's, word for word.** Rung 0 still waits on both critics' check of v13's D5 (section 11).
+   Volumes add one bullet, D5 *Across volumes*, which lands with the volumes rung, not with rung 0: check that it
+   changes nothing a device holding the whole history does, and that the *Cut off* case it widens is stated
+   (section 9).
+2. **Volumes (section 5.10, rules V1 to V14).** In particular: the turn page records nothing (or only its writer's
+   appointment) and is signed deterministically, so two honest devices of one keeper make one object
+   (v14-volume-summary); the summary is a function of the turn's `after` alone; a newcomer starting from a turn
+   confirms exactly the pages B5 confirms for a phone holding the whole book (V7, LV4; v14-volume-root-confirm,
+   79,851 checks equal, three reds); no rule makes an old volume necessary for judging except a rival page below
+   the newest turn, whose past its sender must supply (V12); the boundary loses only votes whose voter closed the
+   app before hearing of the turn and came back after the deadline (V9; v14-volume-boundary, 7 of 233 boundary
+   votes); the no-book turn ladder can never stall (V3; v14-volume-costs part 6); laws LV1 to LV12.
+3. **Book by default (Q7, decided).** The founding flow in section 10, Q7, and every place that assumed no book:
+   section 0, Q3's recommendation, the order of work.
+4. **What v14 did not change:** rules B1 to B9, H1 to H3, N2 to N5, S1 to S4b', X0 to X5 and P1 rules 1 to 12
+   inside one volume; the door D1 to D10 for rung 0; the transport.
+
+## v14 changes (the operator's answers of 2026-12-09)
+
+The operator accepted Q1, Q2, Q3, Q5 and Q6 as recommended ("I'm happy with your suggestions"), chose a minute book
+as the default for new groups (Q7), and answered Q4 with a question: "Why bother putting arbitrary limits if these
+groups are meant to survive forever?" v14 therefore puts volumes in the first build, designed with the rigour of
+section 5, so that no group ever runs out of life. Section 5.10 holds the rules; the reasons for the three main
+choices (an empty, deterministic turn page; no seal on old volumes; a newcomer's summary carrying the pages still
+waiting for confirmation) are at its end.
+
+| Change | Where | From |
+|---|---|---|
+| **Volumes in the first build:** a group's history is a run of volumes; at `VOLUME_FILL` (8,192) entries a **turn** closes the volume and roots the next; every entry names its volume; `MAX_ENTRIES` is per volume; the group's life is unbounded | 5.10 (V1 to V14), 5.1, 5.2 (B1, B5, B6), 5.4, 5.6, 5.8, 5.9 (rules 2, 5, 9, 13), section 6, section 8 (LV1 to LV12), section 9, Q4, Q8, section 11 | the operator's Q4 answer |
+| **The turn (book):** written by the keeper right after the first page whose holdings reach the fill; records nothing, or only the owner's appointment of its writer; dated as its `after`; signed deterministically (FIPS 204's deterministic ML-DSA, as Rust already signs) | V1, V2, V4 | the brief's determinism requirement (v14-volume-summary: one object on two devices; hedged signing and device clocks red) |
+| **The turn (no book):** the owner's device at the fill, an organiser at 8,704, any member at 9,216, all under the honest ceiling of 9,488, so the ladder never stalls; two turns at once split the group, each phone staying with the one it carried on from | V3, V11, 5.4 (ix) | Q4 ("no group may ever run out of life"); v14-volume-costs part 6 (a ladder step of 1,024 stalls) |
+| **The summary** is a function of the turn's `after` (book) or the turn's own past (no book): members by fingerprint, roles, settings, owner, keeper, open invitations, handovers on offer, open questions with their votes so far, the volume's decisions, the newest 4,096 losses with their keeping entries, and (book) the pages still waiting for confirmation with their bases and supporters; key-card pins are never in it | V5 | the brief's list; v14-volume-summary (1,000 histories equal on two devices; arrival-order encoding and "everything stored" red) |
+| **A newcomer starts from the newest turn** and its summary; it confirms the turn and the pages below it from the summary's waiting pages, exactly as B5 does over the whole book; it trusts the summary until it hears of another turn, then judges with the old volume | V6, V7, V8, LV4, section 9, Q8 | the brief's join requirement (v14-volume-root-confirm: 79,851 of 79,851 equal; reds r1 to r3) |
+| **Votes across a turn:** open questions carry their electorate and votes so far; a vote no page recorded before the turn is signed again by its voter's app as soon as it hears (no book: keeping its date) | V9, P1 rule 9, LV6 | v14-volume-boundary (book: 7 of 233 boundary votes lost, each a voter offline across the deadline; without the summary's votes 2,915 of 3,000 questions differ; without the redo 159) |
+| **The no-book turn freezes the old volume:** entries of a turned volume arriving later count nowhere; reach-back (5.4 (ii), (iii), (vii)) is bounded by the current volume | V10, 5.4, Q8 | v14-volume-boundary part 2 (20,331 of 29,879 late votes from old copies still change a result: those of the current volume) |
+| **Old volumes are kept** as readable history and are needed for judging only when a rival page below the newest turn arrives | V12, S3'', L5 | the brief's "readable history, never needed for judging" (stated exception: a rival page, whose past its sender supplies) |
+| **The door across volumes:** removal rows, serials, tags and `org_until` are unchanged at a turn; the summary's losses let a device starting from a turn match tags; one new bullet in D5, landing with the volumes rung | D5 *Across volumes*, section 9 *Cut off* | the brief's carry-over requirement |
+| **A minute book is the default** for a new group; a founder with no co-founder turns it off after reading what a group without one cannot promise | section 0, Q3, Q7, section 11 | the operator's Q7 answer |
+| Q1, Q2, Q3, Q5, Q6 **accepted** as recommended (handovers once more than half of the co-founders accept; final once more than half have carried on; the door ticked by default and built first) | section 10 | the operator's answers |
+| Costs: a summary is 23 KiB at 64 members and 284 KiB at 2,500; a join is at most 20.5 minutes and 99 to 116 MiB (10.3 minutes on average), against v13's 25 minutes; a volume lasts 59 to 67 days in case (a) and 8 to 11 days at village scale; old volumes cost a phone 334 to 403 MB a year in case (a) | section 6 | v14-volume-costs (computed) |
+
+## v13 changes (both critics' delta check of v12; kept for the record)
 
 The rules critic found that v12's kept tag lengthened a case already stated to the operator: the switch's renewed
 `org_until` came back with the removal row, so a member whose removal was pushed out of every store stayed refused
@@ -99,7 +148,24 @@ differed the choice and its reason are in section 7, *Where I think a critic is 
 
 ## 0. Verdict
 
-**KEEP, with specification lines.** Both critics checked v9 and asked for no rule redesign: about ten lines from
+**v14: KEEP, with volumes added and a book by default.** Both critics called v13 READY; the operator then accepted
+five of the seven questions as recommended, chose a minute book as the default, and asked why a group meant to last
+forever should have a limited life. v14 answers him with volumes in the first build (section 5.10): a group's history
+is a run of volumes, each with v13's 10,000-entry budget, and when one fills, a turn starts the next with a summary
+of the group as it stood, so the group's life is unbounded. Volumes change storage, sending and a newcomer's starting
+point; for a phone holding the history they change no rule of judging, apart from the no-book freeze below and the
+entries no page recorded before a turn, which their signers' apps sign again in the new volume. Within a volume
+every v13 rule stands. With a book, the turn is one deterministic page after the page that fills the volume, and a
+newcomer who starts from it confirms exactly what B5 confirms over the whole book (v14-volume-root-confirm). Without
+a book, the owner's device turns the volume, with organisers and then any member as fallbacks below the ceiling, and
+a turn freezes the old volume, so what an old copy can still undo shrinks from "any later time" to "until the next
+volume". What v14 adds to the risks: a newcomer trusts the summary it was given until it hears of another turn (the
+weak subjectivity every replicated log with checkpoints has); a vote cast in the minutes around a turn is lost if its
+voter closes the app before hearing of the turn and comes back after the deadline; without a book, two turns at once
+split the group's newest volume until its members choose; and each phone keeps every old volume, about 61 to 66 MB
+each. Rung 0 still waits on both critics' check of v13's D5, which v14 leaves as it was for rung 0.
+
+**v13: KEEP, with specification lines.** Both critics checked v9 and asked for no rule redesign: about ten lines from
 the rules critic and eight from the delivery critic, overlapping on the write trigger and on how often a device
 reads its rows. v10 wrote them in; the critics' check of v10 found one rule each to reword, both in the
 dropped-note write, and v11 writes the two as one rule. The critics' check of v11 found the rules side ready, with
@@ -137,7 +203,8 @@ least half, and a handover waits for good if the co-founders never accept). Rung
 *The one-sentence design:* each app judges every signed entry in that entry's own past; a book group's
 clerk numbers pages, a page counts once more than half of the members before it have carried on from it,
 and a result is final on your phone once that count sits inside an entry your own app signed; nothing
-enters anyone's history except what an act names and what the clerk records, at a bounded rate.
+enters anyone's history except what an act names and what the clerk records, at a bounded rate; and when a
+volume fills, a turn carries the group's state into the next, so the history never runs out.
 
 **Optimises for:** with a book, a "final" that on your phone never becomes a different result, and turns
 disputed only through the clerk and an account behind both versions; honest votes counting; small,
@@ -148,9 +215,14 @@ deterministic mechanisms.
   handover, shown from the start.
 - (b) Two versions of a page, even an honest clerk's two devices writing at once, leave members who saw both
   waiting until enough tap "Keep this page".
-- (c) The life is small: a group of 64 active every day lasts about two and a half months with a book (Q4).
+- (c) (v14) The life is unbounded, at a price: every phone keeps every old volume (61 to 66 MB each; 334 to 403
+  MB a year for a group of 64 active every day), a newcomer trusts the summary it was given until it hears of
+  another turn, and a vote cast in the minutes around a turn can be lost if its voter goes offline before hearing
+  of it (Q4, Q8). v13's sacrifice, a life of about two and a half months for 64 active members, is gone.
 - (d) Without a book, the group is protected only by what each entry shows; late votes, later votes, undoing
-  by old copies, the drain and the storage are limits, not rules (Q3, Q5, Q7).
+  by old copies, the drain and the storage are limits, not rules, now bounded by the current volume, and two
+  turns at once split the group's newest volume (Q3, Q5, Q7, Q8). A new group keeps a book unless its founder
+  turns it off (Q7, decided 2026-12-09).
 - (e) The founder with at least half of the co-founders can replace the first page at any time, even after
   handing the group over, and alone before more than half of them have accepted, and after that with the
   founder's own extra accounts plus those still to accept, if they make at least half (Q1, Q5).
@@ -293,6 +365,8 @@ removal row (D5, *Reconciling*: at its next read, at most one write per tag, nev
   another way (a friendship pass both ways), and mints fresh passes for the members in its stored state.
 - *What a join needs:* the inviter online for the first minutes, until some members have answered; then the
   stream (section 6). Outboxes keep what is unsent (X5). A misbehaving inviter can stall it (R-c, section 9).
+  (v14, with the volumes rung: the stream is the founding, the newest turn, its summary and the volume since that
+  turn, V6, at most about 8,240 entries instead of 10,000; nothing in the door changes.)
 - *An answer that never comes (R4):* a door note with no `dm_put_ok` or `dm_put_refused` stays in the outbox
   and is sent again on the relay's `resync` notice (BUG-466's extension) or on reconnecting, or after 2
   minutes; a repeat changes nothing in the merge and the receiving app drops the duplicate.
@@ -410,6 +484,20 @@ too**: today's `withdraw_friend_cert` answers `AlreadyWithdrawn` and changes not
   turns it back on, or, if it keeps a removal row's tag beneath it, turns it back into that removal row while that
   row's own `org_until` is ahead (*Kinds*). `cert_list` and `cert_restore` act only on the signed-in key's own org
   rows (its fingerprint, as `cert_revoke`), and `cert_restore` never deletes a friendship row (`org IS NULL`) (S5).
+- ***Across volumes* (v14; lands with the volumes rung, not with rung 0; every bullet above is unchanged):** a turn
+  (5.10) changes no relay record: removal rows, switches, their tags, `org_until` and `under_until` stay as they
+  are, and serials stay the same, since they are keyed by the organisation id, which every volume keeps. A device
+  holding the whole history reconciles exactly as above. A device that starts from a turn (a newcomer, or the
+  person's new or restored install, V6) holds no entry of the volumes before it, so a row's keeping entry may lie
+  there. Each summary lists, for the newest 4,096 keys lost in its state, the ids of the entries keeping each lost
+  (V5 *losses*); **for matching a tag (*Reconciling*) and for naming keeping entries (the dropped-note write), a
+  device counts an entry its summaries list as one it holds.** So a key current in its state whose row's tag
+  matches a listed entry is deleted as *Reconciling* says (what undid the loss is in the volume it holds, or in a
+  later summary's member list). A row whose tag matches nothing the device holds or its summaries list (a loss
+  older than the newest 4,096 at its turn) is a row whose keeping entry it cannot get: it leaves the row and
+  neither renews nor resends under that serial while the row stands, at most to that row's `org_until`, 187 days
+  after its last write (section 9, *Cut off*, widened). Rows for keys that lost membership before a newcomer
+  joined are never the newcomer's to write: it never held membership alongside them.
 
 ALTER adds `org`, `org_until`, `tag` and `under_until` (a `switch` written over a `removal` row keeps that row's
 `tag` and its `org_until` as `under_until`, *Kinds*) after the CREATE at src/relay/storage/mod.rs:1662; the cap
@@ -514,11 +602,20 @@ groups is one other account with pinning ("a clerk's second account counts").
   an old copy of a taker already recorded as owner is `refused: owner`). Everything counted is stored.
 - **The current state:** without a book, the fold of everything stored; with a book, the standing of an
   imagined entry whose `after` is this phone's side top (P1 rule 1) and whose `prev` is every head.
+- **(v14) Volume, turn, summary (5.10):** a **volume** is the part of the history that begins at a **root**: the
+  founding for volume 0, and for volume v+1 the **turn** that closed volume v (book: a page with `turn`; no book: a
+  `turn` entry). Every entry names its volume's root as `vol`. The turn carries the BLAKE3 hash of the **summary**
+  Σ, the group's state as the turn left it. An entry's **past within its volume** is its past cut at its root:
+  entries of its own volume and the root itself. Inside one volume every word above means what it meant in v13;
+  across a turn, the root stands for everything before it, and Σ says what that was.
 
 ### 5.2 Book mode (the founding sets `finality: book`)
 
 - **B1** A `minute` (page) carries `seq` and, from page 1, `after`: a page in its past with `seq - 1`, dated no
   later than it. **B1a** Every book entry names `after`, a page in its own past (the founding when absent).
+  (v14) A page may carry `turn` (V1, V2): it is then its volume's last page and the next volume's root; a page
+  that is not a turn and whose `after` holds `VOLUME_FILL` entries of its volume is invalid, and so is a turn
+  whose `after` holds fewer.
 - **B1b** An entry counts only on chains that hold its `after`; elsewhere it is an inert record.
 - **B2 Who writes page s:** the keeper of the page's world: the member the maximal applied `clerk`
   appointments name, if they agree and the appointee's joining that the appointment saw is uncovered by a
@@ -545,6 +642,10 @@ groups is one other account with pinning ("a clerk's second account counts").
   - **Stay at the fork (rule 1):** from the last canonical page upward, at each number: the canonical page where
     a version there is confirmed; the only version where there is one; otherwise (two or more, none confirmed,
     or a split) none: an app whose person supports none of them stays on the page below.
+  - **(v14) Across a turn B5 is unchanged** for a phone holding the volume before it: support passes through a
+    turn (every page of the new volume has the turn and the pages below it on its chain), and so does the
+    recursion. A phone that started from a turn and holds no earlier volume confirms the turn and the pages below
+    it from the summary's waiting pages (V7), which gives the same answer (LV4).
 - **B6 Results are read off confirmed closing pages.** A candidate for question q is a valid, confirmed page
   holding q counting on its chain, dated at least `closes_at + CLOSE_DELAY_MS`, whose `after` is not itself
   such a page for q; its result is the count in its world.
@@ -555,6 +656,11 @@ groups is one other account with pinning ("a clerk's second account counts").
   - *L5, unconditional for each phone:* the own anchor stays stored here (S3''), so the candidate stays stored,
     confirmed, valid and with the same result. q stays Final(X), or turns Disputed or Provisional with that
     candidate among the candidates. The only way to lose it is to lose this install's own saved records.
+  - **(v14) A turn is never a candidate** for any question. A question the summary lists as decided keeps the
+    candidate Σ names, on the old volume; it has no candidate in the new one. A question the summary lists as
+    open gets its candidates in the new volume as above, counting Σ's votes so far with the new volume's (V9).
+    On a phone that started from a turn, a candidate on the old volume is confirmed and canonical as V7 and V8
+    say, and Final(X) needs it confirmed within the past of an own anchor, which is in the new volume.
 - **B7** Electorate: the members in H(the page before q's page) with q's past. **B8** No `close`.
 - **B9 Co-founders, a fixed list:** at least one, by `did`, each distinct from the founder and each other;
   anything else is malformed. The founding is each co-founder's invitation, and **page 1 is signed with it**
@@ -608,11 +714,13 @@ elsewhere, which is exactly where limits (ii) and (iii) below come from.
 - (iii) a handover undone later (K5), a double handover ended the same way (both takers removed: back to the
   giver), and N5's later withdrawal;
 - (iv) the drain: a vote carries everything its voter signed before it, and the close that counts it takes all
-  of that into every member's history (rule 2), so one member can use up the life in steps that each stay
-  under any warning, and a per-account warning is split across puppet accounts; the life meter shows each
-  member's share and warns at 80% and 95% of the life;
+  of that into every member's history (rule 2), so one member can fill a volume in steps that each stay
+  under any warning, and a per-account warning is split across puppet accounts; (v14) a filled volume turns
+  (V3), so the drain makes turns come sooner and old volumes pile up on every phone, and no longer ends the
+  group; the volume meter shows each member's share of the current volume and warns at 80% and 95% of it;
 - (v) storage: one key can make every phone store up to 16 x 10,000 entries of up to 48 KB, about 7.3 GiB,
-  kept after removal (rung 6's successor founding is the way out);
+  kept after removal, in each volume it can reach (v14: a removed key reaches no later volume, since the
+  summary does not carry it; v13's "successor founding" is replaced by the turn);
 - (vi) a removed member's votes travel through phones that have not heard of the removal, or inside a current
   member's entry (honest apps refrain);
 - (vii) **a voter's later vote** replaces their earlier one, and nothing says when it was signed: a voter can
@@ -622,6 +730,17 @@ elsewhere, which is exactly where limits (ii) and (iii) below come from.
 - (viii) **a close counts only what its signer held:** an organiser can close early (dated at the end) or from
   an old copy and leave honest votes out; they count only if someone closes again, and apps never close
   again by themselves.
+- (ix) (v14) **two turns at once split the newest volume:** without a book nothing orders two turns of one volume
+  signed at once (the owner's two devices, or the owner and a fallback writer, V3); each phone stays in the new
+  volume it first carried on from, and a phone that carried on from neither takes V11's order; the other turn's
+  volume counts nowhere on it until its person taps "Keep this volume".
+
+**(v14) Volumes bound (ii), (iii), (vi) and (vii) by the current volume.** The turn is in the past of every entry
+of the new volume, so a removal, demotion, withdrawal or later vote signed in it sees everything before the turn and
+voids nothing there; and an entry signed from a copy of a turned volume counts nowhere on a phone that follows the
+turn (V10). "At any later time" becomes "until the next turn"; a result counted by a close in the turn's past is
+settled at the turn. The same bound cuts (viii)'s remedy: votes a close left out can be counted by closing again
+only until the turn.
 
 **Removed in v5:** P1 rule 6. No per-act or per-account threshold is added in its place.
 
@@ -635,18 +754,26 @@ decline; a completion is voided only as K5 says.
 ### 5.6 Store (a phone stores exactly what S1 to S4b' admit; the count reads exactly that)
 
 - **S1 Closure:** an entry waits until its whole past is stored; nothing a stored entry follows is dropped.
+  (v14) On a phone that started from a turn (V6), that turn counts as stored with its summary, and its own past
+  is not waited for; an entry of an older volume reaching that phone waits until its past is stored (V12).
 - **S2 Admission:** valid structure (B1, B1a, B9, size at most `OBJECT_MAX`, 48 KB), a signature that verifies
-  (checked first), its past admitted, and its signer allowed by standing.
+  (checked first), its past admitted, and its signer allowed by standing. (v14) Valid structure includes V1 to V5:
+  `vol` names its volume's root, `prev` names only entries of its own volume or that root, and a turn's summary
+  hash matches the summary computed from what it summarises.
 - **S3' One latest entry per device:** for each signer, the deepest entry of each device (rank: depth, then
   id); keep the 16 devices whose latest entries rank highest, and their pasts. `dev` is BLAKE3(install
-  secret, organisation id).
+  secret, organisation id). (v14) Rank across volumes: the volume number first, then depth within the volume
+  (counted from its root), then id; so a device's latest entry is in the newest volume it signed in.
 - **S3'' Own entries:** a phone also keeps every entry its own install signed that S2 admits, and their
   pasts; it knows them from its own saved records (X5), never from a field anyone can copy. A copied install
   sharing its `dev`, or any flood, can no longer evict this phone's own anchor. (Monotone: the own set is fixed
-  for the phone, so `store(store(A) + B) == store(A + B)` still holds.)
-- **S4 Own-past cap:** an entry whose past already holds `MAX_ENTRIES` (10,000) is not admitted.
+  for the phone, so `store(store(A) + B) == store(A + B)` still holds.) (v14) In every volume: a turn evicts
+  nothing, and old volumes are kept (V12), so L5 holds across turns unchanged.
+- **S4 Own-past cap:** an entry whose past already holds `MAX_ENTRIES` (10,000) is not admitted. (v14) Its past
+  within its volume: the cap is per volume, and the root counts as one entry.
 - **S4b' Own unrecorded (book only):** an entry whose past holds more than `OWN_UNRECORDED_MAX` (128) entries
-  of its own signer that its `after` page does not hold is not admitted. Always `OWN_UNRECORDED_MAX <=
+  of its own signer that its `after` page does not hold is not admitted. (v14) Within its volume: a signer's
+  unrecorded entries of a turned volume do not count against them in the next. Always `OWN_UNRECORDED_MAX <=
   RECORD_DAY`. Per key that never wrote the book, at most 16 x 128 = 2,048 unrecorded entries of up to 48 KB,
   about 96 MiB. **It does not bound a key that ever wrote the book** (the founder always has; every former
   clerk and owner): its rival pages, valid in their old worlds, record its own entries, so its chains count
@@ -667,7 +794,11 @@ parked entries' missing parents taking senders in turn.
 - **X0** Notes are packed by bytes to the 65,536-byte bucket (D6): about 7 entries.
 - **X1 Told seeds:** a phone tells its S3' seeds for current members, plus its side top, as 32-byte ids, at most
   16 per member, written in hex (64 characters each): 64 members with three devices each, 192 ids, about 12.7
-  KB; the worst case, 1,024 ids, about 67.6 KB, goes in two notes.
+  KB; the worst case, 1,024 ids, about 67.6 KB, goes in two notes. (v14) Seeds are of the newest volume the phone
+  follows, and the note names that volume's root. A phone told a root newer than its own asks for that turn and
+  stores it (it holds the turn's past, so it checks the summary itself); a phone told an older root answers with
+  its newer turn first; a phone told a different root for the same volume number, or a newer root it cannot place
+  on its chain, holds two turns of one volume and judges them as V8 and V11 say.
 - **X2 Wants and answers:** a want carries the told seeds and the ids wanted. The answer is the past of the
   wanted ids minus the pasts of the told seeds the answerer holds, oldest first, the wanted ids last, up to
   `ANSWER_MAX` (64 entries, about 10 notes), and at most 512 entries to one asker within 10 minutes (round
@@ -684,7 +815,8 @@ parked entries' missing parents taking senders in turn.
   rotation; the queues take turns (own changes, joining streams, answers, wants), and **a person's own
   messages go before any organisation note** on T8's shared rate. The joining stream sends, oldest first:
   with a book, the side top's past, then current members' unrecorded entries (at most 128 each); without a
-  book, the pasts of the inviter's told seeds.
+  book, the pasts of the inviter's told seeds. (v14) It starts with the founding, the newest turn and its summary,
+  and every past it sends is cut at that turn (V6); an earlier volume is sent only on request (V12).
 - **X4 Fold cadence:** a fold starts no sooner than the larger of `BATCH_MS` and four times the last fold's
   duration after it ended.
 - **X5 Saving:** one record per object, deleted when the store drops it (never an own-install entry, S3'');
@@ -704,15 +836,21 @@ parked entries' missing parents taking senders in turn.
    or closing page names each voter's latest vote; a removal or demotion names the target's joining or the
    role grant it ends; a completion names the acceptance; without a book every entry also names the closes
    this phone holds and has not yet carried on from. Over `PREV_MAX`, wrapper merges, each a life entry.
-   Nothing else: no optional absorption.
+   Nothing else: no optional absorption. (v14) Only entries of the entry's own volume, or its root: a target
+   signed before the root is named in the payload only, as acts already name their targets (a vote its question,
+   an acceptance its invitation, a handover's acceptance its offer: org.rs:204-260 on round seven's branch), and
+   must be listed in the root's summary (V5); a removal or demotion whose target's joining or role grant lies
+   before the root names nothing more, since the root stands for it.
 3. Nothing whose past holds an entry dated more than `FUTURE_SLACK_MS` ahead of this phone's clock.
 4. Never a head or target the count refuses or voids, or whose signer is not a current member here, except an
    electorate member's vote and rule 7's checkpoints. **(book) No `accept_transfer` while the page 1 on this
    app's chain is unconfirmed here:** the card says that until more than half of the co-founders accept, the
    founder could still undo it, and that if they never accept, no handover can be accepted (rules S1;
    R8\v8_guard_late_cofounder).
-5. **End of life:** never past `MAX_ENTRIES - RESERVE` (512); leave out targets, heaviest first; if own heads
-   and the side top alone reach it, the life has ended and the app says so.
+5. **End of a volume (v14; v13's "end of life"):** never past `MAX_ENTRIES - RESERVE` (512) within the volume;
+   leave out targets, heaviest first; if own heads and the side top alone reach it, the volume is due to turn,
+   and the app says "a new volume is starting" and waits for the turn (book: the keeper's; no book: it signs the
+   turn itself once V3 allows it). The group's life never ends.
 6. (Removed in v5.)
 7. **Self-check:** run S2 on the built entry; if standing refuses what the current state allows, add the
    checkpoint entries that decide this signer's standing, and check again. Report "applied" only when the
@@ -725,7 +863,11 @@ parked entries' missing parents taking senders in turn.
    4). So a member carries at most twice for one closing page (support, then anchor). The "Carry on" button
    appears only while the condition holds; one tap signs one carry, which clears it.
 9. **Keep and redo:** after "Keep this page", re-sign the person's votes on questions still open; list their
-   other acts on the version they left, to sign again or not.
+   other acts on the version they left, to sign again or not. (v14) **The same at a turn** (V9): on storing a turn
+   it follows, the app re-signs in the new volume, at once, the person's latest vote on each question the summary
+   lists as open, where that vote is not in the turn's past (book: not recorded on its `after` or below; no book:
+   not in the turn's own past), keeping its choice, and without a book its date; it lists their other acts of the
+   old volume that the turn left out, to sign again or not.
 10. **The clerk's pages:** written when something unrecorded waits, at most every `PAGE_GAP` (1 hour); each
     records current members' latest entries whose unrecorded part fits, carries and votes first, at most
     `RECORD_DAY` (128) of any one member's entries a day by the clerk's clock. Page 1 is signed with the
@@ -734,6 +876,189 @@ parked entries' missing parents taking senders in turn.
     it did not sign means the data was copied: the app takes a new install secret and says so.
 12. **The door:** mint, renew, resend until used and withdraw org passes, and reconcile removal rows, as D4
     and D5 say.
+13. **(v14) Turns:** with a book, the keeper's app writes the turn as soon as it has written the page whose
+    holdings reach `VOLUME_FILL` (V1), from the device that writes the book; without a book, the owner's
+    designated device ("Start new volumes on this device", the founder's first device until moved) signs it when
+    its own past reaches `VOLUME_FILL`, and an organiser's or member's app only past V3's higher fills and only
+    while it holds no turn of that volume. Every app signs the turn deterministically (V4) and never signs a
+    second turn of a volume it already holds a turn of.
+
+### 5.10 Volumes (v14: the operator's 2026-12-09 answer to Q4)
+
+Verbatim, the operator's answer: "Why bother putting arbitrary limits if these groups are meant to survive forever?"
+So no group may ever run out of life. Constants (protocol constants beside `MAX_ENTRIES`, which every app of a group
+must share, so not tuning numbers in a data file): `VOLUME_FILL` 8,192 entries; the no-book fallback step 512;
+`LOSSES_MAX` 4,096; `PENDING_MAX` 1,024 pages. `MAX_ENTRIES` (10,000) and `RESERVE` (512) keep their v13 values and
+now count per volume, so the honest ceiling of a volume is 9,488 and a volume turns with 1,296 entries of room above
+its fill (computed, v14-volume-costs).
+
+- **V1 When a volume turns (book).** The keeper writes the **turn** T right after the first page P of its chain
+  whose holdings within the volume reach `VOLUME_FILL`. T is a page: `seq` P's plus one, `after` P, `prev` [P] (and
+  the appointment V2 allows), `created_at` P's own, `vol` P's, and `turn` {volume v+1, summary BLAKE3(Σ)}. It
+  records nothing else, and does not count toward `PAGE_GAP` (the next page comes when it would have come). P
+  itself records as P1 rule 10 says, within rule 5's ceiling. Validity (B1, S2): a page that
+  is not a turn and whose `after` holds `VOLUME_FILL` entries of its volume is invalid, as is a turn whose `after`
+  holds fewer, or a turn with any other content. So the only page that can follow a full page is its turn, and a
+  keeper can neither skip a turn nor turn early (an early turn would let a keeper make every unrecorded entry
+  inert at will).
+- **V2 Who writes it (book).** As B2: the keeper of P's world. A turn may record exactly one thing: the owner's
+  applied appointment of its writer as clerk (`prev` [P, that appointment]), so that a keeper who never writes the
+  turn can be replaced, as B2 already lets a new keeper write the page recording their own appointment; Σ then
+  includes that appointment. Two turns at one number are an ordinary page fork (V11).
+- **V3 When a volume turns (no book).** A `turn` entry T: `prev` as P1 rule 2 says for any entry, `vol` volume
+  v's root, `created_at` the newest `created_at` in its own past (so it is a function of that past), and `turn`
+  {volume v+1, summary BLAKE3(Σ), `past_count`}. Valid only if `past_count` is the number of entries of volume v
+  in its own past and is at least `VOLUME_FILL` (8,192) when its writer is the owner in standing(T) (during an
+  ownership dispute, whoever owned before it), 8,704 when its writer holds any role ranked above member, and
+  9,216 for any member. Every threshold is under the honest ceiling of 9,488, and honest apps keep signing until
+  their pasts reach it (P1 rule 5), so some member can always turn before the volume stalls (v14-volume-costs part
+  6; a step of 1,024 would put the last threshold at 10,240 and stall).
+- **V4 Deterministic signing.** Every turn is signed with ML-DSA-65's deterministic variant (FIPS 204, empty
+  context). Rust's `sign` already is (crates/humanity-protocol/src/pq_crypto.rs:102-107: "Uses the deterministic
+  ML-DSA variant"); the website's call is hedged by default (web/chat/pq.js:100 calls `ml_dsa65.sign(messageBytes,
+  secretKey)`, and web/shared/vendor/noble-pq.bundle.js:1075 draws fresh randomness unless `extraEntropy` is
+  `false`), so it passes `{ extraEntropy: false }` for turns; the two libraries' deterministic signatures are
+  byte-identical (scripts/tests/pq-cross.test.js:104). An object's id covers its signature
+  (crates/humanity-protocol/src/object.rs:74-118), so with every field fixed by V1 or V3, two honest devices of
+  one keeper holding the same `after` make one object with one id (v14-volume-summary part 4: one object; hedged
+  signing two objects; a `created_at` from each device's clock two objects). The implementation round adds this
+  use of the deterministic variant to docs/reference/cryptography.md in the same commit.
+- **V5 The summary Σ.** What it summarises: with a book, world(T's `after`), plus the appointment T records if
+  any; without, standing(T). Never "everything this device stores", which two honest devices hold differently
+  (v14-volume-summary: 998 of 1,000 histories differ). Encoded in the house canonical CBOR
+  (web/shared/canonical-cbor.js, keys shorter first then bytewise) with every list sorted by fingerprint or id, so
+  its bytes are a function of the state alone (1,000 of 1,000 histories equal on two devices with different
+  holdings and arrival orders; written as maps built in arrival order, 979 differ). Σ is not signed on its own:
+  the turn carries its hash, so the turn's writer signs it, and every phone that holds what it summarises
+  recomputes it and refuses a turn whose hash differs (S2). Its fields:
+  - `org` (the founding's id), `volume` (v+1), `prev_root` (volume v's root), `finality`;
+  - `settings` (name, about, directory) and `roles` (each definition); the decision kinds stay in the founding,
+    which every phone keeps;
+  - `members`: each member's 16-byte fingerprint (crates/humanity-protocol/src/did.rs:35-42), role, listing name
+    and level, and `joined_at`. Not their keys: an entry carries its signer's key, and a member who signs nothing
+    later is reached through their key card (T11), checked against the fingerprint;
+  - `owner`, the ownership dispute if any (takers, their offers and declines), and with a book the `keeper`;
+  - `invitations` still open (neither used nor withdrawn), and `transfers` on offer or accepted but not completed;
+  - `questions` still open: id, asker, `opened_at`, the motion as the fold holds it, the electorate (a bitmap over
+    `members`, with the fingerprints of electorate members no longer members), the votes so far (two bits per
+    electorate member: none, yes, no, abstain), and without a book the closes so far and what each counted;
+  - `decided`: the questions decided in volume v, each with its result and its candidate page (book) or counting
+    close (no book);
+  - `losses` (for the door, D5 *Across volumes*): the newest `LOSSES_MAX` keys lost in the state, ranked by their
+    newest keeping entry (volume, depth, id), each with its keeping entries in force, newest first, at most 16;
+    a key carried from the previous summary and still lost keeps its listed entries;
+  - with a book, `confirmed_through` (the deepest page of T's chain confirmed within H(T's `after`)) and `pending`:
+    for every page above it up to T's `after`, its id, `seq`, base (as a difference from `members`) and the members
+    of that base whose entries in H(T's `after`) support it. With more than `PENDING_MAX` such pages, `pending` is
+    marked overflow and lists none (V7);
+  - without a book, `past_count`.
+
+  Not in it: **key-card pins**, which are each app's own record and carry over unchanged on each device (sealing
+  keys come only from key cards, so a summary must never list keys to seal to); removal rows, which are relay
+  records (`losses` is what their tags need); devices and told seeds, which are per volume. Sizes (computed,
+  v14-volume-costs part 1, real encoder bytes): about 23 KiB at 64 members, 45 KiB at 250, 284 KiB at 2,500
+  (one note, one note, six notes).
+- **V6 Starting from a turn.** A device that does not hold volume v (a newcomer; the person's restored install;
+  the website after its storage was cleared) starts from the newest turn T it is given: it stores the founding, T
+  and Σ and checks T's signature, that T names the founding as its organisation, that BLAKE3 of Σ's bytes is T's
+  summary, that Σ's volume is T's, and T's writer: with a book Σ's keeper, without one a writer whose role in Σ
+  allows T's `past_count` (V3). Then it takes the volume since T, as X3's joining stream sends it. It never needs
+  T's own past (S1). Cost (computed, v14-volume-costs part 3, on v13's rates): at most about 8,240 entries plus Σ,
+  1,173 notes, 20.5 minutes, 99 to 116 MiB and 19 s of signature checks at 64 members; 10.3 minutes and 50 to 58 MiB
+  in the middle of a volume; v13's full join was 25 minutes and 121 to 141 MiB.
+- **V7 A newcomer's confirmation (book).** On a device that started from T and holds no earlier volume, within a set
+  X of entries of T's volume (T included):
+  - a page of T's chain at or below Σ's `confirmed_through` counts as confirmed (Σ says it was confirmed within
+    H(T's `after`), which a phone holding the old volume checks, S2);
+  - a page Σ lists as pending is confirmed within X when the page below it is, and its listed supporters together
+    with the members whose entries in X support it are more than half of its listed base (every entry of T's
+    volume supports every page of T's chain, since its `after`'s chain passes through T);
+  - T is confirmed within X when its `after` is and X shows support for T from more than half of Σ's members
+    other than T's writer;
+  - every later page as B5 says, with world(T) read from Σ.
+
+  If `pending` is marked overflow, the device asks for the volume before T (V12) and judges with B5; until then
+  the pages from T on are waiting. **Law LV4:** for every entry e of T's volume, this confirms the same pages as B5
+  over past(e) on a phone holding the whole book (v14-volume-root-confirm: 2,000 histories with members joining and
+  leaving on pages, 79,851 checks, all equal; B5 confirmed pages past `confirmed_through` in 12,422 of them and T
+  itself in 2,792, so the equality is not vacuous; red with no supporters listed, 10,542 checks differ; with every
+  base taken as Σ's members, 29,797; with T confirmed on its own support, 77,059). The equality is over the pasts of
+  the new volume's entries. A phone holding the old volume may also find a page confirmed within the past of an
+  old-volume entry signed after T's `after` that absorbs other members' support (honest apps never absorb), so it
+  can see a page confirmed sooner than a newcomer does, never later.
+- **V8 What a newcomer trusts, and when it stops.** Until it holds the volume before T, the device trusts that Σ is
+  what T's `after` (or T's own past) gives: the old members check it (S2), the newcomer cannot. A false Σ needs T's
+  writer to sign it, and honest members never follow an invalid turn, so it is followed only by its writer's own
+  accounts and by newcomers who hear from nobody else (the isolation R-c already states). The device stops trusting
+  when it holds two turns of one volume (X1): it asks for the volume before them (V12) and judges them as a phone
+  holding the history does (book: B5; no book: V11). The card says "joined at volume 3; earlier history not
+  checked", and "Check the whole history" fetches every earlier volume and checks each summary. This is the trust
+  published systems with checkpoints also ask of a node that joins late: Ethereum calls it weak subjectivity, a
+  node starting from a recent checkpoint it got from other sources (ethereum.org, "Weak subjectivity", page last
+  updated 2026-02-26, read 2026-12-09).
+- **V9 Open votes across a turn.** Σ carries each open question's electorate and votes so far. In the new volume an
+  electorate member's vote replaces their vote in Σ as any later vote does (B7, N3 and N4 unchanged); a book
+  candidate (B6) or a no-book close counts Σ's votes together with the new volume's. A vote not in the turn's past
+  is inert once its volume has turned; its voter's app signs it again at once on hearing of the turn (P1 rule 9),
+  with its choice, and without a book with its date. With a book the page stays the witness of time (B3): the new
+  vote counts if the page recording it is dated no later than `closes_at`, and since the turn does not count toward
+  `PAGE_GAP`, that page comes when the next page would have come. **A voter who closes the app after voting, before
+  hearing of the turn, and opens it again after the deadline's last page loses that vote, and the app says so**
+  (v14-volume-boundary, book: 3,000 questions of 30 voters with a turn during each, 233 boundary votes, 7 lost,
+  every one of this kind; against the same history with no volumes, the summary without votes so far changes 2,915
+  questions, and leaving out the redo 159). Without a book the redo keeps the vote's date, so it counts when a close
+  holds it, as any vote dated on time does (5.4 (vii)). Invitations and transfers open in Σ stay open: an acceptance,
+  withdrawal or completion names them by id from Σ (P1 rule 2).
+- **V10 The old volume after its turn.** An entry of volume v arriving after T is stored under volume v's rules and
+  counts nowhere on a phone following T: with a book no page records it (T records nothing, and the new volume's
+  pages record only its own entries); without a book the turn froze the volume, so a removal, a withdrawal or a
+  late vote signed from a copy of volume v changes nothing (v14-volume-boundary part 2: of 29,879 late votes from old
+  copies that a later close would count, 20,331 still change a result, those signed from a copy of the current
+  volume; the rest count nowhere; red, old-volume entries counting, all 29,879). Volume v's results are those Σ
+  lists.
+- **V11 Two turns of one volume.** With a book, an ordinary page fork at T's number, decided by B5 with base Σ's
+  members other than the writer (an honest keeper's two devices make one object, V4). Without a book, each phone
+  stays with the turn its own entries first carried on from; a phone that carried on from neither follows the turn
+  whose writer ranks highest in that turn's own Σ (owner, a role above member, member), then the larger
+  `past_count`, then the smaller id. "Keep this volume" moves a person, with P1 rule 9's redo. The card says "two
+  new volumes were started; you are in the one started by Ana" (5.4 (ix)).
+- **V12 Old volumes.** Every device keeps the volumes it holds as readable history (S3'' and L5 unchanged). Judging
+  needs an old volume only when a rival page below the newest turn arrives (with a book, a page competing with one
+  on T's chain; without, a second turn, V11). Its past lies in that old volume and S1 holds it until stored, so its
+  sender, who holds that past, must supply it, and members answer requests for old entries by id from what they
+  hold (X2). Forgetting old volumes to save space is not in the first build (assumption 18; village scale needs it).
+- **V13 The door at a turn.** D5 *Across volumes*: no relay record changes; Σ's `losses` let a device that started
+  from a turn match tags.
+- **V14 What the app says** (words in data/i18n/en.json when built): the volume meter (the current volume's use,
+  each member's share, notices at 80% and 95% of `VOLUME_FILL`), replacing the life meter; "a new volume is
+  starting"; a vote that had to be signed again, and one lost (V9); "joined at volume N; earlier history not
+  checked" with "Check the whole history"; without a book, "two new volumes were started".
+
+**Why these choices.**
+1. *An empty, deterministic turn page.* A turn that recorded whatever had reached the keeper would depend on the
+   device that wrote it, so an honest keeper's two devices (sacrifice (b)) could fork the book at every turn. An
+   empty turn depends only on its `after`: one object, a summary every phone holding the `after` recomputes, and a
+   validity read from H(`after`) alone. The price is V9's redo of what no page recorded, which honest apps already
+   do after "Keep this page".
+2. *No seal.* A turn could have sealed its volume, so that no rival page below it ever counted. But sealing decides
+   a fork below the turn by the new volume's majority, which a keeper can grow with accounts it invited on its own
+   late pages, where B5 asks more than half of each old page's own base; and a newcomer would still need V7's check.
+   Without a seal, every phone holding the history judges forks exactly as in v13, and an old volume matters only
+   when a rival arrives carrying its past.
+3. *Waiting pages in the summary.* Without them a newcomer would confirm T on the support of T's base alone, while
+   B5 asks each page below T for more than half of its own base: the r3 red (77,059 differences) is that gap.
+   Listing the waiting pages with their bases and the support already shown closes it exactly (LV4), at about 50
+   bytes a page at 64 members.
+4. *A ladder without a book.* A group with no witness of time has no keeper; the owner turns first, then those
+   ranked above member, then any member, each at a higher fill, so the volume always turns before honest apps stop.
+   The cost is 5.4 (ix), rare because the fallbacks wait 512 and 1,024 more entries (512 is about four and a half
+   days in case (e) of section 6; computed, 512 / 115).
+
+**Published precedent:** Matrix room upgrades start a new room whose create event points back to the old one; the
+Matrix Client-Server API v1.19 (spec.matrix.org, read 2026-12-09) describes the `predecessor` field as "A reference
+to the room this room replaces, if the previous room was upgraded." That is the shape of `prev_root`; how an upgrade
+carries members and state across was not read for v14, and nothing here rests on it. Ethereum's checkpoints (V8)
+are the nearer model for a newcomer's trust.
 
 ## 6. Size: the first build's target
 
@@ -743,7 +1068,8 @@ parked entries' missing parents taking senders in turn.
 |---|---|---|
 | One change to every mailbox | 64 notes: about 1 minute idle; about 4 minutes when the sender's queues are busy | T8 |
 | A newcomer's passes | about 6 notes to the forwarder, 63 forwards, 63 answers, as members are proven | T8 |
-| A full 10,000-entry log to a newcomer | 1,429 notes (121 to 141 MiB): **about 25 minutes** from the inviter; up to about 95 minutes from a busy inviter; a second newcomer at once, up to twice as long; about one and a half per inviter a day (D4's reserve stops streaming at 192 MiB). Signature checks about 23 s here | T8, X3, D2 |
+| (v14) A newcomer starting from the newest turn | at most about 8,240 entries plus the summary: 1,173 notes, 99 to 116 MiB, **at most 20.5 minutes** from the inviter, 10.3 minutes in the middle of a volume; signature checks at most 19 s (computed, v14-volume-costs part 3, on the rates of the next row) | T8, X3, D2 |
+| A full 10,000-entry log to a newcomer (v13; now the cost of "Check the whole history" per 10,000 entries) | 1,429 notes (121 to 141 MiB): **about 25 minutes** from the inviter; up to about 95 minutes from a busy inviter; a second newcomer at once, up to twice as long; about one and a half per inviter a day (D4's reserve stops streaming at 192 MiB). Signature checks about 23 s here | T8, X3, D2 |
 | Inviter offline after the first answers | the rest from answering members under X2's asker rule: about 31 minutes with six who have already answered online, 3.2 hours with one (G\v5-x2-offline); a group grown over time, 56 minutes median (G\v6-join) | X2 |
 | Told seeds | one note (12.7 KB typical), two at the worst case (67.6 KB) | D6 |
 | Flooding through the door | at most 256 MiB a day per pass holder into mailboxes (1.75 GiB over 7 days; up to 7.5 GiB if every note is marked as carrying a pass, which waits 30), instead of 7.7 GB a day (54 GB); the day's count is kept in memory, so each relay restart within the 30 days adds up to 256 MiB per sender; K accounts give K times these | D2 budget, D7 |
@@ -751,7 +1077,30 @@ parked entries' missing parents taking senders in turn.
 | Each phone | a full log about 75 to 80 MB; about 6 MB a day of mail | the website's store (below) |
 | A fold per batch | under 1 s desktop, 2 s website after rung 1 (today 1.7 s and 13.6 s at 10,000) | rung 1 |
 
-**The life.** A day uses N x c changes, p pages (about 14 in an active day, G\v4-carry-life), w wrapper merges
+**The life (v14): unbounded.** Each volume has v13's budget, and a turn starts the next with the members carried in
+its summary, so the group never runs out. What v13 called the life is now **the length of one volume**: the table
+below keeps v13's per-day figures, and the second table turns them into days per volume at `VOLUME_FILL` 8,192
+(computed, v14-volume-costs part 2). The first volume also holds the joinings (2 per member); later volumes do not
+repeat them.
+
+| Case | Per day (v13) | One volume | Turns a year | Old volumes a phone keeps, a year |
+|---|---|---|---|---|
+| (a) book, 64 members, one change each a day, a result each day | 122 to 138 | 59 to 67 days | 5.4 to 6.1 | 334 to 403 MB |
+| (b) book, 64 members, quiet | 23 to 33 | 248 to 356 days | 1.0 to 1.5 | 63 to 96 MB |
+| (c) book, 20 members, one change each a day | 48 to 53 | 155 to 171 days | 2.1 to 2.4 | 131 to 155 MB |
+| (d) book, 20 members, three changes each a day | 88 to 93 | 88 to 93 days | 3.9 to 4.1 | 241 to 272 MB |
+| (e) no book, 64 members, one change each a day | 101 to 115 | 71 to 81 days | 4.5 to 5.1 | 276 to 336 MB |
+| (a) with one misbehaving member at 128 a day | 250 to 266 | 31 to 33 days | 11.1 to 11.9 | 684 to 777 MB |
+| Village: book, 2,500 members, one change each a week, a weekly result (357 changes, 14 pages, 357 to 714 carries a day) | 728 to 1,085 | 8 to 11 days (the first, with 5,000 joinings, 3 to 4) | 32 to 48 | 2.0 to 3.2 GB |
+
+A turn costs the members already in the group one page or turn entry each (64 notes at 64 members, about a minute,
+as any change) and a summary each app computes from what it holds; no summary is ever sent to a member who holds the
+volume. The drain no longer ends a group: one misbehaving member makes turns come about twice as often in case (a).
+What grows without end is each phone's store of old volumes, about 61 to 66 MB a volume (v13's 75 to 80 MB per
+10,000 entries): fine on desktops and recent phones for years at 64 members, too much at village scale, which needs
+"forget old volumes" (assumption 18, rung 8).
+
+**The life within one volume** (v13's text, now the length of one volume). A day uses N x c changes, p pages (about 14 in an active day, G\v4-carry-life), w wrapper merges
 (none at hourly pages), and k carries: up to two per member per closing page (support, then anchor), at most
 one per member per 12 hours, and none for members whose own changes already carry. Joining uses 2N once;
 `RESERVE` holds back 512; 9,360 entries remain for 64 members. The measured case (G\v4-carry-life, model of
@@ -768,11 +1117,12 @@ this person's side).
 | (e) no book, 64 members, one change each a day, a close each day | 63 + about 38 to 52 (one carry a close: case a's less the second carries) = 101 to 115 | 81 to 93 days, about three months (estimate); 148 days if members open the group only to act |
 | One misbehaving member, book | `RECORD_DAY` 128 a day | the whole life in about 75 days alone; about 5 weeks on top of case (a); two together about 38 days; no prompt |
 
-**The first-build target.** Delivery supports **64 members**. The life does not: 64 active members last about
-two and a half months with a book; **about 20 members last six months**; a quiet group of 64 about ten months.
-Renewal (rung 6, volumes) removes the limit; a larger `MAX_ENTRIES` waits on rung 1's fold measurement
-(assumption 8). A book costs about a sixth of the life against the same group without one (its pages and the
-second carries, about 21 of 122 to 138 entries a day).
+**The first-build target.** Delivery supports **64 members**, and with volumes in the first build (v14) the life
+no longer limits it: v13's figures above (two and a half months for 64 active members, six months for 20, ten
+months for a quiet 64) are now how long one volume lasts. A larger `MAX_ENTRIES` still waits on rung 1's fold
+measurement (assumption 8); a fold now covers one volume plus its summary. A book uses about a sixth more entries
+than the same group without one (its pages and the second carries, about 21 of 122 to 138 entries a day), so its
+volumes turn about a sixth sooner.
 
 **Above 64.** Nothing breaks. Changes reach 64 members at once and the rest through asking: about half an
 hour at 250 members. Told seeds outgrow two notes past about 500 honest members with three devices each.
@@ -794,10 +1144,13 @@ deletes a site's script-written storage, IndexedDB included, after seven days of
 (webkit.org/blog/10218, John Wilander, 2020-03-24, read 2026-12-08: "after seven days of Safari use without user
 interaction on the site"; web apps added to the home screen count their own days of use). If a browser deletes the
 copy anyway, the cost is a fresh copy: the history streams again (121 to 141 MiB at 10,000 entries) and the named
-tags reset, and the door stays correct.
+tags reset, and the door stays correct. (v14) With volumes the copy also keeps every old volume, stored in parts per
+volume, so assumption 15's space test covers several volumes; a browser that deletes the copy costs a fresh start
+from the newest turn (V6), at most 99 to 116 MiB, not the whole history.
 
-**What the app says** (words in `data/i18n/en.json`): Q4's numbers on the founding form and Members page; a
-life meter with each member's share (pages and carries included); notices at 80% and 95% of the life.
+**What the app says** (words in `data/i18n/en.json`): Q4's numbers on the founding form and Members page; (v14) a
+volume meter with each member's share of the current volume (pages and carries included) and notices at 80% and 95%
+of it, in place of v13's life meter, and V14's notices.
 
 ## 7. The eighth review's and the v9 check's items, and the implementation round's gates
 
@@ -883,6 +1236,16 @@ The eighth review's items, as v9 met them (each must-show stays a gate; v10 note
 | Rules lines 7 and 8 | L16 and D5 words | R8\v8_removal_rows (T1, T3 and T4 red on v7, all green; T1b and T2 controls). Its T5 ("a pass that never reached M: no row") inverts under delivery B1: M held membership alongside the issuer, so v9 writes the row |
 
 **The implementation round's gates**, red first as the critics list them:
+- *Volumes (v14; this folder's scripts/, outputs in outputs/, each deterministic with its positive control first):*
+  v14-volume-summary.mjs (the summary of H(`after`) equal on two devices in 1,000 of 1,000 histories; red: maps in
+  arrival order, 979 differ; red: "everything stored", 998 differ; the turn page one object on two devices with
+  deterministic signing, two with hedged signing, two with device clocks); v14-volume-root-confirm.mjs (LV4: 79,851
+  of 79,851 checks equal over 2,000 histories, 12,422 confirming past `confirmed_through` and 2,792 confirming the
+  turn; reds r1 10,542, r2 29,797, r3 77,059); v14-volume-boundary.mjs (LV6: book, 7 of 233 boundary votes lost,
+  each a voter offline across the deadline; reds: no votes so far 2,915 questions, no redo 159; LV7: without a book
+  20,331 of 29,879 late old-copy votes still change a result, red 29,879); v14-volume-costs.mjs (sizes, days per
+  volume, join, storage; part 6, the no-book ladder, red at a step of 1,024). The implementation round re-runs each
+  against the real fold in both apps, with the LV laws below.
 - *Delivery:* G\v5-intro-expiry.mjs (red MODE=v5 at 7.1, 8, 14 and 30 days; green MODE=fix); G\v6-renew.mjs and
   v6-renew-diag.mjs (red: 7-day pass rows; green: v6-renew-repair.mjs, PASS_TTL=30); G\v7-renew-seeds.mjs (the
   rate across eight random runs); G\v6-join.mjs (red: D3 as v6 wrote it; green: the 5.7 reading, grown-group
@@ -1127,7 +1490,8 @@ key is honest and follows P1.
 - **L11** Every honest entry in store(H) is in store(H + A) for every adversarial A.
 - **L12 Cost:** zero work for a dropped note; per stored entry; every frame at most 131,072 - 8,192 bytes; the
   send budget against T8; the door byte budget.
-- **L13 Liveness, honest entries only:** before the end of life every honest member **with fewer than
+- **L13 Liveness, honest entries only:** (v14: within each volume, "before the end of life" read as "before the
+  volume's ceiling"; LV8 adds that the turn always comes) before the end of life every honest member **with fewer than
   `OWN_UNRECORDED_MAX` unrecorded entries** can sign an entry every store admits; every honest electorate
   member can cast a vote that counts (book: recorded by an honest clerk; no book: named by an honest closer
   that holds it); an honest closing page is confirmed once more than half of its base are honest and open the
@@ -1160,9 +1524,43 @@ key is honest and follows P1.
   has not named in such a write, until it has named them all (a row already there spends nothing); no device writes
   a row because of `cert_list`; no request reaches another key's rows or deletes a friendship row.
 
+**(v14) The volume laws.** Run at lowered caps as above with `VOLUME_FILL` 64 (so `MAX_ENTRIES` 96 and `RESERVE` 16
+leave room, and the no-book ladder 64/72/80), over histories that cross at least three turns; every law in both
+apps, with reuse on and off.
+- **LV1 One turn:** a turn is valid exactly as V1 to V3 say; a page after a full page that is not a turn, an early
+  turn, and a book turn recording anything but its writer's appointment are refused (each a negative test).
+- **LV2 Determinism:** a turn built from one `after` (book) or one past (no book) on two devices of one key is one
+  object, in Rust and JS; hedged signing must make the test fail (negative control).
+- **LV3 Summary:** Σ bytes equal on every phone holding the turn's `after` (book) or past (no book), whatever else
+  each stores and in whatever order it arrived; Rust equals JS byte for byte; a summary read off the whole store
+  must make the test fail.
+- **LV4 A newcomer's confirmation:** for every entry e of a volume, V7 over e's past cut at its root, with Σ,
+  confirms exactly the pages B5 confirms over past(e) (v14-volume-root-confirm's three reds must each fail it).
+- **LV5 Store across turns:** L1 holds with turns in B; a phone that started from a turn admits exactly the entries
+  of its volume onward that a phone holding everything admits, apart from older volumes; S4 and S4b' count per
+  volume.
+- **LV6 Votes across a turn:** for each question open at a turn, the count equals that of the same history with no
+  volumes, except votes of voters whose app heard of the turn only after the deadline's last page (book); the run
+  with the summary's votes left out, and the run without the redo, must fail it.
+- **LV7 The freeze (no book):** an entry of a turned volume arriving later changes no count or verdict on a phone
+  following the turn; the red, letting it count, must fail.
+- **LV8 Liveness of turns:** no honest member is ever refused for size; with the owner and every organiser away a
+  member turns by 9,488 (at lowered caps, by 80, which is 96 minus 16); with a book, a keeper who never turns
+  is replaced by the owner's appointment and the new keeper's turn.
+- **LV9 Finality across turns:** L5 for each phone holding its volumes, with turns, rival pages below the newest
+  turn and their pasts supplied late; a phone that started from a turn keeps L5 for the questions it saw Final in
+  its volumes, and on receiving a second turn of one volume moves only as B5 or V11 says.
+- **LV10 Old volumes needed only for rivals:** a phone that started from a turn reaches the same verdicts as one
+  holding everything on every history without a second turn or a rival page below its root.
+- **LV11 The door across volumes:** L16 for a device holding everything; for a device that started from a turn, a
+  row whose tag matches an entry in Σ's `losses` is reconciled as L16 says, and one matching nothing is left and
+  stops renewals, to its `org_until`.
+- **LV12 Cost:** a turn sends one entry per member; a join from a turn sends at most the volume since it plus Σ; Σ
+  at most the bytes section 6 gives per member at each size, plus `PENDING_MAX` waiting pages.
+
 **Fixed gates**, each red first on v4 with the red recorded: fz7.mjs (L5, L8; its extender gains rival
 majorities, Keep moves and copied installs), fzp7.mjs (parity), cov_author_l5.mjs (at least 40 Finals, 10
-forks, 3 splits, 10 eviction attempts, one drain run to the end of life), every script in section 7, and the
+forks, 3 splits, 10 eviction attempts, one drain run to the end of life; v14: through a turn into the next volume), every script in section 7, and the
 earlier reviews' scripts with their v4 outcomes except where section 7 changes them.
 
 ## 9. Residual risks, per mode (each also in a question)
@@ -1185,7 +1583,8 @@ half; nothing done on the first then counts. Apps accept no handover until more 
 they never accept, no handover can be accepted (R7\v7_new P4, R8\v8_guard_late_cofounder). (e) A losing side's
 new entries are inert until Keep; someone whose joining only that version recorded must join again
 (Q1). (f) Unrecorded entries are provisional; offline work after a right was removed is refused. (g) One
-misbehaving member adds up to 128 entries a day: the whole life in about 75 days alone (Q5). (h) Honest-burst
+misbehaving member adds up to 128 entries a day: v13's whole life in about 75 days alone (Q5); (v14) a volume in
+about 64 days alone, after which it turns and the group goes on, with old volumes piling up faster. (h) Honest-burst
 freeze: past 128 unrecorded entries everything a member signs is refused, votes included, until the clerk
 records some; a vote can be lost. (i) Storage: about 96 MiB per key that never could write the book; up to
 about 7.3 GiB per account recorded on pages by anyone who ever could, and a misbehaving clerk records without
@@ -1195,6 +1594,22 @@ limit (Q5). (j) A group whose only member is its clerk has no final results.
 chooses; handovers undone and joinings withdrawn later; the drain; storage; a removed member's votes
 travelling; a voter's later vote counted by a later close; closes leaving votes out); a double handover stays
 disputed while a self-owned taker refuses to decline, unless removals from an old copy end it (5.4 (iii)).
+(v14) The reach-back is bounded by the current volume (5.4, V10), and a ninth limit is added: two turns at once
+split the newest volume until its members choose (5.4 (ix), V11).
+
+**Volumes (v14), both modes:** (V-a) **a newcomer's trust:** a device that started from a turn trusts its summary
+until it holds two turns of one volume (V8); a misbehaving inviter, or a keeper signing a false summary, can show
+it a group that is not the one the others follow until it hears from another member (as R-c). (V-b) **Boundary
+votes:** a vote cast just before a turn that no page recorded is lost if its voter closes the app before hearing
+of the turn and opens it after the deadline's last page (book; 7 of 233 boundary votes in v14-volume-boundary); the
+app says so. Other acts the turn left out are listed for their signer to sign again. (V-c) **Old volumes pile up**
+on every phone, 61 to 66 MB each, 334 to 403 MB a year in case (a) and 2 to 3 GB a year at village scale, until
+forgetting old volumes is built (assumption 18). (V-d) **A rival below the newest turn** is judged with the old
+volume, which its sender must supply; a phone that cannot get it keeps the rival waiting (S1) and goes on with its
+own chain. (V-e) **The door:** a device that started from a turn leaves a removal row whose keeping entry is older
+than its summary's 4,096 listed losses, to that row's `org_until` (the *Cut off* case below, widened). (V-f) **The
+turn's writer:** with a book the keeper is trusted to write the turn as for any page (residual (a)); a keeper who
+never does is replaced by the owner's appointment (V2).
 
 **Both (the door):** (R1) a removed member's door closes as each member's app hears of the removal, and opens again
 if the removal is undone or they join again (R-e, B1); until then, and for an organiser's own extra accounts (three
@@ -1230,7 +1645,9 @@ reaches lacks it) leaves the row and stops renewing until the row lapses at its 
 that knows writes the row again on a dropped note only while some keeping entry is still unnamed, so after that the
 door stays open from the next lapse on: 103 days open in the delivery trace Expiry-unobtainable on v11's words; on
 v13's, 1 day at the first lapse (day 308), and, run for 800 days, open again from the second lapse (day 497) to the
-end, 305 of 800 days (v13-delivery-traces); stated, not fixed. (R2, R-d) An inviter streams about one and a half
+end, 305 of 800 days (v13-delivery-traces); stated, not fixed. (v14) A device that started from a turn also cannot
+obtain a keeping entry older than its oldest volume that its summaries do not list (D5 *Across volumes*): it leaves
+the row, at most to that row's `org_until`. (R2, R-d) An inviter streams about one and a half
 full histories a day (121 to 141 MiB each); D4's reserve keeps its pages going, though one device can spend
 another's. (R-c) An inviter who misbehaves can keep its invitee from the others until the invitee reaches a member
 another way. (R5) The inviter's pass ends after 30 days; the invitation itself does not (no book), so a later reply
@@ -1240,7 +1657,17 @@ of it opens for about three months.
 
 ## 10. What changes for the operator: the questions, checked word by word against sections 3 and 5
 
-The door was approved on 2026-11-15. Q3 has not been put to him. Seven questions. **Every accepted 2026-12-07
+**His answers of 2026-12-09** (operator-brief.md, *His answers*): Q1, Q2, Q3, Q5 and Q6 accepted as recommended,
+in his words "I'm happy with your suggestions" (Q1: handovers once more than half of the co-founders accept, not
+the every-co-founder alternative; Q3: final once more than half of the members have carried on; Q6: the door ticked
+by default and built first). Q7: a minute book by default. Q4: "Why bother putting arbitrary limits if these groups
+are meant to survive forever?", answered by volumes in the first build: Q4 below is rewritten for him, and Q8 is new,
+the sentences volumes add, which he has not seen. The text of Q1 to Q3, Q5 and Q6 stays as he accepted it; where
+volumes refine a sentence (no-book "at any later time" becomes "until the next volume"), Q8 says so. What follows is
+v13's text with those marks.
+
+The door was approved on 2026-11-15. Q3 has not been put to him (v14: it has, and he accepted it). Seven questions
+(v14: eight). **Every accepted 2026-12-07
 sentence whose words change**, old beside new, follows. The no-book rules behind them are unchanged: round
 seven decided who may vote with every phone's later verdicts, round eight reads each entry's own past, and
 nothing records when anything was signed. Unchanged: on your phone a book result is final, disputed or
@@ -1268,7 +1695,8 @@ Round seven's other strings carrying these claims change with rows 1, 2 and 7:
 and keeps "provisional" for a result on a version the group does not follow, so the word must not carry both
 meanings.
 
-**Q1. Starting a book, two versions of a page, and splits.**
+**Q1. Starting a book, two versions of a page, and splits.** (Accepted 2026-12-09, with handovers once more than
+half of the co-founders have accepted.)
 > A group that keeps a minute book names at least one co-founder when it is created, each a different account
 > from the founder's; the app cannot tell whether two accounts belong to one person. The founder's app writes
 > the first page with the founding, and each co-founder's acceptance carries on from it (an app holding two
@@ -1325,7 +1753,7 @@ co-founder who never accepts, falls on every group (v9-rules-founder-bound: with
 co-founders, the attacker wins in 0 cases once the guard lifts). The rules critic recommends the wording above
 (handovers after more than half).
 
-**Q2. A removed member's votes.**
+**Q2. A removed member's votes.** (Accepted 2026-12-09.)
 > With a minute book, a removed person's vote counts only if the clerk recorded it on or before the page that
 > records the removal. Without a book, a vote they sign from a copy that does not show the removal stays valid
 > whenever they sign it: they can vote on questions put to them until those questions close (and after that only as
@@ -1357,7 +1785,8 @@ mark and new tag each time: v10-delivery-traces N1, N1-held and N2-spent, v10-de
 v10-rules-traces2 T1 and T3, v10-rules-t6; the second vanishing path: v10-rules-p6b; the vote
 through a reopened door: v9-rules-n2-vote. Recommendation: accept.
 
-**Q3. When a result becomes final.**
+**Q3. When a result becomes final.** (Accepted 2026-12-09: majority, and the no-book words; volumes bound the
+no-book "at any later time" by the next volume, Q8.)
 > A result the clerk records becomes final on your phone once more than half of the accounts that were members
 > before that page (not counting whoever wrote it) have carried on from it, a later page of the clerk's records
 > that, and your own app has carried on from that later page. Every earlier page must have counted the same way,
@@ -1395,10 +1824,36 @@ carrying on from both); R8\v8_two_writers ("not counting whoever wrote it": with
 clerk" is wrong); N2, N3, N4; C4' (removal and demotion alike, org_count.rs:16-21 on round seven's
 branch); 5.4 (ii), (vii), (viii); R6\v6_nobook (invitees' votes). Recommendation: accept majority and the
 corrected no-book words, or choose a book by default (Q7). The alternative for quiet groups is "final once one
-other account has carried on", with the caveat that a clerk's second account counts.
+other account has carried on", with the caveat that a clerk's second account counts. (v14: accepted, and a book is
+the default.)
 
-**Q4. How big a group can be today.**
-> Today a group works best with up to 64 members, and it can make about 10,000 changes in its whole life. That
+**Q4. How big a group can be, and how long it lasts (rewritten in v14 for his 2026-12-09 answer).** His answer,
+verbatim: "Why bother putting arbitrary limits if these groups are meant to survive forever?" The new words:
+> A group works best with up to 64 members today, and it lasts as long as its members keep it going: there is no
+> limit on its life. Its history is kept in volumes of about 8,000 changes each (the clerk's pages, the merges a
+> page needs when it records more than 15 members' changes at once, and the small "carried on" entries apps sign by
+> themselves all count; joining uses two per person, once). When a volume fills, a new one starts by itself and
+> carries over everything the group is: its members and their roles, its owner and clerk, invitations not yet
+> answered, and questions still open with the votes cast so far. With a minute book, a group of 64 where everyone
+> makes one change a day and a result is decided each day fills a volume in about two months; a group of 20, in
+> about five months; a quiet group of 64 (about ten changes a day in all), in about ten months. Without a book the
+> same groups fill one about a sixth more slowly. Every member's app keeps the old volumes as the group's readable
+> history, about 65 MB each, so an active group of 64 adds about 330 to 400 MB a year to each phone. A change
+> reaches all 64 members within about a minute when the sender's app is not busy (about four minutes when it is).
+> A new member receives the newest volume, not the whole history: about ten minutes on average and at most about
+> twenty while the member who invited them stays online; one member can send about one and a half full volumes a day.
+> The first minutes need the inviter, who passes the newcomer's permissions to the first members it learns of (an
+> inviter who misbehaves can hold them back until the newcomer reaches a member another way); after that, if the
+> inviter goes offline, the members who have answered send the rest. Bigger groups work, but changes take longer
+> to reach everyone (about half an hour at 250 members), volumes fill sooner (a village of 2,500 fills one every one
+> to two weeks), and old volumes then take a lot of room on each phone until the app can forget them (not in the
+> first build). The app shows this on the founding form and the Members page.
+
+Checked against section 6 (days per volume and storage: v14-volume-costs parts 2 and 5; the join: part 3; case (a)
+measured in v13, the rest estimated from it), D2's budget with D4's reserve (192 MiB a day, about 1.6 volumes at
+116 MiB), and X2's asker rule. Recommendation: accept. (v13's words follow, for the record.)
+
+> (v13) Today a group works best with up to 64 members, and it can make about 10,000 changes in its whole life. That
 > count includes the clerk's pages, the merges a page needs when it records more than 15 members' changes at
 > once, and the small "carried on" entries apps sign by themselves; joining uses two per person. With a minute
 > book, a group of 64 where everyone makes one change a day and a result is decided each day lasts about two
@@ -1421,9 +1876,11 @@ other account has carried on", with the caveat that a clerk's second account cou
 Checked against section 6 (case a measured; b, c and e estimated from it), D2's budget with D4's reserve (121
 to 141 MiB a full join; 192 MiB a day, 1.58 histories), X2's asker rule (G\v5-x2-offline: 31 minutes and 3.2
 hours) and G\v6-join (a group grown over time: median 56 minutes, worst 2.1 hours, while members are still
-being proven). Recommendation: accept, with volumes next.
+being proven). Recommendation (v13): accept, with volumes next. (v14: he chose volumes in the first build; the new
+words are above.)
 
-**Q5. What a group without a book cannot promise, and handovers.**
+**Q5. What a group without a book cannot promise, and handovers.** (Accepted 2026-12-09; volumes bound the
+"later" in it by the next volume, Q8, and replace "use up the group's whole life" by "fill volumes faster".)
 > Without a minute book, nothing records when things happened, so "at the same time" means whatever the signer
 > chooses. An invitation does not expire: it works until someone withdraws it, and whoever may withdraw it can
 > also do that later from an old copy, which takes the person out as a removal would (anything they sign from
@@ -1466,7 +1923,8 @@ cases); rule 2; S3', S4, S4b' (7.9 GB; 101 MB; entries recorded on a former keep
 (iv), (vi); R6\v6_more P2; P1 rule 4 and R8\v8_guard_late_cofounder (the last clause). Recommendation: accept;
 groups that need these protections keep a book (Q7).
 
-**Q6. The organisation door (the 2026-11-15 approval made concrete).**
+**Q6. The organisation door (the 2026-11-15 approval made concrete).** (Accepted 2026-12-09: ticked by default,
+built first.)
 > When you join an organisation, a box on the accept card, ticked by default, lets its members, now and later, send
 > your app the organisation's changes, whatever your message setting. It never lets them send you ordinary
 > messages: anything else arriving that way is thrown away without being shown, though it has been downloaded. When
@@ -1534,7 +1992,8 @@ v10-rules-t6; two versions of a page: N4; the vanished removal: v9-rules-reconci
 eviction exception: G\v8-evict; 256 MiB, about 270 MB; org rows apart; R5, R6). Recommendation: accept; build it
 first (rung 0).
 
-**Q7. Should a new group keep a minute book by default?**
+**Q7. Should a new group keep a minute book by default?** (Decided 2026-12-09: yes, a book by default, replacing
+the 2026-12-07 "default no book". Both kinds stay. The founding flow is after the recommendation below.)
 > On 2026-12-07 you chose "Keep both, default no book", before the limits in Q3 and Q5 were known. The
 > question is whether a new group should start with a minute book unless the founder turns it off.
 >
@@ -1590,6 +2049,65 @@ managed by choosing co-founders. This follows the 2026-10-09 rule (CLAUDE.md: "s
 what they want)"). The alternative, keeping "default no book", suits casual groups with nothing worth taking.
 Either way the choice is made once, at creation.
 
+**The founding flow, with a book by default (v14, his 2026-12-09 decision).** Words in data/i18n/en.json when
+built; every place that assumed no book by default now assumes a book.
+1. The form opens with **"Keep a minute book (recommended)" ticked**, a one-line reason ("results become final and
+   cannot be quietly undone"), and the co-founder picker beside it: "Name at least one co-founder who will use the
+   app; three or more, an odd number, protect best." It states both founding costs plainly (nothing is final until
+   more than half of the co-founders accept; the founder with at least half of them can replace the first page), as
+   B9 and Q1 say.
+2. A founder who names no co-founder sees the Create button say "Name a co-founder, or turn the book off", never a
+   silent switch to no book.
+3. Unticking the book opens **"What a group without a minute book cannot promise"**: Q7's list above, in the
+   card's words, with volumes' bound ("until the group's next volume starts", Q8; "using up the group's life" read
+   as "filling its volumes faster"), and a "Start without a book"
+   button. A founder starting alone takes this path knowingly.
+4. The choice is shown on the group's page for good ("Minute book: kept by Ana" or "No minute book"). Changing it
+   later means starting a new group (not in the first build).
+5. In code: round seven writes `finality` into a founding only when it is a book (org.rs:187-199 on its branch),
+   and its `Finality` type defaults to `None` (org.rs:1130-1137); both stay. The default that changes is the
+   form's, not the type's, so nothing in the protocol changes.
+
+**Q8. What a new volume means for members (new in v14; volumes are his 2026-12-09 decision, these sentences are
+not yet seen by him).**
+> When a group's volume fills, a new one starts by itself. With a minute book the clerk's app starts it, right
+> after the page that fills the volume; if the clerk never does, the owner names a new clerk, who starts it.
+> Without a book the owner's app starts it, and if the owner is away, an organiser's app or, later still, any
+> member's app does, so no group ever gets stuck.
+>
+> Everything the group is carries over. What does not is anything signed in the last few minutes before the new
+> volume that the clerk had not yet written into the book (or, without a book, that the app starting the volume
+> had not yet received): each person's app signs their votes again in the new volume as soon as it hears that the
+> volume changed, and shows them anything else they did then, to sign again or not. If you vote, close the app
+> before it hears, and open it again only after voting has closed, that vote does not count, and the app tells
+> you.
+>
+> A new member starts from the newest volume. Until they hear from more than the member who invited them, their
+> app trusts the summary of the group it was given; the app says "joined at volume 3; earlier history not
+> checked", and "Check the whole history" downloads the old volumes and checks every summary. If it ever hears of
+> two different new volumes, it checks the old volume itself before choosing.
+>
+> Without a minute book, a new volume also settles everything before it: a removal, a withdrawn invitation or a
+> later vote signed from an old copy can reach back only to the start of the current volume, so "at any later
+> time" in Q3 and Q5 becomes "until the group's next volume starts" (every two months to a year for the groups in
+> Q4). If two members' apps start new volumes at the same moment, each member's app stays in the one it joined
+> first, the group is split until its members choose with "Keep this volume", and the app shows who started each.
+>
+> Every member's app keeps the old volumes as the group's history (about 65 MB each). A later version may let a
+> phone forget old volumes to save room; not in the first build.
+
+Checked: V1 to V12 (5.10); v14-volume-boundary (7 of 233 boundary votes lost, each a voter offline across the
+deadline); v14-volume-root-confirm (LV4); v14-volume-costs (the ladder; "every two months to a year": cases (a), (b),
+(e)); V8 (the trust). Recommendation: accept. Two alternatives, his to weigh:
+- *A newcomer downloads the whole history* instead of trusting the summary: no trust in the summary, but every join
+  grows with the group's age, about 20 minutes and 116 MiB more per volume (computed: two years of case (a), about
+  12 volumes, would make a join about four hours and 1.4 GB). Not recommended: it brings back the limit he asked to
+  remove, and the newcomer already depends on its inviter for the first minutes (R-c).
+- *The clerk carries a boundary vote into the new volume itself* (a page holding the voter's original signed vote),
+  so no vote is lost when its voter goes offline: one more kind of entry and its own checks, for 7 lost of 233
+  boundary votes in the model. Not recommended for the first build; worth revisiting if the pilot village, where
+  phones may be off for days, loses votes this way.
+
 ## 11. Load-bearing assumptions, cheap tests, and the order of work
 
 | # | Assumption | Cheap test |
@@ -1609,11 +2127,25 @@ Either way the choice is made once, at creation.
 | 13 | When a device that has not heard of a removal reopens a door (N1, N2), a device of the key that knows of it opens soon enough to drop the first note and read its rows again; and organisers rarely push a removal out of every store (the up-to-187-day refusal) | v11-delivery-fuzz and v11-delivery-fuzz-n1n2 (N1x2 included) and v11-rules-live on v12's rule with the pilot's real gaps between openings and session lengths, and how often removed members keep sending before they hear: open excess per 3,000 schedules and its longest; on a scratch relay with the harness's misbehaving organiser, the count of removal rows whose keeping entry no store holds |
 | 14 | Removals stay under about 22 new removal rows a day per key | G\v8-evict's threshold against the busiest organiser in the pilot |
 | 15 | Browsers give the website the space a full organisation copy needs in IndexedDB (75 to 80 MB) and keep it | store and reload a synthetic 10,000-entry encrypted copy in each browser the pilot uses, phones included, reading `navigator.storage.estimate()` before and after and asking `navigator.storage.persist()`; a reload repeats no door tag; and in Safari on iOS and macOS, a reload after eight days of Safari use without visiting the site, to see whether WebKit's seven-day limit on script-written storage (web apps added to the home screen count their own days of use; WebKit, 2020-03-24) still deletes the copy once persistence is granted |
+| 16 | (v14) Deterministic ML-DSA-65 signatures are byte-identical in Rust and the website for every turn | scripts/tests/pq-cross.test.js:104 already asserts it for one message; the harness adds real turns from one `after` in both apps (LV2) |
+| 17 | (v14) `VOLUME_FILL` 8,192 leaves the crossing page room: no honest page is refused at a turn | the fuzz's largest crossing page against the 1,296 entries of room, in case (a), at village scale and with a misbehaving member at `RECORD_DAY` |
+| 18 | (v14) Phones can keep every old volume for as long as the pilot runs | each pilot phone's free space against 61 to 66 MB a volume and the group's turns a year (section 6); "forget old volumes" is designed and built before village scale (rung 8) |
+| 19 | (v14) Turns are rare enough that boundary votes stay few, and voters rarely go offline across a deadline right after voting | the boundary model (v14-volume-boundary) with the pilot's real session lengths and deadlines: boundary votes lost per 1,000 questions |
+| 20 | (v14) Waiting pages at a turn stay under `PENDING_MAX` (1,024) in a working group | the fuzz's longest run of unconfirmed pages at a turn, with passive readers and a week-long quiet spell |
 
-**Order of work** (each rung ships alone; the harness is red on v4 first): 0. the door (section 3), with the
-website's organisation copy moved into IndexedDB (section 6), after BUG-465 (on main, 711e5a4ac), BUG-466's
-`resync` notice (on main, be4bb012e) and both critics' check of v13's D5; 1. the harness (section 8); 2. the past
-structure; 3. one set: standing and S2, S3' and S3'', S4b' for books, the gate, X0 to X5, P1 rules 2 to 5, 7, 8 and
-11, the life meter; 4. handovers with K5; 5. book structure: `after`, B1b, B2 to B4 with B3 governing counting, B9,
-P1 rules 1, 9, 10; 6. confirmation: B5, B6 and N2 own anchors, N4, N5, the questions' words; 7. renewal (volumes),
-recommended next; 8. village scale.
+**Order of work (v14: volumes in the first build)** (each rung ships alone; the harness is red on v4 first): 0. the
+door (section 3), with the website's organisation copy moved into IndexedDB (section 6), after BUG-465 (on main,
+711e5a4ac), BUG-466's `resync` notice (on main, be4bb012e) and both critics' check of v13's D5, which v14 leaves
+unchanged for rung 0; 1. the harness (section 8), with the LV laws and the lowered `VOLUME_FILL`; 2. the past
+structure, **with `vol`, the past cut at the root and per-volume counting** (V1, S4, S4b'), so every later rung is
+built on volumes from the start; 3. one set: standing and S2, S3' (ranked across volumes) and S3'', S4b' for books,
+the gate, X0 to X5 (X1's roots), P1 rules 2 to 5, 7, 8 and 11, the volume meter; 4. handovers with K5; 5. book
+structure: `after`, B1b, B2 to B4 with B3 governing counting, B9, P1 rules 1, 9, 10; 6. confirmation: B5, B6 and N2
+own anchors, N4, N5, the questions' words, the founding form with a book by default (Q7); **7. volumes (5.10):** the
+turn in both modes (V1 to V4, P1 rule 13) with deterministic signing in both apps and its row in
+docs/reference/cryptography.md, the summary (V5) byte-identical in Rust and JS, starting from a turn (V6 to V8) and
+the join stream from it, votes across a turn and the redo (V9, P1 rule 9), the freeze and two turns (V10, V11), old
+volumes kept and fetched by id (V12), D5 *Across volumes* (V13), V14's words; **the first build ships after rung 7**,
+so no group it creates can run out of life; 8. village scale, with forgetting old volumes (assumption 18). Rung 7
+lands after rung 6 because the newcomer's rule (V7) is written over B5's confirmation and the summary carries B5's
+waiting pages; rung 2 lays the `vol` field and the past cut at the start so no stored history ever needs migrating.

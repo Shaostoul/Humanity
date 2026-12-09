@@ -1,0 +1,11 @@
+PRNG check (first draw of seeds 1, 2, 3, must differ): 0.588394 0.704134 0.927763 ok
+
+1. Sigma = canonical(fold(H(after))): identical on devices A and B in 1000 of 1000 histories (A holds everything, B a causally closed part; different arrival orders)
+2. red, naive encoding of the same state (JSON of maps in arrival order): differs in 979 of 1000
+3. red, Sigma read off everything each device stores: differs in 998 of 1000 (B held less than A in 999)
+
+4. volume page from one after on two devices of one keeper (object ids, first 16 hex):
+   deterministic signing, created_at = the after's: b9769637cbef3ea0 / b9769637cbef3ea0  ONE object
+   red, hedged signing (today's website default):    TWO objects (the ids change on every run: hedged signing draws fresh randomness)
+   red, created_at from each device's clock:          e7ea35667e3304e2 / fc09b18cc748ae20  TWO objects
+   deterministic signature verifies: true
