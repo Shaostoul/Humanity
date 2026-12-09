@@ -97,7 +97,7 @@ polyethylene,(C2H4)n,Polyethylene (PE),polymer,,,383,,,,false,false,false,0,soli
 polypropylene,(C3H6)n,Polypropylene (PP),polymer,,,443,,,,false,false,false,0,solid,Rigid plastic for containers and automotive parts; recyclable
 pvc,(C2H3Cl)n,Polyvinyl Chloride (PVC),polymer,,,373,,,,false,false,false,0,solid,Rigid or flexible plastic for pipes and insulation; releases HCl when burned
 nylon_66,(C12H22N2O2)n,Nylon 6-6,polymer,,,538,,,,false,false,false,0,solid,Strong synthetic fiber; gears and bearings; first commercial synthetic polymer
-kevlar,(C14H10N2O2)n,Kevlar (Poly-p-phenyleneterephthalamide),polymer,,,773,,,,false,false,false,0,solid,Ultra-strong aramid fiber; body armor and tire reinforcement; 5x stronger than steel
+aramid,(C14H10N2O2)n,Para-Aramid (Poly-p-phenylene terephthalamide),polymer,,,773,,,,false,false,false,0,solid,Ultra-strong aramid fiber; body armor and tire reinforcement; 5x stronger than steel
 teflon,(C2F4)n,Teflon (PTFE),polymer,,,600,,,,false,false,false,0,solid,Non-stick coating; extremely low friction; chemically inert; heat resistant
 silicone,(SiO(CH3)2)n,Silicone (Polydimethylsiloxane),polymer,,,230,,,,false,false,false,0,liquid,Flexible polymer; sealants and implants; heat resistant; water repellent
 polycarbonate,(C16H14O3)n,Polycarbonate (PC),polymer,,,420,,,,false,false,false,0,solid,Transparent impact-resistant plastic; bulletproof glass; CDs and eyewear

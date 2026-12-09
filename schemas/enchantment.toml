@@ -65,10 +65,15 @@ required = true
 description = """
 What kind of thing the enchantment is, the same idea as data/abilities.csv's flavor column.
 magic: physics forbids it (an edge that never dulls, armor that changes to resist the last blow,
-a container bigger inside than out, light with no power). tech: real or plausible technology
-(a sharpening, a wax coating, a quilted lining, heat treatment, riveted plates, a turbocharger).
+a container bigger inside than out, a lamp-bright light that never dims with nothing spent).
+tech: real or plausible technology (a sharpening, a wax coating, a quilted lining, heat
+treatment, riveted plates, a turbocharger).
 Judge the effect, not the name: a weapon that bursts into fire on every strike with nothing
-used up is magic even though fire is real.
+used up is magic even though fire is real. And a row that real technology already does is tech,
+never magic: a faint glow for years with no power is tritium in a sealed tube (gun sights, watch
+dials, exit signs; tritium's half-life is 12.3 years), and a bullet that steers itself is a
+guided round (DARPA's EXACTO rounds hit moving targets in 2014 and 2015 tests), which belongs in
+data/items.csv as ammunition, not here.
 This is the filter for whichever answer the operator gives on magic (respawn-and-revival.md
 section 4): a world with magic off loads only the tech rows. A magic row uses the enchanting
 school as skill_required (not one of the real skills); a tech row names a real skill and costs
@@ -117,8 +122,10 @@ example = "offensive"
 type = "string"
 required = true
 description = """
-Pipe-separated list of the items this enchantment can be applied to. The enchanting
-workbench checks this field before allowing application. Each entry is one of:
+The items this enchantment can be applied to. The enchanting workbench checks this field before
+allowing application. Alternatives are split by | and an item qualifies when any one matches.
+An alternative is one or more conditions joined by +, and all of them must hold (so
+weapon/thrown+material_category:metal is a thrown weapon made of metal). Each condition is one of:
   a category from data/items.csv            weapon, tool, clothing, vehicle, container
   a category/subcategory pair from items.csv weapon/blade, weapon/ranged, weapon/defense
                                             (shields), tool/kitchen, decoration/jewelry,
@@ -127,10 +134,23 @@ workbench checks this field before allowing application. Each entry is one of:
                                             armor (any armor_* above 0); items.csv has no armor
                                             category
   any                                       every item
-Melee weapons are weapon/blade|weapon/blunt|weapon/polearm and ranged weapons are
-weapon/ranged|weapon/firearm: a new weapon subcategory needs adding to the rows that mean it."""
-constraints = "At least one entry. Every category and pair must exist in data/items.csv."
-example = "weapon/blade|weapon/polearm|tool/cutting"
+  material:<id>                             the item's base_material is this data/materials.csv id
+  material_category:<category>              its base material's category in materials.csv (fabric,
+                                            metal, wood, ceramic, polymer, natural)
+  skill:<id>                                its data/equipment.csv row trains this skill (the
+                                            kitchen knives train blades; the pin and skillet do not)
+A row reaches only what it can physically apply to: heat treatment needs metal, mufflers need an
+engine, wiring needs electrics, rust or rot needs iron, steel or something that once lived. It
+uses these item fields, never a list of item ids. base_material is the main material by mass, so
+a spear on a wooden shaft is wood even though its head is iron: a condition on material can miss
+an item, which is the safer error.
+Melee weapons are weapon/blade|weapon/axe|weapon/blunt|weapon/polearm and ranged weapons are
+weapon/ranged|weapon/firearm|weapon/thrown|weapon/artillery: a new weapon subcategory needs
+adding to the rows that mean it.
+(Added 2026-12-08: the + and the material and skill conditions, after a review found tech rows
+reaching things they cannot touch. No loader reads this file yet, so this is data only.)"""
+constraints = "At least one alternative. Every category and pair must exist in data/items.csv, every material id in data/materials.csv, every material category in schemas/material.toml, and every skill in equipment.csv's skill column."
+example = "weapon/blade|weapon/axe|weapon/polearm|weapon/thrown+material_category:metal|tool/cutting|tool/kitchen+skill:blades"
 
 [fields.rarity]
 type = "string"
@@ -203,8 +223,20 @@ Multiple modifiers can stack. The engine applies set first, then multiply, then 
 A flat damage bonus goes in bonus_damage, not here as damage:N:add, so it is counted once."""
 constraints = "Each entry must be stat_name:numeric_value:operation. Operation must be add, multiply, or set."
 notes = """
-Common stats: durability, weight_kg, damage, armor, speed, range,
-harvest_yield, fuel_efficiency, capacity, comfort."""
+One meaning per stat name, the same word the item's own data uses:
+  speed               walking and running speed (data/equipment.csv and data/status_effects.csv
+                      use speed for movement only; the movement code folds it)
+  attack_speed        how often a weapon strikes or fires
+  tool_speed          how fast a tool does its work
+  range_m             a weapon's or tool's reach or range in metres (equipment.csv range_m)
+  carry_capacity      kilograms the wearer can carry (equipment.csv)
+  capacity_liters     the litres a container holds (data/containers, the inventory code)
+  max_speed_mps, cargo_volume_liters, armor_rating, shield_capacity, fuel_efficiency
+                      a vehicle's own fields (schemas/vehicle.toml): top speed, cargo litres, a
+                      flat reduction per hit, and energy-shield points
+  durability, weight_kg, harvest_yield, comfort
+                      the item's durability and weight, a harvest's yield, a garment's comfort
+Damage bonuses go in bonus_damage and worn armor in bonus_armor, never here."""
 example = "durability:999999:set"
 
 [fields.bonus_damage]
@@ -219,25 +251,43 @@ example = 15.0
 type = "string"
 required = false
 default = ""
-description = "Damage type of the bonus damage. Used for elemental resistance calculations. Empty = same as weapon's base damage type, and always empty when bonus_damage is 0."
-valid_values = ["", "physical", "fire", "ice", "lightning", "poison", "psychic", "holy", "shadow", "true"]
-example = "fire"
+description = """
+Damage type of the bonus damage: one of the combat code's channels
+(crates/humanity-systems/src/combat/mod.rs, DamageType), the same words as equipment.csv's
+damage_type and armor_* columns. kinetic is blows, cuts, stabs and bullets; thermal is heat and
+cold alike (fire and frost both land on it, and a winter coat's armor_thermal guards against
+both); energy is electricity and beams; chemical is poison, acid and venom; radiation is
+radiation. Empty = the weapon's own damage type, and always empty when bonus_damage is 0.
+shadow, holy and true are magic damage with no combat channel yet (true ignores every
+resistance); only magic rows use them, and whoever writes the loader adds the channels or maps
+them, saying which."""
+valid_values = ["", "kinetic", "thermal", "energy", "chemical", "radiation", "shadow", "holy", "true"]
+example = "thermal"
 
 [fields.bonus_armor]
 type = "float"
 required = false
 default = 0.0
-description = "Flat bonus armor rating added to the item. Only meaningful on armor/clothing enchantments."
-constraints = "Must be >= 0."
-example = 10.0
+description = """
+The share (0 to 1) of one combat channel's damage the enchanted item stops, on data/equipment.csv's
+scale: it adds to the item's armor_<channel>, and the total over everything worn is capped at 0.85
+per channel (EquipmentRegistry::armor_from_worn in crates/humanity-systems/src/economy/mod.rs), so
+0.10 is a large bonus (a mail shirt gives about 0.30 kinetic). For worn items and shields, and on
+a vehicle the same share of that channel's hull damage. A vehicle's flat armor_rating and
+shield_capacity are its own fields, set through stat_modifiers."""
+constraints = "0 to 1."
+example = 0.10
 
 [fields.bonus_resistance_type]
 type = "string"
 required = false
 default = ""
-description = "Specific damage type that the bonus_armor applies as resistance against. Empty = general physical armor."
-valid_values = ["", "physical", "fire", "ice", "lightning", "poison", "psychic", "holy", "shadow"]
-example = "fire"
+description = """
+The combat channel bonus_armor guards (the channels and their meaning: bonus_damage_type above).
+Empty when bonus_armor is 0, or on a row whose special effect picks the channel (Adaptive guards
+the channel that last struck it)."""
+valid_values = ["", "kinetic", "thermal", "energy", "chemical", "radiation"]
+example = "thermal"
 
 [fields.special_effect]
 type = "string"
@@ -324,7 +374,7 @@ name = "Lasting Edge"
 flavor = "magic"
 touches_real = ""
 type = "offensive"
-applicable_to = "weapon/blade|weapon/polearm|tool/cutting|tool/kitchen"
+applicable_to = "weapon/blade|weapon/axe|weapon/polearm|weapon/thrown+material_category:metal|tool/cutting|tool/kitchen+skill:blades"
 rarity = "common"
 level_required = 1
 skill_required = "enchanting"
@@ -350,7 +400,7 @@ name = "Honed Edge"
 flavor = "tech"
 touches_real = ""
 type = "offensive"
-applicable_to = "weapon/blade|weapon/polearm|tool/cutting|tool/kitchen"
+applicable_to = "weapon/blade|weapon/axe|weapon/polearm|weapon/thrown+material_category:metal|tool/cutting|tool/kitchen+skill:blades"
 rarity = "common"
 level_required = 1
 skill_required = "smithing"
@@ -376,7 +426,7 @@ name = "Keep-Warm"
 flavor = "magic"
 touches_real = "cooking|food_keeping|power"
 type = "utility"
-applicable_to = "tool/kitchen"
+applicable_to = "tool/kitchen|tool/container"
 rarity = "uncommon"
 level_required = 3
 skill_required = "enchanting"

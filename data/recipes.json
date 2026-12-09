@@ -9951,8 +9951,8 @@
       "preserve": null
     },
     {
-      "id": "craft_kevlar_sheet",
-      "name": "Weave Kevlar Sheet",
+      "id": "craft_aramid_sheet",
+      "name": "Weave Aramid Sheet",
       "category": "textile",
       "inputs": [
         {

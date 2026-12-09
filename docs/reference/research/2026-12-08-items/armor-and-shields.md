@@ -32,13 +32,13 @@ for light and mixed kits.
 | kinetic | what sits there |
 |---|---|
 | 0.02 to 0.05 | everyday jackets and coveralls (*existing* 0.02 to 0.05); plate carrier with no plates 0.03; encapsulating chemical suit 0.02; turnout coat and trousers 0.05 |
-| 0.08 to 0.10 | arming doublet, leather jerkin, padded arming cap, bump cap, mail mittens, cut-resistant gloves, firefighter gloves, buckler; work gloves (*existing* 0.10), riot gloves |
-| 0.12 to 0.16 | hardened leather cap, riot leg guards, suneate, bronze and plate greaves, plate gauntlets, plate sabatons, firefighter boots, bicycle helmet, buff coat (cuts only), dhal, Plains rawhide shield; steel-toe work boots (*existing* 0.15) |
-| 0.18 to 0.22 | gambeson, padded jack, quilted cotton, hardened leather cuirass, elk hide tunic, coir cuirass, linothorax, rawhide lamellar, mail coif, boar's tusk helmet, mail chausses, targe, isihlangu, wooden round shield, heater shield |
+| 0.08 to 0.10 | arming doublet, leather jerkin, padded arming cap, bump cap, buckler; cut-resistant and firefighter gloves 0.10, level with work gloves (*existing* 0.10), since each resists cuts at least as well as work leather |
+| 0.12 to 0.16 | mail mittens and riot gloves 0.12 (mail stops cuts that leather does not; riot gloves add knuckle guards), hardened leather cap, riot leg guards, suneate, bronze and plate greaves, plate gauntlets, plate sabatons, firefighter boots, bicycle helmet, buff coat (cuts only), Plains rawhide shield; steel-toe work boots (*existing* 0.15) |
+| 0.18 to 0.22 | gambeson, padded jack, quilted cotton, hardened leather cuirass, elk hide tunic, coir cuirass, linothorax, rawhide lamellar, mail coif, boar's tusk helmet, mail chausses, targe, dhal 0.20 (steel, so above the wood-and-leather targe of about its size at 0.18), isihlangu, wooden round shield, heater shield |
 | 0.25 to 0.28 | hard hat (*existing* 0.25), firefighter helmet, riot helmet, riot body armor, riot shield, steel round shield, full-face motorcycle helmet, plate leg harness, kite shield |
 | 0.30 to 0.35 | stab vest, soft armor IIA (0.30) and II (0.35), scale, mail haubergeon, mail hauberk, iron lamellar, bronze muscle cuirass, open helmets (montefortino, spangenhelm, nasal, spectacle, kettle hat, morion, the 1915, 1916 and 1941 steel helmets at 0.30 to 0.33), hoplon, scutum, bomb suit trousers |
-| 0.36 to 0.42 | conical steppe, turban, imperial gallic, burgonet, lobster-tailed pot, kabuto, corinthian, barbute, sallet helmets; coat of plates, brigandine, lorica segmentata, laced plate cuirass, soft armor IIIA (0.40), mail and plate shirt, pavise and steel tower shield (0.40) |
-| 0.45 to 0.47 | ballistic helmet (*existing* 0.45), great helm, visored bascinet, armet, bomb disposal helmet, ballistic shield |
+| 0.36 to 0.44 | conical steppe, turban, imperial gallic, burgonet, lobster-tailed pot, kabuto, corinthian, barbute, sallet helmets; coat of plates, brigandine, lorica segmentata, laced plate cuirass, soft armor IIIA (0.40), mail and plate shirt, pavise and steel tower shield (0.40); great helm and visored bascinet 0.43, armet 0.44 |
+| 0.45 | ballistic helmet (*existing* 0.45), bomb disposal helmet, ballistic shield. The closed medieval helmets sit just under the ballistic helmet, not above it: the one kinetic channel also stands for bullets and fragments, which the aramid helmet is built to stop and a 15th-century helmet was not |
 | 0.50 to 0.55 | steel cuirass 0.50, proofed (shot-tested) cuirass 0.55, bomb suit jacket 0.55 |
 
 Other channels: **thermal** follows the existing coats (0.10 to 0.35): padded textiles 0.15 to 0.20,
@@ -56,25 +56,50 @@ Values come from the ASHRAE garment table as copied in pythermalcomfort `clo_ind
 gambeson and padded jack 0.48 ("Double-breasted coat (thick)": 0.48), arming doublet 0.36
 ("Single-breasted coat (thin)": 0.36), buff coat 0.44 ("Single-breasted coat (thick)": 0.44), sleeveless
 leather, linen and soft armor vests 0.17 ("Sleeveless vest (thick)": 0.17), the chemical suits 0.49
-("Coveralls": 0.49). Quilted cotton, elk hide and coir at 0.30 are ESTIMATES between those. Turnout and
-bomb suit coat 0.90 and trousers 0.60 split the 1.52 clo basic insulation Kuklane, Eggeling, Kemmeren
-and Heus measured for a firefighter coverall on a thermal manikin (**read**, Biology 11(12):1813,
-13 December 2022, https://doi.org/10.3390/biology11121813; the per-item table is an image, not read).
-Mail, plate and helmets are 0, as the file's header already says for helmets.
+("Coveralls": 0.49). Quilted cotton, elk hide and coir at 0.30 are ESTIMATES between those. The stiff
+sleeveless torso pieces (hardened leather cuirass, rawhide lamellar, coat of plates, brigandine, the
+empty plate carrier) are 0.10, the table's "Sleeveless vest (thin)": 0.1, since each is one thin layer
+of leather, rawhide, nylon or plate-backed cloth around the trunk. Scale armour is 0.05, an ESTIMATE at half
+that: metal scales conduct heat and leave the backing open at every joint. The table has no gloves or
+caps, so those follow the rows that already existed: work gloves 0.05 (riot gloves and plate gauntlets
+the same), the knit beanie 0.03 (padded arming cap and bump cap the same); thin cut-resistant knit and
+mail mittens 0.03 and the insulated firefighter gloves and boots 0.08 are ESTIMATES either side.
+
+Turnout gear is measured: Kuklane, Eggeling, Kemmeren and Heus put single garments and ensembles on a
+thermal manikin (**read**, Biology 11(12):1813, 13 December 2022, https://doi.org/10.3390/biology11121813,
+full text at https://pmc.ncbi.nlm.nih.gov/articles/PMC9775573/; its Table 1 is text, read on the review
+pass). Table 1 gives the "Firefighter jacket (corresponds to EN 469)" 0.097 m2K/W and the "Firefighter
+trousers, standard model" 0.093 m2K/W, which at 0.155 m2K/W to the clo are 0.63 and 0.60 clo, and a
+coverall 0.236 (1.52 clo). Each garment was measured on its own, and "Air layer insulation (I_a) was
+measured with a nude manikin in the same conditions", so the figures belong to the garments and can be
+added to what is worn under them. The turnout coat is now 0.63 (it was 0.90, a split of the coverall's
+1.52), the trousers stay 0.60. The game adds the everyday outfit's 0.61: 0.61 + 0.63 + 0.60 is 1.84 clo,
+and 2.00 with the firefighter gloves and boots, inside the 1.97 to 2.69 clo the same paper measured for
+whole firefighter ensembles (its Table 2), so the layers are not counted twice. The bomb suit jacket and
+trousers stay at 0.90 and 0.60, ESTIMATES: no measured figure was found, and a bomb suit is far thicker
+than the measured turnout jacket. Mail, plate and helmets are 0, as the file's header already says for
+helmets.
 
 ## Weight and volume
 
 Weights are a typical example (a pair for paired pieces); ESTIMATE marks those no source gave a figure
-for. Volume is the space the piece takes stowed (rigid pieces by their outer size), not the
-material-and-packing formula of `scripts/gen-item-volumes.js` that older rows use. Five shields are
-larger than the 65 L default pack (see "What the game cannot do with this set yet", below).
+for. **Volume rule, one rule for the three 2026-12-08 sets:** a rigid item takes its stowed outer size,
+and small or soft items may keep their own set's rule. Here every piece takes the space it fills
+stowed (rigid pieces by their outer box), not the material-and-packing formula of
+`scripts/gen-item-volumes.js` that older rows use. The review pass applied the same rule to the two
+older shields given stat rows in this set: `shield_round_0` 1.09 to 36.0 L (60 x 60 x 10 cm) and
+`shield_tower_0` 2.91 to 117.0 L (130 x 60 x 15 cm), both outer sizes ESTIMATED from shields of their
+kind. Six shields are larger than the 65 L default pack (see "What the game cannot do with this set
+yet", below).
 
 Materials (the same day's data pass, sources in `materials.md` beside this file): the rawhide lamellar,
 the Plains rawhide shield and the isihlangu moved from `leather` to a new `rawhide` row, the
 cut-resistant gloves from `hdpe` to `uhmwpe`, the Level A suit from `rubber` to `butyl_rubber`, the
 hoplon from `oak` to `willow` (Theophrastus names willow as the shield wood of choice) and the bicycle
 helmet from the 30 kg/m3 `foam` to `helmet_foam` (expanded polystyrene at 58 to 100 kg/m3). The turnout
-coat and trousers stay on `kevlar`, which is the aramid row. Volumes are stowed sizes, so none changed.
+coat and trousers are on the aramid row, which the review pass renamed from `kevlar` to `aramid` with
+every row that named it (Kevlar is one maker's brand of para-aramid). Volumes are stowed sizes, so none
+changed.
 
 ## What the game cannot do with this set yet
 
@@ -86,9 +111,11 @@ Found while filling the rows; recorded here so it is not lost (checked against t
 - **A strapped shield is a held one.** A forearm-strapped shield (enarmes, a targe) and a
   hand-held one (a buckler, a riot shield) both take the left grip; the strap that frees the hand
   is not modelled.
-- **Five shields do not fit the 65 L default pack** by their outer size: the scutum (130 L), the
-  hoplon (120 L), the round wooden shield (90 L), the pavise (76 L) and the kite (72 L); nothing
-  carries a shield on the back.
+- **Six shields do not fit the 65 L default pack** by their outer size: the scutum (130 L), the
+  hoplon (120 L), the steel tower shield (117 L), the round wooden shield (90 L), the pavise (76 L)
+  and the kite (72 L); nothing carries a shield on the back. Litres cannot say a thing is too long
+  or too wide for a pack (items.csv has no length column), so a shield under 65 L but wider than the
+  pack still fits by the numbers.
 - **No arm, shoulder, neck or waist slots.** The slots in use are `head`, `chest`, `legs`,
   `hands`, `feet`, `back`, `grip_r` and `grip_l`, so vambraces, pauldrons, gorgets and a belt
   with holsters or scabbards have nowhere to go.
@@ -139,7 +166,9 @@ Found while filling the rows; recorded here so it is not lost (checked against t
   straps, no weight given, so 7.5 kg is an ESTIMATE) https://en.wikipedia.org/wiki/Lorica_segmentata ;
   "Muscle cuirass" https://en.wikipedia.org/wiki/Muscle_cuirass , "Greave" https://en.wikipedia.org/wiki/Greave ,
   "Manica (armour)" https://en.wikipedia.org/wiki/Manica_(armour) (**ref**). Linothorax 3.6 kg is a
-  reconstruction's weight (Connolly, quoted on a forum: weak).
+  reconstruction's weight (Connolly, quoted on a forum: weak). That is 0.6 of the 6 kg bronze muscle
+  cuirass beside it, not the third the Cambridge article gives, so since the review pass the row says
+  only that tested copies weighed less than a bronze cuirass.
 - **Helmets, ancient and medieval**: Cleveland Museum of Art Corinthian helmet (**search**: 2.56 kg against
   "average ancient helmets of 1.2–1.6 kilograms") https://clevelandart.org/art/1926.54 ; Royal Ontario Museum
   Marathon Corinthian (**search**: 1193.1 g) https://www.rom.on.ca/blogs/weapon-wednesday-nugent-marathon-corinthian-helmet ;

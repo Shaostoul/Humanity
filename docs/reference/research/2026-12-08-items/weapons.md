@@ -12,10 +12,17 @@ notes in this folder.
 - `weight_kg` is a typical example taken from the source named on the group's line. Where the
   source gives a length and a material but no mass, the weight is our estimate from that length,
   that material and comparable pieces that do have a recorded weight, and the line says **est.**
-- `volume_l` is not a measured envelope: it follows the convention every items.csv row uses,
-  `scripts/gen-item-volumes.js` (weight over the base material's density times the 0.35 packing of
-  the weapon category), written with more digits for cartridges so none reads 0.00 (which the
-  loader treats as unknown).
+- `volume_l` follows **one rule for the three 2026-12-08 sets** (kitchen, weapons, armor): a rigid
+  item takes its stowed outer size, and small or soft items may keep their set's existing rule. In
+  this set every rigid weapon longer than about 60 cm takes its outer box (swords hilt to point and
+  across the guard, long-hafted axes, clubs and flails, spears and polearms, bows unstrung, the
+  crossbow, long guns muzzle to butt, arrows and the spear-thrower dart, the two rigid scabbards, the
+  cannon on its carriage; the table under "Volume: stowed sizes" below). Knives and daggers, hand
+  axes, short clubs, handguns, small thrown weapons, slings, short ammunition and soft carrying
+  gear keep `scripts/gen-item-volumes.js` (weight over the base material's density times the 0.35
+  packing of the weapon category), written with more digits for cartridges so none reads 0.00
+  (which the loader treats as unknown). Until the review pass every row here used that formula,
+  which gave a 160 cm two-handed sword 0.84 L and a 5 m pike 16.8 L.
 - `damage` and `range_m` are the game's scale, written out in the comment above the block in
   `data/equipment.csv`: melee damage by mass and edge against the shipped knives, axe and spear;
   ranged damage about 1.8 times the square root of a typical projectile's energy in joules.
@@ -31,7 +38,10 @@ boomerang; `oak`). The same day's data pass added all five (sources in `material
 file) and moved the rows, recomputing their volumes by the formula above: `bow_long_0` (`yew`) 3.36 to
 3.39 L, `arrow_bodkin_0` (`poplar`) 0.25 to 0.45, `sarissa_0` (`cornel`) 21.0 to 15.1,
 `boomerang_hunting_0` (`mulga`) 1.52 to 0.95. Hickory was added with no row moved onto it. The
-macuahuitl's wood is not named by its source; `oak` stands in.
+macuahuitl's wood is not named by its source; `oak` stands in. (The review pass then gave all four
+of those rows their stowed box instead, below, and raised raw `bamboo` from 400 to a measured
+770 kg/m3, `materials.md`: the bamboo yumi and blowgun now take their boxes, and `blowgun_dart_0`,
+still on the formula, went from 0.014 to 0.0074 L.)
 
 ## Sources, one line per group
 
@@ -82,7 +92,7 @@ macuahuitl's wood is not named by its source; `oak` stands in.
   weight **est.**); naginata 205 to 260 cm, "650 grams and more" in the infobox
   ([Naginata](https://en.wikipedia.org/wiki/Naginata), 2.0 kg **est.** for a steel-bladed one);
   lance about 3 m ([Lance](https://en.wikipedia.org/wiki/Lance), weight **est.**). Stone-tipped
-  spear, dory, boar spear, pollaxe and bill weights are **est.**
+  spear, dory, boar spear, poleaxe and bill weights are **est.**
 - **Thrown weapons:** javelin 800 g for men and 600 g for women under World Athletics rules
   ([Javelin throw](https://en.wikipedia.org/wiki/Javelin_throw)); pilum 1 to 2.5 kg, about 2 m
   ([Pilum](https://en.wikipedia.org/wiki/Pilum)); spear-thrower 17,500 years old at the earliest
@@ -145,10 +155,126 @@ macuahuitl's wood is not named by its source; `oak` stands in.
   **est.**
 - **Balls and bullets for muzzle-loaders:** Minie ball 500 grains (32.4 g), .58 calibre, 1849
   ([Minie ball](https://en.wikipedia.org/wiki/Minie_ball)); musket ball 37 g for the .75 bore
-  (Brown Bess above; 32 g used as the middle of .69 to .75). Patched round ball, paper cartridge
-  and airgun pellet masses are **est.**
+  (Brown Bess above; 32 g used as the middle of .69 to .75). The Minie ball is for rifled muskets,
+  which this set does not have (its musket is a .69 to .75 smoothbore), so its row says so. Patched
+  round ball, paper cartridge and airgun pellet masses are **est.**; the patched ball is 8 g, a
+  lead sphere for the long rifle's .40 to .48 bore (above) being about 6 g at 0.395 in and 10 g at
+  0.470 in, and the rifle's damage 65 (about 1,300 J on the scale) fits an 8 g ball at about 560 m/s.
+  It was 12 g, a .50 ball, until the review pass, and its id now matches its name
+  (`patched_round_ball_0`, was `rifle_ball_0`).
 - **Arrows and bolts:** shaft materials, an 18 g shaft example and what broadheads, field points,
   bodkins and blunts are for ([Arrow](https://en.wikipedia.org/wiki/Arrow)); Mary Rose arrows 61 to
   83 cm, average 76 cm (English longbow above). Arrow, bolt and atlatl dart masses are **est.**
 - **Carrying gear** (scabbards, sheaths, baldric, holsters, quivers, gorytos, bandolier, powder
   horn): weights **est.** from leather goods of the same size.
+
+## Volume: stowed sizes (review pass, 2026-12-08)
+
+A review found the formula gave long weapons the litres of their metal or wood alone (a 160 cm
+two-handed sword 0.84 L), so a sword, a pike, a longbow or a long gun went into a 65 L pack with
+room to spare. Each row below now takes its outer box: length x width x depth in cm, from the
+lengths in the sources above (a blade plus its hilt, a haft or shaft, a gun overall) and the guard,
+head, limbs or stock across. The boxes are **est.**, good to about a fifth. The cannon is 4.0 m
+from muzzle to trail, 1.7 m across the wheel hubs and 1.45 m tall on 57 in wheels, all **est.**
+
+| id | box (cm) | was (L, formula) | now (L) |
+|---|---|---|---|
+| `bronze_sword_0` | 65 x 8 x 4 | 0.26 | 2.08 |
+| `xiphos_0` | 65 x 10 x 4 | 0.25 | 2.60 |
+| `gladius_0` | 75 x 9 x 6 | 0.44 | 4.05 |
+| `spatha_0` | 90 x 10 x 6 | 0.44 | 5.40 |
+| `sword_viking_0` | 95 x 12 x 5 | 0.44 | 5.70 |
+| `arming_sword_0` | 95 x 20 x 4 | 0.40 | 7.60 |
+| `longsword_0` | 120 x 25 x 4 | 0.55 | 12.0 |
+| `sword_two_handed_0` | 160 x 35 x 5 | 0.84 | 28.0 |
+| `claymore_0` | 140 x 35 x 5 | 0.84 | 24.5 |
+| `falchion_0` | 85 x 18 x 4 | 0.44 | 6.12 |
+| `katana_0` | 100 x 8 x 4 | 0.44 | 3.20 |
+| `wakizashi_0` | 70 x 7 x 4 | 0.25 | 1.96 |
+| `jian_0` | 90 x 9 x 4 | 0.29 | 3.24 |
+| `dao_0` | 95 x 10 x 4 | 0.36 | 3.80 |
+| `sabre_cavalry_0` | 100 x 12 x 6 | 0.44 | 7.20 |
+| `scimitar_0` | 90 x 15 x 4 | 0.36 | 5.40 |
+| `talwar_0` | 90 x 12 x 5 | 0.40 | 5.40 |
+| `rapier_0` | 120 x 20 x 10 | 0.36 | 24.0 |
+| `smallsword_0` | 95 x 10 x 7 | 0.16 | 6.65 |
+| `broadsword_basket_0` | 100 x 15 x 13 | 0.47 | 19.5 |
+| `cutlass_0` | 80 x 12 x 8 | 0.40 | 7.68 |
+| `foil_0` | 110 x 10 x 10 | 0.16 | 11.0 |
+| `epee_0` | 110 x 13.5 x 13.5 | 0.27 | 20.0 |
+| `sabre_fencing_0` | 105 x 15 x 10 | 0.18 | 15.8 |
+| `macuahuitl_0` | 105 x 13 x 4 | 9.52 | 5.46 |
+| `axe_bearded_0` | 65 x 16 x 4 | 0.36 | 4.16 |
+| `axe_dane_0` | 110 x 20 x 4 | 0.55 | 8.80 |
+| `club_0` | 70 x 8 x 8 | 3.81 | 4.48 |
+| `club_ball_headed_0` | 65 x 12 x 8 | 4.08 | 6.24 |
+| `war_hammer_0` | 75 x 20 x 5 | 0.51 | 7.50 |
+| `morning_star_0` | 180 x 15 x 15 | 11.4 | 40.5 |
+| `flail_military_0` | 160 x 10 x 8 | 9.52 | 12.8 |
+| `shillelagh_0` | 90 x 6 x 6 | 2.67 | 3.24 |
+| `spear_stone_0` | 200 x 4 x 4 | 6.30 | 3.20 |
+| `dory_0` | 250 x 5 x 4 | 6.30 | 5.00 |
+| `spear_boar_0` | 200 x 15 x 4 | 0.80 | 12.0 |
+| `pike_0` | 500 x 4 x 4 | 16.8 | 8.00 |
+| `sarissa_0` | 600 x 4 x 4 | 15.1 | 9.60 |
+| `halberd_0` | 225 x 30 x 4 | 1.09 | 27.0 |
+| `glaive_0` | 245 x 9 x 4 | 0.91 | 8.82 |
+| `naginata_0` | 230 x 8 x 4 | 0.73 | 7.36 |
+| `poleaxe_0` | 180 x 25 x 5 | 0.91 | 22.5 |
+| `bill_0` | 220 x 25 x 4 | 0.91 | 22.0 |
+| `lance_0` | 300 x 7 x 7 | 14.7 | 14.7 |
+| `javelin_0` | 260 x 3 x 3 | 3.36 | 2.34 |
+| `pilum_0` | 200 x 5 x 5 | 7.56 | 5.00 |
+| `harpoon_0` | 200 x 6 x 6 | 7.56 | 7.20 |
+| `boomerang_hunting_0` | 65 x 15 x 2 | 0.95 | 1.95 |
+| `bow_self_0` | 170 x 4 x 3 | 2.52 | 2.04 |
+| `bow_long_0` | 190 x 4 x 3 | 3.39 | 2.28 |
+| `bow_horse_0` | 100 x 30 x 4 | 1.10 | 12.0 |
+| `bow_yumi_0` | 220 x 8 x 3 | 4.29 | 5.28 |
+| `arbalest_0` | 90 x 75 x 15 | 2.37 | 101.3 |
+| `staff_sling_0` | 150 x 5 x 4 | 4.20 | 3.00 |
+| `blowgun_0` | 200 x 3 x 3 | 3.57 | 1.80 |
+| `air_rifle_0` | 105 x 17 x 6 | 1.09 | 10.7 |
+| `matchlock_0` | 140 x 18 x 7 | 2.00 | 17.6 |
+| `musket_0` | 158 x 18 x 7 | 1.63 | 19.9 |
+| `rifle_muzzleloader_0` | 150 x 16 x 6 | 1.38 | 14.4 |
+| `blunderbuss_0` | 75 x 15 x 7 | 1.01 | 7.88 |
+| `rifle_rimfire_0` | 100 x 15 x 6 | 0.84 | 9.00 |
+| `rifle_lever_0` | 96 x 16 x 6 | 1.13 | 9.22 |
+| `rifle_bolt_0` | 109 x 17 x 7 | 1.42 | 13.0 |
+| `rifle_semi_0` | 100 x 20 x 7 | 1.38 | 14.0 |
+| `shotgun_pump_0` | 115 x 17 x 6 | 1.24 | 11.7 |
+| `shotgun_break_0` | 115 x 17 x 6 | 1.16 | 11.7 |
+| `arrow_broadhead_0` | 76 x 2.5 x 2.5 | 0.050 | 0.47 |
+| `arrow_field_point_0` | 76 x 2 x 2 | 0.045 | 0.30 |
+| `arrow_bodkin_0` | 76 x 2 x 2 | 0.45 | 0.30 |
+| `arrow_stone_point_0` | 76 x 2.5 x 2 | 0.21 | 0.38 |
+| `arrow_blunt_0` | 76 x 2 x 2 | 0.23 | 0.30 |
+| `atlatl_dart_0` | 180 x 3 x 3 | 0.63 | 1.62 |
+| `scabbard_sword_0` | 95 x 7 x 3 | 1.66 | 2.00 |
+| `scabbard_rifle_0` | 110 x 20 x 8 | 3.32 | 17.6 |
+| `cannon_0` | 400 x 170 x 145 | 262.3 | 9860.0 |
+
+**What litres cannot say.** items.csv has no length column, and a container's content classes
+damage the container rather than refuse an item, so the data cannot say an item is too long for a
+pack. By litres alone only the arbalest (101 L) and the cannon (9,860 L) exceed the 65 L default
+pack; in life no row in the table above fits one (a 65 L pack is about 55 to 60 cm tall), and
+neither do the six largest shields in `armor-and-shields.md`.
+
+**Known inconsistency.** 631 of the 1,011 items.csv rows before the three 2026-12-08 blocks still
+take the formula (19 weapons, 83 tools, 48 vehicles, 38 clothing, 37 machines, 29 decorations,
+303 materials, 71 foods, 3 containers), so an older sword or spear is still a fraction of a litre,
+and 4 older bamboo rows (`bow_recurve_0`, `arrow_0`, `raft_0`, `fishing_rod_0`) carry the formula at
+bamboo's old 400 kg/m3. The review scoped the older rows out; they want the same rule in a pass
+of their own.
+
+## Other fixes from the review pass (2026-12-08)
+
+- `poleaxe_0` is named "Poleaxe" (it said "Pollaxe", another spelling of the same weapon), so the
+  id and the name agree.
+- The patched round ball and the Minie ball: above, under "Balls and bullets for muzzle-loaders".
+- Not changed: `sling_0` (leather, an older row) and `sling_braided_0` (wool) share their stats on
+  purpose, since a sling's range and force come from its length and the thrower, not its cord.
+  `knife_combat_0` and `bowie_knife_0`, and `bullet_pistol_0` and `cartridge_pistol_9mm_0`, are near
+  twins, but the first of each pair is an older row that recipes, trade goods and NPC kits name;
+  folding them together belongs to a pass over the older rows.

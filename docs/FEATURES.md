@@ -6635,7 +6635,7 @@ Manhattan/service-height auto-router that runs pipes up to the ceiling and down 
 - Data: `data/solar_system/bodies.json`, `data/solar_system/earth.ron`, `data/solar_system/mars.ron`, `data/solar_system/sun.ron`
 
 ### Materials Database
-117 materials with properties and categories (18 added 2026-12-08 for the kitchen, weapons and armor sets; sources in docs/reference/research/2026-12-08-items/materials.md).
+125 materials with properties and categories (26 added 2026-12-08 for the kitchen, weapons and armor sets and for the item rows that named materials the table lacked; sources in docs/reference/research/2026-12-08-items/materials.md).
 - Data: `data/materials.csv`
 
 ### Components Database
@@ -6643,7 +6643,7 @@ Manhattan/service-height auto-router that runs pipes up to the ceiling and down 
 - Data: `data/components.csv`
 
 ### Items Database
-~1,375 items for crafting, construction, and gameplay. (Counts here are
+~1,530 items for crafting, construction, and gameplay. (Counts here are
 approximate and drift as data grows; run `just data-counts` for live figures.)
 - Data: `data/items.csv`
 - Real equipment sets (2026-12-08), each cited row by row in `docs/reference/research/2026-12-08-items/`: kitchen utensils and cookware (123 items, 13 held tools), weapons and their ammunition (142 items, 113 rows in `data/equipment.csv`), and body armor, helmets and shields (99).
@@ -6749,7 +6749,7 @@ holds on there (it used to drop you); stepping away from it is a fall.
   verb, and a `[Falls]` run.log line per landing
 
 ### Enchantments Database (v0.90.0)
-92 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
+91 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech, each reaching only the items it can physically apply to (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
 - Data: `data/enchantments.csv`
 
 ### Trade Goods (v0.90.0)

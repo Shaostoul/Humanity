@@ -12,11 +12,16 @@ typical figure from the cluster that agrees, never the outlier. Rows without a l
 **estimates** scaled from the anchor in their group by size and material; they are marked "est." below.
 No product was bought, weighed or downloaded.
 
-**Volume rule (`volume_l`).** The space the thing fills when stored. Round vessels: the body's cylinder
-with the lid on, handles not counted (diameter, height). Flat and long things: their box (length x width x
-thickness). Plates, sheet pans and nested bowls: one item's share of a stack. The earlier kitchen rows
-(`cooking_pot_0`, the canners) are closer to their capacity than their outer size, so the new pots read a
-little larger than those for the same capacity.
+**Volume rule (`volume_l`).** One rule for the three 2026-12-08 sets (kitchen, weapons, armor): a rigid
+item takes its stowed outer size, and small or soft items may keep their set's existing rule. Here that
+is the space one item fills on its own. Round vessels: the body's cylinder with the lid on, handles not
+counted (diameter, height). Flat and long things: their box (length x width x thickness). A plate, a
+sheet pan or a bowl counts its own outer size too: until the review pass this line said those took "one
+item's share of a stack", which no row did (the half sheet pan is its full 45 x 33 x 2.5 cm box, 3.8 L,
+and the mixing bowl its whole 6.8 L), so the line was wrong, not the rows. Litres cannot say a thing is
+too long for a pack (items.csv has no length column); no kitchen row is long enough for that to matter.
+The earlier kitchen rows (`cooking_pot_0`, the canners) are closer to their capacity than their outer
+size, so the new pots read a little larger than those for the same capacity.
 
 **Durability tiers** (uses before it wears out, game values, not measurements): cast iron and stone 1000;
 stainless cookware 500 to 600; stainless utensils and cutlery 400 to 500; knives 400 (they are resharpened,
@@ -63,11 +68,17 @@ not discarded); nonstick coating 200; glass and ceramic 100 to 200; plastic 150 
   Extension, https://extension.illinois.edu/food-safety/leftovers (it repeats USDA's advice; the item
   rows say "USDA" because the advice is USDA's, while FSIS's own pages refuse automated reading).
 - **Cast-iron skillet**: Lodge 12 in L10SK3, 7.69 lb (3.5 kg), 18.0 x 12.6 x 2.3 in,
-  https://www.abt.com/Lodge-12-Cast-Iron-Skillet-L10SK3/p/81743.html .
+  https://www.abt.com/Lodge-12-Cast-Iron-Skillet-L10SK3/p/81743.html . As a held weapon
+  (`data/equipment.csv`) it strikes for 13, by the weapons block's mass rule: the 1 kg stone mace is
+  11, the 2.5 kg mace and military flail 16 and the 3 kg morning star 17, so 3.5 kg of blunt iron
+  belongs among them (13, below the weapons because a pan's broad face and short handle land less
+  of its weight), not at the 1 kg wooden club's 9 it had until the review pass.
 - **Stainless frying pan, saucepan, saute pan**: All-Clad D3 10 in fry pan 2 lb 3 oz; 2 qt saucepan with lid
   2 lb 10 oz; 3 qt saute pan with lid 3 lb 13 oz,
   https://www.williams-sonoma.com/products/all-clad-tri-ply-stainless-steel-10-piece-cookware-set/pip-print.html .
-  Nonstick and carbon steel pans: est.
+  Nonstick and carbon steel pans: est. The saucepan row is that 2 qt pan: 1.9 L and 1.2 kg (2 lb 10 oz),
+  and its body about 18 cm across and 10 cm tall with the lid on, 2.6 L. Until the review pass it said
+  2.8 L, weighed 1.3 kg and took 3.6 L, a pan larger than its source.
 - **Stockpot**: 12 qt stainless pots a little over 4 lb without lids (America's Test Kitchen),
   https://www.americastestkitchen.com/equipment-reviews/2026-stockpots ; with lid about 5.3 lb.
 - **Dutch ovens**: Lodge Blacklock 5.5 qt, 11.29 lb, https://www.lodgecastiron.com/product/blacklock-dutch-oven ;
@@ -79,7 +90,9 @@ not discarded); nonstick coating 200; glass and ceramic 100 to 200; plastic 150 
   "Too small for safe canning": USDA's Complete Guide to Home Canning does not recommend canning in small
   pressure saucepans (a pressure canner holds at least four quart jars),
   https://nchfp.uga.edu/publications/usda-publications .
-- **Kettle**: 2 qt stainless whistling kettles 2 lb 8 oz to 3.1 lb,
+- **Kettle** (`stovetop_kettle_0`; its id was `tea_kettle_0` until the review pass, renamed to match its
+  name, as `wash_basin_0` became `dish_basin_0` for the Dish Basin): 2 qt stainless whistling kettles
+  2 lb 8 oz to 3.1 lb,
   https://www.all-clad.com/gourmet-accessories-stainless-steel-stovetop-tea-kettle-2-quart.html . Billy can,
   percolator, griddle, roasting pan, steamer, grill grate: est.
 - **Bakeware**: Nordic Ware half sheet, 1.6 lb, 17.9 x 12.9 x 1 in, https://www.nordicware.com/baker-s-half-sheet ;
@@ -124,4 +137,6 @@ each real material to `data/materials.csv` and moved the rows onto it; its sourc
   now `aluminized_steel` and `enameled_steel`.
 - **glued bamboo board** (the bamboo cutting board): was `bamboo`, at 400 kg/m3; glued bamboo board and
   flooring run about 700, and the board's true mass (1.0 kg in 1.44 L) agrees, so it is now
-  `laminated_bamboo`. The raw `bamboo` row was left as it was.
+  `laminated_bamboo`. The raw `bamboo` row was left as it was that day; the review pass then raised it
+  to a measured 770 kg/m3 (`materials.md`). The bamboo chopsticks keep their measured box, so no kitchen
+  volume changed.

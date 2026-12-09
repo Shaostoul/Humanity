@@ -34,7 +34,7 @@ required = true
 description = "Classification that determines processing rules, crafting stations needed, and visual/audio behavior."
 constraints = "Must be one of the values listed below"
 valid_values = [
-    "fabric",    # Textiles and fibers (cotton, silk, kevlar)
+    "fabric",    # Textiles and fibers (cotton, silk, aramid)
     "metal",     # Metals and alloys (iron, steel, titanium, gold)
     "wood",      # Lumber and plant-based rigid materials (oak, bamboo, plywood)
     "ceramic",   # Fired clay, glass, and mineral composites (porcelain, brick)
@@ -73,7 +73,7 @@ examples = [
     { value = 20,   note = "leather (weak)" },
     { value = 400,  note = "cotton" },
     { value = 500,  note = "structural steel" },
-    { value = 3600, note = "kevlar (extremely strong)" },
+    { value = 3600, note = "aramid (extremely strong)" },
 ]
 
 [fields.thermal_conductivity]

@@ -408,10 +408,10 @@ The nearest existing material was used. This pass did not edit `data/materials.c
 
 | Missing | Used instead | Where |
 |---|---|---|
-| UHMWPE (Spectra, Dyneema) | `hdpe` | polyethylene plate (and plate backings, named in specs) |
+| UHMWPE (Spectra, Dyneema) | `hdpe` | plate backings, named in specs (the polyethylene plate moved to `uhmwpe` once the materials pass added it, 2026-12-08) |
 | boron carbide, silicon carbide, alumina | `ceramic` | SAPI, ESAPI, RF2 and side plates |
 | glass-clad or laminated polycarbonate | `polycarbonate` | ballistic shield viewport |
-| rawhide | `leather` | shield rim, Plains shield cover (buckskin) |
+| rawhide | (none now) | the shield rim moved to `rawhide` once the materials pass added it (2026-12-08); the Plains shield cover is buckskin, a leather, and stays on `leather` |
 | horsehair, feathers | `wool` | crest, plume |
 | glass-filled polymer | `plastic` | polymer AK and pistol magazines, foregrips |
 | Kydex (acrylic-PVC sheet) | `pvc` | drop-leg holster |

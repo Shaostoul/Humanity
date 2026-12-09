@@ -427,11 +427,11 @@
       "definition": "A synthetic thermoplastic polymer. Strong, elastic, and resistant to abrasion. Used in clothing, rope, parachutes, and mechanical parts like gears and bearings.",
       "link": "https://en.wikipedia.org/wiki/Nylon"
     },
-    "kevlar": {
-      "term": "Kevlar",
+    "aramid": {
+      "term": "Aramid",
       "category": "materials",
-      "definition": "An aramid fiber five times stronger than steel by weight. Used in body armor, tires, racing sails, and aerospace applications. Heat-resistant to 427 degrees C.",
-      "link": "https://en.wikipedia.org/wiki/Kevlar"
+      "definition": "A family of synthetic fibers; para-aramid, best known by the brand name Kevlar, is about five times stronger than steel by weight. Used in bullet-resistant vests, helmets, firefighter gear, tires and ropes. It never melts: para-aramid decomposes at about 427 to 482 degrees C in air.",
+      "link": "https://en.wikipedia.org/wiki/Aramid"
     },
     "carbon fiber": {
       "term": "Carbon Fiber",

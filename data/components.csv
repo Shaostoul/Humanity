@@ -35,8 +35,8 @@ gasket,Gasket,mechanical,rubber:0.1,0.08,0,Compressible sealing ring
 seal,Seal,mechanical,rubber:0.05|silicone:0.02,0.06,0,Fluid-tight rotary seal
 bushing,Bushing,mechanical,bronze:0.15,0.12,0,Sleeve bearing insert
 coupling,Coupling,mechanical,steel:0.6,0.5,0,Shaft-to-shaft connector
-clutch,Clutch,mechanical,steel:1.5|kevlar:0.3,1.6,0,Engageable torque transfer device
-brake_pad,Brake Pad,mechanical,steel:0.3|kevlar:0.2,0.4,0,Friction element for deceleration
+clutch,Clutch,mechanical,steel:1.5|aramid:0.3,1.6,0,Engageable torque transfer device
+brake_pad,Brake Pad,mechanical,steel:0.3|aramid:0.2,0.4,0,Friction element for deceleration
 #
 # === ELECTRICAL ===
 wire_copper,Copper Wire,electrical,copper:0.3|pvc:0.1,0.35,0,Bare copper conductor

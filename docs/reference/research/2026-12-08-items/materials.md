@@ -4,7 +4,9 @@
 (`kitchen.md`, `weapons.md`, `armor-and-shields.md` beside this file) filed a number of rows under a
 stand-in material because `data/materials.csv` lacked the real one. This pass added the eighteen rows
 below (each block in the CSV carries a `# Added 2026-12-08` line pointing here), moved the item rows
-onto them, and recomputed `volume_l` only where the set's own convention derives it from density.
+onto them, and recomputed `volume_l` only where the set's own convention derives it from density. A
+review pass the same day renamed `kevlar` to `aramid`, raised raw `bamboo` to a measured density,
+added eight more rows and put the last 100 item rows on real materials (the last two sections).
 
 How each source was used, as in the other notes: **read** = the page or PDF itself was fetched and read
 that day; **search** = the fact came from that day's web search results, which quote the page, without
@@ -29,7 +31,7 @@ The columns follow `schemas/material.toml` and the rows already in the file:
   at 1,320); for minerals and coatings it follows the Mohs number. Both are **est.** placements on those
   scales; the Janka or Mohs figure they rest on is cited.
 - `cost_per_kg` is game credits, a balance figure, not a price: **est.** throughout, set beside the
-  neighbouring rows (oak and ash 4, steel 3, kevlar 40).
+  neighbouring rows (oak and ash 4, steel 3, aramid 40).
 
 ## Woods
 
@@ -97,7 +99,8 @@ European and ancient-Mediterranean pieces.
   board works out at 1.0 kg in 1.44 L, about 694 kg/m3. So 700 and 100; k 0.17 from G 0.62 (**est.**).
   **Decision:** the board is its own material, glued laminated bamboo, and the raw `bamboo` row is left
   as it was. That row's 400 kg/m3 does look low for a bamboo culm wall (Moso bamboo runs roughly 550 to
-  1,000), which is a separate question for whoever next touches the woods.
+  1,000), which is a separate question for whoever next touches the woods. (The review pass took it up:
+  raw `bamboo` is now 770, below.)
 
 ## Metals and coated steel
 
@@ -143,8 +146,8 @@ European and ancient-Mediterranean pieces.
   the material, not a brand): Wikipedia's *Ultra-high-molecular-weight polyethylene* (**read**): density
   0.97 g/cm3 for Dyneema SK75, strengths "as high as 2.4 GPa", and use in cut-resistant gloves and
   armor. Pelican Rope's SK75 sheet (**search**, https://pelicanrope.com/content/PDFs/DyneemaSK75_Tech_Sheet.pdf)
-  gives tenacity 35.1 cN/dtex, which at 0.97 g/cm3 is 3.4 GPa: tensile 3,400 (the file's `kevlar` row
-  likewise carries the fibre's own strength, 3,600). k 0.20 is across the fibre (Matmatch lists about 20
+  gives tenacity 35.1 cN/dtex, which at 0.97 g/cm3 is 3.4 GPa: tensile 3,400 (the file's `aramid` row,
+  `kevlar` until the review pass, likewise carries the fibre's own strength, 3,600). k 0.20 is across the fibre (Matmatch lists about 20
   along it and 0.2 across, **search**).
 - **`butyl_rubber`** (isobutylene-isoprene rubber): Wikipedia's *Butyl rubber* (**read**): the polymer
   0.913 to 0.920 g/cm3, "impermeable to air", "used to create seals in gas masks and other protective
@@ -176,13 +179,23 @@ European and ancient-Mediterranean pieces.
   **read**, https://www.mdpi.com/2073-4360/15/4/1034); k 0.20 is **est.**, above dry leather's 0.14
   (Engineering ToolBox, **read**) for the denser hide.
 
-## Not added: aramid
+## Aramid: the `kevlar` row renamed (review pass)
 
-The armor brief listed aramid as missing. The file's `kevlar` row already is the para-aramid fibre
-("Extremely strong aramid fiber"); turnout gear shells are para- and meta-aramid blends, so the two
-turnout rows stay on `kevlar` and no second aramid row was added. The id is a DuPont trademark, used
-across `data/components.csv`, recipes, the glossary and items; renaming it to `aramid` is a separate
-question (noted in the hand-off, not done here).
+The armor brief listed aramid as missing. The file's `kevlar` row already was the para-aramid fibre
+("Extremely strong aramid fiber"); turnout gear shells are para- and meta-aramid blends, so no second
+aramid row was added. Kevlar is DuPont's trademark for its para-aramid, so the review pass renamed
+the row to `aramid` ("Aramid (Para-Aramid Fiber)", values unchanged) under CLAUDE.md's names rule, and
+with it every place the id or the word stood for the material: the 12 item rows on it in
+`data/items.csv`, the clutch and brake pad in `data/components.csv`, the recipe `craft_kevlar_sheet`
+(now `craft_aramid_sheet`, "Weave Aramid Sheet") in `data/recipes.csv` and the generated
+`data/recipes.json`, the glossary entry in `data/glossary.json` (now "Aramid", naming Kevlar as the
+best-known brand), the compound in `data/chemistry/compounds.csv` (now `aramid`, "Para-Aramid
+(Poly-p-phenylene terephthalamide)") and the two comments in `schemas/material.toml`. Kept as
+written, because there the word names a product or quotes a source: the Library's fire-performance
+documents (Kevlar wick tape), `data/sources/registry.json` (DuPont's guides by title),
+`data/ship/space_program.toml` ("Kevlar 49", a fibre grade), dated research notes, and a markdown
+table in the native snapshot fixtures (`src/gui/ui_snapshots.rs`), sample text that tests how a table
+renders and names no material id.
 
 ## Item rows moved, and what happened to volume
 
@@ -215,9 +228,70 @@ density:
 written 0.01 L, so nothing changed there. Left on their stand-ins: `bow_self_0` (ash is a genuine self
 bow wood) and the macuahuitl (its source names no wood; `oak`).
 
-## Still missing (found by the same check, not part of this pass)
+## Review pass (2026-12-08): bamboo, eight more materials, and every item row on a real one
 
-102 rows of `data/items.csv` name eleven materials the table does not have, ten of them still:
-`organic` (42 rows), `essence` (12), `flesh` (11), `chitin` (11), `crystal` (11), `metal` (9),
-`sulfur`, `saltpeter`, `beryl` and `black_powder` (one each). `corundum` (two rows) was the eleventh.
-The volume script falls back to water's density for them.
+The first pass left 100 rows of `data/items.csv` naming ten materials the table did not have:
+`organic` (42 rows), `essence` (12), `flesh` (11), `chitin` (11), `crystal` (11), `metal` (9), and
+`sulfur`, `saltpeter`, `beryl` and `black_powder` (one each); the volume script fell back to water's
+density for them. (The first pass counted 102 with the two `corundum` rows it fixed.) Now every item
+row names a material in the table. The real materials named were added with sources; the generic
+placeholders were pointed at the real material each row is (a feather is keratin, raw beef is animal
+tissue, a snail shell is calcium carbonate); `essence`, the one with no real counterpart, is a
+documented fantasy row.
+
+### `bamboo` (changed)
+
+Jiang, Feng, Xia, Deng and Wang (2024), "Gradient Variation and Correlation Analysis of Physical and
+Mechanical Properties of Moso Bamboo (Phyllostachys edulis)", *Materials* 17(9):2069 (**read**,
+https://pmc.ncbi.nlm.nih.gov/articles/PMC11084349/): "The air-dry densities of L1 to L7 ranged from
+0.68 g/cm3 to 1.02 g/cm3, with an average value of 0.77 g/cm3." Bending strength 125.5 and 129.8 MPa
+across its two loading directions. So 400 to 770, and the tensile column (bending strength, as for
+the woods) 230 to 128; k 0.17 to 0.19 from the Wood Handbook relation at G 0.69 (**est.**: bamboo is
+a grass). What it did to volumes: of the rows on the formula in the three 2026-12-08 blocks only
+`blowgun_dart_0` was left (0.014 to 0.0074 L); the yumi and the blowgun now take their stowed box
+(`weapons.md`). Four older rows (`bow_recurve_0`, `arrow_0`, `raft_0`, `fishing_rod_0`) still carry
+the formula at 400 and would halve at 770; they were left with the other older rows (the known
+inconsistency in `weapons.md`), since the formula already undersizes a bow, a rod and a raft.
+
+### Eight new rows
+
+| id | density | tensile | k | hardness | source |
+|---|---|---|---|---|---|
+| `sulfur` | 2,070 | 2 **est.** | 0.21 | 2.0 | Wikipedia *Sulfur* (**read**): density "2.07 g/cm3" (alpha-S8), Mohs "2.0", thermal conductivity "0.205 W/(m⋅K) (amorphous)". No tensile figure for the brittle crystals was found. |
+| `saltpeter` | 2,110 | 2 **est.** | 0.50 **est.** | 2.0 | Wikipedia *Potassium nitrate* (**read**): "2.109 g/cm3 (16 °C (61 °F; 289 K))", and "A nitre bed is a similar process used to produce nitrate from excrement" (hence renewable); *Niter* (**read**): Mohs "2", specific gravity "2.10 (calc.)". |
+| `beryl` | 2,770 | 50 **est.** | 4.0 **est.** | 7.8 | Wikipedia *Beryl* (**read**): specific gravity "2.63–2.92" (2,770 is the middle), Mohs "7.5–8.0", and "Emerald is green beryl, colored by around 2% chromium and sometimes vanadium." Tensile is quartz's row; no thermal conductivity was found (a USGS tabulation, Open-File Report 88-690, refused automated reading). |
+| `black_powder` | 1,700 | 0 | 0.20 **est.** | 1.0 **est.** | Wikipedia *Gunpowder* (**read**): "Modern corning first compresses the fine black powder meal into blocks with a fixed density (1.7 g/cm3)", and the mix of 75% potassium nitrate, 15% softwood charcoal and 10% sulfur. Tensile 0 as for sand: loose grains. |
+| `chitin` | 1,200 | 170 | 0.30 **est.** | 2.5 **est.** | Wikipedia *Chitin* (**read**): "a long-chain polymer of N-acetylglucosamine", in arthropod exoskeletons and fungal cell walls. Vincent and Wegst (2004), "Design and mechanical properties of insect cuticle", *Arthropod Structure & Development* 33(3):187-199, https://doi.org/10.1016/j.asd.2004.05.006 (abstract **read**): "density is 1-1.3 kg m(-3)" (a slip for 1,000 to 1,300 kg/m3) and Vickers hardness 25 to 80 kgf/mm2 (Mohs about 2 to 3). Parle, Dirks and Taylor (2016), *J. R. Soc. Interface* 13 (**read**, https://pmc.ncbi.nlm.nih.gov/articles/PMC4874426/): locust leg cuticle "had a strength of 172.4 MPa" in bending, which the tensile column holds as it does for the woods. |
+| `keratin` | 1,300 | 90 | 0.20 **est.** | 2.5 **est.** | McKittrick and others (2012), "The structure, functions, and mechanical properties of keratin", *JOM* 64(4):449-468, https://doi.org/10.1007/s11837-012-0302-8 (PDF **read**): "Keratin is a lightweight (1.3 g/cm3) robust structural biological material"; the claws, scales, feathers and beaks of reptiles and birds are beta-keratin; its Table II gives a dry ostrich claw 90 MPa (hair about 200, horn 56 to 137). |
+| `animal_tissue` | 1,060 | 1 **est.** | 0.50 **est.** | 0.1 **est.** | NIST, *X-Ray Mass Attenuation Coefficients*, Table 2 (**read**, https://physics.nist.gov/PhysRefData/XrayMassCoef/tab2.html): soft tissue (ICRU-44) 1.060 g/cm3, skeletal muscle 1.050, whole blood 1.060, adipose 0.950; the table warns "Some density values are only nominal." |
+| `essence` | 1,000 | 0 | 0.20 | 0.1 | No source: a fantasy substance with no real counterpart, given water's density only so the scripts and containers give it a size. Only fantasy drops point at it. |
+
+All eight are `natural` except `beryl` (`ceramic`, beside quartz and corundum). Flexibility and
+cost_per_kg are the game's scales (**est.**, as for every row in this note).
+
+### Where the 100 rows went
+
+The rows are the creature drops (`scripts/gen-loot-items.js`, a flat 1.5 L per kg, so no volume
+changed) and four trade goods. Each row's name says what it is; where it names a fantasy part, the
+nearest real tissue stands in.
+
+| was | now | rows |
+|---|---|---|
+| `flesh` | `animal_tissue` | the seven raw meats, `alien_meat_0`, `rotten_flesh_0` |
+| `flesh` | `tallow` | `blubber_0`, `sky_blubber_0` (their rows say "Rendered creature fat") |
+| `organic` | `animal_tissue` | the glands, sacs, hearts, blood, ichor, slimes and gels, `bait_0`, `goblin_ear_0`, `petrifying_eye_0`, `tentacle_0`, `gas_bladder_0`, the membrane wings `demon_wing_0` and `wyvern_wing_0` (23 rows) |
+| `organic` | `keratin` | `feather_0`, `phoenix_feather_0`, `harpy_wing_0` (feathered), `thorn_spike_0` (a beast's spine) |
+| `organic` | `chitin` | `stinger_0`, `wing_dust_0` (butterfly scales), `wing_membrane_0` (a moth's), `fungal_fiber_0` and `spore_sac_0` (fungal walls are chitin) |
+| `organic` | `silk`, `horn`, `leather`, `oak`, `plant_fiber`, `tallow`, `essence` | `silk_thread_0` and `cloud_silk_0`; `demon_horn_0`; `coin_pouch_0`; `living_wood_0`; `seed_of_life_0`; `fish_oil_0` (the nearest fat; the table has no oil); `ectoplasm_0`, `ether_strand_0`, `wisdom_token_0` |
+| `chitin` | `keratin` | `scale_0`, `basilisk_scale_0`, `dragon_scale_0`, `wurm_scale_0`, `wyvern_scale_0` (reptile scales are beta-keratin) |
+| `chitin` | `chitin`, `bone`, `shell`, `quartz` | `chitin_plate_0`, `chitin_shard_0`; `fish_scale_0` (Wikipedia *Fish scale*, **read**: elasmoid scales are "a layer of dense, lamellar collagen bone called isopedine"); `shell_plate_0`, `snail_shell_0`; `silicon_shell_0` (real shells built from silicon are silica, as a diatom's are) |
+| `crystal` | `quartz` | `crystal_shard_0`, `charged_crystal_0`, `bio_crystal_0`, `lightning_shard_0`, `spirit_crystal_0`, `legendary_shard_0`, `storm_core_0` |
+| `crystal` | `corundum`, `stone`, `silicon`, `lithium` | `rare_gem_0`; `golem_core_0`; `weapon_core_0` (a robot's electronics); `battery_0` (as `battery_small_0`; pure lithium is lighter than a whole cell, so its 0.45 L reads tight against lithium's density) |
+| `metal` | `steel`, `iron`, `silicon`, `glass`, `nickel` | `armor_plate_0`, `drill_bit_0`, `scrap_metal_0`; `crude_weapon_0`, `rusty_weapon_0`; `data_chip_0`, `nanite_cluster_0`; `lens_0`; `rare_alloy_0` (superalloys are nickel-based) |
+| `essence` | `sulfur`, `ash_ite`, `charcoal`, `keratin`, `animal_tissue` | `brimstone_0` (the old word for sulfur); `infernal_ash_0`, `phoenix_ash_0`; `rebirth_ember_0`; `infernal_plate_0`; `void_membrane_0` |
+| `essence` | `essence` (the fantasy row) | `mana_dust_0`, `shadow_essence_0`, `spirit_essence_0`, `spirit_light_0`, `plasma_dust_0`, `demon_lord_flame_0` |
+| (no row) | `sulfur`, `saltpeter`, `beryl`, `black_powder` | `sulfur_0`, `saltpeter_0`, `emerald_raw_0`, `gunpowder_0`: the trade goods already named them. Their volumes follow the formula; at the new densities `emerald_raw_0` went from 0.03 to 0.01 L and `gunpowder_0` from 0.50 to 0.29 (sulfur and saltpeter stay 0.40, the chemistry tables' densities they had used being the same). The comment above them in items.csv says so. |
+
+The creature `shadow_fiend` ("Shadow Fiend") was renamed `darkness_demon` ("Darkness Demon") the same
+day: Shadow Fiend is a hero's name in Dota 2, and "Shadow Demon" is another, so the plain name says
+what its row already did ("Demon that melts into darkness between strikes"). Nothing else named it.

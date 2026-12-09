@@ -159,21 +159,24 @@ Everything else is magic, including the energy barrier (Warding Shell): by the o
 Skills curriculum, the farming numbers or the Home page's self-sufficiency score (section 4.4).
 Deliberately NOT added: a spoon that "detects poison" (silver does not; it would teach a myth).
 
-## The basic set (tag `basic`): 23 rows, all magic, common or uncommon, level 5 or below
+## The basic set (tag `basic`): 22 rows, all magic, common or uncommon, level 5 or below
+
+(23 until the review pass merged Fire Ward and Frost Ward into Temperature Ward; the table shows the
+set as it stands.)
 
 Rarity alone could not mark it (common and uncommon also hold the tech rows, the curses and
 non-basic magic), so `tags` carries `basic`.
 
 | Item kind | Basic enchantments |
 |---|---|
-| Melee weapons (blade, blunt, polearm) | Lasting Edge (blades and polearms), Flame-Wrapped, Frost-Wrapped, Storm-Wrapped |
-| Ranged weapons (ranged, firearm) | Homing, Far-Flying, Flame-Wrapped, Frost-Wrapped, Storm-Wrapped |
-| Armor | Warding, Fire Ward, Frost Ward, Deflection |
-| Shields (weapon/defense) | Warding, Fire Ward, Frost Ward, Deflection |
+| Melee weapons (blade, axe, blunt, polearm) | Lasting Edge (blades, axes and polearms), Flame-Wrapped, Frost-Wrapped, Storm-Wrapped |
+| Ranged weapons (ranged, firearm, thrown, artillery) | Homing, Far-Flying, Flame-Wrapped, Frost-Wrapped, Storm-Wrapped; Lasting Edge on metal thrown weapons |
+| Armor | Warding, Temperature Ward, Deflection |
+| Shields (weapon/defense) | Warding, Temperature Ward, Deflection |
 | Tools | Quick Work, Long Reach, Gathering Pull |
 | Kitchen utensils (tool/kitchen) | Never-Scorch, Self-Cleaning, Keep-Warm, Lasting Edge (knives) |
-| Clothing | Weather Ward, Warding, Fire Ward, Frost Ward; footwear: Swift Stride, Spring Step; headwear and eyewear: Night Vision |
-| Jewelry (decoration/jewelry) | Warding, Night Vision, Fire Ward, Frost Ward, Lucky |
+| Clothing | Weather Ward, Warding, Temperature Ward; footwear: Swift Stride, Spring Step; headwear and eyewear: Night Vision |
+| Jewelry (decoration/jewelry) | Warding, Night Vision, Temperature Ward, Lucky |
 | Any item | Luminous, Featherweight, Lucky |
 
 New rows written for it: Lasting Edge, Far-Flying, Warding, Never-Scorch, Self-Cleaning, Keep-Warm.
@@ -232,3 +235,97 @@ errors naming all seven.
   it still lists `crates/` as a prefix that "has not existed since the unified-binary merge", and
   resolves `src/...` only from the repo root, so every `crates/<crate>/src/...` path in schemas/
   is flagged. This pass did not change the enchantment schema's count (5 before, 5 after).
+
+## Review pass (2026-12-08)
+
+A critic tried to refute the file the same day. What it found and what changed (91 rows now: 69
+magic, 22 tech; the column order and the 24 columns are unchanged):
+
+**Weapon kinds that no row reached.** items.csv has `weapon/axe`, `weapon/thrown` and
+`weapon/artillery`, and no row named them, so an axe could not be enchanted at all. Melee now means
+`weapon/blade|weapon/axe|weapon/blunt|weapon/polearm` and ranged
+`weapon/ranged|weapon/firearm|weapon/thrown|weapon/artillery`, and every row that meant "melee",
+"ranged" or "any weapon" lists them (Never-Empty and Threefold Shot: the ammunition users,
+`weapon/ranged|weapon/firearm|weapon/artillery`). Containers that hold food were missing too: the
+canning jars, crock and vacuum jar are `tool/container` and the fridge is `machine/storage`, so
+Preservation, Self-Sorting, Owner's Seal and Expansion reach both, and Keep-Warm reaches
+`tool/container` (the vacuum jar).
+
+**Tech rows that reached what they cannot touch.** Heat treatment reached wooden clubs and leather
+armour, mufflers reached bicycles and sailboats, wiring and an autopilot reached a rowboat and a
+hand cart, rust or rot reached glass and plastic, a sharpening reached plates. The schema could not
+say "made of metal", so `applicable_to` grew a grammar, written into `schemas/enchantment.toml`:
+alternatives split by `|` as before, each one or more conditions joined by `+` that must all hold,
+and three new conditions, `material:<id>`, `material_category:<category>` (both from the item's
+base material in data/materials.csv) and `skill:<id>` (equipment.csv's skill column: the kitchen
+knives train `blades`, the pin and the skillet do not). No loader reads the file yet, so this is
+data only, as before. Each tech row now:
+
+| Row | Reaches |
+|---|---|
+| Honed Edge (and the magic Lasting Edge) | blades, axes, polearms, metal thrown weapons, `tool/cutting`, and kitchen tools that train `blades` (the knives) |
+| Armor Piercing | metal blades, polearms, and ammunition of wood or carbon fibre (arrows, bolts, the dart): not shotshells or sling stones |
+| Hardened (heat treatment) | armour, shields, melee and thrown weapons and tools, each only when made of metal |
+| Decay (rust or rot) | iron, steel, cast iron, aluminized and enamelled steel (where the coating chips), wood, the natural fabrics, leather, rawhide, sinew, plant fibre, animal tissue, keratin and horn |
+| Insulated Lining | every garment but eyewear and accessories (a belt or scarf takes no lining) |
+| Comfort | every garment but eyewear |
+| Pockets | clothing made of fabric (not a steel helmet or polycarbonate goggles) |
+| Noisy (loose parts) | weapons, tools, vehicles, machines, containers, furniture and armour: things with hard parts |
+| Engine Tuning, Muffled Drive | `vehicle/motorized` and `vehicle/aircraft`, the combustion engines |
+| Turbocharged | `vehicle/motorized` |
+| Insulated Wiring, Auto-Pilot | motorized, electric, aircraft, spacecraft and mech vehicles, the ones with electrics |
+| Reinforced Hull | those vehicles and watercraft, each only with a metal hull: plates are welded or bolted on |
+
+Left broad on purpose: Waterproof (a wax coating), Shock Padding and Camouflage (paint) stay on `any`,
+since each can be put on any solid thing, and Calibrated stays on every tool (a handle seated, a
+blade set, a gauge zeroed). base_material is the main material by mass, so a spear on an ash shaft is
+wood though its head is iron: the javelin, pilum and harpoon miss Honed Edge for that reason, the
+safer error. A rowboat cannot be told from a motorboat by category or material, so watercraft get no
+engine or wiring row, and rail (which includes the track segment) gets none either.
+
+**One meaning per stat name** (the words equipment.csv, the vehicle schema and the inventory code
+use; the full list is in the schema's stat_modifiers notes):
+
+| Row | Was | Now |
+|---|---|---|
+| Swift | speed:1.5 (movement's word) | attack_speed:1.5 |
+| Quick Work | speed:1.3 | tool_speed:1.3 |
+| Gravity Drive, Turbocharged | speed:3.0, speed:1.2 | max_speed_mps:3.0, max_speed_mps:1.1 |
+| Far-Flying, Long Reach | range:1.5:multiply, range:2:add | range_m (equipment.csv's column) |
+| Expansion, Pockets | capacity:2.0:multiply, capacity:10:add ("10 slots") | capacity_liters:2.0:multiply (and cargo_volume_liters on a vehicle), capacity_liters:1:add |
+| Warding Shell | bonus_armor 30 | shield_capacity:100:add (the vehicle's energy-shield points) |
+| Reinforced Hull | bonus_armor 20 physical | armor_rating:10:add (the vehicle's flat reduction per hit, 0 civilian to 50 and more military) |
+
+Swift Stride keeps `speed`: it is movement. The turbocharger went from 1.2 to 1.1: top speed against
+air drag rises with the cube root of power, so 1.2 needs about 73 percent more power, and 1.1 is what
+about a third more gives (**est.**; the row now says only "a somewhat higher top speed").
+
+**Armour on the equipment scale and the combat channels.** `bonus_armor` ran 5 to 30 while
+equipment.csv's armor is a 0 to 1 share of a channel, summed over everything worn and capped at
+0.85 (a mail hauberk is 0.35 kinetic). It is now a share: Warding 0.03, Deflection 0.10, the
+Lightning, Poison and Temperature Wards 0.10, Gravity Anchor 0.03, Adaptive 0.15, Fortification 0.05
+a stack (three at most), Hardened 0.03, Impact Gel 0.10, Weather Ward and Insulated Lining 0.05,
+Insulated Wiring 0.10. The type words are the combat code's channels (`DamageType` in
+crates/humanity-systems/src/combat/mod.rs): physical to kinetic, fire and ice to thermal (a winter
+coat's armor_thermal guards against cold, and a test in the economy code says so), lightning to
+energy, poison to chemical. shadow, holy and true stay on the magic rows that deal them, documented
+as magic damage with no combat channel yet; psychic, which no row used, is gone. Fire Ward and Frost
+Ward then guarded the same channel with the same number, so they are one row, Temperature Ward
+(`temperature_ward`), "Guards the wearer against fire and cold damage alike", with both reagents.
+
+**Magic rows that real technology does.** The schema justified magic with "light with no power",
+which tritium does: Wikipedia's Tritium illumination (read 2026-12-08) says a sealed tritium light
+has "a useful life of 10–20 years" with no electricity, in gun sights, watch hands and exit signs.
+The schema now says a row real technology already does is tech, and gives that example and the
+guided bullet (DARPA's EXACTO rounds steered onto moving targets in tests announced in 2014 and
+2015, https://www.darpa.mil/news/2015/exacto-guided-bullet-demonstration, seen in a search result).
+Luminous is now plainly magic: "as bright as a lamp forever" and never dimming, which no tritium
+tube does. Homing now curves plain arrows, stones and bullets "with no sensor or fins": a guided
+round is ammunition with its own electronics, an items.csv row if the game wants one, not an
+enchantment. Shifting Look now changes colour, pattern "and even its shape"; colour-changing
+fabric exists, a shape that changes at will does not. False Alarms stays magic: it rides on any
+item (a spoon or a shirt) and shows threats on the HUD, which no fault in a spoon can do.
+
+**Not changed.** The nine conflicts listed on one side only (Lucky and Unlucky, Fragile and
+Hardened, and seven more) are as the schema defines them: "Conflicts are bidirectional ... so a
+pair is listed on one side only."
