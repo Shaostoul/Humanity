@@ -1648,3 +1648,162 @@ shield_ballistic_0,Ballistic Shield (Level IIIA),weapon,defense,kevlar,7,1,350,H
 dhal_0,Dhal,weapon,defense,steel,2,1,400,Round convex shield of steel or of buffalo or rhinoceros hide 20 to 60 cm across with bosses over its hand loops used across the Indian subcontinent in the Mughal period and after; deflects sword cuts and arrows,solid,30.0
 shield_cowhide_0,Cowhide War Shield (Isihlangu),weapon,defense,rawhide,3,1,200,Oval war shield about 1.5 m tall cut from most of one ox hide and laced to a removable wooden staff used by Zulu regiments in the 19th century; deflects thrown spears and stabbing blows and its colors marked the regiment,solid,52.0
 shield_rawhide_plains_0,Plains Rawhide Shield,weapon,defense,rawhide,2,1,220,Round shield of thick bison rawhide shrunk hard over a fire about 45 to 60 cm across used by Plains peoples of North America; turns arrows and lance points and its painted cover carried sacred designs,solid,18.0
+# --- Weapon, armor and shield attachments (2026-12-08) ---
+# What mounts on what is in data/attachments.csv (schema: schemas/attachment.toml). Sources and estimates:
+# docs/reference/research/2026-12-08-items/attachments.md. Volume is the stowed outer size (est).
+red_dot_sight_0,Red Dot Sight,weapon,accessory,aluminum,0.335,1,150,Non-magnifying tube sight that lays a lit red dot over the target; armies bought it by the hundred thousand and one AA battery runs it for years,solid,0.35
+holographic_sight_0,Holographic Sight,weapon,accessory,aluminum,0.32,1,150,Non-magnifying sight that shows a laser-lit reticle through a glass window; first sold in 1996 and often paired with a flip magnifier,solid,0.4
+pistol_reflex_sight_0,Pistol Reflex Sight,weapon,accessory,aluminum,0.04,1,150,Miniature open reflex sight screwed into a cut in a pistol slide that shows a red dot with no magnification,solid,0.05
+prism_sight_4x_0,4x Prism Sight,weapon,accessory,aluminum,0.45,1,150,Fixed 4x32 combat sight lit by tritium and fibre optic with no battery; the type US special operations selected in 1995,solid,0.4
+scope_3_9x40_0,3-9x40 Rifle Scope,weapon,accessory,aluminum,0.4,1,150,Variable hunting scope on a 1 in tube that magnifies 3 to 9 times through a 40 mm objective lens,solid,0.6
+scope_1_6x24_0,1-6x24 Rifle Scope,weapon,accessory,aluminum,0.55,1,150,Low-power variable scope on a 30 mm tube that runs from 1x for close shots to 6x at range,solid,0.55
+scope_5_25x56_0,5-25x56 Rifle Scope,weapon,accessory,aluminum,1,1,150,Long-range scope on a 34 mm tube with a 56 mm objective lens for precision rifles,solid,1.3
+scope_pso1_0,PSO-1 Sniper Scope,weapon,accessory,aluminum,0.6,1,150,Soviet 4x sniper scope with a lit rangefinding reticle introduced with the Dragunov rifle on 3 July 1963; clamps to a side rail,solid,0.9
+scope_rings_1in_0,1 in Scope Rings,weapon,accessory,aluminum,0.12,1,150,Pair of clamp rings that hold a 1 in scope tube on a Picatinny or Weaver rail,solid,0.1
+scope_mount_30mm_0,30 mm Scope Mount,weapon,accessory,aluminum,0.2,1,150,One-piece cantilever mount that holds a 30 mm scope tube forward on a flat-top rail,solid,0.2
+scope_rings_34mm_0,34 mm Scope Rings,weapon,accessory,aluminum,0.15,1,150,Pair of heavy clamp rings for a 34 mm scope tube on a Picatinny rail,solid,0.12
+scope_rings_11mm_0,11 mm Dovetail Scope Rings,weapon,accessory,aluminum,0.08,1,150,Pair of rings that clamp a 1 in scope to the 11 mm dovetail of an air rifle,solid,0.08
+scope_rings_3_8in_0,3/8 in Dovetail Scope Rings,weapon,accessory,aluminum,0.08,1,150,Pair of rings that clamp a 1 in scope to the 3/8 in dovetail of a rimfire rifle,solid,0.08
+flip_magnifier_3x_0,3x Flip Magnifier,weapon,accessory,aluminum,0.3,1,150,Clip-on 3x magnifier set behind a red dot or holographic sight that flips aside for close work,solid,0.3
+backup_iron_sights_0,Flip-Up Iron Sights,weapon,accessory,aluminum,0.1,1,300,Folding front and rear iron sights kept on the rail as a backup when an electronic sight fails,solid,0.1
+night_vision_monocular_0,Night-Vision Monocular (AN/PVS-14),tool,observation,aluminum,0.351,1,150,US image-intensifier monocular worn on a helmet mount or set behind a weapon sight; amplifies starlight and runs on one AA battery,solid,0.5
+weapon_light_0,Weapon Light,weapon,accessory,aluminum,0.15,1,150,LED light clamped parallel to the bore so a shooter can see and identify a target in the dark; runs on lithium cells,solid,0.15
+pistol_light_0,Pistol Light,weapon,accessory,aluminum,0.11,1,150,Compact LED light that clips onto the rail under a pistol frame,solid,0.1
+laser_aiming_module_0,Laser Aiming Module (AN/PEQ-15),weapon,accessory,aluminum,0.213,1,150,US infrared and visible aiming laser with an infrared illuminator seen only through night vision; about half the size and weight of the AN/PEQ-2 before it,solid,0.25
+shield_spotlight_0,Shield Spotlight,electronics,lighting,aluminum,0.35,1,150,Bright LED spotlight on a ballistic shield beside the viewport that lights the room ahead,solid,0.35
+helmet_light_0,Helmet Light,electronics,lighting,plastic,0.08,1,150,Small LED light with white and red modes clipped to a combat helmet side rail,solid,0.08
+cap_lamp_mining_0,Miner's Cap Lamp,electronics,lighting,plastic,0.3,1,150,Lamp head clipped to a hard hat bracket and corded to a battery worn on the belt,solid,0.3
+ir_strobe_0,Infrared Strobe,electronics,lighting,plastic,0.05,1,150,Small flashing infrared marker on a helmet back that friendly night vision sees and the naked eye does not,solid,0.05
+vertical_foregrip_0,Vertical Foregrip,weapon,accessory,plastic,0.08,1,200,Short upright handle under the fore-end that steadies the support hand,solid,0.15
+angled_foregrip_0,Angled Foregrip,weapon,accessory,plastic,0.06,1,200,Low angled stop under the fore-end that sets the support hand in the same place every time,solid,0.1
+bipod_0,Folding Rifle Bipod,weapon,accessory,aluminum,0.42,1,300,Two spring-loaded legs that fold under the fore-end and swing down to rest the rifle steady for prone shooting,solid,0.6
+sling_two_point_0,Two-Point Sling,weapon,accessory,nylon,0.2,1,120,Adjustable strap from fore-end to butt that carries a long gun across the body and steadies the aim,solid,0.3
+sling_single_point_0,Single-Point Sling,weapon,accessory,nylon,0.15,1,120,Strap fixed at one point behind the grip so the gun hangs in front and swings to either shoulder,solid,0.25
+sling_leather_0,Leather Rifle Sling,weapon,accessory,leather,0.3,1,150,Leather strap with keepers and loops that carries a rifle and can be looped round the support arm as a shooting sling,solid,0.3
+suppressor_556_0,5.56 mm Rifle Suppressor,weapon,accessory,stainless_steel,0.45,1,300,Baffled can threaded to the muzzle that slows and cools the escaping gas; cuts the report by about 17 to 24 dB but the shot stays loud enough to harm hearing,solid,0.2
+suppressor_762_0,7.62 mm Rifle Suppressor,weapon,accessory,stainless_steel,0.5,1,300,Larger baffled can for 7.62 mm rifles that cuts the report by about 17 to 24 dB,solid,0.3
+suppressor_9mm_0,9 mm Pistol Suppressor,weapon,accessory,aluminum,0.3,1,300,Baffled can for a 9 mm pistol with a threaded barrel,solid,0.2
+suppressor_rimfire_0,.22 Rimfire Suppressor,weapon,accessory,aluminum,0.15,1,300,Light can for .22 rimfire rifles; never on a centrefire gun whose pressure it cannot take,solid,0.1
+muzzle_brake_0,Rifle Muzzle Brake,weapon,accessory,steel,0.1,1,300,Ported muzzle device that throws gas sideways and back to cut recoil; makes each shot 5 to 10 dB louder for the shooter,solid,0.05
+flash_hider_0,Birdcage Flash Hider,weapon,accessory,steel,0.06,1,300,Slotted cage on the muzzle that breaks up the flash so it dazzles the shooter less at night,solid,0.03
+choke_improved_cylinder_0,Improved Cylinder Choke Tube,weapon,accessory,steel,0.03,1,300,Screw-in shotgun choke with 0.25 mm constriction that puts about half the pellets in a 75 cm circle at 35 m,solid,0.01
+choke_modified_0,Modified Choke Tube,weapon,accessory,steel,0.03,1,300,Screw-in shotgun choke with 0.51 mm constriction that puts about 60 percent of the pellets in a 75 cm circle at 35 m,solid,0.01
+choke_full_0,Full Choke Tube,weapon,accessory,steel,0.03,1,300,Screw-in shotgun choke with 0.76 mm constriction that puts about 70 percent of the pellets in a 75 cm circle at 35 m,solid,0.01
+bayonet_m7_0,M7 Bayonet,weapon,blade,steel,0.27,1,200,US knife bayonet introduced with the M16 rifle in 1964 that locks under the muzzle or serves as a fighting knife,solid,0.15
+bayonet_akm_0,AKM Bayonet (6H4),weapon,blade,steel,0.32,1,200,Soviet knife bayonet for the AKM whose blade and scabbard lock together into a wire cutter,solid,0.2
+bayonet_sword_1907_0,Pattern 1907 Sword Bayonet,weapon,blade,steel,0.47,1,250,British sword bayonet 55 cm long for the Lee-Enfield rifle worn from the belt in a frog,solid,0.6
+bayonet_spike_0,Spike Bayonet,weapon,blade,steel,0.2,1,250,Short spike bayonet designed for the No. 4 Lee-Enfield rifle in the Second World War; a thrusting point and nothing else,solid,0.1
+bayonet_socket_0,Socket Bayonet,weapon,blade,steel,0.4,1,250,Triangular blade on a sleeve that locks over a musket barrel so the gun can still be loaded and fired; displaced the plug bayonet after 1689,solid,0.25
+bayonet_plug_0,Plug Bayonet,weapon,blade,steel,0.45,1,250,Dagger whose tapered handle pushes into a musket muzzle; standardised by Martinet in 1671 but the gun cannot fire while it is in place,solid,0.3
+magazine_stanag_30_0,30-Round STANAG Magazine,weapon,accessory,aluminum,0.11,1,200,Curved aluminium box magazine of the M16 family that holds 30 rounds of 5.56 mm,solid,0.25
+magazine_stanag_20_0,20-Round STANAG Magazine,weapon,accessory,aluminum,0.09,1,200,Short straight aluminium box magazine of the M16 family that holds 20 rounds of 5.56 mm,solid,0.18
+magazine_ak_steel_0,30-Round AK Magazine (steel),weapon,accessory,steel,0.33,1,250,Ribbed steel box magazine of the AKM that holds 30 rounds of 7.62x39 mm,solid,0.35
+magazine_ak_polymer_0,30-Round AK Magazine (polymer),weapon,accessory,plastic,0.25,1,200,Polymer box magazine for AK-pattern rifles that holds 30 rounds of 7.62x39 mm,solid,0.35
+magazine_762_box_10_0,10-Round 7.62 mm Box Magazine,weapon,accessory,steel,0.15,1,250,Detachable steel box that holds ten 7.62x51 mm rounds for a bolt-action precision rifle,solid,0.15
+magazine_pistol_17_0,17-Round 9 mm Pistol Magazine,weapon,accessory,plastic,0.07,1,200,Polymer-bodied double-stack magazine of a full-size 9 mm pistol that holds 17 rounds,solid,0.06
+magazine_rotary_22_0,10-Round Rotary .22 Magazine,weapon,accessory,plastic,0.06,1,200,Compact rotary magazine that sits flush under a .22 rifle and holds ten rounds,solid,0.05
+stripper_clip_762_0,7.62 mm Stripper Clip,weapon,accessory,steel,0.008,20,50,Stamped steel strip that holds five cartridges so a thumb can push them into a fixed rifle magazine in one stroke; on military rifles since 1889,solid,0.01
+speedloader_38_0,.38 Speedloader,weapon,accessory,plastic,0.03,1,150,Ring that holds six .38 cartridges in a circle and drops them into a swung-out revolver cylinder at once,solid,0.04
+side_saddle_shotgun_0,Shotgun Side Saddle,weapon,accessory,aluminum,0.15,1,250,Shell carrier bolted to the side of a shotgun receiver that keeps six spare shells at hand,solid,0.15
+buttstock_shell_holder_0,Buttstock Shell Holder,weapon,accessory,nylon,0.06,1,120,Elastic sleeve that slips over a buttstock with loops for five shotgun shells,solid,0.1
+shell_belt_12ga_0,Shotgun Shell Belt,weapon,accessory,leather,0.35,1,150,Waist belt with 25 loops for 12-gauge shells worn by bird hunters,solid,0.6
+bandolier_clip_0,Cloth Clip Bandolier,weapon,accessory,cotton,0.12,1,100,Cotton bandolier slung over the shoulder with pockets for twelve five-round stripper clips,solid,0.3
+cartridge_box_0,Cartridge Box,weapon,accessory,leather,0.6,1,150,Leather box with a bored wooden block for paper cartridges worn on the hip or a shoulder belt by musket infantry,solid,1.2
+cleaning_kit_stock_0,Buttstock Cleaning Kit,weapon,accessory,steel,0.15,1,200,Jointed rod and brush and patches in a small tube or pouch carried in the buttstock trap of a service rifle,solid,0.1
+pull_through_0,Pull-Through and Oil Bottle,weapon,accessory,brass,0.08,1,200,Weighted cord with a loop for a cloth patch and a small oil bottle stowed in the butt trap of the Lee-Enfield,solid,0.06
+cleaning_kit_field_0,Field Cleaning Kit,weapon,accessory,nylon,0.35,1,150,Roll pouch of rod sections and brushes and patches and oil for a rifle or pistol carried on a belt or vest,solid,0.6
+cheek_riser_0,Stock Cheek Riser,weapon,accessory,leather,0.08,1,150,Padded pad on the stock comb that lifts the eye into line with a scope,solid,0.15
+recoil_pad_slip_on_0,Slip-On Recoil Pad,weapon,accessory,rubber,0.15,1,200,Rubber boot over the butt plate that softens recoil and lengthens the stock,solid,0.2
+bow_stabiliser_0,Bow Stabiliser Rod,weapon,accessory,carbon_fiber_mat,0.25,1,200,Weighted rod screwed into the front of a riser that steadies the bow and damps vibration at release,solid,0.4
+bow_sight_0,Bow Sight,weapon,accessory,aluminum,0.2,1,150,Adjustable aiming pin or ring on an arm bolted to the riser side and set for each distance,solid,0.3
+arrow_rest_stick_on_0,Stick-On Arrow Rest,weapon,accessory,plastic,0.005,1,80,Small plastic arm stuck to the riser window that holds the arrow during the draw,solid,0.01
+arrow_rest_drop_away_0,Drop-Away Arrow Rest,weapon,accessory,aluminum,0.1,1,150,Compound bow rest that holds the arrow at full draw and falls away at the shot so the fletching passes clean,solid,0.15
+plunger_button_0,Cushion Plunger,weapon,accessory,brass,0.02,1,200,Spring-loaded button through the riser that cushions the arrow sideways and tunes its flight,solid,0.01
+clicker_0,Draw Clicker,weapon,accessory,steel,0.005,1,150,Thin blade on the riser that clicks off the arrow point at full draw so every shot is drawn the same length,solid,0.01
+string_silencers_0,String Silencers,weapon,accessory,rubber,0.006,1,80,Pair of rubber or wool puffs tied into the bowstring that damp the twang at release,solid,0.01
+nocking_point_0,Nocking Point,weapon,accessory,brass,0.001,20,50,Crimped brass ring on the string serving that marks where the arrow nock sits,solid,0.001
+kisser_button_0,Kisser Button,weapon,accessory,plastic,0.002,1,80,Disc on the string that touches the lips at full draw as a second anchor,solid,0.001
+peep_sight_0,Peep Sight,weapon,accessory,aluminum,0.004,1,150,Aperture served into a compound bowstring that the eye looks through to line up the sight pin,solid,0.001
+d_loop_0,String D-Loop,weapon,accessory,nylon,0.001,1,50,Short cord loop tied on the string that a release aid clips to,solid,0.001
+bow_quiver_0,Bow Quiver,weapon,accessory,plastic,0.3,1,150,Quiver bolted to the riser that holds five arrows ready on the bow itself,solid,0.6
+cranequin_0,Cranequin,weapon,accessory,steel,2.5,1,300,Rack-and-pinion winder looped over a crossbow stock that cranks a heavy steel bow back; 14th and 15th centuries,solid,1.5
+windlass_crossbow_0,Crossbow Windlass,weapon,accessory,steel,2,1,300,Cranks and pulleys fitted over the butt that wind a heavy crossbow back by cords; known from the 13th century,solid,2
+goats_foot_lever_0,Goat's Foot Lever,weapon,accessory,steel,1,1,300,Forked lever that hooks the string and pivots on pins on the stock to span a light or medium crossbow,solid,1
+crossbow_belt_hook_0,Crossbow Belt Hook,weapon,accessory,steel,0.3,1,300,Hook on a waist belt that catches the string while the archer stands in the stirrup and straightens to span the bow,solid,0.2
+rope_cocker_0,Rope Cocking Aid,weapon,accessory,nylon,0.15,1,120,Rope with pulleys and hooks that halves the pull needed to cock a modern crossbow,solid,0.2
+ebira_0,Ebira,weapon,accessory,pine,1,1,150,Japanese frame quiver worn on the belt that held up to three dozen arrows,solid,4
+crossbow_quiver_0,Crossbow Quiver,weapon,accessory,plastic,0.2,1,150,Bracket quiver on a crossbow stock that holds four bolts,solid,0.4
+sword_frog_0,Sword Frog,weapon,accessory,leather,0.1,1,150,Leather loop that slides on a belt and holds a scabbard or bayonet scabbard at the hip,solid,0.1
+sword_belt_0,Sword Belt with Hangers,clothing,accessory,leather,0.6,1,150,Waist belt with two hanging straps that hold a scabbard angled at the left hip,solid,0.6
+scabbard_curved_0,Curved Sword Scabbard,weapon,accessory,steel,0.8,1,250,Steel scabbard with two rings for slings shaped to a curved sabre or scimitar blade,solid,1.5
+saya_0,Saya,weapon,accessory,birch,0.25,1,150,Lacquered wooden scabbard of a Japanese sword with a knob (kurigata) for the silk cord (sageo) that ties it in the sash,solid,0.8
+kukri_scabbard_0,Kukri Scabbard,weapon,accessory,leather,0.35,1,150,Leather-covered wooden scabbard with a frog and two pockets on its back for the karda knife and chakmak steel,solid,0.6
+karda_0,Karda,tool,cutting,steel,0.05,1,120,Small utility knife for cutting and skinning carried in a pocket of a kukri scabbard,solid,0.03
+chakmak_0,Chakmak,tool,finishing,steel,0.06,1,300,Unsharpened steel tool carried in a kukri scabbard to sharpen and burnish the main blade,solid,0.03
+warangka_0,Warangka,weapon,accessory,teak,0.2,1,150,Wooden kris sheath with a boat-shaped top fitted to the blade wide guard and worn tucked in the sash,solid,0.4
+sword_knot_0,Sword Knot,weapon,accessory,leather,0.03,1,100,Strap looped round the hilt and the wrist so a dropped sword stays with its owner,solid,0.02
+holster_drop_leg_0,Drop-Leg Holster,weapon,accessory,pvc,0.5,1,200,Holster on a platform strapped to the thigh below the belt that keeps a pistol clear of body armor,solid,0.8
+holster_flap_0,Leather Flap Holster,weapon,accessory,leather,0.35,1,150,Military holster with a closing flap that keeps rain and dirt off a pistol hung from a web belt,solid,0.6
+lance_rest_0,Lance Rest,weapon,accessory,steel,0.4,1,300,Hinged steel hook bolted to the right side of a breastplate under the arm that takes the shock of a couched lance; late 14th to early 17th century,solid,0.2
+pouch_rifle_mag_double_0,Double Rifle Magazine Pouch,weapon,accessory,nylon,0.12,1,120,PALS pouch that holds two rifle magazines under a flap or bungee,solid,0.6
+pouch_pistol_mag_double_0,Double Pistol Magazine Pouch,weapon,accessory,nylon,0.08,1,120,Small pouch that holds two pistol magazines or speedloaders,solid,0.25
+ammo_case_alice_0,ALICE Ammunition Case,weapon,accessory,nylon,0.2,1,120,US belt pouch of the ALICE system adopted in 1973 that holds three 30-round magazines and clips on by slide keepers,solid,0.8
+pouch_utility_0,Utility Pouch,clothing,accessory,nylon,0.15,1,120,General PALS pouch for small gear,solid,1.6
+pouch_admin_0,Admin Pouch,clothing,accessory,nylon,0.12,1,120,Flat chest pouch for maps and notebooks and pens,solid,0.9
+pouch_ifak_0,First Aid Kit Pouch,clothing,accessory,nylon,0.2,1,120,Tear-off PALS pouch for a personal first aid kit of tourniquet and dressings,solid,1.3
+pouch_dump_0,Dump Pouch,clothing,accessory,nylon,0.12,1,120,Folding pouch that opens to catch empty magazines and loose gear,solid,0.2
+canteen_cover_0,Canteen Cover,clothing,accessory,nylon,0.15,1,120,Insulated cover that holds a one-quart canteen or water bottle on a web belt or PALS,solid,1.2
+hydration_carrier_0,Hydration Carrier,clothing,accessory,nylon,0.45,1,120,Slim pouch with a 3 L bladder and drinking tube carried on the back of a plate carrier or pack,solid,1
+pistol_belt_0,Web Pistol Belt,clothing,accessory,nylon,0.25,1,150,Wide web belt with rows of eyelets worn over the uniform to hang pouches and holsters and canteens,solid,0.5
+battle_belt_0,Padded Battle Belt,clothing,accessory,nylon,0.6,1,150,Padded outer belt covered in PALS webbing that carries magazines and a holster and medical kit on the hips,solid,1.2
+plate_sapi_m_0,SAPI Plate (medium),clothing,body_armor,ceramic,1.82,1,250,US Small Arms Protective Insert of boron or silicon carbide over a polyethylene backing; 241 by 318 mm and stops rifle ball rounds in a carrier pocket,solid,1.9
+plate_esapi_m_0,ESAPI Plate (medium),clothing,body_armor,ceramic,2.5,1,250,Enhanced SAPI plate thicker and heavier than SAPI and made to stop armor-piercing rifle rounds,solid,2
+plate_steel_rf1_0,Steel Rifle Plate (RF1),clothing,body_armor,steel,3.6,1,300,Hardened steel plate 10 by 12 in rated NIJ RF1 against common rifle ball rounds; cheap and takes many hits but heavy,solid,1
+plate_pe_rf1_0,Polyethylene Rifle Plate (RF1),clothing,body_armor,hdpe,1.4,1,250,Pressed ultra-high-molecular-weight polyethylene plate rated NIJ RF1; light but thick,solid,2
+plate_ceramic_rf2_0,Ceramic Rifle Plate (RF2),clothing,body_armor,ceramic,2.4,1,250,Ceramic strike face over polyethylene rated NIJ RF2 which adds the steel-tipped M855 round to the RF1 threats,solid,2
+side_armor_plate_0,Side Armor Plate,clothing,body_armor,ceramic,1,1,250,Small 6 by 8 in ceramic plate worn under the arm in a side pocket or cummerbund,solid,0.6
+trauma_pad_0,Trauma Pad,clothing,body_armor,foam,0.15,1,150,Shock-absorbing pad behind a plate or vest panel that lessens the blow of a stopped bullet; not armor by itself,solid,0.6
+cummerbund_0,Plate Carrier Cummerbund,clothing,accessory,nylon,0.4,1,150,Band that wraps a plate carrier sides with pockets for side plates and webbing for pouches,solid,1
+outer_tactical_vest_0,Outer Tactical Vest,clothing,body_armor,kevlar,3.81,1,250,Soft aramid vest of the US Interceptor armor (2000 to 2020) with plate pockets and fixings for neck and groin and shoulder protectors; stops pistol rounds and fragments,solid,12
+groin_protector_0,Groin Protector,clothing,body_armor,kevlar,0.5,1,200,Soft aramid flap that hangs from the front of a military vest over the groin,solid,0.8
+neck_protector_0,Neck and Throat Protector,clothing,body_armor,kevlar,0.5,1,200,Soft aramid collar that fastens to a vest neck against fragments,solid,0.8
+deltoid_protectors_0,Deltoid Protectors,clothing,arm_armor,kevlar,2.28,1,200,Pair of soft aramid shoulder and upper-arm guards of the US Interceptor armor,solid,3
+tassets_plate_0,Plate Tassets,clothing,leg_armor,steel,1.8,1,300,Pair of jointed plates hanging from the breastplate or faulds over the thighs; from the 16th century on sliding rivets,solid,2
+plackart_0,Plackart,clothing,body_armor,steel,1.2,1,300,Plate riveted over the lower front of a breastplate that doubled the steel over the belly; worn mostly in the 15th century,solid,2
+besagews_0,Besagews,clothing,arm_armor,steel,0.4,1,300,Pair of round plates hung at the armpits to guard the arteries there,solid,0.4
+mail_voiders_0,Mail Voiders,clothing,body_armor,steel,1,1,300,Patches of mail tied to the arming doublet at the armpits and elbows and hips where plates leave gaps; 14th and 15th centuries,solid,0.5
+bevor_0,Bevor,clothing,headwear,steel,1,1,300,Single steel plate guarding the chin and throat in the gap between helmet and breastplate; first worn with the sallet,solid,1.5
+aventail_0,Mail Aventail,clothing,headwear,steel,2,1,300,Curtain of mail laced over vervelles along a helmet lower edge to cover the neck and shoulders; detachable from the 1320s,solid,1
+menpo_0,Menpo,clothing,headwear,iron,0.8,1,300,Japanese iron face mask with a throat guard held on by the helmet chin cord hooked over its posts,solid,1.5
+sode_0,Sode,clothing,arm_armor,iron,1.5,1,300,Pair of large flat shoulder guards of laced plates tied to a Japanese cuirass,solid,3
+haidate_0,Haidate,clothing,leg_armor,iron,1.3,1,300,Japanese thigh guard like a divided apron of cloth faced with small plates and mail and tied at the waist,solid,2
+crest_horsehair_0,Horsehair Crest,clothing,headwear,wool,0.25,1,80,Crest of dyed horsehair set in a holder on top of a Roman or Greek helmet,solid,1.5
+plume_feathers_0,Feather Plume,clothing,headwear,wool,0.05,1,50,Plume of feathers set in a helmet crest holder,solid,0.5
+maedate_0,Maedate,clothing,headwear,brass,0.2,1,150,Front crest of gilt metal or lacquered wood set in a holder on the brow of a kabuto,solid,0.5
+stirnpanzer_0,Stirnpanzer,clothing,headwear,steel,1.9,1,300,Thick steel brow plate hung on the side lugs of the German 1916 helmet; used only by snipers and trench raiders as it was too heavy for general use,solid,1
+nvg_shroud_0,Night-Vision Shroud,clothing,accessory,aluminum,0.04,1,300,Bracket bolted through the front of a combat helmet that a night-vision mount locks into,solid,0.05
+nvg_mount_0,Night-Vision Helmet Mount,clothing,accessory,aluminum,0.2,1,200,Hinged arm that locks into a helmet shroud and holds a night-vision device before one eye or flips it up,solid,0.2
+helmet_counterweight_0,Helmet Counterweight,clothing,accessory,lead,0.45,1,300,Pouch of weights on the back of a helmet that balances a night-vision device in front,solid,0.3
+mandible_guard_0,Helmet Mandible Guard,clothing,headwear,kevlar,0.5,1,200,Ballistic jaw guard bolted to both side rails of a combat helmet,solid,1
+ballistic_visor_0,Ballistic Helmet Visor,clothing,headwear,polycarbonate,1.5,1,150,Thick clear face shield fixed to a combat helmet side rails against fragments,solid,2
+helmet_cover_camo_0,Camouflage Helmet Cover,clothing,accessory,cotton,0.1,1,80,Cloth cover in a camouflage pattern stretched over a helmet shell to stop shine and break up its outline,solid,0.3
+helmet_net_0,Helmet Net,clothing,accessory,cotton,0.08,1,80,Open mesh net over a steel helmet that holds foliage and dulls shine as on the US M1 helmet,solid,0.2
+helmet_cover_1916_0,Steel Helmet Cloth Cover,clothing,accessory,cotton,0.1,1,80,White or grey cloth cover for the German steel helmet issued from late 1916 against shine,solid,0.3
+visor_riot_0,Riot Helmet Visor,clothing,headwear,polycarbonate,0.4,1,150,Clear polycarbonate visor that lowers over the face of a riot helmet against thrown objects,solid,1
+visor_motorcycle_0,Motorcycle Helmet Visor,clothing,headwear,polycarbonate,0.12,1,150,Clear or tinted visor on the pivots of a full-face motorcycle helmet against wind and grit,solid,0.5
+face_shield_firefighter_0,Firefighter Helmet Face Shield,clothing,headwear,polycarbonate,0.25,1,150,Heat-resistant clear shield that hinges down from a firefighting helmet,solid,0.6
+face_shield_industrial_0,Industrial Face Shield,clothing,headwear,polycarbonate,0.25,1,150,Clear face shield on a bracket that clips into a hard hat side slots against flying chips and splashes,solid,0.8
+earmuffs_hard_hat_0,Hard Hat Earmuffs,clothing,accessory,plastic,0.3,1,150,Pair of earmuffs on arms that clip into the side slots of a hard hat,solid,0.6
+shield_boss_iron_0,Iron Shield Boss,weapon,accessory,iron,0.5,1,300,Domed iron cup riveted over the hand hole of a round wooden shield that deflects blows and anchors the grip,solid,0.6
+umbo_scutum_0,Scutum Boss,weapon,accessory,iron,0.8,1,300,Metal boss at the centre of a Roman scutum over the hand grip,solid,0.8
+targe_boss_brass_0,Brass Targe Boss,weapon,accessory,brass,0.2,1,300,Brass boss at the centre of a Highland targe,solid,0.3
+enarmes_0,Enarmes,weapon,accessory,leather,0.2,1,150,Leather straps riveted with square washers inside a shield that the forearm and hand pass through,solid,0.2
+guige_0,Guige,weapon,accessory,leather,0.3,1,150,Long strap sometimes with a buckle that slings a shield over the shoulder or neck,solid,0.3
+porpax_antilabe_0,Porpax and Antilabe,weapon,accessory,bronze,0.4,1,300,Bronze armband (porpax) at the centre of a Greek hoplon and a hand grip (antilabe) near its rim,solid,0.3
+shield_rim_rawhide_0,Rawhide Shield Rim,weapon,accessory,leather,0.3,1,150,Strip of rawhide stitched over the edge of a wooden shield that binds the planks,solid,0.3
+shield_rim_iron_0,Iron Shield Rim Clamps,weapon,accessory,iron,0.6,1,300,Iron clamps fixed along the edge of a wooden shield,solid,0.3
+riot_shield_handle_0,Riot Shield Handle,weapon,accessory,plastic,0.2,1,200,Moulded handle bolted inside a riot shield,solid,0.3
+riot_shield_arm_strap_0,Riot Shield Forearm Strap,weapon,accessory,nylon,0.1,1,120,Hook-and-loop forearm strap inside a riot shield,solid,0.2
+viewport_ballistic_0,Ballistic Shield Viewport,weapon,accessory,polycarbonate,1.5,1,200,Thick laminated window in a ballistic shield so the holder can see ahead,solid,0.8
+shield_cover_plains_0,Painted Shield Cover,weapon,accessory,leather,0.3,1,120,Buckskin cover painted with sacred designs and drawn over a Plains rawhide shield,solid,0.3
+mgobo_0,Mgobo,weapon,accessory,ash_wood,0.6,1,200,Stout removable staff lashed through thong loops down the middle of a Nguni hide shield; its top is wound with strips of fur,solid,1.5

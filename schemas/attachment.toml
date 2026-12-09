@@ -1,0 +1,289 @@
+# HumanityOS Attachment Schema
+# Defines the format for data/attachments.csv
+#
+# An attachment is an item that mounts on another item: a scope on a rifle rail, a plate in a
+# carrier pocket, a pouch on PALS webbing, a sword in a scabbard on a frog on a belt, an aventail
+# on a helmet, a boss on a shield. The item itself is a row in data/items.csv; its row HERE says
+# what it mounts on (fits), what it offers for other things to mount on (offers), and what it
+# changes while mounted. Mount kinds are data too (data/mount_kinds.csv, schemas/mount_kind.toml),
+# never an enum in code (docs/design/infinite-of-x.md): a new rail, belt or shield fitting is a
+# new row there, not a code change.
+#
+# Rows come in three shapes, and one row can be more than one:
+#   an attachment: fits something, and may change the host (a plate, a bayonet, a scope);
+#   a host: offers points (a rifle, a plate carrier, a helmet, a shield, a belt);
+#   a carried thing: only fits (a cartridge fits a chamber kind, a sword fits a scabbard kind).
+# The carried rows are what make this scale: a new arrow declares that it fits ammo_arrow, and no
+# quiver row has to be edited. Chains are ordinary rows: belt offers belt_slide, a frog fits
+# belt_slide and offers frog_loop, a scabbard fits frog_loop and offers scabbard_straight, a sword
+# fits scabbard_straight.
+#
+# (First set curated 2026-12-08: weapon, body armor, helmet and shield attachments across eras
+# and cultures. Sources, estimates and gaps: docs/reference/research/2026-12-08-items/attachments.md.)
+#
+# File format: CSV (comma-separated, # lines are comments, the first other line is the header).
+# Text fields hold no commas: the file has no quoting. Line endings CRLF like the rest of data/.
+# References: data/items.csv (id, and every fitted item named in offers),
+#             data/mount_kinds.csv (every kind named in fits and offers),
+#             data/equipment.csv (the host values that armor_* adds to; see the fitted rule),
+#             data/skills/skills.csv (skill).
+#
+# NOT WIRED YET (2026-12-08): no code reads data/attachments.csv or data/mount_kinds.csv. A row
+# here changes nothing in the running game. What would read it, and what each column would do:
+#   Mount state: HardpointSlot in crates/humanity-core/src/ecs/components.rs is the existing mount
+#     concept (a named point holding an item id) and has no consumer yet. LOADER REQUEST: give it
+#     `kind: String` (a mount_kinds.csv id) and `capacity: f32`, and replace
+#     `mounted_item: Option<String>` with a list of (item id, amount) so a point can hold six PALS
+#     pouches or thirty rounds. Build it there; never a second mount system.
+#   Armor: EquipmentRegistry::armor_from_worn (crates/humanity-systems/src/economy/mod.rs) sums the
+#     worn items' armor_* per type and caps at 0.85. A mounted attachment's armor_* adds to its
+#     host's values before that sum.
+#   Strikes: a host with an attachment that has damage > 0 gains that strike (a rifle with a
+#     bayonet fixed), read the way CombatSystem reads equipment.csv damage
+#     (crates/humanity-systems/src/combat/mod.rs).
+#   Space: stowage_l adds to the inventory's volume capacity (crates/humanity-systems/src/inventory/,
+#     volume_capacity_l, 65 L by default) while the item carrying the pouch is worn.
+#   Models: a point name maps to a model empty `mount_<point>`; data/models/inspect_conventions.json
+#     already reads empties named mount... and socket... as attachment points.
+#   Saves: which attachments sit on which item instance is per-item state on the ItemStack, so
+#     wiring this changes a persisted format. Hand that change to migration-guard before it ships.
+#   Embedding: when a loader reads these files, add both to the embedded data list so a broken copy
+#     in a data folder falls back to the built-in one (BUG-163).
+#
+# THE FITTED RULE. A host row describes the item as found: anything named as fitted in its offers
+# (the fourth part, point:kind:capacity:fitted_item) is already on it, and its data/equipment.csv
+# values already include that part. A loader derives the bare host by subtracting the fitted parts'
+# armor_*; removing the part then lowers the host, and fitting another adds the newcomer's values.
+# So the visored bascinet's 0.45 kinetic includes its aventail's 0.08, and the bare helmet is 0.37.
+# A bare value below zero is a data error.
+
+# ---------------------------------------------------------------------------
+# FIELD DEFINITIONS
+# ---------------------------------------------------------------------------
+
+[fields.id]
+type = "string"
+required = true
+description = """
+The item this row describes. Must be an id in data/items.csv; one row per item.
+A row for an id items.csv lacks describes nothing and a loader would drop it with a warning."""
+constraints = "An existing data/items.csv id. Unique in this file."
+example = "red_dot_sight_0"
+
+[fields.group]
+type = "string"
+required = true
+description = """
+What sort of row this is, for sorting and the encyclopedia. It changes behaviour in exactly one
+place: a magazine stays in its well and feeds from what it holds, while a loader (a stripper clip,
+a speedloader) empties its rounds into the host and comes away. host = mainly offers points;
+carried = only fits (ammunition, blades into sheaths, guns into holsters)."""
+valid_values = ["host", "carried", "optic", "light", "laser", "support", "sling", "muzzle", "bayonet", "magazine", "loader", "carrier", "adapter", "stock", "cleaning", "archery", "spanning", "armor", "shield_part", "helmet_part", "cover", "crest"]
+example = "optic"
+
+[fields.fits]
+type = "string"
+required = false
+description = """
+Where this item can mount: kind:amount entries joined by |, each a data/mount_kinds.csv id and the
+amount it takes in that kind's unit (rail slots, PALS columns, cm of belt, items, rounds, sling
+ends). The entries are ALTERNATIVES: the item mounts on any one of them, and it takes its amount
+from a single point (it never spans two points). An amount left off means 1.
+A kind that is not in mount_kinds.csv means the item can never mount there, silently: the lint
+toolsmith is asked for must catch it."""
+constraints = "kind:amount|kind:amount. Amount > 0; whole for every unit except cm."
+example = "rail_picatinny:4|rail_mlok:2"
+
+[fields.offers]
+type = "string"
+required = false
+description = """
+The points this item offers: point:kind:capacity or point:kind:capacity:fitted_item, joined by |.
+point is a name unique within the row (it is HardpointSlot.name, and the model empty mount_<point>).
+kind is a data/mount_kinds.csv id, capacity is in that kind's unit, and fitted_item (optional) is a
+data/items.csv id already on the item as found (see THE FITTED RULE above). A fitted item must
+have its own row here whose fits lists this kind with an amount no larger than the capacity.
+For a launcher the chamber or fixed magazine is an offer of an ammunition kind
+(chamber:ammo_556x45:1, tube:ammo_3030:6), so the weapon-to-ammunition map is data."""
+constraints = "point:kind:capacity[:fitted_item] joined by |. Point names snake_case and unique in the row."
+example = "front:plate_pocket:1|back:plate_pocket:1|front_pals:pals_webbing:6"
+
+[fields.stowage_l]
+type = "float"
+required = true
+description = """
+Litres of general space for any solid item, added to the wearer's inventory volume while the
+item carrying it is worn (a utility pouch, a dump pouch). Same unit as items.csv volume_l.
+0 for anything that only holds a set kind (a magazine pouch offers pouch_rifle_mag instead).
+Write 0, never blank: a serde loader cannot read an empty number and refuses the row."""
+constraints = "0 or more."
+example = "1.5"
+
+[fields.armor_kinetic]
+type = "float"
+required = true
+description = """
+Share of kinetic damage the attachment adds to its host while mounted, the same 0-to-1 meaning
+as data/equipment.csv armor_kinetic (CombatSystem multiplies a hit by 1 - resistance; the worn
+total caps at 0.85). Plates use the armor pass's scale (docs/reference/research/2026-12-08-items/
+armor-and-shields.md): one rifle plate 0.25, so a front and back pair in a carrier reaches 0.53.
+There are no hit locations yet, so a groin protector protects the whole body."""
+constraints = "0.0 to 1.0. Write 0, never blank."
+example = "0.25"
+
+[fields.armor_thermal]
+type = "float"
+required = true
+description = "As armor_kinetic, for heat and fire (data/equipment.csv armor_thermal)."
+constraints = "0.0 to 1.0. Write 0, never blank."
+example = "0.05"
+
+[fields.armor_energy]
+type = "float"
+required = true
+description = "As armor_kinetic, for electrical and energy damage (data/equipment.csv armor_energy)."
+constraints = "0.0 to 1.0. Write 0, never blank."
+example = "0"
+
+[fields.armor_chemical]
+type = "float"
+required = true
+description = "As armor_kinetic, for splashes and corrosives (data/equipment.csv armor_chemical)."
+constraints = "0.0 to 1.0. Write 0, never blank."
+example = "0.05"
+
+[fields.armor_radiation]
+type = "float"
+required = true
+description = "As armor_kinetic, for radiation (data/equipment.csv armor_radiation)."
+constraints = "0.0 to 1.0. Write 0, never blank."
+example = "0"
+
+[fields.damage]
+type = "float"
+required = true
+description = """
+A strike the host gains while this is mounted (a bayonet on a rifle), in the same points as
+data/equipment.csv damage. 0 for anything that adds no strike."""
+constraints = "0 or more. Write 0, never blank."
+example = "13"
+
+[fields.damage_type]
+type = "string"
+required = false
+description = "Type of the strike, as data/equipment.csv damage_type. Blank when damage is 0."
+valid_values = ["", "kinetic"]
+example = "kinetic"
+
+[fields.range_m]
+type = "float"
+required = true
+description = """
+Reach of the strike in metres, as data/equipment.csv range_m for a melee weapon: host length
+plus the attachment (a rifle with a fixed bayonet reaches about 2.2 to 2.6 m). 0 with no strike."""
+constraints = "0 or more. Write 0, never blank."
+example = "2.3"
+
+[fields.skill]
+type = "string"
+required = false
+description = """
+Skill the strike trains and uses, a data/skills/skills.csv id. Bayonets use polearms: a rifle
+with a bayonet fixed is fought as a short spear. Blank with no strike."""
+example = "polearms"
+
+[fields.specs]
+type = "string"
+required = false
+description = """
+Real facts for tooltips and the encyclopedia: key=value entries joined by |, the unit in the key
+(magnification_x, objective_mm, tube_mm, lumens, battery, battery_life_h, sound_reduction_db,
+constriction_mm, pattern_pct_75cm_35m, size_mm, size_in, nij_level, water_capacity_l). Display
+only: no code may read a key for behaviour until this schema names it as a field."""
+constraints = "key=value joined by |. Keys snake_case with the unit in the name."
+example = "magnification_x=1|battery=AA|battery_life_h=70000"
+
+[fields.description]
+type = "string"
+required = false
+description = """
+How the item mounts or what is fitted, in a few plain words. The item's own description lives in
+data/items.csv. Optional on host and carried rows."""
+constraints = "No commas. Plain English, no em dashes."
+example = "Clamps to a Picatinny rail"
+
+# ---------------------------------------------------------------------------
+# EXAMPLES
+# ---------------------------------------------------------------------------
+
+[[examples]]
+id = "red_dot_sight_0"
+group = "optic"
+fits = "rail_picatinny:4"
+offers = ""
+stowage_l = 0
+armor_kinetic = 0
+armor_thermal = 0
+armor_energy = 0
+armor_chemical = 0
+armor_radiation = 0
+damage = 0
+damage_type = ""
+range_m = 0
+skill = ""
+specs = "magnification_x=1|battery=AA|battery_life_h=70000"
+description = "Clamps to a Picatinny rail"
+
+[[examples]]
+id = "bayonet_m7_0"
+group = "bayonet"
+fits = "bayonet_lug:1|sheath_knife:1"
+offers = ""
+stowage_l = 0
+armor_kinetic = 0
+armor_thermal = 0
+armor_energy = 0
+armor_chemical = 0
+armor_radiation = 0
+damage = 13
+damage_type = "kinetic"
+range_m = 2.3
+skill = "polearms"
+specs = ""
+description = "Locks on a bayonet lug or rides in a knife sheath"
+
+[[examples]]
+id = "plate_carrier_0"
+group = "host"
+fits = ""
+offers = "front:plate_pocket:1|back:plate_pocket:1|front_pad:trauma_pad_pocket:1|back_pad:trauma_pad_pocket:1|front_pals:pals_webbing:6|back_pals:pals_webbing:6|sides:carrier_cummerbund:1"
+stowage_l = 0
+armor_kinetic = 0
+armor_thermal = 0
+armor_energy = 0
+armor_chemical = 0
+armor_radiation = 0
+damage = 0
+damage_type = ""
+range_m = 0
+skill = ""
+specs = ""
+description = "Empty carrier; its armor comes from what goes in it"
+
+[[examples]]
+id = "helmet_bascinet_visored_0"
+group = "host"
+fits = ""
+offers = "neck:helmet_vervelles:1:aventail_0"
+stowage_l = 0
+armor_kinetic = 0
+armor_thermal = 0
+armor_energy = 0
+armor_chemical = 0
+armor_radiation = 0
+damage = 0
+damage_type = ""
+range_m = 0
+skill = ""
+specs = ""
+description = "Aventail fitted as found"

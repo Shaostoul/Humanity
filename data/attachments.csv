@@ -1,0 +1,319 @@
+# Attachments: what each item mounts on and what it offers for other items to mount on (2026-12-08).
+# Schema: schemas/attachment.toml. Keyed by item id (data/items.csv); kinds are data/mount_kinds.csv ids.
+# fits = kind:amount alternatives joined by |. offers = point:kind:capacity[:fitted_item] joined by |.
+# A host row describes the item as found: anything named as fitted is already counted in its
+# data/equipment.csv values. NOT WIRED YET: no code reads this file.
+# Text fields hold no commas: the file has no quoting.
+id,group,fits,offers,stowage_l,armor_kinetic,armor_thermal,armor_energy,armor_chemical,armor_radiation,damage,damage_type,range_m,skill,specs,description
+# --- New attachment items ---
+red_dot_sight_0,optic,rail_picatinny:4,,0,0,0,0,0,0,0,,0,,magnification_x=1|battery=AA|battery_life_h=70000,Clamps to a Picatinny rail
+holographic_sight_0,optic,rail_picatinny:5|rail_weaver:5,,0,0,0,0,0,0,0,,0,,magnification_x=1|battery=AA|battery_life_h=1100,Clamps to a Picatinny or Weaver rail
+pistol_reflex_sight_0,optic,pistol_optic_cut:1|rail_picatinny:2,,0,0,0,0,0,0,0,,0,,magnification_x=1|battery=CR2032,Screws into a slide cut or clamps to a short rail
+prism_sight_4x_0,optic,rail_picatinny:5,,0,0,0,0,0,0,0,,0,,magnification_x=4|objective_mm=32|illumination=tritium and fibre optic|tritium_life_y=10-15,Clamps to a Picatinny rail
+scope_3_9x40_0,optic,scope_ring_25_4mm:1,,0,0,0,0,0,0,0,,0,,magnification_x=3-9|objective_mm=40|tube_mm=25.4,Held in 1 in rings
+scope_1_6x24_0,optic,scope_ring_30mm:1,,0,0,0,0,0,0,0,,0,,magnification_x=1-6|objective_mm=24|tube_mm=30,Held in a 30 mm mount
+scope_5_25x56_0,optic,scope_ring_34mm:1,,0,0,0,0,0,0,0,,0,,magnification_x=5-25|objective_mm=56|tube_mm=34,Held in 34 mm rings
+scope_pso1_0,optic,scope_side_rail:1,,0,0,0,0,0,0,0,,0,,magnification_x=4,Clamps to a side scope rail
+scope_rings_1in_0,adapter,rail_picatinny:6|rail_weaver:6,tube:scope_ring_25_4mm:1,0,0,0,0,0,0,0,,0,,,Rings on a rail; the scope sits in them
+scope_mount_30mm_0,adapter,rail_picatinny:8,tube:scope_ring_30mm:1,0,0,0,0,0,0,0,,0,,,One-piece mount on a rail
+scope_rings_34mm_0,adapter,rail_picatinny:6,tube:scope_ring_34mm:1,0,0,0,0,0,0,0,,0,,,Rings on a rail
+scope_rings_11mm_0,adapter,rail_dovetail_11mm:6,tube:scope_ring_25_4mm:1,0,0,0,0,0,0,0,,0,,,Rings on an 11 mm dovetail
+scope_rings_3_8in_0,adapter,rail_dovetail_3_8in:6,tube:scope_ring_25_4mm:1,0,0,0,0,0,0,0,,0,,,Rings on a 3/8 in dovetail
+flip_magnifier_3x_0,optic,rail_picatinny:4,,0,0,0,0,0,0,0,,0,,magnification_x=3,Clamps behind a reflex sight
+backup_iron_sights_0,optic,rail_picatinny:4,,0,0,0,0,0,0,0,,0,,,Front and rear on one rail
+night_vision_monocular_0,optic,nvg_dovetail:1|rail_picatinny:4,,0,0,0,0,0,0,0,,0,,magnification_x=1|battery=AA,On a helmet mount arm or a rail
+weapon_light_0,light,rail_picatinny:2|rail_mlok:1,,0,0,0,0,0,0,0,,0,,lumens=600|battery=CR123A,Clamps to a rail
+pistol_light_0,light,rail_picatinny:2,,0,0,0,0,0,0,0,,0,,lumens=500|battery=CR123A,Clips to a pistol frame rail
+laser_aiming_module_0,laser,rail_picatinny:4,,0,0,0,0,0,0,0,,0,,,Clamps to a rail
+shield_spotlight_0,light,rail_picatinny:3,,0,0,0,0,0,0,0,,0,,lumens=1000|battery=CR123A,Clamps to the shield rail
+helmet_light_0,light,helmet_side_rail:1,,0,0,0,0,0,0,0,,0,,,Clips to a helmet rail
+cap_lamp_mining_0,light,helmet_lamp_bracket:1,,0,0,0,0,0,0,0,,0,,,Clips to a hard hat lamp bracket
+ir_strobe_0,helmet_part,helmet_rear_panel:1,,0,0,0,0,0,0,0,,0,,,Sticks to the helmet rear panel
+vertical_foregrip_0,support,rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,,Under the fore-end
+angled_foregrip_0,support,rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,,Under the fore-end
+bipod_0,support,sling_swivel_stud:1|rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,leg_height_cm=23-33,Clamps to the front sling stud or a rail
+sling_two_point_0,sling,sling_mount:2,,0,0,0,0,0,0,0,,0,,,Clips to two sling ends
+sling_single_point_0,sling,sling_mount:1,,0,0,0,0,0,0,0,,0,,,Clips to one sling end
+sling_leather_0,sling,sling_mount:2,,0,0,0,0,0,0,0,,0,,,Threads through two swivels
+suppressor_556_0,muzzle,muzzle_thread_22cal:1|muzzle_thread_22lr:1,,0,0,0,0,0,0,0,,0,,sound_reduction_db=17-24,Screws onto a .22 calibre thread
+suppressor_762_0,muzzle,muzzle_thread_30cal:1,,0,0,0,0,0,0,0,,0,,sound_reduction_db=17-24,Screws onto a .30 calibre thread
+suppressor_9mm_0,muzzle,muzzle_thread_9mm:1,,0,0,0,0,0,0,0,,0,,sound_reduction_db=17-24,Screws onto a threaded pistol barrel
+suppressor_rimfire_0,muzzle,muzzle_thread_22lr:1,,0,0,0,0,0,0,0,,0,,,Screws onto a rimfire thread
+muzzle_brake_0,muzzle,muzzle_thread_30cal:1,,0,0,0,0,0,0,0,,0,,shooter_noise_added_db=5-10,Screws onto a .30 calibre thread
+flash_hider_0,muzzle,muzzle_thread_22cal:1,,0,0,0,0,0,0,0,,0,,,Screws onto a .22 calibre thread
+choke_improved_cylinder_0,muzzle,choke_thread:1,,0,0,0,0,0,0,0,,0,,constriction_mm=0.25|pattern_pct_75cm_35m=50,Screws into the muzzle
+choke_modified_0,muzzle,choke_thread:1,,0,0,0,0,0,0,0,,0,,constriction_mm=0.51|pattern_pct_75cm_35m=60,Screws into the muzzle
+choke_full_0,muzzle,choke_thread:1,,0,0,0,0,0,0,0,,0,,constriction_mm=0.76|pattern_pct_75cm_35m=70,Screws into the muzzle
+bayonet_m7_0,bayonet,bayonet_lug:1|sheath_knife:1,,0,0,0,0,0,0,13,kinetic,2.3,polearms,,Locks on a bayonet lug or rides in a knife sheath
+bayonet_akm_0,bayonet,bayonet_lug:1|sheath_knife:1,,0,0,0,0,0,0,13,kinetic,2.2,polearms,,Locks on a bayonet lug or rides in its scabbard
+bayonet_sword_1907_0,bayonet,bayonet_lug:1|scabbard_straight:1,,0,0,0,0,0,0,15,kinetic,2.6,polearms,,Locks on a bayonet lug or rides in a scabbard
+bayonet_spike_0,bayonet,bayonet_lug:1,,0,0,0,0,0,0,12,kinetic,2.3,polearms,,Locks on a bayonet lug
+bayonet_socket_0,bayonet,bayonet_socket_mount:1|scabbard_straight:1,,0,0,0,0,0,0,14,kinetic,2.6,polearms,,Sleeve locks over the muzzle
+bayonet_plug_0,bayonet,muzzle_bore:1|sheath_knife:1,,0,0,0,0,0,0,13,kinetic,2.4,polearms,,Handle plugs the bore
+magazine_stanag_30_0,magazine,magwell_stanag:1|pouch_rifle_mag:1,rounds:ammo_556x45:30,0,0,0,0,0,0,0,,0,,,Seats in a STANAG well
+magazine_stanag_20_0,magazine,magwell_stanag:1|pouch_rifle_mag:1,rounds:ammo_556x45:20,0,0,0,0,0,0,0,,0,,,Seats in a STANAG well
+magazine_ak_steel_0,magazine,magwell_ak:1|pouch_rifle_mag:1,rounds:ammo_762x39:30,0,0,0,0,0,0,0,,0,,,Rocks into an AK well
+magazine_ak_polymer_0,magazine,magwell_ak:1|pouch_rifle_mag:1,rounds:ammo_762x39:30,0,0,0,0,0,0,0,,0,,,Rocks into an AK well
+magazine_762_box_10_0,magazine,magwell_762_box:1|pouch_rifle_mag:1,rounds:ammo_762x51:10,0,0,0,0,0,0,0,,0,,,Seats in a 7.62 mm box well
+magazine_pistol_17_0,magazine,magwell_pistol_9mm:1|pouch_pistol_mag:1,rounds:ammo_9x19:17,0,0,0,0,0,0,0,,0,,,Seats in the grip
+magazine_rotary_22_0,magazine,magwell_rotary_22:1|pouch_pistol_mag:1,rounds:ammo_22lr:10,0,0,0,0,0,0,0,,0,,,Seats flush under the action
+stripper_clip_762_0,loader,stripper_clip_guide:1|clip_pocket:1,rounds:ammo_762x51:5,0,0,0,0,0,0,0,,0,,,Sits in the clip guide; the rounds go into the magazine and the clip comes out
+speedloader_38_0,loader,revolver_cylinder:1|pouch_pistol_mag:1,rounds:ammo_38spl:6,0,0,0,0,0,0,0,,0,,,Fills the cylinder and comes away
+side_saddle_shotgun_0,carrier,shotgun_receiver_side:1,shells:ammo_12ga:6,0,0,0,0,0,0,0,,0,,,Bolts through the receiver pins
+buttstock_shell_holder_0,carrier,stock_sleeve:1,shells:ammo_12ga:5,0,0,0,0,0,0,0,,0,,,Slips over the stock
+shell_belt_12ga_0,host,,shells:ammo_12ga:25,0,0,0,0,0,0,0,,0,,,Worn at the waist (no waist slot yet)
+bandolier_clip_0,host,,clips:clip_pocket:12,0,0,0,0,0,0,0,,0,,,Slung over the shoulder (no slot yet)
+cartridge_box_0,carrier,belt_slide:12|belt_eyelets:12,cartridges:paper_cartridge:40,0,0,0,0,0,0,0,,0,,,On a belt
+cleaning_kit_stock_0,cleaning,stock_trap:1,,0,0,0,0,0,0,0,,0,,,Stowed in the butt trap
+pull_through_0,cleaning,stock_trap:1,,0,0,0,0,0,0,0,,0,,,Stowed in the butt trap
+cleaning_kit_field_0,cleaning,pals_webbing:2|belt_slide:8|belt_eyelets:8,,0,0,0,0,0,0,0,,0,,,On PALS or a belt
+cheek_riser_0,stock,stock_sleeve:1,,0,0,0,0,0,0,0,,0,,,Laces or straps over the comb
+recoil_pad_slip_on_0,stock,stock_sleeve:1,,0,0,0,0,0,0,0,,0,,,Slips over the butt
+bow_stabiliser_0,archery,bow_stabiliser_bushing:1,,0,0,0,0,0,0,0,,0,,thread=5/16-24 UNF,Screws into the stabiliser bushing
+bow_sight_0,archery,bow_accessory_holes:1,,0,0,0,0,0,0,0,,0,,,Bolts to the riser
+arrow_rest_stick_on_0,archery,bow_rest_mount:1,,0,0,0,0,0,0,0,,0,,,Sticks to the riser window
+arrow_rest_drop_away_0,archery,bow_rest_mount:1,,0,0,0,0,0,0,0,,0,,,Bolts to the riser
+plunger_button_0,archery,bow_rest_mount:1,,0,0,0,0,0,0,0,,0,,,Screws through the plunger hole
+clicker_0,archery,bow_accessory_holes:1,,0,0,0,0,0,0,0,,0,,,Screws to the riser
+string_silencers_0,archery,bowstring:2,,0,0,0,0,0,0,0,,0,,,Tied into the string
+nocking_point_0,archery,bowstring:1,,0,0,0,0,0,0,0,,0,,,Crimped on the serving
+kisser_button_0,archery,bowstring:1,,0,0,0,0,0,0,0,,0,,,Tied on the string
+peep_sight_0,archery,bowstring:1,,0,0,0,0,0,0,0,,0,,,Served between the strands
+d_loop_0,archery,bowstring:1,,0,0,0,0,0,0,0,,0,,,Tied on the string
+bow_quiver_0,carrier,bow_accessory_holes:1,arrows:ammo_arrow:5,0,0,0,0,0,0,0,,0,,,Bolts to the riser
+cranequin_0,spanning,crossbow_spanning_mount:1,,0,0,0,0,0,0,0,,0,,,Cord loop over the stock
+windlass_crossbow_0,spanning,crossbow_spanning_mount:1,,0,0,0,0,0,0,0,,0,,,Fits over the butt
+goats_foot_lever_0,spanning,crossbow_spanning_mount:1,,0,0,0,0,0,0,0,,0,,,Pivots on the stock pins
+crossbow_belt_hook_0,spanning,belt_slide:8|belt_eyelets:8,,0,0,0,0,0,0,0,,0,,,Worn on a belt
+rope_cocker_0,spanning,crossbow_spanning_mount:1,,0,0,0,0,0,0,0,,0,,,Runs over the butt
+ebira_0,host,,arrows:ammo_arrow:36,0,0,0,0,0,0,0,,0,,,Worn on the belt (no waist slot yet)
+crossbow_quiver_0,carrier,crossbow_quiver_bracket:1,bolts:ammo_crossbow_bolt:4,0,0,0,0,0,0,0,,0,,,On the quiver bracket
+sword_frog_0,carrier,belt_slide:7|belt_eyelets:7,scabbard:frog_loop:1,0,0,0,0,0,0,0,,0,,,Slides on a belt
+sword_belt_0,host,,hangers:scabbard_hanger:1|belt:belt_slide:30,0,0,0,0,0,0,0,,0,,,Worn at the waist (no waist slot yet)
+scabbard_curved_0,carrier,scabbard_hanger:1|frog_loop:1,blade:scabbard_curved:1,0,0,0,0,0,0,0,,0,,,Hangs from slings or a frog
+saya_0,carrier,belt_slide:6,blade:scabbard_curved:1,0,0,0,0,0,0,0,,0,,,Thrust through the sash
+kukri_scabbard_0,carrier,belt_slide:6|belt_eyelets:6,blade:sheath_knife:1|pockets:scabbard_pocket:2,0,0,0,0,0,0,0,,0,,,Frog on a belt
+karda_0,carried,scabbard_pocket:1,,0,0,0,0,0,0,0,,0,,,In the kukri scabbard pocket
+chakmak_0,carried,scabbard_pocket:1,,0,0,0,0,0,0,0,,0,,,In the kukri scabbard pocket
+warangka_0,carrier,belt_slide:5,blade:sheath_kris:1,0,0,0,0,0,0,0,,0,,,Tucked in the sash
+sword_knot_0,carrier,sword_hilt:1,,0,0,0,0,0,0,0,,0,,,Tied round the hilt
+holster_drop_leg_0,carrier,belt_slide:6|belt_eyelets:6,gun:holster_handgun:1,0,0,0,0,0,0,0,,0,,,Hangs from a belt with a thigh strap
+holster_flap_0,carrier,belt_eyelets:8|belt_slide:8,gun:holster_handgun:1,0,0,0,0,0,0,0,,0,,,Hangs from a web belt
+lance_rest_0,armor,breastplate_fittings:1,couch:lance_rest:1,0,0,0,0,0,0,0,,0,,,Bolted or stapled to the breastplate
+pouch_rifle_mag_double_0,carrier,pals_webbing:2|belt_slide:7|belt_eyelets:7,mags:pouch_rifle_mag:2,0,0,0,0,0,0,0,,0,,,Weaves into PALS or slides on a belt
+pouch_pistol_mag_double_0,carrier,pals_webbing:1|belt_slide:5|belt_eyelets:5,mags:pouch_pistol_mag:2,0,0,0,0,0,0,0,,0,,,Weaves into PALS or slides on a belt
+ammo_case_alice_0,carrier,belt_eyelets:9|belt_slide:9,mags:pouch_rifle_mag:3,0,0,0,0,0,0,0,,0,,,Slide keepers on a web belt
+pouch_utility_0,carrier,pals_webbing:3|belt_slide:9|belt_eyelets:9,,1.5,0,0,0,0,0,0,,0,,,Weaves into PALS or slides on a belt
+pouch_admin_0,carrier,pals_webbing:4,,0.8,0,0,0,0,0,0,,0,,,Weaves into PALS
+pouch_ifak_0,carrier,pals_webbing:4|belt_slide:10|belt_eyelets:10,,1.2,0,0,0,0,0,0,,0,,,Weaves into PALS or slides on a belt
+pouch_dump_0,carrier,pals_webbing:2|belt_slide:6|belt_eyelets:6,,3,0,0,0,0,0,0,,0,,,Weaves into PALS or slides on a belt
+canteen_cover_0,carrier,belt_eyelets:9|pals_webbing:3,,1,0,0,0,0,0,0,,0,,,M-1910 hooks or PALS
+hydration_carrier_0,carrier,pals_webbing:6,,0,0,0,0,0,0,0,,0,,water_capacity_l=3,Weaves into back PALS
+pistol_belt_0,host,,belt:belt_eyelets:70,0,0,0,0,0,0,0,,0,,,Worn at the waist (no waist slot yet)
+battle_belt_0,host,,pals:pals_webbing:12,0,0,0,0,0,0,0,,0,,,Worn at the waist (no waist slot yet)
+plate_sapi_m_0,armor,plate_pocket:1,,0,0.25,0,0,0,0,0,,0,,size_mm=241x318|backing=UHMWPE,Slides into a plate pocket
+plate_esapi_m_0,armor,plate_pocket:1,,0,0.28,0,0,0,0,0,,0,,size_mm=241x318|nij_level=RF3,Slides into a plate pocket
+plate_steel_rf1_0,armor,plate_pocket:1,,0,0.25,0,0,0,0,0,,0,,size_in=10x12|nij_level=RF1,Slides into a plate pocket
+plate_pe_rf1_0,armor,plate_pocket:1,,0,0.25,0,0,0,0,0,,0,,size_in=10x12|nij_level=RF1,Slides into a plate pocket
+plate_ceramic_rf2_0,armor,plate_pocket:1,,0,0.26,0,0,0,0,0,,0,,size_in=10x12|nij_level=RF2,Slides into a plate pocket
+side_armor_plate_0,armor,side_plate_pocket:1,,0,0.04,0,0,0,0,0,,0,,size_in=6x8,Slides into a side plate pocket
+trauma_pad_0,armor,trauma_pad_pocket:1,,0,0.02,0,0,0,0,0,,0,,,Slides behind the plate
+cummerbund_0,adapter,carrier_cummerbund:1,plates:side_plate_pocket:2|pals:pals_webbing:8,0,0,0,0,0,0,0,,0,,,Wraps the carrier sides
+outer_tactical_vest_0,host,,front:plate_pocket:1|back:plate_pocket:1|sides:side_plate_pocket:2|collar:armor_collar_mount:1|groin:vest_groin_mount:1|shoulders:vest_shoulder_mount:1|pals:pals_webbing:12,0,0,0,0,0,0,0,,0,,,Worn on the chest slot
+groin_protector_0,armor,vest_groin_mount:1,,0,0.03,0,0,0,0,0,,0,,,Hangs from the vest hem
+neck_protector_0,armor,armor_collar_mount:1,,0,0.03,0,0,0,0,0,,0,,,Fastens to the vest collar
+deltoid_protectors_0,armor,vest_shoulder_mount:1,,0,0.04,0,0,0,0,0,,0,,,Fasten to the vest shoulders
+tassets_plate_0,armor,breastplate_fittings:1,,0,0.06,0,0,0,0,0,,0,,,Buckled to the breastplate
+plackart_0,armor,breastplate_fittings:1,,0,0.05,0,0,0,0,0,,0,,,Riveted or strapped over the breastplate
+besagews_0,armor,arming_points:1,,0,0.02,0,0,0,0,0,,0,,,Laced to the arming points
+mail_voiders_0,armor,arming_points:1,,0,0.03,0,0,0,0,0,,0,,,Tied to the arming points
+bevor_0,armor,breastplate_fittings:1,,0,0.06,0,0,0,0,0,,0,,,Strapped at the breastplate top
+aventail_0,armor,helmet_vervelles:1,,0,0.08,0,0,0,0,0,,0,,,Laced on the vervelles
+menpo_0,armor,helmet_tie_cords:1,,0,0.05,0,0,0,0,0,,0,,,Held by the chin cord
+sode_0,armor,do_shoulder_cords:1,,0,0.05,0,0,0,0,0,,0,,,Tied to the shoulder cords
+haidate_0,armor,do_waist_cords:1,,0,0.06,0,0,0,0,0,,0,,,Tied at the waist
+crest_horsehair_0,crest,crest_holder:1,,0,0,0,0,0,0,0,,0,,,Set in the crest holder
+plume_feathers_0,crest,crest_holder:1,,0,0,0,0,0,0,0,,0,,,Set in the crest holder
+maedate_0,crest,crest_holder:1,,0,0,0,0,0,0,0,,0,,,Set in the crest holder
+stirnpanzer_0,armor,helmet_brow_lugs:1,,0,0.08,0,0,0,0,0,,0,,,Hangs on the side lugs
+nvg_shroud_0,adapter,nvg_shroud_holes:1,arm:nvg_shroud_socket:1,0,0,0,0,0,0,0,,0,,,Bolted to the helmet front
+nvg_mount_0,adapter,nvg_shroud_socket:1,nvg:nvg_dovetail:1,0,0,0,0,0,0,0,,0,,,Locks into the shroud
+helmet_counterweight_0,helmet_part,helmet_rear_panel:1,,0,0,0,0,0,0,0,,0,,,Sticks to the rear panel
+mandible_guard_0,helmet_part,helmet_side_rail:2,,0,0.05,0,0,0,0,0,,0,,,Bolts to both side rails
+ballistic_visor_0,helmet_part,helmet_side_rail:2,,0,0.08,0,0,0,0,0,,0,,,Fixes to both side rails
+helmet_cover_camo_0,cover,helmet_cover_fit:1,,0,0,0,0,0,0,0,,0,,,Stretched over the shell
+helmet_net_0,cover,helmet_cover_fit:1,,0,0,0,0,0,0,0,,0,,,Stretched over the shell
+helmet_cover_1916_0,cover,helmet_cover_fit:1,,0,0,0,0,0,0,0,,0,,,Tied over the shell
+visor_riot_0,helmet_part,helmet_visor_pivot:1,,0,0.03,0,0,0,0,0,,0,,,Hinges on the visor pivots
+visor_motorcycle_0,helmet_part,helmet_visor_pivot:1,,0,0.02,0,0,0,0,0,,0,,,Hinges on the visor pivots
+face_shield_firefighter_0,helmet_part,helmet_visor_pivot:1,,0,0.01,0.05,0,0,0,0,,0,,,Hinges on the visor pivots
+face_shield_industrial_0,helmet_part,hard_hat_slot:2,,0,0.02,0,0,0.05,0,0,,0,,,Clips into both side slots
+earmuffs_hard_hat_0,helmet_part,hard_hat_slot:2,,0,0,0,0,0,0,0,,0,,,Clips into both side slots
+shield_boss_iron_0,shield_part,shield_boss_hole:1,,0,0.03,0,0,0,0,0,,0,,,Riveted over the boss hole
+umbo_scutum_0,shield_part,shield_boss_hole:1,,0,0.03,0,0,0,0,0,,0,,,Riveted over the boss hole
+targe_boss_brass_0,shield_part,shield_boss_hole:1,,0,0.02,0,0,0,0,0,,0,,,Nailed at the targe centre
+enarmes_0,shield_part,shield_arm_straps:1,,0,0,0,0,0,0,0,,0,,,Riveted inside the shield
+guige_0,shield_part,shield_guige_loops:1,,0,0,0,0,0,0,0,,0,,,Fastens to the guige fixings
+porpax_antilabe_0,shield_part,shield_arm_straps:1,,0,0,0,0,0,0,0,,0,,,Fixed inside the shield
+shield_rim_rawhide_0,shield_part,shield_rim:1,,0,0.01,0,0,0,0,0,,0,,,Stitched over the rim
+shield_rim_iron_0,shield_part,shield_rim:1,,0,0.01,0,0,0,0,0,,0,,,Clamped on the rim
+riot_shield_handle_0,shield_part,shield_grip:1,,0,0,0,0,0,0,0,,0,,,Bolted inside the shield
+riot_shield_arm_strap_0,shield_part,shield_arm_straps:1,,0,0,0,0,0,0,0,,0,,,Fixed inside the shield
+viewport_ballistic_0,shield_part,shield_viewport_frame:1,,0,0,0,0,0,0,0,,0,,,Set in the viewport frame; its protection is counted in the shield
+shield_cover_plains_0,shield_part,shield_face:1,,0,0,0,0,0,0,0,,0,,,Drawn over the face
+mgobo_0,shield_part,shield_staff_loops:1,,0,0,0,0,0,0,0,,0,,,Lashed through the staff loops
+# --- Items that already existed: hosts, carried weapons and ammunition ---
+rifle_semi_0,host,long_gun_scabbard:1,top:rail_picatinny:20|fore:rail_mlok:12|muzzle:muzzle_thread_22cal:1|lug:bayonet_lug:1|magwell:magwell_stanag:1|chamber:ammo_556x45:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Given the M16-family pattern: flat-top rail and M-LOK handguard and butt trap
+rifle_0,host,long_gun_scabbard:1,magwell:magwell_ak:1|chamber:ammo_762x39:1|muzzle:muzzle_thread_30cal:1|lug:bayonet_lug:1|side:scope_side_rail:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Given the AK pattern: side scope rail and kit in the butt
+sniper_0,host,,top:rail_picatinny:20|muzzle:muzzle_thread_30cal:1|magwell:magwell_762_box:1|chamber:ammo_762x51:1|sling:sling_mount:2|fore_stud:sling_swivel_stud:1|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Given a 7.62x51 mm detachable-box bolt action
+rifle_bolt_0,host,long_gun_scabbard:1,base:rail_picatinny:10|guide:stripper_clip_guide:1|magazine:ammo_762x51:5|chamber:ammo_762x51:1|lug:bayonet_lug:1|sling:sling_mount:2|fore_stud:sling_swivel_stud:1|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Five-round fixed magazine loaded singly or by stripper clip
+rifle_lever_0,host,long_gun_scabbard:1,tube:ammo_3030:6|chamber:ammo_3030:1|base:rail_weaver:5|sling:sling_mount:2|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Tube magazine loaded through the side gate
+rifle_rimfire_0,host,long_gun_scabbard:1,magwell:magwell_rotary_22:1|chamber:ammo_22lr:1|top:rail_dovetail_3_8in:10|muzzle:muzzle_thread_22lr:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Rotary magazine and grooved receiver
+air_rifle_0,host,,chamber:ammo_air_pellet_177:1|top:rail_dovetail_11mm:12|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Single-shot break barrel with an 11 mm dovetail
+pistol_0,host,holster_handgun:1,magwell:magwell_pistol_9mm:1|chamber:ammo_9x19:1|rail:rail_picatinny:2|slide:pistol_optic_cut:1,0,0,0,0,0,0,0,,0,,,Frame rail and slide cut; the barrel is not threaded
+revolver_0,host,holster_handgun:1,cylinder:revolver_cylinder:1|chambers:ammo_38spl:6,0,0,0,0,0,0,0,,0,,,Swing-out six-shot cylinder
+revolver_percussion_0,carried,holster_handgun:1,,0,0,0,0,0,0,0,,0,,,Loaded with loose powder and ball; no cartridge kind
+pistol_flintlock_0,carried,holster_handgun:1,,0,0,0,0,0,0,0,,0,,,Pistol ball has no item yet
+shotgun_0,host,long_gun_scabbard:1,tube:ammo_12ga:4|chamber:ammo_12ga:1|muzzle:choke_thread:1|side:shotgun_receiver_side:1|sling:sling_mount:2|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Tube-fed repeater
+shotgun_pump_0,host,long_gun_scabbard:1,tube:ammo_12ga:4|chamber:ammo_12ga:1|muzzle:choke_thread:1|side:shotgun_receiver_side:1|sling:sling_mount:2|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Tube-fed pump action
+shotgun_break_0,host,long_gun_scabbard:1,chambers:ammo_12ga:2|muzzle:choke_thread:2|sling:sling_mount:2|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Two barrels each with a choke thread
+musket_0,host,,bore:ammo_musket_ball:1|socket:bayonet_socket_mount:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Muzzle-loaded with ball or paper cartridge
+matchlock_0,host,,bore:ammo_musket_ball:1|plug:muzzle_bore:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,A plug bayonet fills the same bore the ball needs
+rifle_muzzleloader_0,host,,bore:ammo_rifle_ball:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Muzzle-loaded with a patched ball
+cannon_0,host,,bore:ammo_round_shot_6pdr:1,0,0,0,0,0,0,0,,0,,,Muzzle-loaded with round shot
+bow_recurve_0,host,bow_case:1,nock:ammo_arrow:1|stab:bow_stabiliser_bushing:1|riser:bow_accessory_holes:3|rest:bow_rest_mount:2|string:bowstring:4,0,0,0,0,0,0,0,,0,,,Modern target riser
+bow_compound_0,host,,nock:ammo_arrow:1|stab:bow_stabiliser_bushing:1|riser:bow_accessory_holes:2|rest:bow_rest_mount:1|string:bowstring:4,0,0,0,0,0,0,0,,0,,,Modern compound riser
+bow_self_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
+bow_long_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
+bow_horse_0,host,bow_case:1,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Short composite bow that fits a gorytos
+bow_yumi_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
+crossbow_0,host,,nock:ammo_crossbow_bolt:1|top:rail_picatinny:10|quiver:crossbow_quiver_bracket:1|spanning:crossbow_spanning_mount:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Modern crossbow
+arbalest_0,host,,nock:ammo_crossbow_bolt:1|spanning:crossbow_spanning_mount:1,0,0,0,0,0,0,0,,0,,,Spanned by windlass or cranequin
+sling_0,host,,pouch:ammo_sling_shot:1,0,0,0,0,0,0,0,,0,,,
+sling_braided_0,host,,pouch:ammo_sling_shot:1,0,0,0,0,0,0,0,,0,,,
+staff_sling_0,host,,pouch:ammo_sling_shot:1,0,0,0,0,0,0,0,,0,,,
+blowgun_0,host,,bore:ammo_blowgun_dart:1,0,0,0,0,0,0,0,,0,,,
+atlatl_0,host,,spur:ammo_atlatl_dart:1,0,0,0,0,0,0,0,,0,,,
+lance_0,carried,lance_rest:1,,0,0,0,0,0,0,0,,0,,,Bears on a lance rest when couched
+cartridge_rifle_556_0,carried,ammo_556x45:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_rifle_762_short_0,carried,ammo_762x39:1,,0,0,0,0,0,0,0,,0,,,
+bullet_rifle_0,carried,ammo_762x39:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_rifle_full_0,carried,ammo_762x51:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_rifle_rimmed_30_0,carried,ammo_3030:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_rimfire_22_0,carried,ammo_22lr:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_pistol_9mm_0,carried,ammo_9x19:1,,0,0,0,0,0,0,0,,0,,,
+bullet_pistol_0,carried,ammo_9x19:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_pistol_45_0,carried,ammo_45acp:1,,0,0,0,0,0,0,0,,0,,,
+cartridge_revolver_38_0,carried,ammo_38spl:1,,0,0,0,0,0,0,0,,0,,,
+shotshell_birdshot_0,carried,ammo_12ga:1,,0,0,0,0,0,0,0,,0,,,
+shotshell_buckshot_0,carried,ammo_12ga:1,,0,0,0,0,0,0,0,,0,,,
+shotshell_slug_0,carried,ammo_12ga:1,,0,0,0,0,0,0,0,,0,,,
+musket_ball_0,carried,ammo_musket_ball:1,,0,0,0,0,0,0,0,,0,,,
+paper_cartridge_0,carried,ammo_musket_ball:1|paper_cartridge:1,,0,0,0,0,0,0,0,,0,,,Torn and loaded as one ball and charge or kept in a cartridge box
+rifle_ball_0,carried,ammo_rifle_ball:1,,0,0,0,0,0,0,0,,0,,,
+minie_ball_0,carried,ammo_minie_58:1,,0,0,0,0,0,0,0,,0,,,
+air_pellet_0,carried,ammo_air_pellet_177:1,,0,0,0,0,0,0,0,,0,,,
+cannonball_iron_0,carried,ammo_round_shot_6pdr:1,,0,0,0,0,0,0,0,,0,,,
+arrow_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+arrow_broadhead_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+arrow_field_point_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+arrow_bodkin_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+arrow_stone_point_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+arrow_blunt_0,carried,ammo_arrow:1,,0,0,0,0,0,0,0,,0,,,
+bolt_crossbow_0,carried,ammo_crossbow_bolt:1,,0,0,0,0,0,0,0,,0,,,
+bolt_broadhead_0,carried,ammo_crossbow_bolt:1,,0,0,0,0,0,0,0,,0,,,
+bolt_field_point_0,carried,ammo_crossbow_bolt:1,,0,0,0,0,0,0,0,,0,,,
+bolt_quarrel_0,carried,ammo_crossbow_bolt:1,,0,0,0,0,0,0,0,,0,,,
+sling_stone_0,carried,ammo_sling_shot:1,,0,0,0,0,0,0,0,,0,,,
+sling_bullet_lead_0,carried,ammo_sling_shot:1,,0,0,0,0,0,0,0,,0,,,
+sling_bullet_clay_0,carried,ammo_sling_shot:1,,0,0,0,0,0,0,0,,0,,,
+blowgun_dart_0,carried,ammo_blowgun_dart:1,,0,0,0,0,0,0,0,,0,,,
+atlatl_dart_0,carried,ammo_atlatl_dart:1,,0,0,0,0,0,0,0,,0,,,
+gun_holster_0,carrier,belt_slide:6|belt_eyelets:6,gun:holster_handgun:1,0,0,0,0,0,0,0,,0,,,Slides on a belt
+holster_shoulder_0,host,,gun:holster_handgun:1,0,0,0,0,0,0,0,,0,,,Worn as a harness (no slot yet)
+quiver_0,host,,arrows:ammo_arrow:24,0,0,0,0,0,0,0,,0,,,Worn on the back slot
+quiver_hip_0,carrier,belt_slide:8|belt_eyelets:8,arrows:ammo_arrow:12,0,0,0,0,0,0,0,,0,,,Hangs from a belt
+gorytos_0,carrier,belt_slide:10,bow:bow_case:1|arrows:ammo_arrow:30,0,0,0,0,0,0,0,,0,,,Hangs from the belt
+ammo_pouch_0,carrier,belt_slide:8|belt_eyelets:8|pals_webbing:2,,0.5,0,0,0,0,0,0,,0,,,On a belt or PALS
+scabbard_sword_0,carrier,frog_loop:1|scabbard_hanger:1,blade:scabbard_straight:1,0,0,0,0,0,0,0,,0,,,Hangs from a frog or hangers
+sheath_knife_0,carrier,belt_slide:5|belt_eyelets:5|pals_webbing:2,blade:sheath_knife:1,0,0,0,0,0,0,0,,0,,,On a belt or PALS
+baldric_0,host,,hangers:scabbard_hanger:1,0,0,0,0,0,0,0,,0,,,Worn over the shoulder (no slot yet)
+scabbard_rifle_0,carrier,saddle_rigging:1,gun:long_gun_scabbard:1,0,0,0,0,0,0,0,,0,,,Strapped to a saddle (no saddle item yet)
+bandolier_0,host,,loops:ammo_762x51:50,0,0,0,0,0,0,0,,0,,,Worn across the chest (no slot yet)
+belt_0,host,,belt:belt_slide:60,0,0,0,0,0,0,0,,0,,,Worn at the waist (no waist slot yet)
+headlamp_0,carried,helmet_lamp_bracket:1|helmet_side_rail:1,,0,0,0,0,0,0,0,,0,,,Its strap goes round a helmet or it clips to a bracket
+knife_utility_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+knife_combat_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+knife_stone_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+knife_hunting_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+dagger_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+dagger_rondel_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+stiletto_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+dirk_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+seax_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+kukri_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+tanto_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+karambit_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+jambiya_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+kris_0,carried,sheath_kris:1,,0,0,0,0,0,0,0,,0,,,
+katar_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+bowie_knife_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+machete_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+bolo_0,carried,sheath_knife:1,,0,0,0,0,0,0,0,,0,,,
+sword_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+bronze_sword_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+xiphos_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+gladius_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+spatha_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+sword_viking_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+arming_sword_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+longsword_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+jian_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+rapier_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+smallsword_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+broadsword_basket_0,carried,scabbard_straight:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+falchion_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+katana_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+wakizashi_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+dao_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+sabre_cavalry_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+scimitar_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+talwar_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+cutlass_0,carried,scabbard_curved:1,hilt:sword_hilt:1,0,0,0,0,0,0,0,,0,,,
+plate_carrier_0,host,,front:plate_pocket:1|back:plate_pocket:1|front_pad:trauma_pad_pocket:1|back_pad:trauma_pad_pocket:1|front_pals:pals_webbing:6|back_pals:pals_webbing:6|sides:carrier_cummerbund:1,0,0,0,0,0,0,0,,0,,,Empty carrier; its armor comes from what goes in it
+soft_armor_iiia_0,host,,front_pad:trauma_pad_pocket:1,0,0,0,0,0,0,0,,0,,,Pocket for a trauma pad
+soft_armor_ii_0,host,,front_pad:trauma_pad_pocket:1,0,0,0,0,0,0,0,,0,,,Pocket for a trauma pad
+soft_armor_iia_0,host,,front_pad:trauma_pad_pocket:1,0,0,0,0,0,0,0,,0,,,Pocket for a trauma pad
+arming_doublet_0,host,,points:arming_points:4,0,0,0,0,0,0,0,,0,,,Points for arm defences and voiders and besagews
+cuirass_plate_0,host,,front:breastplate_fittings:4,0,0,0,0,0,0,0,,0,,,Fittings for a lance rest and plackart and tassets and bevor
+cuirass_proofed_0,host,,front:breastplate_fittings:3,0,0,0,0,0,0,0,,0,,,Fittings for tassets and a bevor
+laced_plate_cuirass_0,host,,shoulders:do_shoulder_cords:1|waist:do_waist_cords:1,0,0,0,0,0,0,0,,0,,,Cords for sode and haidate
+pauldrons_plate_0,armor,arming_points:1|breastplate_fittings:1,,0,0.08,0,0,0,0,0,,0,,,Pointed to the doublet or strapped to the breastplate
+arm_harness_plate_0,armor,arming_points:1,,0,0.12,0,0,0,0,0,,0,,,Pointed to the doublet at the shoulder
+vambraces_plate_0,armor,arming_points:1,,0,0.05,0,0,0,0,0,,0,,,Strapped on the forearm; carried by the doublet points here for want of an arm slot
+helmet_combat_0,host,,front:nvg_shroud_holes:1|rails:helmet_side_rail:4|rear:helmet_rear_panel:2|cover:helmet_cover_fit:1,0,0,0,0,0,0,0,,0,,,Modern shell with shroud holes and rails
+helmet_hard_0,host,,slots:hard_hat_slot:2|lamp:helmet_lamp_bracket:1,0,0,0,0,0,0,0,,0,,,Cap-style hard hat
+helmet_firefighter_0,host,,visor:helmet_visor_pivot:1:face_shield_firefighter_0|lamp:helmet_lamp_bracket:1,0,0,0,0,0,0,0,,0,,,Face shield fitted as found
+helmet_riot_0,host,,visor:helmet_visor_pivot:1:visor_riot_0,0,0,0,0,0,0,0,,0,,,Visor fitted as found
+helmet_motorcycle_0,host,,visor:helmet_visor_pivot:1:visor_motorcycle_0,0,0,0,0,0,0,0,,0,,,Visor fitted as found
+helmet_bascinet_visored_0,host,,neck:helmet_vervelles:1:aventail_0,0,0,0,0,0,0,0,,0,,,Aventail fitted as found
+helmet_conical_steppe_0,host,,neck:helmet_vervelles:1:aventail_0,0,0,0,0,0,0,0,,0,,,Mail curtain fitted as found
+helmet_turban_0,host,,neck:helmet_vervelles:1:aventail_0,0,0,0,0,0,0,0,,0,,,Mail curtain fitted as found
+spangenhelm_0,host,,neck:helmet_vervelles:1,0,0,0,0,0,0,0,,0,,,Can take a mail aventail
+helmet_kabuto_0,host,,crest:crest_holder:1|cords:helmet_tie_cords:1,0,0,0,0,0,0,0,,0,,,Crest holder and chin cord
+helmet_imperial_gallic_0,host,,crest:crest_holder:1,0,0,0,0,0,0,0,,0,,,Crest holder
+helmet_montefortino_0,host,,crest:crest_holder:1,0,0,0,0,0,0,0,,0,,,Top knob for a plume
+helmet_corinthian_0,host,,crest:crest_holder:1,0,0,0,0,0,0,0,,0,,,Crest holder
+helmet_steel_deep_1916_0,host,,brow:helmet_brow_lugs:1|cover:helmet_cover_fit:1,0,0,0,0,0,0,0,,0,,,Side lugs and cover
+helmet_steel_pot_0,host,,cover:helmet_cover_fit:1,0,0,0,0,0,0,0,,0,,,Net or cover
+shield_round_0,host,,arm:shield_arm_straps:1:enarmes_0|guige:shield_guige_loops:1,0,0,0,0,0,0,0,,0,,,Arm straps fitted as found
+shield_round_wooden_0,host,,boss:shield_boss_hole:1:shield_boss_iron_0|rim:shield_rim:1|guige:shield_guige_loops:1,0,0,0,0,0,0,0,,0,,,Iron boss fitted as found
+shield_kite_0,host,,arm:shield_arm_straps:1:enarmes_0|guige:shield_guige_loops:1,0,0,0,0,0,0,0,,0,,,Enarmes fitted as found
+shield_heater_0,host,,arm:shield_arm_straps:1:enarmes_0|guige:shield_guige_loops:1,0,0,0,0,0,0,0,,0,,,Enarmes fitted as found
+scutum_0,host,,boss:shield_boss_hole:1:umbo_scutum_0|rim:shield_rim:1,0,0,0,0,0,0,0,,0,,,Boss fitted as found
+targe_0,host,,arm:shield_arm_straps:1:enarmes_0|boss:shield_boss_hole:1:targe_boss_brass_0,0,0,0,0,0,0,0,,0,,,Enarmes and brass boss fitted as found
+hoplon_0,host,,arm:shield_arm_straps:1:porpax_antilabe_0,0,0,0,0,0,0,0,,0,,,Porpax and antilabe fitted as found
+shield_riot_0,host,,hand:shield_grip:1:riot_shield_handle_0|arm:shield_arm_straps:1:riot_shield_arm_strap_0,0,0,0,0,0,0,0,,0,,,Handle and strap fitted as found
+shield_ballistic_0,host,,viewport:shield_viewport_frame:1:viewport_ballistic_0|light:rail_picatinny:6|hand:shield_grip:1,0,0,0,0,0,0,0,,0,,,Viewport fitted as found
+shield_cowhide_0,host,,staff:shield_staff_loops:1:mgobo_0,0,0,0,0,0,0,0,,0,,,Staff fitted as found
+shield_rawhide_plains_0,host,,face:shield_face:1:shield_cover_plains_0,0,0,0,0,0,0,0,,0,,,Painted cover fitted as found

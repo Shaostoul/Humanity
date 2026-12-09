@@ -6647,6 +6647,7 @@ Manhattan/service-height auto-router that runs pipes up to the ceiling and down 
 approximate and drift as data grows; run `just data-counts` for live figures.)
 - Data: `data/items.csv`
 - Real equipment sets (2026-12-08), each cited row by row in `docs/reference/research/2026-12-08-items/`: kitchen utensils and cookware (123 items, 13 held tools), weapons and their ammunition (142 items, 113 rows in `data/equipment.csv`), and body armor, helmets and shields (99).
+- Weapon, armor and shield attachments (2026-12-08, `attachments.md` in the same folder): 156 items (sights and scopes, lights and lasers, slings, bipods, suppressors and chokes, bayonets, magazines and loaders, scabbards, frogs, holsters and quivers, PALS pouches and belts, rifle plates and vest protectors, historical harness and helmet pieces, NVG mounts and visors, shield bosses, straps, rims and viewports). What mounts on what is data: `data/attachments.csv` (310 rows, incl. the weapon-to-ammunition map) over `data/mount_kinds.csv` (107 kinds: rails, PALS, plate pockets, bayonet lugs, calibres, vervelles, boss openings), schemas `schemas/attachment.toml` and `schemas/mount_kind.toml`. NOT WIRED YET: no code reads the two files; the runtime home is `HardpointSlot` in `crates/humanity-core/src/ecs/components.rs`.
 
 ### Recipes Database
 ~444 recipes for crafting and construction.

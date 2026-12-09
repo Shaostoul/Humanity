@@ -115,16 +115,20 @@ consumed instantly (food, seeds) or are indestructible."""
 constraints = "Must be >= 0"
 examples = [0, 60, 100, 500, 2000]
 
-[fields.volume_liters]
+[fields.volume_l]
 type = "float"
 required = false
 default = 0.0
 description = """
-Volume of the item in liters. Used for two purposes:
-1. Container items: how much storage space the container provides.
-2. All items: how much space this item occupies inside a container.
-If omitted or 0, the game estimates volume from weight and base_material density."""
-constraints = "Must be >= 0"
+Space one unit takes in litres, read by ItemRegistry::from_csv (ItemRow.volume_l in
+crates/humanity-systems/src/inventory/mod.rs) and counted against a pack or container's volume.
+The column is named volume_l: a column under any other name (volume_liters was this schema's old
+spelling) is ignored, because the loader maps columns by header name.
+If omitted or 0 the volume is UNKNOWN and the volume gate is skipped: the item takes no room at
+all. The game never estimates it at run time. scripts/gen-item-volumes.js writes an estimate
+offline from mass, base_material density and a packing fraction per category; the 2026-12-08
+equipment sets (docs/reference/research/2026-12-08-items/) use the stowed outer size instead."""
+constraints = "Must be > 0 for anything that should take room."
 examples = [0.5, 2.0, 50.0, 200.0]
 
 [fields.content_class]
@@ -135,15 +139,15 @@ description = """
 What this item IS, physically, for container compatibility. A container is
 typed (data/containers/types.csv) and only safely holds certain content
 classes; storing the wrong class DAMAGES and eventually BREAKS the container
-(e.g. pouring cement — a dry_goods solid — into a dairy/liquid tank). Most
+(e.g. pouring cement, a dry_goods solid, into a dairy/liquid tank). Most
 items are dry solids and default to 'solid'. Tag genuine liquids, gases,
 cryogenics, foods, fuels, and hazardous materials with their real class so the
 compatibility check (ContainerRegistry::check) routes them to the right vessel.
 Must match a class id in data/containers/content_classes.ron."""
 constraints = "One of: solid, dry_goods, liquid, water, liquid_cryogenic, gas, compressed, food, flammable, corrosive, hazmat, toxic"
 valid_values = [
-    "solid",            # generic dry solid — packaged goods, hardware, blocks
-    "dry_goods",        # loose dry bulk — grain, powder, sand, dry cement
+    "solid",            # generic dry solid: packaged goods, hardware, blocks
+    "dry_goods",        # loose dry bulk: grain, powder, sand, dry cement
     "liquid",           # generic non-cryogenic liquid at ambient pressure
     "water",            # potable water (food-safe sealed liquid container)
     "liquid_cryogenic", # liquid N2 / liquid CO2 (insulated pressure tank)
@@ -160,8 +164,13 @@ examples = ["solid", "water", "food", "flammable", "liquid_cryogenic"]
 [fields.description]
 type = "string"
 required = true
-description = "One-sentence description of the item. Shown in tooltips and the encyclopedia."
-constraints = "Keep under 80 characters. Start with a capital letter, no trailing period needed."
+description = """
+Description of the item, shown in tooltips and the encyclopedia. Older rows are a short phrase;
+the 2026-12-08 equipment sets write one or two sentences saying what the item is, who used it
+and when, and what it does (481 rows were over 80 characters on 2026-12-08, so that old limit is
+gone). The file has no quoting: a comma in a description splits the row, and the loader then
+reads the wrong columns or drops the row."""
+constraints = "No commas. Start with a capital letter, no trailing period. Plain English, no em dashes."
 examples = [
     "Basic short-sleeve cotton shirt",
     "Curved claw hammer for nails and light demolition",
@@ -231,4 +240,4 @@ breakdown = """
   stack_size     = 1                (one per inventory slot)
   durability     = 300              (breaks after 300 uses)
   description    = Curved claw hammer for nails and light demolition
-  content_class  = solid             (a dry solid — stores in any solid-class container)"""
+  content_class  = solid             (a dry solid: stores in any solid-class container)"""

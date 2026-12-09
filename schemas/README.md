@@ -38,6 +38,8 @@ files into the data directory and the game loads them.
 | `faction.toml` | Governments, guilds, corporations, alien civs | RON |
 | `skill.toml` | Combat, crafting, survival, magic skills | CSV |
 | `equipment_slot.toml` | Wearable slots, armor layers, accessories | CSV |
+| `attachment.toml` | What mounts on what: scopes on rails, plates in carriers, pouches on PALS, swords in scabbards, aventails on helmets, bosses on shields, cartridges in chambers (not read by code yet) | CSV (`data/attachments.csv`) |
+| `mount_kind.toml` | The kinds of mount those rows name: rails, PALS, plate pockets, bayonet lugs, calibres, vervelles, boss openings (not read by code yet) | CSV (`data/mount_kinds.csv`) |
 | `container.toml` | Chests, backpacks, tanks, fridges, silos | CSV |
 | `status_effect.toml` | Buffs, debuffs, diseases, environmental effects | CSV |
 | `weather.toml` | Rain, storms, fog, sandstorms, meteor showers | RON |

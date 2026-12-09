@@ -1,0 +1,117 @@
+# HumanityOS Mount Kind Schema
+# Defines the format for data/mount_kinds.csv
+#
+# A mount kind is a kind of place where one item attaches to another: a Picatinny rail, PALS
+# webbing, a plate pocket, a bayonet lug, a scabbard mouth, a helmet's vervelles, a shield's boss
+# opening, or the chamber of a rifle (each cartridge calibre is a kind, so the weapon-to-ammunition
+# map is data). data/attachments.csv names these ids in its fits and offers columns
+# (schemas/attachment.toml). A new standard is a new row here, never a code change
+# (docs/design/infinite-of-x.md).
+#
+# One kind can stand for a family whose members do not really interchange, and its description
+# says so (bayonet_lug stands for every bayonet pattern; in life a bayonet fits only its own rifle
+# family). Split a kind when the game needs the difference, not before: adding kinds is cheap,
+# while renaming one touches every attachments row that names it.
+#
+# (First set curated 2026-12-08 with the attachments pass:
+# docs/reference/research/2026-12-08-items/attachments.md.)
+#
+# File format: CSV (comma-separated, # lines are comments, the first other line is the header).
+# Text fields hold no commas: the file has no quoting. Line endings CRLF like the rest of data/.
+# Referenced by: data/attachments.csv (fits and offers).
+#
+# NOT WIRED YET (2026-12-08): no code reads this file. It is meant to become the `kind` of
+# HardpointSlot in crates/humanity-core/src/ecs/components.rs (the loader request is in
+# schemas/attachment.toml). A kind no attachments row names is dead data; a kind that rows fit but
+# nothing offers (or the reverse) is allowed and means content is missing, not that the row is wrong.
+
+# ---------------------------------------------------------------------------
+# FIELD DEFINITIONS
+# ---------------------------------------------------------------------------
+
+[fields.id]
+type = "string"
+required = true
+description = """
+Unique identifier, named in data/attachments.csv. Snake_case. Ammunition kinds start with ammo_
+and name the calibre (ammo_556x45, ammo_12ga); kinds that name a standard keep its name
+(rail_picatinny, rail_mlok, pals_webbing).
+A renamed id must be renamed in every attachments row that names it in the same change, or those
+rows can no longer mount there and nothing says so."""
+constraints = "snake_case, unique."
+example = "rail_picatinny"
+
+[fields.name]
+type = "string"
+required = true
+description = "Display name shown in tooltips and the encyclopedia."
+constraints = "Plain words, under 40 characters, no commas."
+example = "Picatinny rail"
+
+[fields.family]
+type = "string"
+required = true
+description = """
+Group for sorting and the encyclopedia. It changes no behaviour."""
+valid_values = ["rail", "ring", "sling", "muzzle", "feed", "ammunition", "stock", "bow", "crossbow", "carry", "belt", "carrier", "armor", "helmet", "shield"]
+example = "rail"
+
+[fields.unit]
+type = "string"
+required = true
+description = """
+The unit that amounts (attachments fits) and capacities (attachments offers) are counted in for
+this kind. slot = rail slots spanned; column = 1.5 in PALS columns; cm = length along a belt or
+dovetail; item = one item per unit; round = one cartridge, arrow, bolt or other projectile; end =
+one sling end. Every unit but cm counts whole numbers.
+A wrong unit makes every amount on the kind meaningless: a pouch that takes 2 columns on a kind
+counted in cm would fit two centimetres of belt."""
+valid_values = ["slot", "column", "cm", "item", "round", "end"]
+example = "slot"
+
+[fields.standard]
+type = "string"
+required = true
+description = """
+The real standard, specification or pattern the kind follows (MIL-STD-1913, Draft STANAG 4179,
+5.56x45mm NATO), its date where that matters, or `none`. Lets a content agent check a fit
+against the real world rather than guess."""
+constraints = "No commas. `none` when there is no standard."
+example = "MIL-STD-1913; NATO STANAG 4694"
+
+[fields.description]
+type = "string"
+required = true
+description = """
+What the place is and how things attach to it, in plain words, and what the amount means. Say
+here when one kind stands for several real patterns that do not interchange."""
+constraints = "No commas. Plain English, no em dashes."
+example = "Rail of T-shaped ridges with cross slots 0.206 in wide at 0.394 in centres; a mount clamps on and its lug sits in a slot. Amount is the slots a mount spans"
+
+# ---------------------------------------------------------------------------
+# EXAMPLES
+# ---------------------------------------------------------------------------
+
+[[examples]]
+id = "rail_picatinny"
+name = "Picatinny rail"
+family = "rail"
+unit = "slot"
+standard = "MIL-STD-1913; NATO STANAG 4694"
+description = "Rail of T-shaped ridges with cross slots 0.206 in wide at 0.394 in centres; a mount clamps on and its lug sits in a slot. Amount is the slots a mount spans"
+
+[[examples]]
+id = "pals_webbing"
+name = "PALS webbing"
+family = "carrier"
+unit = "column"
+standard = "MOLLE (PALS)"
+description = "Rows of 1 in webbing spaced 1 in apart and stitched every 1.5 in; a pouch weaves through. Amount is 1.5 in columns"
+
+[[examples]]
+id = "ammo_556x45"
+name = "5.56x45 mm cartridge"
+family = "ammunition"
+unit = "round"
+standard = "5.56x45mm NATO"
+description = "Small-calibre rifle cartridge of the M16 family and most NATO rifles"

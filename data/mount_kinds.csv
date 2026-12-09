@@ -1,0 +1,113 @@
+# Mount kinds: the kinds of place one item can attach to another (2026-12-08).
+# Schema: schemas/mount_kind.toml. Used by data/attachments.csv (fits and offers name these ids).
+# NOT WIRED YET: no code reads this file. The runtime home is HardpointSlot in
+# crates/humanity-core/src/ecs/components.rs (see the schema for the loader request).
+# Text fields hold no commas: the file has no quoting.
+id,name,family,unit,standard,description
+rail_picatinny,Picatinny rail,rail,slot,MIL-STD-1913; NATO STANAG 4694,Rail of T-shaped ridges with cross slots 0.206 in wide at 0.394 in centres; a mount clamps on and its lug sits in a slot. Amount is the slots a mount spans
+rail_weaver,Weaver rail,rail,slot,none (Weaver mount),Older rail with 0.180 in slots at uneven spacing; most Weaver mounts also fit a Picatinny rail but not the reverse
+rail_mlok,M-LOK slots,rail,slot,Magpul M-LOK (2014),Rows of long slots cut through a handguard; an accessory bolts on with T-nuts. Amount is the slots used
+rail_dovetail_11mm,11 mm dovetail,rail,cm,none,Dovetail groove about 11 mm wide on airgun and some rimfire receivers; rings clamp along it. Amount is length in cm
+rail_dovetail_3_8in,3/8 in dovetail,rail,cm,none,Dovetail groove 3/8 in (9.5 mm) wide on many rimfire rifles. Amount is length in cm
+scope_side_rail,Side scope rail,rail,item,Soviet side rail,Dovetail rail on the left side of a receiver that takes a clamp-on scope mount such as the PSO-1
+pistol_optic_cut,Pistol optic cut,rail,item,footprints differ by maker,Pocket milled in a pistol slide where a miniature reflex sight screws on
+scope_ring_25_4mm,1 in scope ring,ring,item,25.4 mm tube,Ring pair that clamps a scope with a 1 in (25.4 mm) main tube
+scope_ring_30mm,30 mm scope ring,ring,item,30 mm tube,Ring pair or one-piece mount for a scope with a 30 mm main tube
+scope_ring_34mm,34 mm scope ring,ring,item,34 mm tube,Ring pair for a scope with a 34 mm main tube
+sling_mount,Sling mount,sling,end,none,Swivel loop or slot where a sling end clips or threads; a host says how many ends it takes
+sling_swivel_stud,Sling swivel stud,sling,item,none,Threaded stud under a fore-end that takes a quick-detach swivel or a clamp-on bipod
+bayonet_lug,Bayonet lug,muzzle,item,patterns differ by rifle family,Lug and muzzle ring where a knife or sword bayonet locks. One kind stands for every pattern: in life a bayonet fits only its own rifle family
+bayonet_socket_mount,Socket bayonet mount,muzzle,item,none,Plain muzzle and front stud where a socket bayonet sleeve slides over the barrel and turns to lock; the gun can still be loaded and fired
+muzzle_bore,Muzzle bore (plug),muzzle,item,none,Open bore of a smoothbore gun; a plug bayonet handle pushes into it and the gun cannot fire while it is there
+muzzle_thread_22cal,.22 calibre muzzle thread,muzzle,item,thread often 1/2-28,Threaded muzzle of a 5.56 mm or other .22 calibre centrefire rifle
+muzzle_thread_22lr,.22 rimfire muzzle thread,muzzle,item,thread often 1/2-28,Threaded muzzle of a .22 rimfire rifle; a rimfire suppressor fits only here because centrefire pressure would wreck it
+muzzle_thread_30cal,.30 calibre muzzle thread,muzzle,item,thread often 5/8-24,Threaded muzzle of a 7.62 mm rifle
+muzzle_thread_9mm,9 mm pistol muzzle thread,muzzle,item,thread often 1/2-28,Extended threaded barrel of a 9 mm pistol
+choke_thread,Choke tube thread,muzzle,item,thread patterns differ by maker,Internal thread at a shotgun muzzle that takes screw-in choke tubes
+magwell_stanag,STANAG magazine well,feed,item,Draft STANAG 4179 (never ratified),Magazine well that takes the 20 and 30-round box magazines of the M16 family
+magwell_ak,AK magazine well,feed,item,none,Rock-in magazine catch of AK-pattern rifles
+magwell_762_box,7.62 mm box magazine well,feed,item,patterns differ by maker,Well of a 7.62x51 mm bolt rifle that takes a detachable box
+magwell_pistol_9mm,9 mm pistol magazine well,feed,item,patterns differ by maker,Grip well of a 9 mm self-loading pistol
+magwell_rotary_22,Rotary .22 magazine well,feed,item,none,Well under a .22 rimfire rifle for a 10-round rotary magazine
+stripper_clip_guide,Stripper clip guide,feed,item,none,Slot on the receiver that holds a stripper clip while the rounds are pushed into the fixed magazine; the empty clip then comes out
+revolver_cylinder,Revolver cylinder,feed,item,none,A swung-out cylinder that a speedloader fills all at once
+ammo_556x45,5.56x45 mm cartridge,ammunition,round,5.56x45mm NATO,Small-calibre rifle cartridge of the M16 family and most NATO rifles
+ammo_762x39,7.62x39 mm cartridge,ammunition,round,Soviet M43 (1943),Intermediate rifle cartridge of the SKS and AK family
+ammo_762x51,7.62x51 mm cartridge,ammunition,round,7.62x51mm NATO,Full-power rifle cartridge of battle rifles and precision rifles
+ammo_3030,.30-30 cartridge,ammunition,round,.30-30 Winchester,Rimmed deer cartridge of tube-fed lever rifles
+ammo_22lr,.22 Long Rifle cartridge,ammunition,round,.22 Long Rifle (1887),Small rimfire cartridge for small game and target shooting
+ammo_9x19,9x19 mm cartridge,ammunition,round,9x19mm Parabellum,The common self-loading pistol cartridge
+ammo_45acp,.45 ACP cartridge,ammunition,round,.45 ACP,Large pistol cartridge; no launcher in the data takes it yet
+ammo_38spl,.38 Special cartridge,ammunition,round,.38 Special,Rimmed revolver cartridge
+ammo_12ga,12-gauge shotshell,ammunition,round,12 gauge,The common shotgun shell
+ammo_musket_ball,Musket ball,ammunition,round,.69 to .75 calibre,Round lead ball of a smoothbore musket
+ammo_rifle_ball,Patched rifle ball,ammunition,round,.40 to .48 calibre,Round ball in a greased patch for a muzzle-loading rifle
+ammo_minie_58,.58 Minie ball,ammunition,round,.58 calibre,Conical rifle-musket bullet; no launcher in the data takes it yet
+ammo_air_pellet_177,.177 airgun pellet,ammunition,round,.177 (4.5 mm),Waisted lead pellet for air rifles
+ammo_round_shot_6pdr,6-pound round shot,ammunition,round,6-pound class,Solid iron ball for a field gun of the 6-pound class
+ammo_arrow,Arrow,ammunition,round,none,Any arrow; spine and length matching to the bow are not modelled
+ammo_crossbow_bolt,Crossbow bolt,ammunition,round,none,Any crossbow bolt or quarrel
+ammo_sling_shot,Sling shot,ammunition,round,none,A stone or cast bullet for a sling
+ammo_blowgun_dart,Blowgun dart,ammunition,round,none,A dart sized to the blowgun bore
+ammo_atlatl_dart,Atlatl dart,ammunition,round,none,A long flexible dart thrown from a spear-thrower
+stock_trap,Buttstock trap,stock,item,none,Compartment behind a hinged butt plate or a hole under it that holds a cleaning kit
+stock_sleeve,Buttstock outside,stock,item,none,Outside of a buttstock where a slip-on shell holder or cheek riser or recoil pad goes
+shotgun_receiver_side,Shotgun receiver side,stock,item,none,Side of a shotgun receiver where a shell carrier bolts through the trigger-group pins
+bow_stabiliser_bushing,Stabiliser bushing,bow,item,5/16-24 UNF thread,Threaded insert in the front of a modern riser for a stabiliser rod
+bow_accessory_holes,Riser accessory holes,bow,item,none,Tapped holes in the side of a modern riser for a sight or clicker or bow quiver
+bow_rest_mount,Arrow rest mount,bow,item,5/16-24 plunger hole,Window of the riser where an arrow rest sticks or bolts on and a plunger screws through
+bowstring,Bowstring serving,bow,item,none,Wrapped part of the string where nocking points and a kisser and a peep and silencers are tied or clamped
+bow_case,Bow case,bow,item,none,Case shaped for a short composite bow; the Scythian gorytos held bow and arrows together
+crossbow_spanning_mount,Crossbow spanning point,crossbow,item,none,Stirrup and butt and side pins of a crossbow where a spanning device catches to draw the string
+crossbow_quiver_bracket,Crossbow quiver bracket,crossbow,item,none,Bracket on a modern crossbow stock for a bolt quiver
+scabbard_straight,Straight sword scabbard,carry,item,none,Scabbard mouth shaped for a straight blade; blade length matching is not modelled
+scabbard_curved,Curved sword scabbard,carry,item,none,Scabbard mouth shaped for a curved blade
+sheath_knife,Knife sheath,carry,item,none,Sheath for a knife or dagger or knife bayonet
+sheath_kris,Kris sheath,carry,item,none,Boat-shaped sheath mouth fitted to the wide asymmetric guard of a kris
+scabbard_pocket,Scabbard pocket,carry,item,none,Small pocket on the back of a kukri scabbard for the karda and chakmak
+frog_loop,Frog loop,carry,item,none,Leather loop of a belt frog that a scabbard or bayonet scabbard passes through
+scabbard_hanger,Scabbard hanger,carry,item,none,Straps or slings of a sword belt or baldric that hold a scabbard at the hip
+holster_handgun,Handgun holster,carry,item,none,Holster pocket for a pistol or revolver; fit to one model is not modelled
+long_gun_scabbard,Long gun scabbard,carry,item,none,Saddle scabbard for a rifle or carbine
+saddle_rigging,Saddle rigging,carry,item,none,Rings and straps on a riding saddle that carry a scabbard; no saddle item exists yet
+sword_hilt,Sword hilt,carry,item,none,Grip and guard of a sword where a sword knot is tied
+pouch_rifle_mag,Rifle magazine pocket,carry,item,none,Pocket of a pouch sized for one rifle magazine
+pouch_pistol_mag,Pistol magazine pocket,carry,item,none,Pocket sized for one pistol magazine or speedloader
+clip_pocket,Stripper clip pocket,carry,item,none,Pocket of a cloth bandolier for one stripper clip
+paper_cartridge,Paper cartridge hole,carry,round,none,Hole bored in the wooden block of a cartridge box for one paper cartridge
+belt_slide,Belt (slide-on),belt,cm,none,Length of belt that slide-on gear threads onto. Amount is the belt length the gear takes in cm
+belt_eyelets,Web belt eyelets,belt,cm,M-1910 double hook,Row of eyelets along a web pistol belt; gear hangs by M-1910 wire hooks or slides on with keepers. Amount is length in cm
+pals_webbing,PALS webbing,carrier,column,MOLLE (PALS),Rows of 1 in webbing spaced 1 in apart and stitched every 1.5 in; a pouch weaves through. Amount is 1.5 in columns
+plate_pocket,Plate pocket,carrier,item,sizes must match in life (SAPI XS to XL),Front or back pocket for one hard armor plate; size matching is not modelled
+side_plate_pocket,Side plate pocket,carrier,item,6x6 or 6x8 in plates,Pocket under the arm for one side plate
+trauma_pad_pocket,Trauma pad pocket,carrier,item,none,Pocket behind a plate or soft panel for a trauma pad
+carrier_cummerbund,Cummerbund fixing,carrier,item,none,Hook-and-loop and buckle points where a cummerbund wraps a plate carrier sides
+armor_collar_mount,Vest collar mount,carrier,item,none,Snaps and hook-and-loop at a vest neck where a neck and throat protector fixes
+vest_groin_mount,Vest groin mount,carrier,item,none,Fixings at the front hem of a vest where a groin protector hangs
+vest_shoulder_mount,Vest shoulder mount,carrier,item,none,Fixings on a vest shoulder straps where deltoid protectors fasten
+arming_points,Arming points,armor,item,15th and 16th century,Laces (points) on an arming doublet that tie plate pieces and mail voiders on. Amount is one piece
+breastplate_fittings,Breastplate fittings,armor,item,none,Staples and rivets and buckles on a breastplate that carry a lance rest or plackart or tassets or bevor
+lance_rest,Lance rest,armor,item,late 14th to early 17th century,Hook on a breastplate that a couched lance bears against; the hand still holds the lance
+do_shoulder_cords,Do shoulder cords,armor,item,none,Cords and toggles on the shoulder straps of a Japanese cuirass that tie the sode on
+do_waist_cords,Do waist cords,armor,item,none,Waist where haidate tie on under a Japanese cuirass
+helmet_vervelles,Vervelles,helmet,item,detachable from the 1320s,Staples along a helmet lower edge; a mail aventail leather band goes over them and a waxed cord through them holds it
+crest_holder,Crest holder,helmet,item,none,Holder or knob on top of a helmet for a crest or plume
+helmet_tie_cords,Helmet chin cord,helmet,item,none,Chin cord of a kabuto (shinobi-no-o) that also holds a face mask by its hooks and posts
+helmet_brow_lugs,Helmet side lugs,helmet,item,German M1916 helmet,Horn-like vent lugs on the sides of the 1916 German steel helmet made to carry a brow plate
+helmet_cover_fit,Helmet cover fit,helmet,item,none,A helmet shell that takes a cloth cover or net
+nvg_shroud_holes,Night-vision shroud holes,helmet,item,one and three-hole patterns,Bolt holes at the front of a combat helmet for a night-vision shroud
+nvg_shroud_socket,Night-vision shroud socket,helmet,item,none,Socket in a helmet shroud that a night-vision mount arm locks into
+nvg_dovetail,Night-vision dovetail,helmet,item,none,Dovetail on a mount arm that takes a night-vision monocular
+helmet_side_rail,Helmet side rails,helmet,item,none,Short rails on both sides of a modern combat helmet. Amount is accessory positions across both sides
+helmet_rear_panel,Helmet rear panel,helmet,item,none,Hook-and-loop panel on the back of a combat helmet
+hard_hat_slot,Hard hat accessory slots,helmet,item,cap-style hard hats,Slots on each side of a hard hat where earmuffs or a face shield bracket clip in; a pair takes both
+helmet_lamp_bracket,Helmet lamp bracket,helmet,item,none,Bracket at the front of a hard hat or fire helmet for a lamp
+helmet_visor_pivot,Visor pivot,helmet,item,none,Side pivots where a visor or face shield hinges
+shield_boss_hole,Boss opening,shield,item,none,Round hole through a shield board over the hand where a boss is riveted
+shield_grip,Shield handle,shield,item,none,Handle bolted inside a shield
+shield_arm_straps,Arm strap fixings,shield,item,none,Rivets or bolts where enarmes or a porpax and antilabe or a forearm strap fasten
+shield_guige_loops,Guige fixings,shield,item,none,Rings or rivets where a guige strap fastens
+shield_rim,Shield rim,shield,item,none,Edge of a wooden shield where rawhide is stitched or iron clamps are fixed
+shield_face,Shield face,shield,item,none,Front of a shield that can take a cover
+shield_viewport_frame,Viewport frame,shield,item,none,Frame in a ballistic shield that holds its window
+shield_staff_loops,Staff loops,shield,item,none,Thong loops down the middle of a Nguni hide shield that lash it to its removable staff

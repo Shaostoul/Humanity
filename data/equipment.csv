@@ -292,3 +292,7 @@ shield_rawhide_plains_0,grip_l,0,0.15,0,0,0,0,0,,0,,Shrunk rawhide against arrow
 shield_round_0,grip_l,0,0.25,0,0,0,0,0,,0,,Steel round shield on an arm strap,power,
 shield_tower_0,grip_l,0,0.40,0,0,0,0,0,,0,,Tall steel shield covering the body,power,
 hazmat_suit_0,chest,0.49,0.02,0,0,0.50,0.05,0,,0,,Keeps chemical splashes off the skin; not gas-tight,,
+# --- Attachment set (2026-12-08): the Interceptor vest, and the knife bayonets held as knives ---
+outer_tactical_vest_0,chest,0.17,0.40,0.05,0.05,0,0,0,,0,,Soft vest with plate pockets and protector fixings,,
+bayonet_m7_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Knife bayonet held as a fighting knife,power,blades
+bayonet_akm_0,grip_r,0,0,0,0,0,0,11,kinetic,1.7,,Knife bayonet held as a fighting knife,power,blades
