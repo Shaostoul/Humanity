@@ -284,6 +284,20 @@ test("BUG-466: a new socket after a lost connection reads the open room again; t
   assert.deepEqual(order(page), [5000], "and draws what was said meanwhile");
 });
 
+// 5. A LIVE ROOM LINE IS NEVER DRAWN INTO A DIRECT MESSAGE OR GROUP OPEN OVER THE ROOM. Opening a
+// DM keeps `activeChannel` (it is the room to go back to), so the `chat` and `federated_chat` cases
+// must not take "the line's room is activeChannel" to mean "the room is on screen". Going back to
+// the room reads it again (closeDmView -> switchChannel), so a line skipped here is not lost.
+// Found by the BUG-466 (1) agent reading app.js, 2026-12-08.
+test("a live room line is not drawn into a direct message open over the room", async () => {
+  const page = loadChat();
+  await page.handle(line(ANN, "Ann", 1000, "Seeds are in."));
+  page.js(`(k) => { activeDmPartner = k; }`)(BEN);
+  await page.handle(line(CY, "Cy", 2000, "Water at noon."));
+  await page.handle({ type: "federated_chat", server_id: "s9", server_name: "Riverside", from: "e5".repeat(32), from_name: "Dee", content: "Hello from Riverside.", timestamp: 3000, channel: "global" });
+  assert.deepEqual(order(page), [1000], "nothing from the room is drawn while the direct message is open");
+});
+
 // Red first, 2026-12-08, each with HOS_WEB_DIR at a copy of web/ holding HEAD's app.js,
 // chat-messages.js and pages, and no chat-room-history.js (the website before this change):
 //  - 1 failed at "the open room is read again: its lines, reactions and pins" (nothing was read).

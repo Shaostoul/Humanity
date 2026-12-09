@@ -194,6 +194,16 @@ function isScratchPad() {
  */
 function scratchPadOpen() {
   if (!isScratchPad()) return false;
+  return roomViewOpen();
+}
+
+/**
+ * Is `activeChannel`'s own view on screen? Not when a DM or a group was opened over it:
+ * activeChannel keeps the room to go back to, so "a line's room is activeChannel" does not mean
+ * the room is shown. A live room line arriving then is not drawn (it would land in the DM's or
+ * group's view); going back reads the room again (closeDmView -> switchChannel). 2026-12-08.
+ */
+function roomViewOpen() {
   if (typeof activeDmPartner !== 'undefined' && activeDmPartner) return false;
   if (typeof activeGroupId !== 'undefined' && activeGroupId) return false;
   return !(typeof window !== 'undefined' && window.activeP2pGroup);
@@ -1513,6 +1523,8 @@ async function handleMessage(msg) {
         return; // Deduplicate
       }
       seenTimestamps.add(key);
+      // A DM or group open over the room: not drawn into it (the room is read again on return).
+      if (!roomViewOpen()) break;
       // Full-PQ: the relay verifies the Dilithium3 `pq_signature`
       // server-side before broadcasting (Inc3), it is the chat trust
       // boundary. The dead Ed25519 client-verify path was removed.
@@ -1537,7 +1549,7 @@ async function handleMessage(msg) {
     case 'federated_chat': {
       // Cross-server federated message, display with server badge.
       const fedChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
-      if (fedChannel !== activeChannel) return;
+      if (fedChannel !== activeChannel || !roomViewOpen()) return;
       const fedKey = 'fed:' + msg.server_id + ':' + msg.timestamp;
       if (seenTimestamps.has(fedKey)) return;
       seenTimestamps.add(fedKey);
