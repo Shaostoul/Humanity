@@ -329,3 +329,13 @@ item (a spoon or a shirt) and shows threats on the HUD, which no fault in a spoo
 **Not changed.** The nine conflicts listed on one side only (Lucky and Unlucky, Fragile and
 Hardened, and seven more) are as the schema defines them: "Conflicts are bidirectional ... so a
 pair is listed on one side only."
+
+## His answers (2026-12-09)
+
+All accepted as recommended ("I'm happy with your suggestions"), with his words where he added them:
+- **One word:** "magic", replacing abilities.csv's `fantasy` when BUG-233's filter is built.
+- **Energy barriers:** keep both, Warding Shell as magic and Energy Shield as the fleet's technology: "Gun vs
+  fireball. etc."
+- **Winning Presence:** "We can keep it for now." Game only, gone when magic is off.
+- **Owner-Bound and Spared:** "Sure." Rare magic rewards, not available in Hardcore.
+- **Magic itself** (respawn-and-revival.md section 4, M1 to M4) is still open.

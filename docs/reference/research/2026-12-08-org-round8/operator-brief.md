@@ -134,3 +134,21 @@ book, anyone with an old copy can quietly undo an organiser's acts or change a c
 - Both kinds of group stay, chosen once at creation ("Both, group's choice"), shown side by side on the founding form.
 - With a book, a result on your phone is final, disputed or provisional, never a different one; page versions are settled by "Members' signed activity".
 - Without a book, nobody needs to be online, and phones holding the same messages still agree on the result.
+
+## His answers (2026-12-09)
+
+All seven recommendations accepted ("I'm happy with your suggestions"), except Q4, where he asked, verbatim: "Why
+bother putting arbitrary limits if these groups are meant to survive forever?"
+
+- **Q1:** handovers once more than half of the co-founders accept.
+- **Q2, Q3, Q5, Q6:** accepted as written (Q3: final once more than half of the members have caught up; Q6:
+  build the update permission first, ticked by default).
+- **Q4: volumes in the first build.** The limit is not chosen for its own sake: one signed history has to be
+  sent whole to every newcomer (about 121 to 141 MiB and 25 minutes at 10,000 changes) and checked and kept on
+  every phone (75 to 80 MB), so a single history cannot grow forever. Volumes close a full history with a
+  signed summary and start the next one, so a newcomer fetches only the current volume and a group never runs
+  out. His answer means a group must never run out in the first build: renewal (section 11's rung 7) moves
+  ahead of shipping.
+- **Q7: a minute book by default for new groups.** This replaces his 2026-12-07 "Keep both, default no book";
+  both kinds stay, and someone starting alone turns the book off after seeing what a group without one cannot
+  promise.

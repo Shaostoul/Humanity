@@ -76,8 +76,10 @@ same day: "Let's not worry about a release until the work is done").
    and the server steps in docs/admin/call-forwarder.md are applied; C10 (b) and F3 built, F3's
    page being corrected after a claims check found four false promises. Still open: C2 S8 and S6,
    C9 (a) on a cheap phone, and every phone check on a real phone. Organize and vote: the round-eight design is
-   reviewed READY on paper (docs/reference/research/2026-12-08-org-round8/), not built; seven
-   questions wait for the operator (its operator-brief.md).
+   reviewed READY on paper (docs/reference/research/2026-12-08-org-round8/), not built. The operator
+   answered its seven questions 2026-12-09 (operator-brief.md, "His answers"): a minute book by
+   default, and volumes in the FIRST build so no group ever runs out; the design takes both next (v14),
+   then rung 0, the door. The 14-day system-log limit is set on both servers (2026-12-09).
 
 The game items below are PAUSED, not dropped.
 
