@@ -113,3 +113,17 @@ sunlight_warmth,Sunlight Warmth,environmental,0,false,1,10,none:0:none,0,none,2,
 fresh_air,Fresh Air,environmental,0,false,1,15,stamina_regen:1.25:multiply,0,none,1,atmosphere|positive,Boosts stamina regeneration by 25% in clean open air
 hot_spring_comfort,Hot Spring Comfort,environmental,0,false,1,5,none:0:none,0,none,4,water|relaxation,Rapidly restores health while soaking in natural hot springs
 music_inspiration,Music Inspiration,environmental,0,false,1,0,craft_speed:1.2:multiply,0,none,0,social|creativity,Increases crafting speed by 20% when listening to music
+#
+# The effects data/enchantments.csv names in special_effect (2026-12-08). Data only: an enchantment applies one
+# while its item is worn or held (duration 0) or on a hit (Wasting), and nothing reads enchantments.csv yet, so
+# nothing applies these yet. Their modifiers are none or a stat no code folds; none changes speed.
+stealth,Stealth,buff,0,false,1,0,none:0:none,0,none,0,stealth|utility,Harder to see and hear: others notice you or your vehicle only from closer than usual
+life_drain,Life Drain,buff,0,false,1,0,none:0:none,0,none,0,combat|healing,Part of the damage you deal with the weapon flows back to heal you
+wasting,Wasting,debuff,60,true,3,0,max_hp:-10:add,0,none,0,combat|weakening,Your greatest health is 10 lower for each stack until it wears off
+spared,Spared,buff,0,false,1,0,none:0:none,0,none,0,defense|survival,Once a fight a killing blow leaves you standing with a little health
+wavering,Wavering,buff,0,false,1,0,none:0:none,0,none,0,defense,Some attacks pass straight through you
+spell_drinking,Spell-Drinking,buff,0,false,1,0,none:0:none,0,none,0,defense,Part of each spell that strikes you is soaked up and turned into mana
+spell_hush,Spell-Hush,buff,0,false,1,0,none:0:none,0,none,0,defense,Magical effects in a small circle around you fall quiet
+winning_presence,Winning Presence,buff,0,false,1,0,none:0:none,0,none,0,social,People you meet in the world are friendlier and kinder in trade
+false_alarms,False Alarms,debuff,0,false,1,0,none:0:none,0,none,0,curse|mental,A curse shows threats on your display that are not there
+beckoning,Beckoning,debuff,0,false,1,0,none:0:none,0,none,0,curse|danger,A curse draws hostile creatures to you from much farther away

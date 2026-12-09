@@ -44,8 +44,8 @@ this was a data and schema pass only. Files: `data/enchantments.csv`, `schemas/e
   `produce_frost_blossom_0`, `lightning_shard_0`, `spirit_light_0`, `void_membrane_0`, ...). Tech
   rows spend real materials (`beeswax_0`, `steel_plate_0`, `rubber_sheet_0`, `coal_0`,
   `circuit_board_0`) or nothing (a sharpening uses a whetstone, it does not eat one).
-- **Status effects** now use data/status_effects.csv's ids where one fits (20 rows); 10 ids (on 11 rows) remain
-  that the file does not have yet (below).
+- **Status effects** now use data/status_effects.csv's ids where one fits (20 rows); the other 10 ids
+  (on 11 rows) were added to that file the same day (below).
 - **`applicable_to`** now uses items.csv's own categories and `category/subcategory` pairs
   (`weapon/blade`, `weapon/ranged`, `weapon/defense` for shields, `tool/kitchen`,
   `decoration/jewelry`, `clothing/footwear`), plus `armor` (a worn item whose equipment.csv row
@@ -114,11 +114,18 @@ Each was mapped to an item that exists (several were near-misses: `iron_ingot` i
 items.csv.** The magic reagents are creature drops (`mana_dust_0` and the themed ones) and alien
 plants; whether those exist in a world with magic off is part of the operator's magic question.
 
-## Status effects the file names that data/status_effects.csv does not have yet
+## Status effects the file named that data/status_effects.csv did not have (added the same day)
 
 `stealth` (camouflage, muffled_drive), `life_drain`, `wasting`, `spared`, `wavering`,
-`spell_drinking`, `spell_hush`, `winning_presence`, `false_alarms`, `beckoning`. They are new rows
-for data/status_effects.csv, added when the loader is built. The 32 old ids were otherwise mapped: `burning`, `slow`, `stunned`, `poisoned`,
+`spell_drinking`, `spell_hush`, `winning_presence`, `false_alarms`, `beckoning`. The same day's data
+pass added all ten to data/status_effects.csv. A row there is pure data: the loader
+(`crates/humanity-systems/src/status_effects.rs`) reads every column into a struct by header name and
+needs no handler per id, and an effect does something only where code asks for it (the movement fold
+reads `speed`, the treatment rules read the `bleeding`, `bacterial` and `toxin` tags). The ten rows
+use neither, so they load and sit unused until the enchanting loader applies them: nine carry no
+modifier (`none:0:none`), and Wasting carries `max_hp:-10:add` per stack, a stat no code folds yet.
+None changes speed, which the relay's on-foot speed check would otherwise have to allow for. The 32 old
+ids were otherwise mapped: `burning`, `slow`, `stunned`, `poisoned`,
 `weakness`, `berserk`, `regeneration`, `vulnerable`, `bleeding`, `feather_fall`, `night_vision`,
 `water_breathing`, `rested`, `lucky`, `cursed`, `hungry`.
 
@@ -213,9 +220,14 @@ errors naming all seven.
 
 ## Noticed outside this file (not changed)
 
-- data/items.csv and data/creatures.csv carry names from other works: `mimic_tooth_0` (D&D's
+- data/items.csv and data/creatures.csv carried names from other works: `mimic_tooth_0` (D&D's
   mimic), `balor_flame_0` and the creatures `balor` and `pit_fiend` (D&D's demons and devils),
-  `soul_shard_0` (World of Warcraft's warlock reagent).
+  `soul_shard_0` (World of Warcraft's warlock reagent). Renamed the same day, ids, names and loot
+  entries together: the creature `mimic` became `treasure_lurker` (Treasure Lurker) and its tooth
+  `treasure_lurker_tooth_0`; `balor` became `demon_lord` (Demon Lord) and its flame
+  `demon_lord_flame_0`; `pit_fiend` became `greater_demon` (Greater Demon, the words its own
+  description already used); `soul_shard_0` became `spirit_crystal_0` (Spirit Crystal), in the loot
+  of the eight creatures that drop it.
 - `scripts/check-schema-paths.js` (in `just preflight`) fails on main with 105 "unresolved" paths:
   it still lists `crates/` as a prefix that "has not existed since the unified-binary merge", and
   resolves `src/...` only from the repo root, so every `crates/<crate>/src/...` path in schemas/

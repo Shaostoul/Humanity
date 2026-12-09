@@ -245,8 +245,8 @@ required = false
 default = ""
 description = """
 Status effect ID applied to targets on hit (weapons) or to the wearer passively (armor/clothing).
-References data/status_effects.csv. Some ids name effects that file does not have yet (listed in
-docs/reference/research/2026-12-08-items/enchantments.md); they are added with the loader."""
+References data/status_effects.csv, which has every id the file names (the last ten added 2026-12-08,
+docs/reference/research/2026-12-08-items/enchantments.md)."""
 example = "burning"
 
 [fields.duration_s]

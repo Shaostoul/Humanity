@@ -69,6 +69,13 @@ for. Volume is the space the piece takes stowed (rigid pieces by their outer siz
 material-and-packing formula of `scripts/gen-item-volumes.js` that older rows use. Five shields are
 larger than the 65 L default pack (see "What the game cannot do with this set yet", below).
 
+Materials (the same day's data pass, sources in `materials.md` beside this file): the rawhide lamellar,
+the Plains rawhide shield and the isihlangu moved from `leather` to a new `rawhide` row, the
+cut-resistant gloves from `hdpe` to `uhmwpe`, the Level A suit from `rubber` to `butyl_rubber`, the
+hoplon from `oak` to `willow` (Theophrastus names willow as the shield wood of choice) and the bicycle
+helmet from the 30 kg/m3 `foam` to `helmet_foam` (expanded polystyrene at 58 to 100 kg/m3). The turnout
+coat and trousers stay on `kevlar`, which is the aramid row. Volumes are stowed sizes, so none changed.
+
 ## What the game cannot do with this set yet
 
 Found while filling the rows; recorded here so it is not lost (checked against the code

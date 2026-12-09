@@ -109,16 +109,19 @@ not discarded); nonstick coating 200; glass and ceramic 100 to 200; plastic 150 
   https://www.rei.com/product/233180/alpine-mountain-gear-enamelware-mug-12-fl-oz ; titanium sporks 16 to
   18 g, https://snowpeak.com/products/titanium-spork . Enamel plate, mess kit: est.
 
-## Materials the rows needed that data/materials.csv lacks
+## Materials the rows needed that data/materials.csv lacked (added the same day)
 
-Each row uses the nearest material the table has; these were not added (they belong to whoever owns
-`data/materials.csv`):
+The set first filed these rows under the nearest material the table had. The same day's data pass added
+each real material to `data/materials.csv` and moved the rows onto it; its sources are in
+`materials.md` beside this file. Kitchen volumes are measured outer sizes, so no volume changed.
 
-- **cast iron** (skillet, Dutch ovens, griddle, grinder, trivet) is filed as `iron`. Cast iron is about
-  7,200 kg/m3 and brittle; `iron` is 7,874 and ductile.
-- **cordierite** (pizza stone) is filed as `ceramic`.
-- **aluminium oxide abrasive** (the synthetic waterstone) is filed as `ceramic`.
-- **rattan cane** (proofing basket) is filed as `plant_fiber`.
-- **aluminized steel** (loaf pan, muffin tin) and **enamelled steel** (camp mug and plate) are filed as `steel`.
-- **bamboo** exists, but at 400 kg/m3; glued bamboo board and flooring run about 700, so the bamboo board's
-  true mass (1.0 kg in 1.44 L) is denser than the table's bamboo.
+- **cast iron** (skillet, Dutch ovens, griddle, grinder, trivet): was `iron`, now `cast_iron`. Cast iron
+  is about 7,200 kg/m3 and brittle; `iron` is 7,874 and ductile.
+- **cordierite** (pizza stone): was `ceramic`, now `cordierite`.
+- **aluminium oxide abrasive** (the synthetic waterstone): was `ceramic`, now `corundum`.
+- **rattan cane** (proofing basket): was `plant_fiber`, now `rattan`.
+- **aluminized steel** (loaf pan, muffin tin) and **enamelled steel** (camp mug and plate): were `steel`,
+  now `aluminized_steel` and `enameled_steel`.
+- **glued bamboo board** (the bamboo cutting board): was `bamboo`, at 400 kg/m3; glued bamboo board and
+  flooring run about 700, and the board's true mass (1.0 kg in 1.44 L) agrees, so it is now
+  `laminated_bamboo`. The raw `bamboo` row was left as it was.

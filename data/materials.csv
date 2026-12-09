@@ -34,6 +34,8 @@ spandex,Spandex,fabric,1200,40,0.20,0.2,1.00,10,false,Highly elastic polyurethan
 fleece,Fleece,fabric,250,15,0.03,0.2,0.90,6,false,Soft synthetic insulating fabric
 mesh_fabric,Mesh Fabric,fabric,800,200,0.10,0.3,0.85,3,false,Open-weave breathable textile
 tarp_material,Tarp Material,fabric,950,600,0.20,0.5,0.60,4,false,Waterproof polyethylene sheet
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+uhmwpe,Ultra-Strong Polyethylene Fiber,fabric,970,3400,0.20,0.8,0.85,60,false,Ultra-high-molecular-weight polyethylene fiber light enough to float
 #
 # === METALS ===
 iron,Iron,metal,7874,350,80.0,4.0,0.20,1,false,Common ferrous metal
@@ -56,6 +58,10 @@ tin,Tin,metal,7280,15,67.0,1.5,0.45,10,false,Soft malleable metal for plating
 chromium,Chromium,metal,7190,280,94.0,8.5,0.05,8,false,Hard corrosion-resistant plating metal
 manganese,Manganese,metal,7440,500,7.8,6.0,0.10,3,false,Hard brittle metal for steel alloys
 vanadium,Vanadium,metal,6100,450,31.0,7.0,0.10,15,false,Strong steel-hardening alloy metal
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+cast_iron,Cast Iron,metal,7200,210,52.0,4.5,0.05,2,false,Brittle high-carbon iron poured into molds for pans and stoves
+aluminized_steel,Aluminized Steel,metal,7800,385,50.0,5.0,0.20,4,false,Steel coated in aluminum-silicon that resists rust and oven heat
+enameled_steel,Enameled Steel,metal,7800,300,50.0,5.5,0.10,5,false,Steel fused with a glassy enamel coat that will not rust but can chip
 #
 # === WOODS ===
 oak,Oak,wood,750,100,0.17,4.0,0.30,4,true,Dense hardwood for furniture
@@ -73,6 +79,16 @@ teak,Teak,wood,650,95,0.14,4.5,0.25,15,true,Water-resistant tropical hardwood
 spruce,Spruce,wood,430,65,0.11,2.0,0.40,2,true,Light resonant softwood
 ash_wood,Ash Wood,wood,680,100,0.16,4.0,0.40,4,true,Flexible shock-resistant hardwood
 cherry,Cherry,wood,580,85,0.14,3.5,0.30,7,true,Fine-grained reddish hardwood
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+laminated_bamboo,Laminated Bamboo,wood,700,100,0.17,4.0,0.35,4,true,Bamboo strips glued and pressed into boards and panels
+rattan,Rattan,wood,500,65,0.13,2.0,0.70,4,true,Solid cane of a climbing palm that bends for baskets and furniture
+yew,Yew,wood,675,97,0.18,4.0,0.50,15,true,Springy dense slow-growing softwood and the classic longbow wood
+poplar,Poplar,wood,385,64,0.11,2.0,0.40,2,true,Light soft fast-growing wood for arrow shafts and boxes
+cornel,Cornel,wood,947,96,0.22,5.0,0.30,10,true,Cornelian cherry wood: dense and horn-hard; the long Macedonian spear wood
+hickory,Hickory,wood,800,139,0.21,4.5,0.45,4,true,Tough shock-resistant hardwood for tool handles
+mulga,Mulga,wood,1200,130,0.28,6.0,0.20,8,true,Very hard heavy Australian acacia for boomerangs and fence posts
+linden,Linden,wood,535,85,0.15,2.5,0.35,3,true,Light soft even-grained lime wood that carvers favor
+willow,Willow,wood,400,56,0.12,2.0,0.45,2,true,Light tough wood that closes up after a blow: the old shield wood
 #
 # === CERAMICS / STONE ===
 concrete,Concrete,ceramic,2400,5,1.70,6.0,0.02,1,false,Portland cement aggregate mix
@@ -87,6 +103,9 @@ slate,Slate,ceramic,2700,30,2.00,4.0,0.02,4,false,Layered metamorphic roofing st
 clay,Clay,ceramic,1800,1,1.30,1.5,0.50,1,true,Moldable hydrated mineral soil
 obsidian,Obsidian,ceramic,2600,40,1.20,5.5,0.01,6,false,Volcanic glass with sharp edges
 quartz,Quartz,ceramic,2650,50,3.00,7.0,0.01,4,false,Hard crystalline silicon dioxide
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+cordierite,Cordierite,ceramic,1900,15,1.50,7.0,0.01,4,false,Porous ceramic that shrugs off sudden heat: kiln shelves and baking stones
+corundum,Corundum (Aluminum Oxide),ceramic,3990,267,30.0,9.0,0.01,4,false,Crystalline aluminum oxide: ruby and sapphire and sharpening grit
 #
 # === POLYMERS / COMPOSITES ===
 polycarbonate,Polycarbonate,polymer,1200,70,0.20,4.0,0.40,6,false,Impact-resistant transparent thermoplastic
@@ -101,6 +120,9 @@ rubber,Rubber,polymer,1100,25,0.16,1.5,0.95,3,true,Elastic natural or synthetic 
 silicone,Silicone,polymer,1100,10,0.20,1.0,0.90,8,false,Heat-resistant flexible polymer
 foam,Foam,polymer,30,0.2,0.03,0.2,0.80,2,false,Lightweight cellular polymer
 neoprene,Neoprene,polymer,1240,20,0.19,2.0,0.85,7,false,Waterproof synthetic rubber
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+butyl_rubber,Butyl Rubber,polymer,920,10,0.13,1.5,0.90,4,false,Synthetic rubber that gases barely pass through
+helmet_foam,Helmet Foam (Expanded Polystyrene),polymer,75,0.8,0.03,0.3,0.20,3,false,Dense bead foam that crushes once to absorb a blow: helmet liners
 #
 # === NATURAL / OTHER ===
 bone,Bone,natural,1900,130,0.30,3.5,0.10,1,true,Calcified organic structural tissue
@@ -125,3 +147,5 @@ silicon,Silicon,metal,2330,110,150.0,6.5,0.01,8,false,Semiconductor-grade crysta
 stone,Stone,natural,2600,10,2.50,6.0,0.01,0,false,Common quarried rock
 wax,Wax,natural,900,2,0.25,0.3,0.60,3,true,Moldable paraffin or beeswax solid
 tallow,Tallow,natural,900,1,0.17,0.2,0.40,2,true,Rendered animal fat that is solid at room temperature
+# Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
+rawhide,Rawhide,natural,1300,35,0.20,2.0,0.20,6,true,Untanned dried hide that sets hard and shrinks tight as it dries

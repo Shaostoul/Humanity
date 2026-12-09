@@ -24,10 +24,13 @@ notes in this folder.
 - Descriptions say what each weapon is, where and when it was used and what for. Nothing in the
   data says how to make, convert or modify a weapon or its ammunition.
 
-**Materials that do not exist in `data/materials.csv` yet (a stand-in is used, nothing added):**
-yew (the longbow's classic wood; `ash_wood` stands in, and the description says yew), poplar (most
-Mary Rose arrow shafts; `ash_wood`), cornel (the sarissa's wood in Theophrastus; `ash_wood`),
-hickory, and the hardwoods of Australia (mulga, for the hunting boomerang; `oak`). The
+**Materials that were missing from `data/materials.csv` (added the same day):** the set first used
+stand-ins for yew (the longbow's classic wood; `ash_wood`), poplar (most Mary Rose arrow shafts;
+`ash_wood`), cornel (the sarissa's wood in Theophrastus; `ash_wood`), hickory, and mulga (the hunting
+boomerang; `oak`). The same day's data pass added all five (sources in `materials.md` beside this
+file) and moved the rows, recomputing their volumes by the formula above: `bow_long_0` (`yew`) 3.36 to
+3.39 L, `arrow_bodkin_0` (`poplar`) 0.25 to 0.45, `sarissa_0` (`cornel`) 21.0 to 15.1,
+`boomerang_hunting_0` (`mulga`) 1.52 to 0.95. Hickory was added with no row moved onto it. The
 macuahuitl's wood is not named by its source; `oak` stands in.
 
 ## Sources, one line per group

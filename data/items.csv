@@ -991,7 +991,7 @@ antler_0,Antler,material,creature_part,bone,0.3,20,0,Skeletal material from a cr
 armor_plate_0,Armor Plate,material,salvage,metal,0.8,20,0,Salvage from a mechanical creature,solid,1.2
 bait_0,Bait,material,exotic,organic,0.1,20,0,Rare find from a creature,solid,0.15
 baleen_0,Baleen,material,creature_part,bone,0.3,20,0,Skeletal material from a creature,solid,0.45
-balor_flame_0,Balor Flame,material,exotic,essence,0.05,20,0,Exotic residue from a creature,solid,0.08
+demon_lord_flame_0,Demon Lord Flame,material,exotic,essence,0.05,20,0,Exotic residue from a creature,solid,0.08
 basilisk_scale_0,Basilisk Scale,material,creature_part,chitin,0.4,20,0,Hard plating from a creature,solid,0.6
 battery_0,Battery,material,exotic,crystal,0.3,20,0,Energetic material from a creature,solid,0.45
 bio_acid_0,Bio Acid,material,creature_part,organic,0.2,20,0,Organic extract from a creature,solid,0.3
@@ -1051,7 +1051,7 @@ lightning_shard_0,Lightning Shard,material,exotic,crystal,0.3,20,0,Energetic mat
 living_wood_0,Living Wood,material,creature_part,organic,0.2,20,0,Part harvested from a creature,solid,0.3
 luminous_gel_0,Luminous Gel,material,creature_part,organic,0.2,20,0,Organic extract from a creature,solid,0.3
 mana_dust_0,Mana Dust,material,exotic,essence,0.05,20,0,Exotic residue from a creature,solid,0.08
-mimic_tooth_0,Mimic Tooth,material,creature_part,bone,0.3,20,0,Skeletal material from a creature,solid,0.45
+treasure_lurker_tooth_0,Treasure Lurker Tooth,material,creature_part,bone,0.3,20,0,Skeletal material from a creature,solid,0.45
 mineral_claw_0,Mineral Claw,material,ore,stone,1,20,0,Mineral matter from a creature,solid,1.5
 nanite_cluster_0,Nanite Cluster,material,salvage,metal,0.8,20,0,Salvage from a mechanical creature,solid,1.2
 ogre_hide_0,Ogre Hide,material,fiber,leather,0.7,20,0,Hide or pelt from a creature,solid,1.05
@@ -1084,7 +1084,7 @@ silk_thread_0,Silk Thread,material,fiber,organic,0.05,20,0,Light material from a
 sky_blubber_0,Sky Blubber,food,protein,flesh,0.5,20,0,Rendered creature fat,solid,0.75
 slime_0,Slime,material,creature_part,organic,0.2,20,0,Organic extract from a creature,solid,0.3
 snail_shell_0,Snail Shell,material,creature_part,chitin,0.4,20,0,Hard plating from a creature,solid,0.6
-soul_shard_0,Soul Shard,material,exotic,crystal,0.3,20,0,Energetic material from a creature,solid,0.45
+spirit_crystal_0,Spirit Crystal,material,exotic,crystal,0.3,20,0,Energetic material from a creature,solid,0.45
 spirit_essence_0,Spirit Essence,material,exotic,essence,0.05,20,0,Exotic residue from a creature,solid,0.08
 spirit_light_0,Spirit Light,material,exotic,essence,0.05,20,0,Exotic residue from a creature,solid,0.08
 spore_sac_0,Spore Sac,material,creature_part,organic,0.2,20,0,Organic extract from a creature,solid,0.3
@@ -1284,12 +1284,12 @@ meat_cleaver_0,Meat Cleaver,tool,kitchen,stainless_steel,0.45,1,500,Heavy rectan
 kitchen_utility_knife_0,Kitchen Utility Knife,tool,kitchen,stainless_steel,0.07,1,400,Mid-size 13 cm blade between a paring knife and a chef's knife for sandwiches and small produce,solid,0.12
 steak_knife_0,Steak Knife,tool,kitchen,stainless_steel,0.07,10,400,Sharp table knife often serrated for cutting cooked meat on the plate,solid,0.07
 honing_steel_0,Honing Steel,tool,kitchen,steel,0.25,1,600,Ridged steel rod that straightens a knife's bent edge between sharpenings: a few light strokes before each use,solid,0.57
-waterstone_0,Waterstone (1000/6000 grit),tool,kitchen,ceramic,0.69,1,300,Soak-before-use sharpening stone: the 1000 side sharpens a dull edge and the 6000 side polishes it,solid,0.30
+waterstone_0,Waterstone (1000/6000 grit),tool,kitchen,corundum,0.69,1,300,Soak-before-use sharpening stone: the 1000 side sharpens a dull edge and the 6000 side polishes it,solid,0.30
 kitchen_shears_0,Kitchen Shears,tool,kitchen,stainless_steel,0.12,1,400,Sturdy scissors for snipping herbs and cutting twine and poultry; they come apart for washing,solid,0.30
 # Cutting boards
 cutting_board_wood_0,Maple Cutting Board,tool,kitchen,maple,3.7,1,400,Thick 46 x 30 cm hardwood board that is kind to knife edges; scrub it with hot soapy water and oil it when it looks dry,solid,5.3
 cutting_board_plastic_0,Plastic Cutting Board,tool,kitchen,hdpe,1.15,5,200,Polyethylene board that can go in a dishwasher; keep one for raw meat only so its juices never reach food eaten raw,solid,1.24
-cutting_board_bamboo_0,Bamboo Cutting Board,tool,kitchen,bamboo,1.0,5,300,Light board of glued bamboo strips: harder on knife edges than maple but cheap and quick to regrow,solid,1.44
+cutting_board_bamboo_0,Bamboo Cutting Board,tool,kitchen,laminated_bamboo,1.0,5,300,Light board of glued bamboo strips: harder on knife edges than maple but cheap and quick to regrow,solid,1.44
 # Utensils and food prep
 wooden_spoon_0,Wooden Spoon,tool,kitchen,maple,0.04,10,200,Hardwood spoon for stirring hot pots: it never scratches a pan and its handle stays cool,solid,0.36
 slotted_spoon_0,Slotted Spoon,tool,kitchen,stainless_steel,0.09,5,500,Large spoon with slots that lifts food out of boiling water or oil and leaves the liquid behind,solid,0.69
@@ -1320,7 +1320,7 @@ kitchen_timer_0,Kitchen Timer,tool,kitchen,plastic,0.08,1,150,Wind-up timer that
 salad_spinner_0,Salad Spinner,tool,kitchen,plastic,0.90,1,200,Basket that spins inside a bowl to fling water off washed greens so dressing clings to them,solid,8.0
 mandoline_0,Mandoline Slicer,tool,kitchen,stainless_steel,0.60,1,300,Adjustable blade on a ramp for thin even slices; always use its hand guard because it cuts fingers as easily as food,solid,2.4
 food_mill_0,Food Mill,tool,kitchen,stainless_steel,1.5,1,500,Hand-cranked strainer that purees cooked tomatoes and apples and holds back the skins and seeds,solid,6.1
-meat_grinder_0,Meat Grinder,tool,kitchen,iron,3.5,1,800,Clamp-on hand-crank grinder that pushes meat through a cutting plate for sausage and burger; keep the meat cold,solid,6.0
+meat_grinder_0,Meat Grinder,tool,kitchen,cast_iron,3.5,1,800,Clamp-on hand-crank grinder that pushes meat through a cutting plate for sausage and burger; keep the meat cold,solid,6.0
 meat_mallet_0,Meat Mallet,tool,kitchen,aluminum,0.35,1,500,Two-faced mallet that pounds cutlets to an even thickness so they cook through at the same time,solid,0.88
 citrus_squeezer_0,Citrus Squeezer,tool,kitchen,aluminum,0.30,1,400,Hinged hand press that squeezes lemon and lime halves and holds back the seeds,solid,0.9
 pepper_mill_0,Pepper Mill,tool,kitchen,maple,0.30,1,400,Twist-top burr grinder for whole peppercorns; freshly ground pepper keeps far more of its aroma,solid,1.0
@@ -1328,35 +1328,35 @@ spider_strainer_0,Spider Strainer,tool,kitchen,stainless_steel,0.15,5,400,Wide w
 egg_beater_0,Rotary Egg Beater,tool,kitchen,stainless_steel,0.30,1,400,Hand-cranked pair of beaters that whips eggs and cream with no electricity,solid,2.1
 butter_churn_0,Butter Churn,tool,kitchen,glass,2.0,1,200,Glass jar with a cranked paddle that churns cream until the butter separates from the buttermilk,solid,6.0
 cheesecloth_0,Cheesecloth,tool,kitchen,cotton,0.05,10,30,Loose-woven cotton cloth for draining cheese curds and straining stock; boil it clean to reuse it,solid,0.20
-trivet_0,Trivet,tool,kitchen,iron,0.50,5,1000,Footed iron stand that keeps a hot pot off the table or counter so it does not scorch,solid,0.8
+trivet_0,Trivet,tool,kitchen,cast_iron,0.50,5,1000,Footed iron stand that keeps a hot pot off the table or counter so it does not scorch,solid,0.8
 oven_mitt_0,Oven Mitt,tool,kitchen,cotton,0.12,5,100,Quilted insulated mitt for hot pans and oven racks; keep it dry because a damp mitt lets the heat through,solid,1.8
 dish_towel_0,Dish Towel,tool,kitchen,cotton,0.06,10,80,Absorbent cotton cloth for drying dishes and hands; wash it often because a damp towel breeds bacteria,solid,0.30
 dish_brush_0,Dish Brush,tool,kitchen,plant_fiber,0.05,5,60,Stiff-bristled brush that scrubs pots and plates and dries faster than a sponge so it stays cleaner,solid,0.30
 wash_basin_0,Dish Basin,tool,kitchen,plastic,0.50,1,200,Plastic tub for washing up where there is no sink: wash and rinse and sanitize in three tubs in a row,solid,17.0
 # Cookware
-skillet_cast_iron_0,Cast-Iron Skillet,tool,kitchen,iron,3.5,1,1000,Heavy 30 cm pan that holds heat for searing and baking and lasts for generations; dry it and oil it so it never rusts,solid,4.1
+skillet_cast_iron_0,Cast-Iron Skillet,tool,kitchen,cast_iron,3.5,1,1000,Heavy 30 cm pan that holds heat for searing and baking and lasts for generations; dry it and oil it so it never rusts,solid,4.1
 frying_pan_0,Stainless Frying Pan,tool,kitchen,stainless_steel,1.0,1,600,Steel pan with an aluminum core for browning and pan sauces; heat the pan before the oil and food sticks less,solid,2.7
 frying_pan_nonstick_0,Nonstick Frying Pan,tool,kitchen,aluminum,0.90,1,200,Coated aluminum pan for eggs and fish; medium heat and wooden or silicone tools make the coating last,solid,2.5
 frying_pan_carbon_steel_0,Carbon Steel Pan,tool,kitchen,steel,1.5,1,1000,Steel pan that seasons as slick as cast iron but weighs less and heats faster; dry it and oil it after washing,solid,2.5
 saucepan_0,Saucepan,tool,kitchen,stainless_steel,1.3,1,600,Lidded 2.8 L pot with one long handle for sauces and grains and reheating,solid,3.6
 saute_pan_0,Saute Pan,tool,kitchen,stainless_steel,1.7,1,600,Wide straight-sided lidded pan for searing and then simmering in the same pan,solid,4.8
 stockpot_0,Stockpot,tool,kitchen,stainless_steel,2.4,1,600,Tall lidded 11 L pot for stock and soup and for boiling pasta or corn for a crowd,solid,16.0
-dutch_oven_0,Dutch Oven,tool,kitchen,iron,5.1,1,1000,Heavy lidded 5 L cast-iron pot for braises and stews and crusty bread that goes from stovetop to oven,solid,8.6
-dutch_oven_enameled_0,Enameled Dutch Oven,tool,kitchen,iron,6.2,1,800,Cast-iron pot glazed with enamel: no seasoning needed and safe for acidic tomato and wine dishes,solid,8.5
-camp_dutch_oven_0,Camp Dutch Oven,tool,kitchen,iron,8.4,1,1000,Legged cast-iron pot with a rimmed lid that holds hot coals on top for baking over a campfire,solid,12.4
+dutch_oven_0,Dutch Oven,tool,kitchen,cast_iron,5.1,1,1000,Heavy lidded 5 L cast-iron pot for braises and stews and crusty bread that goes from stovetop to oven,solid,8.6
+dutch_oven_enameled_0,Enameled Dutch Oven,tool,kitchen,cast_iron,6.2,1,800,Cast-iron pot glazed with enamel: no seasoning needed and safe for acidic tomato and wine dishes,solid,8.5
+camp_dutch_oven_0,Camp Dutch Oven,tool,kitchen,cast_iron,8.4,1,1000,Legged cast-iron pot with a rimmed lid that holds hot coals on top for baking over a campfire,solid,12.4
 wok_0,Wok,tool,kitchen,steel,1.6,1,1000,Deep round-sided 35 cm steel pan for stir-frying over high heat; season it like cast iron,solid,11.2
 pressure_cooker_0,Pressure Cooker,tool,kitchen,stainless_steel,2.4,1,500,Locking-lid 5.7 L pot that cooks beans and tough meat in a fraction of the time; too small for safe canning (USDA),solid,8.4
 tea_kettle_0,Stovetop Kettle,tool,kitchen,stainless_steel,1.1,1,600,Whistling 2 L kettle that boils water on any stove or fire and sings when it is ready,solid,5.1
 billy_can_0,Billy Can,tool,kitchen,stainless_steel,0.30,1,600,Light 1.5 L lidded pail with a wire bail that hangs over a campfire to boil water and cook,solid,1.9
 percolator_0,Coffee Percolator,tool,kitchen,stainless_steel,1.0,1,500,Stovetop pot that cycles boiling water up a tube and over coffee grounds; works over a campfire too,solid,3.8
-griddle_0,Cast-Iron Griddle,tool,kitchen,iron,3.8,1,1000,Flat cast-iron slab that spans two burners for pancakes and flatbread; the ridged side grills,solid,2.7
+griddle_0,Cast-Iron Griddle,tool,kitchen,cast_iron,3.8,1,1000,Flat cast-iron slab that spans two burners for pancakes and flatbread; the ridged side grills,solid,2.7
 roasting_pan_0,Roasting Pan,tool,kitchen,stainless_steel,2.3,1,600,Large deep pan with a rack that lifts a roast or bird out of its drippings; make gravy from what collects,solid,12.5
 steamer_basket_0,Steamer Basket,tool,kitchen,stainless_steel,0.20,5,400,Folding perforated basket that holds vegetables above simmering water to steam them,solid,0.9
 camp_grill_grate_0,Campfire Grill Grate,tool,kitchen,steel,2.0,1,600,Steel grate on folding legs that holds pots and food over a campfire,solid,5.4
 # Bakeware
 sheet_pan_0,Half Sheet Pan,tool,kitchen,aluminum,0.73,5,500,Rimmed 45 x 33 cm aluminum pan for roasting vegetables and baking cookies; it browns evenly,solid,3.8
-loaf_pan_0,Loaf Pan,tool,kitchen,steel,0.55,5,500,Deep rectangular 22 x 11 cm pan for sandwich loaves and quick breads like banana bread,solid,2.5
-muffin_tin_0,Muffin Tin,tool,kitchen,steel,0.95,5,500,Pan of twelve cups for muffins and cupcakes and small egg bakes,solid,3.9
+loaf_pan_0,Loaf Pan,tool,kitchen,aluminized_steel,0.55,5,500,Deep rectangular 22 x 11 cm pan for sandwich loaves and quick breads like banana bread,solid,2.5
+muffin_tin_0,Muffin Tin,tool,kitchen,aluminized_steel,0.95,5,500,Pan of twelve cups for muffins and cupcakes and small egg bakes,solid,3.9
 cake_pan_0,Round Cake Pan,tool,kitchen,aluminum,0.35,5,500,Straight-sided 23 cm pan for layer cakes and cornbread; grease and line it so the cake turns out clean,solid,2.1
 pie_plate_0,Glass Pie Plate,tool,kitchen,glass,0.70,5,200,Shallow 24 cm glass dish for pies and quiche; you can see through it whether the bottom crust has browned,solid,2.4
 baking_dish_0,Glass Baking Dish,tool,kitchen,glass,1.9,1,200,Oven-safe 23 x 33 cm glass dish for casseroles and lasagna; never put it hot into cold water or it can shatter,solid,5.3
@@ -1368,9 +1368,9 @@ pastry_blender_0,Pastry Blender,tool,kitchen,stainless_steel,0.12,5,400,Curved b
 flour_sifter_0,Flour Sifter,tool,kitchen,stainless_steel,0.25,1,400,Crank-turned mesh cup that breaks up lumps and aerates flour and blends in the leavening,solid,1.9
 mixing_bowl_0,Mixing Bowl,tool,kitchen,stainless_steel,0.35,3,600,Large light 4.7 L steel bowl for doughs and batters and tossing salads,solid,6.8
 biscuit_cutters_0,Biscuit Cutters,tool,kitchen,stainless_steel,0.15,1,500,Nested round cutters for biscuits and scones; press straight down without twisting so they rise tall,solid,0.40
-pizza_stone_0,Pizza Stone,tool,kitchen,ceramic,3.7,1,300,Cordierite slab heated in the oven that crisps pizza and bread crusts; let it cool fully before washing or it can crack,solid,2.5
+pizza_stone_0,Pizza Stone,tool,kitchen,cordierite,3.7,1,300,Cordierite slab heated in the oven that crisps pizza and bread crusts; let it cool fully before washing or it can crack,solid,2.5
 pizza_peel_0,Pizza Peel,tool,kitchen,birch,0.80,1,300,Flat wooden paddle that slides pizza and bread onto and off a hot stone,solid,3.2
-proofing_basket_0,Proofing Basket,tool,kitchen,plant_fiber,0.20,5,200,Floured cane basket that holds shaped bread dough through its last rise and patterns the crust,solid,3.7
+proofing_basket_0,Proofing Basket,tool,kitchen,rattan,0.20,5,200,Floured cane basket that holds shaped bread dough through its last rise and patterns the crust,solid,3.7
 bread_lame_0,Bread Lame,tool,kitchen,steel,0.02,5,100,Razor blade on a handle for slashing loaves just before baking so they open where you choose,solid,0.05
 # Storage and preserving
 canning_jar_half_pint_0,Canning Jar (half-pint),tool,container,glass,0.22,12,200,Mason-type 237 ml home-canning jar with its screw band for jam and jelly and sauces,solid,0.33
@@ -1391,8 +1391,8 @@ bowl_0,Bowl,tool,kitchen,ceramic,0.45,10,150,Deep glazed stoneware bowl that hol
 serving_bowl_0,Serving Bowl,tool,kitchen,ceramic,1.2,5,150,Wide glazed bowl for passing salad or vegetables or pasta at the table,solid,4.5
 serving_platter_0,Serving Platter,tool,kitchen,porcelain,1.3,5,150,Large oval porcelain dish for carving and serving meat and sides,solid,3.4
 drinking_glass_0,Drinking Glass,tool,kitchen,glass,0.30,10,100,Plain 350 ml glass tumbler for water and milk and juice,solid,0.5
-enamel_camp_mug_0,Enamel Camp Mug,tool,kitchen,steel,0.11,10,300,Enamel-coated steel mug that can sit on a camp stove to heat a drink; the rim gets hot too,solid,0.5
-enamel_camp_plate_0,Enamel Camp Plate,tool,kitchen,steel,0.20,10,300,Enamel-coated steel plate that will not shatter when dropped (the enamel can chip): the camp and trail dish,solid,1.0
+enamel_camp_mug_0,Enamel Camp Mug,tool,kitchen,enameled_steel,0.11,10,300,Enamel-coated steel mug that can sit on a camp stove to heat a drink; the rim gets hot too,solid,0.5
+enamel_camp_plate_0,Enamel Camp Plate,tool,kitchen,enameled_steel,0.20,10,300,Enamel-coated steel plate that will not shatter when dropped (the enamel can chip): the camp and trail dish,solid,1.0
 mess_kit_0,Mess Kit,tool,kitchen,aluminum,0.60,1,400,Nesting aluminum pot and pan and plate and cup that pack into one bundle for camp cooking,solid,2.5
 spork_0,Titanium Spork,tool,kitchen,titanium,0.018,10,800,One-piece spoon with fork tines at its tip: the lightest single utensil to carry,solid,0.07
 dinner_fork_0,Dinner Fork,tool,kitchen,stainless_steel,0.045,10,500,Four-tined stainless fork for eating; 18/10 steel (18% chromium and 10% nickel) resists rust better than 18/0,solid,0.10
@@ -1466,7 +1466,7 @@ spear_stone_0,Stone-Tipped Spear,weapon,polearm,ash_wood,1.5,1,120,A wooden shaf
 dory_0,Dory,weapon,polearm,ash_wood,1.5,1,200,The 2 to 3 m thrusting spear of the Greek hoplite with an iron head and a bronze butt-spike,solid,6.30
 spear_boar_0,Boar Spear,weapon,polearm,steel,2.2,1,230,A heavy hunting spear with a broad blade and a crossbar that stops a charging boar from running up the shaft,solid,0.80
 pike_0,Pike,weapon,polearm,ash_wood,4.0,1,220,An infantry spear of 3 to 7 m held in dense blocks against cavalry across Europe from the late Middle Ages until about 1700,solid,16.8
-sarissa_0,Sarissa,weapon,polearm,ash_wood,5.0,1,220,The two-handed pike of 5 to 7 m introduced by Philip II of Macedon and carried by the phalanx of Alexander the Great,solid,21.0
+sarissa_0,Sarissa,weapon,polearm,cornel,5.0,1,220,The two-handed pike of 5 to 7 m introduced by Philip II of Macedon and carried by the phalanx of Alexander the Great,solid,15.1
 halberd_0,Halberd,weapon,polearm,steel,3.0,1,260,A polearm of 2 to 2.5 m combining an axe blade and a spike and a rear hook carried by European infantry from the 13th to the 16th century,solid,1.09
 glaive_0,Glaive,weapon,polearm,steel,2.5,1,240,A single-edged blade of about 45 cm on a 2 m pole used by European foot soldiers in the late Middle Ages,solid,0.91
 naginata_0,Naginata,weapon,polearm,steel,2.0,1,240,A Japanese polearm of 2 to 2.6 m with a long curved blade used by warrior monks and samurai and later practised by women of samurai families,solid,0.73
@@ -1482,12 +1482,12 @@ francisca_0,Francisca,weapon,thrown,iron,0.6,3,150,The Frankish throwing axe of 
 shuriken_0,Shuriken,weapon,thrown,steel,0.05,10,80,A small Japanese throwing blade in star or spike form carried as a hidden secondary weapon and taught in some classical martial schools,solid,0.018
 chakram_0,Chakram,weapon,thrown,steel,0.3,4,180,A flat sharpened steel throwing ring of 12 to 30 cm from India carried by Rajput and Mughal and Sikh warriors,solid,0.11
 boomerang_return_0,Returning Boomerang,weapon,thrown,plywood,0.09,1,100,A light curved wing that spins back to the thrower: Aboriginal Australians made returning boomerangs for play and bird hunting and modern sport ones are often birch plywood,solid,0.43
-boomerang_hunting_0,Hunting Boomerang,weapon,thrown,oak,0.4,1,150,A heavy non-returning throwing stick that flies straight at game: used by Aboriginal Australians and ancient Egyptians and Native Americans of California and Arizona,solid,1.52
+boomerang_hunting_0,Hunting Boomerang,weapon,thrown,mulga,0.4,1,150,A heavy non-returning throwing stick that flies straight at game: used by Aboriginal Australians and ancient Egyptians and Native Americans of California and Arizona,solid,0.95
 bola_0,Bola,weapon,thrown,stone,0.6,1,120,Two or three weights on joined cords thrown to wrap round the legs of running game: used by the Tehuelche and the gauchos of South America and by the Inuit for birds,solid,0.66
 harpoon_0,Harpoon,weapon,thrown,ash_wood,1.8,1,150,A thrown or thrust spear with a barbed or detachable head tied to a line: the tool of Arctic and coastal peoples for hunting seals and whales and large fish,solid,7.56
 plumbata_0,Plumbata,weapon,thrown,lead,0.25,5,80,A lead-weighted Roman throwing dart carried in the hollow of the shield by late Roman infantry,solid,0.063
 bow_self_0,Self Bow,weapon,ranged,ash_wood,0.6,1,150,A bow carved from a single piece of wood such as elm or ash or hickory: the oldest kind of bow and used worldwide for hunting and war for at least 9 thousand years,solid,2.52
-bow_long_0,Longbow,weapon,ranged,ash_wood,0.8,1,200,A tall self bow of about 1.8 to 2 m prized in yew but also made of elm and ash: the weapon of English and Welsh archers from about 1250 to 1450,solid,3.36
+bow_long_0,Longbow,weapon,ranged,yew,0.8,1,200,A tall self bow of about 1.8 to 2 m prized in yew but also made of elm and ash: the weapon of English and Welsh archers from about 1250 to 1450,solid,3.39
 bow_horse_0,Composite Horse Bow,weapon,ranged,horn,0.5,1,200,A short recurved bow of horn and wood and sinew built for shooting from the saddle by the Scythians and Huns and Mongols and Turks,solid,1.10
 bow_yumi_0,Yumi,weapon,ranged,bamboo,0.6,1,180,The asymmetric Japanese bow of over 2 m laminated from bamboo and wood and held below the middle: once a samurai weapon and now used in kyudo,solid,4.29
 arbalest_0,Arbalest,weapon,ranged,steel,6.5,1,250,A heavy European crossbow with a steel bow too stiff to draw by hand and spanned with a windlass or cranequin: used from the late 15th century,solid,2.37
@@ -1520,7 +1520,7 @@ bandolier_0,Bandolier,weapon,accessory,leather,0.5,1,150,A belt worn across the 
 powder_horn_0,Powder Horn,weapon,accessory,horn,0.2,1,150,A hollow cow horn with a stopper that kept black powder dry for muzzle-loading guns and was often carved with maps and names,solid,0.44
 arrow_broadhead_0,Broadhead Arrow,weapon,ammo,carbon_fiber_mat,0.028,50,0,A hunting arrow tipped with a head of two to four blades that cuts to bring game down quickly,solid,0.050
 arrow_field_point_0,Field-Point Arrow,weapon,ammo,carbon_fiber_mat,0.025,50,0,A practice arrow with a bullet-shaped point that flies like a broadhead but pulls cleanly from a target,solid,0.045
-arrow_bodkin_0,Bodkin Arrow,weapon,ammo,ash_wood,0.06,50,0,A medieval war arrow of about 76 cm with a narrow square-sectioned iron point shot by longbowmen of the 14th to 16th centuries,solid,0.25
+arrow_bodkin_0,Bodkin Arrow,weapon,ammo,poplar,0.06,50,0,A medieval war arrow of about 76 cm with a narrow square-sectioned iron point shot by longbowmen of the 14th to 16th centuries,solid,0.45
 arrow_stone_point_0,Stone-Point Arrow,weapon,ammo,bamboo,0.03,50,0,An arrow of river cane or wood with a knapped stone point and feather fletching: the hunting arrow of the Stone Age and of many peoples into modern times,solid,0.21
 arrow_blunt_0,Blunt Arrow,weapon,ammo,cedar,0.03,50,0,An arrow with an unsharpened head of rubber or metal for stunning birds and small game and for shooting at stumps,solid,0.23
 bolt_broadhead_0,Broadhead Crossbow Bolt,weapon,ammo,carbon_fiber_mat,0.027,50,0,A short hunting crossbow bolt of about 50 cm with a bladed broadhead,solid,0.048
@@ -1557,7 +1557,7 @@ leather_jerkin_0,Leather Jerkin,clothing,body_armor,leather,2,1,150,Sleeveless j
 buff_coat_0,Buff Coat,clothing,body_armor,leather,2.7,1,250,Coat of thick oil-tanned cowhide worn by European cavalry and officers from about 1600 into the 1680s through the Thirty Years War and the English Civil War; gives some defense against sword cuts but not against thrusts or bullets,solid,15.0
 cuirass_leather_hardened_0,Hardened Leather Cuirass,clothing,body_armor,leather,3.5,1,200,Breast and back of leather soaked and molded hard (cuir bouilli) used in medieval Europe and many other lands; turns cuts and glancing blows but a strong thrust or a close arrow can pierce it,solid,35.0
 elk_hide_armor_0,Elk Hide Armor Tunic,clothing,body_armor,leather,4,1,200,Tunic of two or more layers of thick elk or moose hide worn by Tlingit and other Northwest Coast warriors into the 1800s; stops arrows and knives but was never made to stop bullets,solid,20.0
-lamellar_rawhide_0,Rawhide Lamellar,clothing,body_armor,leather,6,1,220,Armor of hardened rawhide plates laced together in rows worn by Mongol and other steppe riders as a lighter choice than iron; resists arrows at range and cuts but not a strong close thrust,solid,12.0
+lamellar_rawhide_0,Rawhide Lamellar,clothing,body_armor,rawhide,6,1,220,Armor of hardened rawhide plates laced together in rows worn by Mongol and other steppe riders as a lighter choice than iron; resists arrows at range and cuts but not a strong close thrust,solid,12.0
 coconut_fiber_cuirass_0,Coconut Fiber Cuirass,clothing,body_armor,plant_fiber,3,1,180,Cuirass of densely knotted coconut fiber cord with a back piece rising above the head worn by I-Kiribati warriors in the Gilbert Islands into the late 19th century; stops shark-tooth swords and spears but not steel or bullets,solid,40.0
 mail_hauberk_0,Mail Hauberk,clothing,body_armor,iron,14,1,500,Knee-length long-sleeved shirt of tens of thousands of riveted iron rings worn across Europe and the Middle East from Roman times to the 16th century; very good against cuts but blows bruise through it so padding is worn beneath,solid,8.00
 mail_haubergeon_0,Mail Haubergeon,clothing,body_armor,iron,8,1,450,Hip-length mail shirt with short sleeves worn over padding by medieval infantry and under plate from the 14th century; guards the torso from cuts but leaves arms and thighs bare,solid,6.00
@@ -1611,7 +1611,7 @@ helmet_steel_brimmed_1915_0,Brimmed Steel Helmet (1915),clothing,headwear,steel,
 helmet_steel_deep_1916_0,Deep Steel Helmet (1916),clothing,headwear,steel,1.25,1,400,Deep steel helmet with a flared skirt over the ears and neck adopted by the German army in 1916; covered more of the head than earlier helmets against shell fragments but not against rifle bullets,solid,11.0
 helmet_steel_pot_0,Steel Pot Helmet (1941),clothing,headwear,steel,1.4,1,400,Steel shell over a separate fiber liner used by United States forces from 1941 to the 1980s; stopped many shell fragments but not rifle bullets,solid,12.0
 bump_cap_0,Bump Cap,clothing,headwear,hdpe,0.25,1,120,Light plastic shell inside a cap worn in workshops and vehicle bays against scalp cuts from fixed objects (EN 812); not a hard hat so it does not protect against falling objects,solid,3.00
-helmet_bicycle_0,Bicycle Helmet,clothing,headwear,foam,0.3,1,80,Crushable expanded polystyrene liner under a thin plastic shell made to standards such as US CPSC 16 CFR 1203; absorbs one hard impact in a fall and must then be replaced and it stops no cuts or bullets,solid,8.00
+helmet_bicycle_0,Bicycle Helmet,clothing,headwear,helmet_foam,0.3,1,80,Crushable expanded polystyrene liner under a thin plastic shell made to standards such as US CPSC 16 CFR 1203; absorbs one hard impact in a fall and must then be replaced and it stops no cuts or bullets,solid,8.00
 helmet_motorcycle_0,Full-Face Motorcycle Helmet,clothing,headwear,fiberglass,1.5,1,250,Rigid shell of fiberglass or polycarbonate over a crushable foam liner with a chin bar and visor; reduces head and face injury in a crash but is not made to stop bullets,solid,18.0
 helmet_firefighter_0,Firefighter Helmet,clothing,headwear,fiberglass,1.6,1,300,Composite helmet with a long rear brim and face shield made to the NFPA structural firefighting standard; guards against falling debris and radiant heat and hot water but not chemical vapors,solid,20.0
 helmet_riot_0,Riot Helmet,clothing,headwear,polycarbonate,1.5,1,250,Police helmet with a hard shell and padded liner and a clear visor that lowers over the face; guards against thrown objects and clubs but not bullets,solid,18.0
@@ -1626,12 +1626,12 @@ bomb_suit_trousers_0,Bomb Suit Trousers,clothing,full_body,kevlar,9,1,350,Heavil
 riot_body_armor_0,Riot Body Armor,clothing,body_armor,abs_plastic,4.5,1,250,Set of hard plastic shells over foam covering the chest and back and shoulders and arms worn by police at riots; spreads blows from clubs and thrown bricks but stops no bullets or hard blade thrusts,solid,35.0
 riot_leg_guards_0,Riot Leg Guards,clothing,leg_armor,abs_plastic,1.8,1,220,Hard plastic shin and knee and thigh guards over foam worn with riot armor; turn kicks and thrown objects but not blades or bullets,solid,15.0
 riot_gloves_0,Riot Gloves,clothing,hands,leather,0.25,1,150,Pair of leather gloves with hard knuckle guards and padded backs worn by police in crowd control; protect the hands from blows and some cuts but not bullets or chemicals,solid,3.00
-cut_resistant_gloves_0,Cut-Resistant Gloves,clothing,hands,hdpe,0.1,1,150,Pair of knit gloves of high-performance polyethylene or aramid fiber rated by EN 388 or ANSI/ISEA 105 cut levels worn by butchers and glass and metal workers; resist slicing edges but a point can still stab through,solid,2.00
+cut_resistant_gloves_0,Cut-Resistant Gloves,clothing,hands,uhmwpe,0.1,1,150,Pair of knit gloves of high-performance polyethylene or aramid fiber rated by EN 388 or ANSI/ISEA 105 cut levels worn by butchers and glass and metal workers; resist slicing edges but a point can still stab through,solid,2.00
 turnout_coat_0,Firefighter Turnout Coat,clothing,body_armor,kevlar,2.8,1,300,Three-layer firefighting coat of a flame-resistant aramid shell over a moisture barrier and thermal liner made to the NFPA structural firefighting standard; protects from flame and heat and hot water for minutes but traps body heat and does not stop chemical vapors,solid,30.0
 turnout_trousers_0,Firefighter Turnout Trousers,clothing,leg_armor,kevlar,2.3,1,300,Three-layer firefighting trousers with reinforced knees worn with the turnout coat; protect the legs from flame and heat and hot water but not from chemical vapors,solid,20.0
 firefighter_boots_0,Firefighter Boots,clothing,footwear,leather,2.8,1,280,Pair of structural firefighting boots of leather or rubber with steel toe caps and puncture-resistant soles and a thermal lining; guard the feet from heat and nails and falling debris,solid,30.0
 firefighter_gloves_0,Firefighter Gloves,clothing,hands,leather,0.3,1,200,Pair of insulated leather and aramid gloves with a moisture barrier for structural firefighting; guard the hands from heat and cuts but cost dexterity,solid,4.00
-hazmat_suit_level_a_0,Encapsulating Chemical Suit (Level A),clothing,full_body,rubber,5,1,250,Gas-tight suit that seals the wearer and a breathing apparatus inside with attached gloves and boots (EPA and OSHA Level A); keeps out vapors and splashes and radioactive dust but not gamma rays or flame and it causes heat stress fast,solid,30.0
+hazmat_suit_level_a_0,Encapsulating Chemical Suit (Level A),clothing,full_body,butyl_rubber,5,1,250,Gas-tight suit that seals the wearer and a breathing apparatus inside with attached gloves and boots (EPA and OSHA Level A); keeps out vapors and splashes and radioactive dust but not gamma rays or flame and it causes heat stress fast,solid,30.0
 mail_chausses_0,Mail Chausses,clothing,leg_armor,iron,4,1,450,Pair of riveted mail leggings tied to a belt worn by knights from the 11th to the 14th century; stop cuts to the legs but blows bruise through,solid,4.00
 suneate_0,Shin Guards (Suneate),clothing,leg_armor,iron,1,1,400,Pair of Japanese shin guards of iron splints on cloth tied round the calves worn by samurai and foot soldiers; guard the shins from cuts but leave the thighs,solid,6.00
 mail_mittens_0,Mail Mittens,clothing,hands,iron,0.6,1,400,Mail mittens with a leather palm often joined to the sleeves of a hauberk worn by knights in the 12th and 13th centuries; stop cuts to the hands but not crushing blows,solid,1.00
@@ -1642,9 +1642,9 @@ shield_heater_0,Heater Shield,weapon,defense,pine,3.5,1,300,Flat-topped triangul
 scutum_0,Scutum,weapon,defense,plywood,6.5,1,300,Large curved rectangular Roman legionary shield of glued wooden strips with a central metal boss used from the Republic to the 3rd century AD; covers from shoulder to knee and let soldiers lock a shield wall,solid,130.0
 pavise_0,Pavise,weapon,defense,pine,7.5,1,300,Tall standing shield large enough to cover the whole body set on the ground so crossbowmen and archers could reload behind it used across Europe from the mid-14th to the early 16th century; stops arrows and bolts but is too large for close fighting,solid,76.0
 targe_0,Targe,weapon,defense,oak,3,1,300,Round shield about 50 cm across of two layers of crossed boards covered in leather and studded with brass nails used by Scottish Highlanders into the 18th century; turns sword cuts and thrusts,solid,20.0
-hoplon_0,Hoplon (Aspis),weapon,defense,oak,7,1,350,Deep bowl-shaped wooden shield often over 90 cm across and sometimes faced with thin bronze held by a forearm band and a grip at the rim used by Greek hoplites from about 700 BC to the 4th century BC; covers from chin to knee and anchored the phalanx,solid,120.0
+hoplon_0,Hoplon (Aspis),weapon,defense,willow,7,1,350,Deep bowl-shaped wooden shield often over 90 cm across and sometimes faced with thin bronze held by a forearm band and a grip at the rim used by Greek hoplites from about 700 BC to the 4th century BC; covers from chin to knee and anchored the phalanx,solid,120.0
 shield_riot_0,Riot Shield,weapon,defense,polycarbonate,4.5,1,250,Clear polycarbonate shield about 1 m tall held by a handle and a forearm strap used by police in crowd control; stops thrown objects and blows and some splashes but not bullets,solid,55.0
 shield_ballistic_0,Ballistic Shield (Level IIIA),weapon,defense,kevlar,7,1,350,Handheld shield of aramid or polyethylene composite with a small armored viewport rated under NIJ 0108.01 to stop pistol rounds and used by police entry teams; rifle rounds need a much heavier rifle-rated shield,solid,43.0
 dhal_0,Dhal,weapon,defense,steel,2,1,400,Round convex shield of steel or of buffalo or rhinoceros hide 20 to 60 cm across with bosses over its hand loops used across the Indian subcontinent in the Mughal period and after; deflects sword cuts and arrows,solid,30.0
-shield_cowhide_0,Cowhide War Shield (Isihlangu),weapon,defense,leather,3,1,200,Oval war shield about 1.5 m tall cut from most of one ox hide and laced to a removable wooden staff used by Zulu regiments in the 19th century; deflects thrown spears and stabbing blows and its colors marked the regiment,solid,52.0
-shield_rawhide_plains_0,Plains Rawhide Shield,weapon,defense,leather,2,1,220,Round shield of thick bison rawhide shrunk hard over a fire about 45 to 60 cm across used by Plains peoples of North America; turns arrows and lance points and its painted cover carried sacred designs,solid,18.0
+shield_cowhide_0,Cowhide War Shield (Isihlangu),weapon,defense,rawhide,3,1,200,Oval war shield about 1.5 m tall cut from most of one ox hide and laced to a removable wooden staff used by Zulu regiments in the 19th century; deflects thrown spears and stabbing blows and its colors marked the regiment,solid,52.0
+shield_rawhide_plains_0,Plains Rawhide Shield,weapon,defense,rawhide,2,1,220,Round shield of thick bison rawhide shrunk hard over a fire about 45 to 60 cm across used by Plains peoples of North America; turns arrows and lance points and its painted cover carried sacred designs,solid,18.0
