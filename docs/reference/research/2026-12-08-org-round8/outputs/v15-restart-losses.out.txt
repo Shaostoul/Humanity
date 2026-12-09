@@ -1,0 +1,26 @@
+Tag key and serial key derived from a fixed seed; M's serial 7b96bca0d48c2eb1; tag of the removal 6ea30e39dcae86c8
+
+Trace D: removal day 100, undone day 110, turn day 115, restart from the turn day 140
+  removal row: serial 7b96bca0d48c, tag 6ea30e39dcae, org_until day 287; M a member again from day 110; turns on day 115; restart day 140
+  whole history (control)                              tag matched: true  row deleted day 140; M refused 30 days
+  red, v14 Sigma (keys lost at the turn)               tag matched: false row deleted day 288; M refused 178 days
+  v15 Sigma (lost at any point, or listed before)      tag matched: true  row deleted day 140; M refused 30 days
+
+The undo after the turn (removal day 100, turn day 105, undone day 120)
+  removal row: serial 7b96bca0d48c, tag 6ea30e39dcae, org_until day 287; M a member again from day 120; turns on day 105; restart day 140
+  whole history (control)                              tag matched: true  row deleted day 140; M refused 20 days
+  red, v14 Sigma (keys lost at the turn)               tag matched: true  row deleted day 140; M refused 20 days
+  v15 Sigma (lost at any point, or listed before)      tag matched: true  row deleted day 140; M refused 20 days
+
+Two turns: removal day 100, undone day 110, turns days 115 and 130, restart from the second
+  removal row: serial 7b96bca0d48c, tag 6ea30e39dcae, org_until day 287; M a member again from day 110; turns on day 115 and 130; restart day 140
+  whole history (control)                              tag matched: true  row deleted day 140; M refused 30 days
+  red, v14 Sigma (keys lost at the turn)               tag matched: false row deleted day 288; M refused 178 days
+  v15 Sigma (lost at any point, or listed before)      tag matched: true  row deleted day 140; M refused 30 days
+  red, v15 without "listed in the previous Sigma"      tag matched: false row deleted day 288; M refused 178 days
+
+Stated: more than LOSSES_MAX (4096) newer losses in the volume push M out of the list
+  removal row: serial 7b96bca0d48c, tag 6ea30e39dcae, org_until day 287; M a member again from day 110; turns on day 115; restart day 140
+  whole history (control)                              tag matched: true  row deleted day 140; M refused 30 days
+  red, v14 Sigma (keys lost at the turn)               tag matched: false row deleted day 288; M refused 178 days
+  v15 Sigma (lost at any point, or listed before)      tag matched: false row deleted day 288; M refused 178 days

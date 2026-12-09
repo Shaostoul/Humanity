@@ -1,0 +1,44 @@
+1. The summary with v15's fields, canonical CBOR bytes; carried as base64 in parts of at most 53,000 characters.
+   Honest content: names 12 characters, open questions with 400-character bodies, decided questions of the volume,
+   about one loss a week carried from volume to volume (a year's worth: 52, 200, 2,000), a quarter with 2 keeping
+   entries, losses since undone included; 30 waiting pages. v14 (fingerprints, losses at the turn only) beside it:
+   64 members (case a)        v15    150517 bytes (147.0 KiB), 200692 characters, 4 part(s); v14 22.9 KiB, 1 part(s)
+   250 members                v15    540838 bytes (528.2 KiB), 721120 characters, 14 part(s); v14 43.7 KiB, 2 part(s)
+   2,500 members (village)    v15   5242894 bytes (5120.0 KiB), 6990528 characters, 132 part(s); v14 275.8 KiB, 8 part(s)
+   the member list alone (keys included): 2027 bytes a member; 4927.3 KiB at 2,500 members
+
+2. What v14's caps allow at 64 members without a ceiling (the rest as part 1):
+   4,096 losses (LOSSES_MAX), one keeping entry each                                        0.39 MiB, 11 parts
+   4,096 losses, 16 keeping entries each                                                    2.38 MiB, 63 parts
+   1,000 standing questions of round seven's kind (never closing), 400-character bodies     0.74 MiB, 20 parts
+   100 standing questions with motions near OBJECT_MAX (47,000-character bodies)            4.64 MiB, 123 parts
+   SUMMARY_MAX candidates (parts at the ceiling; a typical join is 1172 notes of entries):
+     1 MiB: 27 parts, 2.3% more notes than a typical join; room for honest content above the 250-member summary: 0.48 MiB
+     2 MiB: 53 parts, 4.5% more notes than a typical join; room for honest content above the 250-member summary: 1.48 MiB
+     4 MiB: 106 parts, 9.0% more notes than a typical join; room for honest content above the 250-member summary: 3.48 MiB
+   chosen: SUMMARY_MAX 2 MiB (the design's reasons in V5). Untrimmable parts (members, roles, settings, owner, keeper,
+   transfers, decided, pending) are never trimmed, so a summary is at most max(SUMMARY_MAX, its untrimmable bytes):
+        64 members: untrimmable 0.14 MiB (4 parts)
+       250 members: untrimmable 0.50 MiB (14 parts)
+      1000 members: untrimmable 1.94 MiB (52 parts)
+      2500 members: untrimmable 4.83 MiB (128 parts): above SUMMARY_MAX, sent whole
+   decided and pending are bounded by the volume: at most about 4,744 decisions (a question and a close each in 9,488
+   entries) and PENDING_MAX 1,024 waiting pages: 0.88 MiB at 64 members
+
+3. Trimming at SUMMARY_MAX (2 MiB), 64 members: 20 honest askers with 2 open questions each (volume 2), 3 open
+   invitations, a year of losses, and one member's 120 standing questions of about 47 KB each (volume 3):
+   red, no ceiling: the summary is 5.63 MiB, 149 parts
+   v15 (the signer whose carried items take the most bytes, oldest first)   1.98 MiB, 53 parts; honest questions kept 40 of 40, invitations 3 of 3, losses 52 of 52, the flooder's 39 of 120
+   red, one global order oldest first                                       1.99 MiB, 53 parts; honest questions kept 0 of 40, invitations 0 of 3, losses 52 of 52, the flooder's 41 of 120
+   the same group without the flood: 231.5 KiB, 6 parts, nothing trimmed (true)
+
+4. A newcomer's join from the newest turn at 64 members (the summary of part 1, 4 parts; v13's rates: 1.05 s a note idle,
+   3.99 s busy, 87-101 KiB a note; D2 less D4's reserve: 192 MiB a day from one inviter):
+   typical: crossing page 6 entries over the fill (v14's "at most")  1176 notes, 100-116 MiB, 20.6 min idle; busy inviter 78 min; checks 19.1 s
+   mid-volume (4,096 entries)                                         590 notes, 50-58 MiB, 10.3 min idle
+   after a keeper outage: the crossing page holds 9,488 entries      1360 notes, 115-134 MiB, 23.8 min idle; busy 90 min
+   and every member's 128 unrecorded entries (S4b') since the turn   2530 notes, 214-250 MiB, 44.3 min idle; above 192 MiB: 2 days from one inviter
+   inviter offline after the first answers (v13's G\v5-x2-offline rates scaled to the typical join): 26 min with six answerers, 2.6 hours with one
+   "Check the whole history", and Q8's whole-history alternative: about 1171 notes and 99-116 MiB per earlier volume; two years of case (a)
+   (12 volumes): 4.1 hours of sending and 1.35 GiB, which D2's allowance spreads over 6.2 to 7.2 days from one inviter
+   the summary's keys add about 3 parts to a join at 64 members

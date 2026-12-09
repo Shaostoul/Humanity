@@ -1,0 +1,25 @@
+PRNG check (first draw of seeds 1, 2, 3, must differ): 0.588394 0.704134 0.927763 ok
+
+Part 1, perfect instant delivery, all honest: 300 random groups (152 entries on average; members joining, removed, given roles; questions, votes, closes)
+  red, v14 (T names the owner's own heads and the closes it has not carried on from): Sigma differs from the writer's received state in 297 of 300 groups
+     joined members dropped 950, removed members back 285, roles differing 0; open questions missing 504 of 1309;
+     votes on open questions missing 3507 of 5169 (850 on questions Sigma does not list); decided questions missing 0
+  v15 (A) (T names every head the owner's phone stores): Sigma differs from the writer's received state in 0 of 300 groups
+     joined members dropped 0, removed members back 0, roles differing 0; open questions missing 0 of 1309;
+     votes on open questions missing 0 of 5169 (0 on questions Sigma does not list); decided questions missing 0
+     wrapper merges the v15 turn needed: 0.1 a group on average
+
+Part 2, the owner's phone holds a causally closed part (17 entries a group not yet received, on average):
+  v15 (A) against what the owner had RECEIVED: Sigma differs from the writer's received state in 0 of 300 groups
+     joined members dropped 0, removed members back 0, roles differing 0; open questions missing 0 of 915;
+     votes on open questions missing 0 of 2885 (0 on questions Sigma does not list); decided questions missing 0
+  v15 (A) against everything the group signed (stated: what the writer had not received is left out, and its signers' apps sign it again): Sigma differs from everything the group signed in 300 of 300 groups
+     joined members dropped 800, removed members back 270, roles differing 0; open questions missing 416 of 1275;
+     votes on open questions missing 2187 of 4665 (491 on questions Sigma does not list); decided questions missing 80
+
+Part 3, S4 at a lowered MAX_ENTRIES of 260: 100 groups, member k01 adds 160 entries of its own chain
+  red, T naming every head with nothing left out: S4 refuses T in 96 of 100
+  v15: T would hold MAX_ENTRIES or more in 96 of 100; the signers left out were k01 alone in 96; T admitted by S4 in 100 of 100
+  k01's entries left out: 154 a group on average; entries of other signers missing from T's past: 0
+  Sigma differs from the received state in anything beyond k01's own membership, invitation and votes in 10 of 100;
+  in 10 of those, acts k01 itself signed (a removal, an invitation, a close, a question) are among its left-out entries; its app lists them to sign again

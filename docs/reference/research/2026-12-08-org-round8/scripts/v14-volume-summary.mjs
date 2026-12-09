@@ -10,7 +10,9 @@
 //   4. The volume page: built from one after on two devices of one keeper with FIPS 204's deterministic
 //      ML-DSA-65 (the website's noble call with extraEntropy: false; Rust already signs this way,
 //      crates/humanity-protocol/src/pq_crypto.rs:102-107; byte-equality of the two libraries is asserted by
-//      scripts/tests/pq-cross.test.js:104) is ONE object id. Reds: hedged signing (noble's default, which
+//      scripts/tests/pq-cross.test.js:82 and crates/humanity-protocol/src/pq_cross_tests.rs:189, and both run the
+//      ACVP ML-DSA-65 deterministic vectors, test group 3; corrected in v15, which cited :104, noble against itself)
+//      is ONE object id. Reds: hedged signing (noble's default, which
 //      web/chat/pq.js:100 uses today), and a created_at from each device's clock.
 // Deterministic: seeded PRNG (splitmix32, checked below for distinct seeds), fixed key seed.
 // Run from the round-eight folder: node scripts/v14-volume-summary.mjs

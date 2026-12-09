@@ -1,0 +1,21 @@
+Real caps: MAX_ENTRIES 10000, VOLUME_FILL 8192, RESERVE 512 (honest ceiling 9488)
+
+Positive control, an honest crossing page: P's past 9487, H(P) 9488; S4 admits P: true
+  (the owner's appointment names after P; its past 9528; S4 admits it: true)
+  the next ordinary page after P           past   9488: B1 invalid; v14 S4 admitted; v15 S4 admitted
+  an ordinary entry naming after P         past   9488: B1 valid; v14 S4 admitted; v15 S4 admitted
+  the keeper's turn [P]                    past   9488: B1 valid; v14 S4 admitted; v15 S4 admitted
+  the new keeper's turn [P, appointment]   past   9529: B1 valid; v14 S4 admitted; v15 S4 admitted
+  the exemption's bound: the turn's past 9529 <= H(P) + the appointment's past + 1 = 19017 <= 2 x MAX_ENTRIES (20000): true
+  something can follow P on its chain: v14 yes; v15 yes
+  the next volume's first entry: past within its volume 1, admitted true
+
+A misbehaving keeper fills the crossing page to MAX_ENTRIES - 1: P's past 9999, H(P) 10000; S4 admits P: true
+  (the owner's appointment names after a page below P; its past 41; S4 admits it: true)
+  the next ordinary page after P           past  10000: B1 invalid; v14 S4 REFUSED; v15 S4 REFUSED
+  an ordinary entry naming after P         past  10000: B1 valid; v14 S4 REFUSED; v15 S4 REFUSED
+  the keeper's turn [P]                    past  10000: B1 valid; v14 S4 REFUSED; v15 S4 admitted
+  the new keeper's turn [P, appointment]   past  10041: B1 valid; v14 S4 REFUSED; v15 S4 admitted
+  the exemption's bound: the turn's past 10041 <= H(P) + the appointment's past + 1 = 10042 <= 2 x MAX_ENTRIES (20000): true
+  something can follow P on its chain: v14 NO (the chain is bricked; only a competing page at P's number, needing more than half of its base to tap Keep); v15 yes
+  the next volume's first entry: past within its volume 1, admitted true

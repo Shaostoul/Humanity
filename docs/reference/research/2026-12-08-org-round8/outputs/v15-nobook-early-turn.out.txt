@@ -1,0 +1,38 @@
+Lowered caps: VOLUME_FILL 64, MAX_ENTRIES 96, RESERVE 16 (honest ceiling 80); v14 ladder 64/72/80
+
+1. Positive control: organiser A turns while the owner is away (every head it stores)
+  turn by A: past_count 75, writer in its own standing: organiser; S2 v14 valid, S2 A valid; its summary's members: A:organiser M O:owner P:organiser Q R S
+  every phone's current state: A:organiser M O:owner P:organiser Q R S
+  v14: of 6 phones, 6 follow A
+  A  : of 6 phones, 6 follow A
+  B  : of 6 phones, 6 follow A
+
+2. Member M pads its old copy (from before X was removed and P, Q, R, S joined) and turns
+  turn by M: past_count 80, writer in its own standing: member; S2 v14 valid, S2 A refused; its summary's members: M O:owner
+  every phone's current state: A:organiser M O:owner P:organiser Q R S
+  v14: of 6 phones, 6 follow M
+  A  : of 6 phones, 6 stays
+  B  : of 6 phones, 6 follow M
+
+3. D, an organiser removed since, pads the copy in which it was an organiser and turns
+  turn by D: past_count 72, writer in its own standing: organiser; S2 v14 valid, S2 A valid; its summary's members: D:organiser O:owner
+  every phone's current state: A:organiser M O:owner P:organiser Q R S (the sixth phone has not heard of D's removal, so D is an organiser there)
+  v14: of 6 phones, 6 follow D
+  A  : of 6 phones, 5 stays, 1 follow D
+  B  : of 6 phones, 5 stays, 1 follow D
+
+4. O hands the group to A; O, now a member, pads its copy from before the handover to 95 and turns as A turns
+  turn by A: past_count 76, writer in its own standing: owner; S2 v14 valid, S2 A valid; its summary's members: A:owner M O P:organiser Q R S
+  turn by O: past_count 95, writer in its own standing: owner; S2 v14 valid, S2 A valid; its summary's members: A:organiser D:organiser O:owner P:organiser
+  every phone's current state: A:owner M O P:organiser Q R S
+  v14: of 6 phones, 6 follow O
+  A  : of 6 phones, 6 follow A
+  B  : of 6 phones, 6 follow A
+
+5. Owner O and organiser A both turn at once (both honest, every head)
+  turn by O: past_count 75, writer in its own standing: owner; S2 v14 valid, S2 A valid; its summary's members: A:organiser M O:owner P:organiser Q R S
+  turn by A: past_count 75, writer in its own standing: organiser; S2 v14 valid, S2 A valid; its summary's members: A:organiser M O:owner P:organiser Q R S
+  every phone's current state: A:organiser M O:owner P:organiser Q R S
+  v14: of 6 phones, 6 follow O
+  A  : of 6 phones, 6 abstains
+  B  : of 6 phones, 6 follow O

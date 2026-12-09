@@ -1,0 +1,17 @@
+PRNG check (first draw of seeds 1, 2, 3, must differ): 0.588394 0.704134 0.927763 ok
+
+plain turns (control): 2000 histories, 79616 (entry, page) checks in the new volume
+  not vacuous: B5 confirms past confirmed_through in 13531 checks and the turn itself in 2889
+  v14's Sigma (world(P), supporters within H(P)) differs from B5 over the whole book in 0 checks (0 histories)
+  v15's Sigma (world(T), supporters within past(T)) differs in 0 checks (0 histories)
+
+appointment turns, the owner's unrecorded entries in the appointment's past: 2000 histories, 85670 (entry, page) checks in the new volume
+  not vacuous: B5 confirms past confirmed_through in 33597 checks and the turn itself in 6618; the owner's entries in T's batch move confirmed_through in 636 histories
+  v14's Sigma (world(P), supporters within H(P)) differs from B5 over the whole book in 29944 checks (1147 histories)
+  v15's Sigma (world(T), supporters within past(T)) differs in 0 checks (0 histories)
+
+appointment turns with an unrecorded removal of a member X as well: 2000 histories, 92706 (entry, page) checks in the new volume
+  not vacuous: B5 confirms past confirmed_through in 37001 checks and the turn itself in 5419; the owner's entries in T's batch move confirmed_through in 633 histories
+  v14's Sigma (world(P), supporters within H(P)) differs from B5 over the whole book in 33933 checks (1295 histories)
+  v15's Sigma (world(T), supporters within past(T)) differs in 0 checks (0 histories)
+  the removed member's new-volume entries: 11367; judged a member's by a v14 newcomer and not by a full phone: 11367; by a v15 newcomer: 0

@@ -1,0 +1,23 @@
+ML-DSA-65 key from a fixed seed; organisation 257b5e24b00c810e; two devices of one writer, dev 1bebd53b513f and f4dbdc451116
+
+A book turn (a page: minute, seq 42, after P, prev [P], created_at P's own), built on both devices:
+  v15 encoder (no dev on a turn), deterministic signing              ONE object 7f19d165651927f0
+  red: dev on turns too                                              TWO objects a72e7a6ca2616715 / 1df47a00d1fa25ff
+  red: hedged signing (noble's default; web/chat/pq.js:100 today)    TWO objects (fresh randomness: the ids change every run)
+
+A no-book turn (turn, prev every head the phone stores, created_at the newest in its past):
+  v15 encoder (no dev on a turn), deterministic signing              ONE object 29e72f76dd72fb41
+  red: dev on turns too                                              TWO objects 37119ef298b95afe / 3c089931677b21f5
+  red: hedged signing                                                TWO objects (fresh randomness: the ids change every run)
+
+An ordinary entry (a vote) from the two devices, for contrast (dev is what tells devices apart, S3'):
+  v15 encoder, deterministic signing                                 TWO objects c2c9a077bf5085b9 / bbe1119ddd8da330
+
+Decoded payload keys:
+  book turn:     act, after, seq, turn, vol
+  no-book turn:  act, turn, vol
+  ordinary vote: act, choice, dev, proposal, vol
+
+Verification as a peer runs it (verifyObjectSubmission):
+  book turn     verifies: true (id recomputed equal); with one payload byte changed: false
+  no-book turn  verifies: true (id recomputed equal); with one payload byte changed: false
