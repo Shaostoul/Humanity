@@ -8,7 +8,7 @@ use crate::updater::*;
 use std::io::Write;
 
 fn listed(path: &str, bytes: &[u8]) -> DataFile {
-    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false }
+    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false, optional: false }
 }
 
 fn manifest(version: &str, files: Vec<DataFile>) -> DataManifest {

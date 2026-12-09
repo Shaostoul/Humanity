@@ -33,6 +33,12 @@ test("the data manifest marks the world's and the program's files and carries no
   assert.ok(model && model.world === true, "a model is not marked world");
   const library = m.files.find((f) => f.path.startsWith("data/library/"));
   assert.ok(library && !library.world && !library.compiled_in, "a Library page is marked world or compiled in");
+  // The map packs (2026-12-09, S8): optional, so an update never fetches one a device does not hold,
+  // and not `world` (a phone holding one keeps it up to date). Seen red before gen-data-manifest.js
+  // marked them: "a map pack is not marked optional".
+  const pack = m.files.find((f) => f.path.startsWith("data/maps/packs/") && f.path.endsWith(".hmpack"));
+  assert.ok(pack && pack.optional === true && !pack.world, "a map pack is not marked optional");
+  assert.ok(!library.optional && !items.optional, "a file that is not optional is marked so");
   assert.ok(m.files.every((f) => !("url" in f)) && !("base_url" in m), "the manifest still carries addresses");
   const sample = byPath.get("LICENSE");
   assert.strictEqual(sample.sha256, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "LICENSE"))).digest("hex"));

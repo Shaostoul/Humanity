@@ -67,6 +67,21 @@ test('a file missing keeps it a draft, named, and is an error unless --if-comple
   assert.ok(!res.calls.includes(PUBLISH));
 });
 
+// THE MAP PACKS (2026-12-09, docs/design/platforms.md S8): the phone app fetches them from the
+// release's own assets, so a release is not published until every pack data/maps/packs.json names is
+// on it. Seen red 2026-12-09 against publish-release.js before it read the catalog: "f00-320212.hmpack
+// is not waited for" (and the workflow check beside it: "a workflow uploads a file
+// scripts/publish-release.js does not wait for").
+test('a release without a map pack its catalog names stays a draft, the pack named', () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'maps', 'packs.json'), 'utf8')).packs.map((p) => p.file);
+  assert.ok(catalog.length >= 2, 'the catalog names the map packs');
+  for (const pack of catalog) assert.ok(expectedAssets(TAG).includes(pack), `${pack} is not waited for`);
+  const res = attempt([], [draft(expectedAssets(TAG).filter((n) => n !== catalog[0]))]);
+  assert.strictEqual(res.code, 1, 'a release without its map pack was published');
+  assert.ok(!res.calls.includes(PUBLISH), 'a release without its map pack was published');
+  assert.ok(res.out.includes(catalog[0]), `the missing pack is not named: ${res.out}`);
+});
+
 test('an asset still uploading counts as missing', () => {
   const names = expectedAssets(TAG);
   const res = attempt([], [draft(names.slice(1), [asset(names[0], 'starter')])]);
@@ -148,6 +163,14 @@ function uploads(lines, tag) {
   }
   const names = new Set();
   for (const f of files) {
+    // A glob (2026-12-09, the map packs: `data/maps/packs/*.hmpack`): softprops uploads every match
+    // under its own name, so it stands for the repo's files it matches (one folder, `*` in the name).
+    if (f.includes('*')) {
+      const dir = path.posix.dirname(f);
+      const re = new RegExp('^' + path.posix.basename(f).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+      for (const n of fs.readdirSync(path.join(ROOT, dir))) if (re.test(n)) names.add(n);
+      continue;
+    }
     for (const row of rows.length ? rows : [{}]) {
       const name = f
         .replace(/\$\{\{ matrix\.label \}\}/g, row.label)

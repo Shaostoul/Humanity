@@ -33,8 +33,14 @@ const FILES = [
   "release-notes.md",
 ];
 
+// A catalog with no map packs (2026-12-09), for the tests that are not about them: without --catalog
+// the script reads the repo's own data/maps/packs.json, whose real packs these folders do not hold.
+const EMPTY_CATALOG = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-cat-")), "packs.json");
+fs.writeFileSync(EMPTY_CATALOG, JSON.stringify({ sources: [], packs: [] }));
+
 function run(dir, cwd, ...extra) {
-  return spawnSync(process.execPath, [SCRIPT, VERSION, dir, ...extra], { cwd, encoding: "utf8" });
+  const catalog = extra.some((a) => a.startsWith("--catalog=")) ? [] : [`--catalog=${EMPTY_CATALOG}`];
+  return spawnSync(process.execPath, [SCRIPT, VERSION, dir, ...catalog, ...extra], { cwd, encoding: "utf8" });
 }
 
 test("a missing file the apps fetch stops the manifest, the update APK's too", () => {
@@ -69,4 +75,44 @@ test("a missing file the apps fetch stops the manifest, the update APK's too", (
   r = run(dir, cwd, "--allow-missing=HumanityOS-linux-x64");
   assert.strictEqual(r.status, 0, `--allow-missing did not let it through: ${r.stderr}`);
   assert.ok(!JSON.parse(fs.readFileSync(out, "utf8")).artifacts.some((a) => a.name === "HumanityOS-linux-x64"));
+});
+
+// A RELEASE WHOSE MANIFEST NAMES A MAP PACK THAT IS NOT UPLOADED IS REFUSED (2026-12-09, docs/design/
+// platforms.md S8). The phone app fetches the map packs when the Maps page first needs them, from the
+// release's own assets, and keeps one only when its SHA-256 is the one data/maps/packs.json lists. So
+// every pack the release's catalog names must be on the release, with exactly that hash: a pack
+// missing, or one whose bytes are not the catalog's, stops the manifest, named, and none is written.
+//
+// Seen red 2026-12-09 against make-release-manifest.js before it read the catalog: "a missing map
+// pack let the manifest be written (exit 0)".
+test("a map pack the catalog names that is missing, or not the catalog's bytes, stops the manifest", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-in-"));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "hos-relman-out-"));
+  for (const name of FILES) fs.writeFileSync(path.join(dir, name), `the bytes of ${name}`);
+  const pack = "f00-111111.hmpack";
+  const bytes = Buffer.from("the bytes of a map pack");
+  const catalog = path.join(cwd, "packs.json");
+  const sha = require("crypto").createHash("sha256").update(bytes).digest("hex");
+  fs.writeFileSync(catalog, JSON.stringify({ sources: ["x/{tag}/{file}"], packs: [{ file: pack, bytes: bytes.length, sha256: sha }] }));
+  const out = path.join(cwd, "release-manifest.json");
+
+  // The pack missing: refused, named, no manifest.
+  let r = run(dir, cwd, `--catalog=${catalog}`);
+  assert.strictEqual(r.status, 1, `a missing map pack let the manifest be written (exit ${r.status})`);
+  assert.match(r.stderr, /f00-111111\.hmpack/, "the error does not name the missing pack");
+  assert.ok(!fs.existsSync(out), "a manifest was written without the pack");
+
+  // Other bytes than the catalog's: refused, named, no manifest.
+  fs.writeFileSync(path.join(dir, pack), "some other bytes");
+  r = run(dir, cwd, `--catalog=${catalog}`);
+  assert.strictEqual(r.status, 1, `a pack that is not the catalog's let the manifest be written (exit ${r.status})`);
+  assert.match(r.stderr, /f00-111111\.hmpack/);
+  assert.ok(!fs.existsSync(out));
+
+  // The catalog's pack: written, and listed with its hash.
+  fs.writeFileSync(path.join(dir, pack), bytes);
+  r = run(dir, cwd, `--catalog=${catalog}`);
+  assert.strictEqual(r.status, 0, `the full set with its pack was refused: ${r.stderr}`);
+  const listed = JSON.parse(fs.readFileSync(out, "utf8")).artifacts.find((a) => a.name === pack);
+  assert.ok(listed && listed.sha256 === sha && listed.size === bytes.length, "the pack is not listed with its hash and size");
 });

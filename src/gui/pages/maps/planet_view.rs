@@ -4,7 +4,7 @@
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 
 use egui::{Align2, Color32, Pos2, Rect, RichText, CornerRadius, Stroke, Vec2};
-use std::sync::OnceLock;
+use std::path::Path;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -19,45 +19,12 @@ use super::{allocate_canvas, MapFooter};
 
 // ─────────────────────── Planet view (map packs, meters) ──────────────────
 
-static MAP_PLACES: OnceLock<Vec<OsmRegion>> = OnceLock::new();
-
-/// Every named place the installed packs cover, cut from them once (data dir scan). Empty = no
-/// packs installed; the view says where they come from.
-fn map_places() -> &'static [OsmRegion] {
-    MAP_PLACES.get_or_init(|| {
-        let data = humanity_core::storage::DATA_DIR.get().cloned().unwrap_or_else(|| std::path::PathBuf::from("data"));
-        let packs = humanity_terrain::map_ground::load_packs(&data.join("maps").join("packs"));
-        let (Ok(places), Ok(levels)) = (humanity_terrain::map_levels::MapPlaces::load(&data), humanity_terrain::map_levels::MapLevels::load(&data)) else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        for p in &places.places {
-            let (dlat, dlon) = (p.half_north_m / humanity_terrain::osm_region::M_PER_DEG_LAT, p.half_east_m / (humanity_terrain::osm_region::M_PER_DEG_LON_EQUATOR * p.lat.to_radians().cos()));
-            let mut region = OsmRegion { name: p.name.clone(), origin_lat: p.lat, origin_lon: p.lon, half_east_m: p.half_east_m as f32, half_north_m: p.half_north_m as f32, roads: Vec::new(), buildings: Vec::new(), water: Vec::new() };
-            for (pack, _) in &packs {
-                // The level-12 tiles of the place's box that lie in this pack.
-                let mut tiles = Vec::new();
-                for i in 0..=40 {
-                    for j in 0..=40 {
-                        let t = humanity_terrain::map_tiles::tile_containing(p.lat - dlat + 2.0 * dlat * i as f64 / 40.0, p.lon - dlon + 2.0 * dlon * j as f64 / 40.0, levels.finest());
-                        if humanity_terrain::map_tiles::ancestor_at(t, pack.patch().depth) == Some(pack.patch()) && !tiles.contains(&t) {
-                            tiles.push(t);
-                        }
-                    }
-                }
-                let part = humanity_terrain::osm_region::region_from_pack(pack, &tiles, &p.name, p.lat, p.lon, p.half_east_m as f32, p.half_north_m as f32, &|_| None);
-                region.roads.extend(part.roads);
-                region.buildings.extend(part.buildings);
-                region.water.extend(part.water);
-            }
-            if !region.roads.is_empty() || !region.water.is_empty() {
-                log::info!("Maps planet view: place \"{}\" cut from the packs ({} roads, {} buildings)", region.name, region.roads.len(), region.buildings.len());
-                out.push(region);
-            }
-        }
-        out
-    })
-}
+/// The places, cut from the packs on a worker thread, each listed pack checked against the catalog.
+mod places;
+/// The offer of the map packs this device lacks (the phone app comes without them).
+mod pack_offer;
+#[cfg(test)]
+mod tests;
 
 /// The Planet view's ground: the map backdrop, island fill, and the halo
 /// that lifts street names off the road strokes.
@@ -82,9 +49,46 @@ thread_local! {
     static PLANET_REGION_IDX: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+#[cfg(test)]
+thread_local! {
+    /// A test's scratch data folder and phone-ness, in place of the app's (tests never read the real
+    /// data folder: memory feedback_tests_never_touch_real_data).
+    pub(super) static TEST_HERE: std::cell::RefCell<Option<(std::path::PathBuf, bool)>> = const { std::cell::RefCell::new(None) };
+}
+
 pub(super) fn draw_planet_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let regions = map_places();
+    #[allow(unused_mut)]
+    let (mut data, mut phone) = (humanity_core::storage::DATA_DIR.get().cloned().unwrap_or_else(|| std::path::PathBuf::from("data")), cfg!(target_os = "android"));
+    #[cfg(test)]
+    if let Some((d, p)) = TEST_HERE.with(|h| h.borrow().clone()) {
+        (data, phone) = (d, p);
+    }
+    draw_planet_view_in(ui, theme, state, &data, &mut crate::map_packs::ui::shared(), phone);
+}
+
+/// The view over the data folder `data` and the map packs' state `packs`; `phone` says whether the
+/// offer tells mobile data from Wi-Fi.
+fn draw_planet_view_in(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, data: &Path, packs: &mut crate::map_packs::ui::MapPacksUi, phone: bool) {
+    let view = places::current(data);
+    if let (Some(loaded), true) = (&view.loaded, view.fresh) {
+        packs.refused = loaded.refused.clone();
+    }
+    // The packs this device lacks, offered above the map (the phone app comes without them, S8).
+    let offer = pack_offer::wanted(packs);
+    if offer {
+        pack_offer::draw(ui, theme, packs, phone);
+    }
+    let regions: &[OsmRegion] = view.loaded.as_deref().map_or(&[], |l| &l.regions[..]);
     if regions.is_empty() {
+        if view.reading {
+            ui.add_space(theme.spacing_lg);
+            ui.label(RichText::new(t("map_packs.reading")).color(theme.text_muted()));
+            return;
+        }
+        if offer {
+            return;
+        }
+        // No catalog lists any pack (a developer's tree without one): where packs come from.
         ui.add_space(theme.spacing_lg);
         widgets::card(ui, theme, |ui| {
             ui.label(

@@ -26,7 +26,7 @@ fn keys() -> (SigningPubkeys, impl Fn(&[u8]) -> Vec<u8>) {
 }
 
 fn listed(path: &str, bytes: &[u8]) -> DataFile {
-    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false }
+    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false, optional: false }
 }
 
 /// THE SIGNED MANIFEST VOUCHES FOR THE SMALLER UPDATE'S PARTS: a manifest listing the update APK and

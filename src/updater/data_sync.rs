@@ -97,6 +97,11 @@ pub struct DataFile {
     /// Compiled into the program too: the program's data folder refresh writes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compiled_in: bool,
+    /// Fetched only when a person asks for it (2026-12-09, scripts/lib/release-files.js OPTIONAL: the
+    /// map packs, which the Maps page fetches, crate::map_packs): kept up to date when the app's folder
+    /// holds it, never fetched by an update when it does not ([`plan`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// A release's data manifest: the parts the app reads.
@@ -174,12 +179,14 @@ fn holds(path: &Path, f: &DataFile) -> bool {
 }
 
 /// Which of the manifest's files the app's folder `root` does not hold as listed: absent, another
-/// size, or other bytes. Skipped: the files compiled into the program (its refresh writes them), and
-/// with `skip_world` (a phone) the files only the 3D world reads.
+/// size, or other bytes. Skipped: the files compiled into the program (its refresh writes them), with
+/// `skip_world` (a phone) the files only the 3D world reads, and an optional file the folder does not
+/// hold (2026-12-09, the map packs: the phone app's APK leaves them out and the Maps page fetches them
+/// when a person asks, crate::map_packs; one the folder holds is kept up to date like any other file).
 pub fn plan(manifest: &DataManifest, root: &Path, skip_world: bool) -> Wanted {
     let mut wanted = Wanted::default();
     for f in &manifest.files {
-        if f.compiled_in || (skip_world && f.world) {
+        if f.compiled_in || (skip_world && f.world) || not_asked_for(root, f) {
             continue;
         }
         if !holds(&root.join(&f.path), f) {
@@ -188,6 +195,13 @@ pub fn plan(manifest: &DataManifest, root: &Path, skip_world: bool) -> Wanted {
         }
     }
     wanted
+}
+
+/// An optional file ([`DataFile::optional`]) the folder `root` does not hold: no update fetches it, on
+/// a phone or a desktop (src/updater/desktop.rs `plan` asks this too). Only the person asks for it, on
+/// the Maps page or in Settings > Data (crate::map_packs).
+pub fn not_asked_for(root: &Path, f: &DataFile) -> bool {
+    f.optional && !root.join(&f.path).is_file()
 }
 
 /// `path` percent-encoded for a URL, each '/'-separated part on its own (the release's paths are plain

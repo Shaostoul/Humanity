@@ -48,6 +48,9 @@ on:
       # The app updating itself, the Rust side of UpdateInstall.java (2026-11-27).
       - 'src/updater.rs'
       - 'src/updater/**'
+      # The map packs fetched when the Maps page first needs them, the phone's metered check
+      # included (2026-12-09, docs/design/platforms.md S8).
+      - 'src/map_packs/**'
   workflow_dispatch:
   # Once a day (the operator, 2026-11-15: "Yes." to a daily build): the path filter cannot see
   # desktop code that only breaks on a phone (the first real build failed on src/net/ws_client.rs

@@ -87,7 +87,9 @@ pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> Planned {
     let mut never_had = Wanted::default();
     let mut keep = Vec::new();
     for f in &manifest.files {
-        if f.compiled_in || !data_sync::safe_path(&f.path) {
+        // An optional file the folder does not hold (2026-12-09, the map packs: Settings > Data removed
+        // them, or the Maps page has not fetched them) is the person's to ask for, never an update's.
+        if f.compiled_in || !data_sync::safe_path(&f.path) || data_sync::not_asked_for(root, f) {
             continue;
         }
         let at = root.join(&f.path);

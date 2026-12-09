@@ -823,8 +823,45 @@ world follows with its own lighter settings.
      the big files (a desktop's program, the phone's whole APK, the desktop's data archive) come from
      the release mirror at united-humanity.us when GitHub fails; the single files of a smaller update
      still come from GitHub's raw file host alone (the mirror keeps archives and whole programs).
-   - **S8, optional packs. NOT BUILT.** The two map packs (82.6 MB of the first install) fetched when
-     the Maps page first needs them, offered plainly with their size, as the AI files are.
+   - **S8, optional packs. BUILT 2026-12-09** (mobile-pilot.md gap C2 (b); `src/map_packs/`). The
+     phone app's APK leaves out the two map packs (`data/maps/packs/*.hmpack`, 82,654,934 bytes of
+     the 189,146,475-byte v0.1589.0 APK, both stored uncompressed, read from the release's own zip
+     directory), so the next APK is about **106.5 MB** (189,146,475 less 82,654,934 is 106,491,541
+     bytes, plus the few hundred of the catalog below; 44% smaller). `scripts/lib/release-files.js`
+     `OPTIONAL` names them; the phone list leaves them out, and `android/build-apk.sh` refuses an APK
+     that carries one. The desktop's download keeps them: its 3D world draws the ground around home
+     from them.
+     - **What vouches for a pack.** `data/maps/packs.json` (`scripts/gen-map-pack-catalog.js`; `just
+       map-packs` rewrites it, `just preflight` and the release's bundle-data job refuse a stale one)
+       lists each pack's size and SHA-256. It is a data file, so it arrives the way all data does:
+       inside the APK (Android checks the APK's signature), then through each update, checked against
+       the data manifest the signed release manifest or the update APK vouches for. The release
+       manifest also lists each pack (`scripts/make-release-manifest.js`, which refuses a pack whose
+       bytes are not the catalog's), and the data manifest marks them `optional`: an update keeps a
+       held pack up to date and never fetches one the device does not hold (`data_sync::not_asked_for`,
+       on the desktop too, so Settings > Data's Remove sticks).
+     - **Where it comes from.** The release's own asset (each release uploads its packs; it is
+       published only once they are on it), then GitHub's raw file host at the tag, which also serves
+       releases cut before this (checked 2026-12-09: a Range request for the v0.1589.0 pack answered
+       206). The release is the one whose files the app runs on (`data_sync::data_version`). A
+       download goes into `<pack>.part`, continues where it stopped (the updater's `fetch::to_part_from`:
+       retries, Range), and is renamed into place only when its SHA-256 is the catalog's; the Planet
+       view checks each listed pack again every time it reads it (a damaged one is not drawn and is
+       offered again). Nothing unsigned is ever drawn. A pack the catalog does not list (one a
+       developer built, a mod) is the person's own file and loads as before.
+     - **What the person sees.** The Planet view says what it needs and its size, on the phone whether
+       this is mobile data and what that costs of the plan, and downloads only on Download; progress
+       and Stop, "Continue on mobile data" after a pause, a failure line and Try again. The other views
+       work without the packs, and the card says so. Settings > Data > Map packs downloads or removes
+       them ahead of time with their size and, on the phone, "Download them by themselves on Wi-Fi"
+       (off by default; such a download pauses on mobile data, its part kept, and goes on by itself on
+       Wi-Fi, the updater's rule). The website's Maps page draws OpenStreetMap's own tiles, not these
+       packs, so it has nothing to mirror.
+     - **What a release must do** (docs/ai/release.md): the bundle-data job uploads
+       `data/maps/packs/*.hmpack` beside the data archive, publish waits for them, and `just
+       sign-release` downloads them for the manifest. Held by src/map_packs/tests.rs,
+       src/gui/pages/maps/planet_view/tests.rs, data_sync_tests.rs (an optional file), and the node
+       tests of the release scripts.
 
    *Before and after, by v0.1574.0's sizes:* a release that changes the program and the Library: 169 MB
    before, about 43 MB of program and 10.9 MB of files listed after (about 47 MB on the wire, the

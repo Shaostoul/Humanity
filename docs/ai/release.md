@@ -176,6 +176,16 @@ release manifest, with `program`, the fingerprint of what the program is made fr
 `program` equals the running version's, the files alone with no install. A release whose signed
 manifest lacks these parts updates phones with the whole APK, as before.
 
+**The map packs ride beside the release, not in the APK (2026-12-09, docs/design/platforms.md S8).**
+The list's `OPTIONAL` rule keeps `data/maps/packs/*.hmpack` out of the phone app's APK (82.6 MB) and
+marks them `optional` in the data manifest; the desktop's bundles still carry them. The Build
+Desktop App run's bundle-data job checks `data/maps/packs.json` against the packs (`node
+scripts/gen-map-pack-catalog.js --check`) and uploads each pack as a release asset; publish-release.js
+waits for every pack the catalog names; `just sign-release` downloads them (`--pattern '*.hmpack'`)
+and the manifest step refuses a pack missing or not matching the catalog at the tag. After `just
+map-packs` builds a pack, commit it and run `node scripts/gen-map-pack-catalog.js` (the recipe does),
+or `just preflight` refuses the stale catalog.
+
 **A desktop updates from the same list, and both show the signed notes (2026-11-29, docs/design/
 platforms.md "The rest of the approved list").** A desktop's update fetches the files that changed
 between its release and the new one (the two signed data manifests) beside the swapped exe, and

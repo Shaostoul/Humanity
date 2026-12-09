@@ -69,15 +69,15 @@ then voice messages (C4); beside them the plain-words safety page (F3), and the 
 organisation features (O1, O2) once chat holds. **Done since, in that order:** C1 (a) to (d), C2
 (c), C3 (a) and (b), C8 (a) and (b), C6 (a) to (c), C7 (a) and (b), C5 (b) (after the operator's own
 check found swipe typing and emoji failing) and C4's first rung; beside them C9 (b), C10 (a) and
-(b), C11 (a) to (c), C12, and F3's page. **What remains, in the same order:**
+(b), C11 (a) to (c), C12, F3's page, and C2 (b) (2026-12-09). **What remains, in the same order:**
 
 1. **The operator's phone session** (his phone on USB with `adb logcat`; PRIORITIES TIER 0 item 1
    already puts it next): C1's notice tap and battery list, C3's echo-cancelling source and the
    chirp, C5 (a) again on the new keyboard connection (swipe, suggestions, voice typing, emoji, ñ),
    and C4's checks (voice-messages.md section 5). Small, but only a phone can do it. C1 (e) and C9
    (a) need a cheap phone like the village's.
-2. **C2:** (b) the map packs fetched when Maps first needs them, small to medium; (d) the program
-   as a delta, large; (a) the slower pace on mobile data waits for the operator (question 2: not
+2. **C2:** (b) the map packs fetched when Maps first needs them is built (2026-12-09, below: the
+   next APK about 106.5 MB instead of 189.1 MB); (d) the program as a delta, large; (a) the slower pace on mobile data waits for the operator (question 2: not
    while he is the only person using the app).
 3. **C3 (c)'s camera for VIDEO calls,** medium (the camera for scanning codes is built: C6 (b), C11
    (c), awaiting the phone session). Calls over TLS on port 443 for networks that block UDP are built
@@ -204,9 +204,19 @@ Ranked by how much each stops a person using it as their everyday chat.
   Also since: S3a, the update APK vouching for the changed files when a release has no signed
   manifest (BUG-460, commit c16eed41c, 2026-12-04; platforms.md "Smaller updates"), and a release
   published only once every file is on it. **Not built:** (a), held by the operator on 2026-11-30
-  until real people install the app (question 2); (b) S8 and (d) S6, both "NOT BUILT" in
-  platforms.md, with nothing for them in `src/updater/`. The pace measured again: 13 releases from
-  2026-11-30 to 2026-12-08 (v0.1577.0 to v0.1589.0).
+  until real people install the app (question 2); (d) S6, "NOT BUILT" in platforms.md. The pace
+  measured again: 13 releases from 2026-11-30 to 2026-12-08 (v0.1577.0 to v0.1589.0).
+- **Built 2026-12-09: (b)**, S8 (platforms.md has the detail; `src/map_packs/`). The phone app's APK
+  leaves out the two map packs: 82,654,934 of the v0.1589.0 APK's 189,146,475 bytes, so the next one
+  is about 106.5 MB (106,491,541 bytes plus the small catalog), 44% less on the first install. The
+  Maps page's Planet view offers them with their size and, on the phone, whether this is mobile data,
+  and downloads only on Download (or, with Settings > Data's "Download them by themselves on Wi-Fi",
+  by itself on Wi-Fi); progress, Stop, resume after a dropped connection, a failure line, and the
+  other views working without them. Each pack is checked against `data/maps/packs.json`, a data file
+  the APK's signature and every update's vouched data manifest carry, and again whenever the Planet
+  view reads it. Settings > Data > Map packs fetches or removes them ahead of time. The first release
+  after this change uploads the packs as release assets (the bundle-data job); until then the raw
+  file host at the tag serves them.
 
 ### C3. Calls do not work in the phone app (medium)
 

@@ -16,6 +16,9 @@ pub(crate) mod ai;
 /// Settings > Data > "Data folder": what the last update refreshed and kept (BUG-163 part 2).
 /// Crate-wide for the phone sweep, which draws it without the process-wide list of files not used.
 pub(crate) mod data_folder;
+/// Settings > Data > "Map packs" (2026-12-09, docs/design/platforms.md S8): fetch or remove the map
+/// packs ahead of time; the Planet view's offer draws its download line and buttons.
+pub(crate) mod map_packs;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
@@ -4008,6 +4011,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         }
 
         data_folder::draw_data_folder(ui, theme, hint);
+        map_packs::draw_map_packs(ui, theme, state, hint);
 
         ui.add_space(theme.spacing_lg);
         draw_save_snapshots(ui, theme, state);

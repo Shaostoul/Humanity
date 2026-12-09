@@ -34,6 +34,7 @@
 //   node scripts/lib/release-files.js --summary         counts and sizes, shipped and left out
 //   node scripts/lib/release-files.js --phone-list      the phone app's files (below), one a line
 //   node scripts/lib/release-files.js --phone-summary   their count and size, and what is left out
+//   node scripts/lib/release-files.js --optional        the files a device fetches only when asked (below)
 //
 // THE PHONE APP'S FILES (Android rung A1, 2026-11-14; android/README.md). The APK carries the
 // release's files for the app's PAGES, and the first start writes them into the app's own folder
@@ -41,6 +42,16 @@
 // reason): a phone has no 3D world yet, and those files are most of the release's size. The data
 // files compiled into the app are in the list too; the phone's first start skips them and the
 // data folder's refresh writes them (crates/humanity-core/src/storage/refresh.rs), as on a desktop.
+//
+// OPTIONAL FILES (2026-12-09, docs/design/platforms.md S8; docs/design/mobile-pilot.md C2 (b)). Files
+// a device fetches only when a person asks for them (OPTIONAL, each rule with its reason): the phone
+// app's APK leaves them out, the data manifest marks them `optional` (scripts/gen-data-manifest.js),
+// and an update keeps a held one up to date and never fetches one the device does not hold
+// (src/updater/data_sync.rs `plan`, src/updater/desktop.rs `plan`). The desktop's download still
+// carries them: its 3D world draws the ground around home from them. The first is the map packs, 82.6
+// MB of a 189.1 MB APK at v0.1589.0 that never changed in nine releases: the Maps page fetches them
+// (src/map_packs/), each checked against data/maps/packs.json, and each release carries them as its
+// own assets (scripts/publish-release.js waits for them, scripts/make-release-manifest.js signs them).
 
 const fs = require("fs");
 const path = require("path");
@@ -90,9 +101,30 @@ const PHONE_LEFT_OUT = [
   },
 ];
 
-/** The phone app's files: the release's, less PHONE_LEFT_OUT (the comment at the top). */
+/** The files a device fetches only when a person asks for them (the comment at the top): left out of
+ * the phone app's APK, marked `optional` in the data manifest, carried by the desktop's download. Each
+ * rule a test on a POSIX path relative to the repo root, and why. */
+const OPTIONAL = [
+  {
+    what: "data/maps/packs/*.hmpack",
+    why: "the map packs (82.6 MB): the Maps page fetches them when it first needs them, each checked against data/maps/packs.json (docs/design/platforms.md S8)",
+    test: (rel) => /^data\/maps\/packs\/[^/]+\.hmpack$/.test(rel),
+  },
+];
+
+/** The rule that makes `rel` optional, or null. */
+function optionalBy(rel) {
+  return OPTIONAL.find((r) => r.test(rel)) || null;
+}
+
+/** The release's optional files (OPTIONAL), relative and POSIX, sorted. */
+function optionalFiles(root) {
+  return releaseFiles(root).filter((rel) => optionalBy(rel));
+}
+
+/** The phone app's files: the release's, less PHONE_LEFT_OUT and OPTIONAL (the comments at the top). */
 function phoneFiles(root) {
-  return releaseFiles(root).filter((rel) => !PHONE_LEFT_OUT.some((r) => r.test(rel)));
+  return releaseFiles(root).filter((rel) => !PHONE_LEFT_OUT.some((r) => r.test(rel)) && !optionalBy(rel));
 }
 
 /** The rule that leaves `rel` out, or null when it ships. */
@@ -218,17 +250,21 @@ function main(argv) {
     const files = phoneFiles(root);
     console.log(`the phone app carries ${files.length} files, ${mib(bytesOf(root, files))} MiB`);
     const all = releaseFiles(root);
-    for (const r of PHONE_LEFT_OUT) {
+    for (const r of [...PHONE_LEFT_OUT, ...OPTIONAL]) {
       const mine = all.filter((rel) => r.test(rel));
       console.log(`leaves out ${mine.length} files, ${mib(bytesOf(root, mine))} MiB: ${r.what} (${r.why})`);
     }
     return 0;
   }
-  console.error("usage: release-files.js --list | --copy <dest> | --summary | --phone-list | --phone-summary");
+  if (cmd === "--optional") {
+    process.stdout.write(optionalFiles(root).join("\n") + "\n");
+    return 0;
+  }
+  console.error("usage: release-files.js --list | --copy <dest> | --summary | --phone-list | --phone-summary | --optional");
   return 2;
 }
 
-module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, PHONE_LEFT_OUT, excludedBy, releaseFiles, leftOut, phoneFiles };
+module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, PHONE_LEFT_OUT, OPTIONAL, excludedBy, optionalBy, releaseFiles, optionalFiles, leftOut, phoneFiles };
 
 // exitCode, not process.exit() (2026-11-22): on Linux a write to a pipe finishes in the background,
 // so exiting at once could cut `--list` or `--phone-list` off at 64 KiB when read through a pipe

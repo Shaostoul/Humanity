@@ -310,6 +310,9 @@ pub struct SettingsState {
     pub furniture_detail: String,
     /// Garment textures: a level id from data/gui/garment_textures.json (512, 1K, 2K; live).
     pub garment_textures: String,
+    /// Settings > Data > Map packs, on the phone (2026-12-09, crate::map_packs): the Maps page starts
+    /// the map pack download by itself while on Wi-Fi, and pauses it on mobile data. Off by default.
+    pub map_packs_on_wifi: bool,
     pub master_volume: f32,
     pub music_volume: f32,
     pub sfx_volume: f32,
@@ -516,6 +519,7 @@ impl Default for SettingsState {
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
             furniture_detail: crate::gui::furniture_detail::DEFAULT_LEVEL.to_string(),
             garment_textures: crate::gui::garment_textures::DEFAULT_LEVEL.to_string(),
+            map_packs_on_wifi: false,
             master_volume: 0.8,
             music_volume: 0.33, // config.rs default_music_volume: a third
             sfx_volume: 0.7,

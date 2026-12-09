@@ -602,6 +602,11 @@ pub struct AppConfig {
     /// data/gui/garment_textures.json. An id the file does not list loads as "1k".
     #[serde(default = "default_garment_textures")]
     pub garment_textures: String,
+    /// Settings > Data > Map packs, on the phone (2026-12-09, crate::map_packs; docs/design/platforms.md
+    /// S8): "Download them by themselves on Wi-Fi when the Maps page needs them". Off by default, and in
+    /// a config from before the setting: nothing downloads until the person taps Download.
+    #[serde(default)]
+    pub map_packs_on_wifi: bool,
     /// Learn-by-doing quest progress, "chain_id:step_id" -> done (v0.1066).
     /// GuiState has claimed since v0.415 that this was "persisted via
     /// AppConfig", but no such field existed: every tick a person made in the
@@ -1738,6 +1743,7 @@ impl AppConfig {
             bounced_light_detail: state.settings.bounced_light_detail.clone(),
             furniture_detail: state.settings.furniture_detail.clone(),
             garment_textures: state.settings.garment_textures.clone(),
+            map_packs_on_wifi: state.settings.map_packs_on_wifi,
             onboarding_quest_progress: state.onboarding_quest_progress.clone(),
             vsync: state.settings.vsync,
             fps_foreground: state.settings.fps_foreground,
@@ -2009,6 +2015,7 @@ impl AppConfig {
             log::warn!("config: unknown furniture_detail {:?}, falling back to {}", self.furniture_detail, default_furniture_detail());
             default_furniture_detail()
         };
+        state.settings.map_packs_on_wifi = self.map_packs_on_wifi;
         state.settings.garment_textures = if crate::gui::garment_textures::is_level(&self.garment_textures) {
             self.garment_textures.clone()
         } else {

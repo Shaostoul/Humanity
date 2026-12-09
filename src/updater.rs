@@ -74,9 +74,10 @@ pub mod whats_new;
 #[cfg(feature = "native")]
 pub mod desktop;
 
-/// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests.
+/// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests (and the
+/// map packs', crate::map_packs).
 #[cfg(all(test, feature = "native"))]
-mod test_server;
+pub(crate) mod test_server;
 
 #[cfg(feature = "native")]
 use serde::{Deserialize, Deserializer, Serialize};
@@ -3421,7 +3422,9 @@ mod tests {
 
     /// Poll until a release check under way has answered (at most two seconds).
     fn until_checked(u: &mut Updater) {
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        // 20 s, not 2: the loop ends the moment the work is done, so this only bounds a hang; 2 s
+        // failed once under a busy test run (2026-12-09, logged FLAKY, passing alone in 0.3 s).
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
         u.poll();
         while matches!(u.release_check, ReleaseCheck::Running(_)) && std::time::Instant::now() < until {
             std::thread::sleep(std::time::Duration::from_millis(5));
@@ -3511,7 +3514,9 @@ mod tests {
 
     /// Poll until a stream under way has answered (at most two seconds).
     fn until_handed(u: &mut Updater) {
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        // 20 s, not 2: the loop ends the moment the work is done, so this only bounds a hang; 2 s
+        // failed once under a busy test run (2026-12-09, logged FLAKY, passing alone in 0.3 s).
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
         u.poll();
         while u.handing && std::time::Instant::now() < until {
             std::thread::sleep(std::time::Duration::from_millis(5));

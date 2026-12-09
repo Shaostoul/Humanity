@@ -532,8 +532,12 @@ ai-talk *ARGS:
 # byte for byte, every chunk decoded, every named place's gates passed (data/maps/places.ron).
 # --tiles home (the default: the packs the app ships), washington, or pack names (f00-320230).
 # Developer tooling; its in-app button is CLI debt in docs/design/in-app-ops.md.
+# Then rewrites data/maps/packs.json, the catalog the phone app checks a fetched pack against
+# (2026-12-09, docs/design/platforms.md S8); it lists only committed packs, so run it again after
+# committing a new one (just preflight and the release's bundle-data job refuse a stale catalog).
 map-packs *args:
     cargo run --release -p humanity-terrain --features map-build --example build_map_packs -- {{args}}
+    node scripts/gen-map-pack-catalog.js
 
 # NVIDIA SimReady props (docs/design/simready-props.md): extract, bake and pack the starter set from
 # the downloaded originals in E:\HumanityOS\simready-src (fetched once with
@@ -1158,6 +1162,7 @@ preflight:
     node scripts/check-locale-phenology.js
     node scripts/check-library-dashes.js
     node scripts/check-library-fresh.js
+    node scripts/gen-map-pack-catalog.js --check
     node scripts/gen-third-party-notices.js --check
     node scripts/check-library-render.js
     node scripts/check-library-counts.js
@@ -1449,7 +1454,7 @@ sign-release version allow_missing="":
         --pattern 'HumanityOS-windows-x64.exe' --pattern 'HumanityOS-linux-x64' \
         --pattern 'HumanityOS-macos-arm64' --pattern 'HumanityOS-macos-x64' \
         --pattern 'HumanityOS-android-arm64.apk' --pattern 'HumanityOS-android-arm64-update.apk' \
-        --pattern 'data-manifest-{{version}}.json'
+        --pattern 'data-manifest-{{version}}.json' --pattern '*.hmpack'
     @# The release's notes, signed with the rest (src/updater/whats_new.rs: What's new shows them as signed).
     gh release view {{version}} --repo Shaostoul/Humanity --json body --jq .body > /tmp/humanity-relsign/release-notes.md
     node scripts/make-release-manifest.js {{version}} /tmp/humanity-relsign "--allow-missing={{allow_missing}}"

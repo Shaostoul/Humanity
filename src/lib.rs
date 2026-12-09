@@ -90,6 +90,9 @@ pub mod instrument_packs;
 /// SimReady models, from Settings > Graphics > Furniture models, the instrument packs' way.
 #[cfg(feature = "native")]
 pub mod model_packs;
+/// The map packs the phone app fetches when the Maps page first needs them (2026-12-09, platforms.md S8).
+#[cfg(feature = "native")]
+pub mod map_packs;
 /// Embeddable AI, rung 1 (2026-11-09, docs/design/embeddable-ai.md): the door with no model. Finding and
 /// starting the separate AI engine on pipes, in a job object; the hardware checks Settings > AI shows;
 /// what each later AI choice will need. No model and no runtime are ever in this app.

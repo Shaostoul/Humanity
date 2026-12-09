@@ -172,3 +172,19 @@ test("the workflow's bundle copy and data archive are both made from the list", 
   assert.match(archive, /tar czf HumanityOS-data-[^\n]*\\\r?\n\s*--verbatim-files-from -T "\$RUNNER_TEMP\/release-files\.txt"/, "and hands it to tar");
   assert.ok(!/^\s*(data|assets\/\w+)\/ \\\r?$/m.test(archive), "the archive step names folders of its own beside the list");
 });
+
+// THE MAP PACKS ARE OPTIONAL (2026-12-09, docs/design/platforms.md S8): the phone app's APK leaves
+// them out (82.6 MB of its 189.1 MB at v0.1589.0) and the Maps page fetches them when it first needs
+// them; the desktop's download keeps them (its 3D world draws the ground around home from them).
+// RED CHECK: phoneFiles without its OPTIONAL filter. Failed with:
+//   AssertionError [ERR_ASSERTION]: the phone app's APK carries data/maps/packs/f00-320212.hmpack
+test("the phone app's files leave out the map packs, and the desktop's download keeps them", () => {
+  const packs = release.optionalFiles(ROOT);
+  assert.ok(packs.length >= 2 && packs.every((p) => /^data\/maps\/packs\/[^/]+\.hmpack$/.test(p)), `the optional files are the map packs: ${packs}`);
+  const phone = new Set(release.phoneFiles(ROOT));
+  for (const p of packs) {
+    assert.ok(!phone.has(p), `the phone app's APK carries ${p}`);
+    assert.ok(SET.has(p), `the desktop's download leaves out ${p}`);
+  }
+  assert.ok(phone.has("data/maps/packs.json"), "the phone app's APK carries the catalog the packs are checked against");
+});

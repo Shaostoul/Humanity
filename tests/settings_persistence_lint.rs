@@ -125,6 +125,11 @@ const SETTINGS_FILES: &[&str] = &[
     // Seen red 2026-11-03 with its load leg removed from config.rs: "person_controls: never read by
     // apply_to_state".
     "src/gui/pages/chat/person_controls.rs",
+    // Settings > Data > Map packs (2026-12-09, docs/design/platforms.md S8): on the phone, "Download
+    // them by themselves on Wi-Fi" (`map_packs_on_wifi`), drawn by settings/map_packs.rs. Seen red
+    // 2026-12-09 with its load leg removed from config.rs: "map_packs_on_wifi: never read by
+    // apply_to_state".
+    "src/gui/pages/settings/map_packs.rs",
 ];
 
 /// Pull every `state.settings.<field>` that the Settings files bind to a widget

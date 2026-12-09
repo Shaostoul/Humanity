@@ -55,6 +55,22 @@ const PHONE = [
   'HumanityOS-android-arm64-update.apk.sha256',
 ];
 
+/** The map packs (2026-12-09, docs/design/platforms.md S8): the phone app leaves them out of its first
+ * download and fetches them from the release's own assets when the Maps page first needs them, so a
+ * release is published only once every pack its catalog (data/maps/packs.json, read from this checkout,
+ * which the tag's workflow checks out) names is on it; build-desktop.yml's bundle-data job uploads them.
+ * A checkout without the catalog (a release from before it) waits for none. */
+function mapPacks() {
+  const fs = require('fs');
+  const file = require('path').join(__dirname, '..', 'data', 'maps', 'packs.json');
+  if (!fs.existsSync(file)) return [];
+  const packs = JSON.parse(fs.readFileSync(file, 'utf8')).packs;
+  if (!Array.isArray(packs) || packs.some((p) => typeof p.file !== 'string' || !p.file)) {
+    throw new Refusal(`${file} does not read as a list of map packs (scripts/gen-map-pack-catalog.js writes it)`);
+  }
+  return packs.map((p) => p.file);
+}
+
 /** Every file a complete release `tag` carries before it is published (the signed release manifest,
  * added later by the operator's own step, is not among them). */
 function expectedAssets(tag) {
@@ -64,6 +80,7 @@ function expectedAssets(tag) {
     `HumanityOS-data-${tag}.tar.gz`,
     `data-manifest-${tag}.json`,
     'THIRD-PARTY-NOTICES.txt',
+    ...mapPacks(),
     ...PHONE,
   ];
 }

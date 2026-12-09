@@ -5,7 +5,7 @@ use super::*;
 use crate::updater::test_server::{sample, serve, sha256_hex, Mode};
 
 fn listed(path: &str, bytes: &[u8]) -> DataFile {
-    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false }
+    DataFile { path: path.into(), size: bytes.len() as u64, sha256: sha256_hex(bytes), world: false, compiled_in: false, optional: false }
 }
 
 fn write(root: &Path, rel: &str, bytes: &[u8]) {
@@ -58,6 +58,34 @@ fn only_the_files_that_changed_are_fetched() {
     assert_eq!(phone.bytes, (b_new.len() + c.len()) as u64);
     let desktop = plan(&manifest, root, false);
     assert_eq!(names(&desktop), vec!["data/b.txt".to_string(), "data/c.txt".to_string(), "assets/models/tree.glb".to_string()], "the desktop takes the 3D world's files too");
+}
+
+/// AN OPTIONAL FILE IS THE PERSON'S TO ASK FOR, AND KEPT UP TO DATE ONCE HELD (2026-12-09, the map packs,
+/// docs/design/platforms.md S8): the phone app's APK leaves the map packs out and the Maps page fetches
+/// them when a person asks, so an update never fetches one the folder does not hold (that would put the
+/// 82.6 MB back into every phone's first update), on a phone or a desktop (Settings > Data removed
+/// them); one the folder holds with other bytes is fetched like any other changed file.
+///
+/// Seen red 2026-12-09 with `not_asked_for` answering false: "an optional file the folder does not
+/// hold was fetched: [\"data/maps/packs/f00-000002.hmpack\"]".
+#[test]
+fn an_optional_file_is_fetched_only_when_the_folder_holds_it() {
+    let dir = humanity_core::test_temp::dir("data_sync_optional");
+    let root = dir.path();
+    let (held_old, held_new, absent) = (sample(700), sample(701), sample(900));
+    write(root, "data/maps/packs/f00-000001.hmpack", &held_old);
+    let mut kept = listed("data/maps/packs/f00-000001.hmpack", &held_new);
+    kept.optional = true;
+    let mut away = listed("data/maps/packs/f00-000002.hmpack", &absent);
+    away.optional = true;
+    let manifest = DataManifest { version: "0.1590.0".into(), files: vec![kept, away] };
+    let names = |w: &Wanted| w.files.iter().map(|f| f.path.clone()).collect::<Vec<_>>();
+    let want = vec!["data/maps/packs/f00-000001.hmpack".to_string()];
+    let phone = plan(&manifest, root, true);
+    assert_eq!(names(&phone), want, "an optional file the folder does not hold was fetched: {:?}", names(&phone));
+    let desktop = crate::updater::desktop::plan(&manifest, &Held::default(), root);
+    assert_eq!(names(&desktop.wanted), want, "the desktop fetched an optional file the folder does not hold: {:?}", names(&desktop.wanted));
+    assert!(desktop.never_had.files.is_empty(), "the desktop offered an optional file as one the install never had");
 }
 
 /// A DATA MANIFEST IS USED ONLY WHEN THE SIGNED RELEASE VOUCHES FOR IT: its SHA-256 must be the one the

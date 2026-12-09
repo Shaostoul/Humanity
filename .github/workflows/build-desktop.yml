@@ -374,6 +374,15 @@ jobs:
       # carries the same file inside it (scripts/lib/release-files.js); the release mirror skips it
       # by name, as it skips the relays. Uploaded here, once per release, since 2026-11-28: the
       # relay job builds on two machines now, and two jobs uploading one file name would race.
+      # THE MAP PACKS (2026-12-09, docs/design/platforms.md S8): the phone app leaves them out of its
+      # first download (82.6 MB of the 189.1 MB APK at v0.1589.0) and fetches them from here when the
+      # Maps page first needs them, each checked against data/maps/packs.json. Each release carries its
+      # own (scripts/publish-release.js waits for every pack that catalog names; scripts/
+      # make-release-manifest.js signs them and refuses a pack whose bytes are not the catalog's). The
+      # release mirror skips them by name, as it skips the relays; the raw file host at the tag is the
+      # phone's second source.
+      - name: Check the map pack catalog matches the packs it uploads
+        run: node scripts/gen-map-pack-catalog.js --check
       - name: Upload data bundle + manifest to GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -382,6 +391,7 @@ jobs:
             HumanityOS-data-${{ github.ref_name }}.tar.gz
             data-manifest-${{ github.ref_name }}.json
             THIRD-PARTY-NOTICES.txt
+            data/maps/packs/*.hmpack
       # (No workflow artifact of these two any more: the mirror job used to carry them to the VPS
       # with the platform builds, and the server now fetches them from the release itself, BUG-288.)
 

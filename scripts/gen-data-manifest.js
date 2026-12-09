@@ -11,6 +11,9 @@
  *     the phone app, which has no 3D world yet, skips it
  *   - `compiled_in: true` when the program carries it too (crates/humanity-core/src/embedded_data.rs
  *     EMBEDDED_KEYS): the program's data folder refresh writes it, keeping a person's edits
+ *   - `optional: true` when a device fetches it only when a person asks (scripts/lib/release-files.js
+ *     OPTIONAL, 2026-12-09: the map packs): an update keeps a held one up to date and never fetches
+ *     one the device does not hold (src/updater/data_sync.rs `plan`)
  *
  * THE LIST IS THE ARCHIVE'S (2026-11-10): it comes from scripts/lib/release-files.js, the one list
  * the workflow's bundle copy and its data archive are made from, so the manifest never names a file
@@ -92,6 +95,9 @@ const entries = release.releaseFiles(ROOT).map(rel => {
   const entry = { path: rel, size: fs.statSync(full).size, sha256: hashFile(full) };
   if (world(rel)) entry.world = true;
   if (compiled.has(rel)) entry.compiled_in = true;
+  // Fetched only when a person asks (release-files.js OPTIONAL, 2026-12-09: the map packs): an update
+  // keeps a held one up to date and never fetches one the device does not hold.
+  if (release.optionalBy(rel)) entry.optional = true;
   return entry;
 });
 
@@ -120,4 +126,4 @@ const text = JSON.stringify(head, null, 2).replace(/\n}$/, ',\n  "files": [\n' +
 fs.writeFileSync(outputPath, text + '\n', 'utf8');
 
 const mb = (totalBytes / (1024 * 1024)).toFixed(2);
-console.log(`Wrote ${outputPath}: ${entries.length} files, ${mb} MB; ${entries.filter(e => e.world).length} for the 3D world only, ${entries.filter(e => e.compiled_in).length} compiled in`);
+console.log(`Wrote ${outputPath}: ${entries.length} files, ${mb} MB; ${entries.filter(e => e.world).length} for the 3D world only, ${entries.filter(e => e.compiled_in).length} compiled in, ${entries.filter(e => e.optional).length} optional`);

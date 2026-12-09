@@ -131,6 +131,7 @@
         "web_reader",
         "instrument_packs",
         "model_packs",
+        "map_packs",
         "ai",
         "updater",
         "release_update",

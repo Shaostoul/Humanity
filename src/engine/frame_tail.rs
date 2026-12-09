@@ -293,6 +293,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // Model packs (2026-11-09, simready-props.md): Settings > Graphics > Furniture models.
     humanity_core::frame_costs::lap("lap.model_packs");
     crate::model_packs::ui::tick(&mut crate::model_packs::ui::shared(), &state.data_dir);
+    // Map packs (2026-12-09, platforms.md S8): the Maps page's and Settings > Data's Download / Remove.
+    humanity_core::frame_costs::lap("lap.map_packs");
+    crate::map_packs::ui::tick(&mut crate::map_packs::ui::shared(), &state.data_dir, state.gui_state.settings.map_packs_on_wifi);
     // Garment texture levels and packs (2026-11-10): Settings > Graphics > Garment textures.
     humanity_core::frame_costs::lap("lap.garment_textures");
     crate::engine::look_textures::tick(&state.data_dir);

@@ -3135,6 +3135,22 @@ Ladder: docs/design/maps-ladder.md rung 3 (next: 3D extrusion in-world).
 - Native: src/gui/pages/maps/planet_view.rs (map_regions/draw_planet_view; the parser, parse_region, is crates/humanity-terrain/src/osm_region.rs)
 - Generator: scripts/fetch-osm-region.mjs
 
+### Map Packs Fetched When the Maps Page Needs Them (2026-12-09)
+The phone app's APK comes without the two map packs (82.6 MB of the v0.1589.0 APK's 189.1 MB; the
+next APK is about 106.5 MB), and the Planet view offers them: what it needs, the size, on the phone
+whether this is mobile data and what it costs of the plan, Download (nothing downloads without a
+tap, or Settings > Data's "Download them by themselves on Wi-Fi"), progress and Stop, resume after a
+dropped connection, "Continue on mobile data" after a pause, a failure line and Try again; the other
+views work without them. Settings > Data > Map packs downloads or removes them ahead of time with
+their size. Each pack must match data/maps/packs.json (size and SHA-256; a data file the APK's
+signature and every vouched update carry), checked when it arrives and whenever the Planet view
+reads it; the signed release manifest lists them too. The desktop's download keeps them (its 3D
+world uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
+docs/design/platforms.md S8.
+- Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
+- Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
+- Updates: src/updater/data_sync.rs DataFile::optional and not_asked_for (an update never fetches a pack the device does not hold)
+
 ### Map Label Placement (2026-09-27)
 Star and street names on the Maps views never print over each other: one greedy
 collision pass per view, the standard interactive-map technique. Names are offered
