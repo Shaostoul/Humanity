@@ -634,6 +634,68 @@ pub fn mic_open_settings() -> Result<(), String> {
     with_activity("mic_open_settings", |env, app, activity| call_static(env, app, &java::MIC_OPEN_SETTINGS, &[JValue::Object(activity)])?.v())
 }
 
+// ── The camera, asked for when the person taps Scan (2026-12-08) ────────────
+
+/// Whether the person lets the app use the camera (`Camera.allowed`).
+pub fn camera_allowed() -> Result<bool, String> {
+    with_app("camera_allowed", |env, app| call_static(env, app, &java::CAMERA_ALLOWED, &[JValue::Object(app)])?.z())
+}
+
+/// Ask for the camera with Android's own question (`Camera.ask`). Only the scanner asks
+/// (src/gui/scan/camera.rs), after the person tapped Scan and its card said why.
+pub fn camera_ask() -> Result<(), String> {
+    with_activity("camera_ask", |env, app, activity| call_static(env, app, &java::CAMERA_ASK, &[JValue::Object(activity)])?.v())
+}
+
+/// Whether asking again shows Android's question (`Camera.canAskAgain`).
+pub fn camera_can_ask_again() -> Result<bool, String> {
+    with_activity("camera_can_ask_again", |env, app, activity| call_static(env, app, &java::CAMERA_CAN_ASK_AGAIN, &[JValue::Object(activity)])?.z())
+}
+
+/// Open Android's settings page for this app (`Camera.openSettings`).
+pub fn camera_open_settings() -> Result<(), String> {
+    with_activity("camera_open_settings", |env, app, activity| call_static(env, app, &java::CAMERA_OPEN_SETTINGS, &[JValue::Object(activity)])?.v())
+}
+
+/// Open the back camera and start its frames (`Camera.start`): "" when on its way, else why not.
+pub fn camera_start() -> Result<String, String> {
+    with_activity("camera_start", |env, app, activity| {
+        let out = call_static(env, app, &java::CAMERA_START, &[JValue::Object(activity)])?.l()?;
+        string_of(env, out)
+    })
+}
+
+/// Stop the camera and forget its last frame (`Camera.stop`).
+pub fn camera_stop() -> Result<(), String> {
+    with_app("camera_stop", |env, app| call_static(env, app, &java::CAMERA_STOP, &[])?.v())
+}
+
+/// The camera's state as `Camera.state` words it.
+pub fn camera_state() -> Result<String, String> {
+    with_app("camera_state", |env, app| {
+        let out = call_static(env, app, &java::CAMERA_STATE, &[])?.l()?;
+        string_of(env, out)
+    })
+}
+
+/// The newest frame not taken yet (`Camera.take`: a 12-byte header, then the brightness), or `None`.
+pub fn camera_take() -> Result<Option<Vec<u8>>, String> {
+    with_activity("camera_take", |env, app, activity| {
+        let out = call_static(env, app, &java::CAMERA_TAKE, &[JValue::Object(activity)])?.l()?;
+        bytes_of(env, out, Wipe::No)
+    })
+}
+
+/// Whether the camera has a light that can stay on (`Camera.hasLight`).
+pub fn camera_has_light() -> Result<bool, String> {
+    with_app("camera_has_light", |env, app| call_static(env, app, &java::CAMERA_HAS_LIGHT, &[])?.z())
+}
+
+/// Turn the camera's light on or off (`Camera.light`): false when it cannot.
+pub fn camera_light(on: bool) -> Result<bool, String> {
+    with_app("camera_light", |env, app| call_static(env, app, &java::CAMERA_LIGHT, &[JValue::Bool(on.into())])?.z())
+}
+
 // ── What arrives from outside the app, and battery savers (2026-11-30) ──────
 
 /// The oldest arrival `Arrive.java` keeps, taken: {"notice", server, conversation, room} for a tap

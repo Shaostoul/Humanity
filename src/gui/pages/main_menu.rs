@@ -757,6 +757,16 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.settings.seed_phrase_recovery_status.clear();
         }
     });
+    // ── Or scan the code another device of yours shows (2026-12-08, the village pilot's gap
+    // C11 (c)): its device-link code becomes this account through recover_from_seed, the path the
+    // words take. On a desktop the scanner says scanning is on the phone and takes the pasted code.
+    ui.horizontal(|ui| {
+        ui.add_space(side_pad(ui));
+        if widgets::Button::secondary(humanity_core::i18n::t("scan.this_account")).hint("scan.this_account_hint").show(ui, theme) {
+            let now = ui.ctx().input(|i| i.time);
+            crate::gui::scan::open(state, crate::gui::scan::ScanFor::ThisAccount, now);
+        }
+    });
 
     if state.settings.seed_phrase_show_recover {
         ui.add_space(4.0);
@@ -778,37 +788,8 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 if widgets::primary_button(ui, theme, "Recover") {
                     let phrase = state.settings.seed_phrase_input.trim().to_string();
                     match crate::net::identity::seed_from_phrase(&phrase).map(|s| s.to_vec()) {
-                        Ok(privkey_bytes) => {
-                            // Full-PQ: the chat identity is Dilithium3, derived
-                            // from the 32 bytes byte-identically to web (the
-                            // wallet's key is derived under its own label).
-                            match crate::net::identity::derive_pq_identity(&privkey_bytes) {
-                                Ok(pq) => {
-                                    // Restoring from the words means they are on paper already.
-                                    state.first_minutes.phrase_written = true;
-                                    state.settings.seed_phrase_recovery_status = format!(
-                                        "Recovered: {}...{}",
-                                        humanity_core::text::prefix(&pq.dilithium_hex, 8),
-                                        humanity_core::text::suffix(&pq.dilithium_hex, 8)
-                                    );
-                                    state.private_key_bytes = Some(privkey_bytes);
-                                    // Canonical: derive Dilithium+Kyber and
-                                    // force the reconnect that sends our key
-                                    // card (same path as unlock).
-                                    state.apply_pq_identity();
-                                    state.identity_recovered = true;
-                                    state.settings.seed_phrase_input.clear();
-                                    state.settings.seed_phrase_show_recover = false;
-                                    // Prompt for a passphrase to encrypt the seed.
-                                    state.passphrase_needed = true;
-                                    state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-                                }
-                                Err(e) => {
-                                    state.settings.seed_phrase_recovery_status =
-                                        format!("Error deriving PQ identity: {}", e);
-                                }
-                            }
-                        }
+                        // Restoring from the words means they are on paper already.
+                        Ok(privkey_bytes) => recover_from_seed(state, privkey_bytes, true),
                         Err(e) => {
                             state.settings.seed_phrase_recovery_status = format!("Error: {}", e);
                         }
@@ -868,6 +849,45 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.onboarding_step = 1;
         }
     });
+}
+
+/// Become the account whose 32-byte seed is `seed` (the first run's restore): from the recovery
+/// phrase typed above, or, since 2026-12-08, from the device-link code another device of the
+/// person's shows, scanned or pasted on this one (gui/scan/mod.rs, the village pilot's gap C11 (c)).
+/// ONE path for both, so a scanned account is restored exactly as typed words are. `on_paper`: the
+/// words were typed from paper, so the first minutes' "write your words down" is done; a scanned
+/// code says nothing about paper, and the tour still asks.
+pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on_paper: bool) {
+    // Full-PQ: the chat identity is Dilithium3, derived
+    // from the 32 bytes byte-identically to web (the
+    // wallet's key is derived under its own label).
+    match crate::net::identity::derive_pq_identity(&privkey_bytes) {
+        Ok(pq) => {
+            if on_paper {
+                state.first_minutes.phrase_written = true;
+            }
+            state.settings.seed_phrase_recovery_status = format!(
+                "Recovered: {}...{}",
+                humanity_core::text::prefix(&pq.dilithium_hex, 8),
+                humanity_core::text::suffix(&pq.dilithium_hex, 8)
+            );
+            state.private_key_bytes = Some(privkey_bytes);
+            // Canonical: derive Dilithium+Kyber and
+            // force the reconnect that sends our key
+            // card (same path as unlock).
+            state.apply_pq_identity();
+            state.identity_recovered = true;
+            state.settings.seed_phrase_input.clear();
+            state.settings.seed_phrase_show_recover = false;
+            // Prompt for a passphrase to encrypt the seed.
+            state.passphrase_needed = true;
+            state.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+        }
+        Err(e) => {
+            state.settings.seed_phrase_recovery_status =
+                format!("Error deriving PQ identity: {}", e);
+        }
+    }
 }
 
 /// Step 3: Ready

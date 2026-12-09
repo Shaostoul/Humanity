@@ -57,6 +57,10 @@ pub mod visible_area;
 /// The phone's keyboard through a real text connection: composing, swipe words, whole emoji (BUG-461).
 #[cfg(feature = "native")]
 pub mod text_input;
+/// Scan a code with the phone's camera: someone's My code, or the code that moves an account to a
+/// new phone (2026-12-08, the village pilot's gaps C6 (b) and C11 (c)).
+#[cfg(feature = "native")]
+pub mod scan;
 /// Settings > Graphics > Furniture detail's levels, memory and hardware notice (2026-11-09).
 #[cfg(feature = "native")]
 pub mod furniture_detail;
@@ -2295,6 +2299,9 @@ pub struct GuiState {
     pub call_muted: bool,
     /// A call waiting on what this device can do before it starts (chat/call_gate.rs, 2026-11-30).
     pub call_gate: crate::gui::pages::chat::CallGate,
+    /// The scanner, while it is open: what it is for, the camera's question and the camera itself
+    /// (gui/scan/mod.rs, 2026-12-08).
+    pub scan: crate::gui::scan::Scanner,
     /// Voice messages: the recording being made, the one being sent, the last one's line and the
     /// player rows (chat/voice_note.rs, 2026-12-08).
     pub voice_notes: crate::gui::pages::chat::VoiceNotes,
@@ -3971,6 +3978,7 @@ impl Default for GuiState {
             call_outgoing_deadline: None,
             call_muted: false,
             call_gate: Default::default(),
+            scan: Default::default(),
             voice_notes: Default::default(),
             chat_attach_picker: None,
             ffmpeg_picker: None,

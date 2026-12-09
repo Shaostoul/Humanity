@@ -332,6 +332,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // conversation, and a join link's question waits for the person's yes.
         crate::links::pump(ctx, &mut state.gui_state, state.window_focused);
         crate::links::join::draw(ctx, &state.theme, &mut state.gui_state);
+        // The scanner, while open (2026-12-08, gui/scan/): People's Scan and the first run's
+        // "scan the code from your other device" both open it, so it is drawn on every page.
+        crate::gui::scan::draw(ctx, &state.theme, &mut state.gui_state);
 
         // The planet card when targeting a hologram pin: painted on the tooltip layer, so it
         // takes no click (gui/pages/hud_planet_card.rs). Data-driven (infinite-of-X): the body

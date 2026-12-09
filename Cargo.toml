@@ -161,7 +161,7 @@ test = false
 
 [features]
 default = ["native"]
-native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
+native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:quircs", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
 relay = ["dep:humanity-protocol", "dep:axum", "dep:tower-http", "dep:rusqlite", "dep:r2d2", "dep:tracing", "dep:tracing-subscriber", "dep:reqwest", "dep:tokio", "dep:ed25519-dalek", "dep:hex", "dep:sha2", "dep:sha1", "dep:hmac", "dep:p256", "dep:hkdf", "dep:base64", "dep:base64ct", "dep:bs58", "dep:futures", "dep:regex", "dep:url", "dep:uuid", "dep:tokio-tungstenite", "dep:ciborium", "dep:blake3", "dep:ml-dsa", "dep:ml-kem", "dep:argon2", "dep:aes-gcm", "dep:md-5", "dep:blahaj", "dep:miniz_oxide"]
 mesh = ["relay", "dep:serialport"]
 wasm = [
@@ -290,6 +290,13 @@ bip39 = { version = "3", optional = true }
 # scan a native identity. Matrix-only (no image/svg renderers) to stay lean;
 # native feature only. We paint the modules into an egui texture ourselves.
 qrcode = { version = "0.15", optional = true, default-features = false }
+# QR READING (2026-12-08, the village pilot's C6 (b) and C11 (c)): the phone app's Scan reads a
+# person's My code and a device-link code from the camera's frames (src/gui/scan/read.rs). quircs,
+# a pure-Rust port of quirc (its LICENSE file is quirc's ISC text, Cargo says MIT; both permissive),
+# chosen over rqrr, rxing, bardecoder and zbar on our own codes photographed blurred, tilted and in
+# low light: the most frames read, the fastest after rxing, the steepest tilt, and about 60 KB
+# against rxing's 800 KB (docs/reference/research/2026-12-08-qr-scanning/README.md). No AI model.
+quircs = { version = "0.10", optional = true }
 ed25519-dalek = { workspace = true, optional = true }
 hex = { workspace = true, optional = true }
 aes-gcm = { workspace = true, optional = true }
@@ -609,6 +616,11 @@ opt-level = 3
 # unoptimised, its echo canceller would eat the frame's time in a dev build of the game and its
 # tests (ten seconds of sound each) would crawl. sonora-agc2 never runs, so it stays as it is.
 [profile.dev.package.sonora]
+opt-level = 3
+
+# The QR reader (quircs, 2026-12-08, gui/scan/): unoptimised, one 1280 x 720 camera frame takes several
+# times longer, so a dev build's scanner lags behind the camera and its tests (photographed codes) crawl.
+[profile.dev.package.quircs]
 opt-level = 3
 [profile.dev.package.sonora-aec3]
 opt-level = 3

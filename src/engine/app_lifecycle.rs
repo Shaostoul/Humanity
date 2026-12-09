@@ -54,6 +54,8 @@ pub(crate) fn suspended(state: &mut EngineState) {
     log::info!("lifecycle: suspended: the drawing surface is dropped until the app comes back");
     gpu!(state).renderer.drop_surface();
     crate::engine::quit::save_game(state);
+    // An open scanner's camera stops while the app is away (gui/scan/, 2026-12-08).
+    crate::gui::scan::left_app(&mut state.gui_state);
     state.tray.hidden = true;
     state.tray.next_tick = None;
     // The person left the app: an update downloaded and waiting installs by itself after a minute

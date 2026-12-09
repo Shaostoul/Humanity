@@ -193,6 +193,8 @@ pub(super) fn draw_sheet(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     my_code::button(ui, theme);
+                    // Scan someone's My code with the camera (2026-12-08, gui/scan/, gap C6 (b)).
+                    crate::gui::scan::button(ui, theme, state);
                 });
             });
             ui.add_space(theme.spacing_xs);

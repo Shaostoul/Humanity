@@ -199,6 +199,9 @@
             <button data-on-click="openMyCode()" data-i18n="chat.people.my_code" data-i18n-tip="chat.people.my_code_hint"
               data-tip-desc="Shows a QR code and a link that let someone add you: they point their phone's camera at the code, or open the link."
               style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">My code</button>
+            <button data-on-click="scanCode()" data-i18n="scan.button" data-i18n-tip="scan.button_hint"
+              data-tip-desc="Opens the camera to read someone's My code, from their phone or from paper. Their card opens, where Add sends them a request."
+              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">Scan</button>
             <button data-on-click="syncAllPeers()"
               data-tip-title="Sync Peers" data-tip-desc="Push data to all connected P2P contacts (E2E encrypted)."
               style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">🔄 Sync</button>
@@ -928,7 +931,7 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=5"></script>
-  <script src="/chat/chat-profile.js?v=2026113023"></script>
+  <script src="/chat/chat-profile.js?v=2026120830"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
@@ -978,7 +981,7 @@
   <!-- Finding and adding people (2026-11-30): the People list, My code (its link's format is
        /shared/add-link.js) and the card's Add and Invite (the desktop app's chat/people.rs). -->
   <script src="/shared/add-link.js?v=1"></script>
-  <script src="/chat/chat-people.js?v=3"></script>
+  <script src="/chat/chat-people.js?v=2026120830"></script>
 
   <!-- Populate pg-ico spans once icons.js is loaded (shell.js loads it dynamically) -->
   <script src="/chat/index-icons.js"></script>

@@ -1448,21 +1448,31 @@ function openRestoreIdentityModal() {
 // same seed, so a linked phone becomes your real identity (name + role + all). ──
 
 /**
- * Open the phone camera and scan for a QR code. Resolves the decoded string via
- * onResult. Uses the built-in BarcodeDetector (Android Chrome + most mobile
- * browsers); if it's unavailable (e.g. iOS Safari) it falls back with a clear
- * message pointing at the Paste / Recovery-phrase methods.
+ * Open the phone camera and scan for a QR code. Hands the decoded string to
+ * onResult once the camera is closed. Uses the browser's own BarcodeDetector
+ * (Chrome and Samsung Internet on Android; desktop Chrome only on macOS and
+ * ChromeOS; not Firefox or Safari: MDN's compatibility data, 2026-12-08,
+ * docs/reference/research/2026-12-08-qr-scanning/); where it is missing, or the
+ * camera is refused, the words say so and point at the paste path.
+ *
+ * `opts` (2026-12-08, the People list's Scan, chat-people.js): the i18n keys of
+ * the words (`how`, `unsupported`, `denied`) and `check(text)`, which answers
+ * null for a code to take, or the key of why not (the camera keeps reading and
+ * the overlay says it). Without opts: the Link-this-device words.
  */
-async function scanQrWithCamera(onResult) {
-  if (!('BarcodeDetector' in window)) {
-    alert('This browser can\'t scan QR codes directly. Use "Paste identity code" or "Recovery phrase" instead.');
+async function scanQrWithCamera(onResult, opts) {
+  const o = Object.assign({ how: 'scan.web_how_account', unsupported: 'scan.web_unsupported_account', denied: 'scan.web_denied_account', check: null }, opts || {});
+  const T = (k) => (window.i18n && window.i18n.t ? window.i18n.t(k) : k);
+  const say = (k) => { if (typeof addNotice === 'function') addNotice(T(k), 'red', 10); else alert(T(k)); };
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
+    say(o.unsupported);
     return;
   }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
   } catch (e) {
-    alert('Camera access was denied. Use "Paste identity code" or "Recovery phrase" instead.');
+    say(o.denied);
     return;
   }
   const overlay = document.createElement('div');
@@ -1470,9 +1480,12 @@ async function scanQrWithCamera(onResult) {
   overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:calc(var(--z-shade) + 2);display:flex;flex-direction:column;align-items:center;justify-content:center;'; // theme-exempt: the camera view for scanning a code is black in both themes
   overlay.innerHTML = `
     <video id="qr-scan-video" playsinline muted style="width:100%;max-width:480px;max-height:70vh;border-radius:var(--radius);object-fit:cover"></video>
-    <p style="color:#fff;font-size:.85rem;margin:var(--space-lg);text-align:center">Point your camera at the QR code on your other device</p>
-    <button id="qr-scan-cancel" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-2xl);font-size:.85rem;cursor:pointer">Cancel</button>`;
+    <p id="qr-scan-how" style="color:#fff;font-size:.85rem;margin:var(--space-lg);text-align:center"></p>
+    <p id="qr-scan-wrong" hidden style="color:var(--warning);font-size:.85rem;margin:0 var(--space-lg) var(--space-lg);text-align:center"></p>
+    <button id="qr-scan-cancel" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-2xl);font-size:.85rem;cursor:pointer">${esc(T('common.close'))}</button>`;
   document.body.appendChild(overlay);
+  document.getElementById('qr-scan-how').textContent = T(o.how);
+  document.getElementById('qr-scan-cancel').title = T('scan.close_hint');
   const video = document.getElementById('qr-scan-video');
   video.srcObject = stream;
   let done = false;
@@ -1484,7 +1497,15 @@ async function scanQrWithCamera(onResult) {
     if (done) return;
     try {
       const codes = await detector.detect(video);
-      if (codes && codes.length) { cleanup(); onResult(codes[0].rawValue); return; }
+      if (codes && codes.length) {
+        const raw = codes[0].rawValue;
+        const why = o.check ? o.check(raw) : null;
+        if (!why) { cleanup(); onResult(raw); return; }
+        // Not a code this scan is for: say why and keep reading.
+        const wrong = document.getElementById('qr-scan-wrong');
+        wrong.textContent = T(why);
+        wrong.hidden = false;
+      }
     } catch (e) { /* transient decode error; keep trying */ }
     requestAnimationFrame(tick);
   };

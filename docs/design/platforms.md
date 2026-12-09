@@ -112,6 +112,7 @@ on 2026-11-14):
 | GPU | wgpu 24 | Vulkan (wgpu's README: "First Class Support") | Metal ("First Class Support") | The renderer already picks Vulkan or Metal off Windows (`src/renderer/mod.rs`) |
 | GUI | egui 0.31 through egui-winit and egui-wgpu (no eframe) | eframe lists Android; egui-winit is the same layer | through winit | Touch input needs testing on a phone. The on-screen keyboard and the system bars: BUILT 2026-11-22, the pages laid out only in the part of the window nothing covers (`src/gui/visible_area.rs`; Android's insets through `android/java/.../VisibleArea.java`, since winit 0.30 drops NativeActivity's content-rect event). Typing: BUILT 2026-12-04, a real text connection for swipe typing, suggestions and emoji (`src/gui/text_input.rs`, `android/java/.../TextInput.java`, BUG-461) |
 | Audio | kira 0.12 on cpal 0.18 | AAudio, Android 8.0 (API 26) and later | CoreAudio | Microphone needs a permission prompt on both |
+| Camera (scanning codes) | none in Rust: Android's Camera2 through one Java class, quircs to read the QR | **BUILT 2026-12-08** (`android/java/.../Camera.java`, `src/gui/scan/`), asked for when Scan is tapped | not built (AVFoundation, a later rung) | The desktop has no camera reader and says so; why Camera2 and quircs: `docs/reference/research/2026-12-08-qr-scanning/` |
 | Key storage | keyring 3 | **no backend** (Linux, BSD, macOS, iOS, Windows only) | Keychain | **Android: BUILT 2026-11-20** through Android's own key store (rung A1 below): keyring stays out of the phone build (its in-memory mock would forget the key) |
 | Clipboard | arboard 3 | **no** (its platform code excludes Android) | **no** | Needs the platform's clipboard through JNI or UIKit. The phone build leaves arboard out; words still copy and paste inside egui |
 | Tray icon | tray-icon 0.26 | **no** (Windows, macOS, Linux, FreeBSD) | **no** | Left out of the Android build (2026-11-14); the tray makes no icon there |
@@ -371,6 +372,19 @@ world follows with its own lighter settings.
      loudspeaker at media volume; earphones avoid the echo. Setting the preset needs either cpal to
      expose it or a capture written on the NDK's AAudio directly: the next rung once a phone shows
      whether it matters. Not built on this PC (no Android toolchain here); not yet tried on a phone.
+   - **Scanning a code** (2026-12-08, the village pilot's gaps C6 (b) and C11 (c)). The manifest
+     declares `CAMERA` (asking nothing at install) and `android.hardware.camera` as not required, so
+     a phone without a camera still installs the app. Scan beside My code, and "Scan the code from my
+     other device" in the first run, open the scanner ([src/gui/scan/](../../src/gui/scan/mod.rs)),
+     which asks for the camera the way the call gate asks for the microphone: why first, then
+     Android's question, Ask again, and once refused for good the device notice
+     (`Capability::ScanCodes`) with a button to Android's settings; the code's link pasted always
+     works. `android/java/.../Camera.java` runs the back camera through Camera2 into an
+     `ImageReader` and hands over the brightness plane when asked; quircs reads it on its own thread.
+     The camera stops when the scanner closes and when the app leaves the screen. **What video in
+     calls would add to this layer:** the front camera and a switch, steady colour frames (or a
+     `Surface` handed to MediaCodec), a size and rate agreed with the call, and an encoder. Not built
+     on this PC (no Android toolchain here); not yet tried on a phone.
    - **Calls on phone networks** (2026-11-30, read from the code that day). A phone carrier often
      puts many phones behind one shared address (carrier-grade NAT), which stops two phones reaching
      each other directly. That does not stop our calls: by default (Private) a call or voice room

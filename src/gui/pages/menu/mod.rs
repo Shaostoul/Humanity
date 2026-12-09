@@ -97,6 +97,10 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
     if crate::gui::history::close_popup(ctx) {
         return true;
     }
+    // The scanner, over every page while open: Back closes it and stops the camera (gui/scan/).
+    if crate::gui::scan::close(state) {
+        return true;
+    }
     if state.notify.panel_open {
         state.notify.panel_open = false;
         return true;

@@ -2382,6 +2382,27 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   settings and the website chat's address, and a call held on the card goes ahead once allowed. The
   capture is the desktop's own (`src/net/voice.rs`, cpal's AAudio backend on Android); a microphone
   that will not open says so under the call bar (`calls.voice_failed`). Not yet tried on a phone.
+- Scanning a code with the camera (2026-12-08, the village pilot's C6 (b) and C11 (c)): the scanner
+  (`src/gui/scan/mod.rs`, drawn every frame from `frame_ui_run.rs`) opens from Scan beside My code
+  (People on a phone, the desktop's people column) and from the first run's "Scan the code from my
+  other device" (`main_menu.rs`). The camera is asked for only then, after the scanner says why
+  (`scan.*`), through `src/gui/scan/camera.rs` (the `CameraAccess` trait, a stand-in for tests) and
+  `android/java/.../Camera.java` (Camera2, the back camera's brightness plane at 1280 px or less,
+  autofocus, the flashlight; manifest `CAMERA` with `android.hardware.camera` not required); not
+  allowed, Ask again; refused for good, the device notice (`device.scan_codes`,
+  `Capability::ScanCodes`) with Open Android's settings; always a box for the link pasted. Frames are
+  read on the `qr-read` thread by quircs (`src/gui/scan/read.rs`; no AI model; the comparison in
+  `docs/reference/research/2026-12-08-qr-scanning/`). A My code goes to `links::arrive` as an opened
+  link does; a device-link code (`net::identity::device_link_seed`) becomes the account through
+  `main_menu::recover_from_seed`, the typed words' path; a code not ours keeps reading with the
+  router's words; someone's device link is never opened as a person. The camera stops on Close, Back,
+  a code read and the app leaving the screen (`left_app`). A desktop has no camera reader and says so
+  (`device.scan_codes_desktop`). The website: Scan in the People list and the Account menu
+  (`web/chat/chat-people.js` `scanCode`, `chat-profile.js` `scanQrWithCamera` with the browser's
+  BarcodeDetector), the code going where a pasted one goes; a browser without a reader says so
+  (`scan.web_unsupported`). Tests: `src/gui/scan/tests.rs` (our codes drawn and photographed),
+  `identity.rs` `a_device_link_reads_back_to_its_seed_and_name`, `tests/android_manifest_lint.rs`,
+  `scripts/tests/chat-people-web.test.js`. Not yet tried on a phone.
 - Remembering the key on a phone (2026-11-20): Settings, Unlock on App Launch's two remembering modes
   through Android's key store, the same secret sealed (AES-256-GCM) by a non-exportable key it makes
   (StrongBox, else secure hardware, else software, said in Settings with `unlock.*` words; usable

@@ -272,6 +272,60 @@ pub fn device_link_url_for(seed: &[u8], name: &str, base: &str) -> Option<String
     Some(format!("{base}/chat/index.html#devicelink={b64}"))
 }
 
+/// What a device-link code carries: the 32-byte seed (the whole account) and the name it was shown
+/// under. The seed is wiped when this is dropped; [`DeviceLink::take_seed`] hands it on.
+pub struct DeviceLink {
+    seed: Vec<u8>,
+    pub name: String,
+}
+
+impl DeviceLink {
+    /// The seed, handed on (this keeps nothing of it).
+    pub fn take_seed(mut self) -> Vec<u8> {
+        std::mem::take(&mut self.seed)
+    }
+}
+
+impl Drop for DeviceLink {
+    fn drop(&mut self) {
+        humanity_core::platform::key_wrap::wipe(&mut self.seed);
+    }
+}
+
+/// Read a device-link code (2026-12-08, the phone app's Scan on the first run, the village pilot's
+/// gap C11 (c)): the link [`device_link_url_for`] makes, `...#devicelink=<base64url(JSON)>`, as its QR
+/// holds it, or the JSON itself (the website's "Copy JSON" of the same code). These are the two forms
+/// the website's `decodeDeviceLinkPayload` reads (web/chat/chat-profile.js), and like the website's
+/// importer it wants a name and a 64-hex-character `privateKey`. `None` for anything else, so a
+/// person's My code (an add link) is never mistaken for one. The text read is wiped here; the
+/// caller wipes its own copy.
+pub fn device_link_seed(text: &str) -> Option<DeviceLink> {
+    use base64::Engine as _;
+    let text = text.trim();
+    let mut json = match text.find("devicelink=") {
+        Some(at) if at > 0 && matches!(text.as_bytes()[at - 1], b'#' | b'&') => {
+            let b64: String = text[at + "devicelink=".len()..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+            let mut bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(b64.as_bytes()).ok()?;
+            let json = String::from_utf8(bytes.clone()).ok();
+            humanity_core::platform::key_wrap::wipe(&mut bytes);
+            json?
+        }
+        _ if text.starts_with('{') => text.to_string(),
+        _ => return None,
+    };
+    let read = serde_json::from_str::<serde_json::Value>(&json).ok().and_then(|v| {
+        let name = v["name"].as_str()?.trim().to_string();
+        let key = v["privateKey"].as_str()?;
+        if name.is_empty() || key.len() != 64 {
+            return None;
+        }
+        let seed = hex::decode(key).ok()?;
+        Some(DeviceLink { seed, name })
+    });
+    humanity_core::platform::key_wrap::wipe_string(&mut json);
+    read
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,6 +374,28 @@ mod tests {
         assert_eq!(v2["name"], "user");
         // A non-32-byte seed yields no payload rather than a bad QR.
         assert!(device_link_payload_json(&[0u8; 16], "x").is_none());
+    }
+
+    /// The phone app's Scan reads back exactly what the device-link QR holds (2026-12-08, C11 (c)):
+    /// the link, and the JSON the website copies; never a person's My code or a damaged code. Seen
+    /// red 2026-12-08 with the `devicelink=` branch returning `None`: "the device link reads back".
+    #[test]
+    fn a_device_link_reads_back_to_its_seed_and_name() {
+        let seed = [7u8; 32];
+        let url = device_link_url_for(&seed, "Maria", "https://village.example").unwrap();
+        let back = device_link_seed(&url).expect("the device link reads back");
+        assert_eq!(back.name, "Maria");
+        assert_eq!(back.take_seed(), seed.to_vec());
+        // The JSON the website's Copy JSON gives (with the fields it adds) reads the same.
+        let json = format!("{{\"name\":\"Maria\",\"publicKey\":\"ab\",\"privateKey\":\"{}\",\"note\":\"x\"}}", hex::encode(seed));
+        assert_eq!(device_link_seed(&json).expect("the copied JSON").take_seed(), seed.to_vec());
+        // Not a device link: a My code, a damaged link, a JSON without a name or a whole key.
+        assert!(device_link_seed("https://village.example/add#7Hq3ZkP9mW2xR5tY8bN4cD").is_none());
+        assert!(device_link_seed(&url[..url.len() - 10]).is_none(), "a cut link");
+        assert!(device_link_seed("https://x.example/devicelink=abc").is_none(), "not after # or &");
+        let no_name = format!("{{\"name\":\" \",\"privateKey\":\"{}\"}}", hex::encode(seed));
+        assert!(device_link_seed(&no_name).is_none());
+        assert!(device_link_seed("{\"name\":\"a\",\"privateKey\":\"abcd\"}").is_none());
     }
 
     /// The word list both apps use, fingerprinted: SHA-256 of the 2048 words joined by newlines.

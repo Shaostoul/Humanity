@@ -13,6 +13,10 @@
 //     from a code send nothing; Add's tap calls sendContactRequest once for that person, and the
 //     button then says Request sent. Follow back and Unfollow call setFollowLocal (the card's old
 //     Follow sent a {type:"follow"} frame the relay no longer reads, so it did nothing).
+//  5. Scan (2026-12-08, the village pilot's C6 (b)): what the camera reads goes where a pasted code
+//     goes (`pastedCode`, then `openCode`: the same card), a code that is not someone's add link
+//     keeps the camera reading with the router's words, someone's device-link code (a whole
+//     account) is never opened, and a browser without a code reader says so instead of scanning.
 //  4. The /add page: a found code shows the person's name and links /chat#add=<code> (or, for a
 //     browser with no identity yet, the welcome step with the code waiting for the chat); a key the
 //     server answers that is not the code's own is refused; 404 says nobody here has the code.
@@ -26,6 +30,10 @@
 //    Add is tapped" (actual 1, expected 0);
 //  - lookUp() not holding the key to the code: "a key that is not the code's own is refused"
 //    (it resolved instead of throwing).
+// Seen red 2026-12-08 the same way: scanCode() handing the camera's text to requestViewProfile
+// without `pastedCode`/`openCode` failed "the scanned code opened Ben's card, as a pasted one
+// does"; scanCode() calling the camera with no reader in the browser failed "a browser without a
+// code reader says so".
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -175,6 +183,38 @@ test('the card\'s Add sends the contact request only when tapped', async () => {
   for (const fn of byId['profile-follow-btn'].listeners.click) await fn({});
   assert.deepStrictEqual(follows, [[key(5), true]], 'Follow back sends the follow notice');
   assert.deepStrictEqual(sent, [key(3)], 'and no request');
+});
+
+test('a scanned code opens as a pasted code does; a browser without a reader says so', async () => {
+  const viewed = [];
+  const notices = [];
+  let scanned = null;
+  const { context } = page({
+    requestViewProfile: (name, k) => viewed.push(k),
+    addNotice: (text) => notices.push(text),
+    scanQrWithCamera: (onResult, opts) => { scanned = { onResult, opts }; },
+    HosAddLink: links,
+    HosBlake3: b3,
+  });
+  vm.runInContext('allUsersSnapshot = []; myKey = ""; myFollowers = new Set();', context);
+  context.allUsersSnapshot = [{ name: 'Ben', public_key: key(3), online: true }];
+
+  context.hosPeople.scanCode();
+  assert.deepStrictEqual(notices, [en.scan.web_unsupported], 'a browser without a code reader says so');
+  assert.strictEqual(scanned, null, 'and opens no camera');
+
+  context.BarcodeDetector = function BarcodeDetector() {};
+  context.navigator = { mediaDevices: {} };
+  context.hosPeople.scanCode();
+  assert.ok(scanned, 'a browser with a code reader opens the camera');
+  assert.deepStrictEqual([scanned.opts.how, scanned.opts.denied], ['scan.how_add', 'scan.web_denied'], 'with the words for adding someone');
+  const ben = links.link('https://village.example', key(3), b3.hash);
+  assert.strictEqual(scanned.opts.check(ben), null, 'Ben\'s My code is taken');
+  assert.strictEqual(scanned.opts.check('https://shop.example/menu'), 'links.refused', 'a stranger\'s code keeps the camera reading');
+  assert.strictEqual(scanned.opts.check('https://village.example/chat/index.html#devicelink=eyJuYW1lIjoiQSJ9'), 'scan.wrong_device_link', 'a whole account is never opened');
+  scanned.onResult(ben);
+  await new Promise((r) => setImmediate(r));
+  assert.deepStrictEqual(viewed, [key(3)], 'the scanned code opened Ben\'s card, as a pasted one does');
 });
 
 test('the /add page: a found code, a key that is not its own, and nobody here', async () => {

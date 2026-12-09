@@ -269,6 +269,26 @@ fn the_microphone_is_declared_and_asked_for_at_run_time() {
     assert!(java.contains("\"android.permission.RECORD_AUDIO\"") && java.contains("requestPermissions("), "Microphone.java must ask for RECORD_AUDIO at run time");
 }
 
+/// Scanning a code in the phone app (2026-12-08, the village pilot's gaps C6 (b) and C11 (c)): the
+/// manifest declares CAMERA, without which Android refuses the camera however the app asks, and
+/// says the app works without one (`uses-feature` android.hardware.camera, required="false"):
+/// CAMERA alone would make Play and other stores hide the app from phones without a camera, and a
+/// phone with no camera still chats and pastes a code's link. The one class that asks for it does so
+/// through requestPermissions, a question at run time (src/gui/scan/tests.rs holds that only the
+/// scanner reaches it). Seen red 2026-12-08 against the manifest before the lines: "the manifest
+/// lacks CAMERA".
+#[test]
+fn the_camera_is_declared_optional_and_asked_for_at_run_time() {
+    let xml = manifest();
+    let permissions: Vec<&str> = elements(&xml, "uses-permission").iter().filter_map(|e| attr(e, "android:name")).collect();
+    assert!(permissions.contains(&"android.permission.CAMERA"), "the manifest lacks CAMERA");
+    let camera = elements(&xml, "uses-feature").into_iter().find(|e| attr(e, "android:name") == Some("android.hardware.camera"));
+    let camera = camera.expect("no <uses-feature> for android.hardware.camera: CAMERA alone makes a camera required");
+    assert_eq!(attr(camera, "android:required"), Some("false"), "the app works on a phone without a camera");
+    let java = fs::read_to_string(repo().join("android/java/us/united_humanity/humanityos/Camera.java")).expect("Camera.java");
+    assert!(java.contains("\"android.permission.CAMERA\"") && java.contains("requestPermissions("), "Camera.java must ask for CAMERA at run time");
+}
+
 /// What arrives from outside the app (2026-11-30, `Arrive.java`, src/links/mod.rs,
 /// docs/design/notifications.md section 13):
 /// - `Arrive`, the activity a notice's tap opens, is NOT exported (only the app's own notices reach

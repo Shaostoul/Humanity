@@ -44,9 +44,10 @@ buildable piece with its files), then organising and voting, then the market, an
   app makes calls, asking for the microphone when a call starts; voice messages exist in both apps;
   the keyboard types through the app's own text connection (swipe typing, suggestions, emoji);
   People and My code are on the phone's chat; pictures go at phone size and wait for a tap on mobile
-  data; and a message typed offline waits in an outbox. **Still standing:** no cheap phone has run
-  the app, the phone app has no camera, and most of these fixes are proven only once the operator's
-  phone session runs.
+  data; a message typed offline waits in an outbox; and (later on 2026-12-08) the phone app scans a
+  My code or a device-link code with its camera, asked for when Scan is tapped. **Still standing:**
+  no cheap phone has run the app, and most of these fixes, the camera's first of all, are proven only
+  once the operator's phone session runs.
 - **Organising and voting:** organisations exist (members, roles, invitations, delivery), but the
   shared calendar, announcements and decisions are later rungs. Today's voting is server-wide and
   weighs each vote by a trust score that a new villager barely has, so a village vote would not be
@@ -78,9 +79,9 @@ check found swipe typing and emoji failing) and C4's first rung; beside them C9 
 2. **C2:** (b) the map packs fetched when Maps first needs them, small to medium; (d) the program
    as a delta, large; (a) the slower pace on mobile data waits for the operator (question 2: not
    while he is the only person using the app).
-3. **C3 (c), the camera,** medium, which then allows scanning a code inside the app (C6 (b)) and a
-   device-link QR (C11 (c)), medium; and calls over TCP or TLS on port 443 for networks that block
-   UDP, medium.
+3. **Calls over TCP or TLS on port 443** for networks that block UDP, medium; and C3 (c)'s camera for
+   VIDEO calls, medium (the camera for scanning codes is built: C6 (b), C11 (c), awaiting the phone
+   session).
 4. **C8 (c), delivered and read marks,** medium, only if the operator wants them (question 7).
 5. **C10 (b), the language choice in the first run,** small (it matters once a translation exists).
 6. **F3, the plain-words page,** small.
@@ -232,8 +233,13 @@ Ranked by how much each stops a person using it as their everyday chat.
   call that connects on a phone nobody is touching (BUG-455) and ends when the other person is not
   online (BUG-456), mute that sends nothing (BUG-457), a playback jitter buffer, the voice-call
   preset so the phone's echo cancelling applies (commit 26e446f39), later calls working like the
-  first (BUG-458) and lost-packet repair (commit 9d4f36062). **Still open:** (c), the camera (no
-  `CAMERA` in the manifest); calls over TCP or TLS on port 443 for networks that block UDP
+  first (BUG-458) and lost-packet repair (commit 9d4f36062). **(c), the camera: its first half built
+  2026-12-08** for scanning codes (C6 (b), C11 (c)): `CAMERA` in the manifest with the camera marked
+  optional, asked for only when Scan is tapped after the scanner says why, with Ask again, "Open
+  Android's settings" and the pasted link when refused (`android/java/.../Camera.java` on Camera2,
+  `src/gui/scan/`; [the comparison](../reference/research/2026-12-08-qr-scanning/README.md)).
+  **Still open:** video in calls, which needs from that layer a front camera, steady colour frames
+  and an encoder (the comparison, section 1); calls over TCP or TLS on port 443 for networks that block UDP
   (platforms.md, "Calls on phone networks": medium, not built; until then such a call's line says
   the server is not set up for it, blaming the server for the network); and the phone session that
   proves the echo-cancelling source and whether the chirp is gone (PRIORITIES TIER 0 item 1), which
@@ -324,8 +330,15 @@ Ranked by how much each stops a person using it as their everyday chat.
   Friends: question 9, settled by the orchestrator on this page's recommendation). (c) Invite from a
   friend's card: the group's ticket sent in a sealed direct message, drawn as the group's name and a
   Join button, never the ticket (`src/gui/pages/chat/people/group_invite.rs`). The operator used
-  People and My code on his phone (BUG-449, 2026-12-01: Back now closes them). **Still open:**
-  scanning a code inside the app (needs C3 (c)'s camera); the People page in the menu
+  People and My code on his phone (BUG-449, 2026-12-01: Back now closes them). **Scanning built
+  2026-12-08:** Scan beside My code (People on a phone, the desktop's people column, the website's
+  People list and Account menu) reads someone's My code with the camera, and the link it holds goes
+  to the app's link router exactly as the link opened from outside does (`links::arrive`; the
+  website: the paste path, `pastedCode` then `openCode`); a code that is not ours keeps the camera
+  reading and says why, and someone's device-link code is never opened (`src/gui/scan/`, quircs as
+  the decoder, `web/chat/chat-people.js` `scanCode`). A desktop says scanning is on the phone and
+  takes the link pasted; a browser without a code reader says so. Not yet run on a phone (the
+  checklist is in android/README.md). **Still open:** the People page in the menu
   (`data/gui/navigation.json`, item `people`, still `"page": null`).
 
 ### C7. Photos cost the sender and every friend full size (small to medium)
@@ -467,8 +480,12 @@ Ranked by how much each stops a person using it as their everyday chat.
   `navigator.storage.persist()` says no, or the browser cannot be asked, a card above the chat's
   messages says what that means and what to do; "Got it" is remembered in that browser
   (`web/chat/chat-storage-card.js`, `scripts/tests/storage-card-web.test.js`).
-  Commit 21864267f, on main after v0.1589.0. **Still open:** (c), scanning in the app, which needs
-  C3 (c)'s camera; F3's short page.
+  Commit 21864267f, on main after v0.1589.0. **Built 2026-12-08: (c).** The first run's identity
+  step has "Scan the code from my other device": the device-link code of Settings, Account, Link a
+  Device, scanned (or pasted on a desktop), becomes this device's account through the path the
+  typed 24 words take (`main_menu::recover_from_seed`, `net::identity::device_link_seed`, which reads
+  the link and the website's copied JSON alike); a My code scanned there says what it is. Not yet
+  run on a phone. **Still open:** F3's short page.
 
 ### C12. Searching inside direct messages and groups (medium)
 

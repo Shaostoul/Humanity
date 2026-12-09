@@ -165,7 +165,7 @@ which runs [build-apk.sh](build-apk.sh). Nothing is installed on anyone's PC.
 
 ### The Java in the APK
 
-Ten small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
+Twelve small classes under [java/](java/us/united_humanity/humanityos/) (since 2026-11-20), compiled by
 `build-apk.sh` with the runner's `javac` against the platform's `android.jar` and turned into
 `classes.dex` by the SDK's `d8`; no Gradle, no libraries:
 
@@ -180,6 +180,15 @@ Ten small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
   `specialUse` is not one of them.
 - `Microphone` (2026-11-30): asks for the microphone at the moment a call or a voice room needs it,
   and tells "not now" from "Don't allow" for good.
+- `Camera` (2026-12-08, the village pilot's C6 (b) and C11 (c)): the camera for scanning a code.
+  Asks for CAMERA only when Scan is tapped (after the scanner said why), tells "not now" from
+  "Don't allow" for good, and opens Android's settings. `start` opens the back camera with Camera2
+  into an `ImageReader` (YUV_420_888, the largest preview size of 1280 pixels or less, continuous
+  autofocus) on its own thread; `take` hands over the newest brightness plane only when the Rust side
+  asked for one, behind a 12-byte header (width, height, the turn that stands it upright); `light`
+  turns the flashlight on for a dark code; `stop` closes everything. Nothing is saved or sent. Why
+  Camera2 and not CameraX or the NDK's camera, and why quircs reads the codes:
+  [docs/reference/research/2026-12-08-qr-scanning/](../docs/reference/research/2026-12-08-qr-scanning/README.md).
 - `NoGpu` (2026-11-30): Android's own dialog, with the app's words, when no graphics adapter can
   draw the app's pages.
 - `Notices`: the phone's notices, and the request to allow them.
@@ -211,10 +220,6 @@ Ten small classes under [java/](java/us/united_humanity/humanityos/) (since 2026
   (`onNewIntent`). A notice's extras are read only through its private door, never through the
   link alias (docs/design/notifications.md section 13). `ChatService` also answers whether
   Android's battery optimisation leaves the app alone and opens Android's battery list.
-- `Microphone` (2026-11-30): asks for the microphone at the moment a call starts or is answered,
-  and says whether it is allowed.
-- `NoGpu` (2026-11-30): Android's own dialog with the app's words when no graphics adapter can draw
-  the pages.
 - `TextInput` (2026-12-04, BUG-461): the keyboard's text connection. NativeActivity hands the app
   key presses only, so swipe typing, picked suggestions, voice typing and emoji (committed text)
   typed nothing. An invisible 1x1 view laid over NativeActivity's gives the keyboard a real editor
@@ -278,6 +283,15 @@ test-signed and named so, and a release does not publish it.
 - **Passphrases and PINs** ([src/gui/widgets/secret_field.rs](../src/gui/widgets/secret_field.rs),
   2026-11-22): every box you type a secret into has an eye beside it that shows what you typed, to
   check it; it hides again when the window closes or you switch to another app.
+- **Scanning a code** ([src/gui/scan/](../src/gui/scan/mod.rs), 2026-12-08): Scan beside My code
+  (People) and "Scan the code from my other device" (the first run's identity step) open the
+  scanner, which says why it needs the camera before Android asks, and when refused offers Ask
+  again, then the device notice with "Open Android's settings" (`device.scan_codes`), and always a
+  box for the code's link pasted. The camera's frames are read on a thread of their own by quircs
+  (no AI model); someone's My code goes to the link router as an opened link does, a device-link
+  code becomes this phone's account through the path the typed 24 words take. The camera stops
+  when the scanner closes (Close, Back, a code read) and when the app leaves the screen. A desktop
+  has no camera reader and says so.
 - **Touch**: on a phone every control is at least the theme's `touch_target` high (44 points by
   default, Settings > Widgets), and egui lays the pages out at the phone's own scale (the
   operator's phone is about 412 points wide).
@@ -307,3 +321,25 @@ your pictures and what you choose in it sends, whether the update line's Install
 installer and the update keeps your files, only the phone shows. Reading its log needs a PC
 with `adb` (`adb logcat -s HumanityOS`); without one, the app's own logs are inside its private
 folder.
+
+**The scanner on a phone (2026-12-08), what the operator's phone session checks:**
+1. Chat, People, Scan: the card says why the camera is needed; Android's question comes only after
+   Allow the camera, never at install or start.
+2. "Don't allow" once: the words and Ask again; Ask again shows Android's question again. Refused
+   for good: the notice with Open Android's settings, which opens HumanityOS's page there; allowing
+   Camera there and coming back starts the camera by itself.
+3. The preview stands upright with the phone held upright and turned sideways, and focuses on a
+   code a hand's length away.
+4. Another phone's My code on its screen, and one printed on paper, open that person's card (on a
+   server not saved here, the join question first); a poster's or a product's code keeps the camera
+   reading and says it is not a HumanityOS link.
+5. In a dim room: Turn the light on lights the flashlight and the code reads; Close turns it off.
+6. On a new phone (or after clearing the app's data): the first run's "Scan the code from my other
+   device" reads Settings, Account, Link a Device's code from the desktop or the other phone and
+   this phone becomes that account (a passphrase asked for next); someone's My code there says what
+   it is.
+7. The camera's light on the phone (Android's green dot) goes off when the scanner closes, when the
+   app leaves the screen, and on Back; coming back to an open scanner starts the camera again.
+8. How quickly a code reads on a cheap phone, and the log: `adb logcat -s HumanityOS` shows
+   "scan:" lines (the camera starting, "a code opens through the link router"), never what a code
+   says.

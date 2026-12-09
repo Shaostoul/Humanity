@@ -63,6 +63,16 @@
          or answers a call or joins a voice room, after a card of its own has said why.
          tests/android_manifest_lint.rs holds it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The camera, for scanning a code (2026-12-08, the village pilot's gaps C6 (b) and C11 (c);
+         android/java/.../Camera.java, src/gui/scan/): someone's My code to add them, or the code
+         that moves an account to a new phone. A dangerous permission: declaring it asks nothing at
+         install; the app asks only when the person taps Scan, after the scanner has said why. It
+         looks only for a code while the scanner is open and keeps and sends no pictures. The
+         feature line says the app works without a camera (CAMERA alone would make stores hide it
+         from phones that have none: they still chat, and paste a code's link instead).
+         tests/android_manifest_lint.rs holds both. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Battery savers (2026-11-30, ChatService.openBatterySettings): Android's list of apps and
          their battery optimisation, opened from Settings, Notifications. Android 11 and later hide

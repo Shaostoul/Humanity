@@ -30,6 +30,10 @@ pub(super) fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
             ui.add_space(4.0);
             super::people::my_code::button(ui, theme);
             ui.add_space(4.0);
+            // Scan someone's My code (2026-12-08, gui/scan/): on a desktop the scanner says scanning
+            // is on the phone and takes the link pasted instead.
+            crate::gui::scan::button(ui, theme, state);
+            ui.add_space(4.0);
 
             // ── Friends Section ──
             draw_friends_section(ui, theme, state);

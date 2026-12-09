@@ -155,6 +155,29 @@ pub const MIC_CAN_ASK_AGAIN: JavaCall = JavaCall { class: "Microphone", method: 
 /// Open Android's settings page for this app, where the microphone can be allowed.
 pub const MIC_OPEN_SETTINGS: JavaCall = JavaCall { class: "Microphone", method: "openSettings", sig: "(Landroid/app/Activity;)V" };
 
+/// Whether the person lets the app use the camera (2026-12-08, Camera.java; asked only when the
+/// person taps Scan, src/gui/scan/).
+pub const CAMERA_ALLOWED: JavaCall = JavaCall { class: "Camera", method: "allowed", sig: "(Landroid/content/Context;)Z" };
+/// Ask for the camera with Android's own question.
+pub const CAMERA_ASK: JavaCall = JavaCall { class: "Camera", method: "ask", sig: "(Landroid/app/Activity;)V" };
+/// Whether asking again shows Android's question (false once Android stopped asking).
+pub const CAMERA_CAN_ASK_AGAIN: JavaCall = JavaCall { class: "Camera", method: "canAskAgain", sig: "(Landroid/app/Activity;)Z" };
+/// Open Android's settings page for this app, where the camera can be allowed.
+pub const CAMERA_OPEN_SETTINGS: JavaCall = JavaCall { class: "Camera", method: "openSettings", sig: "(Landroid/app/Activity;)V" };
+/// Open the back camera and start its frames: "" when on its way, else why not.
+pub const CAMERA_START: JavaCall = JavaCall { class: "Camera", method: "start", sig: "(Landroid/app/Activity;)Ljava/lang/String;" };
+/// Stop the camera and forget its last frame.
+pub const CAMERA_STOP: JavaCall = JavaCall { class: "Camera", method: "stop", sig: "()V" };
+/// "off", "opening", "on", or "failed:" and why (src/gui/scan/camera.rs `CamState::parse`).
+pub const CAMERA_STATE: JavaCall = JavaCall { class: "Camera", method: "state", sig: "()Ljava/lang/String;" };
+/// The newest frame not taken yet (a 12-byte header, then the brightness), or null
+/// (src/gui/scan/read.rs `Frame::from_java`).
+pub const CAMERA_TAKE: JavaCall = JavaCall { class: "Camera", method: "take", sig: "(Landroid/app/Activity;)[B" };
+/// Whether the camera has a light that can stay on.
+pub const CAMERA_HAS_LIGHT: JavaCall = JavaCall { class: "Camera", method: "hasLight", sig: "()Z" };
+/// Turn the light on or off: false when it cannot.
+pub const CAMERA_LIGHT: JavaCall = JavaCall { class: "Camera", method: "light", sig: "(Z)Z" };
+
 /// What arrived from outside the app, taken (2026-11-30, Arrive.java, src/links/mod.rs): {"notice",
 /// server, conversation, room} for a tap on a message notice, {"link", the link} for a humanityos://
 /// link; null while nothing waits.
@@ -187,7 +210,7 @@ pub const TEXT_INPUT_TAKE: JavaCall = JavaCall { class: "TextInput", method: "ta
 pub const TEXT_INPUT_WAIT: JavaCall = JavaCall { class: "TextInput", method: "waitForChange", sig: "()Z" };
 
 /// Every call, for the test against the Java sources.
-pub const ALL: [JavaCall; 40] = [
+pub const ALL: [JavaCall; 50] = [
     KEY_CREATE,
     KEY_SEAL,
     KEY_UNSEAL,
@@ -218,6 +241,16 @@ pub const ALL: [JavaCall; 40] = [
     MIC_ASK,
     MIC_CAN_ASK_AGAIN,
     MIC_OPEN_SETTINGS,
+    CAMERA_ALLOWED,
+    CAMERA_ASK,
+    CAMERA_CAN_ASK_AGAIN,
+    CAMERA_OPEN_SETTINGS,
+    CAMERA_START,
+    CAMERA_STOP,
+    CAMERA_STATE,
+    CAMERA_TAKE,
+    CAMERA_HAS_LIGHT,
+    CAMERA_LIGHT,
     ARRIVE_TAKE,
     BATTERY_EXEMPT,
     BATTERY_SETTINGS_OPEN,

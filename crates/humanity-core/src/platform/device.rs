@@ -77,6 +77,13 @@ pub enum Capability {
     /// only once Android was told not to let the app use it and will not ask again, noted by the
     /// gate and taken back when the person allows it in Android's settings.
     VoiceCalls,
+    /// Scanning a code with the camera (2026-12-08, the village pilot's gaps C6 (b) and C11 (c)):
+    /// a person's My code, or the code that moves an account to a new phone. Only the phone app reads
+    /// codes with a camera (gui/scan/: Android's Camera2 through android/java/.../Camera.java); a
+    /// desktop has no camera reader, and the link a code holds works there instead. On a phone it is
+    /// missing once Android was told not to let the app use the camera and will not ask again, noted
+    /// by the scanner and taken back when the person allows it in Android's settings.
+    ScanCodes,
 }
 
 /// Whether this build has `c`, and this device did not turn out to lack it while running
@@ -85,6 +92,7 @@ pub fn has(c: Capability) -> bool {
     let built = match c {
         Capability::World3d | Capability::LaunchPrograms => !phone(),
         Capability::VoiceCalls => true,
+        Capability::ScanCodes => ANDROID,
     };
     built && !learned_missing(c)
 }
@@ -136,11 +144,14 @@ pub fn notice_key(c: Capability) -> &'static str {
         Capability::LaunchPrograms => "device.launch_programs",
         // Words with the website chat's address: {{website}} (chat/call_gate.rs fills it).
         Capability::VoiceCalls => "device.voice_calls",
+        // A phone that refused the camera for good; a desktop, which has no camera reader at all.
+        Capability::ScanCodes if ANDROID => "device.scan_codes",
+        Capability::ScanCodes => "device.scan_codes_desktop",
     }
 }
 
 /// Every capability, for the test that each has its words.
-pub const ALL: [Capability; 3] = [Capability::World3d, Capability::LaunchPrograms, Capability::VoiceCalls];
+pub const ALL: [Capability; 4] = [Capability::World3d, Capability::LaunchPrograms, Capability::VoiceCalls, Capability::ScanCodes];
 
 #[cfg(test)]
 mod tests {
@@ -158,9 +169,11 @@ mod tests {
         if phone() {
             return; // HUMANITY_PHONE_PREVIEW set for this run: nothing to compare against
         }
-        for c in ALL {
+        // A desktop has no camera reader (gui/scan/): the one thing it lacks by build.
+        for c in ALL.into_iter().filter(|c| *c != Capability::ScanCodes) {
             assert!(has(c), "{c:?} on a desktop");
         }
+        assert_eq!(has(Capability::ScanCodes), ANDROID, "scanning with a camera is the phone app's");
         set_phone_preview(true);
         for c in [Capability::World3d, Capability::LaunchPrograms] {
             assert!(!has(c), "{c:?} in the phone preview");

@@ -13,6 +13,10 @@
  * - MY CODE (the list's top, and the Account menu at any width): a QR code and a link,
  *   https://<this server>/add#<code> (web/shared/add-link.js), that let someone add you; what the
  *   code reveals, said plainly; why there is no "new code"; who can reach you, one tap away.
+ * - SCAN (2026-12-08, beside My code; the app's gui/scan/): the phone's camera reads someone's My
+ *   code (chat-profile.js scanQrWithCamera, the browser's own BarcodeDetector) and the code goes
+ *   where a pasted one goes (`pastedCode`, then `openCode`), never a second reader. A browser
+ *   without a code reader, or a refused camera, says so and points at pasting the link.
  * - A LINK OPENED HERE: /chat#add=<code> (from the /add page's "Add in the website chat") opens
  *   the person's card once the server says whose code it is. Nothing is sent until Add is tapped.
  * - ADD AND INVITE ON THE CARD (chat-profile.js calls `followHtml`/`wireCard`): Add sends the
@@ -287,6 +291,7 @@
     top.appendChild(search);
     top.appendChild(openIt);
     top.appendChild(button(T('chat.people.my_code'), 'chat.people.my_code_hint', 'people-btn people-btn-primary', openMyCode));
+    top.appendChild(button(T('scan.button'), 'scan.button_hint', 'people-btn people-btn-primary', scanCode));
     sheet.appendChild(top);
     sheet.appendChild(list);
     const host = doc.getElementById('chat-area');
@@ -301,6 +306,26 @@
     if (!links) return '';
     const parsed = links.parse(String(q || '').trim());
     return parsed ? parsed.code : links.codeOfHash(String(q || '').trim());
+  }
+
+  /** Why a scanned `text` is not someone's code (an i18n key), or null when it is. Someone's
+   *  device-link code is a whole account: never opened here (the app's gui/scan/ says the same). */
+  function scanCheck(text) {
+    if (pastedCode(text)) return null;
+    return /[#&]devicelink=/.test(String(text || '')) ? 'scan.wrong_device_link' : 'links.refused';
+  }
+
+  /** Scan someone's My code with the camera: what it reads opens as a pasted code does. */
+  function scanCode() {
+    const scan = fn('scanQrWithCamera');
+    if (!scan || !('BarcodeDetector' in root) || !(root.navigator && root.navigator.mediaDevices)) {
+      if (fn('addNotice')) root.addNotice(T('scan.web_unsupported'), 'red', 10);
+      return;
+    }
+    scan((text) => {
+      const code = pastedCode(text);
+      if (code) openCode(code);
+    }, { how: 'scan.how_add', unsupported: 'scan.web_unsupported', denied: 'scan.web_denied', check: scanCheck });
   }
 
   function openPeopleSheet() {
@@ -561,9 +586,10 @@
     });
   }
 
-  root.hosPeople = { ...pure, openPeopleSheet, closePeopleSheet, openMyCode, openCode, followHtml, wireCard, inviteHtml, wireInvite };
+  root.hosPeople = { ...pure, openPeopleSheet, closePeopleSheet, openMyCode, openCode, scanCode, followHtml, wireCard, inviteHtml, wireInvite };
   root.openPeopleSheet = openPeopleSheet;
   root.openMyCode = openMyCode;
+  root.scanCode = scanCode;
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', takeAddHash);
   else takeAddHash();
   root.addEventListener('hashchange', takeAddHash);

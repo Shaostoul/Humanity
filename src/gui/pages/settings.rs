@@ -985,7 +985,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             ui.add_space(theme.spacing_lg);
             ui.label(RichText::new("Link a Device").color(theme.text_secondary()).strong());
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new("Show a QR another device can scan to bring this identity onto it (on that device: chat > your identity > \"Link this device to me\" > \"Scan a QR code\"). The QR carries your identity (its recovery phrase can be worked out from it), so unlocking is required.").color(theme.text_muted()).size(theme.font_size_small));
+            // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
+            ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
             // Step G: the QR carries the seed, from which the recovery phrase follows, so while the
             // protected setup is on it needs the PIN exactly as the phrase does (the same gate and
