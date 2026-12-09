@@ -25,6 +25,12 @@
 
 use std::sync::{Arc, OnceLock};
 
+/// rustls itself, for the one connection here that is not HTTP: the desktop's TURN over TLS
+/// (src/net/turn_stream.rs, calls from networks that let only web traffic out), which drives a
+/// `rustls::ClientConnection` on its own call loop's socket. The same rustls 0.23 every client here
+/// is built on, so the app names no second copy of it.
+pub use rustls;
+
 /// The cryptography every TLS connection of this project uses: rustls's aws-lc-rs provider, the
 /// hybrid X25519MLKEM768 first among its key exchanges. The desktop's ureq agents take it too
 /// (src/net/http.rs), so the app and the server speak TLS the same way.
@@ -40,6 +46,25 @@ pub fn tls_config() -> rustls::ClientConfig {
     static ROOTS: OnceLock<Arc<rustls::RootCertStore>> = OnceLock::new();
     let roots = ROOTS.get_or_init(|| Arc::new(rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() }));
     config_trusting(roots.clone())
+}
+
+/// The TLS configuration of the desktop's TURN-over-TLS client (src/net/turn_stream.rs): exactly
+/// [`tls_config`] (the provider, TLS 1.2 and 1.3, the Mozilla roots), offering the ALPN name RFC 7443
+/// gives TURN, "stun.turn", in place of HTTP/1.1. nginx's stream module, which ends that TLS on the
+/// server, chooses no ALPN, and a client that offers one still connects.
+pub fn turn_tls_config() -> rustls::ClientConfig {
+    turn_alpn(tls_config())
+}
+
+/// [`turn_tls_config`] trusting `roots` instead of the Mozilla list: a test's own local server.
+#[cfg(any(test, feature = "test-support"))]
+pub fn turn_tls_config_trusting(roots: Arc<rustls::RootCertStore>) -> rustls::ClientConfig {
+    turn_alpn(config_trusting(roots))
+}
+
+fn turn_alpn(mut config: rustls::ClientConfig) -> rustls::ClientConfig {
+    config.alpn_protocols = vec![b"stun.turn".to_vec()];
+    config
 }
 
 /// [`tls_config`] with the given roots in place of the Mozilla list: the one builder, so a test that

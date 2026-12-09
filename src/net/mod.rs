@@ -139,6 +139,11 @@ pub mod outside_help;
 /// `call_credentials` request and reply, and the state the call UI shows while it is asked.
 #[cfg(feature = "native")]
 pub mod call_relay;
+/// TURN over TCP and TLS for the call relay client: the stream route a call takes through the
+/// server when the network blocks UDP or lets only web traffic out (2026-12-08,
+/// docs/reference/research/2026-12-08-calls-over-443/).
+#[cfg(feature = "native")]
+pub mod turn_stream;
 
 /// How this person's calls and voice rooms connect (10p, 2026-10-22): Private (the server's call
 /// relay only, the default), Direct (this device's own addresses too), or Direct also asking a

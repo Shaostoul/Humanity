@@ -179,16 +179,60 @@ function sayCallsDirectOnly(scopeKey) {
 
 /** Say, in the call bar's status line and in the chat, that the server cannot carry the call. */
 function sayCallsNeedServer() {
-  addSystemMessage(CALLS_NEED_SERVER);
+  sayCallLine(CALLS_NEED_SERVER);
+}
+
+/** A line about the calls, in the call bar's status line for a while and in the chat. */
+function sayCallLine(line) {
+  addSystemMessage(line);
   const status = document.getElementById('ringing-status');
   if (status) {
-    status.textContent = CALLS_NEED_SERVER;
+    status.textContent = line;
     status.classList.add('active');
     // Hidden again after a while, unless a new call has put its own words there.
     setTimeout(() => {
-      if (status.textContent === CALLS_NEED_SERVER) status.classList.remove('active');
+      if (status.textContent === line) status.classList.remove('active');
     }, 15000);
   }
+}
+
+/** A word about calls from data/i18n/en.json (web/shared/i18n.js), or '' before the words load. */
+function callWord(key) {
+  return window.i18n && typeof i18n.t === 'function' ? i18n.t(key) : '';
+}
+
+/**
+ * The server sent this call's credentials, but the browser got no address from its call relay by
+ * any route it offered (UDP, and TURN over TLS on port 443 where the server offers it): the network
+ * blocks calls, or the relay is closed or busy. Said instead of 10f's sentence, which blames the
+ * server's setup (2026-12-08; the desktop app says the same, RelayStatus::Unreachable).
+ */
+function sayCallsUnreachable() {
+  sayCallLine(callWord('calls.unreachable_line') || CALLS_NEED_SERVER);
+}
+
+// The calls and rooms already told they go over a web connection ("room:<id>" or "call:<key>").
+const callsToldWebRoute = new Set();
+
+/**
+ * Once a connection is up, ask the browser how it reaches the server's call relay: over the
+ * stream route (TURN over TLS or TCP, because the network blocks UDP) it is said once per room or
+ * call (calls.route_tls_line), and `show` gets the line for the call bar. Returns the route.
+ */
+async function noteCallRoute(pc, scopeKey, show) {
+  const C = window.HosCallConnection;
+  if (!C || !pc || typeof pc.getStats !== 'function') return null;
+  let route = null;
+  try { route = C.routeOfStats(await pc.getStats()); } catch (e) { return null; }
+  if (!C.overWebConnection(route)) return route;
+  const line = callWord('calls.route_tls_line');
+  if (!line) return route;
+  if (show) show(line);
+  if (!callsToldWebRoute.has(scopeKey)) {
+    callsToldWebRoute.add(scopeKey);
+    addSystemMessage(line);
+  }
+  return route;
 }
 
 // This room's credentials while in it: { roomId, creds }. Asked for again a
@@ -211,9 +255,10 @@ async function roomCallCredentials(roomId) {
 }
 
 /** The room cannot connect through the server: leave it rather than sit in it unheard, and say why. */
-function roomCannotConnect() {
+function roomCannotConnect(unreachable) {
   if (window._currentRoomId) leaveVoiceRoom();
-  sayCallsNeedServer();
+  if (unreachable) sayCallsUnreachable();
+  else sayCallsNeedServer();
 }
 
 // ── Voice Channels (Persistent, SQLite-backed) ──
@@ -448,14 +493,16 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
     console.log(`Voice peer ${peerKey.substring(0,8)}: ${pc.connectionState}`);
     if (pc.connectionState === 'connected') {
       addSystemMessage(`🔊 Voice connected to peer`);
+      // Over a web connection to the server (the network blocks UDP): said once for the room.
+      noteCallRoute(pc, 'room:' + id, null);
     } else if (pc.connectionState === 'failed') {
       pc.close();
       delete window._roomPeerConnections[peerKey];
       const audioEl = document.querySelector(`.room-remote-audio[data-peer-key="${peerKey}"]`);
       if (audioEl) audioEl.remove();
       // Never a direct retry: in the Private mode the connection is through the
-      // server or not at all.
-      if (relayAddresses === 0 && !direct) roomCannotConnect();
+      // server or not at all. Credentials came, so it is the network or the relay.
+      if (relayAddresses === 0 && !direct) roomCannotConnect(true);
       else addSystemMessage('⚠️ Voice connection to a peer failed.');
     } else if (pc.connectionState === 'disconnected') {
       // Give it a moment, might recover
@@ -474,7 +521,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
     if (pc.iceGatheringState === 'complete' && relayAddresses === 0
         && window._roomPeerConnections[peerKey] === pc) {
       if (direct) sayCallsDirectOnly('room:' + id);
-      else roomCannotConnect();
+      else roomCannotConnect(true); // credentials came: the network or the relay, not the setup
     }
   };
 

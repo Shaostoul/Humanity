@@ -247,6 +247,7 @@ fn a_private_and_a_direct_person_connect_through_the_relay() {
     let creds = |user: &str, pass: &str| CallCredentials {
         scope: room.clone(),
         turn_server: fwd.addr.to_string(),
+        stream: None,
         username: user.into(),
         credential: pass.into(),
         ttl_secs: 3600,

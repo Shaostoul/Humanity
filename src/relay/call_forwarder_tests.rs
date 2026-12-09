@@ -7,31 +7,31 @@ use super::*;
 use crate::relay::stun_wire::*;
 
 /// The Unix time these tests start at.
-pub(super) const UNIX: u64 = 1_760_000_000;
+pub(crate) const UNIX: u64 = 1_760_000_000;
 /// The relayed IP: a documentation address (RFC 5737), so no virtual address can be mistaken for
 /// a real socket of the test's.
-pub(super) const RELAYED_IP: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
+pub(crate) const RELAYED_IP: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
 
 /// A client of the forwarder: where it sends from, and the credential it was given.
-pub(super) struct Client {
-    pub(super) addr: SocketAddr,
-    pub(super) username: String,
-    pub(super) key: [u8; 16],
+pub(crate) struct Client {
+    pub(crate) addr: SocketAddr,
+    pub(crate) username: String,
+    pub(crate) key: [u8; 16],
 }
 
 /// A client at `addr` with a credential `keys` issued for `scope`.
-pub(super) fn client(keys: &CallKeys, addr: SocketAddr, scope: &str) -> Client {
+pub(crate) fn client(keys: &CallKeys, addr: SocketAddr, scope: &str) -> Client {
     let (username, credential) = keys.issue(scope, UNIX);
     let key = long_term_key(&username, REALM, &credential);
     Client { addr, username, key }
 }
 
-pub(super) fn txid() -> [u8; 12] {
+pub(crate) fn txid() -> [u8; 12] {
     super::random_txid()
 }
 
 /// A request from `c` of `method` with its credentials and a nonce `keys` gave its address.
-pub(super) fn authed(keys: &CallKeys, c: &Client, method: u16, unix: u64, fill: impl FnOnce(&mut MessageBuilder)) -> Vec<u8> {
+pub(crate) fn authed(keys: &CallKeys, c: &Client, method: u16, unix: u64, fill: impl FnOnce(&mut MessageBuilder)) -> Vec<u8> {
     let mut b = MessageBuilder::new(method, Class::Request, txid());
     fill(&mut b);
     let nonce = keys.nonce_for(c.addr, unix);
@@ -43,35 +43,35 @@ pub(super) fn authed(keys: &CallKeys, c: &Client, method: u16, unix: u64, fill: 
     b.build()
 }
 
-pub(super) fn allocate_request(keys: &CallKeys, c: &Client, unix: u64) -> Vec<u8> {
+pub(crate) fn allocate_request(keys: &CallKeys, c: &Client, unix: u64) -> Vec<u8> {
     authed(keys, c, METHOD_ALLOCATE, unix, |b| {
         b.u32_attr(ATTR_REQUESTED_TRANSPORT, (PROTOCOL_UDP as u32) << 24);
     })
 }
 
-pub(super) fn permission_request(keys: &CallKeys, c: &Client, peer: SocketAddr, unix: u64) -> Vec<u8> {
+pub(crate) fn permission_request(keys: &CallKeys, c: &Client, peer: SocketAddr, unix: u64) -> Vec<u8> {
     authed(keys, c, METHOD_CREATE_PERMISSION, unix, |b| {
         b.xor_address(ATTR_XOR_PEER_ADDRESS, peer);
     })
 }
 
-pub(super) fn bind_request(keys: &CallKeys, c: &Client, channel: u16, peer: SocketAddr, unix: u64) -> Vec<u8> {
+pub(crate) fn bind_request(keys: &CallKeys, c: &Client, channel: u16, peer: SocketAddr, unix: u64) -> Vec<u8> {
     authed(keys, c, METHOD_CHANNEL_BIND, unix, |b| {
         b.attr(ATTR_CHANNEL_NUMBER, &[(channel >> 8) as u8, channel as u8, 0, 0]).xor_address(ATTR_XOR_PEER_ADDRESS, peer);
     })
 }
 
 /// A Send indication (never authenticated, RFC 5766 section 10) of `data` toward `peer`.
-pub(super) fn send_indication(peer: SocketAddr, data: &[u8]) -> Vec<u8> {
+pub(crate) fn send_indication(peer: SocketAddr, data: &[u8]) -> Vec<u8> {
     MessageBuilder::new(METHOD_SEND, Class::Indication, txid()).xor_address(ATTR_XOR_PEER_ADDRESS, peer).attr(ATTR_DATA, data).build()
 }
 
-pub(super) fn binding_request() -> Vec<u8> {
+pub(crate) fn binding_request() -> Vec<u8> {
     MessageBuilder::new(METHOD_BINDING, Class::Request, txid()).fingerprint().build()
 }
 
 /// The error code of a response, or None for a success.
-pub(super) fn code(bytes: &[u8]) -> Option<u16> {
+pub(crate) fn code(bytes: &[u8]) -> Option<u16> {
     let m = Message::parse(bytes).expect("a STUN response");
     match m.class {
         Class::Error => m.get(ATTR_ERROR_CODE).and_then(decode_error_code),
@@ -383,7 +383,7 @@ fn allocations_are_limited_per_credential_per_source_and_in_total() {
         allocate(&mut fw, &keys, &c, t);
     }
     let c = Client { addr: addr("10.1.1.0:1000"), username: one.username.clone(), key: one.key };
-    assert_eq!(code(&only_reply(fw.handle(c.addr, &allocate_request(&keys, &c, UNIX), t, UNIX), c.addr)), Some(486), "the 17th allocation on one credential");
+    assert_eq!(code(&only_reply(fw.handle(c.addr, &allocate_request(&keys, &c, UNIX), t, UNIX), c.addr)), Some(486), "one allocation past MAX_PER_CREDENTIAL on one credential");
 
     let mut fw = forwarder(&keys, t);
     for port in 0..MAX_PER_SOURCE_IP as u16 {
@@ -719,9 +719,120 @@ fn one_person_holds_at_most_eight_live_file_allocations() {
     }
     let ninth = keys.file_scope(&format!("{:032x}", 99), "ann", "cy");
     let c = file_client(&keys, addr("10.3.99.1:1000"), &ninth, "ann", 0);
-    assert_eq!(code(&only_reply(fw.handle(c.addr, &allocate_request(&keys, &c, UNIX), t, UNIX), c.addr)), Some(486), "the 9th file allocation of one person");
+    assert_eq!(code(&only_reply(fw.handle(c.addr, &allocate_request(&keys, &c, UNIX), t, UNIX), c.addr)), Some(486), "one file allocation past MAX_FILE_PER_PERSON for one person");
     let bo = file_client(&keys, addr("10.4.0.1:1000"), &ninth, "bo", 0);
     allocate(&mut fw, &keys, &bo, t);
     let call = keys.call_scope("ann", "dee");
     allocate(&mut fw, &keys, &client(&keys, addr("10.5.0.1:1000"), &call), t);
+}
+
+/// Allocate for `c` over stream connection `id` (TURN over TCP, call_stream.rs); its relayed
+/// address. The answer goes down that connection, never out of the UDP port.
+fn allocate_on_stream(fw: &mut Forwarder, keys: &CallKeys, c: &Client, id: u64, t: Instant) -> SocketAddr {
+    let ep = Endpoint::stream(c.addr, id);
+    let outs = fw.handle(ep, &allocate_request(keys, c, UNIX), t, UNIX);
+    assert_eq!(outs.len(), 1, "one answer: {outs:?}");
+    assert_eq!(outs[0].to, ep, "down the stream it came on");
+    assert_ne!(outs[0].to, c.addr, "and never as a datagram to the same address");
+    let m = Message::parse(&outs[0].bytes).unwrap();
+    assert_eq!(code(&outs[0].bytes), None, "Allocate over a stream must succeed");
+    assert_eq!(decode_xor_address(m.get(ATTR_XOR_MAPPED_ADDRESS).unwrap(), &m.txid), Some(c.addr), "the caller's address, as nginx passed it");
+    decode_xor_address(m.get(ATTR_XOR_RELAYED_ADDRESS).unwrap(), &m.txid).unwrap()
+}
+
+/// A CALLER OVER TLS AND A CALLER OVER UDP IN ONE CALL (2026-12-08, calls over port 443): the stream
+/// caller's allocation is in the same room as the datagram caller's, so data passes both ways, the
+/// stream caller's share going down its connection and the other's out of the UDP port.
+///
+/// Seen red 2026-12-08 with `deliver` addressing every relayed message as a datagram to the peer's
+/// address (`Endpoint::udp(peer.addr)`): "the stream caller gets B's data down its connection: left:
+/// Endpoint { addr: 203.0.113.10:1000, stream: None }, right: Endpoint { addr: 203.0.113.10:1000,
+/// stream: Some(7) }".
+#[test]
+fn a_caller_over_a_stream_and_a_caller_over_udp_share_one_room() {
+    let keys = CallKeys::generate();
+    let t = Instant::now();
+    let mut fw = forwarder(&keys, t);
+    let room = keys.room_scope("lounge");
+    let a = client(&keys, addr("203.0.113.10:1000"), &room);
+    let b = client(&keys, addr("198.51.100.20:2000"), &room);
+    let ea = Endpoint::stream(a.addr, 7);
+    let ra = allocate_on_stream(&mut fw, &keys, &a, 7, t);
+    let rb = allocate(&mut fw, &keys, &b, t);
+
+    let outs = fw.handle(ea, &permission_request(&keys, &a, rb, UNIX), t, UNIX);
+    assert_eq!((outs.len(), outs[0].to), (1, ea));
+    assert_eq!(code(&outs[0].bytes), None, "a stream caller may open toward an allocation of its room");
+    assert_eq!(code(&only_reply(fw.handle(b.addr, &permission_request(&keys, &b, ra, UNIX), t, UNIX), b.addr)), None);
+
+    let outs = fw.handle(ea, &send_indication(rb, b"over tls"), t, UNIX);
+    assert_eq!(relayed_to(&outs, b.addr), vec![(None, Some(ra), b"over tls".to_vec())], "B gets the stream caller's data by datagram");
+    let outs = fw.handle(b.addr, &send_indication(ra, b"over udp"), t, UNIX);
+    assert_eq!(outs.len(), 1);
+    assert_eq!(outs[0].to, ea, "the stream caller gets B's data down its connection");
+
+    assert_eq!(code(&fw.handle(ea, &bind_request(&keys, &a, 0x4001, rb, UNIX), t, UNIX)[0].bytes), None);
+    assert_eq!(code(&only_reply(fw.handle(b.addr, &bind_request(&keys, &b, 0x4002, ra, UNIX), t, UNIX), b.addr)), None);
+    // ChannelData off a stream arrives padded to four bytes (RFC 8656 section 12.5); the padding is
+    // not data.
+    let mut padded = channel_data(0x4001, b"abcde");
+    padded.extend_from_slice(&[0, 0, 0]);
+    let outs = fw.handle(ea, &padded, t, UNIX);
+    assert_eq!(relayed_to(&outs, b.addr), vec![(Some(0x4002), None, b"abcde".to_vec())], "the padding stays behind");
+    let outs = fw.handle(b.addr, &channel_data(0x4002, b"back"), t, UNIX);
+    assert_eq!(outs, vec![Out { to: ea, bytes: channel_data(0x4001, b"back") }]);
+}
+
+/// A stream caller and a datagram caller at the same address are two callers: a datagram can never
+/// act on the stream's allocation (437), nor a second connection from the same address on the
+/// first's.
+///
+/// Seen red 2026-12-08 with `on_allocation_request` finding the allocation by the address alone (the
+/// connection number left out): the datagram's Refresh acted on the stream's allocation and its
+/// answer went down the stream, "left: Endpoint { addr: 203.0.113.10:1000, stream: Some(1) }, right:
+/// 203.0.113.10:1000".
+#[test]
+fn a_stream_caller_and_a_datagram_caller_at_one_address_are_two_callers() {
+    let keys = CallKeys::generate();
+    let t = Instant::now();
+    let mut fw = forwarder(&keys, t);
+    let room = keys.room_scope("lounge");
+    let a = client(&keys, addr("203.0.113.10:1000"), &room);
+    allocate_on_stream(&mut fw, &keys, &a, 1, t);
+    let refresh = authed(&keys, &a, METHOD_REFRESH, UNIX, |_| {});
+    assert_eq!(code(&only_reply(fw.handle(a.addr, &refresh, t, UNIX), a.addr)), Some(437), "a datagram from the same address");
+    let other = Endpoint::stream(a.addr, 2);
+    let outs = fw.handle(other, &refresh, t, UNIX);
+    assert_eq!((outs.len(), outs[0].to, code(&outs[0].bytes)), (1, other, Some(437)), "another connection from the same address");
+    let outs = fw.handle(Endpoint::stream(a.addr, 1), &refresh, t, UNIX);
+    assert_eq!(code(&outs[0].bytes), None, "the control: its own connection refreshes it");
+}
+
+/// A CLOSED STREAM ENDS ITS ALLOCATION AT ONCE (RFC 8656: over TCP or TLS an allocation belongs to
+/// its connection): the room's other caller can no longer open toward its relayed address, and the
+/// address is free again, without waiting out the allocation's lifetime.
+///
+/// Seen red 2026-12-08 with `stream_closed` doing nothing: the allocation count after the close,
+/// "left: 2, right: 1".
+#[test]
+fn a_closed_stream_ends_its_allocation_at_once() {
+    let keys = CallKeys::generate();
+    let t = Instant::now();
+    let mut fw = forwarder(&keys, t);
+    let room = keys.room_scope("lounge");
+    let a = client(&keys, addr("203.0.113.10:1000"), &room);
+    let b = client(&keys, addr("198.51.100.20:2000"), &room);
+    let ra = allocate_on_stream(&mut fw, &keys, &a, 3, t);
+    allocate(&mut fw, &keys, &b, t);
+    assert_eq!(code(&only_reply(fw.handle(b.addr, &permission_request(&keys, &b, ra, UNIX), t, UNIX), b.addr)), None, "the control");
+    assert_eq!(fw.allocation_count(), 2);
+    fw.stream_closed(Endpoint::stream(a.addr, 3));
+    assert_eq!(fw.allocation_count(), 1);
+    assert_eq!(
+        code(&only_reply(fw.handle(b.addr, &permission_request(&keys, &b, ra, UNIX), t, UNIX), b.addr)),
+        Some(403),
+        "after the close, a permission toward the closed caller's address"
+    );
+    let outs = fw.handle(b.addr, &send_indication(ra, b"anyone there"), t, UNIX);
+    assert!(outs.is_empty(), "and nothing is sent anywhere: {outs:?}");
 }

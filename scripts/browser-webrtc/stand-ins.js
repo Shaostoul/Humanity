@@ -21,6 +21,20 @@
 
 /* eslint-disable no-unused-vars */
 
+// The words (data/i18n/en.json), as web/shared/shell.js loads them on the chat page: i18n-en.js,
+// then i18n.js, each added by script and chained (two added scripts run in whichever order they
+// arrive). The call scripts read them when a line is said (the call bar's route line is one), long
+// after both have loaded.
+(function () {
+  const add = (src, then) => {
+    const s = document.createElement('script');
+    s.src = src;
+    if (then) s.onload = then;
+    document.head.appendChild(s);
+  };
+  add('/shared/i18n-en.js', () => add('/shared/i18n.js'));
+})();
+
 // app.js's state the scripts read.
 let ws = null;
 let myKey = '';

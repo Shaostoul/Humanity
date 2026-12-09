@@ -4496,6 +4496,9 @@
     "muted_line": "Your microphone is muted. The other person cannot hear you.",
     "no_answer": "{{name}} did not answer.",
     "not_online": "{{name}} is not online right now, so the call did not ring. Try again later, or send a message.",
+    "room_through_web": "Voice in {{name}}: through a web connection",
+    "route_tls_line": "This network blocks the usual way calls connect, so your call goes through the server over a web connection instead. It works the same; the sound may lag a little more.",
+    "unreachable_line": "Your call could not get through the server's call relay. The network you are on may block calls (try mobile data or another Wi-Fi), or the relay may be closed or busy right now.",
     "voice_failed": "Your microphone could not be opened, so the other person cannot hear you ({{reason}})."
   },
   "characters": {

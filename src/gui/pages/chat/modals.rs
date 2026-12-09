@@ -1304,6 +1304,7 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
     let connected = state.voice_connected_peers.contains(&peer_key);
     // Step E: when the call cannot go through the server, say so instead of "connecting...".
     let relay_line = state.call_relay.line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
+    let route_line = state.call_relay.route_line_for(&crate::net::call_relay::CallScope::Call(peer_key.clone()));
     let mut hangup = false;
     let mut toggle_mute = false;
     let muted = state.call_muted;
@@ -1347,6 +1348,10 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
             }
             if let Some(line) = relay_line {
                 super::call_relay_bar::relay_line(ui, theme, line);
+            }
+            // Over the stream route (TURN over TLS on port 443, 2026-12-08): how the call goes.
+            if let Some(line) = route_line {
+                super::call_relay_bar::route_line(ui, theme, line);
             }
             super::call_gate::voice_failed_line(ui, theme); // the microphone would not open: said, not silent
         });

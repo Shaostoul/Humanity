@@ -126,7 +126,15 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 /// The WebRTC manager's word on the connection through the server.
 pub(crate) fn on_event(gs: &mut GuiState, ev: WebrtcEvent) {
     match ev {
-        WebrtcEvent::RelayReady { scope } => gs.call_relay.on_ready(&scope),
+        // Reached over the stream route (TURN over TLS on port 443, 2026-12-08): said once, and
+        // the call bar keeps the line while the call lasts.
+        WebrtcEvent::RelayReady { scope, over_stream } => {
+            if gs.call_relay.on_ready(&scope, over_stream) {
+                if let Some(line) = gs.call_relay.route_line_for(&scope) {
+                    gs.pending_notices.push(line.to_string());
+                }
+            }
+        }
         WebrtcEvent::RelayUnavailable { scope, lost } => {
             if gs.call_relay.on_unavailable(&scope, lost) {
                 if let Some(line) = gs.call_relay.line_for(&scope) {
@@ -379,7 +387,10 @@ mod tests {
         assert_eq!(effective_call_connection(&gs), CallConnection::Private);
     }
 
-    /// The manager's failure is said once; no manager, nothing in hand.
+    /// The manager's failure is said once, as the network or the relay, never the server's setup
+    /// (credentials came); no manager, nothing in hand. Seen red 2026-12-08 with `on_unavailable`
+    /// setting `Unavailable` as before `RelayStatus::Unreachable`: the notice was 10f's "Calls go
+    /// through the server to keep your address private; this server is not set up for that yet."
     #[test]
     fn the_forwarder_failing_is_said_and_a_lost_socket_forgets() {
         let mut gs = app();
@@ -392,9 +403,41 @@ mod tests {
         assert!(on_frame(&mut gs, &granted));
         assert_eq!(gs.call_relay.status_of(&room), Some(RelayStatus::Connecting));
         on_event(&mut gs, WebrtcEvent::RelayUnavailable { scope: room.clone(), lost: false });
-        assert_eq!(gs.pending_notices, vec![NOT_SET_UP_LINE.to_string()]);
+        assert_eq!(gs.pending_notices, vec![humanity_core::i18n::t("calls.unreachable_line").to_string()]);
+        assert_ne!(gs.pending_notices[0], NOT_SET_UP_LINE, "not blamed on the server's setup");
         pump(&mut gs); // no WebRTC manager (the socket went away)
         assert_eq!(gs.call_relay.scope(), None, "forgotten with the manager");
+    }
+
+    /// A call that reached the forwarder over the stream route (TURN over TLS on port 443, because
+    /// the network gave UDP no answer) is said once, and its line stays for the call bar; one over
+    /// UDP says nothing. Seen red 2026-12-08 with `on_event` dropping `over_stream`: "said once:
+    /// left: []".
+    #[test]
+    fn a_call_over_the_stream_route_is_said_once() {
+        let mut gs = app();
+        let call = CallScope::Call("ab".into());
+        gs.call_relay.update(Some(call.clone()), Instant::now());
+        let granted = serde_json::json!({
+            "type": "call_credentials", "call": "ab",
+            "urls": ["turn:127.0.0.1:3478?transport=udp", "turns:turn.example.org:443?transport=tcp"],
+            "username": "1:x", "credential": "c", "ttl": 3600
+        });
+        assert!(on_frame(&mut gs, &granted));
+        on_event(&mut gs, WebrtcEvent::RelayReady { scope: call.clone(), over_stream: true });
+        let line = humanity_core::i18n::t("calls.route_tls_line");
+        assert_eq!(gs.pending_notices, vec![line.to_string()], "said once");
+        on_event(&mut gs, WebrtcEvent::RelayReady { scope: call.clone(), over_stream: true });
+        assert_eq!(gs.pending_notices.len(), 1, "once");
+        assert_eq!(gs.call_relay.route_line_for(&call), Some(line), "the call bar keeps it");
+        assert_eq!(gs.call_relay.line_for(&call), None, "and it is no warning");
+
+        let mut udp = app();
+        udp.call_relay.update(Some(call.clone()), Instant::now());
+        assert!(on_frame(&mut udp, &granted));
+        on_event(&mut udp, WebrtcEvent::RelayReady { scope: call.clone(), over_stream: false });
+        assert!(udp.pending_notices.is_empty(), "over UDP nothing is said");
+        assert_eq!(udp.call_relay.route_line_for(&call), None);
     }
 
     /// BUG-458: when the chat socket drops (or the person disconnects), the WebRTC manager goes

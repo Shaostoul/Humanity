@@ -14,9 +14,15 @@
 //!
 //! ```text
 //! {"type":"call_credentials","room"|"call":"...",
-//!  "urls":["turn:<host>:<port>?transport=udp","stun:<host>:<port>"],
+//!  "urls":["turn:<host>:<port>?transport=udp","stun:<host>:<port>"(,"turns:<name>:443?transport=tcp")],
 //!  "username":"<expiry>:<room tag>","credential":"<base64 HMAC>","ttl":3600}
 //! ```
+//!
+//! The `turns:` address is the stream route (2026-12-08): the same forwarder reached over TLS on
+//! the port web pages use, offered by a server whose owner set it up (src/relay/call_stream.rs).
+//! The client starts on UDP and opens the stream only when UDP gets no answer
+//! (src/net/turn_stream.rs), and the call UI then says the call goes through the server over a web
+//! connection ([`CallRelayUi::route_line_for`]).
 //!
 //! Anyone else is refused at once, with the same type and scope and no credentials:
 //!
@@ -24,11 +30,12 @@
 //! {"type":"call_credentials","room"|"call":"...","refused":true}
 //! ```
 //!
-//! A reply without a usable `turn:` address, a username and a credential counts as a refusal
+//! A reply without a usable UDP `turn:` address, a username and a credential counts as a refusal
 //! whatever else it says. When credentials are refused, or none come within [`CREDENTIALS_WAIT`]
-//! (a server older than this step answers nothing), or they come and the forwarder never answers
-//! (its UDP port is not open yet), the call says [`NOT_SET_UP_LINE`] and nothing falls back to a
-//! direct connection.
+//! (a server older than this step answers nothing), the call says [`NOT_SET_UP_LINE`]; when they
+//! come and the forwarder never answers by any route the server offered, it says the call could not
+//! get through (the network may block calls, or the relay is closed), never that the server is not
+//! set up. Nothing falls back to a direct connection.
 //!
 //! Credentials are asked for once per call or room. The allocation made with them is refreshed
 //! with the same credentials for as long as it lives: the relay accepts that past their `ttl`
@@ -46,6 +53,8 @@
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
+
+use crate::net::turn_stream::StreamRoute;
 
 /// What the call UI says when a call or a voice room cannot go through the server: no
 /// credentials came, or the forwarder did not answer. Worded in the spec (10f).
@@ -110,6 +119,9 @@ pub struct CallCredentials {
     pub scope: CallScope,
     /// The forwarder's `host:port`, from the reply's `turn:` address.
     pub turn_server: String,
+    /// The stream route (TURN over TLS on port 443), from the reply's `turns:` address, when the
+    /// server offers one: tried when UDP gets no answer.
+    pub stream: Option<StreamRoute>,
     pub username: String,
     pub credential: String,
     /// How long the server says they are good for, in seconds (0 when it did not say).
@@ -127,9 +139,9 @@ pub enum Reply {
 }
 
 /// Read a `call_credentials` reply. `None` for anything that is not one or names no single
-/// scope. Only plain UDP TURN is taken: that is all the forwarder speaks and all the client in
-/// webrtc.rs does, so a reply offering only TCP or TLS gives the client nothing and counts as
-/// a refusal.
+/// scope. The UDP `turn:` address is required (the forwarder always has one, and every call
+/// starts on it); a `turns:` (or `turn:?transport=tcp`) address beside it is the stream route.
+/// A reply offering only a stream counts as a refusal: no forwarder of ours sends one.
 pub fn parse_reply(frame: &Value) -> Option<Reply> {
     if frame.get("type").and_then(Value::as_str) != Some("call_credentials") {
         return None;
@@ -141,14 +153,14 @@ pub fn parse_reply(frame: &Value) -> Option<Reply> {
         _ => return None,
     };
     let refused = frame.get("refused").and_then(Value::as_bool) == Some(true);
-    let turn_server = frame
-        .get("urls")
-        .and_then(Value::as_array)
-        .and_then(|urls| urls.iter().filter_map(Value::as_str).find_map(udp_turn_server));
+    let urls: Vec<&str> = frame.get("urls").and_then(Value::as_array).map(|u| u.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let turn_server = urls.iter().find_map(|u| udp_turn_server(u));
+    let stream = urls.iter().find_map(|u| StreamRoute::from_url(u));
     match (refused, turn_server, text("username"), text("credential")) {
         (false, Some(turn_server), Some(username), Some(credential)) => Some(Reply::Granted(CallCredentials {
             scope,
             turn_server,
+            stream,
             username,
             credential,
             ttl_secs: frame.get("ttl").and_then(Value::as_u64).unwrap_or(0),
@@ -202,8 +214,13 @@ pub enum RelayStatus {
     Connecting,
     /// The forwarder gave this device its relayed address: calls can connect.
     Ready,
-    /// No credentials came, or the forwarder never answered: [`NOT_SET_UP_LINE`].
+    /// No credentials came (or they were refused): [`NOT_SET_UP_LINE`].
     Unavailable,
+    /// Credentials came, but the forwarder never answered by any route the server offered (UDP,
+    /// and the stream route when there is one), or refused them: the network may block calls, or
+    /// the relay is closed or full. Says `calls.unreachable_line` (2026-12-08: until then this said
+    /// the server was not set up, blaming the server for the network).
+    Unreachable,
     /// The forwarder stopped answering in the middle of the call: [`LOST_LINE`].
     Lost,
 }
@@ -236,6 +253,9 @@ pub struct CallRelayUi {
     /// server cannot relay then connects device to device where it can, and the
     /// line says so instead of [`NOT_SET_UP_LINE`].
     direct: bool,
+    /// The forwarder was reached over the stream route (TURN over TLS on port 443), because the
+    /// network gave UDP no answer: [`route_line_for`](Self::route_line_for) says so.
+    over_stream: bool,
 }
 
 impl CallRelayUi {
@@ -269,13 +289,21 @@ impl CallRelayUi {
     /// the line says that, from data/net/call_connection.json.
     pub fn line_for(&self, scope: &CallScope) -> Option<&'static str> {
         match self.status_of(scope)? {
-            RelayStatus::Unavailable | RelayStatus::Lost if self.direct => {
+            RelayStatus::Unavailable | RelayStatus::Unreachable | RelayStatus::Lost if self.direct => {
                 Some(crate::net::call_connection::words().direct_without_server_line())
             }
             RelayStatus::Unavailable => Some(NOT_SET_UP_LINE),
+            RelayStatus::Unreachable => Some(humanity_core::i18n::t("calls.unreachable_line")),
             RelayStatus::Lost => Some(LOST_LINE),
             _ => None,
         }
+    }
+
+    /// The line that says HOW a connected call goes, when it is worth saying: through the server
+    /// over a web connection (the stream route, TURN over TLS on port 443), because the network
+    /// blocks the usual way. Not a warning: the call works. None otherwise.
+    pub fn route_line_for(&self, scope: &CallScope) -> Option<&'static str> {
+        (self.status_of(scope)? == RelayStatus::Ready && self.over_stream).then(|| humanity_core::i18n::t("calls.route_tls_line"))
     }
 
     /// Whether the person closed the notice for the scope in hand.
@@ -300,6 +328,7 @@ impl CallRelayUi {
             self.status = None;
             self.asked_at = None;
             self.dismissed = false;
+            self.over_stream = false;
             if let Some(new) = wanted {
                 steps.push(Step::Ask(new.request_frame()));
                 self.scope = Some(new);
@@ -341,21 +370,29 @@ impl CallRelayUi {
         }
     }
 
-    /// The WebRTC manager reached the forwarder for `scope`.
-    pub fn on_ready(&mut self, scope: &CallScope) {
-        if self.scope.as_ref() == Some(scope) {
-            self.status = Some(RelayStatus::Ready);
+    /// The WebRTC manager reached the forwarder for `scope` (`over_stream`: over the stream route,
+    /// TURN over TLS, because UDP got no answer). Returns true when the stream is news, so the app
+    /// says it once.
+    pub fn on_ready(&mut self, scope: &CallScope, over_stream: bool) -> bool {
+        if self.scope.as_ref() != Some(scope) {
+            return false;
         }
+        let news = over_stream && !(self.status == Some(RelayStatus::Ready) && self.over_stream);
+        self.status = Some(RelayStatus::Ready);
+        self.over_stream = over_stream;
+        news
     }
 
     /// The WebRTC manager could not reach the forwarder for `scope` (`lost`: it stopped
-    /// answering after it had). Returns true when this is news, so the line is said once.
+    /// answering after it had). Credentials had come by then (the manager only reaches the
+    /// forwarder with them), so it is the network or the relay, not the server's setup:
+    /// [`RelayStatus::Unreachable`]. Returns true when this is news, so the line is said once.
     pub fn on_unavailable(&mut self, scope: &CallScope, lost: bool) -> bool {
         if self.scope.as_ref() != Some(scope) {
             return false;
         }
-        let next = if lost { RelayStatus::Lost } else { RelayStatus::Unavailable };
-        if matches!(self.status, Some(RelayStatus::Unavailable) | Some(RelayStatus::Lost)) {
+        let next = if lost { RelayStatus::Lost } else { RelayStatus::Unreachable };
+        if matches!(self.status, Some(RelayStatus::Unavailable) | Some(RelayStatus::Unreachable) | Some(RelayStatus::Lost)) {
             return false;
         }
         self.status = Some(next);
@@ -432,7 +469,7 @@ mod tests {
         assert_eq!(parse_reply(&marked), refused_12, "refused wins over whatever else came");
         let mut tcp = reply(("room", "12"));
         tcp["urls"] = json!(["turn:relay.example:3478?transport=tcp", "turns:relay.example:5349"]);
-        assert_eq!(parse_reply(&tcp), refused_12, "a TCP-only reply gives the client nothing it can use");
+        assert_eq!(parse_reply(&tcp), refused_12, "a reply with no UDP address (no forwarder of ours sends one)");
         let mut stun_only = reply(("room", "12"));
         stun_only["urls"] = json!(["stun:relay.example:3478"]);
         assert_eq!(parse_reply(&stun_only), refused_12, "no forwarder, no credentials");
@@ -444,6 +481,20 @@ mod tests {
         both["call"] = json!("ab");
         assert_eq!(parse_reply(&both), None, "a room and a call at once names no scope");
         assert_eq!(parse_reply(&json!({ "type": "reports" })), None);
+    }
+
+    /// A server that takes TURN over TLS on port 443 offers it beside the UDP address: the reply is
+    /// read into both routes, and one without it has no stream route. Seen red 2026-12-08 with
+    /// `parse_reply` leaving `stream` empty: "the stream route: left: None, right: Some(StreamRoute {
+    /// host: \"turn.example.org\", port: 443, tls: true })".
+    #[test]
+    fn the_stream_route_is_read_beside_the_udp_address() {
+        let mut both = reply(("call", "ab"));
+        both["urls"] = json!(["turn:relay.example:3478?transport=udp", "stun:relay.example:3478", "turns:turn.example.org:443?transport=tcp"]);
+        let creds = granted(&both);
+        assert_eq!(creds.turn_server, "relay.example:3478", "the UDP route, where every call starts");
+        assert_eq!(creds.stream, Some(StreamRoute { host: "turn.example.org".into(), port: 443, tls: true }), "the stream route");
+        assert_eq!(granted(&reply(("call", "ab"))).stream, None, "a server without it offers none");
     }
 
     /// One scope is asked for once, gives up after the wait, and the right replies go through.
@@ -464,9 +515,10 @@ mod tests {
         assert_eq!(ui.on_reply(Reply::Granted(ours.clone())), Some(Step::Use(ours)));
         assert_eq!(ui.status_of(&room), Some(RelayStatus::Connecting));
         assert!(ui.update(Some(room.clone()), t0 + CREDENTIALS_WAIT * 2).is_empty(), "no give-up once it came");
-        ui.on_ready(&room);
+        ui.on_ready(&room, false);
         assert_eq!(ui.status_of(&room), Some(RelayStatus::Ready));
         assert_eq!(ui.line_for(&room), None);
+        assert_eq!(ui.route_line_for(&room), None, "over UDP the route is not worth a line");
 
         // Leaving ends it; a call starts fresh and gives up when nothing comes.
         let call = CallScope::Call("ab".into());
@@ -501,7 +553,10 @@ mod tests {
         assert!(ui.update(Some(call.clone()), t0 + CREDENTIALS_WAIT).is_empty(), "and the backstop says nothing more");
     }
 
-    /// The forwarder failing is said once, and a failure mid-call has its own line.
+    /// The forwarder failing is said once, and a failure mid-call has its own line. Credentials
+    /// had come, so the line is about the network or the relay, never the server's setup. Seen red
+    /// 2026-12-08 with `on_unavailable` setting `Unavailable` as it did before `Unreachable` (whose
+    /// line is 10f's "not set up"): "left: Some(Unavailable), right: Some(Unreachable)".
     #[test]
     fn the_forwarder_failing_is_said_once() {
         let t0 = Instant::now();
@@ -512,12 +567,14 @@ mod tests {
         assert!(!ui.on_unavailable(&CallScope::Room("12".into()), false), "not the scope in hand");
         assert!(ui.on_unavailable(&call, false));
         assert!(!ui.on_unavailable(&call, false), "once");
-        assert_eq!(ui.line_for(&call), Some(NOT_SET_UP_LINE));
+        assert_eq!(ui.status_of(&call), Some(RelayStatus::Unreachable));
+        assert_eq!(ui.line_for(&call), Some(humanity_core::i18n::t("calls.unreachable_line")), "the network, not the server's setup");
 
         let mut mid_call = CallRelayUi::default();
         mid_call.update(Some(call.clone()), t0);
         mid_call.on_reply(parse_reply(&reply(("call", "ab"))).unwrap());
-        mid_call.on_ready(&call);
+        mid_call.on_ready(&call, true);
+        assert_eq!(mid_call.route_line_for(&call), Some(humanity_core::i18n::t("calls.route_tls_line")), "over the stream route, said");
         assert!(mid_call.on_unavailable(&call, true));
         assert_eq!(mid_call.line_for(&call), Some(LOST_LINE));
     }

@@ -33,6 +33,7 @@ impl Rig {
         CallCredentials {
             scope: CallScope::Call(peer.into()),
             turn_server: self.fwd.addr.to_string(),
+            stream: None,
             username: user.into(),
             credential: pass.into(),
             ttl_secs: 3600,

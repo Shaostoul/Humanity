@@ -393,6 +393,7 @@
             <span id="call-peer-name">In call</span>
             <span class="call-timer" id="call-timer">00:00</span>
             <span class="call-muted" id="call-muted-line" role="status" data-i18n="calls.muted_line" hidden>Your microphone is muted. The other person cannot hear you.</span>
+            <span class="call-route" id="call-route-line" role="status" data-i18n="calls.route_tls_line" hidden>This network blocks the usual way calls connect, so your call goes through the server over a web connection instead. It works the same; the sound may lag a little more.</span>
           </div>
           <div class="call-actions">
             <button class="btn-mute" id="mute-btn" data-on-click="toggleMute()">🎤 Mute</button>
@@ -814,7 +815,7 @@
        service, with their words from /data/net/call_connection.json (the desktop app reads the
        same file), shared with Node tests. Before chat-voice-rooms.js, chat-voice-calls.js and
        chat-privacy.js, which use it. -->
-  <script src="/shared/call-connection.js?v=1"></script>
+  <script src="/shared/call-connection.js?v=2026120844"></script>
   <!-- profile-changes.js: which profile fields were changed in this browser and not yet on the
        server (BUG-195), before chat-profile.js and chat-privacy.js, which use it. -->
   <script src="/shared/profile-changes.js?v=3"></script>
@@ -923,8 +924,8 @@
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
   <script src="/chat/chat-ui.js?v=2026120801"></script>
-  <script src="/chat/chat-voice-rooms.js?v=11"></script>
-  <script src="/chat/chat-voice-calls.js?v=2026120301"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2026120844"></script>
+  <script src="/chat/chat-voice-calls.js?v=2026120844"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>
   <script src="/chat/chat-voice-streaming.js?v=2"></script>
   <!-- (The live-now list, chat-live.js, left the chat page 2026-11-23 with the native live strip:

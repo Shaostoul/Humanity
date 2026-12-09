@@ -16,11 +16,21 @@ pub(super) fn relay_line(ui: &mut egui::Ui, theme: &Theme, line: &str) {
     ui.label(RichText::new(line).size(theme.font_size_small).color(theme.warning()));
 }
 
-/// While the voice room we are in cannot go through the server: a bar at the top, like the
-/// call bar, saying so, until the person dismisses it or leaves the room.
+/// The line that says how a connected call goes (through the server over a web connection, the
+/// stream route of 2026-12-08), in the secondary colour: it is news, not a warning.
+pub(super) fn route_line(ui: &mut egui::Ui, theme: &Theme, line: &str) {
+    ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
+}
+
+/// While the voice room we are in cannot go through the server, or goes through it over a web
+/// connection (the stream route): a bar at the top, like the call bar, saying so, until the person
+/// dismisses it or leaves the room.
 pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(room) = state.voice_active_room.clone() else { return };
-    let Some(line) = state.call_relay.line_for(&CallScope::Room(room.clone())) else { return };
+    let scope = CallScope::Room(room.clone());
+    let warning = state.call_relay.line_for(&scope);
+    let route = state.call_relay.route_line_for(&scope);
+    let Some(line) = warning.or(route) else { return };
     if state.call_relay.dismissed() {
         return;
     }
@@ -31,7 +41,9 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
         .map(|c| c.name.clone())
         .unwrap_or(room);
     // In a Direct mode (10p) the room may well be connected, device to device.
-    let title = if state.call_relay.direct() {
+    let title = if warning.is_none() {
+        humanity_core::i18n::tf("calls.room_through_web", &[("name", &name)])
+    } else if state.call_relay.direct() {
         format!("Voice in {name}: device to device only")
     } else {
         format!("Voice in {name}: not connected")
@@ -57,7 +69,11 @@ pub(super) fn draw_room_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
                     dismiss = true;
                 }
             });
-            relay_line(ui, theme, line);
+            if warning.is_some() {
+                relay_line(ui, theme, line);
+            } else {
+                route_line(ui, theme, line);
+            }
         });
     if dismiss {
         state.call_relay.dismiss();

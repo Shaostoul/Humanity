@@ -97,15 +97,19 @@ pub const MAX_ALLOCATION_AGE: Duration = Duration::from_secs(12 * 60 * 60);
 
 /// Allocations at once, in total. Past it, Allocate is refused with 508.
 pub const MAX_ALLOCATIONS: usize = 2000;
-/// Allocations one credential may hold at once. A browser makes one per connection, and a voice
-/// room is a full mesh (one connection to each other person), so this is about the largest room.
-pub const MAX_PER_CREDENTIAL: usize = 16;
-/// Allocations one source IP may hold at once (a household behind one router shares an IP).
-pub const MAX_PER_SOURCE_IP: usize = 32;
+/// Allocations one credential may hold at once. A voice room is a full mesh (one connection to
+/// each other person), and since 2026-12-08 a browser makes two allocations per connection when the
+/// server offers TURN over TLS as well (one over UDP, one over TLS on port 443: call_stream.rs; its
+/// ICE then uses the UDP one wherever UDP gets through), so this is two for each of 16 people.
+pub const MAX_PER_CREDENTIAL: usize = 32;
+/// Allocations one source IP may hold at once (a household behind one router shares an IP);
+/// doubled with the TLS route for the same reason as [`MAX_PER_CREDENTIAL`].
+pub const MAX_PER_SOURCE_IP: usize = 64;
 /// File-transfer allocations one person (person tag) may hold at once, across all their
-/// credentials and devices: one per connection (a connection carries any number of files), so 16
-/// people sending to or receiving from them at once (the reviews of 2026-10-12, rule 5).
-pub const MAX_FILE_PER_PERSON: usize = 16;
+/// credentials and devices: one per connection (a connection carries any number of files), two from
+/// a browser when the server offers TURN over TLS, so 16 people sending to or receiving from them at
+/// once (the reviews of 2026-10-12, rule 5).
+pub const MAX_FILE_PER_PERSON: usize = 32;
 /// People whose forwarded bytes are counted at once; when full, the smallest count goes first
 /// (which errs toward that person: their count starts again).
 pub const FORWARDED_TRACK_MAX: usize = 10_000;
@@ -134,11 +138,55 @@ pub const RELAY_BYTES_BURST: f64 = 2_500_000.0;
 /// The virtual ports relayed addresses are given (the dynamic range TURN servers use).
 const VIRTUAL_PORTS: std::ops::RangeInclusive<u16> = 49152..=65535;
 
-/// One datagram to send.
+/// One message to send: a datagram out of the UDP port, or a message down a stream connection.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Out {
-    pub to: SocketAddr,
+    pub to: Endpoint,
     pub bytes: Vec<u8>,
+}
+
+/// Who a message came from, and where an answer goes: the client's address, and for a client that
+/// reaches the forwarder over a stream (TURN over TCP, behind nginx's TLS on port 443:
+/// call_stream.rs) the connection it rides. A client by datagram and a client by stream at the same
+/// address are two clients: each allocation belongs to exactly one of them, so a stream client can
+/// never speak for a datagram client at the same address, or the other way round.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Endpoint {
+    /// The client's address: the datagram's source, or for a stream the caller's address nginx
+    /// passed in its PROXY header (call_stream.rs).
+    pub addr: SocketAddr,
+    /// The stream connection's number (call_stream.rs), or None for datagrams on the UDP port.
+    pub stream: Option<u64>,
+}
+
+impl Endpoint {
+    /// A client sending datagrams to the UDP port from `addr`.
+    pub fn udp(addr: SocketAddr) -> Endpoint {
+        Endpoint { addr, stream: None }
+    }
+
+    /// A client at `addr` on stream connection `id`.
+    pub fn stream(addr: SocketAddr, id: u64) -> Endpoint {
+        Endpoint { addr, stream: Some(id) }
+    }
+
+    /// The same endpoint with an IPv4 address mapped into IPv6 written as the IPv4 one.
+    fn canonical(self) -> Endpoint {
+        Endpoint { addr: wire::canonical(self.addr), ..self }
+    }
+}
+
+impl From<SocketAddr> for Endpoint {
+    fn from(addr: SocketAddr) -> Endpoint {
+        Endpoint::udp(addr)
+    }
+}
+
+/// A datagram client is its address: the tests compare where an answer went with one.
+impl PartialEq<SocketAddr> for Endpoint {
+    fn eq(&self, other: &SocketAddr) -> bool {
+        self.stream.is_none() && self.addr == *other
+    }
 }
 
 /// A token bucket.
@@ -241,8 +289,8 @@ pub struct Forwarder {
     relayed_ip: Option<Ipv4Addr>,
     /// The forwarder's own port, never handed out as a virtual one.
     own_port: u16,
-    allocations: HashMap<SocketAddr, Allocation>,
-    by_port: HashMap<u16, SocketAddr>,
+    allocations: HashMap<Endpoint, Allocation>,
+    by_port: HashMap<u16, Endpoint>,
     limiter: SourceLimiter,
     last_sweep: Instant,
     /// What each person tag's allocations sent through the forwarder today: tag to (UTC day,
@@ -297,10 +345,11 @@ impl Forwarder {
         self.relayed_ip.map(|ip| SocketAddr::new(IpAddr::V4(ip), port))
     }
 
-    /// One datagram from `src`: the datagrams to send because of it. `now` drives every
-    /// lifetime and budget; `unix_now` checks credential expiry and nonces.
-    pub fn handle(&mut self, src: SocketAddr, pkt: &[u8], now: Instant, unix_now: u64) -> Vec<Out> {
-        let src = wire::canonical(src);
+    /// One message from `src` (a datagram, or one whole message off a stream): the messages to send
+    /// because of it. `now` drives every lifetime and budget; `unix_now` checks credential expiry
+    /// and nonces.
+    pub fn handle(&mut self, src: impl Into<Endpoint>, pkt: &[u8], now: Instant, unix_now: u64) -> Vec<Out> {
+        let src = src.into().canonical();
         if now.saturating_duration_since(self.last_sweep) >= Duration::from_secs(1) {
             self.sweep(now);
             // Yesterday's counts are of no more use (each day starts at nothing).
@@ -329,6 +378,15 @@ impl Forwarder {
         out
     }
 
+    /// A stream connection closed: the allocation it held ends with it, at once (RFC 8656 says an
+    /// allocation over TCP or TLS belongs to its connection; nothing could reach its client any
+    /// more, and its relayed port must not wait out its lifetime).
+    pub fn stream_closed(&mut self, ep: Endpoint) {
+        if let Some(a) = self.allocations.remove(&ep.canonical()) {
+            self.by_port.remove(&a.port);
+        }
+    }
+
     /// Forget expired allocations, permissions and channels.
     pub fn sweep(&mut self, now: Instant) {
         self.last_sweep = now;
@@ -347,8 +405,8 @@ impl Forwarder {
     }
 
     /// Send `bytes` to `to` from the reply budget for strangers.
-    fn budgeted(&mut self, to: SocketAddr, bytes: Vec<u8>, now: Instant, out: &mut Vec<Out>) {
-        if self.limiter.allow(to.ip(), now) {
+    fn budgeted(&mut self, to: Endpoint, bytes: Vec<u8>, now: Instant, out: &mut Vec<Out>) {
+        if self.limiter.allow(to.addr.ip(), now) {
             out.push(Out { to, bytes });
         }
     }
@@ -373,8 +431,8 @@ impl Forwarder {
     }
 
     /// A 401 or 438 with the realm and a fresh nonce for `src`.
-    fn challenge(&self, msg: &Message, code: u16, src: SocketAddr, unix_now: u64) -> Vec<u8> {
-        let nonce = self.keys.nonce_for(src, unix_now);
+    fn challenge(&self, msg: &Message, code: u16, src: Endpoint, unix_now: u64) -> Vec<u8> {
+        let nonce = self.keys.nonce_for(src.addr, unix_now);
         self.response(
             msg,
             Class::Error,
@@ -385,8 +443,8 @@ impl Forwarder {
         )
     }
 
-    fn on_binding(&mut self, src: SocketAddr, msg: &Message, now: Instant, out: &mut Vec<Out>) {
-        let reply = self.response(msg, Class::Success, |b| { b.xor_address(wire::ATTR_XOR_MAPPED_ADDRESS, src); }, None);
+    fn on_binding(&mut self, src: Endpoint, msg: &Message, now: Instant, out: &mut Vec<Out>) {
+        let reply = self.response(msg, Class::Success, |b| { b.xor_address(wire::ATTR_XOR_MAPPED_ADDRESS, src.addr); }, None);
         self.budgeted(src, reply, now, out);
     }
 
@@ -395,7 +453,7 @@ impl Forwarder {
     /// the integrity is checked with the key it was made with, so an allocation keeps working past
     /// its credential's expiry while it is refreshed (a long call), but a new one cannot be made
     /// with an expired credential.
-    fn authenticate(&self, msg: &Message, src: SocketAddr, unix_now: u64, existing: Option<(&str, &[u8; 16])>) -> Auth {
+    fn authenticate(&self, msg: &Message, src: Endpoint, unix_now: u64, existing: Option<(&str, &[u8; 16])>) -> Auth {
         if !msg.has(wire::ATTR_MESSAGE_INTEGRITY) {
             return Auth::Refuse(self.challenge(msg, 401, src, unix_now));
         }
@@ -406,7 +464,7 @@ impl Forwarder {
         if realm != REALM {
             return Auth::Refuse(self.challenge(msg, 401, src, unix_now));
         }
-        if !self.keys.nonce_ok(nonce, src, unix_now) {
+        if !self.keys.nonce_ok(nonce, src.addr, unix_now) {
             return Auth::Refuse(self.challenge(msg, 438, src, unix_now));
         }
         let key = match existing {
@@ -442,7 +500,7 @@ impl Forwarder {
     }
 
     /// An Allocate success for `a`: the relayed address, the lifetime, the client's own address.
-    fn allocate_success(&self, msg: &Message, src: SocketAddr, port: u16, lifetime: u32, key: &[u8; 16]) -> Vec<u8> {
+    fn allocate_success(&self, msg: &Message, src: Endpoint, port: u16, lifetime: u32, key: &[u8; 16]) -> Vec<u8> {
         let relayed = self.relayed(port).expect("an allocation exists only with a relayed IP");
         self.response(
             msg,
@@ -450,7 +508,7 @@ impl Forwarder {
             |b| {
                 b.xor_address(wire::ATTR_XOR_RELAYED_ADDRESS, relayed)
                     .u32_attr(wire::ATTR_LIFETIME, lifetime)
-                    .xor_address(wire::ATTR_XOR_MAPPED_ADDRESS, src);
+                    .xor_address(wire::ATTR_XOR_MAPPED_ADDRESS, src.addr);
             },
             Some(key),
         )
@@ -464,7 +522,7 @@ impl Forwarder {
         (0..64).map(|_| rng.random_range(VIRTUAL_PORTS)).find(|p| free(*p)).or_else(|| VIRTUAL_PORTS.into_iter().find(|p| free(*p)))
     }
 
-    fn on_allocate(&mut self, src: SocketAddr, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
+    fn on_allocate(&mut self, src: Endpoint, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
         // Checked before the credentials, so an empty request gets a short answer, not a
         // challenge (no reply is ever much larger than what asked for it).
         let Some(transport) = msg.get(wire::ATTR_REQUESTED_TRANSPORT).filter(|v| v.len() == 4) else {
@@ -502,11 +560,11 @@ impl Forwarder {
         }
         let scope = parse_username(&username).map(|(_, s)| s.to_string()).unwrap_or_default();
         let meter = username_meter(&username);
-        let held_by = |f: &dyn Fn(&SocketAddr, &Allocation) -> bool| self.allocations.iter().filter(|(c, a)| f(c, a)).count();
+        let held_by = |f: &dyn Fn(&Endpoint, &Allocation) -> bool| self.allocations.iter().filter(|(c, a)| f(c, a)).count();
         if self.relayed_ip.is_none() || self.allocations.len() >= MAX_ALLOCATIONS {
             return out.push(refuse(self, 508));
         }
-        if held_by(&|_, a| a.username == username) >= MAX_PER_CREDENTIAL || held_by(&|c, _| c.ip() == src.ip()) >= MAX_PER_SOURCE_IP {
+        if held_by(&|_, a| a.username == username) >= MAX_PER_CREDENTIAL || held_by(&|c, _| c.addr.ip() == src.addr.ip()) >= MAX_PER_SOURCE_IP {
             return out.push(refuse(self, 486));
         }
         if let Some(m) = meter.as_ref() {
@@ -540,7 +598,7 @@ impl Forwarder {
 
     /// The client address of the allocation whose relayed address is `peer`, when it is live, of
     /// room `scope`, and not the asker's own (`me`). Nothing else may be a peer.
-    fn same_room_peer(&self, me: SocketAddr, scope: &str, peer: SocketAddr, now: Instant) -> Option<SocketAddr> {
+    fn same_room_peer(&self, me: Endpoint, scope: &str, peer: SocketAddr, now: Instant) -> Option<Endpoint> {
         let peer = wire::canonical(peer);
         if peer.ip() != IpAddr::V4(self.relayed_ip?) {
             return None;
@@ -551,7 +609,7 @@ impl Forwarder {
     }
 
     /// Refresh, CreatePermission and ChannelBind: about the allocation `src` holds.
-    fn on_allocation_request(&mut self, src: SocketAddr, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
+    fn on_allocation_request(&mut self, src: Endpoint, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
         let Some((username, key, scope)) = self.allocations.get(&src).filter(|a| a.expires > now).map(|a| (a.username.clone(), a.key, a.scope.clone()))
         else {
             let reply = self.error(msg, 437, None);
@@ -572,7 +630,7 @@ impl Forwarder {
     /// Refresh: a new lifetime, never past [`MAX_ALLOCATION_AGE`] from when the allocation was
     /// made (an allocation at its age limit is ended and answered 437, as one already gone is);
     /// lifetime 0 ends it at once.
-    fn refresh(&mut self, src: SocketAddr, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
+    fn refresh(&mut self, src: Endpoint, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
         let asked = Self::requested_lifetime(msg);
         let end = self.allocations.get(&src).map(|a| a.created + MAX_ALLOCATION_AGE);
         let left = end.map_or(Duration::ZERO, |e| e.saturating_duration_since(now));
@@ -595,7 +653,7 @@ impl Forwarder {
         self.response(msg, Class::Success, |b| { b.u32_attr(wire::ATTR_LIFETIME, granted); }, Some(key))
     }
 
-    fn create_permission(&mut self, src: SocketAddr, scope: &str, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
+    fn create_permission(&mut self, src: Endpoint, scope: &str, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
         let peers: Option<Vec<SocketAddr>> = msg
             .get_all(wire::ATTR_XOR_PEER_ADDRESS)
             .iter()
@@ -620,7 +678,7 @@ impl Forwarder {
         self.response(msg, Class::Success, |_| {}, Some(key))
     }
 
-    fn channel_bind(&mut self, src: SocketAddr, scope: &str, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
+    fn channel_bind(&mut self, src: Endpoint, scope: &str, msg: &Message, now: Instant, key: &[u8; 16]) -> Vec<u8> {
         let channel = msg.get(wire::ATTR_CHANNEL_NUMBER).filter(|v| v.len() == 4).map(|v| u16::from_be_bytes([v[0], v[1]]));
         let peer = msg.get(wire::ATTR_XOR_PEER_ADDRESS).and_then(|v| wire::decode_xor_address(v, &msg.txid)).map(wire::canonical);
         let (Some(channel), Some(peer)) = (channel, peer) else { return self.error(msg, 400, Some(key)) };
@@ -647,14 +705,14 @@ impl Forwarder {
         self.response(msg, Class::Success, |_| {}, Some(key))
     }
 
-    fn on_send(&mut self, src: SocketAddr, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
+    fn on_send(&mut self, src: Endpoint, msg: &Message, now: Instant, unix_now: u64, out: &mut Vec<Out>) {
         let peer = msg.get(wire::ATTR_XOR_PEER_ADDRESS).and_then(|v| wire::decode_xor_address(v, &msg.txid));
         if let (Some(peer), Some(data)) = (peer, msg.get(wire::ATTR_DATA)) {
             self.deliver(src, wire::canonical(peer), data, now, unix_now, out);
         }
     }
 
-    fn on_channel_data(&mut self, src: SocketAddr, pkt: &[u8], now: Instant, unix_now: u64, out: &mut Vec<Out>) {
+    fn on_channel_data(&mut self, src: Endpoint, pkt: &[u8], now: Instant, unix_now: u64, out: &mut Vec<Out>) {
         let Some((channel, data)) = wire::parse_channel_data(pkt) else { return };
         let Some(a) = self.allocations.get(&src) else { return };
         if let Some((peer, until)) = a.channels.get(&channel).copied() {
@@ -705,7 +763,7 @@ impl Forwarder {
     /// credential's allocation sends is counted against its person tag for the UTC day, and past
     /// the tag's limit nothing more of that tag's is passed until the next day; a call's and a
     /// room's allocations carry no tag and are never counted.
-    fn deliver(&mut self, from: SocketAddr, peer: SocketAddr, data: &[u8], now: Instant, unix_now: u64, out: &mut Vec<Out>) {
+    fn deliver(&mut self, from: Endpoint, peer: SocketAddr, data: &[u8], now: Instant, unix_now: u64, out: &mut Vec<Out>) {
         if data.len() > MAX_DATA {
             return;
         }
@@ -765,6 +823,17 @@ pub struct Settings {
     /// such relay told its callers to use united-humanity.us, whose forwarder refuses their
     /// credentials).
     pub public_host: Option<String>,
+    /// `TURN_TLS_HOST`: the name callers reach the forwarder by over TLS on port 443, for networks
+    /// that block UDP or let only web traffic out (call_stream.rs). nginx's stream module sends the
+    /// TLS connections for this name, and only this name, to the relay's TURN-over-TCP listener
+    /// (scripts/nginx/humanity-stream.conf). Unset: no such listener and no such address offered.
+    pub tls_host: Option<String>,
+    /// `TURN_TLS_PORT` (default 443): the port in the `turns:` address callers are given.
+    pub tls_port: u16,
+    /// `TURN_TCP_PORT` (default the UDP port's number): the TCP port the TURN-over-TCP listener takes
+    /// on 127.0.0.1, where nginx passes the TLS connections it ended. Always loopback: the TLS is
+    /// nginx's, and nothing outside this computer reaches the listener straight.
+    pub tcp_port: u16,
 }
 
 /// The log line when the forwarder is not started because the relay does not know the name
@@ -794,7 +863,22 @@ impl Settings {
         let public_host = set("TURN_PUBLIC_HOST")
             .or_else(|| set("TURN_SERVER_HOST"))
             .or_else(|| (!bind.is_unspecified()).then(|| bind.to_string()));
-        Ok(Settings { bind, port, public_host })
+        // A name, as a certificate names it: letters, digits, dots and hyphens. An address or a URL
+        // here would give callers a `turns:` address whose certificate check can only fail.
+        let tls_host = match set("TURN_TLS_HOST") {
+            None => None,
+            Some(v) if v.contains('.') && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-') && v.parse::<IpAddr>().is_err() => {
+                Some(v.to_ascii_lowercase())
+            }
+            Some(v) => return Err(format!("TURN_TLS_HOST={v:?} is not a host name (the name nginx's stream block sends to the call forwarder, like turn.example.org)")),
+        };
+        let port_of = |k: &str, default: u16| match set(k) {
+            None => Ok(default),
+            Some(v) => v.parse::<u16>().map_err(|_| format!("{k}={v:?} is not a port number")),
+        };
+        let tls_port = port_of("TURN_TLS_PORT", 443)?;
+        let tcp_port = port_of("TURN_TCP_PORT", port)?;
+        Ok(Settings { bind, port, public_host, tls_host, tls_port, tcp_port })
     }
 }
 
@@ -855,23 +939,71 @@ pub async fn start_from(state: &Arc<RelayState>, var: impl Fn(&str) -> Option<St
     state.calls.set_listening(&public_host, port);
     tracing::info!("Call forwarder and STUN listening on UDP {}:{port}, clients told {public_host}:{port}", settings.bind);
     let forwarder = Forwarder::new(state.calls.keys().clone(), relayed_ip, port, Instant::now());
-    tokio::spawn(serve(socket, forwarder));
+    // TURN over TLS on port 443 (call_stream.rs), when this server was told the name nginx sends
+    // to it. Without the setting, or with its port taken, calls carry on over UDP alone.
+    let streams = match &settings.tls_host {
+        None => None,
+        Some(tls_host) => match crate::relay::call_stream::listen(settings.tcp_port).await {
+            Ok(listener) => {
+                let url = crate::relay::call_stream::tls_url(tls_host, settings.tls_port);
+                tracing::info!(
+                    "Call forwarder also takes TURN over TCP on 127.0.0.1:{} (nginx ends the TLS for {tls_host}), clients told {url}",
+                    listener.local_addr().map(|a| a.port()).unwrap_or(settings.tcp_port)
+                );
+                state.calls.set_stream_url(&url);
+                let (tx, rx) = tokio::sync::mpsc::channel(crate::relay::call_stream::EVENTS_QUEUE);
+                tokio::spawn(crate::relay::call_stream::accept_loop(listener, tx));
+                Some(rx)
+            }
+            Err(e) => {
+                tracing::warn!("Call forwarder: TURN over TCP NOT started, 127.0.0.1:{} could not be opened: {e}. Calls on networks that block UDP cannot connect", settings.tcp_port);
+                None
+            }
+        },
+    };
+    tokio::spawn(serve_with_streams(socket, forwarder, streams));
+}
+
+/// What a stream connection (call_stream.rs) tells the forwarder's loop.
+#[derive(Debug)]
+pub enum StreamEvent {
+    /// Connection `id` opened, for the caller at `addr`: messages for it go to `tx`.
+    Open { id: u64, addr: SocketAddr, tx: tokio::sync::mpsc::Sender<Vec<u8>> },
+    /// One whole message (STUN, or ChannelData with its padding) connection `id` carried.
+    Frame { id: u64, bytes: Vec<u8> },
+    /// Connection `id` closed: its allocation ends with it.
+    Closed { id: u64 },
 }
 
 /// The loop: every datagram through the forwarder, every answer back out the same socket, and a
-/// sweep of expired allocations every few seconds.
-pub async fn serve(socket: tokio::net::UdpSocket, mut forwarder: Forwarder) {
+/// sweep of expired allocations every few seconds. No stream connections.
+pub async fn serve(socket: tokio::net::UdpSocket, forwarder: Forwarder) {
+    serve_with_streams(socket, forwarder, None).await
+}
+
+/// The next stream event, or never when there are no streams (a `select!` branch that never fires).
+async fn next_stream_event(streams: &mut Option<tokio::sync::mpsc::Receiver<StreamEvent>>) -> Option<StreamEvent> {
+    match streams {
+        Some(rx) => rx.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+/// [`serve`], with the stream connections' messages (call_stream.rs) fed through the same
+/// forwarder: one forwarder, so a caller over TLS and a caller over UDP in the same call reach each
+/// other, and every rule (the room, the permissions, the budgets) is the same one for both. An
+/// answer for a stream client goes down its connection; one that finds the connection's queue full
+/// (a caller who stopped reading) is dropped, as a datagram would be lost.
+pub async fn serve_with_streams(socket: tokio::net::UdpSocket, mut forwarder: Forwarder, mut streams: Option<tokio::sync::mpsc::Receiver<StreamEvent>>) {
     let mut buf = vec![0u8; 65_536];
     let mut tick = tokio::time::interval(Duration::from_secs(5));
+    // The open stream connections: id to (caller's address, where its messages go).
+    let mut conns: HashMap<u64, (SocketAddr, tokio::sync::mpsc::Sender<Vec<u8>>)> = HashMap::new();
+    let unix = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     loop {
-        tokio::select! {
+        let outs = tokio::select! {
             got = socket.recv_from(&mut buf) => match got {
-                Ok((n, src)) => {
-                    let unix_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-                    for o in forwarder.handle(src, &buf[..n], Instant::now(), unix_now) {
-                        let _ = socket.send_to(&o.bytes, o.to).await;
-                    }
-                }
+                Ok((n, src)) => forwarder.handle(Endpoint::udp(src), &buf[..n], Instant::now(), unix()),
                 // Windows reports an earlier send's "port unreachable" on the next receive; that
                 // and any other error is about one datagram, not the socket.
                 Err(e) => {
@@ -879,16 +1011,53 @@ pub async fn serve(socket: tokio::net::UdpSocket, mut forwarder: Forwarder) {
                     if !matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionRefused) {
                         tokio::time::sleep(Duration::from_millis(10)).await;
                     }
+                    Vec::new()
                 }
             },
-            _ = tick.tick() => forwarder.sweep(Instant::now()),
+            ev = next_stream_event(&mut streams) => match ev {
+                Some(StreamEvent::Open { id, addr, tx }) => {
+                    conns.insert(id, (addr, tx));
+                    Vec::new()
+                }
+                Some(StreamEvent::Frame { id, bytes }) => match conns.get(&id) {
+                    Some((addr, _)) => forwarder.handle(Endpoint::stream(*addr, id), &bytes, Instant::now(), unix()),
+                    None => Vec::new(),
+                },
+                Some(StreamEvent::Closed { id }) => {
+                    if let Some((addr, _)) = conns.remove(&id) {
+                        forwarder.stream_closed(Endpoint::stream(addr, id));
+                    }
+                    Vec::new()
+                }
+                // The listener is gone (it never stops on its own): carry on over UDP alone.
+                None => {
+                    streams = None;
+                    Vec::new()
+                }
+            },
+            _ = tick.tick() => {
+                forwarder.sweep(Instant::now());
+                Vec::new()
+            }
+        };
+        for o in outs {
+            match o.to.stream {
+                None => {
+                    let _ = socket.send_to(&o.bytes, o.to.addr).await;
+                }
+                Some(id) => {
+                    if let Some((_, tx)) = conns.get(&id) {
+                        let _ = tx.try_send(o.bytes);
+                    }
+                }
+            }
         }
     }
 }
 
 #[cfg(test)]
 #[path = "call_forwarder_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "call_forwarder_net_tests.rs"]

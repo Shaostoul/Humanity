@@ -1749,7 +1749,7 @@ erase the owner, nor verify, unverify, mark as donor or release the owner's name
 in every role check (BUG-332's sweep: relay helpers `is_admin_role`/`is_staff_role`, the website's
 `web/shared/roles.js`, the desktop's `src/net/roles.rs`, held by `tests/role_gate_lint.rs`). **Calls through the
 server** (v0.1470): our own STUN and a room-scoped forwarder on UDP 3478, so nobody in a call sees
-another's address. **How my calls connect** (10p, 2026-10-22): a per-person choice in Settings >
+another's address. **Calls over TLS on port 443** (2026-12-08, for networks that block UDP or let only web traffic out): the same forwarder also takes TURN over TCP on 127.0.0.1 (`src/relay/call_stream.rs`), reached as TURN over TLS on 443 through nginx's front door, which shares the port with the website by the TLS hello's name (`scripts/nginx/humanity-stream.conf`; `HUMANITY_TURN_TLS_DOMAIN` in provision-vps.sh; relay `TURN_TLS_HOST`); the desktop and phone app open it after 3 s of silence over UDP (`src/net/turn_stream.rs`, rustls, ALPN `stun.turn`), browsers use their own TURN client; both apps say when a call goes over it (`calls.route_tls_line`) and name the network, not the server, when nothing gets through (`calls.unreachable_line`) (native `src/net/call_relay.rs`, `src/gui/pages/chat/call_relay_bar.rs`; web `web/shared/call-connection.js` `routeOfStats`, `web/chat/chat-voice-rooms.js` `noteCallRoute`; docs/reference/research/2026-12-08-calls-over-443/; not live until the operator applies docs/admin/call-forwarder.md "Calls over TLS on port 443"). **How my calls connect** (10p, 2026-10-22): a per-person choice in Settings >
 Privacy (desktop) and Settings > Safety (web), words from `data/net/call_connection.json`: Private
 (the default, relay only), Direct (this device's own addresses too, found with the server's own
 STUN), or Direct also asking a public service the person picks; each choice covers only that
@@ -1767,7 +1767,7 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
   `web/shared/warnings.js`, `web/shared/friend-pass.js`, `web/chat/chat-privacy.js` (Safety),
   `web/chat/chat-social.js`, `web/chat/chat-reports.js`, `web/chat/chat-warnings.js`
 - Server: `src/relay/handlers/reach.rs`, `src/relay/handlers/friend_passes.rs`,
-  `src/relay/handlers/reports.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`
+  `src/relay/handlers/reports.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
 - Data: `data/safety/` (warnings, report reasons, outside help), `data/gui/safety_presets.json`
   (the protected setup, step G, v0.1473: a PIN lock on this device's safety settings, a review of who can already reach it, public rooms and non-friends' pictures hidden, never synced; native `src/net/protected.rs`, `src/engine/protected.rs`, `src/gui/pages/safety_protected.rs`; web `web/shared/protected.js`, `web/chat/chat-protected.js`)
 

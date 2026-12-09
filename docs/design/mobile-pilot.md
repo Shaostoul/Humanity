@@ -79,9 +79,10 @@ check found swipe typing and emoji failing) and C4's first rung; beside them C9 
 2. **C2:** (b) the map packs fetched when Maps first needs them, small to medium; (d) the program
    as a delta, large; (a) the slower pace on mobile data waits for the operator (question 2: not
    while he is the only person using the app).
-3. **Calls over TCP or TLS on port 443** for networks that block UDP, medium; and C3 (c)'s camera for
-   VIDEO calls, medium (the camera for scanning codes is built: C6 (b), C11 (c), awaiting the phone
-   session).
+3. **C3 (c)'s camera for VIDEO calls,** medium (the camera for scanning codes is built: C6 (b), C11
+   (c), awaiting the phone session). Calls over TLS on port 443 for networks that block UDP are built
+   (2026-12-08, C3's status below); what remains of them is the operator's: the DNS names and
+   applying the server config (call-forwarder.md, "Calls over TLS on port 443").
 4. **C8 (c), delivered and read marks,** medium, only if the operator wants them (question 7).
 5. **C10 (b), the language choice in the first run,** small (it matters once a translation exists).
 6. **F3, the plain-words page,** small.
@@ -216,7 +217,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   (b); still no `CAMERA`). The phone's list of what it lacks
   (`crates/humanity-core/src/platform/device.rs`) names only the 3D world and launching programs,
   so the screen does not say so (now built: (a)). Calls use UDP only; a network that blocks UDP
-  cannot call.
+  cannot call (now built: calls over TLS on port 443, the status below).
 - **Pieces.** (a) Until calls work, add the microphone to `device.rs`'s list so the call buttons say
   plainly what is missing and point at the website; small. (b) The permission in the manifest, the
   runtime request through a small Java class (as `Notices.java` asks for notices), and cpal's
@@ -239,11 +240,23 @@ Ranked by how much each stops a person using it as their everyday chat.
   Android's settings" and the pasted link when refused (`android/java/.../Camera.java` on Camera2,
   `src/gui/scan/`; [the comparison](../reference/research/2026-12-08-qr-scanning/README.md)).
   **Still open:** video in calls, which needs from that layer a front camera, steady colour frames
-  and an encoder (the comparison, section 1); calls over TCP or TLS on port 443 for networks that block UDP
-  (platforms.md, "Calls on phone networks": medium, not built; until then such a call's line says
-  the server is not set up for it, blaming the server for the network); and the phone session that
-  proves the echo-cancelling source and whether the chirp is gone (PRIORITIES TIER 0 item 1), which
-  needs a phone.
+  and an encoder (the comparison, section 1); and the phone session that proves the
+  echo-cancelling source and whether the chirp is gone (PRIORITIES TIER 0 item 1), which needs a
+  phone.
+- **Status (2026-12-08): calls over TLS on port 443 built in the relay and both apps, not yet live.**
+  The relay's forwarder also takes TURN over TCP (`src/relay/call_stream.rs`), reached as TURN over
+  TLS on port 443 through nginx's front door (`scripts/nginx/humanity-stream.conf`: the TLS hello's
+  name decides, so the website keeps port 443 too), and offers `turns:<name>:443` when the server has
+  a TURN name. The desktop and phone app try UDP first and open the TLS route after three seconds of
+  silence (`src/net/turn_stream.rs`, rustls); browsers use their own TURN client. Over that route both
+  apps say once that the call goes through the server over a web connection, and the call bar keeps
+  the line (`calls.route_tls_line`); when credentials came but no route reached the forwarder, the
+  line now names the network or the relay (`calls.unreachable_line`) instead of blaming the server's
+  setup. Why this shape, the alternatives, the cost (about 30% more bandwidth than UDP, an estimated
+  0.1% of a core per caller) and the sources: [the research note](../reference/research/2026-12-08-calls-over-443/README.md).
+  **Left, the operator's:** DNS names (`turn.united-humanity.us`, `turn.public.guide`) and applying
+  the server config ([call-forwarder.md](../admin/call-forwarder.md), "Calls over TLS on port 443");
+  then a call from a phone on a network that blocks UDP.
 
 ### C4. No voice messages in either app (medium to large)
 

@@ -221,6 +221,7 @@ use str0m::{Candidate, CandidateKind, Event, Input, Output, Rtc};
 
 use crate::net::call_connection::CallConnection;
 use crate::net::call_relay::{CallCredentials, CallScope};
+use crate::net::turn_stream::StreamRoute;
 
 // The STUN servers asked for this device's server-reflexive (public) address
 // are no longer compiled in (step E, 10f: "Every Google STUN entry is
@@ -526,8 +527,10 @@ pub enum WebrtcEvent {
     Closed { peer: String },
     /// The server's forwarder gave this device a relayed address for this call
     /// or voice room (step E, 10f): its offers and answers now go out, carrying
-    /// only that address.
-    RelayReady { scope: CallScope },
+    /// only that address. `over_stream`: it was reached over the stream route
+    /// (TURN over TLS on port 443, because the network gave UDP no answer), which
+    /// the call UI says (2026-12-08).
+    RelayReady { scope: CallScope, over_stream: bool },
     /// This call or voice room cannot go through the server: the credentials
     /// never came, or the forwarder never answered or refused them (`lost`
     /// false), or it stopped answering after it had (`lost` true). Nothing
@@ -543,8 +546,8 @@ enum Command {
     /// forwarder with them.
     UseRelay(CallCredentials),
     /// Internal: the forwarder's name for `scope` was looked up (`None`: it
-    /// could not be).
-    RelayResolved { scope: CallScope, server: Option<SocketAddr>, username: String, password: String },
+    /// could not be). `stream`: its stream route, if the server offered one.
+    RelayResolved { scope: CallScope, server: Option<SocketAddr>, stream: Option<StreamRoute>, username: String, password: String },
     /// The app gave up waiting for `scope`'s credentials: drop what waits for it.
     RelayUnavailable(CallScope),
     /// The call ended or the room was left: let `scope`'s allocation go.
@@ -1219,10 +1222,23 @@ impl WebrtcManager {
             };
 
             // ── D. Feed exactly ONE Input: a Receive on a packet, else a
-            //    Timeout to every peer to advance their clocks.
+            //    Timeout to every peer to advance their clocks. A message the
+            //    forwarder sent down the stream route (TURN over TLS on port 443,
+            //    2026-12-08) is that packet when one is waiting: it is the same TURN
+            //    message a datagram from the forwarder would have carried.
             buf.resize(2000, 0);
-            match self.udp.recv_from(&mut buf) {
-                Ok((n, source)) => {
+            let received = match self.next_turn_stream_message() {
+                Some((msg, server)) => {
+                    if msg.len() > buf.len() {
+                        buf.resize(msg.len(), 0);
+                    }
+                    buf[..msg.len()].copy_from_slice(&msg);
+                    Ok((msg.len(), server, true))
+                }
+                None => self.udp.recv_from(&mut buf).map(|(n, source)| (n, source, false)),
+            };
+            match received {
+                Ok((n, source, via_stream)) => {
                     last_moved = Instant::now();
                     let slice = &buf[..n];
 
@@ -1238,7 +1254,7 @@ impl WebrtcManager {
                     //    connectivity-check STUN — between the two peers — is
                     //    sourced from the *peer*, not the STUN server, so it is
                     //    never swallowed here.)
-                    if self.try_handle_stun_response(source, slice) {
+                    if !via_stream && self.try_handle_stun_response(source, slice) {
                         // It was our STUN reply (or junk from a STUN server);
                         // handled. Skip the peer demux for this datagram.
                         continue;
@@ -1263,7 +1279,7 @@ impl WebrtcManager {
                     //        `addr() == destination`, accepts it);
                     //      * returns `NotTurn` only if the source isn't the TURN
                     //        server, so the datagram falls through unchanged.
-                    let turn_recv = self.try_handle_turn(source, slice);
+                    let turn_recv = self.try_handle_turn(source, slice, via_stream);
                     let (recv_source, recv_dest, recv_range) = match turn_recv {
                         TurnRecv::Handled => {
                             // A TURN control message — fully handled, not peer data.
@@ -1638,8 +1654,8 @@ impl WebrtcManager {
                 self.cmd_signal(from, signal_type, data, offer_reason)
             }
             Command::UseRelay(creds) => self.cmd_use_relay(creds),
-            Command::RelayResolved { scope, server, username, password } => {
-                self.cmd_relay_resolved(scope, server, username, password)
+            Command::RelayResolved { scope, server, stream, username, password } => {
+                self.cmd_relay_resolved(scope, server, stream, username, password)
             }
             Command::RelayUnavailable(scope) => self.cmd_relay_unavailable(scope),
             Command::EndRelay(scope) => self.cmd_end_relay(scope),
@@ -2640,6 +2656,16 @@ impl WebrtcManager {
         }
     }
 
+    /// The next message the forwarder sent down the stream route, with the
+    /// forwarder's address to stand as its source; None when the client is on
+    /// UDP or nothing is waiting.
+    fn next_turn_stream_message(&mut self) -> Option<(Vec<u8>, SocketAddr)> {
+        match &mut self.relay {
+            Some(RelayScope { phase: RelayPhase::Turn(c), .. }) => c.next_stream_message().map(|m| (m, c.server_addr())),
+            _ => None,
+        }
+    }
+
     /// Our relayed address on the forwarder, while the allocation is live.
     fn relayed_addr(&self) -> Option<SocketAddr> {
         self.relay_client().and_then(|c| c.relayed_addr())
@@ -2738,23 +2764,25 @@ impl WebrtcManager {
         }
         log::info!("WebRTC: credentials for the {} (forwarder {})", creds.scope.label(), creds.turn_server);
         self.relay = Some(RelayScope { scope: creds.scope.clone(), phase: RelayPhase::Resolving, since });
-        let CallCredentials { scope, turn_server, username, credential, .. } = creds;
+        let CallCredentials { scope, turn_server, stream, username, credential, .. } = creds;
         let tx = self.tx_internal.clone();
         // An address needs no lookup. A name is looked up on a helper thread, so
-        // a slow name server never stalls the loop and the voice it carries.
+        // a slow name server never stalls the loop and the voice it carries. (The
+        // stream route's name is looked up when it is opened, on its own helper.)
         if let Ok(addr) = turn_server.parse::<SocketAddr>() {
-            let _ = tx.send(Command::RelayResolved { scope, server: Some(addr), username, password: credential });
+            let _ = tx.send(Command::RelayResolved { scope, server: Some(addr), stream, username, password: credential });
             return;
         }
         thread::spawn(move || {
             let server = turn_server.to_socket_addrs().ok().and_then(|mut a| a.find(|a| a.is_ipv4()));
-            let _ = tx.send(Command::RelayResolved { scope, server, username, password: credential });
+            let _ = tx.send(Command::RelayResolved { scope, server, stream, username, password: credential });
         });
     }
 
     /// The forwarder's name was looked up: start allocating on it (on a fresh
-    /// socket if an earlier call's client used this one).
-    fn cmd_relay_resolved(&mut self, scope: CallScope, server: Option<SocketAddr>, username: String, password: String) {
+    /// socket if an earlier call's client used this one), with its stream route
+    /// to fall back to if UDP gets no answer.
+    fn cmd_relay_resolved(&mut self, scope: CallScope, server: Option<SocketAddr>, stream: Option<StreamRoute>, username: String, password: String) {
         let current = matches!(&self.relay, Some(r) if r.scope == scope && matches!(r.phase, RelayPhase::Resolving));
         if !current {
             return; // the call or room changed while the name was looked up
@@ -2775,7 +2803,7 @@ impl WebrtcManager {
         }
         self.socket_used_for_turn = true;
         if let Some(r) = self.relay.as_mut() {
-            r.phase = RelayPhase::Turn(turn::TurnClient::new(server, username, password));
+            r.phase = RelayPhase::Turn(turn::TurnClient::new(server, username, password).with_stream(stream));
         }
         humanity_core::debug::push_debug(format!("WebRTC: reaching the call forwarder at {server}"));
     }
@@ -2921,17 +2949,18 @@ impl WebrtcManager {
                         log::info!("WebRTC: the call forwarder: {f:?}");
                         Some(Err(false))
                     }
-                    None => newly.map(Ok),
+                    None => newly.map(|relayed| Ok((relayed, client.on_stream()))),
                 }
             }
             RelayPhase::Unavailable => None,
         };
         let scope = r.scope.clone();
         match outcome {
-            Some(Ok(relayed)) => {
-                log::info!("WebRTC: the {} goes through the server at {relayed}", scope.label());
-                humanity_core::debug::push_debug(format!("WebRTC: {} ready through the server", scope.label()));
-                let _ = self.tx_event.send(WebrtcEvent::RelayReady { scope: scope.clone() });
+            Some(Ok((relayed, over_stream))) => {
+                let how = if over_stream { " (over the stream route, TURN over TLS)" } else { "" };
+                log::info!("WebRTC: the {} goes through the server at {relayed}{how}", scope.label());
+                humanity_core::debug::push_debug(format!("WebRTC: {} ready through the server{how}", scope.label()));
+                let _ = self.tx_event.send(WebrtcEvent::RelayReady { scope: scope.clone(), over_stream });
                 self.flush_deferred(&scope);
                 self.relay_ready_for_direct(&scope, relayed);
             }
@@ -2954,13 +2983,17 @@ impl WebrtcManager {
     /// * `TurnRecv::Relayed { peer, start, len }`: relayed peer data; the inner
     ///   datagram lives at `buf[start..start+len]` and must be fed to str0m with
     ///   `source = peer`, `destination = our_relayed_addr`.
-    fn try_handle_turn(&mut self, source: SocketAddr, datagram: &[u8]) -> TurnRecv {
+    fn try_handle_turn(&mut self, source: SocketAddr, datagram: &[u8], via_stream: bool) -> TurnRecv {
         // `datagram` IS `&buf[..n]`, so an inner slice's offset within it is its
         // offset within the caller's `buf`.
         let Some(RelayScope { phase: RelayPhase::Turn(turn), .. }) = self.relay.as_mut() else {
             return TurnRecv::NotTurn;
         };
-        if source != turn.server_addr() {
+        // The forwarder is reached by ONE route at a time: over the stream route
+        // (TURN over TLS, 2026-12-08) only what came down the stream is its; over
+        // UDP only datagrams from its address are.
+        let from_server = if turn.on_stream() { via_stream } else { !via_stream && source == turn.server_addr() };
+        if !from_server {
             return TurnRecv::NotTurn;
         }
         match turn.handle_from_server(&self.udp, datagram) {
@@ -3405,9 +3438,17 @@ mod stun {
 // already carried credentials means they are wrong, and the client gives up.
 pub(crate) mod turn {
     use super::stun::MAGIC_COOKIE;
-    use std::collections::HashMap;
+    use crate::net::turn_stream::{StreamLink, StreamRoute};
+    use std::collections::{HashMap, VecDeque};
     use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
+    use std::sync::mpsc;
     use std::time::{Duration, Instant};
+
+    /// How long the forwarder may stay silent over UDP before the client opens the stream route
+    /// (TURN over TLS on port 443, src/net/turn_stream.rs), when the server offered one: a network
+    /// that blocks UDP answers nothing at all, and a server that answers does so in one round trip
+    /// (its 401 challenge), so a working UDP route is never left for the slower stream.
+    pub const STREAM_AFTER: Duration = Duration::from_secs(3);
 
     // ── TURN method codes (RFC 5766 §13) ──
     pub(crate) const METHOD_ALLOCATE: u16 = 0x003;
@@ -3594,6 +3635,20 @@ pub(crate) mod turn {
         pending: HashMap<[u8; 12], (Txn, Instant)>,
         /// Whether `drive` has reported the allocation yet (it does so once).
         announced: bool,
+        /// The stream route the server offered beside UDP (TURN over TLS on port 443), tried
+        /// when UDP gets no answer for `stream_after`.
+        stream_route: Option<StreamRoute>,
+        /// [`STREAM_AFTER`]; tests shorten it.
+        stream_after: Duration,
+        /// Whether anything came from the forwarder over UDP: then UDP works and the stream is
+        /// never opened.
+        heard: bool,
+        /// The stream being opened on a helper thread (`StreamLink::connect` blocks).
+        opening: Option<mpsc::Receiver<std::io::Result<StreamLink>>>,
+        /// The open stream: every message goes down it from then on, none over UDP.
+        link: Option<StreamLink>,
+        /// Messages read off the stream, waiting for the call loop (it takes one a turn).
+        inbox: VecDeque<Vec<u8>>,
     }
 
     /// What an inbound datagram from the TURN server turned out to be.
@@ -3636,12 +3691,86 @@ pub(crate) mod turn {
                 next_channel: FIRST_CHANNEL,
                 pending: HashMap::new(),
                 announced: false,
+                stream_route: None,
+                stream_after: STREAM_AFTER,
+                heard: false,
+                opening: None,
+                link: None,
+                inbox: VecDeque::new(),
             }
+        }
+
+        /// The same client, with the stream route the credentials offered (if any) to fall back
+        /// to when UDP gets no answer.
+        pub fn with_stream(mut self, route: Option<StreamRoute>) -> TurnClient {
+            self.stream_route = route;
+            self
         }
 
         /// The TURN server's address (for the recv-path source guard).
         pub fn server_addr(&self) -> SocketAddr {
             self.server
+        }
+
+        /// Whether the client talks to the forwarder over the stream route (TURN over TLS) rather
+        /// than UDP: the call UI says so, and only the stream's messages are the server's then.
+        pub fn on_stream(&self) -> bool {
+            self.link.is_some()
+        }
+
+        /// The next message the forwarder sent down the stream, if one has come (the call loop
+        /// takes one a turn, as it takes one datagram a turn). Reads what the socket holds when
+        /// the inbox is empty; never blocks.
+        pub fn next_stream_message(&mut self) -> Option<Vec<u8>> {
+            if self.inbox.is_empty() {
+                if let Some(link) = self.link.as_mut() {
+                    self.inbox.extend(link.poll());
+                }
+            }
+            self.inbox.pop_front()
+        }
+
+        /// Send one TURN message to the forwarder: down the stream once there is one, nothing while
+        /// it is being opened, else a datagram.
+        fn put(&mut self, udp: &UdpSocket, msg: &[u8]) -> std::io::Result<()> {
+            if let Some(link) = self.link.as_mut() {
+                return if link.send(msg) { Ok(()) } else { Err(std::io::Error::other("the stream to the forwarder is closed or full")) };
+            }
+            if self.opening.is_some() {
+                return Ok(());
+            }
+            udp.send_to(msg, self.server).map(|_| ())
+        }
+
+        /// UDP got no answer: open the stream route on a helper thread. The UDP Allocate stops.
+        fn open_stream(&mut self, route: StreamRoute) {
+            log::info!(
+                "WebRTC TURN: no answer from {} over UDP; trying {}{}:{} (TURN over {})",
+                self.server,
+                if route.tls { "turns:" } else { "turn:" },
+                route.host,
+                route.port,
+                if route.tls { "TLS" } else { "TCP" }
+            );
+            let (tx, rx) = mpsc::channel();
+            self.opening = Some(rx);
+            std::thread::spawn(move || {
+                let _ = tx.send(StreamLink::connect(&route, crate::net::turn_stream::tls_config()));
+            });
+        }
+
+        /// The stream opened: start allocating over it from nothing (the UDP challenge's nonce
+        /// was bound to the UDP address, and the give-up clock starts again for the new route).
+        fn use_link(&mut self, link: StreamLink, now: Instant) {
+            log::info!("WebRTC TURN: the stream to the forwarder is open; allocating over it");
+            self.link = Some(link);
+            self.realm = None;
+            self.nonce = None;
+            self.allocate_msg = None;
+            self.allocate_authed = false;
+            self.pending.clear();
+            self.started = Some(now);
+            self.last_allocate = None;
         }
 
         /// The relayed transport address, while the allocation is live. `None`
@@ -3666,13 +3795,23 @@ pub(crate) mod turn {
         /// Allocate, give up on it, or Refresh the allocation). `None` once failed.
         pub fn next_deadline(&self) -> Option<Instant> {
             match self.phase {
+                // The stream being opened on its helper thread: look again shortly (the loop
+                // rests until then rather than turning every millisecond).
+                Phase::Allocating if self.opening.is_some() => Some(Instant::now() + Duration::from_millis(10)),
                 Phase::Allocating => {
                     let retry = self
                         .last_allocate
                         .map(|t| t + super::TURN_ALLOC_RETRY_INTERVAL)
                         .unwrap_or_else(Instant::now);
                     Some(match self.started {
-                        Some(s) => retry.min(s + self.give_up),
+                        Some(s) => {
+                            let mut at = retry.min(s + self.give_up);
+                            // Wake in time to open the stream route.
+                            if self.stream_route.is_some() && self.link.is_none() && !self.heard {
+                                at = at.min(s + self.stream_after);
+                            }
+                            at
+                        }
                         None => retry,
                     })
                 }
@@ -3700,10 +3839,45 @@ pub(crate) mod turn {
         pub fn drive(&mut self, udp: &UdpSocket) -> Option<SocketAddr> {
             let now = Instant::now();
             self.pending.retain(|_, (_, at)| now.duration_since(*at) < TXN_FORGET);
+            // The stream ended (the server closed it, or the network did): a live allocation ends
+            // with it on the server (src/relay/call_stream.rs), so the call cannot carry on.
+            if self.link.as_ref().is_some_and(|l| l.is_closed()) && !matches!(self.phase, Phase::Failed(_)) {
+                log::info!("WebRTC TURN: the stream to the forwarder closed");
+                self.phase = Phase::Failed(if self.phase == Phase::Allocated { TurnFailure::Lost(0) } else { TurnFailure::NoAnswer });
+            }
             match self.phase {
                 Phase::Failed(_) => None,
                 Phase::Allocating => {
+                    // The stream being opened: wait for it, sending nothing meanwhile.
+                    if let Some(rx) = &self.opening {
+                        match rx.try_recv() {
+                            Ok(Ok(link)) => {
+                                self.opening = None;
+                                self.use_link(link, now);
+                            }
+                            Ok(Err(e)) => {
+                                log::info!("WebRTC TURN: the stream route could not be opened: {e}");
+                                self.opening = None;
+                                self.phase = Phase::Failed(TurnFailure::NoAnswer);
+                                return None;
+                            }
+                            Err(mpsc::TryRecvError::Empty) => return None,
+                            Err(mpsc::TryRecvError::Disconnected) => {
+                                self.opening = None;
+                                self.phase = Phase::Failed(TurnFailure::NoAnswer);
+                                return None;
+                            }
+                        }
+                    }
                     let started = *self.started.get_or_insert(now);
+                    // Nothing back over UDP, and the server offered a stream: a network that
+                    // blocks UDP. Open the stream (it gets its own give-up clock once open).
+                    if self.link.is_none() && !self.heard && now.duration_since(started) >= self.stream_after {
+                        if let Some(route) = self.stream_route.clone() {
+                            self.open_stream(route);
+                            return None;
+                        }
+                    }
                     if now.duration_since(started) >= self.give_up {
                         log::info!("WebRTC TURN: no answer from {} to Allocate; giving up", self.server);
                         self.phase = Phase::Failed(TurnFailure::NoAnswer);
@@ -3792,13 +3966,13 @@ pub(crate) mod turn {
             // Make sure a permission/channel exists (covers the case where str0m
             // chose a peer address we hadn't pre-registered).
             self.ensure_peer(udp, peer);
-            let Some(pc) = self.peers.get(&peer) else { return };
-            if pc.refused {
+            let Some((refused, bound, channel)) = self.peers.get(&peer).map(|pc| (pc.refused, pc.bound, pc.channel)) else { return };
+            if refused {
                 log::trace!("WebRTC TURN: not sending toward refused address {peer}");
                 return;
             }
-            if pc.bound {
-                self.send_channel_data(udp, pc.channel, data);
+            if bound {
+                self.send_channel_data(udp, channel, data);
             } else {
                 self.send_indication(udp, peer, data);
             }
@@ -3816,6 +3990,8 @@ pub(crate) mod turn {
         /// Handle a datagram that arrived FROM the TURN server. Classifies it as
         /// relayed data (ChannelData / Data indication) or a control response.
         pub fn handle_from_server(&mut self, _udp: &UdpSocket, datagram: &[u8]) -> TurnInbound {
+            // The forwarder answers: whatever route this came by works, so the client stays on it.
+            self.heard = true;
             // ChannelData? First byte 0x40..0x7F ⇒ channel number 0x4000..0x7FFF.
             if !datagram.is_empty() && (0x40..=0x7F).contains(&datagram[0]) {
                 return self.handle_channel_data(datagram);
@@ -3901,9 +4077,9 @@ pub(crate) mod turn {
                 self.allocate_msg = Some((txid, msg));
                 self.allocate_authed = authed;
             }
-            let Some((txid, msg)) = &self.allocate_msg else { return };
-            self.pending.insert(*txid, (Txn::Allocate, now));
-            if let Err(e) = udp.send_to(msg, self.server) {
+            let Some((txid, msg)) = self.allocate_msg.clone() else { return };
+            self.pending.insert(txid, (Txn::Allocate, now));
+            if let Err(e) = self.put(udp, &msg) {
                 log::debug!("WebRTC TURN: Allocate send failed: {e}");
             } else {
                 log::trace!("WebRTC TURN: sent Allocate ({}auth)", if authed { "" } else { "no-" });
@@ -3919,7 +4095,7 @@ pub(crate) mod turn {
             append_attr(&mut msg, ATTR_LIFETIME, &lifetime.to_be_bytes());
             self.append_auth(&mut msg);
             self.pending.insert(txid, (txn, now));
-            if let Err(e) = udp.send_to(&msg, self.server) {
+            if let Err(e) = self.put(udp, &msg) {
                 log::debug!("WebRTC TURN: Refresh send failed: {e}");
             }
         }
@@ -3932,7 +4108,7 @@ pub(crate) mod turn {
             append_xor_peer_address(&mut msg, peer);
             self.append_auth(&mut msg);
             self.pending.insert(txid, (Txn::Permission(peer), now));
-            let _ = udp.send_to(&msg, self.server);
+            let _ = self.put(udp, &msg);
         }
 
         /// Send a ChannelBind Request binding `peer` to its channel number
@@ -3951,7 +4127,7 @@ pub(crate) mod turn {
             append_xor_peer_address(&mut msg, peer);
             self.append_auth(&mut msg);
             self.pending.insert(txid, (Txn::Bind(peer), now));
-            let _ = udp.send_to(&msg, self.server);
+            let _ = self.put(udp, &msg);
             if let Some(p) = self.peers.get_mut(&peer) {
                 p.last_bind = Some(now);
             }
@@ -3959,25 +4135,26 @@ pub(crate) mod turn {
 
         /// Send `data` to `peer` as a Send indication. Indications are NOT
         /// authenticated (RFC 5766 §10): XOR-PEER-ADDRESS + DATA only.
-        fn send_indication(&self, udp: &UdpSocket, peer: SocketAddr, data: &[u8]) {
+        fn send_indication(&mut self, udp: &UdpSocket, peer: SocketAddr, data: &[u8]) {
             let txid = random_txid();
             let mut msg = begin_message(message_type(METHOD_SEND, CLASS_INDICATION), &txid);
             append_xor_peer_address(&mut msg, peer);
             append_attr(&mut msg, ATTR_DATA, data);
             finalize_length(&mut msg);
-            if let Err(e) = udp.send_to(&msg, self.server) {
+            if let Err(e) = self.put(udp, &msg) {
                 log::trace!("WebRTC TURN: Send indication to {} failed: {e}", self.server);
             }
         }
 
         /// Send `data` on a bound channel: a 4-byte header and the raw data. Over
-        /// UDP no padding is needed (RFC 5766 §11.5).
-        fn send_channel_data(&self, udp: &UdpSocket, channel: u16, data: &[u8]) {
+        /// UDP no padding is needed (RFC 5766 §11.5); down the stream it is padded to
+        /// four bytes (`turn_stream`).
+        fn send_channel_data(&mut self, udp: &UdpSocket, channel: u16, data: &[u8]) {
             let mut frame = Vec::with_capacity(4 + data.len());
             frame.extend_from_slice(&channel.to_be_bytes());
             frame.extend_from_slice(&(data.len() as u16).to_be_bytes());
             frame.extend_from_slice(data);
-            if let Err(e) = udp.send_to(&frame, self.server) {
+            if let Err(e) = self.put(udp, &frame) {
                 log::trace!("WebRTC TURN: ChannelData send to {} failed: {e}", self.server);
             }
         }
@@ -5692,6 +5869,7 @@ mod relay_only_rig_tests {
         let creds = |user: &str, pass: &str| CallCredentials {
             scope: room.clone(),
             turn_server: fwd.addr.to_string(),
+            stream: None,
             username: user.into(),
             credential: pass.into(),
             ttl_secs: 3600,
@@ -5740,7 +5918,7 @@ mod relay_only_rig_tests {
 
         for (name, events) in [("a", &ea), ("b", &eb)] {
             assert!(
-                events.iter().any(|e| matches!(e, WebrtcEvent::RelayReady { scope } if *scope == room)),
+                events.iter().any(|e| matches!(e, WebrtcEvent::RelayReady { scope, .. } if *scope == room)),
                 "{name} reached the forwarder: {events:?}"
             );
             assert!(events.iter().any(|e| matches!(e, WebrtcEvent::VoiceConnected { .. })), "both connected ({name}): {events:?}");

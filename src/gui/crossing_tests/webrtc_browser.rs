@@ -36,7 +36,7 @@
 //    routes the frames between the page and the desktop side as the relay would, checks a dial's
 //    file pass with the relay's own `pq_crypto::verify_file_pass` and names its transfer as `file`.
 //
-// THE FOUR SHAPES, each judged on what the far end measured:
+// THE FIVE SHAPES, each judged on what the far end measured:
 //  1. The browser calls the desktop (the browser offers, the desktop answers).
 //  2. The desktop calls the browser (the desktop offers, the browser answers). Whichever offers,
 //     the browser is the DTLS client and the app the server, as with every browser the product
@@ -55,6 +55,13 @@
 //     as two files back to back between the same two people do: the first runs of this check found
 //     the website opening the second file's channel on the connection the desktop had just closed
 //     (BUG-274, fixed in chat-file-transfer.js).
+//  5. The browser calls the desktop as from a network that blocks UDP (2026-12-08, calls over TLS on
+//     port 443): the page's credentials name ONLY the relay's TURN-over-TCP listener
+//     (call_stream.rs, `turn:127.0.0.1:<port>?transport=tcp`), so Chromium's own TURN client
+//     allocates over TCP and its media rides the stream's framing; the desktop stays on UDP. Judged
+//     as shape 1, plus: the browser's chosen local candidate is relayed over "tcp" (its own
+//     relayProtocol), and the website's call bar shows its route line (calls.route_tls_line). In
+//     production the same listener is reached as TURN over TLS through nginx (not run here).
 //
 // What it does NOT cover: the real relay process (its chat socket, sign-in, reach rules, and the
 // forwarder's settings and socket set-up in `call_forwarder::start`; the forwarder's protocol and
@@ -70,6 +77,7 @@
 //                forwarder passes nothing between the two
 //   hash         each offer's whole-file BLAKE3 is another file's
 //   silence      the desktop sends silence and the page mutes its microphone (toggleMute)
+//   udp          shape 5's page is given the relay's usual UDP addresses, not only its TCP one
 // The red runs, 2026-11-07, are recorded at the end of this file.
 
 use std::io::{Read, Write};
@@ -89,7 +97,8 @@ use crate::net::file_transfer::{End, Receiving, Sending};
 use crate::net::voice;
 use crate::net::webrtc::{WebrtcEvent, WebrtcHandle, WebrtcManager, CALL_ROOM_ID};
 use crate::relay::call_credentials::{CallCredentials as RelayCredentials, CallService, CREDENTIAL_TTL_SECS};
-use crate::relay::call_forwarder::{serve, Forwarder};
+use crate::relay::call_forwarder::{serve_with_streams, Forwarder};
+use crate::relay::call_stream;
 use crate::relay::relay::RelayMessage;
 
 /// A line of the run's story, with the seconds since the check began (`START`).
@@ -130,6 +139,7 @@ enum Break {
     Forwarder,
     Hash,
     Silence,
+    Udp,
 }
 
 impl Break {
@@ -140,7 +150,8 @@ impl Break {
             "forwarder" => Break::Forwarder,
             "hash" => Break::Hash,
             "silence" => Break::Silence,
-            other => panic!("HOS_BROWSER_WEBRTC_BREAK={other:?}: one of fingerprint, forwarder, hash, silence"),
+            "udp" => Break::Udp,
+            other => panic!("HOS_BROWSER_WEBRTC_BREAK={other:?}: one of fingerprint, forwarder, hash, silence, udp"),
         }
     }
 }
@@ -469,6 +480,10 @@ struct World {
     brk: Break,
     hub: Hub,
     service: CallService,
+    /// The relay's TURN-over-TCP listener, as an address for the page (shape 5).
+    stream_url: String,
+    /// Shape 5: the page's call credentials name only `stream_url`.
+    page_tcp_only: bool,
     _forwarder: tokio::runtime::Runtime,
     seed: [u8; 32],
     desktop: String,
@@ -494,7 +509,14 @@ impl World {
         let socket = forwarder.block_on(tokio::net::UdpSocket::bind("127.0.0.1:0")).expect("the forwarder on loopback");
         let port = socket.local_addr().unwrap().port();
         service.set_listening("127.0.0.1", port);
-        forwarder.spawn(serve(socket, Forwarder::new(service.keys().clone(), Some(Ipv4Addr::LOCALHOST), port, Instant::now())));
+        // With its TURN-over-TCP listener (call_stream.rs), as `call_forwarder::start_from` runs it
+        // when TURN_TLS_HOST is set. Not offered in `service.urls()`: shapes 1 to 4 run as before, and
+        // shape 5 names it to the page alone.
+        let listener = forwarder.block_on(call_stream::listen(0)).expect("the TURN-over-TCP listener on loopback");
+        let stream_url = format!("turn:127.0.0.1:{}?transport=tcp", listener.local_addr().unwrap().port());
+        let (tx, rx) = tokio::sync::mpsc::channel(call_stream::EVENTS_QUEUE);
+        forwarder.spawn(call_stream::accept_loop(listener, tx));
+        forwarder.spawn(serve_with_streams(socket, Forwarder::new(service.keys().clone(), Some(Ipv4Addr::LOCALHOST), port, Instant::now()), Some(rx)));
 
         // The desktop's identity: a real Dilithium3 key from a seed, as the app derives it.
         let mut seed = [0u8; 32];
@@ -511,6 +533,8 @@ impl World {
             hub: Hub::start(),
             service,
             _forwarder: forwarder,
+            stream_url,
+            page_tcp_only: false,
             seed,
             desktop,
             browser: String::new(),
@@ -552,7 +576,9 @@ impl World {
                     say!("[desktop] the call's ICE connected; the tone starts");
                 }
                 WebrtcEvent::VoiceFrame { opus, .. } => self.voice.hear(&opus),
-                WebrtcEvent::RelayReady { scope } => say!("[desktop] the forwarder gave this call its relayed address ({})", scope.label()),
+                WebrtcEvent::RelayReady { scope, over_stream } => {
+                    say!("[desktop] the forwarder gave this call its relayed address ({}, over the stream route: {over_stream})", scope.label())
+                }
                 WebrtcEvent::RelayUnavailable { scope, lost } => say!("[desktop] RELAY UNAVAILABLE for {} (lost: {lost})", scope.label()),
                 WebrtcEvent::Closed { .. } => say!("[desktop] the call's connection closed"),
                 _ => {}
@@ -618,9 +644,12 @@ impl World {
         let keys = self.service.keys();
         let scope = if wrong_scope { keys.call_scope(to, "not-this-call") } else { keys.call_scope(to, other) };
         let (username, credential) = keys.issue(&scope, unix_now());
+        // Shape 5: the page as on a network that blocks UDP, given only the TCP listener.
+        let tcp_only = self.page_tcp_only && to == self.browser && self.brk != Break::Udp;
+        let urls = if tcp_only { vec![self.stream_url.clone()] } else { self.service.urls().expect("the forwarder listens") };
         let creds = RelayCredentials {
             call: Some(other.to_string()),
-            urls: self.service.urls().expect("the forwarder listens"),
+            urls,
             username,
             credential,
             ttl: CREDENTIAL_TTL_SECS,
@@ -877,8 +906,39 @@ impl World {
 
     /// One call, `browser_dials` or the desktop dialling: Ok(the evidence) or Err(what failed).
     fn call(&mut self, browser_dials: bool) -> Result<String, String> {
+        self.call_tagged(browser_dials, if browser_dials { "browser-calls" } else { "desktop-calls" })
+    }
+
+    /// Shape 5: the browser calls the desktop with only the relay's TURN-over-TCP listener in its
+    /// credentials. Shape 1's verdict, then the browser's own word on how it reached the relay
+    /// (relayProtocol "tcp") and the website's route line on its call bar.
+    fn call_over_tcp(&mut self) -> Result<String, String> {
+        self.page_tcp_only = true;
+        let verdict = self.call_tagged(true, "browser-calls-tcp");
+        self.page_tcp_only = false;
+        let second = self.report("harness_stats", Some("browser-calls-tcp-2")).cloned();
+        let relay_protocol = stat(second.as_ref(), &["call", "transport", "local", "relayProtocol"]).and_then(Value::as_str).unwrap_or("?").to_string();
+        let route_line = second.as_ref().and_then(|s| s["routeLine"].as_str()).map(str::to_string);
+        let want_line = humanity_core::i18n::t("calls.route_tls_line");
+        let mut fails = Vec::new();
+        if let Err(e) = &verdict {
+            fails.push(e.clone());
+        }
+        if relay_protocol != "tcp" {
+            fails.push(format!("the browser reached the relay over {relay_protocol:?}, not \"tcp\""));
+        }
+        if route_line.as_deref() != Some(want_line) {
+            fails.push(format!("the website's call bar did not say the call goes over a web connection: {route_line:?}"));
+        }
+        if fails.is_empty() {
+            Ok(format!("the browser's relayed address is over TCP (relayProtocol {relay_protocol}); the call bar says {want_line:?}; {}", verdict.unwrap_or_default()))
+        } else {
+            Err(fails.join("; "))
+        }
+    }
+
+    fn call_tagged(&mut self, browser_dials: bool, who: &str) -> Result<String, String> {
         self.voice.reset();
-        let who = if browser_dials { "browser-calls" } else { "desktop-calls" };
         if browser_dials {
             self.order(json!({ "what": "call", "key": self.desktop, "name": "Desktop app" }));
         } else {
@@ -1127,7 +1187,7 @@ fn judge_call(up: bool, voice: &Voice, first: Option<&Value>, second: Option<&Va
     }
 }
 
-/// The four shapes against a real browser. `just verify-browser-webrtc`.
+/// The five shapes against a real browser. `just verify-browser-webrtc`.
 #[test]
 #[ignore = "needs node and an installed Chromium (Chrome or Edge): `just verify-browser-webrtc`"]
 fn the_desktop_app_calls_and_sends_files_to_a_real_browser() {
@@ -1151,6 +1211,8 @@ fn the_desktop_app_calls_and_sends_files_to_a_real_browser() {
     results.push(("3. a file from the browser to the desktop", world.file_to_desktop()));
     world.wait(Duration::from_secs(1), |_| false);
     results.push(("4. a file from the desktop to the browser", world.file_to_browser()));
+    world.wait(Duration::from_secs(1), |_| false);
+    results.push(("5. the browser calls the desktop over TCP only (a network that blocks UDP)", world.call_over_tcp()));
 
     let errors = world.errors.clone();
     let dir = world.dir.clone();
@@ -1196,3 +1258,8 @@ fn the_desktop_app_calls_and_sends_files_to_a_real_browser() {
 // And the run that found BUG-274 (before the fix in chat-file-transfer.js): shape 4, straight after
 // shape 3, "the browser saved no file in time ... the page's row is not \"saved\": receiving (-)",
 // its second channel open on a connection the browser read "disconnected".
+// Shape 5's red run (2026-12-08, headless Chrome on this PC, shapes 1 to 4 passing beside it):
+//  udp          "the browser reached the relay over \"udp\", not \"tcp\"; the website's call bar did
+//               not say the call goes over a web connection: None". Green again without it: all
+//               five, shape 5 with relayProtocol tcp, the route line on the call bar, 225 audio
+//               packets to the browser and 225 frames decoded by the desktop.

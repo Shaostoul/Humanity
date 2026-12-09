@@ -17,6 +17,9 @@
 //! also checks. It still runs in every `just test-lib`.
 
 mod assets;
+// Calls through the server on a network that blocks UDP (2026-12-08): the network side's
+// WebrtcManager and the relay's forwarder with its TURN-over-TCP listener.
+mod calls_over_tcp;
 mod env_layer1;
 mod far_trees;
 mod files_policy;

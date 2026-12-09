@@ -67,11 +67,17 @@ fs.writeFileSync(
 );
 for (const f of fs.readdirSync(stubDir)) fs.chmodSync(path.join(stubDir, f), 0o755);
 
-/** Run bash code with the stand-ins, no HUMANITY_* setting inherited, and `env` added. */
+/** Run bash code with the stand-ins, no HUMANITY_* setting inherited, and `env` added. The code
+ *  goes in a scratch file, not a `-c` argument: on Windows that argument was cut off at about 8,191
+ *  characters with no error (2026-12-08, once the opening grew past it), so the script's opening
+ *  ended early and "passed" having checked nothing. */
 function run(code, env = {}) {
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("HUMANITY_")));
-  const log = path.join(tmp("hos-prov-log-"), "stub.log");
-  const r = spawnSync(bashPath(), ["-c", 'export PATH="$STUB_DIR:$PATH"; ' + code], {
+  const dir = tmp("hos-prov-log-");
+  const log = path.join(dir, "stub.log");
+  const file = path.join(dir, "run.sh");
+  fs.writeFileSync(file, 'export PATH="$STUB_DIR:$PATH"; ' + code);
+  const r = spawnSync(bashPath(), [px(file)], {
     encoding: "utf8",
     env: { ...clean, STUB_DIR: px(stubDir), STUB_LOG: px(log), ...env },
   });
@@ -189,9 +195,13 @@ test("nothing the script runs names the project's server, its operator or their 
     assert.ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(bare), `the script names a person's mail address: ${l.trim()}`);
     assert.ok(!l.includes("operator-pubkeys"), `the script installs the operator's keys by itself: ${l.trim()}`);
   }
-  // united-humanity.us appears only where the shipped nginx config's own name is replaced by this node's.
+  // united-humanity.us appears only where the shipped nginx configs' own names are replaced by this
+  // node's (the site, and since 2026-12-08 the port-443 front door, humanity-stream.conf).
   const named = commands.filter((l) => l.includes("united-humanity"));
-  assert.deepStrictEqual(named.map((l) => l.trim().slice(0, 10)), ["sed -i \"s/"], `the project's domain appears outside the nginx substitution: ${named.join(" | ")}`);
+  assert.ok(named.length > 0, "the shipped nginx config's names are replaced");
+  for (const l of named) {
+    assert.ok(/^sed -i "s\/[^"]*united-humanity\\\.us\/\$[A-Z_]+\/g/.test(l.trim()), `the project's domain appears outside the nginx substitution: ${l.trim()}`);
+  }
 });
 
 // ── Section 5: root's keys are the owner's ──────────────────────────────────────────────────────

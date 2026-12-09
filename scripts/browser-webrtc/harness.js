@@ -74,6 +74,12 @@
     return out;
   }
 
+  /** The call bar's route line (chat-voice-calls.js showCallRoute) while it shows, else null. */
+  function routeLine() {
+    const el = document.getElementById('call-route-line');
+    return el && !el.hidden ? el.textContent : null;
+  }
+
   function transfersNow() {
     return (typeof fileTransfers === 'function' ? fileTransfers() : []).map((t) => ({
       id: t.id, role: t.role, state: t.state, reason: t.reason || null, done: t.done || 0, pieces: t.offer ? t.offer.pieces : 0,
@@ -113,7 +119,7 @@
         send({ type: 'harness_muted', muted: isMuted });
         return;
       case 'stats':
-        send({ type: 'harness_stats', tag: msg.tag, callState, call: await statsOf(peerConnection), links: await linkStats() });
+        send({ type: 'harness_stats', tag: msg.tag, callState, call: await statsOf(peerConnection), links: await linkStats(), routeLine: routeLine() });
         return;
       case 'offer_file': {
         const bytes = fileBytes(msg.size, msg.seed);

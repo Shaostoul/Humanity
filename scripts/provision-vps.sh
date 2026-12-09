@@ -76,6 +76,13 @@ case "$SSH_KEYS" in "" | /*) ;; *) SSH_KEYS="$REPO/$SSH_KEYS" ;; esac
 CALL_PORT="${HUMANITY_CALL_PORT:-3478}"
 CALL_HOST="${HUMANITY_CALL_HOST:-$DOMAIN}"
 OPEN_CALL_PORT="${HUMANITY_OPEN_CALL_PORT:-0}"
+# Calls over TLS on port 443 (2026-12-08), for people whose network lets only web traffic out:
+# the name the relay offers them (a turns: address), e.g. turn.example.org. It must point to this
+# box in DNS: it goes on the certificate, and nginx's front door on 443
+# (scripts/nginx/humanity-stream.conf) passes connections asking for it to the relay's call
+# forwarder over TLS. Unset: the front door passes everything to the website and calls over TLS
+# are not offered (calls still work over UDP where the network allows it).
+TURN_TLS_DOMAIN="${HUMANITY_TURN_TLS_DOMAIN:-}"
 
 say() { echo -e "\n=== $* ==="; }
 
@@ -128,6 +135,11 @@ if [ -n "$SSH_KEYS" ] && ! grep -qE '^[^#]*(ssh-|ecdsa-|sk-)' "$SSH_KEYS" 2>/dev
   echo "!! HUMANITY_SSH_KEYS names $SSH_KEYS, which holds no SSH public key"
   exit 1
 fi
+# A host name, not an IP address: the certificate and the TLS hello need a name.
+if [ -n "$TURN_TLS_DOMAIN" ] && ! grep -Eq '^[a-z0-9.-]+\.[a-z]+$' <<<"$TURN_TLS_DOMAIN"; then
+  echo "!! HUMANITY_TURN_TLS_DOMAIN is $TURN_TLS_DOMAIN, which is not a host name like turn.example.org"
+  exit 1
+fi
 say "provisioning $DOMAIN (chat: $CHAT_DOMAIN, cert mail: $CERT_MAIL)"
 
 # ── 1. Base packages ─────────────────────────────────────────────────────────
@@ -141,7 +153,8 @@ BOOT_DISK="/dev/$(lsblk -dno NAME,TYPE | awk '$2=="disk"{print $1; exit}')"
 echo "grub-pc grub-pc/install_devices multiselect $BOOT_DISK" | debconf-set-selections
 dpkg --configure -a || true
 apt-get update -qq
-apt-get install -y -qq nginx certbot fail2ban nftables git curl rsync \
+# libnginx-mod-stream: the front door on port 443 (scripts/nginx/humanity-stream.conf).
+apt-get install -y -qq nginx libnginx-mod-stream certbot fail2ban nftables git curl rsync \
   build-essential pkg-config libssl-dev sqlite3 unattended-upgrades
 
 # ── 2. Rust toolchain (the relay builds on the box, same as CI deploy) ───────
@@ -278,6 +291,13 @@ set_relay_env() {
 }
 set_relay_env TURN_PORT "$CALL_PORT"
 set_relay_env TURN_PUBLIC_HOST "$CALL_HOST"
+# Calls over TLS: the relay offers turns:<name>:443 and listens for TURN over TCP on
+# 127.0.0.1:$CALL_PORT (TURN_TCP_PORT, the call port by default), where nginx's TLS ending sends it.
+if [ -n "$TURN_TLS_DOMAIN" ]; then
+  set_relay_env TURN_TLS_HOST "$TURN_TLS_DOMAIN"
+else
+  sed -i '/^TURN_TLS_HOST=/d' "$REPO/.env"
+fi
 # The names people's apps reach this relay by (src/relay/audience.rs, 2026-11-21): every signed
 # request and sign-in names one, and the relay refuses any other. Written once; an onion address
 # scripts/tor-onion-setup.sh adds later stays.
@@ -446,9 +466,20 @@ if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
   # must resolve to THIS box or certbot fails the whole order (a www that never
   # existed cost this script's second run - so www is opt-in, not assumed).
   cert_args=(-d "$DOMAIN" -d "$CHAT_DOMAIN")
-  for extra in $CERT_EXTRA_DOMAINS; do cert_args+=(-d "$extra"); done
+  for extra in $CERT_EXTRA_DOMAINS $TURN_TLS_DOMAIN; do cert_args+=(-d "$extra"); done
   certbot certonly --standalone -n --agree-tos -m "$CERT_MAIL" "${cert_args[@]}" || {
       echo "!! certbot failed (DNS for $DOMAIN / $CHAT_DOMAIN not pointing here yet?) - nginx left stopped; re-run when ready"; exit 1; }
+fi
+# A node that gains a TURN name later: the certificate it already has does not name it, so the
+# same order is made again with the name added (--expand keeps the certificate's folder).
+cert_names() { openssl x509 -in "/etc/letsencrypt/live/$DOMAIN/cert.pem" -noout -ext subjectAltName 2>/dev/null || true; }
+if [ -n "$TURN_TLS_DOMAIN" ] && ! grep -q "DNS:$TURN_TLS_DOMAIN\b" <<<"$(cert_names)"; then
+  systemctl stop nginx || true
+  cert_args=(-d "$DOMAIN" -d "$CHAT_DOMAIN")
+  for extra in $CERT_EXTRA_DOMAINS $TURN_TLS_DOMAIN; do cert_args+=(-d "$extra"); done
+  certbot certonly --standalone --expand --cert-name "$DOMAIN" -n --agree-tos -m "$CERT_MAIL" "${cert_args[@]}" || {
+      systemctl start nginx || true
+      echo "!! certbot could not add $TURN_TLS_DOMAIN to the certificate (DNS for it not pointing here yet?)"; exit 1; }
 fi
 # RENEWAL HOOKS. The cert is issued with --standalone, so its twice-daily
 # renewal needs port 80 free - but nginx holds it, so an unhooked renewal
@@ -528,6 +559,20 @@ sed -i "s/chat\.united-humanity\.us/$CHAT_DOMAIN/g; s/united-humanity\.us/$DOMAI
   /etc/nginx/sites-available/humanity
 ln -sf /etc/nginx/sites-available/humanity /etc/nginx/sites-enabled/humanity
 rm -f /etc/nginx/sites-enabled/default
+# The front door on port 443 (2026-12-08): a stream block at nginx's top level, so it is its own
+# file included once at the end of nginx.conf (after the http block closes), never a sites file.
+# The TURN name first, else the domain rule turns turn.united-humanity.us into turn.<domain>; no
+# TURN name, no turn line, and every TLS connection goes to the website.
+install -m 644 "$REPO/scripts/nginx/humanity-stream.conf" /etc/nginx/humanity-stream.conf
+if [ -n "$TURN_TLS_DOMAIN" ]; then
+  sed -i "s/turn\.united-humanity\.us/$TURN_TLS_DOMAIN/g" /etc/nginx/humanity-stream.conf
+else
+  sed -i '/# humanity-turn-route$/d' /etc/nginx/humanity-stream.conf
+fi
+# The node's domain on the certificate paths, and its call port on the relay's loopback listener.
+sed -i "s/united-humanity\.us/$DOMAIN/g; s/127\.0\.0\.1:3478;/127.0.0.1:$CALL_PORT;/" /etc/nginx/humanity-stream.conf
+grep -q '^include /etc/nginx/humanity-stream.conf;' /etc/nginx/nginx.conf ||
+  printf '\n# The front door on port 443: scripts/nginx/humanity-stream.conf\ninclude /etc/nginx/humanity-stream.conf;\n' >> /etc/nginx/nginx.conf
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
@@ -570,6 +615,20 @@ elif grep -qv '"HumanityOS"' <<<"$call_rows"; then
   echo "!! something other than the relay listens on UDP $CALL_PORT:"; echo "$call_rows"; fail=1
 fi
 if pgrep -x turnserver >/dev/null 2>&1; then echo "!! coturn (turnserver) is running"; fail=1; fi
+# The front door owns port 443, and no site listens there itself (each would fight it for the port,
+# and the reload that brings both fails): every http block listens on 127.0.0.1:8443.
+grep -q '^include /etc/nginx/humanity-stream.conf;' /etc/nginx/nginx.conf || { echo "!! nginx.conf does not include the port-443 front door (humanity-stream.conf)"; fail=1; }
+public_443="$(grep -hE '^[[:space:]]*listen[[:space:]]+([0-9.]+:|\[::\]:)?443\b' /etc/nginx/sites-enabled/* 2>/dev/null || true)"
+[ -z "$public_443" ] || { echo "!! a site listens on port 443 itself, where the front door must (move it to 127.0.0.1:8443 ssl proxy_protocol, as humanity.conf does):"; echo "$public_443"; fail=1; }
+if [ -n "$TURN_TLS_DOMAIN" ]; then
+  # Calls over TLS: the relay's TCP listener answers on loopback ONLY (nginx's TLS ending is its
+  # one door; open to the world it would let anyone skip the front door and claim any address in
+  # a PROXY header, which the relay believes only from loopback), and the certificate names it.
+  tcp_rows="$(ss -Htlnp "sport = :$CALL_PORT" 2>/dev/null || true)"
+  grep -q '127.0.0.1:' <<<"$tcp_rows" || { echo "!! nothing listens on TCP 127.0.0.1:$CALL_PORT: the relay did not open calls over TLS (TURN_TLS_HOST in $REPO/.env, or a relay binary from before 2026-12-08)"; fail=1; }
+  [ -n "$tcp_rows" ] && grep -vq '127.0.0.1:' <<<"$tcp_rows" && { echo "!! TCP $CALL_PORT listens beyond loopback:"; echo "$tcp_rows"; fail=1; }
+  grep -q "DNS:$TURN_TLS_DOMAIN\b" <<<"$(cert_names)" || { echo "!! the certificate does not name $TURN_TLS_DOMAIN"; fail=1; }
+fi
 if [ "$OPEN_CALL_PORT" = 1 ]; then
   grep -q "udp dport $CALL_PORT accept" <<<"$nft_rules" || { echo "!! HUMANITY_OPEN_CALL_PORT=1 but the firewall does not let UDP $CALL_PORT in"; fail=1; }
 elif grep -q "udp dport" <<<"$nft_rules"; then

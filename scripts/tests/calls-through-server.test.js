@@ -36,8 +36,15 @@
 //     direct-connection offer and builds no peer connection), nor a contact-card channel, while a
 //     link to my own other device still opens, with the server's own STUN list.
 //  6. Credentials came but the forwarder gave a connection no address by the end of gathering (its
-//     port not open yet, 10f): the sentence, the room is left or the call hung up, nothing retried;
-//     a connection that did get an address is left alone.
+//     port not open yet, 10f, or the network blocks calls): the room is left or the call hung up,
+//     nothing retried, and since 2026-12-08 the line says the call could not get through
+//     (calls.unreachable_line: the network or the relay), not 10f's sentence, which blames the
+//     server's setup although its credentials came; a connection that did get an address is left
+//     alone.
+// 13. Calls over a web connection (2026-12-08, TURN over TLS on port 443): routeOfStats reads from
+//     the browser's own statistics how a connected call reaches the relay; over TLS or TCP the call
+//     bar's route line shows calls.route_tls_line and the chat says it once per call or room; over
+//     UDP nothing is said, and the next call starts without the line.
 //  1-6 are the Private mode, everyone's default. Since 2026-10-22 (10p) a person may choose how
 //  their calls connect (/shared/call-connection.js, words from /data/net/call_connection.json):
 //  7. The module: three modes, an unknown one Private, the protected setup always Private, and the
@@ -87,6 +94,13 @@
 //  6: the room's end-of-gathering check taken out: "one that got none: the sentence"; the call's:
 //     "the sentence"; the room's candidate count taken out: "a connection that got an address from
 //     the forwarder goes on".
+//
+// Red first, 2026-12-08, the same way:
+//  6: roomCannotConnect and callCannotConnect ignoring `unreachable` (always 10f's sentence): "one
+//     that got none: the could-not-get-through line" (the room's, the first assertion to meet it).
+// 13: routeOfStats reading the remote candidate instead of the local one: "Chromium's report: tls"
+//     ('udp' !== 'tls'); noteCallRoute never calling `show`: "the call bar's route line" (the line stayed
+//     hidden); resetCallState not clearing it: "the next call starts without the line" (false !== true).
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -292,7 +306,11 @@ function loadChat(opts = {}) {
   if (opts.publicStun) ctx.localStorage.setItem("hos_call_public_stun", opts.publicStun);
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
-  // In index.html's order.
+  // In index.html's order. The words first (a copy of web/ from before them has none).
+  if (fs.existsSync(path.join(WEB, "shared", "i18n-en.js"))) {
+    run("shared/i18n-en.js");
+    run("shared/i18n.js");
+  }
   run("shared/safe-markup.js"); // as the pages load it first in their <head> (hosOn.attr, hosArg; BUG-331)
   run("shared/events.js");
   run("shared/friend-pass.js");
@@ -529,7 +547,12 @@ test("the group mesh is not opened, nor a contact's channel; a link to my own ot
   assert.deepStrictEqual(pcs[0].config, { iceServers: [{ urls: OWN_STUN }] }, "with the server's own STUN list");
 });
 
-test("credentials but no address from the forwarder (its port closed): the sentence, and the room or call stops", { timeout: 20000 }, async () => {
+// The could-not-get-through line (2026-12-08), as both apps read it.
+const EN = JSON.parse(fs.readFileSync(process.env.HOS_DATA_DIR ? path.join(process.env.HOS_DATA_DIR, "i18n", "en.json") : path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+const UNREACHABLE = EN.calls.unreachable_line;
+const ROUTE_TLS = EN.calls.route_tls_line;
+
+test("credentials but no address from the forwarder (its port closed, or the network blocks calls): the could-not-get-through line, and the room or call stops", { timeout: 20000 }, async () => {
   const gatheringEnds = (pc) => { pc.iceGatheringState = "complete"; pc.onicegatheringstatechange(); };
   const relayCandidate = { candidate: { toJSON: () => ({ candidate: "candidate:1 1 udp 2 203.0.113.5 50000 typ relay", sdpMid: "0" }) } };
   // A voice room: Ann's connection gathers nothing; Ben's gathered an address and is left alone.
@@ -545,11 +568,12 @@ test("credentials but no address from the forwarder (its port closed): the sente
     ben.onicecandidate(relayCandidate);
     gatheringEnds(ben);
     await settle();
-    assert.notStrictEqual(status().textContent, SENTENCE, "a connection that got an address from the forwarder goes on");
+    assert.notStrictEqual(status().textContent, UNREACHABLE, "a connection that got an address from the forwarder goes on");
     assert.strictEqual(ctx._currentRoomId, ROOM);
     gatheringEnds(ann);
     await settle();
-    assert.strictEqual(status().textContent, SENTENCE, "one that got none: the sentence");
+    assert.strictEqual(status().textContent, UNREACHABLE, "one that got none: the could-not-get-through line");
+    assert.notStrictEqual(UNREACHABLE, SENTENCE, "not 10f's sentence: the server's credentials came");
     assert.strictEqual(sock.sent.filter((m) => m.type === "voice_room" && m.action === "leave").length, 1, "and the room is left");
     assert.ok(pcs.every((p) => p.connectionState === "closed"), "its connections closed, none retried");
     assert.strictEqual(pcs.length, 2, "no other connection made");
@@ -563,7 +587,7 @@ test("credentials but no address from the forwarder (its port closed): the sente
     assert.strictEqual(pcs.length, 1);
     gatheringEnds(pcs[0]);
     await settle();
-    assert.strictEqual(status().textContent, SENTENCE, "the sentence");
+    assert.strictEqual(status().textContent, UNREACHABLE, "the could-not-get-through line");
     assert.deepStrictEqual(sock.sent.filter((m) => m.type === "voice_call").map((m) => m.action), ["ring", "hangup"], "the call is hung up");
     assert.strictEqual(vm.runInContext("callState", ctx), "idle");
     assert.strictEqual(pcs.length, 1, "no other connection made");
@@ -719,4 +743,78 @@ test("Settings > Safety: the three choices in the data file's words, kept on thi
   assert.deepStrictEqual(locked.map((r) => !!r.disabled), [false, true, true], "only Private");
   assert.deepStrictEqual(locked.map((r) => !!r.checked), [true, false, false], "and it is what applies");
   assert.ok(els.some((e) => e.textContent === CALL_WORDS.protected_line), "the protected setup's line");
+});
+
+// ── Calls over a web connection (2026-12-08, TURN over TLS on port 443) ──
+
+// A getStats() report as the browser gives it for a call through the relay, the local candidate's
+// transport to the relay being `protocol`: Chromium's shape (the transport names the pair in use),
+// or Firefox's (the pair marked `selected`, no transport entry).
+function statsReport(protocol, shape = "chromium") {
+  const entries = [
+    ["P1", { id: "P1", type: "candidate-pair", localCandidateId: "L1", remoteCandidateId: "R1", state: "succeeded", nominated: true, selected: shape === "firefox" }],
+    ["L1", { id: "L1", type: "local-candidate", candidateType: "relay", relayProtocol: protocol, protocol: "udp" }],
+    ["R1", { id: "R1", type: "remote-candidate", candidateType: "relay", relayProtocol: "udp", protocol: "udp" }],
+  ];
+  if (shape === "chromium") entries.push(["T1", { id: "T1", type: "transport", selectedCandidatePairId: "P1", dtlsState: "connected" }]);
+  return new Map(entries);
+}
+
+test("calls over a web connection: read from the browser's statistics, said in the call bar and once in the chat", { timeout: 20000 }, async () => {
+  const C = require(path.join(WEB, "shared", "call-connection.js"));
+  assert.strictEqual(C.routeOfStats(statsReport("tls")), "tls", "Chromium's report: tls");
+  assert.strictEqual(C.routeOfStats(statsReport("tcp", "firefox")), "tcp", "Firefox's report: tcp");
+  assert.strictEqual(C.routeOfStats(statsReport("udp")), "udp");
+  const direct = statsReport("udp");
+  direct.get("L1").candidateType = "host";
+  assert.strictEqual(C.routeOfStats(direct), null, "not through a relay: no route to name");
+  assert.strictEqual(C.routeOfStats(new Map()), null, "an empty report says nothing");
+  assert.ok(C.overWebConnection("tls") && C.overWebConnection("tcp") && !C.overWebConnection("udp") && !C.overWebConnection(null));
+
+  // A call that connects over TLS: the bar's line and one chat line; the next call starts without it.
+  const { ctx, pcs, handle, fn, said } = loadChat();
+  const routeLine = () => ctx.document.getElementById("call-route-line");
+  fn("startCall")(ANN, "Ann");
+  await handle({ type: "voice_call", from: ANN, from_name: "Ann", to: ME, action: "accept" });
+  await handle(reply({ call: ANN }));
+  assert.strictEqual(pcs.length, 1);
+  pcs[0].getStats = async () => statsReport("tls");
+  pcs[0].connectionState = "connected";
+  pcs[0].onconnectionstatechange();
+  await settle();
+  assert.strictEqual(routeLine().textContent, ROUTE_TLS, "the call bar's route line");
+  assert.strictEqual(routeLine().hidden, false, "shown");
+  pcs[0].onconnectionstatechange(); // a second 'connected' (ICE restarts) says nothing more
+  await settle();
+  assert.strictEqual(said().filter((t) => t.includes(ROUTE_TLS)).length, 1, "said once in the chat");
+  fn("hangupCall")();
+  await settle();
+  assert.strictEqual(routeLine().hidden, true, "the next call starts without the line");
+
+  // A call over UDP: nothing said.
+  const udp = loadChat();
+  udp.fn("startCall")(ANN, "Ann");
+  await udp.handle({ type: "voice_call", from: ANN, from_name: "Ann", to: ME, action: "accept" });
+  await udp.handle(reply({ call: ANN }));
+  udp.pcs[0].getStats = async () => statsReport("udp");
+  udp.pcs[0].connectionState = "connected";
+  udp.pcs[0].onconnectionstatechange();
+  await settle();
+  assert.notStrictEqual(udp.ctx.document.getElementById("call-route-line").hidden, false, "over UDP no line");
+  assert.ok(!udp.said().some((t) => t.includes(ROUTE_TLS)), "and nothing in the chat");
+
+  // A voice room whose connection is over TCP: said once for the room.
+  const room = loadChat();
+  room.fn("joinVoiceRoom")(ROOM);
+  await settle();
+  await room.handle(reply({ room: ROOM }));
+  await room.handle({ type: "voice_channel_list", channels: [{ id: 7, name: "Lounge", participants: [{ public_key: ME }, { public_key: BEN }, { public_key: ANN }] }] });
+  assert.strictEqual(room.pcs.length, 2);
+  for (const pc of room.pcs) {
+    pc.getStats = async () => statsReport("tcp");
+    pc.connectionState = "connected";
+    pc.onconnectionstatechange();
+  }
+  await settle();
+  assert.strictEqual(room.said().filter((t) => t.includes(ROUTE_TLS)).length, 1, "said once for the room");
 });

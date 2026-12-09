@@ -70,9 +70,12 @@ same day: "Let's not worry about a release until the work is done").
    vote timers), the village server (federation between servers run by different people,
    cross-server direct messages), marketplace polish, money.
    STATUS 2026-12-08: chat pieces of mobile-pilot.md C4 (voice messages, rung 1), C11 (a)(b) and
-   C12 merged, unreleased; every gap's status is now in mobile-pilot.md, read from the code. Still
-   open there: C3 (c) the camera with scanning inside the app, calls over TCP/TLS 443, C10 (b),
-   C2 S8 and S6, C9 (a) on a cheap phone, F3. Organize and vote: the round-eight design is
+   C12 merged, unreleased; every gap's status is now in mobile-pilot.md, read from the code. Later
+   the same day: camera scanning inside the app (C6 b, C11 c) merged; calls over TCP/TLS 443 (C3)
+   merged, NOT live until the operator adds DNS for turn.united-humanity.us and turn.public.guide
+   and the server steps in docs/admin/call-forwarder.md are applied; C10 (b) and F3 built, F3's
+   page being corrected after a claims check found four false promises. Still open: C2 S8 and S6,
+   C9 (a) on a cheap phone, and every phone check on a real phone. Organize and vote: the round-eight design is
    reviewed READY on paper (docs/reference/research/2026-12-08-org-round8/), not built; seven
    questions wait for the operator (its operator-brief.md).
 

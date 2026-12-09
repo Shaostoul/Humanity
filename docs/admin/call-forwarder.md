@@ -74,14 +74,19 @@ cannot send to an address a client names:
 | `TURN_BIND` | the relay's `BIND_ADDRESS` | The address the port is bound to. A development relay on 127.0.0.1 keeps the forwarder on 127.0.0.1 too (no firewall prompt on Windows). A value that is not an IP address stops the forwarder (never widens it). |
 | `TURN_PUBLIC_HOST` | `TURN_SERVER_HOST`, else the bind address if it is one address, else none: the forwarder is not started | The host the apps are told to reach. Its IPv4 address is the IP of every relayed address. The provision script sets it from `HUMANITY_CALL_HOST` (default the node's domain). A server bound to every interface (`0.0.0.0`) with neither setting does not know its own name, so it opens no call port, its calls say "this server is not set up for that yet", and its log says `Call forwarder NOT started` and names this setting. Until 2026-11-20 it told callers to use united-humanity.us instead, whose forwarder refuses other servers' credentials (BUG-322). |
 | `HUMANITY_OPEN_CALL_PORT` | 0 | In `node.env`, read by the provision script only: 1 lets UDP `TURN_PORT` through the firewall. |
+| `TURN_TLS_HOST` | none: calls over TLS are not offered | The name callers reach the forwarder by over TLS on port 443 (such as `turn.united-humanity.us`), offered as `turns:<name>:443?transport=tcp`. Set, the relay also takes TURN over TCP on 127.0.0.1 (`TURN_TCP_PORT`) for nginx to pass to. A value that is not a host name (an IP address, no dot) is refused and the relay says so in its log. The provision script sets it from `HUMANITY_TURN_TLS_DOMAIN`. Section "Calls over TLS on port 443" below. |
+| `TURN_TLS_PORT` | 443 | The port the `turns:` address names: where nginx's front door listens. |
+| `TURN_TCP_PORT` | `TURN_PORT` | The relay's TURN-over-TCP listener, always on 127.0.0.1 (never reachable from outside: nginx is its one door). |
+| `HUMANITY_TURN_TLS_DOMAIN` | none | In `node.env`, read by the provision script only: the TURN name (it must point to the server in DNS; it is added to the certificate). |
 
 The forwarder starts only when the owner offers voice (`features.voice` in
 `data/server-config.json`); with voice off the port is not opened at all and
 `call_credentials` is refused like any voice message. If the port is taken by another
 program, the relay keeps running without the forwarder and says so in its log.
 
-Limits (constants in `src/relay/call_forwarder.rs`): 2,000 allocations in total, 16 per
-credential (a browser makes one per person it is connected to), 32 per source address,
+Limits (constants in `src/relay/call_forwarder.rs`): 2,000 allocations in total, 32 per
+credential (a browser makes one per person it is connected to and per address it was offered, so
+two each since the TLS address, 2026-12-08), 64 per source address,
 lifetimes of 10 minutes by default and an hour at most (refreshed by the apps), 8 KiB a
 packet and 1.25 MB a second per allocation.
 
@@ -168,8 +173,101 @@ go straight between them). What that means for an operator:
   allocations send in a UTC day and stops passing their file traffic past it until the next day.
   Calls and voice rooms are never counted. The count lives in memory: a restart starts the day
   again.
-- **At most 16 file allocations per person at once** (`MAX_FILE_PER_PERSON`), across all their
-  devices. One connection between two people carries any number of files, so this is 16 people
+- **At most 32 file allocations per person at once** (`MAX_FILE_PER_PERSON`), across all their
+  devices. One connection between two people carries any number of files, and a browser takes one
+  allocation per address the server offers (UDP, and TLS where offered), so this is 16 people
   sending to or receiving from them at the same moment.
 - Asking for credentials of any kind counts toward 20 a minute per person, refused requests
   included.
+
+## Calls over TLS on port 443 (2026-12-08)
+
+Some networks block UDP, or let nothing out but web traffic (TCP to port 443): some phone plans,
+captive portals, school and office Wi-Fi. A call from such a network cannot reach UDP 3478. Since
+2026-12-08 the same forwarder can also be reached as **TURN over TLS on port 443**, the way every
+browser and the desktop app can speak TURN (RFC 8656 section 3.1). Why this shape and not another,
+with the sources: `docs/reference/research/2026-12-08-calls-over-443/README.md`.
+
+**How port 443 is shared.** nginx's stream module listens on 443 and reads the name each TLS
+connection asks for, without decrypting it (`ssl_preread`). `turn.<domain>` goes to a second
+stream server on 127.0.0.1:5349, which ends the TLS with the site's certificate and passes plain
+TURN over TCP to the relay on 127.0.0.1:3478 (`src/relay/call_stream.rs`); every other name goes
+to the website's http blocks, which listen on 127.0.0.1:8443. Each hop adds a PROXY protocol header
+naming the caller, so the website and the relay see real addresses, not 127.0.0.1. The files:
+`scripts/nginx/humanity-stream.conf` (the front door), `scripts/nginx/humanity.conf` and
+`scripts/nginx/git.united-humanity.us.conf` (their https blocks on 127.0.0.1:8443), and
+`scripts/provision-vps.sh` (installs all of it; `HUMANITY_TURN_TLS_DOMAIN`).
+
+**Who uses it.** The relay offers the `turns:` address after its UDP addresses. Browsers try every
+address at once and prefer UDP when both work; the desktop app tries UDP first and opens the TLS
+route after three seconds without an answer. Over the TLS route both apps say so once ("your call
+goes through the server over a web connection instead"), and the call bar keeps the line. The
+sound may lag a little more: TCP holds back the packets behind a lost one.
+
+**The cost** (computed, to be measured once it runs): about 30% more bandwidth than the same call
+over UDP (about 94 kbit/s each way per caller instead of 73) and an estimated 0.1% of one core per
+caller for nginx's TLS and the extra system calls. At most 4,000 stream connections at once and 64
+per caller address (`call_stream::MAX_CONNECTIONS`, `MAX_PER_IP`); an idle one closes after two
+minutes.
+
+### Turning it on (the operator's steps; a dispatched agent only reads the servers)
+
+Nothing in this section is live until someone does these steps on each server. It changes how the
+whole website reaches nginx, so do it in a quiet moment, from a shell that stays open, with the
+rollback below at hand.
+
+1. **DNS (the operator, at the domain registrar):** an A record `turn.united-humanity.us` →
+   203.161.61.222 (and `turn.public.guide` → 208.113.211.244 for the second server). Wait until
+   `nslookup turn.united-humanity.us` answers from outside.
+2. **The relay binary** must be from this change or later (it reads `TURN_TLS_HOST`): the deploy
+   that ships it.
+3. **On the server, as root:** add the name to the node's settings and run the provision script,
+   which installs `libnginx-mod-stream`, adds the name to the certificate (stopping nginx for about
+   30 seconds while certbot answers on port 80), installs the front door and the moved https blocks,
+   sets `TURN_TLS_HOST` in the relay's `.env`, and checks the result:
+
+   ```bash
+   echo 'HUMANITY_TURN_TLS_DOMAIN=turn.united-humanity.us' >> /opt/Humanity/node.env && bash /opt/Humanity/scripts/provision-vps.sh
+   ```
+
+   On united-humanity.us the git mirror's site (`/etc/nginx/sites-available/git.united-humanity.us`,
+   not installed by the script) must move behind the front door in the same step, or nginx cannot
+   take port 443 (the script's assertions name it): copy `scripts/nginx/git.united-humanity.us.conf`
+   over it before the script's `nginx -t`, or re-run the script after copying it. Then
+   `systemctl restart humanity-relay` if the script left the relay running from before (it reads
+   `TURN_TLS_HOST` at start).
+4. **By hand instead of the whole script** (the same changes, each checked): back up
+   `/etc/nginx`; `apt-get install -y libnginx-mod-stream`; `systemctl stop nginx`,
+   `certbot certonly --standalone --expand --cert-name united-humanity.us -d united-humanity.us -d
+   chat.united-humanity.us -d turn.united-humanity.us`, `systemctl start nginx`; install the three
+   nginx files (the stream file to `/etc/nginx/humanity-stream.conf`, with
+   `include /etc/nginx/humanity-stream.conf;` appended to `/etc/nginx/nginx.conf`); `nginx -t`;
+   `systemctl reload nginx`; add `TURN_TLS_HOST=turn.united-humanity.us` to `/opt/Humanity/.env`;
+   `systemctl restart humanity-relay`.
+
+### Checking it from outside
+
+- The website still answers, and still sees visitors' addresses:
+  `curl -sSI https://united-humanity.us/ | head -1` (200), and the next line in
+  `/var/log/nginx/access.log` names your own address, not 127.0.0.1.
+- The certificate names the TURN host:
+  `openssl s_client -connect turn.united-humanity.us:443 -servername turn.united-humanity.us </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName`.
+- The relay offers the address: the credentials a call gets carry
+  `turns:turn.united-humanity.us:443?transport=tcp` (the website's console:
+  `requestCallCredentials({ call: '<a key>' })` while in a call, or the relay's log line
+  "Call forwarder also takes TURN over TCP on 127.0.0.1:3478").
+- A TURN answer over TLS from outside: `printf '\x00\x01\x00\x00\x21\x12\xa4\x42123456789012' | openssl s_client -quiet -connect turn.united-humanity.us:443 -servername turn.united-humanity.us 2>/dev/null | head -c 20 | od -An -tx1`
+  prints a reply beginning `01 01` (a STUN Binding success).
+- On the server: `ss -Htlnp 'sport = :443'` shows nginx; `ss -Htlnp 'sport = :3478'` shows the relay on
+  127.0.0.1 only; the provision script's assertions pass.
+- A real call: a phone on mobile data with Wi-Fi off calls a computer on a network that blocks UDP
+  (or a laptop with UDP blocked in its own firewall for the test); the call connects and the call bar
+  says it goes over a web connection.
+
+### Rollback
+
+`cp` the backed-up `/etc/nginx` files back (or check out the previous `scripts/nginx/` files and
+remove the `include /etc/nginx/humanity-stream.conf;` line from `nginx.conf`), `nginx -t`,
+`systemctl reload nginx`; remove `TURN_TLS_HOST` from `/opt/Humanity/.env` and
+`HUMANITY_TURN_TLS_DOMAIN` from `node.env`; `systemctl restart humanity-relay`. Calls over UDP work
+throughout; only the TLS route goes away.

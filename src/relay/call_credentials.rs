@@ -18,11 +18,12 @@
 //!
 //! ```text
 //! {"type":"call_credentials","room"|"call"|"file":...,
-//!  "urls":["turn:<host>:<port>?transport=udp","stun:<host>:<port>"],
+//!  "urls":["turn:<host>:<port>?transport=udp","stun:<host>:<port>"(,"turns:<tls host>:443?transport=tcp")],
 //!  "username":"<expiry>:<scope>-<nonce>[-<person tag>-<MB a day>]","credential":"<base64 HMAC-SHA1>","ttl":3600}
 //! ```
 //!
-//! to that person's own sockets. Anything else is answered at once with
+//! to that person's own sockets (the `turns:` address only from a server that takes TURN over TLS
+//! on port 443 for networks that block UDP, call_stream.rs). Anything else is answered at once with
 //! `{"type":"call_credentials","room"|"call"|"file":<as asked>,"refused":true}` (no urls, username
 //! or credential), so the client stops waiting, and a Private notice saying why.
 //!
@@ -275,12 +276,20 @@ pub fn username_meter(username: &str) -> Option<Meter> {
 pub struct CallService {
     keys: CallKeys,
     listening: Mutex<Option<(String, u16)>>,
+    /// The address of the stream route (TURN over TLS on port 443, call_stream.rs) once its
+    /// listener is up: offered beside the UDP one, never alone.
+    stream_url: Mutex<Option<String>>,
     issued: Mutex<HashMap<String, VecDeque<Instant>>>,
 }
 
 impl Default for CallService {
     fn default() -> Self {
-        CallService { keys: CallKeys::generate(), listening: Mutex::new(None), issued: Mutex::new(HashMap::new()) }
+        CallService {
+            keys: CallKeys::generate(),
+            listening: Mutex::new(None),
+            stream_url: Mutex::new(None),
+            issued: Mutex::new(HashMap::new()),
+        }
     }
 }
 
@@ -307,11 +316,23 @@ impl CallService {
         self.listening.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
 
-    /// The `urls` a credential reply carries, or `None` when the forwarder is not listening.
+    /// The forwarder also takes TURN over a stream, and clients reach it at `url`: on a server,
+    /// `turns:<TURN_TLS_HOST>:443?transport=tcp` (call_stream.rs); in a test, a plain
+    /// `turn:127.0.0.1:<port>?transport=tcp` to the loopback listener.
+    pub fn set_stream_url(&self, url: &str) {
+        *self.stream_url.lock().unwrap_or_else(|p| p.into_inner()) = Some(url.to_string());
+    }
+
+    /// The `urls` a credential reply carries, or `None` when the forwarder is not listening: the
+    /// UDP route and our STUN entry, then the stream route when there is one. A browser gathers a
+    /// relayed address on each and its ICE prefers the UDP one wherever UDP gets through, so the
+    /// stream route only carries calls that could not connect without it.
     pub fn urls(&self) -> Option<Vec<String>> {
         let (host, port) = self.listening()?;
         let h = url_host(&host);
-        Some(vec![format!("turn:{h}:{port}?transport=udp"), format!("stun:{h}:{port}")])
+        let mut urls = vec![format!("turn:{h}:{port}?transport=udp"), format!("stun:{h}:{port}")];
+        urls.extend(self.stream_url.lock().unwrap_or_else(|p| p.into_inner()).clone());
+        Some(urls)
     }
 
     /// Our own STUN entry, the only thing `/api/turn-credentials` offers, or `None` when the

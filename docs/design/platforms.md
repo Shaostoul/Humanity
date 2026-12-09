@@ -401,6 +401,14 @@ world follows with its own lighter settings.
      `turn:...?transport=tcp` and `turns:` addresses offered to the website (browsers speak both
      already), a TCP transport in the app's own TURN client (`mod turn` in `src/net/webrtc.rs`), and
      a line that names the network as a possible cause. Medium, not built in this wave.
+     **Built 2026-12-08** (not live until the server config is applied): TURN over TCP in the
+     forwarder (`src/relay/call_stream.rs`), reached as TURN over TLS on port 443 through nginx's
+     front door, a TCP and TLS transport in the app's TURN client (`src/net/turn_stream.rs`, used
+     after three seconds of silence over UDP), the `turns:` address offered to both apps, a line
+     saying the call goes through the server over a web connection, and a line that names the
+     network instead of the server's setup when nothing gets through. The research note:
+     [2026-12-08-calls-over-443](../reference/research/2026-12-08-calls-over-443/README.md); the
+     operator's steps: [call-forwarder.md](../admin/call-forwarder.md), "Calls over TLS on port 443".
 
    **The keyboard (BUILT 2026-12-04, BUG-461):** NativeActivity hands the app key presses only, so
    swipe typing, picked suggestions, voice typing and the keyboard's emoji (committed text, which no

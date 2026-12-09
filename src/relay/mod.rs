@@ -94,6 +94,9 @@ pub mod turn;
 pub mod call_forwarder;
 pub mod call_credentials;
 pub mod stun_wire;
+/// TURN over TCP for the call forwarder, behind nginx's TLS on port 443: calls from networks that
+/// block UDP or let only web traffic out (docs/reference/research/2026-12-08-calls-over-443/).
+pub mod call_stream;
 /// Which websites may call this relay when `ALLOWED_ORIGINS` is not set: only this server's own,
 /// never another's (BUG-329).
 pub mod origins;
