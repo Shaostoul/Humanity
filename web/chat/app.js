@@ -69,6 +69,8 @@ const STATUS_DOT_OFF = 'disconnected';
 // storm against the relay's rate limit would otherwise print the same line over and over).
 let lastSystemMessageText = '';
 let seenTimestamps = new Set(); // Deduplicate messages
+// Whether a socket was signed in before this one: a new one reads the open room again (peer_list).
+let roomSocketsBefore = false;
 
 // ── Message stripe state ──
 // Stripes alternate ONLY when the posting author changes, grouping consecutive
@@ -1185,6 +1187,8 @@ async function loadHistory() {
         }
 
         const key = msg.from + ':' + msg.timestamp;
+        // Each line once: one that came live while this read was on its way is shown already.
+        if (seenTimestamps.has(key)) continue;
         seenTimestamps.add(key);
         // Full-PQ: the relay is the authoritative chat verifier, it
         // checks the Dilithium3 `pq_signature` server-side before it
@@ -1499,6 +1503,9 @@ async function handleMessage(msg) {
       // Only show messages for the active channel.
       const msgChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
       if (msgChannel !== activeChannel) return;
+      // While the room is being read again it waits, and comes after what the read brings, so a
+      // line the relay skipped is never drawn below a later one (chat-room-history.js, BUG-466).
+      if (typeof roomHoldLive === 'function' && roomHoldLive(msg)) return;
       const key = msg.from + ':' + msg.timestamp;
       if (seenTimestamps.has(key)) {
         // My own line coming back from the server: it was posted (2026-10-24).
@@ -1685,6 +1692,10 @@ async function handleMessage(msg) {
       if (ws && !ws._identityAccepted) {
         ws._identityAccepted = true;
         if (window.hos && typeof hos.emit === 'function') hos.emit('socket-identified');
+        // A new socket after a lost connection: what was said in the open room meanwhile is read
+        // (chat-room-history.js, BUG-466). The first socket's room is loaded when it opens.
+        if (roomSocketsBefore && typeof catchUpRoom === 'function') catchUpRoom();
+        roomSocketsBefore = true;
       }
       // Always re-enable input and update status (handles reconnects too).
       setStatus('connected', 'Connected');
@@ -1830,7 +1841,10 @@ async function handleMessage(msg) {
       await dmInOrder(() => handleDmBatch(msg));
       break;
     case 'resync':
-      // The relay skipped frames this socket fell behind on (BUG-466): in order with the mail.
+      // The relay skipped frames this socket fell behind on (BUG-466): the mailbox, in order with
+      // the mail, and the open room, its lines, reactions, edits and pins (chat-room-history.js;
+      // not in the mail's queue, which its read would hold up).
+      if (typeof catchUpRoom === 'function') catchUpRoom();
       await dmInOrder(() => dmResync());
       break;
     // (account_export_data removed 2026-09-06: the export is an authenticated
@@ -3246,6 +3260,8 @@ function switchChannel(channelId) {
   msgsEl.dataset.ctx = 'channel';
   resetMsgStripe();
   seenTimestamps.clear();
+  // A read of the room left behind, still on its way, draws nothing here (chat-room-history.js).
+  if (typeof roomCatchUpCancel === 'function') roomCatchUpCancel();
   // Clear local reaction state for old channel messages.
   Object.keys(messageReactions).forEach(k => delete messageReactions[k]);
   renderChannelList();

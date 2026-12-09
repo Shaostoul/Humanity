@@ -605,7 +605,7 @@ async function ensureTaskWs() {
       // My mailbox (my own tasks' notes, docs/design/tasks.md): a page of my own fetch, or live mail.
       if (m.type === 'dm_batch') { mineInOrder(() => mineTakeBatch(m)); return; }
       if (m.type === 'dm_new') { mineInOrder(() => mineTakeLive(m)); return; }
-      if (m.type === 'resync') { mineInOrder(() => mineResync()); return; }
+      if (m.type === 'resync') { mineInOrder(() => mineResync()); boardResync(); return; }
       // Resolve pending create promise
       if (m.type === 'task_created' && taskWsPending) { taskWsPending(m.task); taskWsPending = null; }
       if (m.type === 'system' && m.message && taskWsPending && !m.message.startsWith('__')) { taskWsPending(null, m.message); taskWsPending = null; }
@@ -1067,6 +1067,29 @@ async function mineTakeLive(m) {
  *  is fetched again from the read position, once it is open here. */
 function mineResync() {
   if (mineState === 'open') mineFetch(mine.store.list.hw[location.host] || 0);
+}
+
+/** `resync` for the server's board (BUG-466 (1), 2026-12-08; the desktop asks again too,
+ *  tasks.rs ask_board_again): a task made, changed, moved or deleted, a project, or a comment
+ *  may have been among the frames skipped. The board is read again whole (`/api/tasks`, as when
+ *  the page opened), the projects asked for again, and an open task's drawer drawn again from
+ *  what came, its comments read again with it, or closed when its task is gone. A read that
+ *  fails leaves the board shown as it is (loadTasks would put its error in place of a column). */
+async function boardResync() {
+  requestProjectList();
+  try {
+    const res = await fetch('/api/tasks');
+    if (!res.ok) return;
+    allTasks = (await res.json()).tasks || [];
+  } catch (e) {
+    console.warn('[tasks] read again failed:', e);
+    return;
+  }
+  renderBoard();
+  renderControls();
+  renderProjectSelectorBtn();
+  if (taskKind !== 'board' || openDetailId == null) return;
+  if (allTasks.some(t => t.id === openDetailId)) reopenDetail(); else closeDetail();
 }
 
 /** The latest versions of `ids` as notes to myself, in my own mailbox. False

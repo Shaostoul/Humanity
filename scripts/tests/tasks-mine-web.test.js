@@ -716,6 +716,39 @@ test("BUG-466: after a resync the last note, skipped on the way, is fetched", as
   assert.equal(phone.js("mine.store.list.hw[location.host]"), n0 + 1, "and the read position moves past it");
 });
 
+// THE BOARD ON A RESYNC (BUG-466 (1), 2026-12-08): a task made, changed or deleted while this
+// page's socket was behind the relay may have been skipped. The board is read again whole, the
+// projects asked for again, and an open task's drawer closed when its task is gone. Seen red
+// 2026-12-08 against HEAD's tasks-app.js (HOS_WEB_DIR): "the board is read again" failed (the
+// resync fetched only my mailbox).
+test("BUG-466: after a resync the server's board is read again, and a deleted task's drawer closes", async () => {
+  const me = await person(50);
+  const store = fakeStorage();
+  const db = fakeIndexedDB();
+  chatSaves(store, db, me);
+  const page = await loadTasksPage({ storage: store, idb: db });
+  await signedIn(page);
+  page.js("setTaskKind")("board");
+  await page.js("loadTasks")();
+  page.js("openDetailId = 7"); // its drawer open (openDetail itself draws more than this stand-in document holds)
+  assert.equal(page.js("openDetailId"), 7, "task 7's drawer is open");
+  const reads = () => page.fetches.filter((f) => f.url === "/api/tasks").length;
+  const before = reads();
+  const mark = page.ws.sent.length;
+  // While the socket was behind, task 7 was deleted and task 8 made: both frames skipped.
+  const kept = SERVER_TASKS.splice(0, SERVER_TASKS.length, { id: 8, title: "Plant the beans", status: "backlog", priority: "medium", labels: "[\"scope:city\"]", created_at: Date.now() });
+  try {
+    page.ws.receive({ type: "resync" });
+    await settle();
+    assert.equal(reads() - before, 1, "the board is read again");
+    assert.deepEqual(page.js("allTasks").map((t) => t.id), [8], "and is what the server holds now");
+    assert.ok(page.ws.sent.slice(mark).some((m) => m.type === "project_list"), "the projects are asked for again");
+    assert.equal(page.js("openDetailId"), null, "the drawer of a task deleted meanwhile closes");
+  } finally {
+    SERVER_TASKS.splice(0, SERVER_TASKS.length, ...kept);
+  }
+});
+
 // Red first, 2026-11-02, each with HOS_WEB_DIR at a copy of web/ broken on purpose (or at HEAD's
 // web/ from before the fix), then put back:
 //  - HEAD's web/ (before the fix): every test failed; the BUG-217 one at "no server form opens"

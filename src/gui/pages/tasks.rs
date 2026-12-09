@@ -265,6 +265,16 @@ pub(crate) fn take_board_list(state: &mut GuiState, tasks: &[serde_json::Value])
     state.board_tasks = tasks.iter().map(task_from_server).collect();
 }
 
+/// The relay said this socket skipped frames (`resync`, BUG-466 (1), the pump's arm in
+/// engine/frame_ws_poll.rs): the board's answer may have been among them, so it is asked for again
+/// (`task_list`, as on every connect) and arrives whole through [`take_board_list`]. Nothing while
+/// the socket is down: the next connection asks.
+pub(crate) fn ask_board_again(state: &GuiState) {
+    if let Some(client) = state.ws_client.as_ref().filter(|c| c.is_connected()) {
+        client.send(&serde_json::json!({ "type": "task_list" }).to_string());
+    }
+}
+
 /// Add to my tasks on a suggested card: the chain becomes one of my own tasks, linked to it, kept
 /// on this device and sent to my other devices. Never twice (a second click in the same frame, or
 /// a task made from it already, adds nothing); nothing while no identity is unlocked.

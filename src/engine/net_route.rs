@@ -1023,7 +1023,8 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
                 .timeout_global(Some(std::time::Duration::from_secs(8)))
                 .build()
                 .new_agent();
-            let result = crate::net::chat_read::fetch_history(&agent, &base_url, seed.as_deref(), &key, &channel, 50);
+            // Its newest lines, reactions and pins (gui/pages/chat/room_history.rs, BUG-466 (1)).
+            let result = crate::gui::pages::chat::room_history::read_room(&agent, &base_url, seed.as_deref(), &key, &channel);
             let _ = tx.send((channel, result));
         });
     }
@@ -1042,113 +1043,10 @@ pub(crate) fn chat_history_pump(state: &mut EngineState) {
     };
     if let Some((channel, result)) = drained {
         match result {
-            Ok(body) => {
-                if let Ok(data) = serde_json::from_str::<serde_json::Value>(&body) {
-                    if let Some(messages) = data.get("messages").and_then(|v| v.as_array()) {
-                        let my_key = state.gui_state.profile_public_key.clone();
-                        let mut fetched = 0usize;
-                        let mut skipped = 0usize;
-                        for msg in messages {
-                            // Federated rows serialize with different field names
-                            // (server_id/server_name/from_name) and must rebuild
-                            // EXACTLY like the live federated_chat arm in lib.rs,
-                            // or the same line renders two ways depending on
-                            // whether it arrived live or via history refetch.
-                            let is_federated = msg.get("type").and_then(|v| v.as_str())
-                                == Some("federated_chat");
-                            let origin_server = if is_federated {
-                                msg.get("server_id").and_then(|v| v.as_str()).unwrap_or("").to_string()
-                            } else {
-                                String::new()
-                            };
-                            let sender_name = if is_federated {
-                                let from = msg.get("from_name").and_then(|v| v.as_str()).unwrap_or("Anonymous");
-                                let sname = msg.get("server_name").and_then(|v| v.as_str()).unwrap_or("federated");
-                                format!("{} ({})", from, sname)
-                            } else {
-                                msg.get("sender_name")
-                                    .or_else(|| msg.get("from_name"))
-                                    .and_then(|v| v.as_str())
-                                    .unwrap_or("Anonymous")
-                                    .to_string()
-                            };
-                            let sender_key = if is_federated {
-                                origin_server.clone()
-                            } else {
-                                msg.get("sender_key")
-                                    .or_else(|| msg.get("from"))
-                                    .and_then(|v| v.as_str())
-                                    .unwrap_or("")
-                                    .to_string()
-                            };
-                            let content = msg.get("content")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("")
-                                .to_string();
-                            let timestamp = msg.get("timestamp")
-                                .and_then(|v| v.as_u64())
-                                .unwrap_or(0);
-                            let ch = msg.get("channel")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or(humanity_protocol::chat_access::MAIN_CHANNEL)
-                                .to_string();
-                            // My own line in the server's history: it was posted (chat/line_limit.rs).
-                            if !my_key.is_empty() && sender_key == my_key {
-                                crate::gui::pages::chat::line_limit::confirm(&mut state.gui_state.chat_messages, &sender_key, timestamp);
-                            }
-                            // Dedup: if this is a message WE sent that we already
-                            // local-echoed, skip the server's copy (BUG-035 part 2).
-                            // Match logic mirrors the WS broadcast dedup in lib.rs.
-                            if !my_key.is_empty()
-                                && sender_key == my_key
-                                && state.gui_state.chat_sent_timestamps.contains(&timestamp)
-                            {
-                                state.gui_state.chat_sent_timestamps.retain(|&t| t != timestamp);
-                                skipped += 1;
-                                continue;
-                            }
-                            // Robust content dedup (2026-05-20 fix): this fetch runs
-                            // on EVERY reconnect (history_fetched resets on
-                            // disconnect), so without checking the existing buffer
-                            // it would re-append every message already on screen
-                            // from the live broadcast. (sender_key, timestamp_ms)
-                            // uniquely identifies a normal message; federated
-                            // lines share sender_key = origin server id, so
-                            // content joins the key there to avoid collapsing
-                            // two same-millisecond lines from one origin.
-                            if state.gui_state.chat_messages.iter()
-                                .any(|m| m.sender_key == sender_key
-                                    && m.timestamp_ms == timestamp
-                                    && (!is_federated || m.content == content))
-                            {
-                                skipped += 1;
-                                continue;
-                            }
-                            state.gui_state.chat_messages.push(
-                                crate::gui::ChatMessage {
-                                    sender_name,
-                                    sender_key,
-                                    content,
-                                    timestamp: crate::gui::pages::chat::format_timestamp(timestamp),
-                                    timestamp_ms: timestamp,
-                                    channel: ch,
-                                    server: crate::gui::pages::chat::norm_server_url(&state.gui_state.server_url),
-                                    origin_server,
-                                    ..Default::default()
-                                },
-                            );
-                            fetched += 1;
-                        }
-                        log::info!(
-                            "Fetched {} history messages for #{} (skipped {} local-echo dedup)",
-                            fetched, channel, skipped
-                        );
-                    }
-                }
-            }
-            Err(e) => {
-                log::warn!("Failed to fetch message history: {}", e);
-            }
+            // Merged into what is shown: each line once, in its place, edits, reactions and pins
+            // taken, a gap longer than one read marked (gui/pages/chat/room_history.rs).
+            Ok(body) => crate::gui::pages::chat::room_history::take_room(&mut state.gui_state, &channel, &body),
+            Err(e) => log::warn!("Failed to fetch message history: {}", e),
         }
     }
     // Reset history_fetched when not connected so a NEW connection re-fetches.

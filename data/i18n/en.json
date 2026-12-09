@@ -394,6 +394,7 @@
     "reply": "Reply",
     "replying_to": "↩ Replying to {{name}}: {{words}}",
     "report": "Report",
+    "room_gap": "Some messages are missing here. Your connection fell behind while they were sent, and the app fetches only the newest {{count}} at once. The server still keeps them.",
     "room_row_hint": "Opens this room. Right-click it to mute it or to choose what it tells you about.",
     "room_row_other_hint": "Switches to {{server}} and opens #{{room}} there.",
     "voice_join_hint": "Joins this room's voice chat.",

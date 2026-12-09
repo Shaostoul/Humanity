@@ -481,7 +481,19 @@ fn bg_fetch_again(gs: &mut GuiState, ci: usize, after_id: i64) {
 /// would reveal). Its mailbox is fetched again from its store's read position (`bg_fetch_again`;
 /// nothing before its first fetch began). Nothing waits for an answer on a parked link: the
 /// passes, the outbox and organisation notes go only on the server we are on.
+///
+/// The lines it keeps of its bridged rooms (its federated channels, for the Commons view) may have
+/// lost a skipped line too (BUG-466 (1)): once their first read was asked for, each is read again
+/// (`pump_carrier_history`), and `merge_history_into` keeps each line once, in time order.
 pub(crate) fn bg_resync(gs: &mut GuiState, ci: usize) {
+    if let Some(conn) = gs.connections.get_mut(ci).filter(|c| c.history_fetched) {
+        let rooms: Vec<String> = conn.channels.iter().filter(|c| c.federated).map(|c| c.id.clone()).collect();
+        for room in rooms {
+            if !conn.history_queue.contains(&room) {
+                conn.history_queue.push(room);
+            }
+        }
+    }
     let Some(after_id) = bg_dm_store(gs, ci).map(|s| s.high_water()) else { return };
     bg_fetch_again(gs, ci, after_id);
 }

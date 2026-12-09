@@ -923,7 +923,13 @@ pub(crate) fn on_frame(
             }
         }
         Some("dm_batch") => crate::engine::mailbox::on_batch(gs, &val),
-        Some("resync") => crate::engine::mailbox::on_resync(gs), // the relay skipped frames this socket fell behind on (BUG-466)
+        // The relay skipped frames this socket fell behind on (BUG-466): the mailbox, the open room
+        // (its lines, reactions, edits and pins) and the server's board are read again.
+        Some("resync") => {
+            crate::engine::mailbox::on_resync(gs);
+            crate::gui::pages::chat::room_history::on_resync(gs);
+            crate::gui::pages::tasks::ask_board_again(gs);
+        }
         // (legacy group_msg/group_history arms removed 2026-08-23)
         Some("reaction") => {
             // Single reaction: target_from + target_timestamp + emoji + from

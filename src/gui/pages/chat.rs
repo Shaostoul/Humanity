@@ -163,6 +163,9 @@ mod person_controls;
 pub(crate) mod line_limit;
 // Who can read and post in a channel: the line above the box, the pickers, plain links (2026-11-02).
 pub(crate) mod access;
+// A room's history read from the server and merged into the open channel, on open, reconnect and
+// the relay's `resync` (BUG-466 (1), 2026-12-08).
+pub(crate) mod room_history;
 // The timestamp formats and formatters (moved out 2026-10-24, file-size ratchet).
 mod timestamps;
 pub use timestamps::*;
