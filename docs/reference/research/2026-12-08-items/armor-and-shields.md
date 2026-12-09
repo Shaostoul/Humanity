@@ -106,6 +106,14 @@ changed.
 Found while filling the rows; recorded here so it is not lost (checked against the code
 2026-12-08). These are game work, not data, and none was built:
 
+> **The plan that answers most of this list: [docs/design/loadouts.md](../../../design/loadouts.md)**
+> (written the same day). Arm, shoulder, neck and waist places and layering: its section 4
+> (the body's regions and layers, already data in `data/characters/body_regions.csv` and
+> `body_layers.csv`) and rung 1; a strapped shield that frees the hand, and shields worn on the
+> back: section 4.5; too long for a pack: section 5.4, rung 3; worn weight: rungs 1 and 9; armor
+> by region and hit locations: section 7.6, rung 7.
+> Blocking and parrying are combat work outside that plan.
+
 - **A shield cannot block.** Combat has no block or parry; a shield in `grip_l` only adds its
   resistance to the worn sum like any other piece.
 - **A strapped shield is a held one.** A forearm-strapped shield (enarmes, a targe) and a

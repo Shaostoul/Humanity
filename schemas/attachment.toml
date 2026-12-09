@@ -32,9 +32,14 @@
 # here changes nothing in the running game. What would read it, and what each column would do:
 #   Mount state: HardpointSlot in crates/humanity-core/src/ecs/components.rs is the existing mount
 #     concept (a named point holding an item id) and has no consumer yet. LOADER REQUEST: give it
-#     `kind: String` (a mount_kinds.csv id) and `capacity: f32`, and replace
-#     `mounted_item: Option<String>` with a list of (item id, amount) so a point can hold six PALS
-#     pouches or thirty rounds. Build it there; never a second mount system.
+#     `kind: String` (a mount_kinds.csv id) and `capacity: f32`, so it is the parsed form of one
+#     `offers` entry. Build it there; never a second mount system. REFINED by the loadout plan
+#     (docs/design/loadouts.md, "One store"): what is mounted is recorded on the MOUNTED stack (its
+#     place: on which item instance, at which point, how far along it) rather than in a list
+#     inside the slot, so a pouch on a vest, a round in a magazine or a plate in a pocket is still
+#     an ordinary stack that the inventory code already counts, weighs, saves and moves.
+#     `mounted_item` goes; a point holds six PALS pouches or thirty rounds because six or thirty
+#     stacks name it.
 #   Armor: EquipmentRegistry::armor_from_worn (crates/humanity-systems/src/economy/mod.rs) sums the
 #     worn items' armor_* per type and caps at 0.85. A mounted attachment's armor_* adds to its
 #     host's values before that sum.
@@ -42,11 +47,19 @@
 #     bayonet fixed), read the way CombatSystem reads equipment.csv damage
 #     (crates/humanity-systems/src/combat/mod.rs).
 #   Space: stowage_l adds to the inventory's volume capacity (crates/humanity-systems/src/inventory/,
-#     volume_capacity_l, 65 L by default) while the item carrying the pouch is worn.
+#     volume_capacity_l, 65 L by default) while the item carrying the pouch is worn. The loadout
+#     plan replaces it at its rung 3: a pouch's inside becomes a compartment with an inner size, a
+#     mass limit and a closure that holds real items (docs/design/loadouts.md, "Containment"),
+#     and this column is removed in that change.
+#   The body: a host worn on the body (a belt, a vest, a pack, a helmet) is worn at body regions
+#     and a layer (data/characters/body_regions.csv and body_layers.csv); this file says only what
+#     mounts on it. The rows that say "no waist slot yet" are the belts and harnesses the body
+#     regions give a place (the waist, the shoulders, the armpits).
 #   Models: a point name maps to a model empty `mount_<point>`; data/models/inspect_conventions.json
 #     already reads empties named mount... and socket... as attachment points.
 #   Saves: which attachments sit on which item instance is per-item state on the ItemStack, so
-#     wiring this changes a persisted format. Hand that change to migration-guard before it ships.
+#     wiring this changes a persisted format. Hand that change to migration-guard before it ships
+#     (the loadout plan names the exact fields: docs/design/loadouts.md, "Save-format changes").
 #   Embedding: when a loader reads these files, add both to the embedded data list so a broken copy
 #     in a data folder falls back to the built-in one (BUG-163).
 #
@@ -115,7 +128,9 @@ description = """
 Litres of general space for any solid item, added to the wearer's inventory volume while the
 item carrying it is worn (a utility pouch, a dump pouch). Same unit as items.csv volume_l.
 0 for anything that only holds a set kind (a magazine pouch offers pouch_rifle_mag instead).
-Write 0, never blank: a serde loader cannot read an empty number and refuses the row."""
+Write 0, never blank: a serde loader cannot read an empty number and refuses the row.
+Litres alone cannot say a long item does not fit a short pouch: loadouts rung 3 replaces this
+column with compartments that have inner dimensions (docs/design/loadouts.md, "Containment")."""
 constraints = "0 or more."
 example = "1.5"
 

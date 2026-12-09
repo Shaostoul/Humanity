@@ -1,0 +1,58 @@
+# Body regions: every place on a body where something can be worn or held (2026-12-08, loadouts rung 0).
+# Schema: schemas/body_region.toml. Plan: docs/design/loadouts.md. Layers: data/characters/body_layers.csv.
+# A worn item names the regions it covers and the layer it sits at; a region takes up to the count its
+# `layers` column gives at each layer. Things that attach to OTHER items (a pouch on PALS; a lamp on a
+# vest shoulder mount) are data/attachments.csv over data/mount_kinds.csv; the body is not a mount kind.
+# NOT WIRED YET: no code reads this file. Loadouts rung 1 reads it and retires
+# data/inventory/equipment_slots.json.
+# surface_pct: share of the body's skin. The groups follow the Wallace rule of nines (head and neck 9;
+#   each arm 9; front of the trunk 18; back 18; each leg 18; genitals 1) and sum to 100; the split inside
+#   each group is an ESTIMATE guided by the Lund and Browder chart. Sources: docs/design/loadouts.md.
+# layers and reach are game choices; the counts are ESTIMATES of what a body can wear side by side.
+# Text fields hold no commas: the file has no quoting.
+plan,id,name,side,zone,bone,socket,look_cover,surface_pct,reach,beneath,layers,description
+humanoid,head,Head,centre,head,head,head_top,scalp,4.0,easy,brain|skull,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,The crown and back of the head above the ears: hats; helmets; a headlamp strap; a hood
+humanoid,face,Face,centre,head,head,,head,2.0,easy,nose|jaw|teeth,skin:1|under:1|armor:1|outer:1|cover:1,Forehead to chin with the nose and mouth: a balaclava; a respirator or gas mask; a visor or menpo; a veil
+humanoid,eyes,Eyes,centre,head,head,,head,0.2,easy,eyes,skin:1|mid:1|armor:1|outer:1,Contact lenses; glasses; ballistic eyewear; goggles over glasses
+humanoid,ear_l,Left ear,left,head,head,,head,0.4,easy,eardrum|inner_ear,skin:2|mid:1|outer:1,An earplug or earring; an ear warmer; earmuffs or a headset
+humanoid,ear_r,Right ear,right,head,head,,head,0.4,easy,eardrum|inner_ear,skin:2|mid:1|outer:1,An earplug or earring; an ear warmer; earmuffs or a headset
+humanoid,neck,Neck,centre,head,neck,,neck,2.0,easy,airway|carotid_arteries|spine,skin:2|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,Necklaces and tags; a collar or scarf; a gorget or neck protector; a sling or strap
+humanoid,shoulder_l,Left shoulder,left,torso,leftShoulder,,torso,1.0,awkward,clavicle|shoulder_joint,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The top of the shoulder where straps bear: a pauldron or deltoid protector; pack straps; a lamp clipped to a strap
+humanoid,shoulder_r,Right shoulder,right,torso,rightShoulder,,torso,1.0,awkward,clavicle|shoulder_joint,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The top of the shoulder where straps bear: a pauldron or deltoid protector; pack straps; a lamp clipped to a strap
+humanoid,armpit_l,Left armpit,left,torso,upperChest,,torso,0.3,awkward,axillary_artery|brachial_plexus,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1,Under the arm where armor has a gap: mail voiders; a shoulder holster
+humanoid,armpit_r,Right armpit,right,torso,upperChest,,torso,0.3,awkward,axillary_artery|brachial_plexus,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1,Under the arm where armor has a gap: mail voiders; a shoulder holster
+humanoid,chest,Chest,centre,torso,upperChest,,torso,8.0,easy,heart|lungs|great_vessels,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,The front of the ribcage: shirts; a breastplate or front plate; a chest rig
+humanoid,abdomen,Abdomen,centre,torso,spine,,torso,6.0,easy,liver|stomach|bowel,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,The belly below the ribs: a plackart; the lower front of a vest; a belly pouch
+humanoid,side_l,Left side,left,torso,chest,,torso,2.5,awkward,ribs|lung|spleen,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,The flank under the arm: side plates; a cummerbund
+humanoid,side_r,Right side,right,torso,chest,,torso,2.5,awkward,ribs|lung|liver,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,The flank under the arm: side plates; a cummerbund
+humanoid,upper_back,Upper back,centre,back,upperChest,back,torso,9.0,awkward,lungs|spine,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,Between the shoulder blades: a back plate; a pack; a quiver or a slung long gun; a sword worn on the back
+humanoid,lower_back,Lower back,centre,back,spine,,torso,4.0,awkward,kidneys|spine,skin:1|under:1|mid:2|armor:2|outer:1|load_bearing:2|cover:1,The small of the back: a lumbar pack; a pouch at the back of the belt; a kidney belt
+humanoid,waist,Waist,centre,waist,hips,,hips,0.0,easy,,skin:1|mid:1|outer:1|load_bearing:2,The belt line around the body: a trouser belt; a sash; a duty or battle belt. It has no skin of its own: a hit lands on the abdomen or hips or lower back it passes over
+humanoid,hip_l,Left hip,left,waist,hips,hip_l,hips,1.0,easy,hip_joint|pelvis,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The side of the hip: a holster or pouch hung from the belt; a tasset
+humanoid,hip_r,Right hip,right,waist,hips,hip_r,hips,1.0,easy,hip_joint|pelvis,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The side of the hip: a holster or pouch hung from the belt; a tasset
+humanoid,groin,Groin,centre,waist,hips,,hips,1.0,awkward,femoral_arteries|bladder|genitals,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,Between the legs: a cup or groin protector; a codpiece; the flap of a vest groin mount
+humanoid,buttocks,Buttocks,centre,waist,hips,,hips,2.0,awkward,pelvis|sciatic_nerves,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The seat: a seat pad; a pack worn below the belt
+humanoid,upper_arm_l,Left upper arm,left,arms,leftUpperArm,,upper_arms,2.3,easy,brachial_artery|humerus,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Shoulder to elbow: sleeves; a rerebrace or arm harness; an armband or tourniquet; a sleeve pocket
+humanoid,elbow_l,Left elbow,left,arms,leftLowerArm,,upper_arms,0.5,awkward,elbow_joint|ulnar_nerve,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,The elbow joint and its point: an elbow pad; a couter. Its point strikes in an elbow strike
+humanoid,forearm_l,Left forearm,left,arms,leftLowerArm,,forearms,2.0,easy,radius|ulna,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Elbow to wrist: a vambrace or archer's bracer; a forearm computer; a strapped knife
+humanoid,wrist_l,Left wrist,left,arms,leftHand,,hands,0.5,easy,radial_artery|wrist_bones,skin:2|under:1|mid:1|armor:1|outer:1,A watch or bracelet; a wrist wrap; the cuff of a glove
+humanoid,hand_l,Left hand,left,hands,leftHand,grip_l,hands,1.4,hand,hand_bones|tendons,skin:1|under:1|mid:1|armor:1|outer:1|held:1,Palm and back of the hand: gloves; a gauntlet; and what the left hand holds in its grip
+humanoid,fingers_l,Left fingers,left,hands,leftHand,,hands,1.0,hand,finger_bones,skin:8|under:1|mid:1|armor:1|outer:1,Rings; finger guards; the fingers of a glove (a fingerless glove leaves them bare)
+humanoid,upper_arm_r,Right upper arm,right,arms,rightUpperArm,,upper_arms,2.3,easy,brachial_artery|humerus,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Shoulder to elbow: sleeves; a rerebrace or arm harness; an armband or tourniquet; a sleeve pocket
+humanoid,elbow_r,Right elbow,right,arms,rightLowerArm,,upper_arms,0.5,awkward,elbow_joint|ulnar_nerve,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,The elbow joint and its point: an elbow pad; a couter. Its point strikes in an elbow strike
+humanoid,forearm_r,Right forearm,right,arms,rightLowerArm,,forearms,2.0,easy,radius|ulna,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Elbow to wrist: a vambrace or archer's bracer; a forearm computer; a strapped knife
+humanoid,wrist_r,Right wrist,right,arms,rightHand,,hands,0.5,easy,radial_artery|wrist_bones,skin:2|under:1|mid:1|armor:1|outer:1,A watch or bracelet; a wrist wrap; the cuff of a glove
+humanoid,hand_r,Right hand,right,hands,rightHand,grip_r,hands,1.4,hand,hand_bones|tendons,skin:1|under:1|mid:1|armor:1|outer:1|held:1,Palm and back of the hand: gloves; a gauntlet; and what the right hand holds in its grip
+humanoid,fingers_r,Right fingers,right,hands,rightHand,,hands,1.0,hand,finger_bones,skin:8|under:1|mid:1|armor:1|outer:1,Rings; finger guards; the fingers of a glove (a fingerless glove leaves them bare)
+humanoid,thigh_l,Left thigh,left,legs,leftUpperLeg,,thighs,8.5,easy,femoral_artery|femur,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Hip to knee: trouser legs; a cuisse or haidate; a drop-leg holster; a thigh pocket or tourniquet
+humanoid,knee_l,Left knee,left,legs,leftLowerLeg,,thighs,1.0,crouch,knee_joint|kneecap,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,A knee pad; a poleyn. The knee strikes in a knee strike
+humanoid,shin_l,Left shin,left,legs,leftLowerLeg,,shins,2.5,crouch,tibia,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The front of the lower leg: a greave or shin guard; a shin spike. The shin strikes in a roundhouse kick
+humanoid,calf_l,Left calf,left,legs,leftLowerLeg,,shins,2.5,crouch,calf_muscles|tibial_vessels,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The back of the lower leg: a boot knife sheath; a calf pocket; the back of a greave
+humanoid,ankle_l,Left ankle,left,feet,leftFoot,,feet,0.5,crouch,ankle_joint|achilles_tendon,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,An ankle holster or ankle weight; a brace; a gaiter; the top of a boot
+humanoid,foot_l,Left foot,left,feet,leftFoot,,feet,3.0,crouch,foot_bones,skin:1|under:1|mid:1|armor:1|outer:1|cover:1,Socks; shoes and boots; a sabaton; an overboot. The ball and heel strike in front and side kicks and a stamp
+humanoid,thigh_r,Right thigh,right,legs,rightUpperLeg,,thighs,8.5,easy,femoral_artery|femur,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,Hip to knee: trouser legs; a cuisse or haidate; a drop-leg holster; a thigh pocket or tourniquet
+humanoid,knee_r,Right knee,right,legs,rightLowerLeg,,thighs,1.0,crouch,knee_joint|kneecap,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,A knee pad; a poleyn. The knee strikes in a knee strike
+humanoid,shin_r,Right shin,right,legs,rightLowerLeg,,shins,2.5,crouch,tibia,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The front of the lower leg: a greave or shin guard; a shin spike. The shin strikes in a roundhouse kick
+humanoid,calf_r,Right calf,right,legs,rightLowerLeg,,shins,2.5,crouch,calf_muscles|tibial_vessels,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1,The back of the lower leg: a boot knife sheath; a calf pocket; the back of a greave
+humanoid,ankle_r,Right ankle,right,feet,rightFoot,,feet,0.5,crouch,ankle_joint|achilles_tendon,skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:1|cover:1,An ankle holster or ankle weight; a brace; a gaiter; the top of a boot
+humanoid,foot_r,Right foot,right,feet,rightFoot,,feet,3.0,crouch,foot_bones,skin:1|under:1|mid:1|armor:1|outer:1|cover:1,Socks; shoes and boots; a sabaton; an overboot. The ball and heel strike in front and side kicks and a stamp

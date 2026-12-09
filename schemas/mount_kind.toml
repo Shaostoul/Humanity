@@ -13,6 +13,13 @@
 # family). Split a kind when the game needs the difference, not before: adding kinds is cheap,
 # while renaming one touches every attachments row that names it.
 #
+# The BODY is not a mount kind. Where something is worn on a person (the waist, a shin, an ear) is
+# a body region with layers (data/characters/body_regions.csv, schemas/body_region.toml), because a
+# worn thing covers several regions at once and stacks over other worn things, which an
+# item-to-one-point mount cannot say. Power cells and connectors (a CR123A compartment, a USB-C
+# socket) ARE mount kinds when they come (family `power`, docs/design/loadouts.md, "Supporting
+# gear"): a cell fits a battery compartment exactly as a cartridge fits a magazine.
+#
 # (First set curated 2026-12-08 with the attachments pass:
 # docs/reference/research/2026-12-08-items/attachments.md.)
 #

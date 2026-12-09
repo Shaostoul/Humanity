@@ -1,0 +1,230 @@
+# HumanityOS Body Region Schema
+# Defines the format for data/characters/body_regions.csv
+#
+# A body region is one place on a body where something can be worn or held: the head, an ear, the
+# neck, each shoulder, armpit, upper arm, elbow, forearm, wrist, hand and its fingers, the chest,
+# abdomen, sides, upper and lower back, the waist (the belt line), each hip, the groin, the
+# buttocks, and each thigh, knee, shin, calf, ankle and foot. The body is the HOST of a loadout:
+# a worn item names the regions it covers and the layer it sits at (data/characters/body_layers.csv,
+# schemas/body_layer.toml), and each region takes up to the count its `layers` column gives at each
+# layer. The whole design is docs/design/loadouts.md.
+#
+# WHY A BODY FILE AND NOT MORE MOUNT KINDS. data/mount_kinds.csv and data/attachments.csv describe
+# one item attaching to one point of another item (a pouch on PALS, a lamp on a vest shoulder
+# mount, a plate in a pocket), and an item "takes its amount from a single point (it never spans
+# two points)" (schemas/attachment.toml). Worn things are different in two ways that rule says
+# nothing about: a garment or a piece of armor covers SEVERAL regions at once (a shirt covers the
+# chest, abdomen, sides, back and upper arms), and worn things STACK over each other in layers
+# (a gambeson under mail under a coat of plates). The body is also not an item, so it can have no
+# row in attachments.csv. So the body's places are rows here, and the attachments files keep the
+# item-to-item mounts. The two meet at worn hosts: a belt is worn at the waist (this file) and
+# offers belt_slide for holsters (attachments.csv).
+#
+# Body plans are data too (docs/design/infinite-of-x.md): every row names its `plan`, and a dog's
+# harness or a horse's saddle (saddle_rigging is already a mount kind) gets rows of plan
+# `quadruped` with its own skeleton, never a code branch. Only `humanoid` exists today.
+#
+# (First set 2026-12-08 with the loadout plan, rung 0.)
+#
+# File format: CSV (comma-separated, # lines are comments, the first other line is the header).
+# Text fields hold no commas: the file has no quoting. Line endings CRLF like the rest of data/.
+# References: data/characters/body_layers.csv (the layers named in `layers`),
+#             data/characters/skeletons/humanoid.ron (bone roles and sockets),
+#             scripts/gen-makehuman-body.js (COVER_REGIONS, the look's cover regions).
+# Referenced by: nothing yet. Loadouts rung 1 makes data/equipment.csv name these ids in a
+#             `regions` column, replacing its `slot` column.
+#
+# NOT WIRED YET (2026-12-08): no code reads this file. LOADER REQUEST (loadouts rung 1, see the
+# plan): a `BodyPlan` registry in crates/humanity-systems/src/ (beside EquipmentRegistry in
+# crates/humanity-systems/src/economy/mod.rs) loaded from this file and body_layers.csv, with a
+# test whose name contains "parses" so `just validate-data` runs it, checking: ids unique per plan,
+# every layer named exists, every bone and socket exists in the plan's skeleton, every look_cover
+# is a cover region, surface_pct sums to 100 per plan, a held layer only on a region with a grip
+# socket, and each left row mirrors its right row. It replaces data/inventory/equipment_slots.json
+# (schemas/equipment_slot.toml), which is deleted in the same change (no compatibility code before
+# v1.0). Add both files to the embedded data list so a broken copy in a data folder falls back to
+# the built-in one (BUG-163).
+
+# ---------------------------------------------------------------------------
+# FIELD DEFINITIONS
+# ---------------------------------------------------------------------------
+
+[fields.plan]
+type = "string"
+required = true
+description = """
+The body plan this region belongs to. A body plan is a skeleton standard with its own regions:
+`humanoid` (data/characters/skeletons/humanoid.ron) is the only one today. A worn item made for
+one plan cannot be worn by another (a saddle is not a coat)."""
+valid_values = ["humanoid"]
+example = "humanoid"
+
+[fields.id]
+type = "string"
+required = true
+description = """
+Unique identifier within its plan. Snake_case; a region on one side ends in _l or _r (the
+character's own left and right), a centre region has neither. Named by data/equipment.csv
+`regions` (from loadouts rung 1), by saved loadout files and by hit locations.
+A renamed id must be renamed in every row and file that names it in the same change."""
+constraints = "snake_case, unique per plan, _l or _r exactly when side is left or right."
+example = "shin_l"
+
+[fields.name]
+type = "string"
+required = true
+description = """
+English name, for Notepad readers and as the fallback for a new row. The screen shows the words
+of the en.json key `loadouts.region.<id>` (added by node scripts/i18n-add.js when rung 1 wires
+the file), and this name only when that key is missing (a modder's new row)."""
+constraints = "Plain words, under 30 characters, no commas."
+example = "Left shin"
+
+[fields.side]
+type = "string"
+required = true
+description = """
+Which side of the body: the character's own left or right, or the centre. The designer mirrors
+a left choice to the right one with one action, and a paired item (gloves, boots) covers both."""
+valid_values = ["left", "right", "centre"]
+example = "left"
+
+[fields.zone]
+type = "string"
+required = true
+description = """
+The zone the region belongs to in the designer's SIMPLE view, which shows eight zones instead of
+every region: an item dropped on a zone goes to the regions and layer its own row names. The
+zones are the successors of the eight slots of data/inventory/equipment_slots.json (head, chest,
+legs, feet, hands, back, and the two grips, which become the hands' held layer), with arms and
+waist added because nothing could be worn there."""
+valid_values = ["head", "torso", "back", "arms", "hands", "waist", "legs", "feet"]
+example = "legs"
+
+[fields.bone]
+type = "string"
+required = true
+description = """
+The skeleton role the region rides on (a role name of the plan's skeleton, VRM 1.0's humanoid
+bone names for `humanoid`). A worn model follows this bone; a hit on this bone lands on this
+region (or the nearest region on it, when several share a bone: the shin and calf share the
+lower leg and are told apart by which face was hit)."""
+constraints = "A role in data/characters/skeletons/humanoid.ron."
+example = "leftLowerLeg"
+
+[fields.socket]
+type = "string"
+required = false
+description = """
+The skeleton socket at this region, if it has one (humanoid.ron `sockets`): grip_l and grip_r
+are where the hands hold things (the held layer), back, hip_l, hip_r and head_top are where a
+carried prop rides. Blank when the region has no socket."""
+constraints = "Blank or a socket id in data/characters/skeletons/humanoid.ron."
+example = "grip_l"
+
+[fields.look_cover]
+type = "string"
+required = true
+description = """
+The cover region of the shared body mesh this region lies in (scripts/gen-makehuman-body.js
+COVER_REGIONS: head, scalp, neck, torso, hips, upper_arms, forearms, hands, thighs, shins, feet).
+A worn garment's look covers are derived from the regions it covers, so skin never pokes through
+and nobody writes the mesh's region list by hand (cosmetics.csv `covers` goes at rung 1)."""
+constraints = "One of the cover regions above."
+example = "shins"
+
+[fields.surface_pct]
+type = "float"
+required = true
+description = """
+The region's share of the body's skin, percent. Hit locations use it to place a hit nobody
+aimed (a fall of rock, a spray of fragments): a region is hit in proportion to its share of the
+side facing the source. The groups follow the Wallace rule of nines (head and neck 9, each arm 9,
+the front of the trunk 18, the back 18, each leg 18, the genitals 1; Wikipedia "Wallace rule of
+nines", read 2026-12-08) and the plan's rows sum to 100; the split inside each group is an
+ESTIMATE guided by the Lund and Browder chart (1944). A band with no skin of its own (the waist,
+where belts sit) is 0."""
+constraints = "0 or more; a plan's rows sum to 100."
+example = "2.5"
+
+[fields.reach]
+type = "string"
+required = true
+description = """
+How easily the wearer's own hands reach the outside of this region, standing. hand = it IS a
+hand; easy = the hands fall on it (chest, waist, hips, thighs, the head); awkward = a stretch or
+a twist (shoulders, sides, armpits, groin, the back); crouch = only by bending or crouching
+(knees, shins, calves, ankles, feet). The seconds each class costs are tuning, set at loadouts
+rung 6 in a data file, never in code; this column is the class only. Whatever covers the region
+(a coat over a holster) and whatever closes a container (a zip) add to it."""
+valid_values = ["hand", "easy", "awkward", "crouch"]
+example = "crouch"
+
+[fields.beneath]
+type = "string"
+required = false
+description = """
+What lies under the region that an injury there threatens, as plain ids joined by | (brain,
+eyes, airway, carotid_arteries, heart, lungs, liver, kidneys, femoral_artery, axillary_artery,
+the long bones and joints). Hit locations (loadouts rung 7) read it to choose how bad a wound
+is and which wounds a hit can leave. Blank for a band with no skin of its own."""
+constraints = "Blank or snake_case ids joined by |."
+example = "tibia"
+
+[fields.layers]
+type = "string"
+required = true
+description = """
+The layers this region offers and how many items it takes at each: layer:count joined by |, in
+the layers' order (data/characters/body_layers.csv `order`). The count is how many worn things
+can sit side by side at that layer on this region: a torso takes two mid layers (a shirt and a
+fleece) and two armor layers (mail under plate, soft armor under a carrier); fingers take eight
+rings. A layer the region does not list takes nothing there (the waist has no armor layer: faulds
+and tassets cover the hips). Only a region with a grip socket offers the held layer.
+The counts are ESTIMATES; the full-realism fit rule (bulk and room, loadouts rung 12) adds a
+check that each item has room for what is under it."""
+constraints = "layer:count joined by |; every layer in body_layers.csv; counts whole and above 0; in layer order."
+example = "skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1"
+
+[fields.description]
+type = "string"
+required = true
+description = """
+Where the region is and what is typically worn there, in plain words. Say here when the region
+is a striking surface for an unarmed strike (the shin in a roundhouse kick)."""
+constraints = "No commas. Plain English, no em dashes."
+example = "The front of the lower leg: a greave or shin guard; a shin spike. The shin strikes in a roundhouse kick"
+
+# ---------------------------------------------------------------------------
+# EXAMPLES
+# ---------------------------------------------------------------------------
+
+[[examples]]
+plan = "humanoid"
+id = "shin_l"
+name = "Left shin"
+side = "left"
+zone = "legs"
+bone = "leftLowerLeg"
+socket = ""
+look_cover = "shins"
+surface_pct = 2.5
+reach = "crouch"
+beneath = "tibia"
+layers = "skin:1|under:1|mid:1|armor:1|outer:1|load_bearing:2|cover:1"
+description = "The front of the lower leg: a greave or shin guard; a shin spike. The shin strikes in a roundhouse kick"
+
+[[examples]]
+plan = "humanoid"
+id = "hand_r"
+name = "Right hand"
+side = "right"
+zone = "hands"
+bone = "rightHand"
+socket = "grip_r"
+look_cover = "hands"
+surface_pct = 1.4
+reach = "hand"
+beneath = "hand_bones|tendons"
+layers = "skin:1|under:1|mid:1|armor:1|outer:1|held:1"
+description = "Palm and back of the hand: gloves; a gauntlet; and what the right hand holds in its grip"

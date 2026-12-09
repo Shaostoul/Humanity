@@ -169,6 +169,13 @@ equipment_slots.json + the item's declared slot; equipping moves the item
 out of inventory (unequip returns it); persisted in WorldSave where Outfit
 already persists. Delete the page-local equipped Vec.
 
+(2026-12-08: the loadout plan, docs/design/loadouts.md, carries this
+decision one step further. Worn state moves INTO the inventory as a place
+on each stack (worn at body regions and a layer, held, inside or mounted on
+another stack), so the Outfit map and equipment_slots.json both retire at
+its rung 1 and a worn item keeps its own wear and quality. The rule above,
+one owner of worn state that every screen writes to, still holds.)
+
 ### Enchantments (later, cheap)
 
 data/enchantments.csv rows are additive deltas over an equipment.csv row

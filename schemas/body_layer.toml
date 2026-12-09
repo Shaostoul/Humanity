@@ -1,0 +1,103 @@
+# HumanityOS Body Layer Schema
+# Defines the format for data/characters/body_layers.csv
+#
+# A layer is a position in the order things are worn, from the skin outward: skin, under, mid,
+# armor, outer, load-bearing, cover, and held (gripped in a hand, outside the worn stack). Each
+# body region (data/characters/body_regions.csv, schemas/body_region.toml) says how many items it
+# takes at each layer, and a worn item says which layer it sits at. On one region the items are
+# stacked in layer order, so what is at a lower layer is under what is at a higher one: a holster
+# at load-bearing is outside a coat, an ankle holster at under is beneath the trousers, a poncho
+# at cover goes over the pack. The plan: docs/design/loadouts.md.
+#
+# The order is a DEFAULT, not a law: a worn item's row may allow more than one layer (a plate
+# carrier at armor under a coat, or at load-bearing over it), and the wearer picks. Layers are
+# data (docs/design/infinite-of-x.md): a new layer is a new row and an order number.
+#
+# (First set 2026-12-08 with the loadout plan, rung 0.)
+#
+# File format: CSV (comma-separated, # lines are comments, the first other line is the header).
+# Text fields hold no commas: the file has no quoting. Line endings CRLF like the rest of data/.
+# Referenced by: data/characters/body_regions.csv (`layers`), and from loadouts rung 1
+#             data/equipment.csv (`layer`).
+#
+# NOT WIRED YET (2026-12-08): no code reads this file. It loads with body_regions.csv at loadouts
+# rung 1 (the loader request is in schemas/body_region.toml).
+
+# ---------------------------------------------------------------------------
+# FIELD DEFINITIONS
+# ---------------------------------------------------------------------------
+
+[fields.id]
+type = "string"
+required = true
+description = """
+Unique identifier, named in body_regions.csv `layers` and (from rung 1) equipment.csv `layer`.
+A renamed id must be renamed in every row that names it in the same change."""
+constraints = "snake_case, unique."
+example = "load_bearing"
+
+[fields.name]
+type = "string"
+required = true
+description = """
+English name, for Notepad readers and as the fallback for a new row. The screen shows the words
+of the en.json key `loadouts.layer.<id>` once rung 1 wires the file."""
+constraints = "Plain words, under 20 characters, no commas."
+example = "Load-bearing"
+
+[fields.order]
+type = "integer"
+required = true
+description = """
+Position from the skin outward: 0 is against the skin. On one region an item at a lower order is
+under an item at a higher order. Each order number is used once."""
+constraints = "Whole number, 0 or more, unique."
+example = "5"
+
+[fields.kind]
+type = "string"
+required = true
+description = """
+worn = part of the stack on the body; held = gripped in a hand's grip socket and not worn (the
+socket comes from the region's `socket`, a two-handed grip from data/characters/grips.ron takes
+both hands). Exactly one layer is held."""
+valid_values = ["worn", "held"]
+example = "worn"
+
+[fields.conceals]
+type = "string"
+required = true
+description = """
+Whether an item at this layer hides what is under it from other people (loadouts rung 6:
+concealment, and the visible list that is the only part of a loadout sent to other players). A
+worn item's row may say otherwise for itself (a mesh vest hides nothing; a long coat hides a
+holster at the hip). yes or no."""
+valid_values = ["yes", "no"]
+example = "yes"
+
+[fields.description]
+type = "string"
+required = true
+description = "What is worn at this layer, in plain words with examples."
+constraints = "No commas. Plain English, no em dashes."
+example = "What carries other things: belts and harnesses; chest rigs; packs; holsters and drop-leg rigs; bandoliers; an exosuit frame"
+
+# ---------------------------------------------------------------------------
+# EXAMPLES
+# ---------------------------------------------------------------------------
+
+[[examples]]
+id = "armor"
+name = "Armor"
+order = 3
+kind = "worn"
+conceals = "yes"
+description = "Protection over the clothes: mail; plate; soft body armor; helmets; greaves; a plate carrier"
+
+[[examples]]
+id = "held"
+name = "Held"
+order = 7
+kind = "held"
+conceals = "no"
+description = "Gripped in a hand and not worn: the tool or weapon in a hand's grip socket; a two-handed grip takes both hands"

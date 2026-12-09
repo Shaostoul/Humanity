@@ -259,7 +259,10 @@ from muzzle to trail, 1.7 m across the wheel hubs and 1.45 m tall on 57 in wheel
 damage the container rather than refuse an item, so the data cannot say an item is too long for a
 pack. By litres alone only the arbalest (101 L) and the cannon (9,860 L) exceed the 65 L default
 pack; in life no row in the table above fits one (a 65 L pack is about 55 to 60 cm tall), and
-neither do the six largest shields in `armor-and-shields.md`.
+neither do the six largest shields in `armor-and-shields.md`. The fix is planned in
+[docs/design/loadouts.md](../../../design/loadouts.md), section 5 (an outer size on every item,
+compartments with inner sizes, and a fit test that compares them; rung 3), and the boxes in the
+table above become those items' sizes.
 
 **Known inconsistency.** 631 of the 1,011 items.csv rows before the three 2026-12-08 blocks still
 take the formula (19 weapons, 83 tools, 48 vehicles, 38 clothing, 37 machines, 29 decorations,

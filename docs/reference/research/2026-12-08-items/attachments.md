@@ -424,6 +424,12 @@ The nearest existing material was used. This pass did not edit `data/materials.c
 Found while filling the rows and checked against the code on 2026-12-08. These are game work, not
 data, and none was built:
 
+> **The plan that answers this list: [docs/design/loadouts.md](../../../design/loadouts.md)**
+> (written the same day). Slots, layers and hit locations: its section 4 and rungs 1 and 7; worn
+> weight: rung 1; rounds and per-item state: sections 5.1 and 5.7, rung 5; the mounts themselves:
+> rung 4; litres versus length: section 5.4, rung 3. The body's regions and layers are already
+> data (`data/characters/body_regions.csv`, `body_layers.csv`).
+
 - **Nothing reads attachments.** No mount state, no armor added by a plate, no strike from a
   bayonet. The loader request is in `schemas/attachment.toml`.
 - **No waist, shoulder or across-the-chest slot.** Belts, battle belts, sword belts, bandoliers,

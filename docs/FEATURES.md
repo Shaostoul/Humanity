@@ -6694,6 +6694,20 @@ approximate and drift as data grows; run `just data-counts` for live figures.)
 - Real equipment sets (2026-12-08), each cited row by row in `docs/reference/research/2026-12-08-items/`: kitchen utensils and cookware (123 items, 13 held tools), weapons and their ammunition (142 items, 113 rows in `data/equipment.csv`), and body armor, helmets and shields (99).
 - Weapon, armor and shield attachments (2026-12-08, `attachments.md` in the same folder): 156 items (sights and scopes, lights and lasers, slings, bipods, suppressors and chokes, bayonets, magazines and loaders, scabbards, frogs, holsters and quivers, PALS pouches and belts, rifle plates and vest protectors, historical harness and helmet pieces, NVG mounts and visors, shield bosses, straps, rims and viewports). What mounts on what is data: `data/attachments.csv` (310 rows, incl. the weapon-to-ammunition map) over `data/mount_kinds.csv` (107 kinds: rails, PALS, plate pockets, bayonet lugs, calibres, vervelles, boss openings), schemas `schemas/attachment.toml` and `schemas/mount_kind.toml`. NOT WIRED YET: no code reads the two files; the runtime home is `HardpointSlot` in `crates/humanity-core/src/ecs/components.rs`.
 
+### Loadouts: the body as a host (plan and rung 0 data, 2026-12-08)
+The plan for what a character wears, holds and carries, and the loadout designer screen, after the
+operator's 2026-12-08 ask (pockets that really contain, a shoulder lamp with the gear it needs, a
+place at every part of the body, a shin spike that makes a kick deadly): `docs/design/loadouts.md`
+(the body as data, one store with a place on every stack, compartments with inner sizes, power and
+connections said in words, strikes from energy, hit locations and armor by region, worn weight in
+real numbers, the designer for every input and a phone, budgets, two modes, fifteen rungs).
+- Rung 0, data only: `data/characters/body_regions.csv` (45 humanoid regions: bone, socket, look
+  cover, skin share by the rule of nines, reach class, what lies beneath, layers offered) and
+  `data/characters/body_layers.csv` (skin, under, mid, armor, outer, load-bearing, cover, held);
+  schemas `schemas/body_region.toml` and `schemas/body_layer.toml`. NOT WIRED YET: no code reads
+  them; rung 1 loads them and retires `data/inventory/equipment_slots.json` (the eight slots, whose
+  schema `schemas/equipment_slot.toml` now describes the real file).
+
 ### Recipes Database
 ~444 recipes for crafting and construction.
 - Data: `data/recipes.csv`

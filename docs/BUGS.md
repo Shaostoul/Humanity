@@ -9054,3 +9054,9 @@ he noticed the "2+ hour task".
 - **Cause**: opening a direct message or a group keeps `activeChannel` (it is the room to go back to), and the live `chat` and `federated_chat` cases drew a line whenever its room was `activeChannel`, so with a DM open over #global a new #global line appeared inside the DM's view. The scratch pad already had the right test (`scratchPadOpen`); the room did not.
 - **Fix**: `roomViewOpen()` beside `scratchPadOpen()` (which now uses it): no DM, group or P2P group open over the room. The `chat` case draws only when it is true (after its duplicate check, so my own line's echo still marks it sent); `federated_chat` likewise. Nothing is lost: going back to the room reads it again (`closeDmView` -> `switchChannel`). The desktop app was not affected (checked): opening a DM sets `chat_active_channel` to `dm:<key>`, and `src/gui/pages/chat/rows.rs` draws only lines whose channel matches it.
 - **Held by**: `scripts/tests/room-resync-web.test.js` "a live room line is not drawn into a direct message open over the room", seen red first against the code before (drew `[1000, 2000, 3000]`, expected `[1000]`).
+
+## BUG-475: equipping a tool or weapon throws away its wear and quality (OPEN, found 2026-12-08)
+
+- **Found**: by the loadouts design agent reading the equip path (docs/design/loadouts.md, section 2); not reported by a person.
+- **Cause**: `src/engine/frame_settles.rs` (about line 596) takes the stack out of the pack with `remove_item` and keeps only its id in `outfit.equipped`; unequipping adds a fresh stack back, so wear, quality grade and any per-item state are lost on the round trip.
+- **Fix (planned)**: loadouts rung 1 keeps the whole `ItemStack` with a place tag (`Worn`/`Held`) in the one inventory, so nothing is copied out and back. A change to what a save holds: migration-guard reviews it.

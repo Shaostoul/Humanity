@@ -1,0 +1,15 @@
+# Body layers: the order things are worn in, from the skin outward (2026-12-08, loadouts rung 0).
+# Schema: schemas/body_layer.toml. Plan: docs/design/loadouts.md. Named by data/characters/body_regions.csv
+# (each region lists how many items it takes at each layer).
+# NOT WIRED YET: no code reads this file. Loadouts rung 1 reads it with body_regions.csv and retires
+# data/inventory/equipment_slots.json (the eight slots today).
+# Text fields hold no commas: the file has no quoting.
+id,name,order,kind,conceals,description
+skin,Skin,0,worn,no,On or in the skin: rings; earrings and earplugs; contact lenses; a watch; a bandage or medical patch
+under,Under,1,worn,yes,Against the skin under the clothes: briefs and bras; thermal tops and bottoms; socks; glove liners; a skullcap; an ankle holster worn under the trousers
+mid,Mid,2,worn,yes,Everyday clothes and insulation: shirts and trousers; skirts; sweaters and fleeces; a gambeson or arming doublet worn as padding under armor
+armor,Armor,3,worn,yes,Protection over the clothes: mail; plate; soft body armor; helmets; greaves; a plate carrier
+outer,Outer,4,worn,yes,The shell over clothes and armor: coats and jackets; overtrousers; a tabard or surcoat; boots and gloves
+load_bearing,Load-bearing,5,worn,no,What carries other things: belts and harnesses; chest rigs; packs; holsters and drop-leg rigs; bandoliers; an exosuit frame
+cover,Cover,6,worn,yes,Over everything else including a pack: a poncho; a cloak; a ghillie suit; a rain cover
+held,Held,7,held,no,Gripped in a hand and not worn: the tool or weapon in a hand's grip socket; a two-handed grip takes both hands
