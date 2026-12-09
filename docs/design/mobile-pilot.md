@@ -81,8 +81,8 @@ check found swipe typing and emoji failing) and C4's first rung; beside them C9 
    while he is the only person using the app).
 3. **C3 (c)'s camera for VIDEO calls,** medium (the camera for scanning codes is built: C6 (b), C11
    (c), awaiting the phone session). Calls over TLS on port 443 for networks that block UDP are built
-   (2026-12-08, C3's status below); what remains of them is the operator's: the DNS names and
-   applying the server config (call-forwarder.md, "Calls over TLS on port 443").
+   (2026-12-08, C3's status below) and live on united-humanity.us since 2026-12-09; public.guide
+   gets them with the next release (call-forwarder.md, "Calls over TLS on port 443").
 4. **C8 (c), delivered and read marks,** medium, only if the operator wants them (question 7).
 5. (Done 2026-12-08: **C10 (b)**, the language step that opens the first run in both apps, and
    **F3**, the plain-words page, linked from the first run and Settings > Safety in both apps.

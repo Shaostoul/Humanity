@@ -212,7 +212,15 @@ minutes.
 
 ### Turning it on (the operator's steps; a dispatched agent only reads the servers)
 
-Nothing in this section is live until someone does these steps on each server. It changes how the
+**Live on united-humanity.us since 2026-12-09** (done by hand, step 4, and checked from outside as below:
+the turn host answers a STUN Binding over TLS on 443). public.guide follows releases, so it gets the relay
+that reads `TURN_TLS_HOST` with the next release, and then these steps. Two lessons from that day: the
+front door first failed `nginx -t` with "could not build map_hash" (fixed in the repo: `map_hash_bucket_size
+64;` in the stream block), and united-humanity.us's live `sites-available/humanity` has drifted from
+`scripts/nginx/humanity.conf`, so only its two `listen 443 ssl;` lines were changed there (to the four lines
+the repo file uses), never the whole file copied.
+
+Nothing in this section is live on a server until someone does these steps on it. It changes how the
 whole website reaches nginx, so do it in a quiet moment, from a shell that stays open, with the
 rollback below at hand.
 

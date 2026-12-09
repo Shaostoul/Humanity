@@ -72,8 +72,8 @@ same day: "Let's not worry about a release until the work is done").
    STATUS 2026-12-08: chat pieces of mobile-pilot.md C4 (voice messages, rung 1), C11 (a)(b) and
    C12 merged, unreleased; every gap's status is now in mobile-pilot.md, read from the code. Later
    the same day: camera scanning inside the app (C6 b, C11 c) merged; calls over TCP/TLS 443 (C3)
-   merged, NOT live until the operator adds DNS for turn.united-humanity.us and turn.public.guide
-   and the server steps in docs/admin/call-forwarder.md are applied; C10 (b) and F3 built, F3's
+   merged; LIVE on united-humanity.us since 2026-12-09 (DNS added, server steps applied and checked from
+   outside); public.guide gets it with the next release; C10 (b) and F3 built, F3's
    page corrected and merged. 2026-12-09: C2 S8 merged (the phone app fetches its two map packs when
    the Maps page first needs them, about 106 MB APK instead of 189 MB); the privacy gaps (video dates,
    WebM, TIFF, the relay log) and the Notepad-editable key file merged. Still open: C2 S6,
