@@ -190,3 +190,7 @@ default for new groups, avoids all of the Q9 lines.
 - **Beside Q4:** in the first build a group can have up to 3,400 members. Past that, the summary every newcomer
   downloads at each new volume would be too big for phones to take in one piece; the app says so and invites no
   one more. This is not a limit on how long a group lives; it is lifted when village scale is built.
+
+**Option A confirmed with these lines in view (2026-12-09).** Told the three Q9 lines above and the member cap in
+plain words, he kept the choice, verbatim: "Let's just go with option A." Option B is not to be raised again for
+these reasons.
