@@ -43,9 +43,11 @@ const { execSync } = require("child_process");
 const FP = require("./lib/src-fingerprint.js");
 
 const root = path.join(__dirname, "..");
-const STABLE = path.join(root, "HumanityOS.exe");
+// "HumanityOS.exe" on Windows, "HumanityOS" elsewhere (the Linux laptop's delivery, 2026-12-09).
+const EXE = require("./lib/platform.js").EXE_NAME;
+const STABLE = path.join(root, EXE);
 const STAMP = STABLE + ".build.json";
-const BUILT = path.join(root, "target", "release", "HumanityOS.exe");
+const BUILT = path.join(root, "target", "release", EXE);
 
 const args = process.argv.slice(2);
 const warnOnly = args.includes("--warn");

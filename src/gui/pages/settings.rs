@@ -22,6 +22,9 @@ pub(crate) mod map_packs;
 /// Settings > Data > Storage's switch to portable or per-user storage, copying on a worker thread
 /// with a progress line (BUG-489).
 mod storage_switch;
+/// Settings > Account > "Open HumanityOS when I sign in to this computer" (2026-12-09), under Boot
+/// page: the computer's own start-up entry, read and changed in place.
+mod start_at_sign_in;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
@@ -851,6 +854,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     }
                 });
         });
+        // When the computer opens it at all: the start-up entry (2026-12-09).
+        start_at_sign_in::row(ui, theme, state);
 
         widgets::form_row(ui, theme, "Public key", |ui| {
             let key_display = if state.profile_public_key.is_empty() {

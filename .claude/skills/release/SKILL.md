@@ -91,6 +91,10 @@ node scripts/archive-build.js      # v<version>_HumanityOS.exe, what `just launc
 node scripts/check-delivery.js     # must say the operator's exe is this release
 ```
 
+On the Linux laptop (docs/ai/linux-dev-box.md) these archive the laptop's own build; the Windows PC
+takes the tag's exe with `just deliver-release` once the tag's Build Desktop run has uploaded it, so
+say in the release's report that it is ready for him there.
+
 Then a `recent_decisions` entry in `data/coordination/orchestrator_state.json`, PRIORITIES if
 scope moved, and `docs/outreach/since-last-update.md`. Glance at `just ci` after the push: a red
 deploy means the VPS is running stale code. The tag's Build Desktop App run ends with the server's

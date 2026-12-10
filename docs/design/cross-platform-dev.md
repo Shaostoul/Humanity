@@ -50,8 +50,9 @@ of step 4 and step 5 were built on 2026-11-20: see "Built" at the end.
 
 Still Windows-only, and why: the hand-off search (only Windows keeps an orphan's parent id, and
 the hand-off itself is a Windows delivery's), the build slot's job-object tests (a tiny link can
-end between two /proc looks), the share guard (`scripts/pc-share-guard.ps1`), the DXC pair, the
-operator's delivery scripts (`archive-build.js`, `check-delivery.js`).
+end between two /proc looks), the share guard (`scripts/pc-share-guard.ps1`), the DXC pair. The
+operator's delivery scripts (`archive-build.js`, `check-delivery.js`) work off Windows since
+2026-12-09, for the Linux development laptop (`docs/ai/linux-dev-box.md`).
 
 ## Not changed by this
 

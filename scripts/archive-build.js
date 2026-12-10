@@ -1,25 +1,40 @@
 #!/usr/bin/env node
-// Archive the release build to C:\Humanity\v{version}_HumanityOS.exe
+// Archive the release build to <repo>/v{version}_HumanityOS.exe (v{version}_HumanityOS off
+// Windows) and refresh the stable copy beside it, the one the operator launches.
 // Keeps last 5 versioned exes, purges oldest when a 6th is created.
 //
 // Usage:
 //   node archive-build.js             — archive only (kill running, copy exe)
 //   node archive-build.js --launch    — archive then launch
 //   node archive-build.js --launch-only — launch latest without archiving
+//   node archive-build.js --from-release [vX.Y.Z]
+//                                     — no compile: fast-forward this checkout, then archive the
+//                                       release's own build for this platform (the newest release
+//                                       when no tag is given), downloaded with gh
+//
+// Off Windows too since 2026-12-09 (docs/ai/linux-dev-box.md): when development runs on the
+// Linux laptop, `just deliver` there archives the laptop's own build the same way, and the
+// Windows PC, which no longer compiles, takes each release's Windows exe with --from-release
+// (`just deliver-release`), which the tag's Build Desktop workflow uploads.
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execSync, execFileSync, spawn } = require("child_process");
+const PLAT = require("./lib/platform.js");
 
+const IS_WINDOWS = process.platform === "win32";
 // Repo root — exe lives next to data/ so no duplication
 const BINDIR = path.join(__dirname, "..");
-const EXE_PATTERN = /^v(\d+)\.(\d+)\.(\d+)_HumanityOS\.exe$/;
+// "HumanityOS.exe" on Windows, "HumanityOS" elsewhere: the name cargo gives the program.
+const EXE = PLAT.EXE_NAME;
+const EXE_PATTERN = IS_WINDOWS ? /^v(\d+)\.(\d+)\.(\d+)_HumanityOS\.exe$/ : /^v(\d+)\.(\d+)\.(\d+)_HumanityOS$/;
 const MAX_VERSIONS = 5;
 // Stable, unversioned copy in the repo root. The operator pins THIS to the
 // Windows taskbar once; every build refreshes it in place so the shortcut
 // always launches the latest build, and purgeOld never touches it (it does not
-// match EXE_PATTERN). gitignored (/HumanityOS.exe). (v0.476)
-const STABLE_EXE = path.join(BINDIR, "HumanityOS.exe");
+// match EXE_PATTERN). gitignored (/HumanityOS.exe, /HumanityOS). (v0.476)
+const STABLE_EXE = path.join(BINDIR, EXE);
 
 // Semver-aware comparison for filenames like "v0.105.1_HumanityOS.exe".
 // Lexicographic sort is wrong for multi-digit components: "v0.105.1" < "v0.97.0"
@@ -56,6 +71,9 @@ function getLatestExe() {
 }
 
 function killRunning() {
+  // Off Windows nothing needs stopping: refreshStable renames the new file over the old one,
+  // which a running program may keep using (it holds the old file open until it exits).
+  if (!IS_WINDOWS) return;
   // Kill any running build whose exe we are about to overwrite: the versioned
   // archives (v*HumanityOS*) AND the stable taskbar copy (HumanityOS.exe in the
   // root). Without releasing the stable one, a build can't refresh it while the
@@ -84,12 +102,13 @@ function killRunning() {
 //
 // Written only from refreshStable, and only after the copy succeeded, so the
 // stamp can never claim a delivery that did not happen.
-function writeStamp(ver) {
-  let head = null;
-  try {
-    head = execSync("git rev-parse --short HEAD", { cwd: BINDIR, encoding: "utf8" }).trim();
-  } catch (e) {
-    /* not a checkout, or no git on PATH */
+function writeStamp(ver, head = null) {
+  if (!head) {
+    try {
+      head = execSync("git rev-parse --short HEAD", { cwd: BINDIR, encoding: "utf8" }).trim();
+    } catch (e) {
+      /* not a checkout, or no git on PATH */
+    }
   }
   const stamp = { version: ver, archived_at: new Date().toISOString(), git_head: head };
   try {
@@ -101,7 +120,21 @@ function writeStamp(ver) {
 // Refresh the stable, unversioned HumanityOS.exe (+ its signature sidecar) so
 // the operator's pinned taskbar shortcut always points at the latest build.
 // Best-effort: a lock (exe still running) is warned, not fatal.
-function refreshStable(dest, ver) {
+function refreshStable(dest, ver, head = null) {
+  if (!IS_WINDOWS) {
+    // A new file beside it, renamed over it: atomic, and a running copy keeps its old file.
+    try {
+      const fresh = STABLE_EXE + ".new";
+      fs.copyFileSync(dest, fresh);
+      fs.chmodSync(fresh, 0o755);
+      fs.renameSync(fresh, STABLE_EXE);
+      writeStamp(ver, head);
+      console.log(`  Stable: ${EXE} refreshed to v${ver}`);
+    } catch (e) {
+      console.warn(`  Could not refresh ${EXE}: ${e.message}`);
+    }
+    return;
+  }
   try {
     // killRunning() above already stopped a running stable copy, so the fast
     // path normally works. Fallback for a still-locked target: a running exe on
@@ -134,7 +167,7 @@ function refreshStable(dest, ver) {
         /* none */
       }
     }
-    writeStamp(ver);
+    writeStamp(ver, head);
     console.log(`  Stable: HumanityOS.exe refreshed to v${ver} (pin this to your taskbar)`);
   } catch (e) {
     console.warn(
@@ -188,10 +221,8 @@ function signArchive(dest) {
   }
 }
 
-function archive() {
-  const ver = getVersion();
-  const dest = path.join(BINDIR, `v${ver}_HumanityOS.exe`);
-  const src = path.join(BINDIR, "target", "release", "HumanityOS.exe");
+function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getVersion(), head = null } = {}) {
+  const dest = path.join(BINDIR, `v${ver}_${EXE}`);
 
   if (!fs.existsSync(src)) {
     console.error(
@@ -202,6 +233,7 @@ function archive() {
 
   killRunning();
   fs.copyFileSync(src, dest);
+  if (!IS_WINDOWS) fs.chmodSync(dest, 0o755);
 
   // DXC shader compiler DLLs (v0.865): the exe prefers DXC when
   // dxcompiler.dll + dxil.dll sit beside it (boot drops from ~25 s to ~5 s;
@@ -223,9 +255,84 @@ function archive() {
   console.log(`Archived: ${dest} (${mb} MB)`);
 
   signArchive(dest);
-  refreshStable(dest, ver);
+  refreshStable(dest, ver, head);
   purgeOld();
   return dest;
+}
+
+// The release asset holding this platform's program, as .github/workflows/build-desktop.yml
+// names it (HumanityOS-windows-x64.exe, HumanityOS-linux-x64, HumanityOS-macos-arm64, ...).
+function releaseAsset() {
+  const arch = process.arch === "arm64" ? "arm64" : "x64";
+  if (IS_WINDOWS) return `HumanityOS-windows-${arch}.exe`;
+  if (process.platform === "darwin") return `HumanityOS-macos-${arch}`;
+  return `HumanityOS-linux-${arch}`;
+}
+
+// The version the stable copy was last refreshed to, from its stamp; null without one.
+function stableVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(STABLE_EXE + ".build.json", "utf8")).version || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// --from-release: put a RELEASE's own build in the operator's hands, compiling nothing. For a
+// machine that no longer builds (the Windows PC once development moved to the Linux laptop,
+// docs/ai/linux-dev-box.md). The checkout is fast-forwarded first so data/ is at least the
+// release's (the program reads the data/ beside it); a checkout that cannot fast-forward is
+// left alone, never reset, and nothing is delivered.
+function fromRelease(tagArg) {
+  if (tagArg && !/^v\d+\.\d+\.\d+$/.test(tagArg)) {
+    console.error(`archive-build: ${JSON.stringify(tagArg)} is not a release tag like v0.1589.0`);
+    process.exit(2);
+  }
+  try {
+    execSync("git pull --ff-only", { cwd: BINDIR, stdio: "inherit" });
+  } catch (e) {
+    console.error("archive-build: this checkout could not fast-forward (git's words are above). Nothing was delivered.");
+    process.exit(1);
+  }
+  let tag = tagArg;
+  if (!tag) {
+    try {
+      tag = execFileSync("gh", ["release", "view", "--json", "tagName", "--jq", ".tagName"], { cwd: BINDIR, encoding: "utf8" }).trim();
+    } catch (e) {
+      console.error("archive-build: could not ask GitHub for the newest release (is gh installed and signed in? gh auth status).");
+      process.exit(1);
+    }
+  }
+  if (!/^v\d+\.\d+\.\d+$/.test(tag)) {
+    console.error(`archive-build: ${JSON.stringify(tag)} is not a release tag like v0.1589.0`);
+    process.exit(2);
+  }
+  const ver = tag.slice(1);
+  let head = null;
+  try {
+    head = execSync(`git rev-parse --short "${tag}^{commit}"`, { cwd: BINDIR, encoding: "utf8" }).trim();
+  } catch (e) {
+    /* the tag is not fetched here; the stamp falls back to HEAD */
+  }
+  if (stableVersion() === ver) {
+    console.log(`Already delivered: ${EXE} is ${tag}.`);
+    return path.join(BINDIR, `v${ver}_${EXE}`);
+  }
+  const asset = releaseAsset();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hos-release-"));
+  try {
+    try {
+      execFileSync("gh", ["release", "download", tag, "--pattern", asset, "--dir", tmp], { cwd: BINDIR, stdio: "inherit" });
+    } catch (e) {
+      fs.rmSync(tmp, { recursive: true, force: true }); // process.exit skips the finally below
+      console.error(`archive-build: ${tag} has no ${asset} yet. The tag's Build Desktop run uploads it once it finishes (gh run list --workflow build-desktop.yml); try again then.`);
+      process.exit(1);
+    }
+    console.log(`Downloaded ${asset} from ${tag}`);
+    return archive({ src: path.join(tmp, asset), ver, head });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 function launch(exePath) {
@@ -237,7 +344,11 @@ function launch(exePath) {
     process.exit(1);
   }
   console.log(`Launching ${path.basename(exePath)}`);
-  execSync(`start "" "${exePath}"`, { shell: true });
+  if (IS_WINDOWS) {
+    execSync(`start "" "${exePath}"`, { shell: true });
+  } else {
+    spawn(exePath, [], { cwd: BINDIR, detached: true, stdio: "ignore" }).unref();
+  }
 }
 
 // CLI
@@ -246,18 +357,24 @@ function launch(exePath) {
 // and archiving kills any running HumanityOS so it can overwrite the exe, so a
 // typo like `--help` used to shut the game down and silently re-archive.
 const args = process.argv.slice(2);
-const KNOWN = new Set(["--launch", "--launch-only"]);
-const unknown = args.filter((a) => !KNOWN.has(a));
+const KNOWN = new Set(["--launch", "--launch-only", "--from-release"]);
+// --from-release may take one tag after it.
+const fromAt = args.indexOf("--from-release");
+const releaseTag = fromAt >= 0 && args[fromAt + 1] && !args[fromAt + 1].startsWith("--") ? args[fromAt + 1] : null;
+const unknown = args.filter((a, i) => !KNOWN.has(a) && !(releaseTag && i === fromAt + 1));
 if (unknown.length) {
   console.error(`archive-build: unknown argument(s): ${unknown.join(" ")}`);
   console.error("");
-  console.error("usage: node scripts/archive-build.js [--launch | --launch-only]");
+  console.error("usage: node scripts/archive-build.js [--launch | --launch-only | --from-release [vX.Y.Z]]");
   console.error("  (no flag)      archive target/release -> v<version>_HumanityOS.exe, refresh HumanityOS.exe");
+  console.error("  --from-release fast-forward, then archive a release's own build (the newest without a tag); no compile");
   console.error("  --launch       archive, then launch the build just archived");
   console.error("  --launch-only  launch the newest archive, building and archiving nothing");
   process.exit(2);
 }
-if (args.includes("--launch-only")) {
+if (fromAt >= 0) {
+  fromRelease(releaseTag);
+} else if (args.includes("--launch-only")) {
   launch();
 } else if (args.includes("--launch")) {
   const dest = archive();

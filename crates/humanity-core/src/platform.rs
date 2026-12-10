@@ -11,6 +11,11 @@
 #[cfg(all(windows, feature = "native"))]
 pub mod registry;
 
+/// Opening HumanityOS when the person signs in to their computer (2026-12-09): the XDG autostart
+/// entry, the Windows Run value or the macOS launch agent, read and written for Settings > Account.
+#[cfg(feature = "native")]
+pub mod autostart;
+
 /// What this device can do (a phone build, the phone preview), and the words for what it cannot:
 /// Android rung A1, docs/design/platforms.md. Ungated: the pages and the server's words both ask.
 pub mod device;

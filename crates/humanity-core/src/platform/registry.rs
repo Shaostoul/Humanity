@@ -1,5 +1,6 @@
 //! Reading the Windows registry, and only reading: every key is opened with KEY_READ, and nothing
-//! here can create, change or delete a key or a value. Used to find where Steam is
+//! here can create, change or delete a key or a value. (HumanityOS's only registry writes, its own
+//! start-up entry, are in platform/autostart.rs, 2026-12-09.) Used to find where Steam is
 //! (`HKCU\Software\Valve\Steam`), which Steam account is signed in while Steam runs
 //! (`...\Steam\ActiveProcess`, `ActiveUser`), and which games GOG installed
 //! (`HKLM\...\GOG.com\Games`). Since 2026-10-19 the Tools page reads Windows' own
@@ -11,7 +12,7 @@
 
 use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::ERROR_SUCCESS;
-use windows::Win32::System::Registry::{RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_DWORD, REG_EXPAND_SZ, REG_SAM_FLAGS, REG_SZ, REG_VALUE_TYPE};
+use windows::Win32::System::Registry::{RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_SAM_FLAGS, REG_SZ, REG_VALUE_TYPE};
 
 /// Which of the two roots a key is under.
 #[derive(Debug, Clone, Copy)]
@@ -124,6 +125,28 @@ impl Key {
         // SAFETY: `value` holds the 4 bytes `size` says and outlives the call; `name` is NUL-ended.
         let r = unsafe { RegQueryValueExW(self.0, PCWSTR(name.as_ptr()), None, Some(&mut kind), Some(&mut value as *mut u32 as *mut u8), Some(&mut size)) };
         (r == ERROR_SUCCESS && kind == REG_DWORD && size == 4).then_some(value)
+    }
+
+    /// The bytes of the value `name` (REG_BINARY), when it is there: Task Manager's StartupApproved
+    /// mark, which says whether a start-up entry may run (platform/autostart.rs, 2026-12-09).
+    pub fn bytes(&self, name: &str) -> Option<Vec<u8>> {
+        let name = wide(name);
+        let mut kind = REG_VALUE_TYPE::default();
+        let mut size: u32 = 0;
+        // SAFETY: a size query (no buffer); `name` is NUL-ended and outlives the call.
+        let r = unsafe { RegQueryValueExW(self.0, PCWSTR(name.as_ptr()), None, Some(&mut kind), None, Some(&mut size)) };
+        if r != ERROR_SUCCESS || kind != REG_BINARY || size > MAX_VALUE_BYTES {
+            return None;
+        }
+        let mut buf = vec![0u8; size as usize];
+        let mut got = size;
+        // SAFETY: `buf` holds `got` bytes and outlives the call.
+        let r = unsafe { RegQueryValueExW(self.0, PCWSTR(name.as_ptr()), None, Some(&mut kind), Some(buf.as_mut_ptr()), Some(&mut got)) };
+        if r != ERROR_SUCCESS || kind != REG_BINARY {
+            return None;
+        }
+        buf.truncate((got as usize).min(buf.len()));
+        Some(buf)
     }
 
     /// The names of this key's sub-keys (at most 10,000).

@@ -41,8 +41,7 @@ const SCRIPTS = path.join(ROOT, "scripts");
 const WINDOWS_BY_DESIGN = {
   "scripts/lib/platform.js": "the one place that asks the OS: Windows, Linux and macOS each in its own branch",
   "scripts/lib/machine-guard.js": "its Windows process query (psQuery) and the BUG-161 priority hold are PowerShell by design; off Windows it lists through platform.js and holds nothing",
-  "scripts/archive-build.js": "the operator's Windows delivery: v<version>_HumanityOS.exe archives and C:\\Humanity\\HumanityOS.exe",
-  "scripts/check-delivery.js": "checks that same Windows delivery",
+  "scripts/archive-build.js": "the operator's delivery: on Windows a running archive is stopped (Get-Process, Stop-Process) before it is overwritten, since a running exe is locked there; off Windows the new file is renamed over it instead (2026-12-09)",
   "scripts/dxc-beside-exe.js": "DirectX 12's shader compiler beside the Windows exe; macOS and Linux render with Metal or Vulkan",
   "scripts/lib/window-state.js": "reads a Windows window's state through window-state.ps1",
 };

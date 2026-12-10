@@ -1,0 +1,88 @@
+//! Settings > Account > "Open HumanityOS when I sign in to this computer" (2026-12-09), right under
+//! Boot page: together they answer the operator's ask for a laptop that opens straight to
+//! HumanityOS on the chosen page once it is switched on (docs/ai/linux-dev-box.md).
+//!
+//! The entry is the computer's own (`humanity_core::platform::autostart`: the XDG autostart file,
+//! the Windows Run value, the macOS launch agent). This row reads it each frame it is drawn and
+//! keeps no copy, so an entry removed or disabled with the computer's own tools reads as off at
+//! once. A change that fails says why under the switch until the next change succeeds; the words
+//! wait in egui's temporary memory, not in a setting. No web twin: a web page cannot add itself to
+//! a computer's start-up list (the dual-UI note in docs/ai/linux-dev-box.md).
+
+use crate::gui::theme::Theme;
+use crate::gui::widgets::{self, with_hint};
+use crate::gui::GuiState;
+use egui::RichText;
+use humanity_core::i18n::{t, tf};
+use humanity_core::platform::autostart;
+use std::path::Path;
+
+/// Where the last failure's words wait between frames.
+fn error_id() -> egui::Id {
+    egui::Id::unique("settings_start_at_sign_in_error")
+}
+
+/// Do two paths name the same program file? Compared after resolving links and `..`, and without
+/// letter case on Windows, whose file names ignore it.
+fn same_program(a: &Path, b: &Path) -> bool {
+    let resolve = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let (a, b) = (resolve(a), resolve(b));
+    if cfg!(windows) {
+        a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+    } else {
+        a == b
+    }
+}
+
+pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let hint = state.settings.hint_display;
+    let small = |ui: &mut egui::Ui, text: &str, colour: egui::Color32| {
+        ui.label(RichText::new(text).color(colour).size(theme.font_size_small));
+    };
+    if !autostart::supported() {
+        widgets::setting_hint(ui, theme, hint, t("settings.start_at_sign_in_unsupported"));
+        return;
+    }
+
+    let launches = autostart::launches();
+    let mut on = launches.is_some();
+    let this_copy = std::env::current_exe().ok();
+    let mut result: Option<Result<(), String>> = None;
+
+    if with_hint(ui, "settings.start_at_sign_in_desc", |ui| widgets::toggle(ui, theme, t("settings.start_at_sign_in"), &mut on)) {
+        result = Some(match (on, &this_copy) {
+            (true, Some(exe)) => autostart::turn_on(exe),
+            (true, None) => Err("the running program's file could not be found".into()),
+            (false, _) => autostart::turn_off(),
+        });
+    }
+    widgets::setting_hint(ui, theme, hint, t("settings.start_at_sign_in_desc"));
+
+    // On, but for another copy (an older archive, a moved folder): say which, and offer this one.
+    if let (Some(starts), Some(exe)) = (&launches, &this_copy) {
+        if !same_program(starts, exe) {
+            small(ui, &tf("settings.start_at_sign_in_other_copy", &[("path", &starts.display())]), theme.text_muted());
+            if widgets::Button::secondary(t("settings.start_at_sign_in_use_this")).hint("settings.start_at_sign_in_use_this_hint").show(ui, theme) {
+                result = Some(autostart::turn_on(exe));
+            }
+        }
+    }
+    // Where the entry lives, so the person can find it with their computer's own tools.
+    if launches.is_some() {
+        if let Some(place) = autostart::location() {
+            small(ui, &tf("settings.start_at_sign_in_where", &[("where", &place)]), theme.text_muted());
+        }
+    }
+
+    match result {
+        Some(Ok(())) => ui.ctx().data_mut(|d| d.remove::<String>(error_id())),
+        Some(Err(reason)) => {
+            log::warn!("start at sign-in: {reason}");
+            ui.ctx().data_mut(|d| d.insert_temp(error_id(), reason));
+        }
+        None => {}
+    }
+    if let Some(reason) = ui.ctx().data(|d| d.get_temp::<String>(error_id())) {
+        small(ui, &tf("settings.start_at_sign_in_failed", &[("reason", &reason)]), theme.warning());
+    }
+}

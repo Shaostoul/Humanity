@@ -4,6 +4,12 @@
 /HumanityOS.exe.build.json
 /v*_HumanityOS.exe
 /v*_HumanityOS.exe.sig.json
+# The same delivery off Windows (the Linux dev laptop, docs/ai/linux-dev-box.md, 2026-12-09).
+/HumanityOS
+/HumanityOS.build.json
+/HumanityOS.new
+/v*_HumanityOS
+/v*_HumanityOS.sig.json
 /release-manifest.json
 /release-manifest.json.sig.json
 *.old.exe

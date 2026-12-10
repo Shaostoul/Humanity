@@ -1330,6 +1330,16 @@ deliver:
     @node scripts/archive-build.js
     @node scripts/check-delivery.js
 
+# For the Windows PC once development runs on the Linux laptop (docs/ai/linux-dev-box.md,
+# 2026-12-09): fast-forward this checkout, then archive a release's own build for this computer (the
+# newest release, or the tag given), downloaded from GitHub with gh. The tag's Build Desktop workflow
+# uploads HumanityOS-windows-x64.exe; this puts it where the launch recipe and the taskbar shortcut
+# look. A checkout that cannot fast-forward is left alone.
+#
+# Deliver a release's own build with no compile (fast-forward, download, archive)
+deliver-release tag="":
+    @node scripts/archive-build.js --from-release {{tag}}
+
 # The one question `just brief`, CI and the release tag all fail to ask.
 #
 # Is the exe the operator launches actually the work we just did?

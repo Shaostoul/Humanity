@@ -66,6 +66,9 @@ For the session the operator talks to directly (it orients, dispatches, merges, 
   (the dev MCP server in `.mcp.json`; `just mcp-smoke --boot --close` proves it end to end).
 - **bump a version, tag, release, deliver the exe to the operator, or deploy** (Version SOP, Deploy
   pipeline, VPS paths, the server recipes): `docs/ai/release.md` and the `release` skill.
+- **work on, or set up, the Linux development laptop** (your environment says `Platform: linux`;
+  what runs where, delivering to the Windows PC with `just deliver-release`, the machine rules
+  there): `docs/ai/linux-dev-box.md`.
 - **merge an agent's branch**: the `merge-agent` skill.
 - **commit a shared file that also holds another session's hunks**: `docs/ai/orchestrator.md`,
   section 8.
