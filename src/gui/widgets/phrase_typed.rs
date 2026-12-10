@@ -8,7 +8,7 @@
 //! the only sign), and the count says how many of the 24 are in.
 //!
 //! The words are only drawn: nothing here keeps or writes them anywhere. Used by the first-run
-//! restore (pages/main_menu.rs) and by Settings' restore (pages/settings.rs).
+//! restore (pages/title.rs) and by Settings' restore (pages/settings.rs).
 
 use crate::gui::theme::Theme;
 use egui::{RichText, Ui};

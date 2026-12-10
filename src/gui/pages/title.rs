@@ -1,6 +1,6 @@
-//! Main menu / onboarding screen.
+//! Title screen / onboarding screen.
 //!
-//! First-run: walks user through the language (main_menu_language.rs), welcome, server connection,
+//! First-run: walks user through the language (title_language.rs), welcome, server connection,
 //! identity setup.
 //! Returning user: shows the main hub with quick-access buttons.
 
@@ -1078,14 +1078,14 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 #[cfg(test)]
-#[path = "main_menu_restore_tests.rs"]
+#[path = "title_restore_tests.rs"]
 mod restore_tests;
 
 // The phone's offer of staying connected while closed, between the identity and ready steps
 // (2026-11-30, gap C1 of docs/design/mobile-pilot.md).
-#[path = "main_menu_stay.rs"]
+#[path = "title_stay.rs"]
 pub(crate) mod stay;
 
 // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
-#[path = "main_menu_language.rs"]
+#[path = "title_language.rs"]
 pub(crate) mod language;

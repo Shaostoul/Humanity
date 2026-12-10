@@ -1,4 +1,4 @@
-//! The first run's language step (main_menu_language.rs): first of all the steps, every language
+//! The first run's language step (title_language.rs): first of all the steps, every language
 //! file listed by its own name, a tap applies the language and Continue keeps it; the device's
 //! language preselected once. Drawn and tapped headlessly at a phone's size, as the title screen
 //! draws it. The website's twin is scripts/tests/first-run-language-web.test.js.
@@ -31,7 +31,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
     };
     ctx.run_pass(input, |ctx| {
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-test");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     })
 }
 
@@ -147,15 +147,15 @@ fn the_device_language_is_preselected_once() {
 #[test]
 fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_setup() {
     let mut state = first_run();
-    state.active_page = crate::gui::GuiPage::MainMenu;
+    state.active_page = crate::gui::GuiPage::Title;
     state.library = crate::gui::load_library(std::path::Path::new("data")).sections;
     state.onboarding_step = 0;
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, t("onboarding.protected_link"));
-    assert_eq!(state.active_page, crate::gui::GuiPage::MainMenu, "the link left the setup");
+    assert_eq!(state.active_page, crate::gui::GuiPage::Title, "the link left the setup");
     assert_eq!(
         crate::gui::bottom_strip::setup_window_slug(&ctx).as_deref(),
-        Some(crate::gui::pages::main_menu::PROTECTED_SLUG),
+        Some(crate::gui::pages::title::PROTECTED_SLUG),
         "the page did not open in a window over the setup"
     );
     // A tap beside the window, on its shade, closes it (its Close is at the end of a long page).

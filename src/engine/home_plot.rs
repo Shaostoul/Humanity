@@ -351,7 +351,7 @@ pub(crate) enum JoinStep {
 }
 
 /// The join gate. Pure. Round 4 of the 1b review: a returning player's game identifies on the
-/// main menu, so on the frame Enter World (or Play) is pressed the gate ran BEFORE the world
+/// title screen, so on the frame Enter World (or Play) is pressed the gate ran BEFORE the world
 /// loaded (lib.rs runs the co-presence block ahead of `load_world` in the same frame) and sent
 /// a join naming no ship, which the relay refused as another ship; the refusal landed after the
 /// world load had cleared refusals, and held until a reconnect. Now it waits for the world and
@@ -3204,7 +3204,7 @@ mod tests {
     }
 
     /// ROUND 4, finding 1: the join waits for the world and its ship. A returning player's game
-    /// identifies on the main menu; on the frame Enter World is pressed the co-presence block
+    /// identifies on the title screen; on the frame Enter World is pressed the co-presence block
     /// runs before `load_world` (lib.rs), so the first build joined there with no ship, the
     /// relay refused it as another ship, and the refusal held until a reconnect (the rig's menu
     /// entry: "refused=true (\"Not joining the shared world: this server has a different ship

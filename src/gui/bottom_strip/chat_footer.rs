@@ -116,7 +116,7 @@ pub(crate) fn signed_in(state: &GuiState) -> bool {
 /// Whether the footer belongs on this page: a page behind the top menu, not the Chat page, not the
 /// first-person world, not the title screen.
 pub(crate) fn on_page(page: GuiPage) -> bool {
-    !matches!(page, GuiPage::None | GuiPage::Chat | GuiPage::MainMenu)
+    !matches!(page, GuiPage::None | GuiPage::Chat | GuiPage::Title)
 }
 
 /// Whether the footer draws this frame (section 4.2's Off, all of it).

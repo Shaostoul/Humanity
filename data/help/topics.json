@@ -197,10 +197,10 @@
   },
   "native_pages": {
     "HowTo": "/how-to",
-    "MainMenu": "/",
+    "Title": "/",
     "Quests": "/onboarding",
     "Library": "/accord",
-    "Real": "/identity",
+    "Profile": "/identity",
     "ServerSettings": "/server-settings"
   }
 }

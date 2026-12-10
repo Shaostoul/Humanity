@@ -29,7 +29,7 @@ use super::theme::Theme;
 use super::{GuiPage, GuiState};
 
 /// Draw `page` into `ctx`. Returns `true` when the page is a plain tool page
-/// this table owns, `false` for the engine-bound pages (`None`, `MainMenu`)
+/// this table owns, `false` for the engine-bound pages (`None`, `Title`)
 /// whose drawing needs `EngineState` and stays inline in `lib.rs`.
 ///
 /// `theme` is `&mut` only because the Settings page edits the live theme in
@@ -47,7 +47,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     match page {
         // Engine-bound: the title screen and the in-game HUD frame need the
         // camera, the world and the renderer. They stay in lib.rs.
-        GuiPage::None | GuiPage::MainMenu => return false,
+        GuiPage::None | GuiPage::Title => return false,
         GuiPage::Settings => settings::draw(ctx, theme, state),
         GuiPage::Inventory => inventory::draw(ctx, theme, state),
         GuiPage::Chat => chat::draw(ctx, theme, state),
@@ -105,7 +105,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
 pub fn page_id(page: GuiPage) -> &'static str {
     match page {
         GuiPage::None => "none",
-        GuiPage::MainMenu => "main_menu",
+        GuiPage::Title => "title",
         GuiPage::Settings => "settings",
         GuiPage::Inventory => "inventory",
         GuiPage::Chat => "chat",
@@ -161,7 +161,7 @@ pub fn page_from_id(id: &str) -> Option<GuiPage> {
 /// missing from THIS list fails the round-trip count).
 pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::None,
-    GuiPage::MainMenu,
+    GuiPage::Title,
     GuiPage::Settings,
     GuiPage::Inventory,
     GuiPage::Chat,
@@ -204,7 +204,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
 /// The pages that need `EngineState` to draw and therefore cannot be shown on
 /// an in-world screen. Listed explicitly so the test can say "every page NOT
 /// in this list must be drawn by the table".
-pub const ENGINE_BOUND_PAGES: &[GuiPage] = &[GuiPage::None, GuiPage::MainMenu];
+pub const ENGINE_BOUND_PAGES: &[GuiPage] = &[GuiPage::None, GuiPage::Title];
 
 #[cfg(test)]
 mod tests {

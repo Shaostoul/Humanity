@@ -3,7 +3,7 @@
   "destinations": [
     {"id": "howto", "icon": "steps", "href": "/how-to", "native": "HowTo", "name": "front_door.dest_howto", "line": "front_door.dest_howto_line", "hint": "front_door.dest_howto_hint"},
     {"id": "library", "icon": "journal", "href": "/library", "native": "Library", "name": "front_door.dest_library", "line": "front_door.dest_library_line", "hint": "front_door.dest_library_hint"},
-    {"id": "game", "icon": "rocket", "href": "/download", "native": "MainMenu", "name": "front_door.dest_game", "line": "front_door.dest_game_line", "hint": "front_door.dest_game_hint"},
+    {"id": "game", "icon": "rocket", "href": "/download", "native": "Title", "name": "front_door.dest_game", "line": "front_door.dest_game_line", "hint": "front_door.dest_game_hint"},
     {"id": "chat", "icon": "chat", "href": "/?welcome=1&return=/chat", "native": "Chat", "name": "front_door.dest_chat", "line": "front_door.dest_chat_line", "hint": "front_door.dest_chat_hint"},
     {"id": "tools", "icon": "apps", "href": "/apps", "native": "Apps", "name": "front_door.dest_tools", "line": "front_door.dest_tools_line", "hint": "front_door.dest_tools_hint"},
     {"id": "mission", "icon": "heart", "href": "/humanity", "native": "Humanity", "name": "front_door.dest_mission", "line": "front_door.dest_mission_line", "hint": "front_door.dest_mission_hint"},

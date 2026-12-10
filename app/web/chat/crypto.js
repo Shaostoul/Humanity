@@ -61,14 +61,18 @@ async function generateKeypair() {
 }
 
 async function requestPersistentStorage() {
+  let granted = false;
   try {
     if (navigator.storage && navigator.storage.persist) {
-      const granted = await navigator.storage.persist();
+      granted = await navigator.storage.persist();
       console.log('Persistent storage:', granted ? 'granted' : 'denied');
-      return granted;
     }
   } catch (e) { console.warn('Persistent storage request failed:', e); }
-  return false;
+  // A browser that did not promise to keep this site's data (or cannot be asked) is said on the
+  // chat page, in plain words, with what to do (chat-storage-card.js, gap C11 (b) of
+  // docs/design/mobile-pilot.md). Other pages that load this file have no card.
+  if (typeof window !== 'undefined' && window.HosStorageCard) window.HosStorageCard.show(granted);
+  return granted;
 }
 
 /** Save key backup to localStorage as redundancy (IndexedDB can be evicted). */
@@ -1036,7 +1040,7 @@ function _dmSigPreimage(from, to, ts, text) {
 // Sealed plaintext size buckets (bytes). Must match native
 // net::dm_pq::DM_PAD_BUCKETS; scripts/tests/reach-web.test.js holds the two
 // to each other.
-const DM_PAD_BUCKETS = [256, 1024, 4096, 16384, 32768]; // 32,768 since 2026-10-12: a permit note is about 20.8 KB
+const DM_PAD_BUCKETS = [256, 1024, 4096, 16384, 32768, 65536]; // 32,768 since 2026-10-12: a permit note is about 20.8 KB; 65,536 since 2026-12-09: organisation notes (D6)
 
 // ── Contact requests ("who can reach me", step B, 2026-10-09, 10c as
 // amended in review) ──────────────────────────────────────────────────────
@@ -1140,6 +1144,10 @@ async function pqBuildDmPuts(text, partnerKey, ts, opts) {
       const cert = window.hosDmStore && hosDmStore.ready ? hosDmStore.certFor(partnerKey) : null;
       if (cert) recipientPut.friend_cert = cert;
     } catch {}
+    // A voice message says so (2026-12-08), so the relay checks the recipient's voice-message
+    // setting rather than their message one (the desktop app's chat.rs build_dm_puts). Read from
+    // the text itself, so every path that sends a voice marker flags it. Never on the self-copy.
+    if (pqFileMarkerVoiceMs(text) !== null) recipientPut.voice_message = true;
     return {
       recipientPut,
       selfPut: { type: 'dm_put', to: from, content: envSelf },
@@ -1278,11 +1286,45 @@ function pqParseFileMarker(text) {
   } catch { return null; }
 }
 
+// ── Voice messages (2026-12-08, docs/design/voice-messages.md) ──
+// A voice message is a private file like any other: one Ogg Opus file (RFC 7845), sealed and
+// uploaded the same way, its marker carrying `"voice":{"ms":N}` after the file's fields, which both
+// apps read as "draw a player row, not a file card" (the desktop's src/net/dm_pq.rs
+// build_voice_marker and file_marker_voice_ms; both are held to
+// scripts/tests/fixtures/file-marker-voice.json). Only `mime` "audio/ogg" with a whole `voice.ms`
+// above zero is a voice message: anything else shows as a file card.
+const VOICE_MIME = 'audio/ogg';
+const VOICE_FILE_NAME = 'voice-message.opus';
+
+/** The marker for a recorded voice message `ms` long: the file's fields in the desktop app's order, then its length. */
+function pqBuildVoiceMarker(meta, ms) {
+  return pqBuildFileMarker({
+    url: meta.url, k: meta.k, n: meta.n, name: VOICE_FILE_NAME, mime: VOICE_MIME, size: meta.size, voice: { ms },
+  });
+}
+
+/** A voice message's length in milliseconds from a file marker's fields, or null when it is not one. */
+function pqFileMetaVoiceMs(meta) {
+  if (!meta || typeof meta !== 'object' || meta.mime !== VOICE_MIME) return null;
+  const ms = meta.voice && typeof meta.voice === 'object' ? meta.voice.ms : null;
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
+}
+
+/** A voice message's length in milliseconds when `text` is the marker of one, else null. */
+function pqFileMarkerVoiceMs(text) {
+  return pqFileMetaVoiceMs(pqParseFileMarker(text));
+}
+
 window.pqEncryptFile = pqEncryptFile;
 window.pqDecryptFile = pqDecryptFile;
 window.pqBuildFileMarker = pqBuildFileMarker;
 window.pqParseFileMarker = pqParseFileMarker;
+window.pqBuildVoiceMarker = pqBuildVoiceMarker;
+window.pqFileMetaVoiceMs = pqFileMetaVoiceMs;
+window.pqFileMarkerVoiceMs = pqFileMarkerVoiceMs;
 window.FILE_MARKER = FILE_MARKER;
+window.VOICE_MIME = VOICE_MIME;
+window.VOICE_FILE_NAME = VOICE_FILE_NAME;
 
 /**
  * Open a v2 wire envelope with OUR OWN Kyber secret and VERIFY the inner

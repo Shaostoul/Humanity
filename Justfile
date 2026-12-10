@@ -945,7 +945,7 @@ verify-second-player:
 #     connection that comes back inside the relay's grace stands it off the plot
 #     its home came back on. --order walker-first|game-first|guest runs one, both
 #     the first two, all (the default) all three. game-first comes into the world
-#     the way a returning player does: connected and identified on the main menu
+#     the way a returning player does: connected and identified on the title screen
 #     first, then the menu's Enter World pressed (the join gate then runs before
 #     the world has loaded); walker-first by the autopilot. --entry
 #     menu|autopilot picks one for every order. About 3 minutes per order on a

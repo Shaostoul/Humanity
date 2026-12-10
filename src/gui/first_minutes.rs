@@ -13,7 +13,7 @@
 //! The steps are data, shared with the website: `data/onboarding/tour.json`
 //! (each step's title and words are keys in `data/i18n/`). The website's twin
 //! is `web/shared/onboarding-tour.js`. It builds on the first-run setup in
-//! `pages/main_menu.rs` (name, server, identity and the 24 words), which starts
+//! `pages/title.rs` (name, server, identity and the 24 words), which starts
 //! it when it finishes.
 
 use egui::{Align2, RichText, Vec2};

@@ -43,7 +43,7 @@
         "text": "tour.world_text_web"
       },
       "native": {
-        "page": "main_menu"
+        "page": "title"
       }
     },
     {

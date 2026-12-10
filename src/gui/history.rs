@@ -190,12 +190,12 @@ impl History {
 
 impl GuiState {
     /// THE way to another page (section 10.2). The world and the title screen are never steps, so
-    /// `None` and `MainMenu` go through [`enter_world`](Self::enter_world) and
+    /// `None` and `Title` go through [`enter_world`](Self::enter_world) and
     /// [`show_title`](Self::show_title).
     pub fn go(&mut self, page: GuiPage, how: How) {
         match page {
             GuiPage::None => return self.enter_world(),
-            GuiPage::MainMenu => return self.show_title(),
+            GuiPage::Title => return self.show_title(),
             _ => {}
         }
         self.note_page_left();
@@ -273,7 +273,7 @@ impl GuiState {
     /// left, and on the title screen nothing.
     pub fn escape(&mut self) {
         match self.active_page {
-            GuiPage::MainMenu => {}
+            GuiPage::Title => {}
             GuiPage::None => self.leave_world(),
             _ => {
                 if !self.back_out() {
@@ -311,7 +311,7 @@ impl GuiState {
     /// starting page) and left the same frame is noted here.
     fn note_page_left(&mut self) {
         let left = self.active_page;
-        if matches!(left, GuiPage::None | GuiPage::MainMenu) || self.history.current().map(|c| c.page) == Some(left) {
+        if matches!(left, GuiPage::None | GuiPage::Title) || self.history.current().map(|c| c.page) == Some(left) {
             return;
         }
         let at = self.observed_at(left).unwrap_or(At::Page);
@@ -332,7 +332,7 @@ impl GuiState {
 
     /// The title screen: the first screen, never a step.
     pub fn show_title(&mut self) {
-        self.active_page = GuiPage::MainMenu;
+        self.active_page = GuiPage::Title;
     }
 
     /// Show the step the history is now on.
@@ -446,7 +446,7 @@ impl GuiState {
     /// is that step's.
     pub fn note_place(&mut self) {
         let page = self.active_page;
-        if matches!(page, GuiPage::None | GuiPage::MainMenu) {
+        if matches!(page, GuiPage::None | GuiPage::Title) {
             return;
         }
         let settle = std::mem::take(&mut self.history.settle);
@@ -499,7 +499,7 @@ pub fn frame(ctx: &egui::Context, state: &mut GuiState) {
     // The room open now, kept as this server's last so a restart opens it (pages/menu/prefs.rs; a
     // saved choice, not a step: nothing about where a person went is in the history's own memory).
     crate::gui::pages::menu::prefs::remember_room(state);
-    if matches!(state.active_page, GuiPage::None | GuiPage::MainMenu) {
+    if matches!(state.active_page, GuiPage::None | GuiPage::Title) {
         return;
     }
     state.note_place();

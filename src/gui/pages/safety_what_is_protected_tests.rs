@@ -57,7 +57,7 @@ fn read_what_is_protected_is_a_real_click_that_opens_it_in_the_library() {
     assert_eq!(state.active_page, GuiPage::Library, "the click opened the Library");
     assert_eq!(
         crate::gui::pages::library::shown_doc(&state).as_deref(),
-        Some(crate::gui::pages::main_menu::PROTECTED_SLUG),
+        Some(crate::gui::pages::title::PROTECTED_SLUG),
         "the Library is open on the page"
     );
 }

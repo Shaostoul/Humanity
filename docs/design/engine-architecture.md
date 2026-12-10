@@ -137,7 +137,7 @@ src/
     theme.rs                    # Theme system (loads theme.ron, hot-reloadable)
     widgets.rs                  # Reusable widgets (buttons, panels, inputs, sliders)
     pages/
-      main_menu.rs              # Main menu page
+      title.rs                  # Title screen page
       settings.rs               # Settings page (theme, display, controls)
       inventory.rs              # Inventory management page
       chat_overlay.rs           # In-game chat overlay
@@ -1210,7 +1210,7 @@ The desktop application is a standalone Rust binary with two rendering layers:
 │  │  ┌──────────────────────────────────────────────────┐  │  │
 │  │  │  Chat overlay    Inventory     Health/status bar  │  │  │
 │  │  │  Quest tracker   Minimap       Settings panel     │  │  │
-│  │  │  Main menu       Trade window  Blueprint editor   │  │  │
+│  │  │  Title screen    Trade window  Blueprint editor   │  │  │
 │  │  └──────────────────────────────────────────────────┘  │  │
 │  ├────────────────────────────────────────────────────────┤  │
 │  │  wgpu 3D Renderer (renders behind egui)                │  │
@@ -1233,7 +1233,7 @@ The native desktop GUI uses egui (immediate-mode Rust GUI library) with:
 
 - **Theme system** -- theme.ron defines colors, spacing, fonts; hot-reloadable via FileWatcher
 - **Reusable widgets** -- buttons, panels, text inputs, sliders, consistent styling
-- **5 pages** -- main menu, settings, inventory, chat overlay, HUD
+- **5 pages** -- title screen, settings, inventory, chat overlay, HUD
 - **Integration** -- egui renders on top of wgpu, sharing the same winit window
 
 ### Communication Between Layers
@@ -1452,7 +1452,7 @@ Large fleet projects (new ship construction, station expansion, Dyson sphere seg
 
 - Standalone Rust binary with winit window, wgpu renderer, egui overlay.
 - Basic wgpu renderer: clear color, single triangle, PBR shader.
-- egui GUI: main menu, settings page, direct Rust communication (no IPC).
+- egui GUI: title screen, settings page, direct Rust communication (no IPC).
 - hecs ECS: entities, components, System trait, SystemRunner.
 - File watcher: detect changes in `data/` directory.
 

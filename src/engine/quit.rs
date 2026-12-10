@@ -1,9 +1,9 @@
 //! Leaving the app: what is written before it closes (first-hour audit 2026-10-04,
 //! docs/design/first-hour-audit-2026-10-04.md, Blocker 5).
 //!
-//! A running game has more than one way out: the window's close button, the main menu
+//! A running game has more than one way out: the window's close button, the title screen
 //! hub's Quit button and the updater's "Restart to Apply" (both of those last two set
-//! `GuiState::quit_requested`, src/gui/pages/main_menu.rs and settings.rs), and the GPU
+//! `GuiState::quit_requested`, src/gui/pages/title.rs and settings.rs), and the GPU
 //! running out of memory. Only the close button saved. The others exited at once, so up to
 //! two minutes of play since the periodic save were lost (`save_load::periodic_save_due`,
 //! every 120 s), with any build edits since the editor's last autosave. Every way out of

@@ -614,7 +614,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 
 | Desktop page | In the new menus | Verdict |
 |---|---|---|
-| The title screen (`MainMenu`) | none (at launch) | One-sided by nature; the website's twin is its front door. |
+| The title screen (`Title`) | none (at launch) | One-sided by nature; the website's twin is its front door. |
 | The world (Play) | Play | No game runs in a browser: the website's Play opens `/download`. |
 | Characters (the picker) | Play > Characters | Desktop only by nature. |
 | Worlds *(new)* | Play > Worlds | Desktop only by nature: a browser holds no saves. |

@@ -94,7 +94,7 @@ accident:
 2. **Design vs. home separation.** A *design* is a reusable template; a *home* is
    an instance built from one. Many homes can share the Fibonacci design. Confirm
    we want that two-level split (vs. a home just *being* a design).
-3. **Where does home-select live?** Candidates: the title screen (MainMenu already
+3. **Where does home-select live?** Candidates: the title screen (Title already
    has Play/Settings/Quit), and/or an in-app "Homes" surface. A first home is the
    default so nothing breaks for a single-home user.
 4. **What does a Real home show?** Likely the homestead tree with live sensor

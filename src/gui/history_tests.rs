@@ -295,7 +295,7 @@ fn escape_backs_out_of_a_page_opened_from_another() {
     assert_eq!(s.active_page, GuiPage::Settings, "the page the visit was opened from");
     s.show_title();
     s.escape();
-    assert_eq!(s.active_page, GuiPage::MainMenu, "the title screen stays");
+    assert_eq!(s.active_page, GuiPage::Title, "the title screen stays");
 }
 
 /// Entering the world is never a step: Play leaves the history where it is, leaving the world

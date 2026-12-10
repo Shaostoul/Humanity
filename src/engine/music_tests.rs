@@ -202,7 +202,7 @@ fn escape_keeps_the_world_heard_until_the_person_moves_on() {
     let (h, _) = hearing(false, kept, true, GuiPage::Chat);
     assert_eq!(h, Hearing::Page, "and coming back to the first page does not bring it back");
     assert_eq!(hearing(false, None, true, GuiPage::None).0, Hearing::World);
-    assert_eq!(hearing(true, None, true, GuiPage::MainMenu).0, Hearing::Page, "the title screen is never over the world");
+    assert_eq!(hearing(true, None, true, GuiPage::Title).0, Hearing::Page, "the title screen is never over the world");
     assert_eq!(hearing(true, None, false, GuiPage::Chat).0, Hearing::Page, "no world loaded, no world to hear");
 }
 

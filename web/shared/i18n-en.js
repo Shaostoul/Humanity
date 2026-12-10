@@ -3873,7 +3873,7 @@ window.HOS_I18N_EN = {
     "message_title": "Say hello",
     "message_text": "Open Chat, pick a channel, type a few words in the box at the bottom and press Enter. Everyone in that channel sees it. Your messages are signed with your key, so people know they are really from you.",
     "world_title": "Take your first steps",
-    "world_text": "Press Enter World on the main menu to step into the world. The first time you do, a short note shows the keys: your inventory, using what you are facing, and freeing the mouse pointer (hold Alt). Hold F1 any time to see every key.",
+    "world_text": "Press Enter World on the title screen to step into the world. The first time you do, a short note shows the keys: your inventory, using what you are facing, and freeing the mouse pointer (hold Alt). Hold F1 any time to see every key.",
     "help_title": "Help is on everything",
     "help_text": "Rest the pointer on any button or box and a short hint says what it does. A word underlined in color shows what it means when you rest the pointer on it. If the hints get in your way, choose how they show in Settings.",
     "done_title": "You are ready",

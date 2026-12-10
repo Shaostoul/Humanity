@@ -9,9 +9,11 @@
 //    photo comes out near 300 KB. A picture with see-through parts stays a PNG. The attach step
 //    says the size it will send, and "Send the original" sends the picture as it was picked. A
 //    canvas holds pixels only, so nothing hidden in the original (where it was taken, the camera)
-//    goes with the new picture; the browser applies the camera's "this way up" mark when it
-//    decodes (createImageBitmap's imageOrientation 'from-image'), so a sideways photo arrives
-//    standing up. Left alone, as on the desktop: anything not a still JPEG, PNG or WebP (an
+//    goes with the new picture, and the colour profile the browser's encoder adds of its own
+//    (Chromium's names Google) is taken out by /shared/strip-metadata.js, as from every file
+//    (BUG-477), so the copy carries nothing hidden. The browser applies the camera's "this way
+//    up" mark when it decodes (createImageBitmap's imageOrientation 'from-image'), so a sideways
+//    photo arrives standing up. Left alone, as on the desktop: anything not a still JPEG, PNG or WebP (an
 //    animated one would lose its movement), a picture within phone size whose new copy would not
 //    save a quarter, and one bigger than READ_MAX or PIXELS_MAX.
 // 2. PICTURES ON MOBILE DATA. Settings, Files in messages, "Pictures on mobile data": Load them,
@@ -21,7 +23,8 @@
 //    (Safari and Firefox have no such API), pictures load as before: the website cannot tell, and
 //    a guess would hide every picture from everyone on Wi-Fi.
 //
-// Loaded before chat-messages.js, chat-dms.js and chat-privacy.js, which call it. Node tests run
+// Loaded after /shared/strip-metadata.js and before chat-messages.js, chat-dms.js and
+// chat-privacy.js, which call it. Node tests run
 // its pure parts (scripts/tests/chat-data-saving-web.test.js); the canvas part runs in a real
 // browser (scripts/tests/chat-data-saving-browser.test.js).
 (function (root) {
@@ -157,13 +160,29 @@
       }
       const type = seeThrough ? 'image/png' : 'image/jpeg';
       const blob = await toBlob(canvas, type, seeThrough ? undefined : QUALITY);
-      if (!blob || !worthIt(fit.resized, blob.size, size)) return null;
+      if (!blob) return null;
+      // The browser's encoder adds a block of its own (BUG-477): Chromium puts its colour profile
+      // in every JPEG it saves (Skia's sRGB, whose copyright names Google), which would tell every
+      // recipient which browser sent it, and colour profiles go in every format (BUG-442). So the
+      // copy goes through the same strip as every file. A copy the strip cannot read through is
+      // not sent: the original goes through the attach step, cleaned or asked about as any file.
+      const S = stripper();
+      if (!S) return null;
+      const clean = S.stripFile(new Uint8Array(await blob.arrayBuffer()), type);
+      if (clean.unfinished || !worthIt(fit.resized, clean.bytes.length, size)) return null;
       const name = renamed(file.name, seeThrough ? 'png' : 'jpg');
-      const out = typeof File === 'function' ? new File([blob], name, { type }) : Object.assign(blob, { name });
+      const out = typeof File === 'function' ? new File([clean.bytes], name, { type }) : Object.assign(new Blob([clean.bytes], { type }), { name });
       return { file: out, width: fit.width, height: fit.height, wasWidth: w, wasHeight: h, wasSize: size };
     } catch (err) {
       return null;
     }
+  }
+
+  /** The picture strip: /shared/strip-metadata.js (HosStrip, loaded before this file), a module
+   *  under Node. Null on a page without it. */
+  function stripper() {
+    if (typeof module === 'object' && module && module.exports && typeof require === 'function') return require('../shared/strip-metadata.js');
+    return root.HosStrip || null;
   }
 
   function makeCanvas(w, h) {

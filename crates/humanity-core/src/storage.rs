@@ -20,7 +20,7 @@
 //!   lives there; the exe can sit anywhere, move, update, or be deleted
 //!   without touching the user's files.
 //! - **Undecided** — a truly fresh machine: nothing beside the exe, nothing
-//!   in the OS dir. The main menu shows the "where should HumanityOS keep
+//!   in the OS dir. The title screen shows the "where should HumanityOS keep
 //!   your files?" chooser BEFORE identity creation, so nothing is written
 //!   until the user decides. (GUI-first rule: the choice is an in-app step,
 //!   never a CLI flag.)

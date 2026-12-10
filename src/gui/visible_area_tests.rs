@@ -1,6 +1,6 @@
 //! Tests of the visible area (visible_area.rs, 2026-11-22). Each was seen to fail before it passed;
 //! what it saw red is in its comment. The pages' own scenes (the first-run restore) are in
-//! pages/main_menu_restore_tests.rs.
+//! pages/title_restore_tests.rs.
 
 use super::*;
 

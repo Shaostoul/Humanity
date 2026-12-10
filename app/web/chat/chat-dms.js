@@ -547,6 +547,9 @@ function privateFileAskWords(fromKey, meta) {
 /** The body of a message that is a file: the protected setup's line, or the card. */
 function privateFileHtml(meta, fromKey) {
   if (privateFileHidden(fromKey) && typeof protectedPictureHiddenHtml === 'function') return protectedPictureHiddenHtml();
+  // A voice message (2026-12-08): a player row, not a file card, drawn by hydratePrivateFile
+  // (chat-voice-notes.js drawPlayer, createElement and textContent only).
+  if (privateFileVoiceMs(meta) !== null) return '<div class="voice-note" data-voice-note="1"></div>';
   // The line under a file its sender's app could not check, written by hydratePrivateFile with textContent.
   const unchecked = meta && meta.unchecked === true ? '<div class="enc-attach-unchecked"></div>' : '';
   // What kind of file it is, when that deserves a word (a program, a script, an archive, a file
@@ -719,6 +722,11 @@ async function openPrivatePicture(meta) {
  */
 async function hydratePrivateFile(el, meta, fromKey) {
   if (privateFileHidden(fromKey)) return;
+  const voiceMs = privateFileVoiceMs(meta);
+  if (voiceMs !== null) {
+    hydrateVoiceNote(el && el.querySelector('.voice-note'), meta, fromKey, voiceMs);
+    return;
+  }
   const card = el && el.querySelector('.enc-attach');
   const bodyEl = card && card.querySelector('.enc-attach-body');
   if (!bodyEl) return;
@@ -816,6 +824,43 @@ async function hydratePrivateFileBody(bodyEl, meta, fromKey, card) {
   };
 }
 
+// ── Voice messages (2026-12-08, docs/design/voice-messages.md) ──
+// A voice message is a private file whose marker says `"voice":{"ms":N}` (crypto.js
+// pqFileMetaVoiceMs). It is drawn as a player row (chat-voice-notes.js drawPlayer), held to the
+// same Files in messages rules as any file: Never on the sender's profile card shows the line
+// alone; a file not accepted asks first and fetches nothing until the click; and Play fetches and
+// opens it as any private file (openPrivateFile: this device's kept copy first).
+
+/** A voice message's length in milliseconds when this file is one, else null. */
+function privateFileVoiceMs(meta) {
+  return typeof pqFileMetaVoiceMs === 'function' ? pqFileMetaVoiceMs(meta) : null;
+}
+
+/** Who sent it, by name: mine is my name; anyone else's as the member list has it. */
+function privateFileSenderName(fromKey) {
+  const mine = typeof myKey === 'string' && !!myKey && typeof fromKey === 'string' && fromKey.toLowerCase() === myKey.toLowerCase();
+  if (mine && typeof myName === 'string' && myName) return myName;
+  return typeof reachDisplayName === 'function' ? reachDisplayName(fromKey) : String(fromKey || '').slice(0, 8);
+}
+
+/** Wire a voice message's row: the line, the question, or the player. */
+function hydrateVoiceNote(box, meta, fromKey, ms) {
+  if (!box || !window.HosVoiceNotes) return;
+  const draw = () => HosVoiceNotes.drawPlayer(box, {
+    meta, ms, sender: privateFileSenderName(fromKey), open: (max) => openPrivateFile(meta, max),
+  });
+  if (privateFileAccepted(meta, fromKey)) {
+    draw();
+    return;
+  }
+  const never = privateFilePersonVerdict(meta, fromKey).id === 'never';
+  HosVoiceNotes.drawAsk(box, privateFileAskWords(fromKey, meta), never ? null : () => {
+    // This one voice message, for this page: the person's own click.
+    privateFilesAccepted.add(meta.url);
+    draw();
+  });
+}
+
 window.privateFileHtml = privateFileHtml;
 window.hydratePrivateFile = hydratePrivateFile;
 window.PRIVATE_FILE_FAILED = PRIVATE_FILE_FAILED;
@@ -831,6 +876,8 @@ function dmSafePreview(raw) {
   }
   // Encrypted attachment marker: show a friendly label, never the base64.
   const fm = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(raw) : null;
+  // A voice message: "(a voice message)", as the desktop app's list and footer say it (rows.rs preview).
+  if (fm && privateFileVoiceMs(fm) !== null && window.i18n && typeof i18n.t === 'function') return i18n.t('chat_footer.voice_message');
   if (fm) return ((fm.mime || '').startsWith('image/') ? '🔒 Photo' : '🔒 ' + (fm.name || 'File'));
   // An invitation to a group: its name, never its ticket (chat-people.js).
   const inv = typeof hosPeople !== 'undefined' ? hosPeople.parseInvite(raw) : null;

@@ -4,7 +4,7 @@
 // WebSocket disconnect auto-hangup, web push notifications for calls/DMs.
 //
 // Depends on: chat-voice-rooms.js (requestCallCredentials, relayOnlyRtcConfig,
-//   sayCallsNeedServer, getMicConstraints), app.js (ws, myKey,
+//   sayCallsNeedServer, sayCallsUnreachable, noteCallRoute, getMicConstraints), app.js (ws, myKey,
 //   addSystemMessage, esc, hosIcon, resolveSenderName, openSocket), and, when
 //   loaded, chat-notify.js (HosChatNotify.ring / ringEnded: a ring's notice, rung 3)
 //
@@ -47,10 +47,23 @@ function callCredentialsFor(peerKey) {
   return callCredentials.promise;
 }
 
-/** The call cannot go through the server: end it (telling the other side) and say why. */
-function callCannotConnect() {
+/**
+ * The call cannot go through the server: end it (telling the other side) and say why. `unreachable`:
+ * the credentials came but the relay gave no address by any route, so it is the network or the
+ * relay, not the server's setup (2026-12-08).
+ */
+function callCannotConnect(unreachable) {
   hangupCall();
-  sayCallsNeedServer();
+  if (unreachable) sayCallsUnreachable();
+  else sayCallsNeedServer();
+}
+
+/** The call bar's line saying the call goes through the server over a web connection, or none. */
+function showCallRoute(line) {
+  const el = document.getElementById('call-route-line');
+  if (!el) return;
+  el.textContent = line || '';
+  el.hidden = !line;
 }
 
 function startCall(targetKey, targetName) {
@@ -170,6 +183,11 @@ function resetCallState() {
   if (typeof callsToldDirect !== 'undefined') {
     for (const k of Array.from(callsToldDirect)) if (k.startsWith('call:')) callsToldDirect.delete(k);
   }
+  // And that it goes over a web connection, if it does (2026-12-08).
+  if (typeof callsToldWebRoute !== 'undefined') {
+    for (const k of Array.from(callsToldWebRoute)) if (k.startsWith('call:')) callsToldWebRoute.delete(k);
+  }
+  showCallRoute(null);
   isMuted = false;
   if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
   callStartTime = null;
@@ -321,16 +339,20 @@ async function setupPeerConnection(isCaller) {
   peerConnection.onicegatheringstatechange = () => {
     if (pc.iceGatheringState === 'complete' && relayAddresses === 0 && peerConnection === pc) {
       if (direct) sayCallsDirectOnly('call:' + peer);
-      else callCannotConnect();
+      else callCannotConnect(true); // credentials came: the network or the relay, not the setup
     }
   };
 
   peerConnection.onconnectionstatechange = () => {
+    // Connected over a web connection to the server (the network blocks UDP): the call bar says so.
+    if (peerConnection === pc && pc.connectionState === 'connected') {
+      noteCallRoute(pc, 'call:' + peer, (line) => { if (peerConnection === pc) showCallRoute(line); });
+    }
     if (peerConnection && (peerConnection.connectionState === 'disconnected' || peerConnection.connectionState === 'failed')) {
       // Never a direct retry: in the Private mode the call is through the
       // server or not at all.
       if (peerConnection.connectionState === 'failed' && relayAddresses === 0 && !direct) {
-        callCannotConnect();
+        callCannotConnect(true);
         return;
       }
       addSystemMessage('Call disconnected.');

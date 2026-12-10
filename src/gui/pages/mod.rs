@@ -1,6 +1,6 @@
 //! GUI pages composing widgets into full screens.
 
-pub mod main_menu;
+pub mod title;
 pub mod escape_menu;
 /// The Menu page and the one-row top bar that opens it (docs/design/navigation-redesign.md, 2026-11-30).
 pub mod menu;

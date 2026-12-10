@@ -26,7 +26,7 @@ and the Library; he is weighing an Overview page instead, or as well (section 5.
 ## 1. What exists today (read 2026-10-30)
 
 - **The app frame.** `src/lib.rs` draws, each frame: the top menu (`pages/escape_menu.rs`) on
-  every page but `None` (the first-person world) and `MainMenu` (the title screen); then the page,
+  every page but `None` (the first-person world) and `Title` (the title screen); then the page,
   through `gui/dispatch.rs`'s one table, which also adds the server strip (`pages/server_strip.rs`)
   under the menu on Media, Watch, Chat and Server Settings. In-world wall screens draw pages through
   the same table into their own textures (`gui/screen_surface.rs`), without the top menu.

@@ -162,7 +162,7 @@ pub fn kept(mute: Option<&WipMute>) -> Option<WipMute> {
 /// Library, so the bar is there while someone reads about it.
 pub fn always_here(state: &GuiState) -> bool {
     match state.active_page {
-        GuiPage::MainMenu => true,
+        GuiPage::Title => true,
         GuiPage::Library => crate::gui::pages::library::shown_doc(state).as_deref() == Some(super::DETAILS_SLUG),
         _ => false,
     }

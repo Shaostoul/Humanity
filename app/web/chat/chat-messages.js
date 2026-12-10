@@ -97,6 +97,38 @@ function applyReactionSync(targetFrom, targetTs, emoji, reactorKey) {
   renderReactions(targetFrom, targetTs);
 }
 
+/**
+ * The room's reactions as the server holds them (`list`, newest first), read again after this
+ * socket fell behind (chat-room-history.js, BUG-466 (1); the desktop's room_history.rs
+ * take_reactions). When the answer holds them all (fewer than `asked`), each line shows exactly
+ * these, so one taken back while the socket was behind is gone too; when it may have been cut
+ * short, they are only added, as on opening the room, since a line it leaves out may have some.
+ */
+function takeRoomReactions(list, asked) {
+  if (list.length >= asked) {
+    for (const r of list) applyReactionSync(r.target_from, r.target_timestamp, r.emoji, r.reactor_key);
+    return;
+  }
+  // A line bridged from another server is left as it is (the desktop leaves it too).
+  const before = Object.keys(messageReactions).filter((k) => !k.startsWith('fed:'));
+  for (const k of before) delete messageReactions[k];
+  // Oldest first, so each emoji lists its reactors in the order they reacted.
+  for (const r of list.slice().reverse()) {
+    if (!r || !r.emoji || fromBlockedKey(r.reactor_key)) continue;
+    const rKey = r.target_from + ':' + r.target_timestamp;
+    if (!messageReactions[rKey]) messageReactions[rKey] = {};
+    if (!messageReactions[rKey][r.emoji]) messageReactions[rKey][r.emoji] = new Set();
+    messageReactions[rKey][r.emoji].add(r.reactor_key);
+  }
+  // Every line whose reactions may have changed is drawn again: those that had some, and those
+  // that have some now.
+  const lines = new Set(before.concat(Object.keys(messageReactions)));
+  for (const rKey of lines) {
+    const at = rKey.lastIndexOf(':');
+    renderReactions(rKey.slice(0, at), rKey.slice(at + 1));
+  }
+}
+
 // Load reactions from the API for the current channel and apply them.
 async function loadReactionsForChannel(channelId) {
   try {
@@ -221,6 +253,8 @@ function applyEditToDOM(fromKey, timestamp, newContent) {
     bodyEl.appendChild(marker);
   }
   if (window.hosEmoji) hosEmoji.parse(bodyEl);
+  // Its words are the edited ones now, for a thread opened on it and a room read again (below).
+  if (threadParentWords.has(msgEl)) rememberThreadParent(msgEl, newContent);
 }
 
 // ── Pin System ──
@@ -561,6 +595,8 @@ function updateAttachButton() {
   const inPrivate = where.startsWith('dm:') || where.startsWith('group:');
   btn.style.display = inPrivate && !attachInPrivateAllowed() ? 'none' : '';
   if (where.startsWith('dm:')) askAcceptsFiles(where.slice(3));
+  // Voice beside it, in a DM or a group only (chat-voice-notes.js, 2026-12-08).
+  if (window.HosVoiceNotes) HosVoiceNotes.refreshButton();
 }
 window.updateAttachButton = updateAttachButton;
 
@@ -1280,6 +1316,10 @@ let currentThread = null; // { from, timestamp, author, body }
 const threadParentWords = new WeakMap();
 function rememberThreadParent(row, body) {
   if (row && typeof row === 'object' && typeof body === 'string') threadParentWords.set(row, body);
+}
+/** The words a row of the message list was drawn from, or undefined (a private row, a file). */
+function drawnWordsOf(row) {
+  return row && typeof row === 'object' ? threadParentWords.get(row) : undefined;
 }
 
 /**

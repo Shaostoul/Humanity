@@ -1528,7 +1528,7 @@ as quick starting points.
   plans the pools once for the new level; each garment then reads its shipped or pack file
   (`garment_read`) into a pool already there. The garments' sizes are noted from the data folder
   before the world is entered (`engine::look_textures::tick`), so the page shows every level from the
-  main menu. A level whose pools would pass `warn_share` (an eighth) of the card's own memory says so:
+  title screen. A level whose pools would pass `warn_share` (an eighth) of the card's own memory says so:
   what it needs, what the card has, the level that fits (the hardware-notice rule).
 - **Crouch: Hold or Toggle (6)**: Settings > Controls > Crouch, Hold by default (rung 2a's report:
   someone who cannot hold a key can crouch); a toggle flips on the key's press, never its repeats, and

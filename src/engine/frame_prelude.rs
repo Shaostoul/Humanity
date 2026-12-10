@@ -20,7 +20,7 @@ pub(crate) use humanity_core::ecs::components::{Controllable, Health, Name, Tran
 pub(crate) use humanity_core::ecs::systems::SystemRunner;
 pub(crate) use crate::gui::{GuiGameTime, GuiItemSlot, GuiPage, GuiState, GuiWeather};
 pub(crate) use crate::gui::pages::{
-    main_menu, escape_menu, chat, hud,
+    title, escape_menu, chat, hud,
 };
 pub(crate) use crate::gui::widgets::help_modal;
 pub(crate) use humanity_core::hot_reload::HotReloadCoordinator;

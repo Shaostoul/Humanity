@@ -4861,7 +4861,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
 ///      auto-connect block opens the socket on its own;
 ///   4. active_page = None -> load_world fires -> the co-presence gate sends
 ///      game_join once the socket is up.
-/// `"enter": false` stops before step 4: the game stays on the main menu, connected, the
+/// `"enter": false` stops before step 4: the game stays on the title screen, connected, the
 /// way a returning player's game sits there after its auto-connect identified it. A rig
 /// then waits for the handshake (the recorder probe's `ws_identified`) and presses the
 /// menu's own Enter World button (the ui request), so the join gate runs on the frame the
@@ -4976,7 +4976,7 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
         state.gui_state.profile_public_key.chars().take(12).collect();
     log::info!(
         "Autopilot: {} as '{}' (chat name '{}') on {} (identity {}...)",
-        if enter { "entering the world" } else { "connecting from the main menu" },
+        if enter { "entering the world" } else { "connecting from the title screen" },
         state.gui_state.character_name,
         state.gui_state.user_name,
         state.gui_state.server_url,

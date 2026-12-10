@@ -1074,7 +1074,7 @@ impl System for CraftingSystem {
         // - Automation ALWAYS requires + consumes REAL inputs, even in creative
         //   mode. Creative's free-craft bypass is a per-click manual convenience;
         //   applied here it turned every auto machine into an unbounded item
-        //   printer running from the main menu (flooding the persisted inventory
+        //   printer running from the title screen (flooding the persisted inventory
         //   and auto-firing XP/quest events). Automation exists to demonstrate
         //   material FLOW, so it uses real materials unconditionally.
         // - Each start re-validates against the NOW-current inventory right
@@ -2818,7 +2818,7 @@ mod auto_refine_tests {
     /// Review fix (2026-07-01): creative mode must NOT turn auto machines into
     /// item printers -- automation always requires real inputs, so an empty
     /// home stock produces nothing even with creative_mode on (which is the
-    /// app's default and used to mint hammers from the main menu forever).
+    /// app's default and used to mint hammers from the title screen forever).
     #[test]
     fn creative_mode_does_not_let_machines_print_items() {
         let mut data = real_data();

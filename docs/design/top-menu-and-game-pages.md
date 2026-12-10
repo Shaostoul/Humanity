@@ -18,7 +18,7 @@ operator: nothing in them is built or decided. Section 5, the Characters page re
 
 Read against main at ee0d59ee1 (v0.1547). Sources: `src/gui/pages/escape_menu.rs` (the top menu),
 `src/gui/pages/humanity.rs`, `src/gui/pages/showroom.rs` and `where_you_live.rs` (Characters),
-`src/gui/pages/main_menu.rs` (the title screen), `web/shared/shell.js` (the website's menu),
+`src/gui/pages/title.rs` (the title screen), `web/shared/shell.js` (the website's menu),
 [app-bottom-strip.md](app-bottom-strip.md) sections 5 and 7, [two-realities.md](two-realities.md),
 [play-characters.md](play-characters.md), [humanity-page.md](humanity-page.md),
 `docs/reference/ui-navigation-map.md`, `docs/PAGES.md`.
@@ -75,7 +75,7 @@ Beside the row, anchored to the window: the notices bell and the help (?) button
 **Where the buttons overlap or mislead (each read in the code today):**
 
 1. **Three doors into the world.** Play (the pairing), Characters (the picker), and the title
-   screen's "Enter World" (`main_menu.rs`, which sets the page to None and takes neither the
+   screen's "Enter World" (`title.rs`, which sets the page to None and takes neither the
    pairing nor the picker).
 2. **Four pages about "you".** Profile (body, identity, notes, wallet, market), Home (the
    homestead), Humanity's Directory (identity lookup) and, on the Sim side, Inventory. Profile's
@@ -188,7 +188,7 @@ to be the overview" with "no, three pages are".
 **Option C1: keep two buttons, make Play say what it does (recommended).** Play's hint and, on a
 wide row, its label name the pairing it repeats ("Play: Shaostoul on united-humanity.us"; with none,
 "Play: choose who and where"). Characters is unchanged. The title screen's Enter World becomes
-Play (the same pairing logic). Cost: a small increment (`escape_menu.rs`, `main_menu.rs`, words by
+Play (the same pairing logic). Cost: a small increment (`escape_menu.rs`, `title.rs`, words by
 key, a test that the title screen and Play enter the same pairing).
 
 **Option C2: one Play button with a "Change" segment.** A split button: the main part repeats the

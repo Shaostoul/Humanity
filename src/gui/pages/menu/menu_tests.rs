@@ -105,7 +105,7 @@ fn every_pages_path_starts_at_home_and_ends_at_the_page() {
     let menu = crate::gui::navigation::menu();
     let home_page = menu.desktop.iter().find(|c| c.id == menu.file.breadcrumb.home).expect("Home is a category").button.page;
     for &page in crate::gui::dispatch::ALL_PAGES {
-        if matches!(page, GuiPage::None | GuiPage::MainMenu) {
+        if matches!(page, GuiPage::None | GuiPage::Title) {
             continue;
         }
         let path = crumbs::crumbs(&menu, page, crate::gui::pages::dev_tab::FIRST_SECTION);

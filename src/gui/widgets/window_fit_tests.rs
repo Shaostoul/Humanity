@@ -122,7 +122,7 @@ fn a_tall_wide_dialog_fits_a_phone() {
 }
 
 // The first-run card with the recovery phrase showing (the onboarding window) is checked beside
-// its other phone scenes: pages/main_menu_restore_tests.rs, the_recovery_phrase_card_fits_a_phone.
+// its other phone scenes: pages/title_restore_tests.rs, the_recovery_phrase_card_fits_a_phone.
 
 /// EVERY WINDOW IS SHOWN FITTED: after each `layers::window(` under src/gui, the window is shown
 /// with `.show_fitted(`, never egui's own `.show(` (which leaves it as wide and tall as a desktop

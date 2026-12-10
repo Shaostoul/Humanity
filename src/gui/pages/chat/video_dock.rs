@@ -123,7 +123,7 @@ pub(crate) fn dock_width(room_width: f32) -> f32 {
 /// the Chat page (the title screen has no menu).
 fn page_room(ctx: &egui::Context, theme: &Theme, page: GuiPage) -> egui::Rect {
     let mut room = crate::gui::bottom_strip::room_above(ctx);
-    if page != GuiPage::MainMenu {
+    if page != GuiPage::Title {
         room.min.y += crate::gui::pages::escape_menu::rows_height(ctx, theme);
     }
     room

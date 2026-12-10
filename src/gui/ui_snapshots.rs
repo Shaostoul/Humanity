@@ -127,7 +127,7 @@ fn demo_state() -> GuiState {
     // snapshots do not change with that default (scripts/lib/rig-gameplay.js pins the same).
     s.settings.play_mode = crate::config::PlayMode::Dev;
     s.creative_mode = true;
-    // Returning-user state so the main menu shows the loaded hub, not first-run onboarding.
+    // Returning-user state so the title screen shows the loaded hub, not first-run onboarding.
     s.onboarding_complete = true;
     // Start the inventory trees expanded so snapshots show the nested contents.
     s.trees_start_collapsed = false;
@@ -511,7 +511,7 @@ pub(crate) fn render_page_png_checked(
         renderer.callback_resources.insert(crate::gui::model_view::gpu::Gpu::new(&device, &queue, format));
         // egui Windows/Areas measure their size on the first frame and only settle
         // their position on the second, so a single-frame render leaves Window-based
-        // pages (the main menu hub/onboarding, modals) blank. Run a warm-up frame,
+        // pages (the title screen hub/onboarding, modals) blank. Run a warm-up frame,
         // then capture the second — applying BOTH frames' texture deltas (the font
         // atlas is created on frame 1).
         //
@@ -3676,15 +3676,15 @@ fn snapshot_wip_strip_narrow() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_strip_title() {
-    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title", 1280, 720, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.active_page = crate::gui::GuiPage::Title;
         // The welcome (a new first run starts on the language step since 2026-12-08).
         state.onboarding_step = 0;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
-    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+    crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
 /// The chat footer (docs/design/app-bottom-strip.md section 4, rungs 2 and 3) over the Inventory
@@ -3761,16 +3761,16 @@ fn snapshot_wip_strip_windows() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_details_setup() {
-    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_details_setup", 1280, 900, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.active_page = crate::gui::GuiPage::Title;
         state.onboarding_complete = false;
         state.onboarding_step = 0;
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
-    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+    crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
 /// A mute of the snapshot's version, for the snapshots below: this session's, so no date is in the
@@ -3807,16 +3807,16 @@ fn snapshot_wip_mute_menu() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wip_strip_title_muted() {
-    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title_muted", 1280, 720, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.active_page = crate::gui::GuiPage::Title;
         state.onboarding_complete = true;
         state.wip_mute = wip_session_mute("0.0.0-snapshot");
         crate::gui::bottom_strip::mute::open_menu_for_snapshot(ctx);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
-    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+    crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
 /// Settings > Notifications with the warning muted: at the end of its Muted card, the warning's row
@@ -4210,7 +4210,7 @@ fn snapshot_onboarding_identity() {
         state.user_name = "Explorer".to_string();
         state.private_key_bytes = Some(vec![7u8; 32]);
         state.settings.seed_phrase_visible = true;
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4225,7 +4225,7 @@ fn snapshot_onboarding_ready() {
         state.onboarding_step = 3;
         state.user_name = "Explorer".to_string();
         state.server_connected = false;
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4237,8 +4237,8 @@ fn snapshot_onboarding_ready() {
 fn snapshot_first_run_language() {
     render_page_png("first_run_language", 1280, 900, |ctx, theme, state| {
         state.onboarding_complete = false;
-        state.onboarding_step = crate::gui::pages::main_menu::language::STEP;
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        state.onboarding_step = crate::gui::pages::title::language::STEP;
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4248,11 +4248,11 @@ fn snapshot_first_run_language() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_first_run_language_phone() {
     render_page_png_covered("first_run_language_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.active_page = crate::gui::GuiPage::Title;
         state.onboarding_complete = false;
-        state.onboarding_step = crate::gui::pages::main_menu::language::STEP;
+        state.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4261,16 +4261,16 @@ fn snapshot_first_run_language_phone() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_first_run_what_is_protected() {
-    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("first_run_what_is_protected", 1280, 900, |ctx, theme, state| {
-        state.active_page = crate::gui::GuiPage::MainMenu;
+        state.active_page = crate::gui::GuiPage::Title;
         state.onboarding_complete = false;
         state.onboarding_step = 0;
-        crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::main_menu::PROTECTED_SLUG, "protected_page.body");
+        crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
-    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+    crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
 #[test]
@@ -4411,33 +4411,33 @@ macro_rules! page_snapshot {
     };
 }
 
-/// The main menu prints the build version, so it is pinned to a fixed,
+/// The title screen prints the build version, so it is pinned to a fixed,
 /// plainly fake one; unpinned, this baseline changed on every release.
 /// The first-run restore on a phone (412 x 915 points, drawn at 2x) with the keyboard up and half
 /// the phrase typed (the seventh word misspelled), the box focused: the card above the keyboard,
 /// the box scrolled into view, the words numbered under it (2026-11-22, gui/visible_area.rs). The
 /// status bar and the keyboard (over the navigation bar) are painted as grey strips over what the
-/// page was not given. Its tests: pages/main_menu_restore_tests.rs.
+/// page was not given. Its tests: pages/title_restore_tests.rs.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_main_menu_restore_phone_keyboard() {
+fn snapshot_title_restore_phone_keyboard() {
     let up = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 330.0 + 48.0 };
-    render_page_png_covered("main_menu_restore_phone_keyboard", 824, 1830, 200.0, up, |ctx, theme, state| {
+    render_page_png_covered("title_restore_phone_keyboard", 824, 1830, 200.0, up, |ctx, theme, state| {
         restore_on_phone(state);
         ctx.global_style_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
-        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(crate::gui::pages::main_menu::PHRASE_BOX_ID)));
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(crate::gui::pages::title::PHRASE_BOX_ID)));
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
 /// The same with the keyboard down: the card above the navigation bar's buttons.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_main_menu_restore_phone_bars() {
+fn snapshot_title_restore_phone_bars() {
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
-    render_page_png_covered("main_menu_restore_phone_bars", 824, 1830, 200.0, bars, |ctx, theme, state| {
+    render_page_png_covered("title_restore_phone_bars", 824, 1830, 200.0, bars, |ctx, theme, state| {
         restore_on_phone(state);
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4508,17 +4508,17 @@ fn snapshot_chat_phone_landscape_keyboard() {
 
 /// The first-run card on a phone with the 24 recovery words showing (412 x 915 points, drawn at 2x,
 /// the bars painted as grey strips): the card inside the visible area (2026-11-23,
-/// widgets/window_fit.rs; its test: pages/main_menu_restore_tests.rs).
+/// widgets/window_fit.rs; its test: pages/title_restore_tests.rs).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_main_menu_phrase_phone() {
+fn snapshot_title_phrase_phone() {
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
-    render_page_png_covered("main_menu_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
+    render_page_png_covered("title_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
         state.onboarding_complete = false;
         state.onboarding_step = 2;
         state.settings.seed_phrase_visible = true;
         state.private_key_bytes = Some(vec![7u8; 32]);
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
@@ -4607,14 +4607,14 @@ fn snapshot_file_picker_phone() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_main_menu() {
-    crate::gui::pages::main_menu::set_version_for_snapshot(Some("0.0.0-snapshot"));
-    render_page_png("main_menu", 1280, 900, |ctx, theme, state| {
+fn snapshot_title() {
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    render_page_png("title", 1280, 900, |ctx, theme, state| {
         // The welcome (a new first run starts on the language step since 2026-12-08).
         state.onboarding_step = 0;
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
     });
-    crate::gui::pages::main_menu::set_version_for_snapshot(None);
+    crate::gui::pages::title::set_version_for_snapshot(None);
 }
 page_snapshot!(snapshot_humanity, "humanity", humanity, 1280, 900);
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);

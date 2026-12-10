@@ -470,7 +470,7 @@ fn settled_trades(world: &hecs::World) -> Vec<String> {
 ///
 /// "Must settle again" is done by `gui::pages::market_trades::tick`, which settles
 /// every completed trade in hand that the backpack has not (2026-10-02, round
-/// 2). The relay connects at the main menu, so a trade could settle there and
+/// 2). The relay connects at the title screen, so a trade could settle there and
 /// then be undone by Play loading the save; nothing settled it again, and the
 /// items were lost. For the same reason a rewind DROPS the queued moves: they
 /// were sized against the backpack before the load, and `tick` queues them
@@ -2844,7 +2844,7 @@ mod tests {
     }
 
     /// ROUND 4 of the 1b review, finding 4: a save written before the world loads (on quit
-    /// from the main menu, or the periodic save, neither of which waits for the world) records
+    /// from the title screen, or the periodic save, neither of which waits for the world) records
     /// the box of the save applied at startup, which its pieces still stand in (`frame_for_save`).
     /// It recorded none, so the next launch left every piece where it stood, outside the home.
     /// Once the world has loaded, the frame kept with the live ship is the one recorded.

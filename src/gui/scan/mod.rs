@@ -11,9 +11,9 @@
 //!   then the person's card, where Add sends a request only when tapped). The router's own `route`
 //!   decides first whether it is a link of ours, so a stray code (a poster's, a product's) keeps the
 //!   camera reading and says why instead of opening anything. Never a second parser.
-//! - **The code from your other device** (the first run's identity step, main_menu.rs): the
+//! - **The code from your other device** (the first run's identity step, title.rs): the
 //!   device-link code Settings, Account, Link a Device shows (net/identity.rs `device_link_url`),
-//!   read by `device_link_seed`, becomes this phone's account through `main_menu::recover_from_seed`,
+//!   read by `device_link_seed`, becomes this phone's account through `title::recover_from_seed`,
 //!   the path the 24 typed words take. It carries a whole account: its text is never logged or shown,
 //!   and is wiped once read.
 //!
@@ -358,7 +358,7 @@ pub(crate) fn take_code(state: &mut GuiState, mut text: String) -> bool {
                 if state.user_name.trim().is_empty() {
                     state.user_name = link.name.clone();
                 }
-                crate::gui::pages::main_menu::recover_from_seed(state, link.take_seed(), false);
+                crate::gui::pages::title::recover_from_seed(state, link.take_seed(), false);
                 true
             }
             None => {

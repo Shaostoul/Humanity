@@ -8,12 +8,15 @@ const ONBOARD_DONE_KEY = 'humanity_onboarding_done';
 
 /**
  * Show the multi-step onboarding wizard to a first-time visitor.
- * Steps guide them through: identity creation, recovery phrase backup,
- * what Humanity is, how to meet people, and a "you're ready" launch pad.
+ * Steps guide them through: the language (first, 2026-12-08), identity creation,
+ * recovery phrase backup, what Humanity is, how to meet people, and a "you're
+ * ready" launch pad.
  * @param {string} [mnemonic] - Pre-generated 24-word phrase (pass so we don't call generateMnemonic twice).
+ * @param {{reopened?: boolean}} [opts] - reopened from Help: the browser's language is not preselected.
  */
-async function showOnboardingWizard(mnemonic) {
+async function showOnboardingWizard(mnemonic, opts) {
   if (localStorage.getItem(ONBOARD_DONE_KEY)) return;
+  const reopened = !!(opts && opts.reopened);
 
   // The protected setup (step G, docs/design/blocking-and-safe-mode.md 10h):
   // while it is on, step 1 shows no recovery phrase, only a line saying where
@@ -28,7 +31,9 @@ async function showOnboardingWizard(mnemonic) {
   }
 
   let step = 0;
-  const TOTAL = 5;
+  // The steps, fixed for this showing (the language first when the words are here to offer it).
+  const steps = onboardSteps();
+  const TOTAL = steps.length;
 
   const overlay = document.createElement('div');
   overlay.id = 'onboarding-overlay';
@@ -40,7 +45,8 @@ async function showOnboardingWizard(mnemonic) {
   document.body.appendChild(overlay);
 
   function render() {
-    overlay.innerHTML = buildStep(step, mnemonic, phraseLocked);
+    overlay.innerHTML = buildStep(step, mnemonic, phraseLocked, steps);
+    const shown = steps[step];
     // Wire navigation buttons
     const prev = overlay.querySelector('#ob-prev');
     const next = overlay.querySelector('#ob-next');
@@ -49,8 +55,9 @@ async function showOnboardingWizard(mnemonic) {
     if (next) next.addEventListener('click', () => { if (step < TOTAL - 1) { step++; render(); } else { finish(); } });
     if (skip) skip.addEventListener('click', finish);
 
-    // Step-specific wiring
-    if (step === 0) {
+    // Step-specific wiring, by the step shown (its place moves with the language step).
+    if (shown === stepLanguage) wireStepLanguage(overlay, render);
+    if (shown === step0) {
       // "I already have an identity" -> close onboarding cleanly (so it doesn't
       // stack above the link modal's z-index) then open the device-link chooser.
       const linkExisting = overlay.querySelector('#ob-link-existing');
@@ -59,8 +66,8 @@ async function showOnboardingWizard(mnemonic) {
         if (typeof openLinkThisDeviceModal === 'function') openLinkThisDeviceModal();
       });
     }
-    if (step === 1) wireStep1(overlay, mnemonic);
-    if (step === 4) wireStep4(overlay);
+    if (shown === step1) wireStep1(overlay, mnemonic);
+    if (shown === step4) wireStep4(overlay);
   }
 
   function finish() {
@@ -69,18 +76,82 @@ async function showOnboardingWizard(mnemonic) {
   }
 
   render();
+  // The browser's language preselected, on a first run only (a reopened guide keeps the language
+  // the person chose) and only while the language is still English.
+  if (!reopened && steps[0] === stepLanguage) preselectLanguage(render);
+}
+
+// ── Step: the language, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md) ──
+// A person who cannot read the guide's words cannot find Settings to change them, so the guide asks
+// first: every language there is, each by its own name (i18n.languages(), from the language files
+// themselves), and one line saying a word not translated yet shows in English. A tap uses the
+// language at once (i18n.setLanguage keeps it for every page), so the step's words change with it.
+// The desktop app's twin is src/gui/pages/title_language.rs. Shown only when i18n.js loaded.
+
+/** The guide's steps, in order: the language first when i18n.js is here to offer it. */
+function onboardSteps() {
+  const i = typeof window !== 'undefined' ? window.i18n : null;
+  const lang = i && typeof i.languages === 'function' ? [stepLanguage] : [];
+  return lang.concat([step0, step1, step2, step3, step4]);
+}
+
+/** Escape words for the step's markup. */
+function obEsc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function stepLanguage() {
+  const i = window.i18n;
+  const now = i.getLanguage();
+  const hint = obEsc(i.t("onboarding.language_option_hint"));
+  const buttons = i.languages().map((l) => {
+    const on = l.code === now;
+    return `<button type="button" class="ob-lang" data-lang="${obEsc(l.code)}" lang="${obEsc(l.code)}" aria-pressed="${on}"
+        data-i18n-tip="onboarding.language_option_hint" data-tip-desc="${hint}"
+        style="display:block;width:100%;min-height:var(--touch-target);margin:0 0 var(--space-sm);padding:var(--space-md) var(--space-xl);
+               border-radius:var(--radius);font-size:1rem;cursor:pointer;text-align:center;
+               background:${on ? 'var(--accent)' : 'var(--bg)'};color:${on ? 'var(--text-on-accent)' : 'var(--text)'};
+               border:1px solid ${on ? 'var(--accent)' : 'var(--border)'};font-weight:${on ? '700' : '400'}">${obEsc(l.name)}</button>`;
+  }).join('');
+  return `
+    <h2 data-i18n="onboarding.language_title" style="font-size:1.4rem;font-weight:800;color:var(--accent);margin:0 0 var(--space-md)">${obEsc(i.t("onboarding.language_title"))}</h2>
+    <p data-i18n="onboarding.language_untranslated" style="font-size:.9rem;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-xl)">${i.html("onboarding.language_untranslated")}</p>
+    <div role="group" aria-label="${obEsc(i.t("onboarding.language_title"))}" style="max-width:320px;margin:0 auto">${buttons}</div>
+  `;
+}
+
+/** Each language's button uses that language, then the step is drawn again in it. */
+function wireStepLanguage(overlay, render) {
+  overlay.querySelectorAll('.ob-lang').forEach((b) => b.addEventListener('click', () => {
+    const code = b.getAttribute('data-lang');
+    if (!code || code === window.i18n.getLanguage()) return;
+    Promise.resolve(window.i18n.setLanguage(code)).then(render, render);
+  }));
+}
+
+/** The browser's language, when it names one there is a file for and the language is English. */
+function preselectLanguage(render) {
+  const i = window.i18n;
+  if (i.getLanguage() !== 'en' || typeof i.deviceChoice !== 'function') return;
+  const code = i.deviceChoice();
+  if (code && code !== 'en') Promise.resolve(i.setLanguage(code)).then(render, render);
 }
 
 // ── Step builders ────────────────────────────────────────────────────────────
 
-function buildStep(step, mnemonic, phraseLocked) {
-  const dots = Array.from({length: 5}, (_, i) =>
+function buildStep(step, mnemonic, phraseLocked, steps) {
+  steps = steps || onboardSteps();
+  const total = steps.length;
+  const dots = Array.from({length: total}, (_, i) =>
     `<span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${i === step ? 'var(--accent)' : 'var(--border)'};margin:0 3px"></span>`
   ).join('');
 
-  const content = [step0, step1, step2, step3, step4][step](mnemonic, phraseLocked);
-  const isLast  = step === 4;
+  const content = steps[step](mnemonic, phraseLocked);
+  const isLast  = step === total - 1;
   const isFirst = step === 0;
+  const stepOf = window.i18n ? window.i18n.t("onboarding.step_of", { n: step + 1, total }) : `${step + 1} / ${total}`;
+  // The language step's Continue says so in the chosen language.
+  const onLanguage = steps[step] === stepLanguage;
 
   return `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-3xl);
@@ -89,7 +160,7 @@ function buildStep(step, mnemonic, phraseLocked) {
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-2xl)">
         <div>${dots}</div>
-        <span style="font-size:.7rem;color:var(--text-muted)">${step + 1} of 5</span>
+        <span style="font-size:.7rem;color:var(--text-muted)">${stepOf}</span>
       </div>
 
       ${content}
@@ -100,12 +171,12 @@ function buildStep(step, mnemonic, phraseLocked) {
         </button>
         <div style="display:flex;gap:var(--space-lg)">
           ${!isFirst ? `<button id="ob-prev"
-            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);
+            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);min-height:var(--touch-target);
                    padding:var(--space-md) var(--space-xl);font-size:.85rem;cursor:pointer">← Back</button>` : ''}
-          <button id="ob-next"
-            style="background:var(--accent);color:var(--text-on-accent);border:none;border-radius:var(--radius);
+          <button id="ob-next"${onLanguage ? ` data-i18n-tip="onboarding.language_continue_hint" data-tip-desc="${obEsc(window.i18n.t("onboarding.language_continue_hint"))}"` : ''}
+            style="background:var(--accent);color:var(--text-on-accent);border:none;border-radius:var(--radius);min-height:var(--touch-target);
                    padding:var(--space-md) var(--space-xl);font-size:.85rem;font-weight:700;cursor:pointer">
-            ${isLast ? '🚀 Let\'s go!' : 'Next →'}
+            ${onLanguage ? obEsc(window.i18n.t("onboarding.language_continue")) : isLast ? '🚀 Let\'s go!' : 'Next →'}
           </button>
         </div>
       </div>
@@ -139,6 +210,7 @@ function step0() {
         <li>${window.i18n ? window.i18n.t("onboarding.wizard_messages_privacy") : ""}</li>
         <li>Your identity is the same on every device, as long as you back it up (we'll show you how).</li>
       </ul>
+      ${protectedPageLink()}
     </div>
 
     <!-- Escape hatch: this device auto-made a fresh identity, but the user may
@@ -155,6 +227,17 @@ function step0() {
       </button>
     </div>
   `;
+}
+
+/** "What is protected, and what is not" (2026-12-08, gap F3 of docs/design/mobile-pilot.md): the
+ *  short page in plain words, in the Library (docs/user/what_is_protected.md), opened in a new tab
+ *  so the guide stays. The desktop app's welcome step opens the same page. */
+function protectedPageLink() {
+  const i = typeof window !== 'undefined' ? window.i18n : null;
+  if (!i) return '';
+  return `<a id="ob-protected-link" href="/library#what-is-protected" target="_blank" rel="noopener"
+      data-i18n="onboarding.protected_link" data-i18n-tip="onboarding.protected_link_hint" data-tip-desc="${obEsc(i.t("onboarding.protected_link_hint"))}"
+      style="display:inline-flex;align-items:center;min-height:var(--touch-target);margin-top:var(--space-md);font-size:.85rem;color:var(--accent)">${obEsc(i.t("onboarding.protected_link"))}</a>`;
 }
 
 // ── Step 1: Recovery Phrase + Storage Options ────────────────────────────────────
@@ -188,6 +271,11 @@ function step1(mnemonic, phraseLocked) {
     </p>
 
     ${wordGrid}
+
+    <!-- What a lost device or a cleared browser keeps and loses (gap C11 (a) of
+         docs/design/mobile-pilot.md): the server holds direct messages for its
+         dm_mailbox_ttl_days, 30 by default; older ones live only in this browser. -->
+    <p class="ob-lost-device" style="font-size:.75rem;line-height:1.5;color:var(--text-muted);margin:0 0 var(--space-md)">${window.i18n ? window.i18n.t("onboarding.lost_device_web") : ""}</p>
 
     <p style="font-size:.75rem;color:var(--text-muted);margin:0 0 var(--space-lg)">Choose at least one backup method below. Two is better.</p>
 
@@ -469,5 +557,5 @@ function wireStep4(overlay) {
  */
 function reopenOnboardingWizard() {
   localStorage.removeItem(ONBOARD_DONE_KEY);
-  showOnboardingWizard();
+  showOnboardingWizard(undefined, { reopened: true });
 }

@@ -318,11 +318,11 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
         return;
     }
     // No button in the FPS view (the screen belongs to the game there, and F1 still
-    // works), and none on the title screen. MainMenu is the other page that draws no
+    // works), and none on the title screen. Title is the other page that draws no
     // nav bar, so nothing reserves the top-right corner for the button there and it
     // would land on whatever the title screen is drawing. Clear the pin in both cases:
     // leaving it set would strand a pinned panel with no visible way to dismiss it.
-    if current_context(state) == "World" || state.active_page == GuiPage::MainMenu {
+    if current_context(state) == "World" || state.active_page == GuiPage::Title {
         state.help_panel_pinned = false;
         return;
     }

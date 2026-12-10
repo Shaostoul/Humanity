@@ -407,7 +407,7 @@ const STRIP_TOP_KEY: &str = "chat_video_dock_test_strip_top";
 /// dispatch table the in-world screens share, the chat images, then the dock, the Full window and
 /// the chat videos' end of frame.
 pub(crate) fn app_frame_parts(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
-    if !matches!(state.active_page, GuiPage::None | GuiPage::MainMenu) {
+    if !matches!(state.active_page, GuiPage::None | GuiPage::Title) {
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     }
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.1550.0");

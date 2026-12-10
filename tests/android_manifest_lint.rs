@@ -421,7 +421,7 @@ fn staying_connected_comes_back_after_a_restart_only_when_turned_on() {
     assert!(follow < branch, "the receiver must follow the switch outside the stay-connected branch");
     let settings = fs::read_to_string(repo().join("src/gui/pages/settings/notifications.rs")).expect("settings/notifications.rs");
     assert!(settings.contains("stay::follow_restarts(s.stay_connected)"), "Settings' switch must turn the restart receiver on and off");
-    let first_run = fs::read_to_string(repo().join("src/gui/pages/main_menu_stay.rs")).expect("main_menu_stay.rs");
+    let first_run = fs::read_to_string(repo().join("src/gui/pages/title_stay.rs")).expect("title_stay.rs");
     assert!(first_run.contains("stay_connected::follow_restarts(true)"), "the first run's Turn on must turn the restart receiver on");
     // The windowed app takes over a connection running with no window before it reads a file.
     let start = rust.find("fn start(app: AndroidApp) {").expect("the phone's start");

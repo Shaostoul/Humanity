@@ -189,10 +189,22 @@ function applyLanguagePref() {
   });
 }
 
-// Reflect the stored language into the control on load.
+// Reflect the stored language into the control on load. Its choices are the language files
+// themselves, each by its own name (i18n.languages(), 2026-12-08), never a list written here: the
+// markup holds English alone, so a new data/i18n/<code>.json appears with no change to this page.
 function reflectLanguagePref() {
   var sel = document.getElementById('pref-language');
   if (!sel || !window.i18n) return;
+  if (typeof window.i18n.languages === 'function') {
+    window.i18n.languages().forEach(function (l) {
+      if ([].some.call(sel.options, function (o) { return o.value === l.code; })) return;
+      var opt = document.createElement('option');
+      opt.value = l.code;
+      opt.textContent = l.name;
+      opt.lang = l.code;
+      sel.appendChild(opt);
+    });
+  }
   var lang = window.i18n.getStoredLanguage();
   // Only override the control if the stored language is one of its options.
   if (lang && [].some.call(sel.options, function (o) { return o.value === lang; })) {
@@ -763,7 +775,7 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1589.0 · ' + new Date().getFullYear();
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1589.1 · ' + new Date().getFullYear();
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons

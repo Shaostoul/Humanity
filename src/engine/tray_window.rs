@@ -4,7 +4,7 @@
 //! window instead.
 //!
 //! - **Hiding** first leaves the world and saves it, the way quitting saves (`quit::save_game`): the
-//!   game is put back on the main menu and out of a server's shared world (`game_leave`, so nobody
+//!   game is put back on the title screen and out of a server's shared world (`game_leave`, so nobody
 //!   sees a frozen figure), so a hidden window never simulates or renders a world.
 //! - **While hidden** no frame is drawn: `about_to_wait` stops asking for redraws and the
 //!   RedrawRequested arm returns at once (src/lib.rs), so the GPU does nothing. Four times a
@@ -267,7 +267,7 @@ fn hide_window(window: &winit::window::Window) {
     }
 }
 
-/// The world left the way quitting leaves it: saved, out of the shared world, and the main menu
+/// The world left the way quitting leaves it: saved, out of the shared world, and the title screen
 /// in front, so nothing of it runs while hidden or shows the moment the window comes back.
 fn leave_world(state: &mut EngineState) {
     if state.world_loaded {

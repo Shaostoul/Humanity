@@ -121,7 +121,7 @@
   ],
   "outside": [
     { "id": "world", "page": "none", "why": "The world itself, first person: the Enter the world button on Play's hub and the Characters picker's Enter go in (section 11: entering the world is never a menu step)." },
-    { "id": "title_screen", "page": "main_menu", "why": "The title screen, shown at launch; never in a menu (section 3)." },
+    { "id": "title_screen", "page": "title", "why": "The title screen, shown at launch; never in a menu (section 3)." },
     { "id": "relay_control", "label": "nav.relay_control", "hint": "nav.relay_control_hint", "page": "relay_control", "why": "The servers you run (the Relay Control page), opened from the chat's sidebar: it becomes the Servers page's Yours part when Servers is built (section 8, rung 7). Its words name it in the breadcrumb." },
     { "id": "menu", "label": "nav.menu", "hint": "nav.menu_hint", "page": "menu", "web": "/menu", "why": "The Menu page, every page in one list (docs/design/navigation-redesign.md section 4): the top bar's Menu button opens it, so it is never a row of its own. The website's /menu since 2026-12-01 (section 11)." },
     { "id": "front_door", "web": "/", "why": "The website's front door: shell.js draws it itself at the row's left end (section 3: it becomes the site's name)." },

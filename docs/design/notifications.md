@@ -379,7 +379,7 @@ to the right click menu a button for mute that opens to the available options."
   - the world is left first, the way quitting leaves it: saved (`quit::save_game`, the game's
     half of `save_before_exit`; the run's temporary files stay, it is not an exit), out of a
     server's shared world (`game_leave`, so nobody sees a frozen figure; entering the world again
-    joins afresh), and the main menu in front. The game has no "Leave" of its own to reuse (the
+    joins afresh), and the title screen in front. The game has no "Leave" of its own to reuse (the
     Escape key toggles between the world and the last page), so this is it;
   - **every call and voice room is left, and the microphone closed** (the critic's review of part
     2, 2026-10-31; part 2 as merged hid the window with the call still up: the capture thread kept
@@ -938,7 +938,7 @@ notices grouped per conversation in the notification centre.
   real toast, the dot and "Notices: 1 not opened yet"; the per-user registration gained
   `CustomActivator`; another process calling the activator by its CLSID with that notice's token
   (as Windows does on a click, with no `LocalServer32` registered) opened Chat on the
-  conversation; closing from the world saved it, put the main menu in front, hid the window (no
+  conversation; closing from the world saved it, put the title screen in front, hid the window (no
   frame for 15 s, no CPU used in 5 s, the reconnect countdown still running), and showed the
   "still running" notice once; Mute for 1 hour from the menu wrote `everything` in `config.json`
   and turned the menu into "Muted until 11:09" and Unmute; the icon brought the window back
@@ -956,7 +956,7 @@ conversation, and joining the village server must not mean typing its address.
 
 **What was built.**
 
-1. **The first run offers staying connected, once** (`src/gui/pages/main_menu_stay.rs`). On a phone,
+1. **The first run offers staying connected, once** (`src/gui/pages/title_stay.rs`). On a phone,
    right after the person chose a server on the server step (with no server, nothing could
    arrive), a step between the identity step and the ready step asks "Get messages while
    HumanityOS is closed?" with what it does and costs in plain words (a small connection stays
@@ -1053,7 +1053,7 @@ and no Android Rust target; the Java compiles on GitHub's runner, `android/build
 
 The tests that hold the rest: `src/links/tests.rs` (the router, the join link never connecting
 without the yes, a notice's extras reaching its conversation),
-`src/gui/pages/main_menu_stay_tests.rs` (the offer shown once, off unless chosen),
+`src/gui/pages/title_stay_tests.rs` (the offer shown once, off unless chosen),
 `crates/humanity-core/src/platform/android_java.rs` (the notice's PendingIntent and `Arrive`'s
 doors, the battery list), `tests/android_manifest_lint.rs` (the private activity, the one link
 filter, `<queries>`), `scripts/tests/chat-reach-web.test.js` (the iPhone card, the join page's link

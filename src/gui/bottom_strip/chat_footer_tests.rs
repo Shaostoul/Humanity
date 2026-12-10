@@ -91,7 +91,7 @@ fn the_footer_is_drawn_on_a_page_and_not_on_chat_or_in_the_world() {
     assert!((SCREEN.y - f.page_bottom - f.strip_h).abs() < 0.5, "the page's room ends where the strip begins");
     assert!(drawn_text(&f.out, t("chat_footer.open_in_chat")).is_some(), "the footer's line is drawn");
 
-    for page in [GuiPage::Chat, GuiPage::MainMenu] {
+    for page in [GuiPage::Chat, GuiPage::Title] {
         let (ctx, theme) = ctx_theme();
         let mut s = state_on(page, Mode::Folded);
         let f = settle(&ctx, &theme, &mut s);

@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <style>
     /* Web mirror of the native Library page (src/gui/pages/library.rs): a
        document tree on the left, the reader on the right, and a Dictionary
@@ -223,11 +224,57 @@
       .lib-rail { flex:none; width:100%; position:static; border-right:none; border-bottom:1px solid var(--border); padding-right:0; padding-bottom:var(--space-md); }
     }
     @media (prefers-reduced-motion: reduce) { .lib-cat-arrow { transition:none; } }
+
+    /* ── Things: the catalog of every thing the data holds (2026-12-08) ──
+       web/pages/library-things.js draws it; the native twin is src/gui/pages/library/things_view.rs
+       and things_entry.rs. The tiles, the table, the badges and the folds are list-views.css's. */
+    .lib-special-doc { padding-left:0 !important; font-weight:600; }
+    .things-head { display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap; margin-bottom:var(--space-xs); }
+    .things-title { font-size:var(--text-xl); font-weight:700; color:var(--text); margin:0; }
+    .things-intro { color:var(--text-muted); font-size:var(--text-sm); max-width:72ch; margin:0 0 var(--space-sm); }
+    .things-search { max-width:420px; }
+    .things-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:var(--space-sm) 0 var(--space-md); }
+    .things-sort { background:var(--bg-card); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); padding:5px 8px; font-family:inherit; font-size:var(--text-sm); }
+    .things-count { color:var(--text-muted); font-size:var(--text-sm); }
+    .things-problem { color:var(--warning); font-size:var(--text-sm); }
+    .things-tiles { --card-min:200px; }
+    .things-tile { text-align:left; font-family:inherit; color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+    .things-tile:hover, .things-row:hover { background:var(--bg-tertiary); }
+    .things-where { color:var(--accent); font-size:var(--text-sm); }
+    .things-fact, .things-text { color:var(--text-secondary); font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+    .things-rows { display:flex; flex-direction:column; }
+    .things-row { display:block; width:100%; text-align:left; background:none; border:none; border-radius:var(--radius); padding:var(--space-xs) var(--space-sm); font-family:inherit; color:var(--text); cursor:pointer; }
+    .things-row:nth-child(even) { background:var(--row-stripe); }
+    .things-row-top { display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap; }
+    .things-row .things-fact { color:var(--text-muted); }
+    .things-table-box { overflow-x:auto; }
+    .things-th { background:none; border:none; font:inherit; font-weight:700; color:var(--text-secondary); cursor:pointer; padding:0; text-align:left; }
+    th .things-th.on { color:var(--accent); }
+    .things-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    .things-name { background:none; border:none; font:inherit; font-weight:700; color:var(--text); cursor:pointer; padding:0; text-align:left; margin-right:var(--space-xs); }
+    .things-name:hover { color:var(--accent); }
+    .things-entry { max-width:80ch; }
+    .things-entry-name { font-size:var(--text-2xl); font-weight:700; color:var(--text); margin:var(--space-md) 0 2px; }
+    .things-made-up-note { color:var(--warning); font-size:var(--text-sm); }
+    .things-text-big { color:var(--text); line-height:1.6; }
+    .things-section { font-size:var(--text-base); color:var(--text); border-bottom:1px solid var(--border); padding-bottom:4px; margin:var(--space-lg) 0 var(--space-sm); }
+    .things-field { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-sm); margin:4px 0; }
+    .things-label { color:var(--text-muted); font-size:var(--text-sm); }
+    .things-value { color:var(--text); }
+    .things-unlisted { color:var(--text-secondary); font-size:var(--text-sm); }
+    .things-range { display:flex; align-items:center; gap:var(--space-sm); color:var(--text-muted); font-size:var(--text-sm); margin:0 0 6px; }
+    .things-range-track { display:inline-block; width:120px; height:4px; border-radius:2px; background:var(--bg-tertiary); }
+    .things-range-fill { display:block; height:100%; min-width:4px; border-radius:2px; background:var(--accent); }
+    .things-muted { color:var(--text-muted); font-size:var(--text-sm); margin:var(--space-xs) 0; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<!-- Before the page's scripts, so the Dictionary and Things reuse its copy of glossary.json. -->
+<script src="/shared/glossary.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="library"></script>
 <script src="/shared/defaults.js"></script>
@@ -259,6 +306,7 @@
 </div>
 
 <script src="/pages/library-order.js"></script>
+<script src="/pages/library-things.js"></script>
 <script src="/pages/library-app.js"></script>
 </body>
 </html>

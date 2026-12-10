@@ -243,5 +243,5 @@ fn place_of_finds_each_page_in_its_row() {
     assert_eq!(menu.place_of(GuiPage::Dev, "dev"), Some((dev, None)));
     assert_eq!(menu.place_of(GuiPage::BugReport, "claude"), Some((dev, Some(item(dev, "bugs")))));
     assert_eq!(menu.place_of(GuiPage::RelayControl, ""), None);
-    assert_eq!(menu.place_of(GuiPage::MainMenu, ""), None);
+    assert_eq!(menu.place_of(GuiPage::Title, ""), None);
 }

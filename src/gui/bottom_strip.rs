@@ -125,7 +125,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     draw_for_version(ctx, theme, state, VERSION);
 }
 
-/// [`draw`] with the version given, so a snapshot can pin it (the main menu's snapshot pins its
+/// [`draw`] with the version given, so a snapshot can pin it (the title screen's snapshot pins its
 /// version the same way; unpinned, the picture would change with every release).
 pub(crate) fn draw_for_version(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, version: &str) {
     draw_at(ctx, theme, state, version, mute::now_secs());
@@ -272,7 +272,7 @@ const DETAILS_WINDOW: &str = "hos_wip_details";
 /// The first-run setup: the title screen before `onboarding_complete` (name, server, identity and
 /// the 24 words). Nothing may lead out of it before the person has an identity.
 fn in_first_run_setup(state: &GuiState) -> bool {
-    state.active_page == GuiPage::MainMenu && !state.onboarding_complete
+    state.active_page == GuiPage::Title && !state.onboarding_complete
 }
 
 /// The Library page open in its window over the setup, if one is: its slug, and the key of the
@@ -525,11 +525,11 @@ mod tests {
         let lib = crate::gui::load_library(std::path::Path::new("data"));
         let mut state = GuiState::default();
         state.library = lib.sections;
-        state.active_page = GuiPage::MainMenu;
+        state.active_page = GuiPage::Title;
         state.onboarding_complete = false;
         let ctx = crate::gui::headless::context();
         open_details(&ctx, &mut state);
-        assert_eq!(state.active_page, GuiPage::MainMenu, "the setup is still what shows");
+        assert_eq!(state.active_page, GuiPage::Title, "the setup is still what shows");
         assert!(state.history.is_empty(), "and nothing was made a step to come back to");
         assert!(details_window_open(&ctx), "the document opened in a window over the setup");
         // Drawn headless: the window shows the document's own words, then Close shuts it.

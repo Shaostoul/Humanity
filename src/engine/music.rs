@@ -83,7 +83,7 @@ pub(crate) fn hearing(was_in_world: bool, kept: Option<GuiPage>, world_loaded: b
     if world_loaded && page == GuiPage::None {
         return (Hearing::World, None);
     }
-    if world_loaded && page != GuiPage::MainMenu && (was_in_world || kept == Some(page)) {
+    if world_loaded && page != GuiPage::Title && (was_in_world || kept == Some(page)) {
         return (Hearing::OverWorld, Some(page));
     }
     (Hearing::Page, None)

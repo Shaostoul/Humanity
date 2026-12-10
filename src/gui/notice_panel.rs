@@ -34,7 +34,7 @@ const PANEL_WIDTH: f32 = 340.0;
 
 /// Should the bell show: every page with the header, never the world view or the title screen.
 fn shows(state: &GuiState) -> bool {
-    !matches!(state.active_page, GuiPage::None | GuiPage::MainMenu)
+    !matches!(state.active_page, GuiPage::None | GuiPage::Title)
 }
 
 /// The bell, and the panel while it is open. Called right after the nav bar.

@@ -62,9 +62,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // uploaded a few a frame, so the reaction panel's first opening draws nothing on the frame
         // (gui/widgets/emoji/warm.rs; docs/design/emoji.md "Drawn ahead, gradually").
         crate::gui::widgets::emoji::warm::frame(ctx, state.theme.font_size_body);
-        // Show RGB nav bar on all pages except None and MainMenu
+        // Show RGB nav bar on all pages except None and Title
         match state.gui_state.active_page {
-            GuiPage::None | GuiPage::MainMenu => {}
+            GuiPage::None | GuiPage::Title => {}
             // A phone's Chat being typed in on a screen too short for the menus (the phone turned,
             // the keyboard up) leaves them out until the keyboard goes down (pages/chat/phone.rs).
             page if crate::gui::pages::chat::typing_on_short_screen(ctx, &state.theme, page) => {}
@@ -83,8 +83,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // in gui::dispatch, which the in-world screens share,
         // so a wall screen can show exactly what this can.
         match state.gui_state.active_page {
-            GuiPage::MainMenu => {
-                main_menu::draw(ctx, &state.theme, &mut state.gui_state);
+            GuiPage::Title => {
+                title::draw(ctx, &state.theme, &mut state.gui_state);
             }
             GuiPage::None => {}
             page => {
@@ -556,7 +556,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (gui/world_entry.rs `world_notice`, BUG-316).
         state.gui_state.decision_open = crate::gui::layers::deciding(ctx);
     });
-    // Quit from the main menu hub or the updater's Restart to Apply
+    // Quit from the title screen hub or the updater's Restart to Apply
     // (first-hour audit 2026-10-04, Blocker 5): the save the close
     // button runs, then exit. Out here, not in the egui closure above,
     // because the save takes the whole state, which that closure holds.

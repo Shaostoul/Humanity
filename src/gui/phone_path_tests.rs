@@ -183,9 +183,9 @@ fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiSt
 /// The first-run card as a phone shows it (the title screen, no top menu).
 fn first_run_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(|ctx, theme, state| {
-        state.active_page = GuiPage::MainMenu;
+        state.active_page = GuiPage::Title;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-phone");
-        crate::gui::pages::main_menu::draw(ctx, theme, state);
+        crate::gui::pages::title::draw(ctx, theme, state);
         if state.passphrase_needed {
             crate::gui::pages::passphrase_modal::draw(ctx, theme, state);
         }
@@ -208,7 +208,7 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 fn scenes() -> Vec<Scene> {
     let mut out = vec![
         // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
-        first_run("first_run_language", |s| s.onboarding_step = crate::gui::pages::main_menu::language::STEP),
+        first_run("first_run_language", |s| s.onboarding_step = crate::gui::pages::title::language::STEP),
         first_run("first_run_welcome", |s| s.onboarding_step = 0),
         // The welcome's "What is protected, and what is not" (2026-12-08, gap F3): the Library's
         // page in a window over the setup.
@@ -216,13 +216,13 @@ fn scenes() -> Vec<Scene> {
             name: "first_run_what_is_protected".into(),
             held: true,
             setup: Box::new(|s| {
-                s.active_page = GuiPage::MainMenu;
+                s.active_page = GuiPage::Title;
                 s.onboarding_complete = false;
                 s.onboarding_step = 0;
                 s.library = crate::gui::load_library(std::path::Path::new("data")).sections;
             }),
             draw: Box::new(|ctx, theme, state| {
-                crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::main_menu::PROTECTED_SLUG, "protected_page.body");
+                crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
                 (first_run_draw())(ctx, theme, state);
             }),
         },
@@ -249,7 +249,7 @@ fn scenes() -> Vec<Scene> {
         // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
         first_run("first_run_stay_connected", |s| {
             s.server_connected = true;
-            s.onboarding_step = crate::gui::pages::main_menu::stay::STEP;
+            s.onboarding_step = crate::gui::pages::title::stay::STEP;
         }),
         // A server's join link asking "Join <name>?" (2026-11-30, gap C10), over a page and over the
         // first run, a long village name and address included.
@@ -337,7 +337,7 @@ fn scenes() -> Vec<Scene> {
         held: true,
         setup: Box::new(|s| {
             // Nothing above the form: FIT is measured from the top of the screen.
-            s.active_page = GuiPage::MainMenu;
+            s.active_page = GuiPage::Title;
             s.updater.available_releases = ["v0.1582.0", "v0.1581.2", "v0.1581.1", "v0.1581.0", "v0.1580.0", "v0.1579.3"]
                 .iter()
                 .map(|tag| crate::updater::ReleaseInfo {
@@ -428,7 +428,7 @@ fn scenes() -> Vec<Scene> {
             name: name.into(),
             held: true,
             setup: Box::new(move |s| {
-                s.active_page = GuiPage::MainMenu;
+                s.active_page = GuiPage::Title;
                 s.admin_console.operator.view = Some(Ok(crate::gui::pages::server_settings::operator::sample(filled)));
                 s.admin_console.operator.keeps_open = filled;
             }),
@@ -443,7 +443,7 @@ fn scenes() -> Vec<Scene> {
     }
     // Every other page the phone's top menu offers (the menu is the desktop's: escape_menu.rs).
     let menu = crate::gui::navigation::menu();
-    let mut seen: Vec<GuiPage> = vec![GuiPage::Settings, GuiPage::Chat, GuiPage::None, GuiPage::MainMenu];
+    let mut seen: Vec<GuiPage> = vec![GuiPage::Settings, GuiPage::Chat, GuiPage::None, GuiPage::Title];
     for cat in &menu.desktop {
         for b in std::iter::once(&cat.button).chain(cat.items.iter()) {
             if seen.contains(&b.page) {
@@ -491,7 +491,7 @@ fn scenes() -> Vec<Scene> {
         name: "send_log_panel".into(),
         held: true,
         setup: Box::new(|s| {
-            s.active_page = GuiPage::MainMenu;
+            s.active_page = GuiPage::Title;
             s.server_url = "https://chat.example".into();
             s.upload_token = Some(("https://chat.example".into(), "tok".into()));
             for (key, name) in [("a", "Ana"), ("b", "Bartholomew Maximilian Featherstonehaugh the Third"), ("c", "")] {
@@ -709,7 +709,7 @@ fn scene_faults(scene: &Scene) -> Vec<String> {
         }
         let out = out.expect("frames ran");
         let visible = ctx.content_rect();
-        let below = if matches!(state.active_page, GuiPage::MainMenu) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
+        let below = if matches!(state.active_page, GuiPage::Title) { visible.min.y } else { visible.min.y + crate::gui::pages::escape_menu::rows_height(&ctx, &theme) };
         for f in layout_faults(&ctx, &out, visible, below, theme.touch_target) {
             faults.push(format!("{}: {f}", view.name));
         }

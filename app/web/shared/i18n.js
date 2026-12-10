@@ -31,6 +31,8 @@
  *   i18n.fill(el, 'notes.eli5_simple')             // words with [[term]] marks as [data-term] spans
  *   i18n.html('market.contact_note')               // the same as escaped HTML, for string-built markup
  *   i18n.apply(container)                          // translate [data-i18n*] inside
+ *   i18n.languages()                               // [{code, name}], each by its own name
+ *   i18n.deviceChoice()                            // the file that fits the browser's language, or null
  */
 (function () {
   'use strict';
@@ -100,6 +102,40 @@
     } catch (_) {
       return null;
     }
+  }
+
+  /** Which of `codes` (the language files' codes: 'en', 'es', a future 'pt-BR')
+   *  best fits `wanted` (the languages a browser or a device names, most wanted
+   *  first: 'es-MX', 'zh-Hant-TW', or a Linux locale name 'es_MX.UTF-8'), as that
+   *  code, or null when none fits. For each wanted language in turn: the file of
+   *  exactly that tag, then of the tag with its last part taken off, and so on
+   *  ('zh-hant-tw', 'zh-hant', 'zh': the Lookup of RFC 4647, section 3.4), then
+   *  any file of the same language ('pt-BR' for 'pt-PT'). The desktop app's twin
+   *  is humanity_core::i18n::match_language; both tests read the cases in
+   *  scripts/tests/fixtures/language-match.json, so the two apps cannot disagree. */
+  function matchLanguage(wanted, codes) {
+    // 'es_MX.UTF-8@euro' -> 'es-mx': the encoding and the modifier say nothing about the language.
+    function norm(s) { return String(s == null ? '' : s).split(/[.@]/)[0].trim().replace(/_/g, '-').toLowerCase(); }
+    function primary(tag) { return tag.split('-')[0]; }
+    var have = (codes || []).map(norm);
+    var list = wanted || [];
+    for (var i = 0; i < list.length; i++) {
+      var w = norm(list[i]);
+      // 'C' and 'POSIX' are a Linux machine with no language set, not a language.
+      if (!w || w === 'c' || w === 'posix') continue;
+      for (var tag = w; ; ) {
+        var at = have.indexOf(tag);
+        if (at >= 0) return codes[at];
+        var cut = tag.lastIndexOf('-');
+        if (cut < 0) break;
+        tag = tag.slice(0, cut);
+      }
+      var lang = primary(w);
+      for (var j = 0; j < have.length; j++) {
+        if (primary(have[j]) === lang) return codes[j];
+      }
+    }
+    return null;
   }
 
   function storedLanguage() {
@@ -297,6 +333,30 @@
 
     getStoredLanguage() {
       return storedLanguage();
+    },
+
+    /** The languages there are, each by its own name, English first:
+     *  [{ code: 'en', name: 'English' }, { code: 'es', name: 'Español' }, ...].
+     *  From the language files themselves (window.HOS_I18N_LANGUAGES, written by
+     *  scripts/gen-i18n.js from data/i18n/*.json), never a list in code; English
+     *  alone when the table did not load. The desktop app's twin is
+     *  humanity_core::i18n::languages. */
+    languages() {
+      var list = typeof window !== 'undefined' && window.HOS_I18N_LANGUAGES;
+      if (Array.isArray(list) && list.length) return list.map(function (l) { return { code: l.code, name: l.name }; });
+      return [{ code: DEFAULT_LANG, name: (fallback.meta && fallback.meta.language) || 'English' }];
+    },
+
+    matchLanguage: matchLanguage,
+
+    /** The language file that best fits the browser's languages (navigator.languages,
+     *  most wanted first), as its code, or null when none fits. The first run's
+     *  language step preselects it (web/chat/chat-onboarding.js). */
+    deviceChoice() {
+      var nav = typeof navigator !== 'undefined' ? navigator : null;
+      if (!nav) return null;
+      var wanted = nav.languages && nav.languages.length ? nav.languages : (nav.language ? [nav.language] : []);
+      return matchLanguage(wanted, this.languages().map(function (l) { return l.code; }));
     }
   };
 

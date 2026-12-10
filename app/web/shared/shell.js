@@ -244,6 +244,57 @@
   // is what keeps text readable. Guards: reduced motion stops all movement,
   // high contrast and the light theme hide it entirely, and Settings can turn
   // it off (data-space-bg-off, set in hosApplyA11yToggles above).
+  //
+  // It arrives as a LADDER of sizes (2026-12-08; the operator: "So people can
+  // start with downloading the lowest to highest resolution gradually instead of
+  // going to full resolution immediately"). A tiny copy, written into this file,
+  // shows blurred at once with nothing to download; then the small 640-wide
+  // step (about 12 KB); then the one step that fits this screen, each fading in
+  // over the last once the browser has decoded it. A phone never fetches the
+  // largest step, and a browser asking to save data stops at the small one.
+  // scripts/gen-web-galaxy-bg.js makes the pictures and writes the lines below;
+  // scripts/tests/space-bg-ladder-web.test.js runs them.
+  // [space-ladder] Written by scripts/gen-web-galaxy-bg.js: run it again rather than edit these lines.
+  var SPACE_LADDER = {
+    tiny: 'data:image/jpeg;base64,/9j/2wBDAA0NDQ0ODQ4QEA4UFhMWFB4bGRkbHi0gIiAiIC1EKjIqKjIqRDxJOzc7STxsVUtLVWx9aWNpfZeHh5e+tb75+f//2wBDAQ0NDQ0ODQ4QEA4UFhMWFB4bGRkbHi0gIiAiIC1EKjIqKjIqRDxJOzc7STxsVUtLVWx9aWNpfZeHh5e+tb75+f//wgARCAAkAEADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAAQCAwUBBgf/xAAYAQEBAQEBAAAAAAAAAAAAAAADAgABBP/aAAwDAQACEAMQAAAA+YHTbrFenPZszVJM1W2lyla63PU9qpgVb8xoYtnRCUVn2HA8r2ZoKWeqCTVEO7//xAAjEAACAgEEAgIDAAAAAAAAAAABAgADEQQQEiEiMRNRMkFh/9oACAEBAAE/ANhK0yYjLUvrL46ELNXUS5827MufJMO6rNLpHtP1KNNxuJIUhff9mrYcjHOwWLWZVSCOziH46qalQ+bHqMiUafy/JuzNS4LHuNsumMq00FQZ+CLyx7IiL8Ts9h7x0Jq9Uz+zLGyYdj0Ex1kSypQEzk9/sxnNa8UAAltj/csJjQ7f/8QAGxEBAAICAwAAAAAAAAAAAAAAAQACEBIDITH/2gAIAQIBAT8AlkCDtbDYl3bqcdNTD4Smf//EABsRAAIDAQEBAAAAAAAAAAAAAAECABAREiEx/9oACAEDAQE/AIBsYcrlYYmJ7Hbo0v0xr//Z',
+    widths: [640, 1280, 1920, 2560]
+  };
+  // [/space-ladder]
+
+  /** Where one step of the ladder is served from. */
+  function spaceLadderUrl(width) { return '/shared/bg/galaxy-core-' + width + '.jpg'; }
+
+  /**
+   * Which steps to fetch, in order: the small step always, then the smallest
+   * step at least as wide as the screen in device pixels (the largest when none
+   * is). Device pixels per CSS pixel count up to 2: the sky is a soft glow seen
+   * through a 34% veil, nobody sees more detail than that, and it keeps a phone
+   * held sideways off the largest step. Save-data stops at the small step.
+   * Plain arithmetic with no page in it: the test runs it from this file.
+   */
+  function spaceLadderPlan(cssWidth, pixelRatio, saveData) {
+    var widths = SPACE_LADDER.widths;
+    var plan = [widths[0]];
+    if (saveData) return plan;
+    var need = (cssWidth || 0) * Math.min(pixelRatio || 1, 2);
+    var fit = widths[widths.length - 1];
+    for (var i = 0; i < widths.length; i++) {
+      if (widths[i] >= need) { fit = widths[i]; break; }
+    }
+    if (fit !== widths[0]) plan.push(fit);
+    return plan;
+  }
+  // [/space-ladder-plan]
+
+  /** The addresses of the steps this screen should fetch, in order. The Maps page draws the same sky
+   *  on its canvas and asks here too (web/pages/maps-app.js). Width: the larger of the window and
+   *  the screen, so a window made bigger later is still sharp. */
+  window.hosSpaceSteps = function () {
+    var cssWidth = Math.max(window.innerWidth || 0, (window.screen && window.screen.width) || 0);
+    var saveData = !!(window.navigator && navigator.connection && navigator.connection.saveData);
+    return spaceLadderPlan(cssWidth, window.devicePixelRatio || 1, saveData).map(spaceLadderUrl);
+  };
+
   (function injectSpaceBg() {
     if (document.getElementById('hos-space-bg')) return;
     var css = document.createElement('style');
@@ -253,15 +304,25 @@
       // The image layer is 60vh taller than the viewport (30vh headroom above
       // and below) so the scroll parallax has real travel room.
       '#hos-space-bg .hos-space-img{position:absolute;left:0;right:0;top:-30vh;height:160vh;' +
-        'background:url(/shared/bg/galaxy-core.jpg) center 35%/cover no-repeat;' +
         'opacity:0.34;will-change:transform;}' +
+      // Every picture of the ladder fills the layer the way the old CSS
+      // background did (cover, centred, 35% down), stacked newest on top.
+      '#hos-space-bg img{position:absolute;top:0;left:0;width:100%;height:100%;' +
+        'object-fit:cover;object-position:center 35%;}' +
+      // The tiny copy is blurred so its few dozen pixels read as a soft glow,
+      // and reaches past the edges so the blur does not darken them.
+      '#hos-space-bg .hos-space-tiny{top:-60px;left:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(24px);}' +
       // Pages that WANT the galaxy loud (the landing) set data-space-bright on
       // <html>; everything else stays faint for readability.
       '[data-space-bright] #hos-space-bg .hos-space-img{opacity:0.6;}' +
+      // Each sharper step fades in over the last; with reduced motion it just
+      // appears (no animation outside this block, and none under the attribute).
       '@media (prefers-reduced-motion: no-preference){' +
-        '#hos-space-bg{animation:hos-space-drift 240s ease-in-out infinite alternate;}}' +
+        '#hos-space-bg{animation:hos-space-drift 240s ease-in-out infinite alternate;}' +
+        '#hos-space-bg .hos-space-step{animation:hos-space-in 0.8s ease-out both;}}' +
       '@keyframes hos-space-drift{from{transform:scale(1);}to{transform:scale(1.06);}}' +
-      '[data-reduced-motion] #hos-space-bg{animation:none !important;}' +
+      '@keyframes hos-space-in{from{opacity:0;}to{opacity:1;}}' +
+      '[data-reduced-motion] #hos-space-bg,[data-reduced-motion] #hos-space-bg *{animation:none !important;}' +
       '[data-high-contrast] #hos-space-bg,' +
       '[data-space-bg-off] #hos-space-bg,' +
       '[data-theme="light"] #hos-space-bg{display:none;}';
@@ -270,13 +331,64 @@
     var bg = document.createElement('div');
     bg.id = 'hos-space-bg';
     bg.setAttribute('aria-hidden', 'true');
-    bg.innerHTML = '<div class="hos-space-img"></div>';
+    var img = document.createElement('div');
+    img.className = 'hos-space-img';
+    var tiny = document.createElement('img');
+    tiny.alt = '';
+    tiny.className = 'hos-space-tiny';
+    tiny.src = SPACE_LADDER.tiny;
+    img.appendChild(tiny);
+    bg.appendChild(img);
     document.body.insertBefore(bg, document.body.firstChild);
+
+    // Climb the ladder: fetch a step only after the one before it has arrived,
+    // so on a slow connection the small step never shares the line with a big
+    // one; show it once decoded (so it never paints half-drawn), then drop the
+    // pictures under it once its fade is over. A step that fails (offline)
+    // leaves the last good picture showing.
+    function climb(urls) {
+      if (!urls.length) return;
+      var pic = document.createElement('img');
+      pic.alt = '';
+      pic.className = 'hos-space-step';
+      pic.src = urls[0];
+      function show() {
+        img.appendChild(pic);
+        function dropBelow() {
+          while (pic.previousSibling) img.removeChild(pic.previousSibling);
+        }
+        // With no fade (reduced motion) the pictures beneath go at once; with
+        // one, when it has finished. Not on a timer: a tab in the background
+        // does not play the fade, and a timer would leave black beneath it.
+        if (getComputedStyle(pic).animationName === 'none') dropBelow();
+        else {
+          pic.addEventListener('animationend', dropBelow);
+          pic.addEventListener('animationcancel', dropBelow);
+        }
+        climb(urls.slice(1));
+      }
+      var decoded = pic.decode ? pic.decode() : new Promise(function (ok, fail) { pic.onload = ok; pic.onerror = fail; });
+      decoded.then(show, function () { if (pic.naturalWidth) show(); });
+    }
+    // Start only once the sky is really on screen: the light theme, high
+    // contrast and the Settings switch hide it, and a hidden sky should cost
+    // nothing to download. If it is shown later, the climb starts then. A
+    // browser too old to tell (no IntersectionObserver) climbs once the page
+    // has loaded.
+    if (window.IntersectionObserver) {
+      var watch = new IntersectionObserver(function (seen) {
+        if (!seen.some(function (e) { return e.isIntersecting; })) return;
+        watch.disconnect();
+        climb(window.hosSpaceSteps());
+      });
+      watch.observe(img);
+    } else {
+      window.addEventListener('load', function () { climb(window.hosSpaceSteps()); });
+    }
 
     // Scroll parallax: the sky scrolls at 28% of content speed, clamped to the
     // layer's 28vh of headroom so long pages never run the image off its edge.
     // Skipped entirely when the user prefers reduced motion.
-    var img = bg.firstChild;
     var ticking = false;
     function reducedMotion() {
       return document.body.hasAttribute('data-reduced-motion') ||
@@ -2520,7 +2632,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1589.0';
+    var CURRENT_VERSION = '0.1589.1';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min

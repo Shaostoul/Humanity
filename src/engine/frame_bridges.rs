@@ -380,7 +380,7 @@ pub(crate) fn run(state: &mut EngineState) {
             Vec3::NEG_Z
         };
         // Ground it at the player's feet. NO player entity means the
-        // world hasn't been entered yet (main menu / fresh boot) --
+        // world hasn't been entered yet (title screen / fresh boot) --
         // skip instead of spawning at a default camera pose that
         // load_world's despawn-and-rebuild would silently wipe on
         // world entry anyway (the "spawn randomly failed" trap). (v0.779)

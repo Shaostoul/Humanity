@@ -156,7 +156,7 @@ test('the words name the relay\'s own default, and say recovery phrase', () => {
     assert.ok(!/seed phrase/i.test(words(k)), k + ' never says seed phrase');
   }
   assert.ok(/recovery phrase/.test(words('storage_card.body')), 'the card names the recovery phrase');
-  const native = fs.readFileSync(path.join(ROOT, 'src', 'gui', 'pages', 'main_menu.rs'), 'utf8');
+  const native = fs.readFileSync(path.join(ROOT, 'src', 'gui', 'pages', 'title.rs'), 'utf8');
   assert.ok(native.includes('t("onboarding.lost_device")'), 'the app\'s recovery phrase step says it');
   assert.ok(read('chat/chat-onboarding.js').includes('i18n.t("onboarding.lost_device_web")'), 'the website\'s recovery phrase step says it');
 });

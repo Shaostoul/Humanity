@@ -74,7 +74,7 @@ Transition safety requirements:
 - policy gate checks (open vs closed)
 - migration journal entry in event log
 
-## 5) Main menu UX
+## 5) Title screen UX
 
 Single page with clear options:
 

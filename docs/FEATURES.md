@@ -1332,7 +1332,7 @@ eye that hides again when the window closes or the app is left (2026-11-22, nati
 
 What a lost phone keeps and loses, said where the words are shown (2026-12-08, gap C11 (a) and (b)
 of `docs/design/mobile-pilot.md`): the first run's recovery phrase step in both apps (native
-`src/gui/pages/main_menu.rs` `draw_step_identity`, web `web/chat/chat-onboarding.js` step 1,
+`src/gui/pages/title.rs` `draw_step_identity`, web `web/chat/chat-onboarding.js` step 1,
 keys `onboarding.lost_device` and `lost_device_web`) says the 24 words bring back the account and
 the direct messages the server still holds (its `dm_mailbox_ttl_days`, 30 by default), that older
 ones lived only on the device, and that deleting the app's data (an uninstall on a phone, clearing a
@@ -2256,10 +2256,10 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   `crates/humanity-core/src/platform/android_jni.rs` `device_language`, a Linux locale; web
   `i18n.deviceChoice()` from `navigator.languages`), one matching rule in both apps
   (`match_language` / `i18n.matchLanguage`, cases in `scripts/tests/fixtures/language-match.json`).
-  Native `src/gui/pages/main_menu_language.rs` (step 5, where a new `GuiState` starts; Settings'
+  Native `src/gui/pages/title_language.rs` (step 5, where a new `GuiState` starts; Settings'
   picker chooses through its `apply`); web the first step of `web/chat/chat-onboarding.js`, and
   Settings' list on the website (`web/pages/settings-app.js` `reflectLanguagePref`) from the same
-  files. Tests `src/gui/pages/main_menu_language_tests.rs`, `scripts/tests/first-run-language-web.test.js`;
+  files. Tests `src/gui/pages/title_language_tests.rs`, `scripts/tests/first-run-language-web.test.js`;
   a test build's language is its own thread's (`i18n.rs` `CHOSEN_HERE`), so a test that chooses
   Spanish never changes the words the tests beside it read; snapshots `first_run_language`,
   `first_run_language_phone`.
@@ -2497,7 +2497,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
 - Scanning a code with the camera (2026-12-08, the village pilot's C6 (b) and C11 (c)): the scanner
   (`src/gui/scan/mod.rs`, drawn every frame from `frame_ui_run.rs`) opens from Scan beside My code
   (People on a phone, the desktop's people column) and from the first run's "Scan the code from my
-  other device" (`main_menu.rs`). The camera is asked for only then, after the scanner says why
+  other device" (`title.rs`). The camera is asked for only then, after the scanner says why
   (`scan.*`), through `src/gui/scan/camera.rs` (the `CameraAccess` trait, a stand-in for tests) and
   `android/java/.../Camera.java` (Camera2, the back camera's brightness plane at 1280 px or less,
   autofocus, the flashlight; manifest `CAMERA` with `android.hardware.camera` not required); not
@@ -2506,7 +2506,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   read on the `qr-read` thread by quircs (`src/gui/scan/read.rs`; no AI model; the comparison in
   `docs/reference/research/2026-12-08-qr-scanning/`). A My code goes to `links::arrive` as an opened
   link does; a device-link code (`net::identity::device_link_seed`) becomes the account through
-  `main_menu::recover_from_seed`, the typed words' path; a code not ours keeps reading with the
+  `title::recover_from_seed`, the typed words' path; a code not ours keeps reading with the
   router's words; someone's device link is never opened as a person. The camera stops on Close, Back,
   a code read and the app leaving the screen (`left_app`). A desktop has no camera reader and says so
   (`device.scan_codes_desktop`). The website: Scan in the People list and the Account menu
@@ -2779,7 +2779,7 @@ app is not on the screen; no push service, nothing through Google. Not yet run o
 ### Reaching a closed phone: the first-run offer, a tap that opens the conversation, join links (2026-11-30)
 The village pilot's gaps C1 and C10 (`docs/design/notifications.md` section 13). Not yet run on a phone.
 - The first run offers staying connected once, on a phone after a server was chosen, off unless the
-  person presses Turn on: `src/gui/pages/main_menu_stay.rs` (step 4, between identity and ready).
+  person presses Turn on: `src/gui/pages/title_stay.rs` (step 4, between identity and ready).
 - A tap on a message notice opens its conversation: the notice's place (`notifications::clicks::Place`)
   on its PendingIntent (`Notices.java` `openConversation`) to `android/java/.../Arrive.java`, a
   window-less activity that keeps it and brings the app forward; `src/links/mod.rs` `pump` opens it
@@ -2799,7 +2799,7 @@ The village pilot's gaps C1 and C10 (`docs/design/notifications.md` section 13).
   Open in the HumanityOS app on Android.
 - The website's notices never show a group invitation's ticket: "Invitation to <group>"
   (`web/chat/chat-notify.js` `shownText`).
-- Checks: `src/links/tests.rs`, `src/gui/pages/main_menu_stay_tests.rs`,
+- Checks: `src/links/tests.rs`, `src/gui/pages/title_stay_tests.rs`,
   `crates/humanity-core/src/platform/android_java.rs`, `tests/android_manifest_lint.rs`,
   `scripts/tests/chat-reach-web.test.js`, the phone path sweep's three new scenes.
 
@@ -2817,9 +2817,9 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 - Native: `src/gui/theme.rs`
 - Data: `data/gui/theme.ron`
 
-### Main Menu
-Title screen with Play, Settings, Quit. Overlays on 3D scene.
-- Native: `src/gui/pages/main_menu.rs`
+### Title
+The title screen: Enter World (not on a phone), Chat, Settings, Quit. Overlays on 3D scene.
+- Native: `src/gui/pages/title.rs`
 
 ### Top menu (the menu as data since 2026-11-03; two rows on the desktop since rung 2)
 The menu at the top of every app page, on both apps, drawn from one file (docs/design/navigation.md;
@@ -7021,7 +7021,7 @@ The panel is per-page and data-driven: prose from the shared `data/help/topics.j
 name is not the route), keys from `data/keymaps.ron` on native and
 `data/keybindings/web.json` on web. Only bindings that actually resolve are listed.
 - Absent in two places on native: the first-person world view (the screen belongs to the
-  game there) and MainMenu (neither draws a nav bar to reserve the corner). F1 still
+  game there) and Title (neither draws a nav bar to reserve the corner). F1 still
   works everywhere, including both.
 - **F1 is unchanged**: hold to glance, non-interactable, centred, exactly as since
   v0.465. The button pins the SAME panel, which additionally scrolls and shows prose.

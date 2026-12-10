@@ -86,7 +86,7 @@ async function showOnboardingWizard(mnemonic, opts) {
 // first: every language there is, each by its own name (i18n.languages(), from the language files
 // themselves), and one line saying a word not translated yet shows in English. A tap uses the
 // language at once (i18n.setLanguage keeps it for every page), so the step's words change with it.
-// The desktop app's twin is src/gui/pages/main_menu_language.rs. Shown only when i18n.js loaded.
+// The desktop app's twin is src/gui/pages/title_language.rs. Shown only when i18n.js loaded.
 
 /** The guide's steps, in order: the language first when i18n.js is here to offer it. */
 function onboardSteps() {

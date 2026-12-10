@@ -28,7 +28,7 @@
 //! game was closed settles at the next connect, once.
 //!
 //! AFTER A SAVE LOAD (2026-10-02, review blocker). The relay connects at the
-//! main menu, so a trade can settle into the home loaded at startup before the
+//! title screen, so a trade can settle into the home loaded at startup before the
 //! player clicks Play; Play then loads a save from disk (`launcher_pending_load`
 //! in lib.rs, `save_load::apply_save_to_world`), which puts back the backpack
 //! AND the settled set from before the trade. `tick` therefore settles, every

@@ -24,6 +24,19 @@
   var categories = {};
   var loaded = false;
   var activeTooltip = null;
+  // Who waits for the load to finish, and whether it has (loaded or failed): whenLoaded() below, so
+  // a page that shows the whole dictionary (the Library) reuses this copy instead of fetching
+  // glossary.json a second time (2026-12-08).
+  var settled = false;
+  var waiting = [];
+  function settle() {
+    settled = true;
+    var w = waiting;
+    waiting = [];
+    w.forEach(function (fn) {
+      try { fn(loaded); } catch (e) { console.warn('[Glossary] a whenLoaded callback failed:', e); }
+    });
+  }
 
   // ── Styles ──
   var style = document.createElement('style');
@@ -92,6 +105,7 @@
       } else {
         console.warn('[Glossary] Failed to load glossary.json:', xhr.status);
       }
+      settle();
     };
     xhr.send();
   }
@@ -346,6 +360,8 @@
     show: show,
     hide: hide,
     rescan: scanPage,
+    /** Run fn(loaded) once glossary.json has loaded or failed (at once if it already has). */
+    whenLoaded: function (fn) { if (settled) fn(loaded); else waiting.push(fn); },
     get loaded() { return loaded; },
     get terms() { return terms; },
     get categories() { return categories; }

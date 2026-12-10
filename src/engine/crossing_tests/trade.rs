@@ -13,7 +13,7 @@ use crate::gui::pages::market_trades::trade_moves_tests::queued;
 use humanity_systems::inventory::Inventory;
 use humanity_systems::inventory::TradeSettlements;
 
-/// BLOCKER (2026-10-02 review): the relay connects at the main menu, so a
+/// BLOCKER (2026-10-02 review): the relay connects at the title screen, so a
 /// trade settles into the home loaded at startup; clicking Play then loads
 /// the save from disk (lib.rs `launcher_pending_load` ->
 /// `save_load::apply_save_to_world`), which puts back the backpack AND the
@@ -33,7 +33,7 @@ fn a_trade_undone_by_a_save_load_settles_once_into_the_loaded_home() {
     gs.profile_public_key = "bob".into();
     let known = |_: &str| true;
 
-    // Main menu: the list fetched on connect settles the trade.
+    // Title screen: the list fetched on connect settles the trade.
     assert!(route_trade_frame(&mut gs, &mut world, known, &hammer_for_wheat()));
     frames(1, &mut gs, &mut world, &mut inv);
     assert_eq!(held(&world, p), (0, 1));

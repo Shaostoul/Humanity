@@ -1677,7 +1677,7 @@ cuts the file while the upload waits for an allowance).
   this session, what the app dials by itself (`dial_address`), which is never a draft either. The
   Media page follows it everywhere: `media::server_here` for forgetting another server's state
   (`sync_server`), the requests' address (`base_of`) and the token (`token_here`, the upload token
-  only when it is that server's). Typing into the Chat page's Server field or the main menu's
+  only when it is that server's). Typing into the Chat page's Server field or the title screen's
   leaves uploads, their token and the page as they were. (`typing_a_server_address_never_abandons_uploads`.)
 - **D4-4, Resume and Retry.** The worker holds each wait a press ends (`Held::Allowance`,
   `Held::Retry`), set before the page is told of it, so a press that follows what the page shows

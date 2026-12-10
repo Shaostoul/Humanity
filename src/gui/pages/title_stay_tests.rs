@@ -1,4 +1,4 @@
-//! The first run's offer of staying connected (main_menu_stay.rs): shown once, on a phone, after a
+//! The first run's offer of staying connected (title_stay.rs): shown once, on a phone, after a
 //! server was chosen; off unless the person presses Turn on.
 
 use super::*;
@@ -19,7 +19,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<e
         events,
         ..Default::default()
     };
-    ctx.run_pass(input, |ctx| crate::gui::pages::main_menu::draw(ctx, theme, state))
+    ctx.run_pass(input, |ctx| crate::gui::pages::title::draw(ctx, theme, state))
 }
 
 /// Where the text drawn is exactly `text`.

@@ -214,7 +214,7 @@
 // runs/<stamp>-starts/.
 //
 // HOW THE GAME COMES IN (--entry, round 4 of the 1b review): a returning
-// player's game identifies on the main menu (its auto-connect) and only then
+// player's game identifies on the title screen (its auto-connect) and only then
 // is Enter World pressed, so the join gate runs on that frame, BEFORE the
 // world has loaded. The first 1b build sent a join naming no ship there and
 // the relay refused it as another ship. The autopilot creates the identity as
@@ -2167,9 +2167,9 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     const ap = await waitFile("autopilot_done.json", 300000);
     if (!ap || ap.ok !== true) throw new Error(`the autopilot did not run: ${ap ? ap.error || JSON.stringify(ap) : "no answer in 300 s"}`);
     if (fromMenu && ap.entered !== false) throw new Error(`the autopilot entered the world although asked not to (entered=${ap.entered}): this build predates "enter": false`);
-    step(`${label}autopilot`, true, fromMenu ? `connecting from the main menu on ${ap.server_url}` : `entering the world on ${ap.server_url}`);
+    step(`${label}autopilot`, true, fromMenu ? `connecting from the title screen on ${ap.server_url}` : `entering the world on ${ap.server_url}`);
     if (fromMenu) {
-      // The returning player's path: connected and identified on the main menu,
+      // The returning player's path: connected and identified on the title screen,
       // then Enter World pressed. Wait for the handshake with the world unloaded.
       let mp = null;
       for (const t0 = Date.now(); Date.now() - t0 < 60000; ) {
@@ -2192,7 +2192,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       entry.world_loaded = !!(before && before.world_loaded);
       const btn = await ui({ action: "find", text: "Enter World" });
       if (!btn || btn.ok !== true || !btn.found || String(btn.text).trim() !== "Enter World") {
-        entry.error = `the main menu's Enter World button was not drawn: ${JSON.stringify(btn)}`;
+        entry.error = `the title screen's Enter World button was not drawn: ${JSON.stringify(btn)}`;
         step(`${label}enter`, false, entry.error);
         throw new Error(entry.error);
       }

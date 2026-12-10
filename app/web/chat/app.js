@@ -69,6 +69,8 @@ const STATUS_DOT_OFF = 'disconnected';
 // storm against the relay's rate limit would otherwise print the same line over and over).
 let lastSystemMessageText = '';
 let seenTimestamps = new Set(); // Deduplicate messages
+// Whether a socket was signed in before this one: a new one reads the open room again (peer_list).
+let roomSocketsBefore = false;
 
 // ── Message stripe state ──
 // Stripes alternate ONLY when the posting author changes, grouping consecutive
@@ -192,6 +194,16 @@ function isScratchPad() {
  */
 function scratchPadOpen() {
   if (!isScratchPad()) return false;
+  return roomViewOpen();
+}
+
+/**
+ * Is `activeChannel`'s own view on screen? Not when a DM or a group was opened over it:
+ * activeChannel keeps the room to go back to, so "a line's room is activeChannel" does not mean
+ * the room is shown. A live room line arriving then is not drawn (it would land in the DM's or
+ * group's view); going back reads the room again (closeDmView -> switchChannel). 2026-12-08.
+ */
+function roomViewOpen() {
   if (typeof activeDmPartner !== 'undefined' && activeDmPartner) return false;
   if (typeof activeGroupId !== 'undefined' && activeGroupId) return false;
   return !(typeof window !== 'undefined' && window.activeP2pGroup);
@@ -1185,6 +1197,8 @@ async function loadHistory() {
         }
 
         const key = msg.from + ':' + msg.timestamp;
+        // Each line once: one that came live while this read was on its way is shown already.
+        if (seenTimestamps.has(key)) continue;
         seenTimestamps.add(key);
         // Full-PQ: the relay is the authoritative chat verifier, it
         // checks the Dilithium3 `pq_signature` server-side before it
@@ -1336,14 +1350,28 @@ function dmInOrder(fn) {
 /** One sealed-sender envelope, live-delivered (`dm_new`). */
 async function handleDmNew(msg) {
   // The wire carries NO sender: decrypt with our own key and trust only the
-  // Dilithium-verified inner payload (crypto.js pqOpenDmEnvelope).
-  const inner = await pqOpenDmEnvelope(msg.content);
+  // Dilithium-verified inner payload (crypto.js pqOpenDmEnvelope). Door mail (the
+  // relay marked it "door":"org": an organisation note through a pass, 2026-12-09)
+  // is the Organisations page's, never opened or shown here.
+  const inner = msg.door === 'org' ? null : await pqOpenDmEnvelope(msg.content);
   // The read position moves on a live DM only once this connection's own
   // mailbox fetch is finished (10o O1): with a backlog over one page, a live
   // DM's id lies past rows not read yet (choice notes among them), and moving
   // to it would skip them. The DM itself is handled as usual; my fetch brings
   // its row again, and the store keeps it once.
-  if (window.hosDmStore && hosDmStore.ready && msg.id && !dmMailboxFetching()) hosDmStore.setHighWater(msg.id);
+  // And only to the very next number (BUG-466, 2026-12-08; the desktop's
+  // net/mailbox_fetch.rs MailboxFetch::live): a socket that falls behind the
+  // relay's broadcast channel skips the DMs it missed, so a number past the
+  // next one means rows between never reached this page. The DM is handled as
+  // usual and the mailbox is fetched again from the read position: its page
+  // brings the skipped rows, draws them in place and moves the position past
+  // them. A number not past the read position (a duplicate) moves nothing.
+  if (window.hosDmStore && hosDmStore.ready && msg.id && !dmMailboxFetching()) {
+    const hw = Number(hosDmStore.highWater) || 0;
+    const id = Number(msg.id);
+    if (id === hw + 1) hosDmStore.setHighWater(id);
+    else if (id > hw + 1) sendDmFetch(hw);
+  }
   if (!inner) return; // not ours / tampered / spoofed — never rendered
   // Block (step C, 2026-10-09): a note to myself from another of my devices is
   // acted on, never rendered; anything from someone I blocked (a message, a
@@ -1405,6 +1433,22 @@ function dmMailboxFetching() {
 }
 
 /**
+ * `resync` (BUG-466): this socket fell behind the relay's broadcast channel and the relay skipped
+ * what it missed (relay.rs recv_skipping_lag): a live DM (the last one too, which no later DM
+ * would reveal), a page of this connection's fetch, or a put's answer. As the desktop does
+ * (engine/mailbox.rs `on_resync`): the mailbox is fetched again from the read position, once this
+ * connection has asked for it (it does on its own until then), and every send still waiting for
+ * an answer counts as unanswered now. A DM I wrote goes again when that fetch is read, as after a
+ * closed socket (chat-outbox.js; the recipient keeps it once), and a friendship pass is settled as
+ * unanswered, as 30 seconds of silence would (chat-social.js).
+ */
+function dmResync() {
+  if (window.hosOutbox) hosOutbox.socketGone();
+  if (typeof friendPassesUnanswered === 'function') friendPassesUnanswered();
+  if (dmFetchSent && window.hosDmStore && hosDmStore.ready) sendDmFetch(Number(hosDmStore.highWater) || 0);
+}
+
+/**
  * A page of our sealed mailbox (`dm_batch`, the reply to dm_fetch): decrypt and
  * verify each envelope into the local store, in mailbox order; page until done.
  * The last page means the mailbox was read and applied on this connection, so
@@ -1425,7 +1469,7 @@ async function handleDmBatch(msg) {
   let ingested = 0;
   for (const item of items) {
     if (item.id > lastId) lastId = item.id;
-    if (!item.content) continue;
+    if (!item.content || item.door === 'org') continue; // door mail: the Organisations page's
     const inner = await pqOpenDmEnvelope(item.content);
     if (!inner) continue; // undecryptable/spoofed — skip, high-water still advances
     if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) continue;
@@ -1471,6 +1515,9 @@ async function handleMessage(msg) {
       // Only show messages for the active channel.
       const msgChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
       if (msgChannel !== activeChannel) return;
+      // While the room is being read again it waits, and comes after what the read brings, so a
+      // line the relay skipped is never drawn below a later one (chat-room-history.js, BUG-466).
+      if (typeof roomHoldLive === 'function' && roomHoldLive(msg)) return;
       const key = msg.from + ':' + msg.timestamp;
       if (seenTimestamps.has(key)) {
         // My own line coming back from the server: it was posted (2026-10-24).
@@ -1478,6 +1525,8 @@ async function handleMessage(msg) {
         return; // Deduplicate
       }
       seenTimestamps.add(key);
+      // A DM or group open over the room: not drawn into it (the room is read again on return).
+      if (!roomViewOpen()) break;
       // Full-PQ: the relay verifies the Dilithium3 `pq_signature`
       // server-side before broadcasting (Inc3), it is the chat trust
       // boundary. The dead Ed25519 client-verify path was removed.
@@ -1502,7 +1551,7 @@ async function handleMessage(msg) {
     case 'federated_chat': {
       // Cross-server federated message, display with server badge.
       const fedChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
-      if (fedChannel !== activeChannel) return;
+      if (fedChannel !== activeChannel || !roomViewOpen()) return;
       const fedKey = 'fed:' + msg.server_id + ':' + msg.timestamp;
       if (seenTimestamps.has(fedKey)) return;
       seenTimestamps.add(fedKey);
@@ -1657,6 +1706,10 @@ async function handleMessage(msg) {
       if (ws && !ws._identityAccepted) {
         ws._identityAccepted = true;
         if (window.hos && typeof hos.emit === 'function') hos.emit('socket-identified');
+        // A new socket after a lost connection: what was said in the open room meanwhile is read
+        // (chat-room-history.js, BUG-466). The first socket's room is loaded when it opens.
+        if (roomSocketsBefore && typeof catchUpRoom === 'function') catchUpRoom();
+        roomSocketsBefore = true;
       }
       // Always re-enable input and update status (handles reconnects too).
       setStatus('connected', 'Connected');
@@ -1800,6 +1853,13 @@ async function handleMessage(msg) {
       break;
     case 'dm_batch':
       await dmInOrder(() => handleDmBatch(msg));
+      break;
+    case 'resync':
+      // The relay skipped frames this socket fell behind on (BUG-466): the mailbox, in order with
+      // the mail, and the open room, its lines, reactions, edits and pins (chat-room-history.js;
+      // not in the mail's queue, which its read would hold up).
+      if (typeof catchUpRoom === 'function') catchUpRoom();
+      await dmInOrder(() => dmResync());
       break;
     // (account_export_data removed 2026-09-06: the export is an authenticated
     // HTTP download now, built in chat-privacy.js. See the note there.)
@@ -3214,6 +3274,8 @@ function switchChannel(channelId) {
   msgsEl.dataset.ctx = 'channel';
   resetMsgStripe();
   seenTimestamps.clear();
+  // A read of the room left behind, still on its way, draws nothing here (chat-room-history.js).
+  if (typeof roomCatchUpCancel === 'function') roomCatchUpCancel();
   // Clear local reaction state for old channel messages.
   Object.keys(messageReactions).forEach(k => delete messageReactions[k]);
   renderChannelList();

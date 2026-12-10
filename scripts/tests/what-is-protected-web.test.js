@@ -1,7 +1,7 @@
 // What is protected, and what is not, one press away on the website (2026-12-08, gap F3 of
 // docs/design/mobile-pilot.md): docs/user/what_is_protected.md in the Library, linked from the
 // first run's welcome step and from the chat's Safety panel. The native twin is
-// src/gui/pages/safety_what_is_protected_tests.rs (and main_menu_language_tests.rs for the welcome).
+// src/gui/pages/safety_what_is_protected_tests.rs (and title_language_tests.rs for the welcome).
 //
 // Run: node --test scripts/tests/what-is-protected-web.test.js
 // HOS_WEB_DIR points it at another copy of web/ (how it was seen red).

@@ -206,12 +206,12 @@
     },
     {
       "key": "first_run",
-      "in_project": "src/gui/pages/main_menu.rs",
+      "in_project": "src/gui/pages/title.rs",
       "title": "The first-run screen",
       "dated": "undated",
       "read": "2026-10-24",
       "quote": "Restore an existing account from its recovery phrase",
-      "note": "The first-run screen's way back in with the recovery phrase. As the code stood on 2026-10-24."
+      "note": "The first-run screen's way back in with the recovery phrase. As the code stood on 2026-10-24, when the file was src/gui/pages/main_menu.rs; renamed title.rs on 2026-12-09 (Main Menu became Title), where the same words were read again."
     },
     {
       "key": "warnings",
@@ -232,7 +232,7 @@
       "note": "What the chat says when it stops a message holding the recovery phrase; there is no send anyway. As the code stood on 2026-10-24."
     }
   ],
-  "review": { "status": "verified", "hash": "58119927efe980bb3ca42171c62e53b60d4ffb6263bded19a253c5454a53246a", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "verified", "hash": "63aa424d7c5b193c493ec2b97e36da9f2c278ce4a2d99caa3e3d5b5036ea94ca", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-10-23"
 }

@@ -110,7 +110,7 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
         return true;
     }
     match state.active_page {
-        GuiPage::MainMenu => false,
+        GuiPage::Title => false,
         GuiPage::None => {
             state.leave_world();
             true

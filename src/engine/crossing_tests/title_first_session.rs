@@ -1,4 +1,4 @@
-//! From gui/pages/main_menu.rs (`first_session_tests`): the first session starts alone in the
+//! From gui/pages/title.rs (`first_session_tests`): the first session starts alone in the
 //! player's own home, through the engine's join gate (`home_plot`) and save slots (`save_slot`).
 
 //! The first session starts alone in the player's own home, and a relaunch keeps it there
@@ -9,7 +9,7 @@
 //! on a 72x clock and possibly as a guest with no home. Only the WORLD join changes here;
 //! chat still connects as it always has.
 
-use crate::gui::pages::main_menu::{finish_onboarding, skip_server_step, skip_setup};
+use crate::gui::pages::title::{finish_onboarding, skip_server_step, skip_setup};
 use crate::config::AppConfig;
 use crate::engine::home_plot::{join_step, JoinGate, JoinStep};
 use crate::gui::{GuiPage, GuiState, LauncherWhere};

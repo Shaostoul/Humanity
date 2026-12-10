@@ -81,7 +81,7 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         // The language step stays first (2026-12-08, mobile-pilot.md C10 (b)): a village's link
         // that opens the app for the first time must not skip it. The address waits in the server
         // step, which follows the welcome.
-        if state.onboarding_step != crate::gui::pages::main_menu::language::STEP {
+        if state.onboarding_step != crate::gui::pages::title::language::STEP {
             state.onboarding_step = 1;
         }
         log::info!("links: a join link filled the first run's server step");

@@ -337,13 +337,20 @@ const tileCache = new TileCache();
 // A faint all-sky panorama (crop centered near the galactic core) drawn behind the
 // map content in space-scale views. It pans with the camera yaw/pitch, so nearby
 // galaxies and cosmic structure act as fixed landmarks while you spin the map.
-const galaxySky = new Image();
-let galaxySkyReady = false;
-galaxySky.onload = () => { galaxySkyReady = true; requestRender(); };
-galaxySky.src = '/shared/bg/galaxy-core.jpg';
+// The picture comes the way the site's own space background does (web/shared/shell.js,
+// hosSpaceSteps, 2026-12-08): the small step first, then the size this screen needs, each
+// swapped in when it arrives, so the map never waits on the big file and a phone never
+// fetches the largest. Until the first step arrives there is simply no backdrop.
+let galaxySky = null;
+(function loadGalaxySky(urls) {
+  if (!urls.length) return;
+  const pic = new Image();
+  pic.onload = () => { galaxySky = pic; requestRender(); loadGalaxySky(urls.slice(1)); };
+  pic.src = urls[0];
+})(window.hosSpaceSteps ? window.hosSpaceSteps() : []);
 
 function drawGalaxyBackdrop() {
-  if (!galaxySkyReady) return;
+  if (!galaxySky) return;
   const z = state.zoomLevel;
   // Space-scale views only: fade out as the street-level tile map fades in.
   let alpha = 0.25;

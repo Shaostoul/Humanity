@@ -663,7 +663,7 @@ function judgePlots({ order, plots, gamePlot, walkerPlot, camera, homeThings, fr
 
 /**
  * Judge how the game came into the world (verify-copresence --plots, round 4
- * of the 1b review). A returning player's game identifies on the main menu
+ * of the 1b review). A returning player's game identifies on the title screen
  * (its auto-connect) and only then is Enter World pressed: on that frame the
  * join gate runs BEFORE the world has loaded, and the first build of 1b sent
  * a join naming no ship there, which the relay refused as another ship. The

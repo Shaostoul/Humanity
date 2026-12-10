@@ -380,7 +380,7 @@ pub struct FilesState {
 
 /// The server this page is for: the one the connection was dialled for and signs in to, never an
 /// address being typed into a Server field (round 4 of docs/design/files-showcase.md, D4-3: the
-/// Chat page's connect form and the main menu edit `server_url` letter by letter, and one letter
+/// Chat page's connect form and the title screen edit `server_url` letter by letter, and one letter
 /// typed while uploads waited for sign-in took the page to "another server" and abandoned them
 /// all). Normalised; empty when there is none.
 pub(crate) fn server_here(state: &GuiState) -> String {

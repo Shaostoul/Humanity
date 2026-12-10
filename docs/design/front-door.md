@@ -136,7 +136,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   |---|---|---|
   | How-to guides | `/how-to` | HowTo |
   | The Library | `/library` | Library |
-  | The game | `/download` | MainMenu (Play) |
+  | The game | `/download` | Title (Play) |
   | Chat | `/?welcome=1&return=/chat` (the existing first-visit step) | Chat |
   | Everyday tools | `/apps` | Apps |
   | Why this exists | `/humanity` | Humanity |

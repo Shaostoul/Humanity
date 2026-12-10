@@ -98,6 +98,39 @@
   }
 
   /**
+   * How a connected call reaches the server's call relay, from its RTCPeerConnection's getStats()
+   * report: 'udp', 'tcp' or 'tls' (the browser's relayProtocol, the transport between this browser
+   * and the relay), or null when the connection is not through a relay or the report does not say.
+   * 'tls' and 'tcp' are the stream route (2026-12-08): the network blocks UDP, so the call goes to
+   * the server over a web connection on port 443, and the call bar says so
+   * (calls.route_tls_line, as the desktop app's call bar does).
+   */
+  function routeOfStats(report) {
+    if (!report || typeof report.forEach !== 'function') return null;
+    const all = new Map();
+    report.forEach((s, id) => { if (s && typeof s === 'object') all.set(s.id || id, s); });
+    let pair = null;
+    // The transport names the pair in use (Chromium, Safari); Firefox marks the pair `selected`.
+    all.forEach((s) => {
+      if (!pair && s.type === 'transport' && s.selectedCandidatePairId) pair = all.get(s.selectedCandidatePairId) || null;
+    });
+    if (!pair) {
+      all.forEach((s) => {
+        if (!pair && s.type === 'candidate-pair' && (s.selected === true || (s.nominated === true && s.state === 'succeeded'))) pair = s;
+      });
+    }
+    const local = pair ? all.get(pair.localCandidateId) : null;
+    if (!local || local.candidateType !== 'relay') return null;
+    const p = String(local.relayProtocol || '').toLowerCase();
+    return p === 'udp' || p === 'tcp' || p === 'tls' ? p : null;
+  }
+
+  /** Whether a route from routeOfStats is the stream route (a web connection to the server). */
+  function overWebConnection(route) {
+    return route === 'tls' || route === 'tcp';
+  }
+
+  /**
    * The RTCPeerConnection settings for a call or voice room in `mode`, from the relay's call
    * credentials `creds` ({urls, username, credential}, or null when none came) and, in the third
    * mode, the public STUN address `publicStunUrl`:
@@ -139,7 +172,8 @@
   const api = {
     MODE_KEY, PUBLIC_KEY, MODES, DATA_URL, DIRECT_WITHOUT_SERVER_FALLBACK,
     modeOf, readMode, writeMode, readPublic, writePublic, effective, showsMyAddress, asksPublicStun,
-    publicStunOf, modeWords, directWithoutServerLine, isRelayCandidate, rtcConfig, loadWords, words,
+    publicStunOf, modeWords, directWithoutServerLine, isRelayCandidate, routeOfStats, overWebConnection, rtcConfig,
+    loadWords, words,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosCallConnection = api;

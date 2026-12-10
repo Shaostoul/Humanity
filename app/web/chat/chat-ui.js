@@ -2745,10 +2745,16 @@ window.clearMyStatus = function() {
 let searchTimer = null;
 let lastSearchTime = 0;
 
+// Searched in this browser as you type (chat-local-search.js, C12, 2026-12-08); a room's server is
+// asked only in a room and only on Enter or "Search on the server" (doSearch), never as you type.
+const localSearch = () => window.hosLocalSearch || null;
+const asksServer = () => !!localSearch() && localSearch().scope() === 'server' && localSearch().inRoom();
+
 window.toggleSearch = function() {
   const bar = document.getElementById('search-bar');
   bar.classList.toggle('open');
   if (bar.classList.contains('open')) {
+    if (localSearch()) localSearch().opened();
     document.getElementById('search-input').focus();
   } else {
     closeSearch();
@@ -2763,9 +2769,12 @@ window.closeSearch = function() {
   document.getElementById('search-results').innerHTML = '';
   document.getElementById('search-results').classList.remove('open');
   document.getElementById('search-count').textContent = '';
+  if (localSearch()) localSearch().closed();
 };
 
+/** A room's search, asked of its server: only when that is chosen, in a room (asksServer). */
 async function doSearch() {
+  if (!asksServer()) return;
   const query = document.getElementById('search-input').value.trim();
   const fromUser = document.getElementById('search-from').value.trim();
   if (query.length < 2) {
@@ -2793,16 +2802,18 @@ async function doSearch() {
 
 document.getElementById('search-input').addEventListener('input', function() {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(doSearch, 300);
-});
-document.getElementById('search-from').addEventListener('input', function() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(doSearch, 300);
+  if (localSearch() && !asksServer()) searchTimer = setTimeout(() => localSearch().search(true), 120);
 });
 document.getElementById('search-input').addEventListener('keydown', function(e) {
   if (e.key === 'Escape') closeSearch();
-  if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(); }
+  if (e.key === 'Enter') { clearTimeout(searchTimer); if (asksServer()) doSearch(); else if (localSearch()) localSearch().search(true); }
 });
+['search-scope', 'search-accents'].forEach(function(id) {
+  const box = document.getElementById(id);
+  if (box) box.addEventListener('change', function() { if (localSearch()) { localSearch().showScope(); localSearch().search(true); } });
+});
+const askButton = document.getElementById('search-ask-server');
+if (askButton) askButton.addEventListener('click', function() { lastSearchTime = 0; doSearch(); });
 
 function renderSearchResults(data) {
   const container = document.getElementById('search-results');

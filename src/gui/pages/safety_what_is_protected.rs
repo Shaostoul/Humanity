@@ -6,7 +6,7 @@
 //! WHY. The page says what the apps keep private and what they cannot, for people new to
 //! technology: rooms are not sealed, what a server knows at the moment you send, that the recovery
 //! phrase is the account, a shared phone, who sees a bug report's sender, and what nobody can
-//! protect and why. The first run's welcome step links it (pages/main_menu.rs), and so does this
+//! protect and why. The first run's welcome step links it (pages/title.rs), and so does this
 //! section, first on the page where a person goes to feel safe.
 //!
 //! The website's Safety panel mirrors it (web/chat/chat-privacy.js `protectedPageSafetyHtml`). Words
@@ -32,7 +32,7 @@ pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
         if pressed.inner {
             let ctx = ui.ctx().clone();
             // Outside the first run this opens the Library on the page (bottom_strip.rs).
-            crate::gui::bottom_strip::open_library_doc(&ctx, state, super::main_menu::PROTECTED_SLUG, "protected_page.body");
+            crate::gui::bottom_strip::open_library_doc(&ctx, state, super::title::PROTECTED_SLUG, "protected_page.body");
         }
     });
 }

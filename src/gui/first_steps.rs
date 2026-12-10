@@ -121,7 +121,7 @@ mod tests {
             ("the passphrase prompt is up", |s| s.passphrase_needed = true),
             ("onboarding is not finished", |s| {
                 s.onboarding_complete = false;
-                s.active_page = GuiPage::MainMenu;
+                s.active_page = GuiPage::Title;
             }),
         ];
         for (why, cover) in covered {

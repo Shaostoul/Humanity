@@ -14,7 +14,7 @@
 //! ends the part of its file that is read (they sit at the end of their files).
 //!
 //! RED FIRST (2026-11-04): run before the writes moved, this lint named 40 assignments in 18
-//! files (src/lib.rs, src/engine/ipc.rs, src/gui/pages/main_menu.rs, ...); the
+//! files (src/lib.rs, src/engine/ipc.rs, src/gui/pages/title.rs, ...); the
 //! `the_lint_catches_a_write_and_skips_tests` case below fails if the matcher stops seeing
 //! `g.active_page = GuiPage::Chat;` or starts reading a test module.
 //!
@@ -262,7 +262,7 @@ fn active_page_is_written_only_by_the_history() {
 #[test]
 fn the_lint_catches_a_write_and_skips_tests() {
     // A test module in the middle of the file, with a brace in a string and in a char: the
-    // write after it is still read (main_menu.rs has its tests at line 222 of 900).
+    // write after it is still read (title.rs has its tests at line 222 of 900).
     let src = "fn f(g: &mut G) {\n    g.active_page = GuiPage::Chat;\n    if g.active_page == GuiPage::None {}\n    // g.active_page = x;\n    g.active_page_hint = 1;\n    let p = active_page; match p { _ => 0 };\n}\n#[cfg(test)]\nmod tests {\n    fn t(g: &mut G) { let s = \"}\"; let c = '}'; g.active_page = GuiPage::Files; }\n}\nfn after<'a>(g: &'a mut G) {\n    g.active_page = GuiPage::Maps;\n}\n";
     let found = writes(src);
     assert_eq!(found.iter().map(|w| w.0).collect::<Vec<_>>(), vec![2, 13], "the two writes in production code: {found:?}");

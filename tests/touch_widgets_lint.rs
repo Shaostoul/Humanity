@@ -8,7 +8,7 @@
 //! Seen red 2026-11-27 on the tree before the calls were moved (HEAD's src/ with the touch module
 //! added): "egui's small button (use crate::gui::widgets::touch::small_button) in:
 //! src/gui/pages/construction/finishes.rs:202 ..." with 73 lines listed, the first-run card's five
-//! among them (src/gui/pages/main_menu.rs:202, 379, 383, 743, 854: Skip setup, Skip, Back, Restore
+//! among them (src/gui/pages/title.rs:202, 379, 383, 743, 854: Skip setup, Skip, Back, Restore
 //! an existing account, Back).
 //!
 //! Std-only, compiled standalone like the other lints:

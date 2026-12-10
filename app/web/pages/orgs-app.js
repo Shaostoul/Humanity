@@ -2,12 +2,14 @@
 // the desktop page src/gui/pages/orgs.rs. The rules are web/shared/org-log.js (the twin of
 // crates/humanity-protocol/src/org.rs); every change is signed with the person's own Dilithium3 key
 // (window.pqSignMessage, as the Governance page signs votes). The logs are kept in this browser
-// (localStorage `hos_orgs_v1:<did>`), never on a server. Rung 2 (2026-11-15): every change goes to
-// each member as a sealed DM and my mailbox's organisation notes are taken in (the Delivery section
-// below; the rules are web/shared/org-mail.js); copying text stays as the fallback.
+// (IndexedDB `humanity_orgs`, /shared/org-store.js), never on a server. Rung 2 (2026-11-15): every
+// change goes to each member as a sealed DM and my mailbox's organisation notes are taken in (the
+// Delivery section below; the rules are web/shared/org-mail.js); copying text stays as the fallback.
+// Rung 0, the organisation door (2026-12-09): members' notes come in through passes this page gives
+// them (the Door section below; the rules are web/shared/org-door.js, the twin of the desktop's
+// src/gui/org_door.rs).
 (function () {
   'use strict';
-  const STORE_PREFIX = 'hos_orgs_v1:';
   const DAY = 86400000;
   const $ = (id) => document.getElementById(id);
   const t = (k, v) => window.i18n.t(k, v);
@@ -16,10 +18,10 @@
   let mods = null;
   async function deps() {
     if (mods) return mods;
-    const [org, om, noble] = await Promise.all([import('/shared/org-log.js'), import('/shared/org-mail.js'), import('/shared/vendor/noble-pq.bundle.js')]);
+    const [org, om, noble, door, ostore] = await Promise.all([import('/shared/org-log.js'), import('/shared/org-mail.js'), import('/shared/vendor/noble-pq.bundle.js'), import('/shared/org-door.js'), import('/shared/org-store.js')]);
     const blake3 = (d) => noble.blake3.create({ dkLen: 32 }).update(d).digest();
     const pqVerify = async (pub, msg, sig) => { try { return !!noble.ml_dsa65.verify(sig, msg, pub); } catch (_e) { return false; } };
-    mods = { org, om, blake3, pqVerify };
+    mods = { org, om, blake3, pqVerify, noble, door, ostore };
     return mods;
   }
 
@@ -46,8 +48,10 @@
   }
 
   // ── The logs kept in this browser, encrypted: AES-256-GCM under window.getPqOrgsKey (HKDF of
-  // the seed, info hum/orgs-web/v1), stored as {v: 1, iv, ct}. A value that does not open is never
-  // written over: this session then saves nothing and the page says so. ──
+  // the seed, info hum/orgs-web/v1), in IndexedDB (/shared/org-store.js: database humanity_orgs,
+  // store parts, `<did>:body` and `<did>:door`, each {v: 1, iv, ct} with the bytes as Uint8Array).
+  // A value that does not open is never written over: this session then saves nothing and the page
+  // says so. The door's record is its own part, so it survives a body that cannot be opened. ──
   let unreadable = null;
   let saving = Promise.resolve();
   function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
@@ -56,24 +60,31 @@
   // What this page keeps, for the identity `keptFor`: {logs, outbox, pins: {pins, changes}, hw}.
   let kept = null;
   let keptFor = null;
+  let db = null;
+  async function storeDb() { if (!db) db = await mods.ostore.openDb(window.indexedDB); return db; }
   async function load(did) {
     if (kept && keptFor === did) return kept.logs;
     kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {} };
     keptFor = did;
-    let raw = null;
-    try { raw = localStorage.getItem(STORE_PREFIX + did); } catch (_e) { /* storage blocked: start empty */ }
-    if (!raw) return kept.logs;
+    await deps();
+    door.rec = mods.door.newRecord();
+    door.noSave = false;
+    let base = null;
+    let key = null;
+    try { base = await storeDb(); key = await storeKey(); } catch (e) { unreadable = String((e && e.message) || e); door.noSave = true; return kept.logs; }
     try {
-      const box = JSON.parse(raw);
-      const key = await storeKey();
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct));
-      const v = JSON.parse(new TextDecoder().decode(plain)) || {};
+      const box = await mods.ostore.getPart(base, did, 'door');
+      if (box) door.rec = mods.door.recordFromJson(await mods.ostore.unseal(key, box)) || mods.door.newRecord();
+    } catch (_e) { door.noSave = true; } // does not open: never written over
+    try {
+      const box = await mods.ostore.getPart(base, did, 'body');
+      if (!box) return kept.logs;
+      const v = (await mods.ostore.unseal(key, box)) || {};
       kept = { logs: v.logs || {}, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {} };
-      return kept.logs;
     } catch (e) {
       unreadable = String((e && e.message) || e);
-      return kept.logs;
     }
+    return kept.logs;
   }
   function saveBody() { return keptFor ? save(keptFor, kept.logs) : Promise.resolve(); }
   function save(did, logs) {
@@ -81,13 +92,29 @@
     if (unreadable) { say(t('orgs.store.unreadable', { why: unreadable })); return saving; }
     saving = saving.then(async () => {
       try {
-        const key = await storeKey();
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(kept || { logs }))));
-        localStorage.setItem(STORE_PREFIX + did, JSON.stringify({ v: 1, iv: b64(iv), ct: b64(ct) }));
+        await mods.ostore.putPart(await storeDb(), did, 'body', await mods.ostore.seal(await storeKey(), kept || { logs }));
+        await askPersistOnce();
       } catch (e) { say(t('orgs.store.unreadable', { why: String((e && e.message) || e) })); }
     });
     return saving;
+  }
+  /** The door's record, saved at once (its own part). */
+  function saveDoor() {
+    if (!keptFor || door.noSave || !door.rec) return saving;
+    const did = keptFor;
+    saving = saving.then(async () => {
+      try { await mods.ostore.putPart(await storeDb(), did, 'door', await mods.ostore.seal(await storeKey(), mods.door.recordToJson(door.rec))); } catch (e) { console.warn('[orgs] the door record was not saved:', e && e.message); }
+    });
+    return saving;
+  }
+  // The browser is asked once, when the page first saves, to keep this site's storage under
+  // pressure; what it answered is logged and, when it refused, said on the page.
+  let persistAsked = false;
+  async function askPersistOnce() {
+    if (persistAsked) return;
+    persistAsked = true;
+    ui.persist = await mods.ostore.askPersist(window.navigator);
+    console.info('[orgs] navigator.storage.persist() answered:', ui.persist);
   }
 
   // ── Small DOM helpers: every control gets its words and its hint by key ──
@@ -116,6 +143,17 @@
     wrap.append(l, input);
     return wrap;
   }
+  function check(labelKey, hintKey, checked, onChange, labelText) {
+    const wrap = el('label', 'row');
+    const i = el('input');
+    i.type = 'checkbox';
+    i.checked = !!checked;
+    i.setAttribute('data-i18n-tip', hintKey);
+    i.setAttribute('data-tip-desc', t(hintKey));
+    i.addEventListener('change', () => onChange(i.checked));
+    wrap.append(i, el('span', '', labelText != null ? labelText : t(labelKey)));
+    return wrap;
+  }
   function textInput(value, max) {
     const i = el('input');
     i.type = 'text';
@@ -127,7 +165,11 @@
   function when(ms) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' '); }
   function shortDid(did) { return (did || '').replace('did:hum:', '').slice(0, 10); }
 
-  const ui = { view: 'list', selected: null, tab: 'members', out: null, outNote: null, pending: null };
+  const ui = { view: 'list', selected: null, tab: 'members', out: null, outNote: null, pending: null, persist: null };
+  // The organisation door's state for this page: the record (saved as its own part), my serial and
+  // tag keys, the relay's day, when my rows were last read, and what the page says.
+  const door = { rec: null, noSave: false, keys: null, today: null, askedAt: 0, ask: false, blocked: new Set(), removalRows: new Set(), budgetOut: null, spent: [0, 0], full: false, box: true };
+  function dayWord(day) { return new Date(day * DAY).toISOString().slice(0, 10); }
 
   function roleWord(st, id) {
     const { org } = mods;
@@ -163,6 +205,7 @@
     if (!refused) {
       const inv = act.act === 'invite' ? st.invites.get(built.objectId) : null;
       queue(om.deliveries(st, m.pub, built.objectId, act, inv ? [orgId, ...inv.support, built.objectId] : null));
+      await doorOwed(orgId, st, act);
     }
     await save(m.did, logs);
     pump();
@@ -202,7 +245,7 @@
     });
     mail.session.subscribe((ev, st) => {
       const bound = st.status === 'bound';
-      if (bound && !mail.bound) inOrder(() => fetchMail((kept && kept.hw[location.host]) || 0));
+      if (bound && !mail.bound) { door.askedAt = 0; inOrder(() => fetchMail((kept && kept.hw[location.host]) || 0)); }
       mail.bound = bound;
       if (ev.type !== 'frame') return;
       const msg = ev.msg;
@@ -210,8 +253,23 @@
       else if (msg.type === 'dm_new') inOrder(() => takeLive(msg));
       else if (msg.type === 'key_cards') inOrder(() => takeCards(msg));
       else if (msg.type === 'dm_put_ok' || msg.type === 'dm_put_refused') answer(msg);
+      else if (msg.type === 'resync') inOrder(() => resync());
+      else if (msg.type === 'cert_rows') inOrder(() => onRows(msg));
+      else if (msg.type === 'cert_restored') { door.ask = true; pump(); }
+      else if (msg.type === 'cert_refused' && msg.reason === 'full') { door.full = true; render(); }
     });
     mail.session.start();
+  }
+
+  /** `resync` (BUG-466): this page's socket fell behind the relay's broadcast channel and the relay
+   *  skipped what it missed: mail (the last note too, which no later one would reveal), a page of
+   *  this page's fetch, or a put's answer. The mailbox is fetched again from the read position, and
+   *  each note on its way goes back in the queue, to go again once that fetch is read (a member's
+   *  page keeps an object once), as the desktop's engine/org_mail.rs `unanswered`. */
+  function resync() {
+    queue([...mail.sent.values()]);
+    mail.sent.clear();
+    fetchMail((kept && kept.hw[location.host]) || 0);
   }
 
   function fetchMail(after) {
@@ -221,11 +279,12 @@
   }
 
   async function takeBatch(msg) {
+    if (Number.isInteger(msg.today) && msg.today > 0) door.today = msg.today; // the relay's day, whoever's page
     if (!mail.ref || msg.ref !== mail.ref) return; // another device's page of my mailbox
     let last = mail.after;
     for (const item of msg.messages || []) {
       if (item.id > last) last = item.id;
-      if (item.content) await takeEnvelope(item.content);
+      if (item.content) await (item.door === 'org' ? takeDoor(item) : takeEnvelope(item.content));
     }
     if (last > (kept.hw[location.host] || 0)) kept.hw[location.host] = last;
     await saveBody();
@@ -237,35 +296,73 @@
 
   async function takeLive(msg) {
     if (!msg.content) return;
-    const took = await takeEnvelope(msg.content);
-    if (!mail.ref && Number(msg.id) > (kept.hw[location.host] || 0)) kept.hw[location.host] = Number(msg.id);
+    const took = await (msg.door === 'org' ? takeDoor(msg) : takeEnvelope(msg.content));
+    // The read position moves on live mail only once this page's own fetch is done (the chat's
+    // rule, 10o O1), and only to the very next number (BUG-466, 2026-12-08; the chat's
+    // handleDmNew): one past that means mail between was skipped on the way (a socket behind the
+    // relay's broadcast channel), so the mailbox is fetched again from the read position.
+    const hw = kept.hw[location.host] || 0;
+    const id = Number(msg.id);
+    const skipped = !mail.ref && id > hw + 1;
+    if (!mail.ref && id === hw + 1) kept.hw[location.host] = id;
     await saveBody();
+    if (skipped) fetchMail(hw);
     if (took) { render(); pump(); }
   }
 
-  /** One envelope from my mailbox: an organisation note to me, its inner signature checked by its sender's key. */
-  async function takeEnvelope(content) {
+  /** One envelope from my mailbox opened: an organisation note to me, its inner signature checked by its sender's key. */
+  async function openNote(content) {
     const keys = await dmKeys();
     const m = await me();
-    if (!keys || !m) return false;
+    if (!keys || !m) return null;
     let inner;
     try {
       const env = JSON.parse(content);
-      if (!env || env.v !== 2 || !env.ek_ct_b64) return false;
+      if (!env || env.v !== 2 || !env.ek_ct_b64) return null;
       const json = await window.pqDmOpen(keys.kyberSecret, env.ek_ct_b64, env.nonce_b64, env.ct_b64);
       inner = json ? JSON.parse(json) : null;
-    } catch (_e) { return false; }
-    if (!inner || inner.v !== 2 || !mods.om.isNote(inner.text) || inner.to !== m.hex || typeof inner.sig !== 'string') return false;
+    } catch (_e) { return null; }
+    if (!inner || inner.v !== 2 || !mods.om.isNote(inner.text) || inner.to !== m.hex || typeof inner.sig !== 'string') return null;
     const words = new TextEncoder().encode(`hum/dm/v2\n${inner.from}\n${inner.to}\n${Number(inner.ts) || 0}\n${inner.text}`);
-    if (!(await window.pqVerifyMessage(hexToBytes(inner.from), words, unb64(inner.sig)))) return false;
+    if (!(await window.pqVerifyMessage(hexToBytes(inner.from), words, unb64(inner.sig)))) return null;
     const note = mods.om.parseNote(inner.text);
-    if (!note) return false;
-    await take(m, note.org, hexToBytes(inner.from), note.objects);
+    return note ? { m, inner, note } : null;
+  }
+  async function takeEnvelope(content) {
+    const o = await openNote(content);
+    if (!o) return false;
+    await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text));
     return true;
+  }
+  /** Door mail (D3): taken only when the gate lets it in; otherwise dropped, never shown. */
+  async function takeDoor(item) {
+    const o = await openNote(item.content);
+    const keys = await doorKeys();
+    if (!o || !keys) return false;
+    const { org, door: dr, blake3, pqVerify, noble } = await deps();
+    if (!kept || keptFor !== o.m.did) await load(o.m.did);
+    const now = Date.now();
+    const mine = kept.logs[o.note.org] || [];
+    const st = mine.length ? (await org.fold(o.note.org, mine, now, { blake3, pqVerify })).state : null;
+    const pass = typeof item.pass === 'string' ? item.pass : null;
+    const v = dr.gate(door.rec, keys, o.m.hex, o.note.org, st, o.inner.from, pass, now, noble.blake3);
+    if (v === 'take') {
+      if (pass && Number.isInteger(item.until)) dr.used(door.rec, o.note.org, o.inner.from, pass, item.until);
+      await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, dr.passesOf(o.inner.text));
+      await saveDoor();
+      return true;
+    }
+    if (v === 'drop_mark') {
+      const mk = door.rec.marks.get(pass) || { org: o.note.org, who: o.inner.from, pending: false, named: [] };
+      mk.pending = true;
+      door.rec.marks.set(pass, mk);
+      await saveDoor();
+    }
+    return false;
   }
 
   /** Judge and take one note's objects; the inviter forwards an acceptance of its own invitation. */
-  async function take(m, orgId, from, objects) {
+  async function take(m, orgId, from, objects, passes) {
     const { org, om, blake3, pqVerify } = await deps();
     const d = { blake3, pqVerify };
     const now = Date.now();
@@ -274,16 +371,19 @@
     const mine = logs[orgId] || [];
     const verdict = await om.judge(orgId, mine, objects, m.pub, from, now, d);
     if (verdict === 'park') {
-      mail.parked.push({ orgId, from, objects });
+      mail.parked.push({ orgId, from, objects, passes });
       if (mail.parked.length > om.PARKED_MAX) mail.parked.shift();
       return;
     }
     if (verdict !== 'merge') return;
     const before = mine.length ? (await org.fold(orgId, mine, now, d)).state : null;
     logs[orgId] = mine;
-    if (!org.merge(orgId, logs[orgId], objects, blake3)) return;
+    const added = org.merge(orgId, logs[orgId], objects, blake3);
+    await takePasses(m, orgId, org.hex(from), passes || []);
+    if (!added) return;
     const after = (await org.fold(orgId, logs[orgId], now, d)).state;
     if (before && after) {
+      afterChange(m, orgId, before, after);
       for (const j of om.joinedByMyInvitation(before, after, m.pub)) {
         queue(om.chunked(orgId, org.hex(j.key), logs[orgId].map((s) => org.objectIdOf(s, blake3))));
         for (const x of after.members.values()) {
@@ -300,7 +400,7 @@
     await saveBody();
     const again = mail.parked.filter((p) => p.orgId === orgId);
     mail.parked = mail.parked.filter((p) => p.orgId !== orgId);
-    for (const p of again) await take(m, p.orgId, p.from, p.objects);
+    for (const p of again) await take(m, p.orgId, p.from, p.objects, p.passes);
   }
 
   async function takeCards(msg) {
@@ -324,6 +424,10 @@
     mail.sent.delete(msg.ref);
     const k = it.org + '|' + it.to;
     if (msg.type === 'dm_put_ok') { mail.unreachable.delete(k); return; }
+    // The door's own refusals: the day's budget (nothing goes until the relay's next day), and a
+    // pass of theirs that no longer holds (forgotten, so the note goes the ordinary way).
+    if (msg.reason === 'door_budget') { door.budgetOut = door.today; queue([it]); render(); return; }
+    if (msg.reason === 'reach' && door.rec && door.rec.held.delete(mods.door.pairKey(it.org, it.to))) { saveDoor(); queue([it]); setTimeout(pump, 1000); return; }
     if (msg.reason === 'reach') { mail.unreachable.add(k); render(); }
     else if (msg.reason === 'rate') { queue([it]); setTimeout(pump, 5000); }
   }
@@ -336,7 +440,7 @@
     const inner = { v: 2, from: m.hex, to, ts, text, sig: b64(sig) };
     // Padded in UTF-8 bytes, as Chat and the desktop pad (BUG-328; scripts/tests/dm-padding-web.test.js).
     const bare = new TextEncoder().encode(JSON.stringify(inner)).length;
-    const bucket = [256, 1024, 4096, 16384, 32768].find((x) => bare + 12 <= x) || (bare + 12);
+    const bucket = [256, 1024, 4096, 16384, 32768, 65536].find((x) => bare + 12 <= x) || (bare + 12);
     inner.pad = ' '.repeat(Math.max(0, bucket - bare - 12));
     const sealed = await window.pqDmSeal(kyberB64, JSON.stringify(inner));
     if (!sealed) return null;
@@ -345,10 +449,12 @@
 
   /** Send what waits, at the server's pace (a burst of six, then one a second). */
   async function pump() {
-    if (mail.pumping || !mail.session || !mail.bound || mail.ref || !kept || !kept.outbox.length) return;
+    if (mail.pumping || !mail.session || !mail.bound || mail.ref || !kept) return;
+    doorTick();
+    if (!kept.outbox.length) return;
     mail.pumping = true;
     try {
-      const { org, om, blake3 } = await deps();
+      const { org, om, blake3, door: dr } = await deps();
       const m = await me();
       const keys = await dmKeys();
       if (!m || !keys) return;
@@ -358,13 +464,20 @@
         const it = kept.outbox[i];
         const sealTo = it.to === m.hex ? keys.kyberPublicB64 : (window.HosKeyCard ? window.HosKeyCard.sealingKey(kept.pins, it.to) : null);
         if (!sealTo) { if (!mail.asked.has(it.to) && !want.includes(it.to)) want.push(it.to); i++; continue; }
-        kept.outbox.splice(i, 1);
         const subs = (kept.logs[it.org] || []).filter((s) => it.ids.includes(org.objectIdOf(s, blake3)));
-        for (const text of om.noteTexts(it.org, subs)) {
-          const put = await sealedPut(m, it.to, sealTo, text);
+        if (it.to !== m.hex && waitsForReserve(m, subs)) { i++; continue; }
+        kept.outbox.splice(i, 1);
+        const passes = await passesFor(m, it);
+        if (!subs.length && !passes.length) continue;
+        const texts = subs.length ? om.noteTexts(it.org, subs) : [om.bareNote(it.org)];
+        for (let n = 0; n < texts.length; n++) {
+          const carried = n === 0 ? passes : [];
+          const put = await sealedPut(m, it.to, sealTo, dr.withPasses(texts[n], carried));
           if (!put) continue;
+          doorFields(m, it, put, carried.length > 0);
           if (it.to !== m.hex) { put.ref = newRef(); mail.sent.set(put.ref, it); }
           if (!mail.session.send(put)) { queue([it]); return; }
+          if (put.org_pass && door.today != null) { if (door.spent[0] !== door.today) door.spent = [door.today, 0]; door.spent[1] += JSON.stringify(put).length; }
           if (burst > 0) burst--; else await pause(1100);
         }
       }
@@ -374,6 +487,239 @@
       await saveBody();
       mail.pumping = false;
     }
+  }
+
+  // ── The organisation door (rung 0, docs/reference/research/2026-12-08-org-round8/design.md D1 to
+  // D5; the rules are /shared/org-door.js, the twin of the desktop's src/gui/org_door.rs, and this
+  // part the twin of src/engine/org_door.rs). Each member's notes come into my mailbox through the
+  // pass this page gave them; my rows at the relay (switches, removal rows) are read on connecting,
+  // at least daily and after a change, and every mint, renewal and row follows a read. ──
+  async function doorKeys() {
+    if (door.keys) return door.keys;
+    const seed = typeof window.getPqRecoverySeed === 'function' ? await window.getPqRecoverySeed() : null;
+    if (!seed) return null;
+    const { door: dr, noble } = await deps();
+    door.keys = dr.passKeys(seed, noble.blake3); // the seed itself is not kept
+    return door.keys;
+  }
+
+  /** Read my rows when due (once per connection, daily, or asked for); a read leads to `onRows`. */
+  function doorTick() {
+    if (!door.rec || !Object.keys(kept.logs).length) return;
+    if (mods.door.readDue(door, Date.now())) { mail.session.send({ type: 'cert_list' }); door.askedAt = Date.now(); door.ask = false; }
+  }
+
+  /** `cert_rows`: reconcile, then withdraw and restore rows, mint, renew and send passes again. */
+  async function onRows(msg) {
+    if (!Number.isInteger(msg.today)) return;
+    door.today = msg.today;
+    const m = await me();
+    const keys = await doorKeys();
+    if (!m || !keys || !door.rec) return;
+    const { org, door: dr, blake3, pqVerify, noble } = await deps();
+    const rows = (Array.isArray(msg.rows) ? msg.rows : []).filter((r) => r && typeof r.serial === 'string' && typeof r.org === 'string' && Number.isInteger(r.org_until));
+    door.removalRows = new Set(rows.filter((r) => r.org === 'removal').map((r) => r.serial));
+    door.full = rows.length >= dr.ROWS_MAX && rows.every((r) => r.org === 'switch');
+    const orgs = [];
+    for (const id of Object.keys(kept.logs)) {
+      const st = (await org.fold(id, kept.logs[id], Date.now(), { blake3, pqVerify })).state;
+      if (st) orgs.push([id, st]);
+    }
+    const plan = dr.reconcile(door.rec, keys, m.hex, orgs, rows, door.today, noble.blake3);
+    for (const f of dr.planFrames(plan)) mail.session.send(f);
+    door.blocked = plan.blocked;
+    for (const [o, w, days] of plan.mint) dr.owe(door.rec, o, w, days);
+    for (const [o, w] of plan.resend) {
+      const g = door.rec.given.get(dr.pairKey(o, w));
+      if (g) { g.sentDay = door.today; queue([route(m, orgs, o, w, { pass: g.pass })]); }
+    }
+    await queueOwed(m, orgs);
+    await saveDoor();
+    await saveBody();
+    pump();
+  }
+
+  /** Where a pass of mine for `w` goes: straight to them when I hold their pass (or am no member
+   *  yet), else through a forwarder (the inviter first, any member whose pass I hold). */
+  function route(m, orgs, o, w, p) {
+    const dr = mods.door;
+    const direct = { org: o, to: w, ids: [], passes: [p] };
+    const st = (orgs.find((x) => x[0] === o) || [])[1];
+    if (!st || dr.heldFor(door.rec, o, w, door.today) || !dr.isMember(st, m.pub)) return direct;
+    const f = dr.forwarder(door.rec, o, st, m.pub, door.today);
+    return f && f !== w ? { org: o, to: f, ids: [], passes: [{ pass: p.pass, to: w }] } : direct;
+  }
+
+  /** A delivery for every pass owed that no waiting delivery to its recipient will carry. */
+  async function queueOwed(m, orgs) {
+    const dr = mods.door;
+    for (const k of [...door.rec.owed.keys()]) {
+      const cut = k.indexOf('|');
+      const o = k.slice(0, cut);
+      const w = k.slice(cut + 1);
+      if (kept.outbox.some((x) => x.org === o && x.to === w)) continue;
+      const st = (orgs.find((x) => x[0] === o) || [])[1];
+      if (dr.heldFor(door.rec, o, w, door.today) || !st || !dr.isMember(st, m.pub)) { queue([{ org: o, to: w, ids: [] }]); continue; }
+      const p = await mint(m, o, w);
+      if (p) queue([route(m, orgs, o, w, { pass: p })]);
+    }
+  }
+
+  /** Mint the pass owed to `w` for `o` from the relay's day (never under a serial with a row standing). */
+  async function mint(m, o, w) {
+    const dr = mods.door;
+    const k = dr.pairKey(o, w);
+    const days = door.rec.owed.get(k);
+    const keys = await doorKeys();
+    const aud = typeof window.pqAudience === 'function' ? window.pqAudience() : null;
+    if (!days || door.today == null || !keys || !aud) return null;
+    const serial = dr.serialOf(keys, o, w, mods.noble.blake3);
+    door.rec.owed.delete(k);
+    if (door.blocked.has(serial) || dr.isOff(door.rec, o, w)) return null;
+    const until = door.today + days;
+    const pass = await dr.buildPass((b) => window.pqSignMessage(m.id.dilithiumSecret, b), { aud, me: m.hex, grantee: w, serial, until, today: door.today });
+    if (pass) door.rec.given.set(k, { serial, until, pass, sentDay: door.today, used: false });
+    return pass;
+  }
+
+  /** The passes one delivery carries: those queued with it, the one owed to its recipient, and
+   *  those a newcomer asked me to forward to them. */
+  async function passesFor(m, it) {
+    const out = Array.isArray(it.passes) ? it.passes.slice() : [];
+    if (it.to === m.hex || !door.rec) return out;
+    const p = await mint(m, it.org, it.to);
+    if (p) out.push({ pass: p });
+    const k = mods.door.pairKey(it.org, it.to);
+    const fw = door.rec.forward.get(k);
+    if (fw) { door.rec.forward.delete(k); out.push(...fw); }
+    if (p || fw) await saveDoor();
+    return out;
+  }
+
+  /** A put's door fields: the recipient's pass for me, whether the note carries passes, and the
+   *  self-copy's mark. */
+  function doorFields(m, it, put, carries) {
+    if (it.to === m.hex) { put.door = 'org'; return; }
+    const h = door.today != null && door.rec ? mods.door.heldFor(door.rec, it.org, it.to, door.today) : null;
+    if (h) { put.org_pass = h.pass; if (carries) put.carries_pass = true; }
+  }
+
+  /** With under 64 MiB of the day's door budget left, only my own changes go (D4, *A reserve*). */
+  function waitsForReserve(m, subs) {
+    if (door.today == null || !mods.door.inReserve(door, door.today)) return false;
+    if (door.budgetOut === door.today) return true;
+    return !subs.every((s) => s.author_public_key_b64 === b64(m.pub));
+  }
+
+  /** The passes a taken note carried: mine checked and kept; one for another member forwarded when
+   *  both are members here; a newcomer's pass for me answered with mine. */
+  async function takePasses(m, orgId, fromHex, passes) {
+    if (!passes.length || door.today == null || !door.rec) return;
+    const { org, door: dr, blake3, pqVerify } = await deps();
+    const st = (await org.fold(orgId, kept.logs[orgId] || [], Date.now(), { blake3, pqVerify })).state;
+    const member = (k) => !!(st && /^[0-9a-f]+$/.test(k) && org.memberOf(st, hexToBytes(k)));
+    for (const p of passes) {
+      const issuer = p.from || fromHex;
+      const grantee = p.to || m.hex;
+      if (grantee === m.hex) {
+        const held = await dr.keepHeld(door.rec, orgId, issuer, m.hex, p.pass, door.today, pqVerify);
+        if (held && member(issuer) && !door.rec.given.has(dr.pairKey(orgId, issuer))) { dr.owe(door.rec, orgId, issuer, dr.DAYS); door.ask = true; }
+      } else if (member(grantee) && member(issuer) && issuer !== m.hex) {
+        const k = dr.pairKey(orgId, grantee);
+        door.rec.forward.set(k, [...(door.rec.forward.get(k) || []), { pass: p.pass, from: issuer }]);
+        queue([{ org: orgId, to: grantee, ids: [] }]);
+      }
+    }
+    await saveDoor();
+  }
+
+  /** After a merge: each key that turned lost waits for its removal row; new members get my pass. */
+  function afterChange(m, orgId, before, after) {
+    const dr = mods.door;
+    const lost = dr.turnedLost(before, after, m.pub);
+    for (const k of lost) door.rec.lost.add(dr.pairKey(orgId, mods.org.hex(k)));
+    if (lost.length || [...after.members.keys()].some((d) => !before.members.has(d))) door.ask = true;
+  }
+
+  /** The passes a change of mine owes (D4): an invitation the invitee a 30-day pass; an acceptance
+   *  the inviter a full pass when the accept card's box is ticked, else the door turned off. */
+  async function doorOwed(orgId, st, act) {
+    const dr = mods.door;
+    if (!door.rec) return;
+    if (act.act === 'invite') dr.owe(door.rec, orgId, mods.org.hex(act.who), dr.INVITE_DAYS);
+    if (act.act === 'accept') {
+      const inv = st.invites.get(act.invite);
+      if (inv && door.box) dr.owe(door.rec, orgId, mods.org.hex(inv.by), dr.DAYS);
+      else if (inv) await setSwitch(orgId, dr.ALL, true);
+      door.box = true;
+    }
+    // A member I removed waits for its removal row (D5, *Removal rows follow membership*).
+    if (act.act === 'remove' && dr.isLost(st, act.who)) door.rec.lost.add(dr.pairKey(orgId, mods.org.hex(act.who)));
+    door.ask = true;
+    await saveDoor();
+  }
+
+  /** Turn the door off or on for `who` (a member's key hex, or ALL, which turns every member's
+   *  switch with it): the record at once, the relay now when connected, else at the next read. */
+  async function setSwitch(orgId, who, off) {
+    const m = await me();
+    const keys = await doorKeys();
+    if (!m || !keys || !door.rec) return;
+    const { org, door: dr, blake3, pqVerify, noble } = await deps();
+    const st = (await org.fold(orgId, kept.logs[orgId] || [], Date.now(), { blake3, pqVerify })).state;
+    const whos = [who];
+    if (who === dr.ALL && st) for (const x of st.members.values()) { const k = org.hex(x.key); if (k !== m.hex) whos.push(k); }
+    for (const w of whos) {
+      const k = dr.pairKey(orgId, w);
+      door.rec.confirmed.delete(k);
+      if (off) { door.rec.unswitch.delete(k); door.rec.off.add(k); } else {
+        door.rec.off.delete(k);
+        door.rec.unswitch.add(k);
+        // A key lost here keeps a removal row once its switch is back on (D5, *Kinds*).
+        if (st && w !== dr.ALL && dr.isLost(st, hexToBytes(w))) door.rec.lost.add(k);
+      }
+      const serial = dr.serialOf(keys, orgId, w, noble.blake3);
+      if (mail.session && mail.bound) mail.session.send(off ? { type: 'cert_revoke', serial, org: 'switch' } : { type: 'cert_restore', serial, org: 'switch' });
+    }
+    door.ask = true;
+    await saveDoor();
+  }
+
+  /** "Updates from members" (D5): the whole organisation's switch, each member's, and the former
+   *  members whose pass from me still holds with no removal row standing (the desktop's draw_door). */
+  function doorSection(body, st, m) {
+    if (!door.rec) return;
+    const { org, door: dr } = mods;
+    const orgId = st.orgId;
+    const nameOf = (key) => { const x = org.memberOf(st, key); return (x && x.name) || shortDid(st.did(key)); };
+    const card = el('div', 'card');
+    card.append(el('div', 'name', t('orgs.door.title')), el('p', 'muted small', t('orgs.door.intro')));
+    const whole = !door.rec.off.has(dr.pairKey(orgId, dr.ALL));
+    card.append(check('orgs.door.whole', 'orgs.door.whole_hint', whole, async (on) => { await setSwitch(orgId, dr.ALL, !on); pump(); render(); }));
+    if (whole) {
+      for (const x of st.members.values()) {
+        const w = org.hex(x.key);
+        if (w === m.hex) continue;
+        card.append(check(null, 'orgs.door.member_hint', !door.rec.off.has(dr.pairKey(orgId, w)), async (on) => { await setSwitch(orgId, w, !on); pump(); render(); }, nameOf(x.key)));
+      }
+    }
+    const former = door.today == null ? [] : [...door.rec.given].filter(([k, g]) => {
+      const cut = k.indexOf('|');
+      const o = k.slice(0, cut);
+      const w = k.slice(cut + 1);
+      return o === orgId && g.until >= door.today && !dr.isOff(door.rec, o, w) && !door.removalRows.has(g.serial) && dr.isLost(st, hexToBytes(w));
+    }).map(([k, g]) => [k.slice(k.indexOf('|') + 1), g.until]);
+    if (former.length) {
+      card.append(el('p', '', t('orgs.door.former_title', { when: dayWord(Math.max(...former.map((f) => f[1]))) })), el('p', 'muted small', t('orgs.door.former_intro')));
+      for (const [w, until] of former) {
+        const row = el('div', 'row');
+        row.append(el('span', '', nameOf(hexToBytes(w)) + ' (' + dayWord(until) + ')'), btn('orgs.door.former_off', 'orgs.door.former_off_hint', async () => { await setSwitch(orgId, w, true); pump(); render(); }));
+        card.append(row);
+      }
+    }
+    if (door.full) card.append(el('p', 'muted small', t('orgs.door.full')));
+    if (door.today != null && door.budgetOut === door.today) card.append(el('p', 'muted small', t('orgs.door.budget')));
+    body.append(card);
   }
 
   /** How delivery stands for one organisation, in words (the desktop's draw_delivery). */
@@ -431,6 +777,7 @@
     await deps();
     const logs = await load(m.did);
     if (unreadable) view.append(el('p', 'muted', t('orgs.store.unreadable', { why: unreadable })));
+    if (ui.persist === 'denied') view.append(el('p', 'muted small', t('orgs.store.persist_denied')));
     if (ui.view === 'found') return renderFound(view, m, logs);
     if (ui.view === 'open') return renderOpen(view, m, logs);
     if (ui.view === 'org' && ui.selected) return renderOrg(view, m, logs);
@@ -532,6 +879,10 @@
     const c = el('div', 'card');
     c.append(el('p', '', t('orgs.invited', { inviter, org: st.name, role: roleWord(st, inv.role) })));
     c.append(el('p', 'muted small', t('orgs.invited_until', { when: when(inv.until) })));
+    // The accept card's box (D4), ticked by default, and the day the inviter's pass ends.
+    c.append(check('orgs.door.box', 'orgs.door.box_hint', door.box, (on) => { door.box = on; }));
+    const held = door.today != null && door.rec ? mods.door.heldFor(door.rec, orgId, mods.org.hex(inv.by), door.today) : null;
+    if (held) c.append(el('p', 'muted small', t('orgs.door.box_until', { inviter, when: dayWord(held.until) })));
     const row = el('div', 'row');
     row.append(btn('orgs.accept', 'orgs.accept_hint', async () => {
       const r = await signAct(m, logs, orgId, { act: 'accept', invite: inviteId });
@@ -711,6 +1062,7 @@
         }
         body.append(field('orgs.me_name', 'orgs.me_name_hint', name), levels);
         body.append(btn('orgs.me_submit', 'orgs.me_submit_hint', async () => { await act({ act: 'listing', name: name.value.trim(), level }); render(); }, 'primary'));
+        doorSection(body, st, m);
         if (mine.role === org.OWNER) body.append(el('p', 'muted small', t('orgs.leave_owner')));
         else body.append(btn('orgs.leave', 'orgs.leave_hint', async () => { await act({ act: 'leave' }); render(); }, 'danger'));
       }
@@ -729,6 +1081,7 @@
     });
     render();
     startMail();
+    setInterval(() => pump(), 60 * 1000); // the daily read of my rows on a connection held for days
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -991,7 +991,7 @@ test("reboot: a home built on its remembered plot, confirmed by a Stay, passes; 
   assert.equal(judgeReboot(null).pass, false, "a reboot nobody recorded fails");
 });
 // How the game came into the world (round 4 of the 1b review, finding 1): a
-// returning player's game identifies on the main menu and only then is Enter
+// returning player's game identifies on the title screen and only then is Enter
 // World pressed, so the join gate runs before the world loads. A menu-entry
 // run proves something only when that race really ran. Seen red 2026-10-03
 // with judgeEntry passing every menu entry (`raced = true`): "the socket had
@@ -1005,7 +1005,7 @@ test("entry: a menu entry passes only when the socket identified before the worl
   for (const [what, bad] of [
     ["the socket had not identified", { ...RACED, identified: false }],
     ["a press after the world had loaded did not race", { ...RACED, world_loaded: true }],
-    ["a press that left the menu up did not enter", { ...RACED, page_after_click: "MainMenu" }],
+    ["a press that left the menu up did not enter", { ...RACED, page_after_click: "Title" }],
     ["the world loaded on the press's own frame", { ...RACED, world_loaded_after_click: true }],
   ]) {
     assert.equal(judgeEntry(bad).pass, false, `${what}: expected false`);

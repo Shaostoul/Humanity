@@ -113,7 +113,7 @@ pub fn active_home_path() -> PathBuf {
 // catching up the time since the snapshot like any time away), and (2) holds
 // `save_active_home` off until that load has happened. The load ends in
 // save_load.rs `apply_save_to_world` or `apply_identity`, which release the hold. Restored
-// from the main menu before the world was ever entered and then quit: the hold
+// from the title screen before the world was ever entered and then quit: the hold
 // keeps the quit-save off the restored file, and the next launch loads it.
 //
 // Thread-local on purpose: every save, every restore click and every apply

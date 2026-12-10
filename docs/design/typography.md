@@ -1473,7 +1473,7 @@ that outranks the whole font question.
 `ui.label(RichText::new(&phrase).color(theme.warning()).size(theme.font_size_small))`,
 with no `.monospace()`, inside a warning-framed box whose own comment calls it
 "the single most dangerous string in the app". Forty lines of onboarding away,
-`src/gui/pages/main_menu.rs:474` renders the SAME 24 words with
+`src/gui/pages/title.rs:474` renders the SAME 24 words with
 `.monospace().size(13.0)`. Same content, two fonts, one product.
 
 Eight call sites render a string a human must read character by character, and

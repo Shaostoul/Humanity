@@ -539,6 +539,40 @@
   padding: 0 var(--space-xs);
   border-radius: 2px;
 }
+/* The search's row, its note and its status (C12, 2026-12-08; the app's chat/search_dialog.rs). */
+#search-bar .search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+}
+#search-bar #search-input { flex: 1 1 12rem; min-width: 0; }
+#search-bar .search-from { flex: 0 1 8rem; }
+#search-bar select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  min-height: var(--touch-target);
+}
+#search-bar .search-accents { display: inline-flex; gap: var(--space-xs); align-items: center; font-size: var(--text-sm); color: var(--text-muted); cursor: pointer; }
+#search-bar .search-accents input { flex: none; }
+#search-bar .search-ask { min-height: var(--touch-target); }
+#search-bar .search-count { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; }
+#search-bar .search-note { padding: 0 var(--space-lg) var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); }
+#search-results .search-status { padding: var(--space-md) var(--space-lg); font-size: var(--text-xs); color: var(--text-muted); }
+/* A found word: the app's widgets/marked_text.rs, the accent's wash behind it. */
+.hos-mark {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--text);
+  border-radius: 2px;
+}
+/* The found message, outlined for a moment where it was opened (local_search.rs mark_row). */
+.message.search-found { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm); }
 
 /* Status picker modal */
 #status-picker {

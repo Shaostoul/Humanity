@@ -4,7 +4,7 @@
 //!
 //! Examples replaced by this widget:
 //! - `chat.rs` had ~6 custom Window declarations with copy-pasted Frame styling
-//! - `main_menu.rs` had 2
+//! - `title.rs` had 2
 //! - `settings.rs` modal sections used inline Window
 //!
 //! Two flavours:

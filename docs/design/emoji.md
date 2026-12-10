@@ -165,7 +165,7 @@ egui's layouter (and a shown secret's picture would say nothing its text does no
   your name in the sidebar (`chat/left_panel.rs`), a new server's name, a channel's name and
   description, a new group's name (`chat/modals.rs`); the server settings' name, description and
   channel table (`pages/server_settings.rs`).
-- Names: your name at first start (`pages/main_menu.rs`) and in Settings (`pages/settings.rs`), a
+- Names: your name at first start (`pages/title.rs`) and in Settings (`pages/settings.rs`), a
   character's name (`pages/showroom.rs`), an organisation's name, about, role names and your listing
   name (`pages/orgs.rs`).
 - Writing: notes' title and body (`pages/notes.rs`), tasks, calendar events and proposals' titles and

@@ -85,5 +85,5 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 #[cfg(test)]
-#[path = "main_menu_stay_tests.rs"]
+#[path = "title_stay_tests.rs"]
 mod tests;

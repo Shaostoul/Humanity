@@ -961,7 +961,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                         // than a style choice. These 24 words are the one
                         // string a user copies by hand, and a proportional
                         // face packs them so the eye loses its place mid-line.
-                        // The onboarding path at main_menu.rs already renders
+                        // The onboarding path at title.rs already renders
                         // the same words in monospace; this was the surface
                         // that had drifted. extra_letter_spacing is the
                         // intervention the reading research actually supports
@@ -2241,12 +2241,12 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
             .show_ui(ui, |ui| {
                 for (code, name) in &langs {
                     let on = value.as_str() == *code;
-                    // The first run's language step chooses the same way (main_menu_language.rs):
+                    // The first run's language step chooses the same way (title_language.rs):
                     // the language, this setting and the fonts, which follow it for Chinese,
                     // Japanese and Korean (gui/fonts/system.rs).
                     if ui.selectable_label(on, label_for(code, name)).hint("settings.language_hint").clicked()
                         && !on
-                        && crate::gui::pages::main_menu::language::apply(ui.ctx(), value, code)
+                        && crate::gui::pages::title::language::apply(ui.ctx(), value, code)
                     {
                         changed = true;
                     }

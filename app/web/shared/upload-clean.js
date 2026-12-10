@@ -82,6 +82,7 @@
     recipientLine: "The sender's app could not check this file for hidden location.",
     tooLarge: 'This picture is too large to check on this device, so where it was taken may still be in it.',
     boxTooLarge: 'Part of this video that can hold where it was filmed is too large to check on this device, so where it was filmed may still be in it.',
+    videoTooLarge: 'This video is too large to check on this device, so where it was filmed may still be in it.',
     unreadable: 'This file could not be read on this device, so it could not be checked.',
     checkerMissing: 'The file was not sent: this page could not load its file checker. Reload the page and try again.',
     send: 'Send',
@@ -151,8 +152,9 @@
    *             in the file and in the stand-in);
    *   tail:     where the walk stopped in the file (its end when it read through).
    */
-  async function standIn(file) {
+  async function standIn(file, boxReadMax) {
     const size = file.size;
+    const boxMax = Number.isFinite(boxReadMax) ? boxReadMax : BOX_READ_MAX;
     const parts = [];
     const segments = [];
     let synLen = 0;
@@ -198,7 +200,7 @@
       }
       const nm = name4(head, 4);
       if (COPIED.has(nm)) {
-        if (boxSize > BOX_READ_MAX) return { tooLarge: true };
+        if (boxSize > boxMax) return { tooLarge: true };
         const whole = await readRange(file, pos, pos + boxSize);
         segments.push({ orig: pos, syn: synLen, len: boxSize });
         push(whole);
@@ -259,15 +261,18 @@
    *   details    [{key, words}] the plain-word details behind it
    *   unchecked  it could not be checked: where it was taken may still be in it
    *   heif       a HEIC or AVIF photo (which this port cannot clean yet)
+   *   serverCleans a video too big to read here (a WebM over WHOLE_MAX, an MP4 with a box over
+   *              BOX_READ_MAX): the relay's own strip reads it in place at any size, so for a
+   *              public place it goes for the server to clean (decide; the seam review, BUG-478)
    *   reason     the plain sentence why it could not be checked, or null
-   * `opts.wholeMax` overrides WHOLE_MAX (tests).
+   * `opts.wholeMax` overrides WHOLE_MAX, `opts.boxReadMax` BOX_READ_MAX (tests).
    */
   async function cleanFile(file, opts) {
     const o = opts || {};
     const wholeMax = Number.isFinite(o.wholeMax) ? o.wholeMax : WHOLE_MAX;
     const out = {
       original: file, cleaned: file, changed: false, kind: 'other', summary: null, details: [],
-      unchecked: false, heif: false, reason: null,
+      unchecked: false, heif: false, serverCleans: false, reason: null,
     };
     if (!S) {
       out.unchecked = true;
@@ -290,8 +295,9 @@
         if (r.kind === 'heif') out.kind = 'heif';
       };
 
-      // A picture, a GIF among them since 2026-11-07 (BUG-263: its comments and XMP removed).
-      if (kind === 'jpeg' || kind === 'png' || kind === 'webp' || kind === 'gif') {
+      // A picture, a GIF among them since 2026-11-07 (BUG-263: its comments and XMP removed), and a
+      // TIFF or DNG since 2026-12-08 (a camera raw file built on TIFF cleaned in part, and said so).
+      if (kind === 'jpeg' || kind === 'png' || kind === 'webp' || kind === 'gif' || kind === 'tiff') {
         if (size > PICTURE_MAX) {
           out.unchecked = true;
           out.reason = WORDS.tooLarge;
@@ -317,9 +323,10 @@
           d = S.describe(bytes, file);
           if (r.changed) parts = [r.bytes];
         } else {
-          const sin = await standIn(file);
+          const sin = await standIn(file, o.boxReadMax);
           if (sin.tooLarge) {
             out.unchecked = true;
+            out.serverCleans = true;
             out.reason = WORDS.boxTooLarge;
             return out;
           }
@@ -345,8 +352,28 @@
         return out;
       }
 
-      // Anything else is left as it is, as the relay leaves it (WebM, a document); a file NAMED as a
-      // picture or a video whose bytes are not one could not be checked.
+      // A WebM (2026-12-08): read whole up to the same size as a video in the MP4 family, and cleaned
+      // (its date, title, programs and tags). A bigger one could not be checked on this device; the
+      // relay's own WebM strip reads it in place at any size, so a public one goes for it to clean.
+      if (kind === 'webm') {
+        if (size > wholeMax) {
+          out.unchecked = true;
+          out.serverCleans = true;
+          out.reason = WORDS.videoTooLarge;
+          return out;
+        }
+        const bytes = await readRange(file, 0, size);
+        const r = S.stripFile(bytes, file);
+        take(r, S.describe(bytes, file));
+        if (r.changed) {
+          out.cleaned = sameNamedFile(file, [r.bytes]);
+          out.changed = true;
+        }
+        return out;
+      }
+
+      // Anything else is left as it is (a BMP, a document); a camera raw file in a maker's own format,
+      // or a file NAMED as a picture or a video whose bytes are not one, could not be checked.
       const r = S.stripFile(head, file);
       take(r, null);
       return out;
@@ -381,11 +408,6 @@
     const remove = protectedOn || x.remove !== false;
     if (!remove) return { action: 'send', file: c.original, keepMetadata: true, unchecked: false, words: null };
     if (!c.unchecked) return { action: 'send', file: c.cleaned, keepMetadata: false, unchecked: false, words: null };
-    // A HEIC or AVIF photo going to a PUBLIC shelf goes to the server as it is: the relay cleans
-    // HEIF stills itself since 2026-10-11 (strip_heif_metadata.rs), and refuses one it cannot read
-    // through, with its own words. Only a private file, which the server never opens, has to be
-    // asked about here.
-    if (c.heif && x.where !== 'private') return { action: 'send', file: c.original, keepMetadata: false, unchecked: false, words: null };
     const why = c.reason || WORDS.unreadable;
     if (protectedOn) return { action: 'refuse', file: null, keepMetadata: false, unchecked: false, words: why + ' ' + WORDS.protectedRefused };
     // A file for a public place that could not be cleaned is the person's to decide (2026-11-06,
@@ -394,6 +416,22 @@
     // which until then refused it and pointed at the switch. On "Send anyway" it goes exactly as
     // it is, with their signed choice to keep its details (keepChoice below); the server stores
     // nothing of the kind without it.
+    // A HEIC or AVIF photo for a PUBLIC place: the relay cleans HEIF stills itself (since
+    // 2026-10-11, strip_heif_metadata.rs), but only once it has arrived, and this page cannot clean
+    // one before it leaves (no HEIF strip on the web yet). Until 2026-12-08 it went without a word;
+    // now the person is told before it is sent, and on "Send anyway" it goes for the server to
+    // clean, never with a choice to keep its details.
+    if (c.heif && x.where !== 'private') {
+      return { action: 'ask', file: c.original, keepMetadata: false, unchecked: false, words: T('upload_keep.question_heif') };
+    }
+    // A video too big to read here (a WebM over WHOLE_MAX, an MP4 with a location-holding box over
+    // BOX_READ_MAX) for a PUBLIC place: the relay's own strip reads it in place at any size. Until
+    // 2026-12-09 (the seam review, BUG-478) "Send anyway" sent it with keep_metadata and the signed
+    // keep choice, so the relay skipped that strip and it was published with where it was filmed;
+    // now, like a HEIC, it goes for the server to clean, never with a choice to keep its details.
+    if (c.serverCleans && x.where !== 'private') {
+      return { action: 'ask', file: c.original, keepMetadata: false, unchecked: false, words: T('upload_keep.question_video_server') };
+    }
     if (x.where !== 'private') {
       return { action: 'ask', file: c.original, keepMetadata: true, unchecked: false, words: askWords(c.kind) };
     }
@@ -412,7 +450,6 @@
   function stepNeeded(c, ctx, extraLine) {
     const x = ctx || {};
     if (extraLine) return true;
-    if (c.unchecked && c.heif && x.where !== 'private') return false; // the server cleans it (decide)
     if (c.unchecked && (x.protectedOn || x.remove !== false)) return true;
     if (c.summary && !x.protectedOn) return true;
     return false;
@@ -456,9 +493,10 @@
    * The question in a window of its own, over the page in `doc` (the chat's, when the server answers
    * 422; an item's Edit form, for a file added to it): the file's name, the question for its `kind`,
    * "Don't send" first and holding the focus, "Send anyway" second. Resolves true only on "Send
-   * anyway"; "Don't send" or a click beside the window resolves false.
+   * anyway"; "Don't send" or a click beside the window resolves false. `words`, when given, is the
+   * question instead (decide()'s own, such as a HEIC's before it leaves, 2026-12-08).
    */
-  function askSendAnyway(doc, name, kind) {
+  function askSendAnyway(doc, name, kind, words) {
     return new Promise((resolve) => {
       const mk = (tag, cls, text) => {
         const el = doc.createElement(tag);
@@ -474,7 +512,7 @@
       card.setAttribute('aria-label', T('upload_keep.title'));
       card.appendChild(mk('h3', 'attach-step-heading', T('upload_keep.title')));
       card.appendChild(mk('p', 'attach-step-title', name));
-      card.appendChild(mk('p', 'attach-step-said', askWords(kind)));
+      card.appendChild(mk('p', 'attach-step-said', words || askWords(kind)));
       const buttons = mk('div', 'attach-step-buttons');
       const a = keepAnswers(doc, { no: 'vr-btn attach-step-cancel', yes: 'vr-btn attach-step-send' });
       buttons.appendChild(a.no);

@@ -2,7 +2,7 @@
 // docs/design/mobile-pilot.md): the chat's guide (web/chat/chat-onboarding.js) opens on every
 // language there is, each by its own name, from the language files themselves; a tap uses the
 // language and keeps it; the browser's language is preselected on a first run. Settings' language
-// list is the same files'. The desktop app's twin is src/gui/pages/main_menu_language_tests.rs.
+// list is the same files'. The desktop app's twin is src/gui/pages/title_language_tests.rs.
 //
 // Run: node --test scripts/tests/first-run-language-web.test.js
 // HOS_WEB_DIR points it at another copy of web/ (how it was seen red).

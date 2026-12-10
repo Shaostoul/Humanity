@@ -361,7 +361,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // Then the top menu's preview (navigation rung 2, section 10.4 rule 1): the
         // second row goes back to the page's own row at once.
         if back
-            && !matches!(state.gui_state.active_page, GuiPage::None | GuiPage::MainMenu)
+            && !matches!(state.gui_state.active_page, GuiPage::None | GuiPage::Title)
             && crate::gui::pages::escape_menu::end_preview(&state.egui_ctx)
         {
             return;

@@ -615,7 +615,17 @@ function friendPassPutAnswered(msg) {
   if (msg.type === 'dm_put_refused') return settlePassPut(msg.ref, 'refused', typeof msg.reason === 'string' ? msg.reason : 'other');
   return false;
 }
+/**
+ * The relay said this socket skipped frames (`resync`, BUG-466, app.js dmResync): an answer to a
+ * pass put on its way may be among them, so each is settled as unanswered now, as 30 seconds of
+ * silence would settle it (the desktop's engine/put_answer.rs `unanswered_now`): nothing recorded, the
+ * pass kept among those perhaps given, the friend still owed one.
+ */
+function friendPassesUnanswered() {
+  for (const ref of Array.from(_passPuts.keys())) settlePassPut(ref, 'timeout', 'timeout');
+}
 window.friendPassPutAnswered = friendPassPutAnswered;
+window.friendPassesUnanswered = friendPassesUnanswered;
 window.holdPassPut = holdPassPut;
 window.passPutInFlight = passPutInFlight;
 
@@ -887,7 +897,7 @@ function friendTicks(peer) {
   // gives exactly what is ticked, never back what the other device took away.
   if (store && store.passChangedOnOtherDevice(peer)) {
     const none = {};
-    for (const kind of REACH_KINDS) none[kind] = false;
+    for (const kind of REACH_TICK_KINDS) none[kind] = false;
     return none;
   }
   return reachTicksFromMay(store ? store.choiceMay(peer) : null);
@@ -954,7 +964,7 @@ async function makeFriendChoice(peer, mayWords) {
  */
 async function setFriendTick(peer, kind, on) {
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
-  if (!store || !store.passFriends().includes(peer) || !REACH_KINDS.includes(kind)) return false;
+  if (!store || !store.passFriends().includes(peer) || !REACH_TICK_KINDS.includes(kind)) return false;
   const ticks = friendTicks(peer);
   if (ticks[kind] === !!on) return true;
   // With the protected setup on, a tick needs the PIN (10h, /shared/protected.js).

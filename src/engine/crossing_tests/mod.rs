@@ -24,7 +24,7 @@ mod farming_soil_ph;
 mod farming_weeds;
 mod food_spoilage;
 mod machines;
-mod main_menu_first_session;
+mod title_first_session;
 mod maps;
 mod net_sync;
 mod put_answer_parity;

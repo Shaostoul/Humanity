@@ -40,7 +40,7 @@
   // (web/chat/crypto.js DM_SIG_DOMAIN_V2, DM_PAD_BUCKETS), which the test holds
   // this copy to, and the desktop app's (src/net/dm_pq.rs).
   const DM_SIG_DOMAIN_V2 = 'hum/dm/v2';
-  const DM_PAD_BUCKETS = [256, 1024, 4096, 16384, 32768];
+  const DM_PAD_BUCKETS = [256, 1024, 4096, 16384, 32768, 65536];
 
   const ID_RE = /^[0-9a-f]{32}$/;
   const CHAIN_RE = /^[a-z0-9_-]{1,64}$/;

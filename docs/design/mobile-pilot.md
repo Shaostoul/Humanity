@@ -103,7 +103,7 @@ few increments. **Large** is a new subsystem or a platform change, several rungs
 
 | | What | Where |
 |---|---|---|
-| Identity | No sign-up; a Dilithium3 key on the device; the 24-word recovery phrase, numbered as typed; Restore from recovery phrase; recovery through trusted people (2 to 10 friends hold pieces); the key remembered through Android's key store | `src/gui/pages/main_menu.rs`, [recovery-through-trusted-people.md](recovery-through-trusted-people.md), `crates/humanity-core/src/platform/key_wrap.rs` |
+| Identity | No sign-up; a Dilithium3 key on the device; the 24-word recovery phrase, numbered as typed; Restore from recovery phrase; recovery through trusted people (2 to 10 friends hold pieces); the key remembered through Android's key store | `src/gui/pages/title.rs`, [recovery-through-trusted-people.md](recovery-through-trusted-people.md), `crates/humanity-core/src/platform/key_wrap.rs` |
 | Direct messages | Sealed-sender v2, the server stores them by recipient only, for 30 days by default | `src/net/dm_pq.rs`, `web/chat/chat-dms.js`, `src/relay/storage/dms.rs` |
 | Groups | Encrypted P2P groups in both apps | `src/gui/pages/chat/p2p_groups.rs`, `web/chat/chat-groups-p2p.js` |
 | Rooms | #global, #announcements, #local, #feedback per server; who reads and who posts per room; "Sending...", "Not sent" with why | `data/server/default_channels.json`, `src/gui/pages/chat/line_limit.rs` |
@@ -141,7 +141,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   (now built: (d)).
 - **Pieces.** (a) On a phone, the first run asks "Get messages while HumanityOS is closed?" with
   the cost in words (a notice stays in the bar, some battery), next to the existing step in
-  `main_menu.rs`; small. (b) A tap opens that conversation: an extra on the intent in `Notices.java`
+  `title.rs`; small. (b) A tap opens that conversation: an extra on the intent in `Notices.java`
   read at start in `src/android.rs`; small. (c) Settings, Notifications says when the phone's battery
   saver may stop the service (`PowerManager.isIgnoringBatteryOptimizations` in a Java class) and how
   to exempt HumanityOS; small. (d) A website card for iPhone: "Add to Home Screen to get notices",
@@ -150,7 +150,7 @@ Ranked by how much each stops a person using it as their everyday chat.
 - **Built 2026-11-30: (a) to (d)** (commit 5d2337a30; [notifications.md](notifications.md) section
   13). (a) On a phone, right after the server step, the first run asks "Get messages while
   HumanityOS is closed?" with its cost in words, Turn on or Not now, off unless chosen
-  (`src/gui/pages/main_menu_stay.rs`; question 6, settled by the orchestrator on this page's
+  (`src/gui/pages/title_stay.rs`; question 6, settled by the orchestrator on this page's
   recommendation). (b) A tap on a message notice opens its conversation: the notice's intent goes
   to `android/java/.../Arrive.java`, and `src/links/mod.rs` opens it through the bell's own path,
   on saved servers only. (c) Under the
@@ -487,9 +487,9 @@ Ranked by how much each stops a person using it as their everyday chat.
   that opens the app for the first time leaves the language step first and puts its address in
   the server step that follows the welcome (`src/links/join.rs`). Every control is a
   finger's size and the step needs no keyboard (`src/gui/phone_path_tests.rs` holds
-  `first_run_language` at no fault). Desktop: `src/gui/pages/main_menu_language.rs`; website: the
+  `first_run_language` at no fault). Desktop: `src/gui/pages/title_language.rs`; website: the
   first step of `web/chat/chat-onboarding.js`; Settings' language list on the website now comes
-  from the same files instead of a list in the markup. Tests: `main_menu_language_tests.rs`,
+  from the same files instead of a list in the markup. Tests: `title_language_tests.rs`,
   `scripts/tests/first-run-language-web.test.js`; snapshots `first_run_language` and
   `first_run_language_phone`. **Still open:** whether Chrome's intent link opens the app needs a
   phone; question 5; the web guide's own steps carry English written in the code (only the words
@@ -513,7 +513,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   loses; small. (b) Say on the website when lasting storage was refused; small. (c) Scanning in the
   app, after C3's camera; medium.
 - **Built 2026-12-08: (a) and (b).** (a) The first run's recovery phrase step in both apps
-  (`src/gui/pages/main_menu.rs` `draw_step_identity`, `web/chat/chat-onboarding.js` step 1) says
+  (`src/gui/pages/title.rs` `draw_step_identity`, `web/chat/chat-onboarding.js` step 1) says
   the 24 words bring back the account and the direct messages the server still holds (30 days
   unless it sets another), that older ones lived only on the device, and that deleting the app's
   data (an uninstall on a phone, clearing the browser's data on the website) deletes the key. The
@@ -527,7 +527,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   Commit 21864267f, on main after v0.1589.0. **Built 2026-12-08: (c).** The first run's identity
   step has "Scan the code from my other device": the device-link code of Settings, Account, Link a
   Device, scanned (or pasted on a desktop), becomes this device's account through the path the
-  typed 24 words take (`main_menu::recover_from_seed`, `net::identity::device_link_seed`, which reads
+  typed 24 words take (`title::recover_from_seed`, `net::identity::device_link_seed`, which reads
   the link and the website's copied JSON alike); a My code scanned there says what it is. Not yet
   run on a phone. Nothing of C11 is still open.
 
@@ -746,7 +746,7 @@ maker's service). Both apps link it: the first run's welcome step (in the deskto
 over the setup, `bottom_strip::open_library_doc`, so it never leaves the setup; on the website, a
 new tab) and first on Settings > Safety (`src/gui/pages/safety_what_is_protected.rs`,
 `web/chat/chat-privacy.js` `protectedPageSafetyHtml`). Tests: `safety_what_is_protected_tests.rs`,
-`main_menu_language_tests.rs` (the welcome's link), `scripts/tests/what-is-protected-web.test.js`
+`title_language_tests.rs` (the welcome's link), `scripts/tests/what-is-protected-web.test.js`
 (which also refuses an algorithm name or the retired account words on the page); snapshot
 `first_run_what_is_protected`.
 

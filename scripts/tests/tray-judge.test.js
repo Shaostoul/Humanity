@@ -18,7 +18,7 @@ function good() {
       done: {
         hidden: true,
         visible: false,
-        page: "MainMenu",
+        page: "Title",
         voice_close: { hid: true, left_by_close: true },
         voice: { room: null, call: null, wanted: false, session_running: false, mic_test: false },
       },

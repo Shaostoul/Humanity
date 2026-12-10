@@ -145,7 +145,7 @@ fn a_join_link_during_the_first_run_fills_the_server_step() {
 fn a_join_link_on_the_language_step_leaves_the_language_first() {
     let mut state = GuiState::default();
     state.onboarding_complete = false;
-    let language = crate::gui::pages::main_menu::language::STEP;
+    let language = crate::gui::pages::title::language::STEP;
     assert_eq!(state.onboarding_step, language, "a new first run opens on the language step");
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     answer(&mut state, Answer::Join);

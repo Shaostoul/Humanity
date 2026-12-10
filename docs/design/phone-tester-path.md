@@ -37,7 +37,7 @@ Widgets), 44 by default; the website reads the same number as `--touch-target`
 
 1. **First open.** Android always keeps the app's files in its private folder, so the "where should
    HumanityOS keep your files?" step never shows (`src/android.rs`). The first-run card opens
-   (`src/gui/pages/main_menu.rs`).
+   (`src/gui/pages/title.rs`).
 2. **Welcome.** Get Started, or Skip setup (offline). On a phone Skip lands on the Chat page, as
    Finish Setup does: there is no 3D world on a phone yet.
 3. **Connect to a Server.** The address box (empty means the official server), Connect, then

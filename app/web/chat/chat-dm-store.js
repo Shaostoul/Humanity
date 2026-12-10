@@ -147,6 +147,10 @@ const hosDmStore = {
   // server (a card is good on every server): its own encrypted record, scope
   // SHA-256 of `${me}\nkey-pins`. The desktop app's src/net/key_pins.rs.
   keyCards: { pins: {}, changes: {} },
+  // Bumped whenever the messages a search reads change (loaded, a message kept, a conversation
+  // deleted, a scratch pad note kept or cleared): the search on this device (chat-local-search.js)
+  // tags what it found with it and searches again when it moves, as the app's DmStore::version.
+  version: 0,
   _pinsScope: null,
   _pinsSaving: null,
   _pinsDirty: false,
@@ -319,6 +323,7 @@ const hosDmStore = {
         this.conversations.get(peer).push(m);
       }
       for (const list of this.conversations.values()) list.sort((a, b) => a.ts - b.ts);
+      this.version += 1;
       return true;
     } catch (e) {
       console.warn('hosDmStore.init failed:', e && e.message);
@@ -1043,6 +1048,7 @@ const hosDmStore = {
     if (!this.ready || this.readOnly || !note) return false;
     this.scratch.push(note);
     this.scratch.splice(0, Math.max(0, this.scratch.length - SCRATCH_KEPT));
+    this.version += 1;
     this._persistScratch();
     return true;
   },
@@ -1050,6 +1056,7 @@ const hosDmStore = {
   clearScratch() {
     if (!this.ready || this.readOnly) return false;
     this.scratch = [];
+    this.version += 1;
     this._persistScratch();
     return true;
   },
@@ -1122,6 +1129,7 @@ const hosDmStore = {
     const list = this.conversations.get(peer);
     list.push(rec);
     list.sort((a, b) => a.ts - b.ts);
+    this.version += 1;
     const box = await this._encrypt(rec);
     await this._idb(this._tx('msgs', 'readwrite').put({
       k: `${this.scope}:${dedupe}`, scope: this.scope, iv: box.iv, ct: box.ct,
@@ -1167,6 +1175,7 @@ const hosDmStore = {
     if (this.readOnly) return;
     const msgs = this.conversations.get(peer) || [];
     this.conversations.delete(peer);
+    this.version += 1;
     delete this.lastRead[peer];
     for (const m of msgs) {
       this._seen.delete(m.dedupe);

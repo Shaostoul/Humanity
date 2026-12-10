@@ -451,7 +451,7 @@ fn a_code_that_is_not_ours_or_is_someones_whole_account_opens_nothing() {
 }
 
 /// The device-link code from Link a Device makes this device that account through the path the
-/// typed recovery phrase takes (`main_menu::recover_from_seed`): the same seed, the same identity,
+/// typed recovery phrase takes (`title::recover_from_seed`): the same seed, the same identity,
 /// a passphrase asked for next. Here it is pasted on a desktop, whose scanner says scanning is on
 /// the phone; someone's My code instead says what it is and changes nothing.
 #[test]
@@ -479,7 +479,7 @@ fn the_device_link_restores_this_device_as_the_typed_words_do() {
     let phrase = crate::net::identity::mnemonic_from_seed(&SEED).unwrap();
     let mut typed = GuiState::default();
     let seed = crate::net::identity::seed_from_phrase(&phrase).unwrap().to_vec();
-    crate::gui::pages::main_menu::recover_from_seed(&mut typed, seed, true);
+    crate::gui::pages::title::recover_from_seed(&mut typed, seed, true);
     assert_eq!(state.profile_public_key, typed.profile_public_key, "the scanned account is the typed one");
     assert!(!state.first_minutes.phrase_written && typed.first_minutes.phrase_written, "only typed words say they are on paper");
 }

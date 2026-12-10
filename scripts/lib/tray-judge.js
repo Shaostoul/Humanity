@@ -6,7 +6,7 @@
 // THE CHAIN, each link a check:
 //   tray_up            the game made its icon (a rig asks with HUMANITY_TRAY=1)
 //   hides              the close button (with "closing keeps HumanityOS running" on) hid the window
-//   world_left_saved   the world was saved as it went, and the main menu is in front
+//   world_left_saved   the world was saved as it went, and the title screen is in front
 //   voice_left         a voice room and a call it was in were left, no voice wanted, no session
 //                      (the critic's review of part 2: hiding kept the microphone open)
 //   no_frames_hidden   while hidden no frame was drawn, and the slow tick still answered
@@ -47,7 +47,7 @@ function judgeTray(run) {
   const hideLog = (run.hide && run.hide.log) || "";
   check(
     "world_left_saved",
-    first.world_loaded === true && has(hideLog, "World saved to") && hide.page === "MainMenu",
+    first.world_loaded === true && has(hideLog, "World saved to") && hide.page === "Title",
     `world loaded first ${first.world_loaded}, saved as it hid ${has(hideLog, "World saved to")}, page ${hide.page}`
   );
   const v = hide.voice || {};

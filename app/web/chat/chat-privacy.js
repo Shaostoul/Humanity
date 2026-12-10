@@ -290,7 +290,8 @@ setTimeout(injectAccountDataButtons, 500);
 
 // ── Safety: who can reach me (step B, 2026-10-09) ────────────────────────
 // docs/design/blocking-and-safe-mode.md 10c, mirroring native Settings >
-// Safety. One row per kind of contact (Messages, Calls, Trades), each with
+// Safety. One row per kind of contact (Messages, Voice messages, Calls,
+// Trades; voice messages since 2026-12-08), each with
 // one of five audiences; the words, defaults and rules are /shared/reach.js.
 // The relay enforces the choice and its `reach_settings` is the source of
 // truth for what this page shows: a change goes out as `reach_set` and the
@@ -314,6 +315,10 @@ const reachNotTaking = new Set();
 // so a later "not taking requests" can take their buttons away.
 const reachOffers = new Map();
 const REACH_OFFER_QUIET_MS = 60000;
+// A refused voice message's notice (2026-12-08), once a minute per person and counted apart from
+// the offer above, so a refused text after it still offers a contact request (the desktop app's
+// engine/reach.rs on_reach_refused: VoiceRefused, then Refused).
+const reachVoiceRefusedShown = new Map();
 
 /** The settings in force: the relay's word, or the safe defaults until it has spoken. */
 function reachCurrent() {
@@ -475,7 +480,17 @@ async function ingestContactRequest(inner, live) {
  */
 function reachScreenDm(inner, live) {
   if (!inner || !inner.from || inner.from === myKey) return false;
-  if (reachAllowsFrom(inner.from, 'message')) return false;
+  const admitsText = reachAllowsFrom(inner.from, 'message');
+  // A voice message (2026-12-08) also meets my voice-message row: one it refuses is dropped here,
+  // never stored or played, whatever flag the sender's app put on it. Someone my message row lets
+  // in is not listed as a request for it: they can write to me already (the desktop app's
+  // engine/reach.rs file_if_refused_in). Under "Nobody" receiveContactRequest lists no one.
+  if (typeof pqFileMarkerVoiceMs === 'function' && pqFileMarkerVoiceMs(inner.text) !== null
+      && !reachAllowsFrom(inner.from, 'voice_message')) {
+    if (!admitsText) receiveContactRequest({ key: inner.from, ts: inner.ts }, live);
+    return true;
+  }
+  if (admitsText) return false;
   receiveContactRequest({ key: inner.from, ts: inner.ts }, live);
   return true;
 }
@@ -590,6 +605,15 @@ function onReachRefused(msg) {
   if (!to) return;
   if (msg.kind === 'trade') {
     reachSay(REACH_REFUSED_TRADE);
+    return;
+  }
+  // A refused voice message (2026-12-08): its own words, with no offer of a contact request (they
+  // may well take my texts) and the way that does work, typing.
+  if (msg.kind === 'voice_message') {
+    const last = reachVoiceRefusedShown.get(to) || 0;
+    if (Date.now() - last < REACH_OFFER_QUIET_MS) return;
+    reachVoiceRefusedShown.set(to, Date.now());
+    reachSay(window.i18n && typeof i18n.t === 'function' ? i18n.t('voice_note.refused') : 'voice_note.refused');
     return;
   }
   if (msg.kind !== 'message') return;
@@ -791,6 +815,8 @@ function safetyPanelHtml(model) {
     + '<button class="vr-btn" data-safety-close style="font-size:0.75rem;">Close</button></div>';
   // The protected setup's always-visible line, at the top while it is on (10h).
   if (typeof protectedStatusLineHtml === 'function') html += protectedStatusLineHtml('safety');
+  // What is protected, and what is not (2026-12-08): first, as on the desktop.
+  html += protectedPageSafetyHtml();
   html += `<h3 style="${SAFETY_H3}">Who can reach me</h3>`
     + `<p style="${SAFETY_NOTE}">Choose who can reach you for each kind of contact. This server enforces your choice.</p>`;
   if (!model.known) {
@@ -818,7 +844,8 @@ function safetyPanelHtml(model) {
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">(updating their pass)</span>` : '')
       + '</span>'
-      + REACH_KINDS.map((kind) =>
+      // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
+      + REACH_TICK_KINDS.map((kind) =>
         '<label style="display:inline-flex;align-items:center;gap:var(--space-xs);color:var(--text);cursor:pointer;">'
         + `<input type="checkbox" data-tick-key="${reachEsc(c.key)}" data-tick-kind="${kind}"`
         + ` aria-label="${reachEsc(c.name)}: ${reachEsc(REACH_TICK_LABELS[kind])}"`
@@ -873,6 +900,24 @@ function contentPolicySafetyHtml() {
     + `<a class="vr-btn" href="/library#content-policy" target="_blank" rel="noopener" data-i18n="content_policy.open"`
     + ` data-i18n-tip="content_policy.open_hint" data-tip-desc="${reachEsc(T('content_policy.open_hint'))}"`
     + ` style="display:inline-block;font-size:0.75rem;text-decoration:none;">${reachEsc(T('content_policy.open'))}</a>`
+    + '</div>';
+}
+
+/**
+ * What is protected, and what is not (2026-12-08, gap F3 of docs/design/mobile-pilot.md): the short
+ * page in plain words, docs/user/what_is_protected.md in the Library (slug what-is-protected), one
+ * press away and opened in a new tab, so the chat stays where it was. Words and the hint by key; the
+ * desktop's twin is src/gui/pages/safety_what_is_protected.rs, and
+ * scripts/tests/what-is-protected-web.test.js checks what this draws.
+ */
+function protectedPageSafetyHtml() {
+  const T = (key) => (window.i18n ? i18n.t(key) : key);
+  return '<div class="safety-protected-page" data-protected-page>'
+    + `<h3 style="${SAFETY_H3}" data-i18n="protected_page.heading">${reachEsc(T('protected_page.heading'))}</h3>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(T('protected_page.body'))}</p>`
+    + `<a class="vr-btn" href="/library#what-is-protected" target="_blank" rel="noopener" data-i18n="protected_page.open"`
+    + ` data-i18n-tip="protected_page.open_hint" data-tip-desc="${reachEsc(T('protected_page.open_hint'))}"`
+    + ` style="display:inline-flex;align-items:center;min-height:var(--touch-target);font-size:0.75rem;text-decoration:none;">${reachEsc(T('protected_page.open'))}</a>`
     + '</div>';
 }
 
@@ -1093,6 +1138,10 @@ function drawFilesInMessages(box) {
 
   // Pictures on mobile data (2026-11-30, chat-data-saving.js): Load them, or Tap to load.
   if (window.HosDataSaving) HosDataSaving.drawSettingRow(box, row, select, filesSettingsStorage());
+
+  // Voice messages (2026-12-08, chat-voice-notes.js): the level this browser records at, each
+  // with what a minute of it costs (the levels are data/chat/voice_messages.json).
+  if (window.HosVoiceNotes) HosVoiceNotes.drawSettingRow(box, row, select, filesSettingsStorage());
 }
 
 // ── Calls and voice rooms (10p, 2026-10-22) ──────────────────────────────

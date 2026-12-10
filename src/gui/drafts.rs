@@ -78,7 +78,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft { name: "file in the app's folder being edited", files: &["src/gui/pages/files/app_folder.rs"], unsent: |gs| gs.files.app_folder.dirty },
     Draft {
         name: "recovery phrase being restored",
-        files: &["src/gui/pages/main_menu.rs", "src/gui/pages/settings.rs"],
+        files: &["src/gui/pages/title.rs", "src/gui/pages/settings.rs"],
         unsent: |gs| words(&gs.settings.seed_phrase_input),
     },
     Draft { name: "organisation's About or pasted card", files: &["src/gui/pages/orgs.rs"], unsent: |gs| crate::gui::pages::orgs::unsent(&gs.orgs_page) },

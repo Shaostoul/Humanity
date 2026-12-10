@@ -238,7 +238,7 @@ fn the_title_screen_and_the_warnings_own_page_show_it_while_muted() {
     let theme = crate::gui::theme::load_theme();
     let mute = Some(mute_for(choice("week"), V, NOW));
     for setup_done in [false, true] {
-        let mut title = on_page(GuiPage::MainMenu);
+        let mut title = on_page(GuiPage::Title);
         title.onboarding_complete = setup_done;
         title.wip_mute = mute.clone();
         assert!(room(&theme, &mut title, V, NOW + 60).1 > 10.0, "the title screen shows it while muted (setup done: {setup_done})");
@@ -290,7 +290,7 @@ fn the_bars_mute_and_its_choices_take_clicks() {
     assert_eq!(h, 0.0, "the bar is gone, and its room with it");
 
     // The title screen still shows it: its Mute reads Muted, and Show it again unmutes.
-    state.active_page = GuiPage::MainMenu;
+    state.active_page = GuiPage::Title;
     let ctx = context(&theme);
     let mut build = |ctx: &egui::Context| draw_at(ctx, &theme, &mut state, V, NOW + 60);
     forget_rects();

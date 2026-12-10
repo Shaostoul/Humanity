@@ -1389,11 +1389,8 @@
             <span>Display language for the interface</span>
           </div>
           <select class="setting-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
+            <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
             <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="fr">Français</option>
-            <option value="ja">日本語</option>
-            <option value="zh">中文</option>
           </select>
         </div>
         <div class="setting-row">
@@ -2432,7 +2429,7 @@
 
 <script src="/shared/phrase-cover.js?v=2"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
-<script src="/chat/crypto.js?v=20261122"></script>
+<script src="/chat/crypto.js?v=2026120901"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
@@ -2466,6 +2463,6 @@
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=1"></script>
-<script src="/pages/settings-app.js?v=20261211"></script>
+<script src="/pages/settings-app.js?v=2026120891"></script>
 </body>
 </html>

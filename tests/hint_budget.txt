@@ -20,7 +20,7 @@
 50 page inventory
 1 page keymap
 14 page library
-22 page main_menu
+22 page title
 9 page maps
 17 page planet_tuner
 9 page profile

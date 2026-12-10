@@ -268,7 +268,7 @@ impl EngineState {
         // Post-identity routing (v0.198.0, v0.220.0 boot page; v0.415.0 the
         // standalone onboarding page is retired, the Mission Dashboard is the
         // first landing):
-        //   - !onboarding_complete: stay on MainMenu (identity / seed setup)
+        //   - !onboarding_complete: stay on Title (identity / seed setup)
         //   - onboarding_complete && !concept_tour_seen: land on Humanity once
         //     (and mark the tour seen — the dashboard IS the orientation now)
         //   - onboarding_complete && concept_tour_seen: user's chosen boot page

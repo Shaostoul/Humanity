@@ -605,6 +605,7 @@ async function ensureTaskWs() {
       // My mailbox (my own tasks' notes, docs/design/tasks.md): a page of my own fetch, or live mail.
       if (m.type === 'dm_batch') { mineInOrder(() => mineTakeBatch(m)); return; }
       if (m.type === 'dm_new') { mineInOrder(() => mineTakeLive(m)); return; }
+      if (m.type === 'resync') { mineInOrder(() => mineResync()); boardResync(); return; }
       // Resolve pending create promise
       if (m.type === 'task_created' && taskWsPending) { taskWsPending(m.task); taskWsPending = null; }
       if (m.type === 'system' && m.message && taskWsPending && !m.message.startsWith('__')) { taskWsPending(null, m.message); taskWsPending = null; }
@@ -1028,7 +1029,7 @@ async function mineTakeBatch(m) {
   let changed = false;
   for (const item of m.messages || []) {
     if (item.id > lastId) lastId = item.id;
-    if (!item.content) continue;
+    if (!item.content || item.door === 'org') continue; // door mail: the Organisations page's
     if (list.apply(await HosMineTasks.takeEnvelope(item.content, mine.ids))) changed = true;
   }
   if (lastId > (list.hw[location.host] || 0)) list.hw[location.host] = lastId;
@@ -1043,13 +1044,52 @@ async function mineTakeBatch(m) {
 async function mineTakeLive(m) {
   if (mineState !== 'open' || !m.content) return;
   const list = mine.store.list;
-  const changed = list.apply(await HosMineTasks.takeEnvelope(m.content, mine.ids));
+  const changed = m.door !== 'org' && list.apply(await HosMineTasks.takeEnvelope(m.content, mine.ids)); // door mail: the Organisations page's
   // The read position moves on live mail only once this page's own fetch is
   // done (the chat's rule, 10o O1): rows before it may not have been read yet.
-  const moved = !mineFetchRef && Number(m.id) > (list.hw[location.host] || 0);
-  if (moved) list.hw[location.host] = Number(m.id);
+  // And only to the very next number (BUG-466, 2026-12-08; the chat's
+  // handleDmNew): one past that means mail between was skipped on the way (a
+  // socket behind the relay's broadcast channel), so my mailbox is fetched again
+  // from the read position, whose page brings it and moves the position past it.
+  const hw = list.hw[location.host] || 0;
+  const id = Number(m.id);
+  const moved = !mineFetchRef && id === hw + 1;
+  const skipped = !mineFetchRef && id > hw + 1;
+  if (moved) list.hw[location.host] = id;
   if (changed || moved) await mine.store.save();
   if (changed) { renderBoard(); reopenDetail(); }
+  if (skipped) mineFetch(hw);
+}
+
+/** `resync` (BUG-466): this page's socket fell behind the relay's broadcast
+ *  channel and the relay skipped what it missed: live mail (the last note too,
+ *  which no later one would reveal) or a page of this page's fetch. My mailbox
+ *  is fetched again from the read position, once it is open here. */
+function mineResync() {
+  if (mineState === 'open') mineFetch(mine.store.list.hw[location.host] || 0);
+}
+
+/** `resync` for the server's board (BUG-466 (1), 2026-12-08; the desktop asks again too,
+ *  tasks.rs ask_board_again): a task made, changed, moved or deleted, a project, or a comment
+ *  may have been among the frames skipped. The board is read again whole (`/api/tasks`, as when
+ *  the page opened), the projects asked for again, and an open task's drawer drawn again from
+ *  what came, its comments read again with it, or closed when its task is gone. A read that
+ *  fails leaves the board shown as it is (loadTasks would put its error in place of a column). */
+async function boardResync() {
+  requestProjectList();
+  try {
+    const res = await fetch('/api/tasks');
+    if (!res.ok) return;
+    allTasks = (await res.json()).tasks || [];
+  } catch (e) {
+    console.warn('[tasks] read again failed:', e);
+    return;
+  }
+  renderBoard();
+  renderControls();
+  renderProjectSelectorBtn();
+  if (taskKind !== 'board' || openDetailId == null) return;
+  if (allTasks.some(t => t.id === openDetailId)) reopenDetail(); else closeDetail();
 }
 
 /** The latest versions of `ids` as notes to myself, in my own mailbox. False
