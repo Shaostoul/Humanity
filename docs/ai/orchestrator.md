@@ -203,6 +203,22 @@ tree - that is EXACTLY what CI and the tag build will see, and it catches the
 half-a-refactor-committed failure the working-tree build cannot. Never commit a
 shared file wholesale while another session's hunks are in it.
 
+**`just ship` is not hunk-selective (2026-12-09, the Main Menu to Title rename).** Its
+`bundle-web` copies the WORKING tree's `web/` into `app/web/` and `_stage-generated` stages all of
+`app/web`, so another session's uncommitted `web/` edits (their words in `web/shared/i18n-en.js`)
+ride into your commit. When a shared file's hunks were staged by hand, run ship's steps by hand
+too: `node scripts/bump-version.js patch --changed-list <f>` (stage exactly that list), `just
+bundle-web`, `git add -- app/web`, then put each such bundled file back to its staged source
+(`git show :web/shared/i18n-en.js | git hash-object -w --stdin`, then `git update-index
+--cacheinfo 100644,<hash>,app/web/shared/i18n-en.js`) and that file's sha256 and size in
+`app/web/manifest.json`; then `git commit -F`, `git push origin main`, and tag the version read
+back from `Cargo.toml`. A `checkout-index` scratch tree is not a git checkout: there
+`dxc-dlls.test.js`, `release-files.test.js` and `web-root-retired.test.js` fail for that reason
+alone (run them in the real checkout), and a cargo run from inside `C:\Humanity` still finds the
+build slot's `.cargo\config.toml` (with `CARGO_TARGET_DIR=C:\Humanity\target` the dependencies are
+reused). A `node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`,
+never `rm -rf` through it.
+
 **A merge conflict in a GENERATED file is resolved by regenerating it, never by
 hand (2026-11-14).** Resolve its SOURCE first, then run the generator and stage
 what it writes; the checks compare against a fresh generation, so a hand-merged
