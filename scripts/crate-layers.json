@@ -152,7 +152,7 @@
         "engine/household",
         "engine/low_impact",
         "engine/quiet_allow",
-        "engine/mine_tasks",
+        "engine/mine_tasks", "engine/synced_folders",
         "engine/org_mail",
         "engine/org_door"
       ],

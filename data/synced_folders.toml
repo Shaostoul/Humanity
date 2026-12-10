@@ -1,0 +1,17 @@
+# Synced folders (docs/design/synced-folders.md): the limits for folders kept the same on all my
+# devices (Settings > Data > Storage > Synced folders). Edit with any text editor; the app reads this
+# file again at every reading of the folders, so a change takes effect within seconds, no restart.
+# Each number is held inside what the mailbox can carry: shown here are the defaults.
+
+# Seconds between two readings of each folder (1 to 3600). Every file is read and hashed each time.
+scan_seconds = 5
+
+# The largest file carried, in bytes (at most 8 MiB). A bigger file is named on the Settings row
+# and stays only on the device that has it.
+file_max_bytes = 1048576
+
+# The most files one folder carries (at most 100000).
+folder_max_files = 2000
+
+# The most bytes one folder carries in all (at most 256 MiB).
+folder_max_bytes = 16777216

@@ -847,6 +847,8 @@ pub struct GuiState {
     pub board_tasks: Vec<GuiTask>,
     /// My own tasks, for the identity unlocked now (engine/mine_tasks.rs `ensure`).
     pub mine_tasks: Option<crate::gui::mine_tasks::MineTasks>,
+    /// Folders kept the same on all my devices (engine/synced_folders.rs, Settings > Data > Storage).
+    pub synced_folders: crate::engine::synced_folders::SyncedFolders,
     pub task_search: String,
     pub task_filter_priority: Option<TaskPriority>,
     pub task_filter_assignee: String,
@@ -3360,6 +3362,7 @@ impl Default for GuiState {
             // Task board defaults
             board_tasks: Vec::new(),
             mine_tasks: None,
+            synced_folders: Default::default(),
             task_search: String::new(),
             task_filter_priority: None,
             task_filter_assignee: String::new(),

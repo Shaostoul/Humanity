@@ -2886,6 +2886,11 @@
       "term": "Frontier",
       "category": "gaming",
       "definition": "In the game's story, the places a craft can jump to that lie beyond the lifeline's reach, where a death can cost more. It is not in the game yet."
+    },
+    "sync": {
+      "term": "Sync",
+      "category": "platform",
+      "definition": "Keeping two or more copies of the same thing alike: when you change it on one device, the change is copied to your others. HumanityOS syncs your own tasks, your block list and the folders you choose, as sealed mail to yourself, so the server carrying it cannot read it."
     }
   }
 }

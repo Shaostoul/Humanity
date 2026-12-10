@@ -25,6 +25,9 @@ mod storage_switch;
 /// Settings > Account > "Open HumanityOS when I sign in to this computer" (2026-12-09), under Boot
 /// page: the computer's own start-up entry, read and changed in place.
 mod start_at_sign_in;
+/// Settings > Data > Storage > Synced folders (2026-12-10, docs/design/synced-folders.md): folders
+/// kept the same on all my devices, the ones my other devices offer, and adding one.
+mod synced_folders;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
@@ -3947,6 +3950,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 
         data_folder::draw_data_folder(ui, theme, hint);
         map_packs::draw_map_packs(ui, theme, state, hint);
+        synced_folders::draw(ui, theme, state, hint);
 
         ui.add_space(theme.spacing_lg);
         draw_save_snapshots(ui, theme, state);

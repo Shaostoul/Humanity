@@ -970,6 +970,13 @@ const CTL_PERMIT = '[[hum:permit:v1]]';
 // a message. Pinned to native CTL_TASK and to /shared/mine-tasks.js by
 // scripts/tests/tasks-mine-web.test.js.
 const CTL_TASK = '[[hum:task:v1]]';
+// Synced folders (docs/design/synced-folders.md, 2026-12-10): a note to myself carrying versions
+// of files in a folder the desktop app keeps the same on all my devices, or a manifest of one,
+// [[hum:files:v1]]{"folder":...}. The website keeps no folders (a web page cannot keep a folder
+// on the disk in step while it is closed), so the chat only swallows them (chat-social.js
+// ingestDmControl): never stored, listed or shown. Pinned to native CTL_FILES by
+// scripts/tests/synced-folders-web.test.js.
+const CTL_FILES = '[[hum:files:v1]]';
 // Organisations, rung 2 (docs/design/organisations.md, 2026-11-15): a change an organisation's
 // log took, sent to each member, [[hum:org:v1]]{"hum_org":1,...}. The Organisations page reads
 // these notes from my mailbox itself (/shared/org-mail.js); the chat swallows them

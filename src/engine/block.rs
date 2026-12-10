@@ -417,6 +417,14 @@ pub(crate) fn to_my_mailboxes_after_a_while(gs: &GuiState, text: &str) -> usize 
     to_my_mailboxes_as(gs, text, false)
 }
 
+/// How many of my mailboxes a note sent now would reach: the main connection and every other
+/// server connected and identified ([`to_my_mailboxes`] sends to exactly these). A sender checks it
+/// before sealing, so a note is never sealed for nowhere (engine/synced_folders.rs).
+pub(crate) fn my_mailboxes(gs: &GuiState) -> usize {
+    let main = gs.ws_client.as_ref().is_some_and(|c| c.is_connected()) as usize;
+    main + gs.connections.iter().filter(|c| c.identified && c.ws.as_ref().is_some_and(|w| w.is_connected())).count()
+}
+
 fn to_my_mailboxes_as(gs: &GuiState, text: &str, now: bool) -> usize {
     let send = |c: &crate::net::ws_client::WsClient| if now { c.send_now(text) } else { c.send(text) };
     let mut sent = 0;

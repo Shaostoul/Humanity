@@ -249,6 +249,11 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
     if crate::engine::mine_tasks::screens_dm(gui_state, inner) {
         return false;
     }
+    // Synced folders (docs/design/synced-folders.md): a note to myself carrying a folder's files
+    // or its manifest is taken in, never shown; one from anyone else is dropped unread.
+    if crate::engine::synced_folders::screens_dm(gui_state, inner) {
+        return false;
+    }
     // Organisations (rung 2): a change from a fellow member, an invitation, or my own from another
     // device is judged and merged into the log, never shown; the fold checks every entry. Before the
     // reach rule below: a fellow member need not be a friend (the server already let it through).
@@ -790,6 +795,7 @@ pub(crate) fn sweep_friend_passes(gui_state: &mut GuiState) {
     crate::engine::block::sweep(gui_state);
     crate::engine::quiet_allow::flush(gui_state); // always-allow notes made while no server was connected
     crate::engine::mine_tasks::flush(gui_state); // my own tasks changed while no server was connected
+    crate::engine::synced_folders::on_mailbox_read(gui_state); // each synced folder's manifest, so my devices catch up
     send_pending_withdrawals(gui_state);
     gui_state.pass_pacer.held = send_owed_passes(gui_state, std::time::Instant::now());
     crate::engine::reach::settle_requests(gui_state);

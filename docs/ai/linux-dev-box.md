@@ -62,15 +62,28 @@ settings (DHCP reservation) keeps the alias right.
 
 ### Claude's memory moves with it
 
-Claude Code keeps its memory per computer. Copy it to the laptop once, from PowerShell on the PC:
+Claude Code keeps its memory per computer ("Auto memory is machine-local", code.claude.com/docs/en/memory,
+read 2026-12-10). HumanityOS keeps the two the same with a **synced folder**
+(`docs/design/synced-folders.md`, since 2026-12-10), so sessions on either computer know the same:
+
+1. Sign in to HumanityOS on the laptop as the same person as on the PC (Restore from recovery phrase,
+   or Scan the code from my other device).
+2. On the PC, Settings > Data > Storage > Synced folders: name it `Claude memory`, folder
+   `C:\Users\<you>\.claude\projects\C--Humanity\memory`, then Sync this folder.
+3. On the laptop, the same section offers "Claude memory": type
+   `/home/<user>/.claude/projects/-home-<user>-Humanity/memory` (the checkout's path with `/` as `-`;
+   the setup script prints it) and Keep it here. Every file comes over within a minute or two of both
+   apps being connected.
+
+Each computer needs HumanityOS open now and then to catch up (the laptop opens it at sign-in). When
+both computers change the same memory file before hearing of each other, the later change keeps the
+name and the other is kept beside it as `<name>.conflict-<8 hex>.md`: the next session merges it in
+and deletes the copy (a line in `MEMORY.md` says so). Without HumanityOS on both, the fallback is a
+one-time copy from PowerShell on the PC, after which the laptop's copy is the live one:
 
 ```powershell
 scp -r $HOME\.claude\projects\C--Humanity\memory humanity-laptop:.claude/projects/-home-<user>-Humanity/
 ```
-
-From then on the laptop's copy is the live one (the folder name is the checkout's path with `/` as
-`-`; the setup script prints it). Sessions still run on Windows would read the stale Windows copy,
-so the laptop becomes the one home for development.
 
 ### What the laptop does not get
 
@@ -100,7 +113,7 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
 3. **The sign-ins it leaves for the operator:** `gh auth login` then `gh auth setup-git`; `claude`
    then `/login`; `git config --global user.name` and `user.email` if git does not know them.
 4. **On the Windows PC:** the key and alias above, then the SSH environment in the Claude app, then
-   the memory copy.
+   the memory's synced folder (above).
 
 A laptop that stays plugged in all the time wears its battery: if its firmware (BIOS) offers a charge
 limit, set one, and a battery that has started to swell must come out.
