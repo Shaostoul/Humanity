@@ -1984,7 +1984,8 @@ mod liftoff_tests {
     }
 }
 
-#[cfg(test)]
+// Native only: so is `apply_action` (the relay, which compiles this module, reads no keys).
+#[cfg(all(test, feature = "native"))]
 mod crouch_mode_tests {
     use super::*;
     use humanity_core::input::bindings::GameAction as A;
@@ -2018,7 +2019,8 @@ mod crouch_mode_tests {
     }
 }
 
-#[cfg(test)]
+// Native only, as above: these drive the camera through `apply_action`.
+#[cfg(all(test, feature = "native"))]
 mod camera_body_tests {
     use super::*;
     use humanity_core::input::bindings::GameAction as A;
