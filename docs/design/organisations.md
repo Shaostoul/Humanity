@@ -2,7 +2,7 @@
 
 **Status: planned 2026-11-14; rung 1 (members, roles, invitations, the directory, the audit log,
 both apps) built the same day; rung 2 (delivery as sealed DMs, handing the organisation on, the
-order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b).** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
+order and checkpoint rules, guilds retired) built 2026-11-15 (section 8b); rung 3 (events in the one Calendar, announcements and the organisation's chat in the one Chat) planned 2026-12-10 (section 8c).** Code: `crates/humanity-protocol/src/org.rs` (the signed log, its
 fold, the directory and the audit log: the rules every app and every server agree on),
 `src/gui/pages/orgs.rs` and `src/gui/orgs_store.rs` (the desktop page and the logs kept on the
 device), `web/shared/org-log.js` and `web/pages/orgs-app.js` (the same rules and the page on the
@@ -36,8 +36,9 @@ An organisation is a group with:
 | A directory | The member list, with a privacy level for the whole list and one for each member. | 1 |
 | An audit log | Every membership and role change, each signed by the person who made it, readable by every member. | 1 |
 | Delivery to members | Changes reach every member's devices without anyone copying text. | 2 |
-| A shared calendar | Events with RSVP and reminders. | 3 |
-| Announcements | A channel only organisers post in. | 3 |
+| A shared calendar | Events in the one Calendar, with answers and reminders. | 3 |
+| Announcements | Posts only organisers make, in the organisation's chat. | 3 |
+| A chat for members | In the one Chat. | 3 |
 | Sign-ups and bookings | Forms, surveys and a booking page, for members or the public. | 4 |
 | Shared folders and shared tables | Documents; the Lists idea (a member list, an inventory, a delivery route). | 5 |
 | Tasks | The task board, scoped to the organisation. | 5 |
@@ -52,8 +53,8 @@ An organisation is a group with:
 - **The P2P group's shape** (`docs/design/p2p-groups.md`): an object that founds the group, then an
   append-only log of signed entries whose deterministic fold is the current state, and "nobody is
   put in a group without asking to be". An organisation adds roles, permissions and a directory to
-  that shape. A P2P group stays what it is (a sealed chat); an organisation will be able to open one
-  for its members (rung 3).
+  that shape. A P2P group stays what it is (a sealed chat); rung 3's chat is not a P2P group, whose
+  member list and keys are cached on the relay; it travels as sealed notes to each member (section 8c).
 - **The certificate pattern** (`docs/ai/storage.md`): membership and roles are proven by signed
   entries the members hold and any app checks for itself, never by a row a server keeps.
 - **The admin action registry** (`data/admin/actions.json`, `docs/design/in-app-ops.md`): every
@@ -237,8 +238,8 @@ every change of its source, and every frame with the reuse switch off).
 | Rung | What it adds | Per frame (page open) | Fold, on a change | Network |
 |---|---|---|---|---|
 | **1** | The log, the fold, roles as data, invitations accepted by the invitee, the directory with privacy levels, the audit log, both apps, the registry's `orgs.*` actions | under 0.5 ms to draw 200 members | about 0.3 ms a signature checked: 200 entries in about 60 ms, on a change only | None: the person carries text (about 7 KB an entry) |
-| **2** | Delivery as sealed DMs to each member and to your own devices; transfer of ownership; checkpoints; guilds retired (built 2026-11-15). Organisers-only names kept from members moves to rung 3 (section 8b) | unchanged | unchanged | One sealed DM per member per change (about 8 KB padded); a 50-member group's change is about 400 KB in total, once |
-| **3** | A shared calendar with RSVP and reminders; announcements; opening a P2P group chat for members | under 1 ms (a month view) | unchanged | One sealed DM per member per event change |
+| **2** | Delivery as sealed DMs to each member and to your own devices; transfer of ownership; checkpoints; guilds retired (built 2026-11-15). Organisers-only names kept from members moves to rung 3 (section 8b) | unchanged | unchanged | One sealed DM per member per change (about 45 KB: an entry padded to 32,768 bytes, sealed, as base64); a 50-member group's change is about 2.2 MB in total, once |
+| **3** | Events in the one Calendar with answers and reminders; announcements and the organisation's chat in the one Chat (section 8c) | under 1 ms (a month view) | unchanged | An entry about 45 KB a member; a line or answer about 23 KB a member, within the door's daily budget |
 | **4** | Sign-up forms, surveys and a booking page (for members, or a public page through a server) | under 1 ms | unchanged | Replies travel as sealed DMs to the organisers; a public booking page is the one place a server sees a form, by the organisation's choice |
 | **5** | Shared folders (the Files page with an organisation place) and shared tables; organisation-scoped tasks | under 1 ms | unchanged | Files by the existing file passes and transfers; table edits as sealed DMs |
 | **6** | Decisions: `proposal_v1` scoped to an organisation, the roster as electorate | unchanged | unchanged | One proposal and one vote object each, as today |
@@ -311,10 +312,270 @@ entries to bound the fold; rung 7 lifts the cap with checkpoints).
   applied in the other app, the removal reaching the removed member and nothing after it; a forged or
   stranger's change never applied), `scripts/tests/org-log-web.test.js` and `org-mail-web.test.js`
   (the website's twins, the same note bytes `scripts/tests/fixtures/org-note-v1.json`).
-- **Not in rung 2** (moved to rung 3): keeping an organisers-only member's chosen name out of what is
+- **Not in rung 2** (moved to rung 7, section 8c.9): keeping an organisers-only member's chosen name out of what is
   sent to other members. The name sits in a signed `listing` entry, and every member must hold every
   entry for `prev` to work, so this needs the name to travel apart from the entry (a commitment in
   the entry, the words sealed to organisers), a format change of its own.
+
+## 8c. Rung 3, planned 2026-12-10: events, announcements and the organisation's chat, in the pages that exist
+
+**The operator's rule** (2026-12-10, verbatim): "Is this going to result in a second calendar page or can we unify
+them all? I want to avoid as many duplicate pages as possible." So rung 3 adds no page and no tab:
+
+- **Events** go into the one Calendar (Apps > Calendar: `src/gui/pages/calendar.rs`, `web/pages/calendar.html` +
+  `calendar-app.js`).
+- **Chat and announcements** go into the one Chat (its Groups list: `src/gui/pages/chat/`, `web/chat/`).
+- **The organisation's own page** (Chat > Organisations) shows two short summaries that open those pages.
+
+Scope (operator, 2026-12-10): the first build has the minute book only and rung 1's cap of 10,000 changes; the
+round-eight design (`docs/reference/research/2026-12-08-org-round8/design.md`) is frozen, and only its section 3
+(the door) governs delivery.
+
+### 8c.1 What a person sees and does
+
+**The Calendar (both apps).**
+
+- **Choosing calendars.** A row of ticks above the month: "Mine", then one per organisation I belong to. Each shows
+  or hides its events, kept on the device. Events sit in the grid as today (dots on the desktop, chips on the
+  website). A cancelled event is struck through.
+- **An event's card.** Title, when (in my own time), place, details, and which calendar it belongs to.
+- **On an organisation's event:** Going, Maybe and Can't go (one tap, changeable); a count such as "12 going, 3
+  maybe" that unfolds into names (a member listed for organisers only is counted, not named, as in the directory);
+  "Remind me": none, at the start, 10 minutes, 1 hour or 1 day before (the choices are data).
+- **Who can change it.** Someone holding `calendar.edit` also gets Edit and Cancel event; everyone else reads "Only
+  the organisation's organisers change this event."
+- **Adding an event.** The desktop's Add event form and the website's + Event gain a "Calendar" choice: Mine, or an
+  organisation where I hold `calendar.edit` (absent when there is none). The desktop also gains Place and Repeat
+  (the website already has Repeat), and Edit and Delete for my own events (only the website has them today).
+- **Phone** (412 points; the website at 375 px): the ticks wrap; the month grid comes first, then the day's events
+  in one column; the card and the form fill the width. Today the desktop page puts two columns of 330 and 280
+  points side by side, which does not fit a phone, so on a phone it stacks.
+
+**The Chat (both apps).**
+
+- **Where it is.** Each organisation I belong to is a row in the Groups list beside the P2P groups, with an unread
+  dot. It opens in the ordinary message rows with the ordinary composer, so replies, emoji, the chat footer on other
+  pages and the phone's one-column layout all come with it.
+- **Announcements.** The newest sits in a strip at the top of the conversation, where the key-change notice goes
+  (`chat/key_change.rs`); every announcement also appears in the timeline as a card marked Announcement. Someone
+  holding `announce.post` sees one extra tick by the composer: "Post as an announcement".
+- **Joining later.** Messages from before I joined are not there, and the conversation says so once at the top.
+  Events and announcements are there, because they are in the log.
+- **The conversation's menu:** mute (the existing conversation mute), Open the organisation, and how much the chat
+  downloads (8c.3).
+- **Blocking.** Lines from someone I blocked are hidden, as everywhere in Chat (the filter in `rows.rs`); their
+  changes to the organisation still count.
+
+**The organisation's own page (both apps).** Two short cards above the tabs: "Coming up" (the next three events with
+their counts, and "Open in the Calendar", which opens that day with this organisation shown) and "Latest
+announcement" (its first lines, and "Open the chat"). Settings gains one line: "Changes used: 312 of 10,000", so a
+group sees the cap coming.
+
+**The accept card and Me > Updates from members.** The box would read: "Let this organisation's members, now and
+later, send my app its updates, events and group chat (never private messages). You can turn this off any time."
+Turning the door off for a member, or for the whole organisation, stops all of it. (The operator approved a pass for
+change notes on 2026-11-15; carrying events and chat through it is put to him with this plan.)
+
+### 8c.2 The data: signed entries or light items, and why
+
+**The rule.** Anything that decides who may do what, or that a newcomer must see, is a signed entry in the log.
+Anything numerous, personal and short-lived is a light item in the organisation's sealed note. A signed entry is
+about 8.5 KB: every member's fold checks it (about 2.3 ms a signature), every member holds it forever, and it counts
+toward the 10,000-change cap. A light item is a few hundred bytes, riding in a note whose sealed-message signature
+already proves who sent it.
+
+| What | Travels as | Who may (roles as data, `data/orgs/roles.json`) | Why |
+|---|---|---|---|
+| Event: add, edit, cancel | signed entry, act `event` | `calendar.edit`, checked by the fold | A removed organiser's backdated event must be voided (section 2.5); newcomers need every event; there are few |
+| Announcement: post, edit, withdraw | signed entry, act `announce` | `announce.post`, checked by the fold | Same reasons |
+| Answer (Going, Maybe, Can't go) | light item `rsvp` | any current member | One per member per event: 30 members and 100 events a year would use 3,000 changes a year, the cap gone in about 3 years |
+| Chat line | light item `say` | any current member | Hundreds a day |
+| My own event | note to myself, `[[hum:cal:v1]]` (8c.6) | me | It is mine alone, like my own tasks |
+
+`roles.json` needs no change: `calendar.edit` and `announce.post` are already listed with `enforced_from: 3` and
+granted to owner and admin, and organisations founded earlier copied them into their founding. Chatting and answering
+need only membership. Any holder of `calendar.edit` may edit or cancel any event; the record of changes shows who.
+
+**`event`.** Payload `{act: "event", event: {...}}`, canonical CBOR; my own calendar uses the same fields as JSON.
+
+| Field | Meaning |
+|---|---|
+| `id` | 32 lowercase hex, 128 random bits. The first `event` with an id creates it; each later applied one (in fold order) replaces every field |
+| `title` | 1 to 120 characters |
+| `day` or `at` (exactly one) | `day`: a date `YYYY-MM-DD` for an all-day event, with `last_day` for several days. `at`: the start in Unix ms, with `until` (ms, after `at`) |
+| `repeat` | `daily`, `weekly`, `monthly` or `yearly`, with `repeat_until` (a date). Occurrences step in the reader's own calendar from the first one's local date and time; monthly on the 31st skips shorter months; yearly on 29 February skips other years |
+| `place` | up to 200 characters |
+| `details` | up to 2,000 characters |
+| `color` | `#rrggbb` |
+| `cancelled` | true: shown struck through and never removed, so members see it was called off |
+
+My own events also carry `remind` (minutes before), `updated_at` and `deleted` (the merge my own tasks use).
+
+**`announce`:** `{act: "announce", id, text (1 to 4,000 characters), withdrawn?}`; a later one with the same id edits
+or withdraws it. At the limits an `event` entry stays under about 22 KB and an `announce` under about 30 KB, so
+either fits one note.
+
+**Light items.** The organisation note (`[[hum:org:v1]]{"hum_org":1,"org":...,"objects":[...]}`) already carries
+`passes` beside `objects`; it gains:
+
+- **`"say"`:** `[{"id": "<32 hex>", "ts": <ms>, "text": "...", "re": "<line id>"?}]`, text up to 2,000 characters,
+  so an ordinary line stays in the 16,384-byte padding size.
+- **`"rsvp"`:** `[{"event": "<id>", "n": <occurrence number, 0 for a one-off>, "say": "yes"|"maybe"|"no", "at":
+  <ms>}]`. Numbering occurrences gives the same answer in every time zone; per member, event and occurrence the
+  larger `at` wins.
+
+**How a light item is taken.** The sender is the sealed message's own signed `from`, which both apps already check
+before reading. It is accepted only from a current member of my copy of the organisation (after the note's own
+entries are merged) or from my own key (my other devices), and otherwise dropped unread; unlike entries from a key
+not seen yet, light items are never set aside to wait. Lines are kept once by `id`; nobody edits or removes a line in
+rung 3.
+
+### 8c.3 Delivery and its cost
+
+**Nothing new on the relay, and no new transport.** Every entry already goes to every member and to my own mailbox
+(`org_mail::deliveries`). Light items ride the same outbox, are packed by bytes with entries and passes (`pack_notes`
+counts them the way it counts passes), and travel through the door or the ordinary path at the server's pace. Items
+waiting for the same member share one note, so five lines typed in a row to 50 members make 50 notes, not 250; my
+own copies go to my own mailbox free (self-copies cost nothing).
+
+Before any text, a sealed note's inner part carries two keys and a signature (about 12.3 KB); it is padded to 256,
+1,024, 4,096, 16,384, 32,768 or 65,536 bytes, sealed, and sent as base64.
+
+| What | Padded to | Per member | 50 members, once | Counts toward |
+|---|---|---|---|---|
+| Event or announcement (one entry, about 8.5 KB) | 32,768 | about 45 KB | about 2.2 MB | one change of the cap, and the door budget |
+| Chat line or answer | 16,384 | about 23 KB | about 1.15 MB | the door budget only |
+| My own event (note to myself) | 16,384 or 32,768 | nothing to anyone else | none | nothing |
+| A reminder | nothing sent | 0 | 0 | nothing |
+
+- **The door's daily budget.** By default each sender may send 256 MiB of door mail a day (`door_day_mib`), with a
+  quarter kept for signed changes and joins. Light items stop where answers and histories already stop
+  (`waits_for_reserve`), and the composer says the rest goes tomorrow; a `door_budget` refusal waits in the outbox
+  until the relay's next day. That leaves about 8,600 member-copies of lines and answers per sender per day: about
+  175 lines a day in a 50-member organisation, about 450 in a 20-member one.
+- **Speed.** The relay takes 8 notes at once from a sender, then 1 a second, so a line reaches the 49th member about
+  40 seconds after the first. A chat of hundreds of people belongs to rung 7.
+- **Download.** A member of a 50-member organisation whose members send 200 lines a day downloads about 4.7 MB a day
+  for it; the conversation's menu says so.
+- **Newcomers.** Events and announcements are in the log, so a newcomer receives them with the whole log (about 9 KB
+  each). Members' answers for coming events ride on the note each member already sends a newcomer with its pass.
+- **The cap.** Events, edits and announcements share the 10,000 changes with membership. A busy club (three events
+  and two announcements a week, plus edits) uses about 400 a year; the Settings line shows the count.
+
+### 8c.4 Reminders, through the existing notices
+
+Worked out on the device only, from what it holds: never a web push, never a time sent to a server (the rule in
+`docs/design/tasks.md` section 8). What rings: my own events that have a `remind`, and an organisation's events I
+answered Going or Maybe to, at the time I chose on the card (default 1 hour, in `data/calendar/calendar.json`).
+Where: the desktop's notice pump checks once a minute, including the tick that runs while the app is in the tray; the
+website rings only from an open Chat tab, like every website notice. Each occurrence rings once; the device remembers
+which have fired.
+
+New kinds in `data/notifications/notifications.json`, words by key, one sound each, set in Settings > Notifications >
+Sounds: `event_reminder` (a new scope, `device`, a notice the device raises for the person; only Mute everything and
+quiet hours stop it); `org_line` (a line in an organisation's chat; scope `person`, conversation `org:<id>`; muting
+that conversation stops it, and the sender's own notification level applies); `org_news` (an announcement, or an
+event added, changed or cancelled; same scope and conversation). As with every notice today, only live arrivals ring;
+what a mailbox page brings on connecting shows as unread.
+
+### 8c.5 Privacy
+
+- **The relay** keeps no table, route or record for any of this (`organisations_leave_no_trace_on_the_relay` stays
+  green). It sees what rung 0's D8 lists, only more often: bursts of sealed notes from one sender to the same
+  members, padded to a fixed size. From that it can tell how often a group talks and the rough length of each line;
+  it never sees an event, a word, a name or the organisation.
+- **Members** see their organisation's events, announcements, answers and chat, named by the directory's rules (a
+  member listed for organisers only appears to other members as "a member"). Section 4's "what this does not
+  protect" applies: every member holds the raw notes.
+- **Non-members and former members** get nothing new, because delivery goes only to current members; what a former
+  member already received stays with them, and the page says so.
+- **Newcomers** see every event and announcement but no earlier chat, the P2P groups' default.
+- **Links between pages** carry the organisation in the fragment (`/calendar#org=<id>&day=2026-12-19`,
+  `/chat#org=<id>`), never in a query, so a server's access log never learns which organisation someone opened.
+
+### 8c.6 My own events between my own devices: decided yes
+
+They travel exactly as my own tasks do (`docs/design/tasks.md` sections 2 to 4): `[[hum:cal:v1]]{"events":[...]}`,
+an ordinary signed, sealed message from me to me, into my own mailbox on every server the device is connected to,
+packing as many records as fit in 19,000 bytes. The merge: per id, the larger `updated_at` wins and a deletion wins a
+tie; deleted events leave a small kept marker. Storage is per identity and encrypted like my own tasks: desktop
+`calendar/<hash>.mine` under BLAKE3 `derive_key("hum/calendar-mine/v1", seed)`; website a record in the Tasks store,
+scoped by SHA-256 of `<identity>\ncalendar-mine`, HKDF info `hum/calendar-mine-web/v1`. A file that does not open is
+set aside and never written over. With no identity unlocked the Calendar says my events open with it (the website's
+limit is the Tasks page's: it needs the identity Chat saved in this browser).
+
+Why yes: today an event lives on one device only (the desktop's `personal.json`, the website's `hos_calendar_v1`),
+so a person with a phone and a computer has two calendars, the duplication the operator asked to end; and notes to
+myself already exist in both apps and pass every server limit free. Not the organisation log (an 8.5 KB signed change
+against a cap, for one reader) and not the website's device-to-device sync (`chat-p2p.js`: website only, both devices
+open at once, unencrypted), which stops carrying the calendar. A device away longer than the mailbox keeps mail (30
+days) sees only the last 30 days of changes; the page says so.
+
+### 8c.7 Words, hints and the registry
+
+Every word by key with `node scripts/i18n-add.js`, every control with a hint: `calendar.*` (the ticks, the Calendar
+choice, place, answers, remind, cancelled, the read-only line), `orgs.*` (Coming up, Latest announcement, Open in the
+Calendar, Open the chat, Changes used, the accept card, the newcomer line), `chat.org_*` (the announcement tick and
+strip, the budget line, who gets these), `notifications.kind_*` (the three new kinds). The screen says Going, Maybe
+and Can't go, never "RSVP". `data/admin/actions.json` (category `orgs`, run on the device) gains `orgs.event` (needs
+`calendar.edit`), `orgs.announce` (needs `announce.post`), `orgs.answer` and `orgs.say` (membership only).
+
+### 8c.8 Reused, not rebuilt
+
+- **Calendar:** the grid and form in `calendar.rs`; the views and modal in `calendar-app.js`; `widgets::Button`,
+  `card`, `form_row`, `dialog`; `hold_confirm`.
+- **Organisations:** `humanity_protocol::org` (the fold, checkpoints, `OrgsPage::sign`); `org_mail::deliveries` and
+  `pack_notes`; the outbox and its one-record-per-object store; the door's passes, budget and switches;
+  `org_door::gate` and `ordinary_gate`, which now also gate light items.
+- **Chat:** the P2P-group path, where a conversation's lines load into `chat_messages` under its channel name, here
+  `org:<id>`; `rows.rs`, `composer.rs`, `is_private_channel`, `mute_menu.rs`, the strip from `key_change.rs`, the chat
+  footer and the phone layout; on the website the list in `chat-groups-p2p.js` and the message view. New code in
+  files of its own (`chat/org_chat.rs`, `web/chat/chat-orgs.js`), as `tests/file_size_ratchet.rs` requires.
+- **Notes to myself:** `gui/mine_tasks.rs` and `web/shared/mine-tasks.js` (the sender, the unsent marks, the mailbox
+  reader and the merge), reused for a second marker and record.
+- **Notices:** `notifications::decide` with its website twin `notify-rules.js`, `engine/notify.rs`,
+  `web/chat/chat-notify.js`.
+- **The website's organisation engine:** rung 3w moves the store, delivery and door code (roughly the first 900 lines
+  of `orgs-app.js`) into `web/shared/org-engine.js`, loaded by the Organisations, Calendar and Chat pages, using the
+  page's `relay-session.js` connection when there is one. Only one tab sends and writes the state record, under a Web
+  Lock; any tab may sign, adding its entries and outbox items to the store for the lock holder to send.
+
+### 8c.9 Cut, or left for later
+
+- **Cut:** a new page; a new tab on the organisation's page; a P2P group (its member list and keys are cached on the
+  relay, `p2p_group_epochs`, the very thing rung 3 must not give a server).
+- **Later:** editing or deleting a chat line, and an organiser removing someone else's line (removing the member is
+  the tool); "leave the chat", so members stop sending you lines (phones on mobile data); members proposing events;
+  skipping one occurrence of a repeat; events open to non-members (rung 4's public pages); event lines in the chat
+  timeline; a time-zone database (a repeating event seen from another zone may be an hour off around a daylight-saving
+  change, and the card says so); week and day views on the desktop (the website has them); loading chat older than the
+  device kept; search in an organisation's chat; an organisation's chat as one sealed message for all members (rung 7).
+- **Moved out of rung 3:** keeping a member's organisers-only name from other members (section 8b) needs the name kept
+  apart from its signed entry, so it goes with rung 7's organisation key.
+- **The Organiser idea** (tasks.md, not approved): if it lands, the event record here becomes its dated entry.
+- **The minute book** (next, with votes) records `event` and `announce` entries like any other; nothing here depends
+  on it.
+
+### 8c.10 The rungs: one agent each, every test seen red first
+
+3a, 3c and 3w can run at once (different files). 3w, and every rung touching `org_mail`, `org_door` or
+`orgs-app.js`, waits until the door's finishing work has merged. Each rung updates FEATURES, STATUS, PAGES and this
+section's status line in its own commit.
+
+| Rung | What it builds | Needs | Proof (red first) |
+|---|---|---|---|
+| **3a** | One event record and its store, both apps: the 8c.2 fields; repeat expansion; the per-identity encrypted store (cryptography.md gets its two labels); desktop Edit, Delete, Place and Repeat; the phone stack; the website on the same record (Settings' export and clear lists updated) | none | `scripts/tests/fixtures/calendar-event-v1.json` read and written to the same bytes by both apps, repeats expanded (weekly across a daylight-saving change, monthly on the 31st, yearly on 29 February) and the merge cases; an event survives a restart; an unreadable file is set aside; edit and delete pass interaction tests; the Calendar's count in `tests/fixtures/phone-path-budget.txt` does not rise; snapshot |
+| **3b** | My own events between my devices (8c.6), both apps; `CTL_CAL` swallowed by both chats; the calendar removed from `chat-p2p.js` | 3a | An event made on one device arrives on the other and never on another person's, across both apps (`calendar-note-v1.json`); the frames hold no word of it, only a sealed `dm_put` to my own key; a `[[hum:cal:v1]]` note from another key is dropped; neither chat shows one |
+| **3c** | The fold learns `event` and `announce` (the shared crate and `org-log.js`): both permissions enforced, the limits, `OrgState.events` and `.announcements`, the two registry actions, the Changes used line | none | `org::tests`: a member's event refused, an admin's applied; a later entry replaces by id; a cancelled event kept and marked; an announcement needs `announce.post`; a removed admin's unseen event voided by the checkpoint; over-limit fields refused. The frozen log (`scripts/gen-org-fixture.mjs`) gains these and both apps fold it to the hand-written record; an event at the limits packs into one note |
+| **3w** | The website's organisation engine shared (8c.8); the Organisations page runs on it unchanged | the door finished | Every existing `org-*-web` test unchanged; with two tabs open only the lock holder sends and writes the state record, and a change signed in the other tab is sent exactly once |
+| **3d** | Organisation events in the one Calendar, both apps: the ticks, the Calendar choice, Edit and Cancel for `calendar.edit`, the read-only card, Coming up on the organisation page | 3a, 3c, 3w | Shows for a member, not a non-member; no Edit or organisation choice without `calendar.edit`; adding one signs an entry queued to every member and my own mailbox; two desktop apps end to end (`engine/org_mail_tests.rs`): made in A, shown in B's Calendar; Coming up opens the right day; the website link uses the fragment; phone budget held; snapshots |
+| **3e** | Answers: the `rsvp` item, its outbox and acceptance rule, counts and names, answers riding on the pass note to a newcomer | 3d | `org-note-v1.json` gains a note with answers, taken the same way by both apps; answers from a removed member or a stranger dropped, from my own key taken, the larger `at` wins; an organisers-only member counted but not named; a newcomer gets answers for coming events with no extra note; answers counted in the note's bytes; two apps end to end |
+| **3f** | Reminders (8c.4): the three kinds and scope `device` in the data file and both rule twins; the desktop's once-a-minute check; the website's while open | 3a, 3e | A 10-minute reminder rings once at its time and not again after a restart; an organisation event rings only after Going or Maybe; quiet hours hold it back; no frame to any server carries its time; both twins load the new kinds |
+| **3g** | The organisation's chat and announcements in the one Chat, both apps: `say`, a store with one record per line, the Groups row, the conversation, the announcement tick and strip, unread marks, `org_line` and `org_news`, the accept card's words, Latest announcement on the organisation page | 3c, 3e, 3w | A member's line shows under `org:<id>`, never as a direct message; a non-member's or switched-off sender's line dropped on both the door and the ordinary path; a newcomer sees no earlier lines; five lines to one member share one note; a `door_budget` refusal keeps the line and says so; the tick appears only with `announce.post` and signs an `announce` entry; `is_private_channel("org:x")` is true; a blocked person's lines hidden; two apps end to end; the phone chat tests held |
+
+**Budgets (section 7, row 3).** Each frame with the page open: the Calendar month under 1 ms with 1,000 events in view
+(repeats expanded each frame for the 42 days shown; nothing reused between frames); chat rows cost what they cost
+today. Fold: unchanged, on a change only. Network: as in 8c.3.
 
 ## Decided (operator, 2026-11-14)
 
