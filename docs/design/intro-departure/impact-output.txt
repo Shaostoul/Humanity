@@ -1,0 +1,208 @@
+Departure intro: strike numbers. Collins, Melosh and Marcus 2005 with the 2013 errata.
+Inputs: stony body 3000 kg/m3, 17.5 km/s at the top of the air, 45 degrees, sedimentary target 2500 kg/m3.
+Live-program differences are printed as "code"; the design follows the paper (see the header).
+
+== 1. The speed: the fireball needs at least 15 km/s at the ground (eq 32 paragraph)
+  150 m: minimum entry speed for a fireball 20.30 km/s; at 17.5 km/s it reaches the ground at 12.98 km/s; at 17 km/s, 12.61 km/s
+  200 m: minimum entry speed for a fireball 17.23 km/s; at 17.5 km/s it reaches the ground at 15.24 km/s; at 17 km/s, 14.80 km/s
+  250 m: minimum entry speed for a fireball 16.23 km/s; at 17.5 km/s it reaches the ground at 16.17 km/s; at 17 km/s, 15.71 km/s
+  300 m: minimum entry speed for a fireball 15.79 km/s; at 17.5 km/s it reaches the ground at 16.62 km/s; at 17 km/s, 16.15 km/s
+  350 m: minimum entry speed for a fireball 15.56 km/s; at 17.5 km/s it reaches the ground at 16.87 km/s; at 17 km/s, 16.39 km/s
+
+== 2. Each size at the inputs
+-- 150 m: mass 5.301e+9 kg; energy at entry 193.9 Mt, at the ground 106.6 Mt (55%); speed at the ground 12.98 km/s (code constants: 12.9753 vs paper 12.9759)
+   entry: strength 3.348e+5 Pa, If 2.24e-4, breakup at 54.5 km (5.9 s before the strike), swarm 584 m wide at the ground; eq 20 closed form vs brute force: 1.8e-8%
+   crater: transient 2139 m, final 2673 m (simple), depth - m (errata)
+   once in: 1.8e+4 years (the program's fit), 6.6e+3 years (the paper's eq 3)
+   fireball: NONE (ground speed under 15 km/s): no heat pulse, no fires from heat
+   magnitude 5.96
+   blast radii: 1 kPa (code: window damage) 274 km; 5 kPa (code: windows shatter) 70 km; 6.9 kPa (paper Table 4: windows shatter) 56 km; 20 kPa (code: wood frame collapse) 28 km; 26.8 kPa (paper Table 4: wood frame collapse) 24 km
+   ejecta: under 200 Mt at the ground: the program says most ejecta beyond the fireball is blocked by the air
+   global dust 3.37 Tg; peak cooling by the fit 0.17 C; energy at entry 194 Mt vs Toon 1997's 1e4 Mt line for global water vapour and ozone effects
+-- 200 m: mass 1.257e+10 kg; energy at entry 459.7 Mt, at the ground 348.4 Mt (76%); speed at the ground 15.24 km/s (code constants: 15.2352 vs paper 15.2357)
+   entry: strength 3.348e+5 Pa, If 1.68e-4, breakup at 54.5 km (5.1 s before the strike), swarm 599 m wide at the ground; eq 20 closed form vs brute force: 1.7e-8%
+   crater: transient 2872 m, final 3314 m (complex), depth 422 m (errata)
+   once in: 4.1e+4 years (the program's fit), 1.3e+4 years (the paper's eq 3)
+   fireball: radius 2268 m, peak 0.15 s after contact, glow 29.5 s
+   heat radii (the program's ground values): clothing 16 km, 3rd-degree burns 25 km, 2nd 32 km, 1st 43 km, dry grass 26 km, deciduous trees 32 km
+   magnitude 6.30
+   blast radii: 1 kPa (code: window damage) 406 km; 5 kPa (code: windows shatter) 104 km; 6.9 kPa (paper Table 4: windows shatter) 83 km; 20 kPa (code: wood frame collapse) 42 km; 26.8 kPa (paper Table 4: wood frame collapse) 35 km
+   ejecta: over 200 Mt: ejecta flies beyond the fireball
+   global dust 8.00 Tg; peak cooling by the fit 0.31 C; energy at entry 460 Mt vs Toon 1997's 1e4 Mt line for global water vapour and ozone effects
+-- 250 m: mass 2.454e+10 kg; energy at entry 897.8 Mt, at the ground 766.5 Mt (85%); speed at the ground 16.17 km/s (code constants: 16.1689 vs paper 16.1693)
+   entry: strength 3.348e+5 Pa, If 1.34e-4, breakup at 54.5 km (4.8 s before the strike), swarm 618 m wide at the ground; eq 20 closed form vs brute force: 1.6e-8%
+   crater: transient 3509 m, final 4155 m (complex), depth 451 m (errata)
+   once in: 6.3e+4 years (the program's fit), 2.2e+4 years (the paper's eq 3)
+   fireball: radius 2950 m, peak 0.18 s after contact, glow 38.3 s
+   heat radii (the program's ground values): clothing 22 km, 3rd-degree burns 34 km, 2nd 44 km, 1st 59 km, dry grass 36 km, deciduous trees 44 km
+   magnitude 6.53
+   blast radii: 1 kPa (code: window damage) 528 km; 5 kPa (code: windows shatter) 135 km; 6.9 kPa (paper Table 4: windows shatter) 107 km; 20 kPa (code: wood frame collapse) 54 km; 26.8 kPa (paper Table 4: wood frame collapse) 46 km
+   ejecta: over 200 Mt: ejecta flies beyond the fireball
+   global dust 15.6 Tg; peak cooling by the fit 0.48 C; energy at entry 898 Mt vs Toon 1997's 1e4 Mt line for global water vapour and ozone effects
+-- 300 m: mass 4.241e+10 kg; energy at entry 1551 Mt, at the ground 1399 Mt (90%); speed at the ground 16.62 km/s (code constants: 16.6207 vs paper 16.6210)
+   entry: strength 3.348e+5 Pa, If 1.12e-4, breakup at 54.5 km (4.6 s before the strike), swarm 640 m wide at the ground; eq 20 closed form vs brute force: 1.5e-8%
+   crater: transient 4095 m, final 4947 m (complex), depth 476 m (errata)
+   once in: 7.7e+4 years (the program's fit), 3.4e+4 years (the paper's eq 3)
+   fireball: radius 3605 m, peak 0.22 s after contact, glow 46.9 s
+   heat radii (the program's ground values): clothing 29 km, 3rd-degree burns 43 km, 2nd 55 km, 1st 74 km, dry grass 46 km, deciduous trees 55 km
+   magnitude 6.70
+   blast radii: 1 kPa (code: window damage) 646 km; 5 kPa (code: windows shatter) 166 km; 6.9 kPa (paper Table 4: windows shatter) 131 km; 20 kPa (code: wood frame collapse) 66 km; 26.8 kPa (paper Table 4: wood frame collapse) 56 km
+   ejecta: over 200 Mt: ejecta flies beyond the fireball
+   global dust 27.0 Tg; peak cooling by the fit 0.69 C; energy at entry 1.55e+3 Mt vs Toon 1997's 1e4 Mt line for global water vapour and ozone effects
+-- 350 m: mass 6.735e+10 kg; energy at entry 2464 Mt, at the ground 2289 Mt (93%); speed at the ground 16.87 km/s (code constants: 16.8684 vs paper 16.8687)
+   entry: strength 3.348e+5 Pa, If 9.59e-5, breakup at 54.5 km (4.6 s before the strike), swarm 665 m wide at the ground; eq 20 closed form vs brute force: 1.3e-8%
+   crater: transient 4648 m, final 5709 m (complex), depth 497 m (errata)
+   once in: 9.1e+4 years (the program's fit), 4.8e+4 years (the paper's eq 3)
+   fireball: radius 4248 m, peak 0.25 s after contact, glow 55.2 s
+   heat radii (the program's ground values): clothing 35 km, 3rd-degree burns 53 km, 2nd 67 km, 1st 89 km, dry grass 55 km, deciduous trees 67 km
+   magnitude 6.85
+   blast radii: 1 kPa (code: window damage) 761 km; 5 kPa (code: windows shatter) 195 km; 6.9 kPa (paper Table 4: windows shatter) 155 km; 20 kPa (code: wood frame collapse) 78 km; 26.8 kPa (paper Table 4: wood frame collapse) 66 km
+   ejecta: over 200 Mt: ejecta flies beyond the fireball
+   global dust 42.9 Tg; peak cooling by the fit 0.93 C; energy at entry 2.46e+3 Mt vs Toon 1997's 1e4 Mt line for global water vapour and ozone effects
+
+== 3. At the pad, 98.1 km away, 1.81 km up, bearing to the strike 321 degrees
+  ridge at 47.60242, -122.6443 (115 m, 92.1 km from the pad, 6.0 km from the site) hides the lowest 50 m at the site (44 m with refraction)
+  150 m: no fireball, no heat; shaking IV-V (Meff 4.32) at 20 s; ejecta blocked by the air; blast 3.24 kPa, wind 7.5 m/s, arrives 263 s (eq 64 would say 297 s), 164 dB SPL (the program would print 70 "dB")
+  200 m: heat 70.3 kJ/m2 (visible 97.2%) over 29 s = 2.38 kW/m2; 1st-degree needs 345 kJ/m2 (20%); shaking IV-V (Meff 4.66) at 20 s; ejecta bulk (45 deg) at 143 s, 0.64 mm, stones 21.3 mm; blast 5.42 kPa, wind 12.5 m/s, arrives 249 s (eq 64 would say 297 s), 169 dB SPL (the program would print 75 "dB")
+  250 m: heat 155.6 kJ/m2 (visible 97.8%) over 38 s = 4.06 kW/m2; 1st-degree needs 393 kJ/m2 (40%); shaking IV-V (Meff 4.89) at 20 s; ejecta bulk (45 deg) at 143 s, 1.43 mm, stones 26.9 mm; blast 7.85 kPa, wind 17.9 m/s, arrives 237 s (eq 64 would say 297 s), 172 dB SPL (the program would print 78 "dB")
+  300 m: heat 285.3 kJ/m2 (visible 98.2%) over 47 s = 6.09 kW/m2; 1st-degree needs 435 kJ/m2 (66%); shaking VI-VII (Meff 5.07) at 20 s; ejecta bulk (45 deg) at 143 s, 2.66 mm, stones 32.2 mm; blast 10.61 kPa, wind 23.9 m/s, arrives 227 s (eq 64 would say 297 s), 174 dB SPL (the program would print 81 "dB")
+  350 m: heat 467.9 kJ/m2 (visible 98.5%) over 55 s = 8.48 kW/m2; 1st-degree needs 472 kJ/m2 (99%); shaking VI-VII (Meff 5.21) at 20 s; ejecta bulk (45 deg) at 143 s, 4.41 mm, stones 37.3 mm; blast 13.74 kPa, wind 30.6 m/s, arrives 216 s (eq 64 would say 297 s), 177 dB SPL (the program would print 83 "dB")
+
+== 4. Around the Sound, 200 m
+  place                                 km  heat MJ/m2     kPa  blast s  eq64 s  shaking (code)              ejecta
+  Bremerton                            9.8         7.2     344        8      30  VII-VIII at 2 s (VII-VIII)  45 s, 6.5e+2 mm, stones 9.6e+3 mm
+  Poulsbo                             10.8         6.0     280        9      33  VII-VIII at 2 s (VII-VIII)  47 s, 4.9e+2 mm, stones 7.4e+3 mm
+  Port Orchard                        12.4         4.5     208       12      38  VII-VIII at 2 s (VII-VIII)  50 s, 3.2e+2 mm, stones 5.1e+3 mm
+  Bainbridge Island (Winslow)         13.2         4.0     183       13      40  VI-VII at 3 s (VII-VIII)    52 s, 2.7e+2 mm, stones 4.4e+3 mm
+  Seattle (downtown)                  27.5        0.89    42.2       47      83  VI-VII at 6 s (VII-VIII)    75 s, 29 mm, stones 6.2e+2 mm
+  Gig Harbor                          36.1        0.50    25.7       70     109  VI-VII at 7 s (VII-VIII)    86 s, 13 mm, stones 3.0e+2 mm
+  Tacoma                              47.5        0.28    16.1      102     144  VI-VII at 9 s (VII-VIII)    99 s, 5.7 mm, stones 1.5e+2 mm
+  Everett                             52.3        0.22    13.8      115     158  VI-VII at 10 s (VII-VIII)   104 s, 4.2 mm, stones 1.1e+2 mm
+  Port Townsend                       52.7        0.22    13.6      117     160  VI-VII at 11 s (VII-VIII)   104 s, 4.1 mm, stones 1.1e+2 mm
+  Olympia                             69.2        0.11    8.91      164     210  IV-V at 14 s (IV-V)         120 s, 1.8 mm, stones 54 mm
+  Port Angeles                        76.0       0.090    7.76      184     230  IV-V at 15 s (IV-V)         125 s, 1.4 mm, stones 42 mm
+  Mount Vernon                        90.2       0.055    6.08      226     273  IV-V at 18 s (IV-V)         137 s, 0.83 mm, stones 27 mm
+  Victoria, BC                       100.4       0.039    5.25      256     304  IV-V at 20 s (IV-V)         144 s, 0.60 mm, stones 20 mm
+  Centralia                          105.1       0.033    4.94      270     318  IV-V at 21 s (IV-V)         148 s, 0.52 mm, stones 18 mm
+  Aberdeen                           112.6       0.025    4.50      292     341  IV-V at 23 s (IV-V)         153 s, 0.43 mm, stones 15 mm
+  Bellingham                         124.2       0.016    3.97      327     376  IV-V at 25 s (IV-V)         161 s, 0.32 mm, stones 11 mm
+  Vancouver, BC                      184.8         0.0    2.42      508     560  IV-V at 37 s (IV-V)         198 s, 0.096 mm, stones 4.0 mm
+  Portland, OR                       236.8         0.0    1.82      664     718  III-IV at 47 s (III-IV)     225 s, 0.046 mm, stones 2.1 mm
+  THE PAD (Tolmie Peak summit)        98.1       0.072    5.42      249     297  IV-V at 20 s (IV-V)         143 s, 0.64 mm, stones 21 mm
+  Mowich Lake                        101.0       0.068    5.21      258     306  IV-V at 20 s (IV-V)         145 s, 0.59 mm, stones 20 mm
+  Rainier summit                     112.8       0.055    4.49      293     342  IV-V at 23 s (IV-V)         153 s, 0.42 mm, stones 15 mm
+  Paradise                           119.9       0.048    4.15      314     363  IV-V at 24 s (IV-V)         158 s, 0.35 mm, stones 13 mm
+  blast front (eqs 62-63): +10 s 11.3 km, +30 s 20.8 km, +60 s 32.5 km, +120 s 53.9 km, +180 s 74.6 km, +240 s 94.9 km
+
+== 4. Around the Sound, 250 m
+  place                                 km  heat MJ/m2     kPa  blast s  eq64 s  shaking (code)              ejecta
+  Bremerton                            9.8          16     609        6      30  VII-VIII at 2 s (VII-VIII)  45 s, 1.4e+3 mm, stones 1.2e+4 mm
+  Poulsbo                             10.8          13     495        7      33  VII-VIII at 2 s (VII-VIII)  47 s, 1.1e+3 mm, stones 9.4e+3 mm
+  Port Orchard                        12.4         9.9     364        9      38  VII-VIII at 2 s (VII-VIII)  50 s, 7.1e+2 mm, stones 6.5e+3 mm
+  Bainbridge Island (Winslow)         13.2         8.8     320       11      40  VII-VIII at 3 s (VII-VIII)  52 s, 5.9e+2 mm, stones 5.5e+3 mm
+  Seattle (downtown)                  27.5         2.0    69.9       40      83  VI-VII at 6 s (VII-VIII)    75 s, 65 mm, stones 7.8e+2 mm
+  Gig Harbor                          36.1         1.1    41.5       62     109  VI-VII at 7 s (VII-VIII)    86 s, 29 mm, stones 3.8e+2 mm
+  Tacoma                              47.5        0.63    25.3       92     144  VI-VII at 9 s (VII-VIII)    99 s, 13 mm, stones 1.8e+2 mm
+  Everett                             52.3        0.51    21.3      105     158  VI-VII at 10 s (VII-VIII)   104 s, 9.5 mm, stones 1.4e+2 mm
+  Port Townsend                       52.7        0.50    21.0      107     160  VI-VII at 11 s (VII-VIII)   104 s, 9.2 mm, stones 1.4e+2 mm
+  Olympia                             69.2        0.27    13.4      153     210  VI-VII at 14 s (VI-VII)     120 s, 4.1 mm, stones 68 mm
+  Port Angeles                        76.0        0.21    11.5      173     230  IV-V at 15 s (IV-V)         125 s, 3.1 mm, stones 53 mm
+  Mount Vernon                        90.2        0.14    8.89      214     273  IV-V at 18 s (IV-V)         137 s, 1.8 mm, stones 34 mm
+  Victoria, BC                       100.4        0.10    7.59      244     304  IV-V at 20 s (IV-V)         144 s, 1.3 mm, stones 25 mm
+  Centralia                          105.1       0.088    7.11      258     318  IV-V at 21 s (IV-V)         148 s, 1.2 mm, stones 22 mm
+  Aberdeen                           112.6       0.070    6.44      280     341  IV-V at 23 s (IV-V)         153 s, 0.95 mm, stones 19 mm
+  Bellingham                         124.2       0.049    5.63      314     376  IV-V at 25 s (IV-V)         161 s, 0.71 mm, stones 14 mm
+  Vancouver, BC                      184.8      0.0015    3.34      495     560  IV-V at 37 s (IV-V)         198 s, 0.21 mm, stones 5.0 mm
+  Portland, OR                       236.8         0.0    2.47      650     718  IV-V at 47 s (IV-V)         225 s, 0.10 mm, stones 2.6 mm
+  THE PAD (Tolmie Peak summit)        98.1        0.16    7.85      237     297  IV-V at 20 s (IV-V)         143 s, 1.4 mm, stones 27 mm
+  Mowich Lake                        101.0        0.15    7.53      246     306  IV-V at 20 s (IV-V)         145 s, 1.3 mm, stones 25 mm
+  Rainier summit                     112.8        0.12    6.43      281     342  IV-V at 23 s (IV-V)         153 s, 0.94 mm, stones 19 mm
+  Paradise                           119.9        0.11    5.91      301     363  IV-V at 24 s (IV-V)         158 s, 0.79 mm, stones 16 mm
+  blast front (eqs 62-63): +10 s 12.8 km, +30 s 23.2 km, +60 s 35.5 km, +120 s 57.5 km, +180 s 78.4 km, +240 s 99.0 km
+
+== 5. Late stones: flight time at steeper launch angles (flat ground, no air: t = sqrt(2 r tan(a) / g); not in the paper)
+    98.1 km: 45 deg 142 s, 60 deg 186 s, 70 deg 235 s, 75 deg 273 s, 80 deg 337 s, 85 deg 478 s; the paper's 45 deg (spherical Earth) 143 s
+   150.0 km: 45 deg 175 s, 60 deg 230 s, 70 deg 290 s, 75 deg 338 s, 80 deg 417 s, 85 deg 592 s; the paper's 45 deg (spherical Earth) 177 s
+   300.0 km: 45 deg 247 s, 60 deg 326 s, 70 deg 410 s, 75 deg 478 s, 80 deg 589 s, 85 deg 837 s; the paper's 45 deg (spherical Earth) 254 s
+   500.0 km: 45 deg 319 s, 60 deg 420 s, 70 deg 529 s, 75 deg 617 s, 80 deg 761 s, 85 deg 1080 s; the paper's 45 deg (spherical Earth) 334 s
+
+== 6. Water: a strike IN the water (the design puts it on land at the shore; the program gives no wave for land)
+-- 200 m: water cavity 4582 m; largest rim wave at 3.44 km (errata) or 4.58 km (code); its height is the smaller of 325 m and the depth
+      10 m deep (inlet): Bremerton 3.5 m (code 4.7) after 11-16 min; Port 2.8 m (code 3.7) after 14-21 min; Bainbridge 2.6 m (code 3.5) after 15-22 min; Seattle 1.2 m (code 1.7) after 31-46 min
+      20 m deep (inlet): Bremerton 7.0 m (code 9.4) after 8-12 min; Port 5.5 m (code 7.4) after 10-15 min; Bainbridge 5.2 m (code 7.0) after 10-16 min; Seattle 2.5 m (code 3.3) after 22-33 min
+    41.2 m deep (inlet): Bremerton 14.5 m (code 19.3) after 5-8 min; Port 11.4 m (code 15.2) after 7-10 min; Bainbridge 10.8 m (code 14.3) after 7-11 min; Seattle 5.1 m (code 6.9) after 15-23 min
+    62.5 m deep (main basin): Bremerton 21.9 m (code 29.3) after 4-7 min; Port 17.3 m (code 23.1) after 6-8 min; Bainbridge 16.3 m (code 21.8) after 6-9 min; Seattle 7.8 m (code 10.4) after 12-19 min
+     150 m deep (main basin): Bremerton 52.7 m (code 70.2) after 3-4 min; Port 41.6 m (code 55.4) after 4-5 min; Bainbridge 39.2 m (code 52.2) after 4-6 min; Seattle 18.7 m (code 25.0) after 8-12 min
+-- 250 m: water cavity 5598 m; largest rim wave at 4.20 km (errata) or 5.60 km (code); its height is the smaller of 397 m and the depth
+      10 m deep (inlet): Bremerton 4.3 m (code 5.7) after 11-16 min; Port 3.4 m (code 4.5) after 14-21 min; Bainbridge 3.2 m (code 4.3) after 15-22 min; Seattle 1.5 m (code 2.0) after 31-46 min
+      20 m deep (inlet): Bremerton 8.6 m (code 11.4) after 8-12 min; Port 6.8 m (code 9.0) after 10-15 min; Bainbridge 6.4 m (code 8.5) after 10-16 min; Seattle 3.1 m (code 4.1) after 22-33 min
+    41.2 m deep (inlet): Bremerton 17.7 m (code 23.6) after 5-8 min; Port 14.0 m (code 18.6) after 7-10 min; Bainbridge 13.1 m (code 17.5) after 7-11 min; Seattle 6.3 m (code 8.4) after 15-23 min
+    62.5 m deep (main basin): Bremerton 26.8 m (code 35.8) after 4-7 min; Port 21.2 m (code 28.2) after 6-8 min; Bainbridge 19.9 m (code 26.6) after 6-9 min; Seattle 9.5 m (code 12.7) after 12-19 min
+     150 m deep (main basin): Bremerton 64.4 m (code 85.8) after 3-4 min; Port 50.8 m (code 67.7) after 4-5 min; Bainbridge 47.8 m (code 63.8) after 4-6 min; Seattle 22.9 m (code 30.5) after 8-12 min
+
+== 7. Global cooling: Dai and Timmermann 2025, dust = 1000 Tg x (D / 1 km)^3, cooling fitted to their four cases
+  fit: cooling = 0.0773 x Tg^0.663 (C); at their cases: 100 Tg 1.6 (paper 1.6, residual +0.035), 200 Tg 2.6 (paper 2.7, residual -0.111), 300 Tg 3.4 (paper 3.4, residual -0.013), 400 Tg 4.1 (paper 4, residual +0.098)
+  Pinatubo's 0.5 C is reached at 16.7 Tg, a body of 256 m
+  150 m: 3.37 Tg, 0.17 C (0.35 x Pinatubo); linear at their 100 Tg rate (0.016 C/Tg) would give 0.054 C
+  200 m: 8.00 Tg, 0.31 C (0.61 x Pinatubo); linear at their 100 Tg rate (0.016 C/Tg) would give 0.13 C
+  250 m: 15.6 Tg, 0.48 C (0.96 x Pinatubo); linear at their 100 Tg rate (0.016 C/Tg) would give 0.25 C
+  300 m: 27.0 Tg, 0.69 C (1.37 x Pinatubo); linear at their 100 Tg rate (0.016 C/Tg) would give 0.43 C
+  350 m: 42.9 Tg, 0.93 C (1.87 x Pinatubo); linear at their 100 Tg rate (0.016 C/Tg) would give 0.69 C
+
+== 8. Geometry from the mountain
+  THE PAD (Tolmie Peak summit)                         98.1 km, bearing 321: the site is 1.50 deg below level (1.44 with refraction); horizon 152 km away
+  Mowich Lake                                          101.0 km, bearing 322: the site is 1.31 deg below level (1.25 with refraction); horizon 138 km away
+  Rainier summit                                       112.8 km, bearing 322: the site is 2.74 deg below level (2.67 with refraction); horizon 237 km away
+  Paradise                                             119.9 km, bearing 323: the site is 1.33 deg below level (1.26 with refraction); horizon 145 km away
+  the climbing craft (variant: 15.6 km up, 108 km away) 108.0 km, bearing 321: the site is 8.69 deg below level (8.63 with refraction); horizon 446 km away
+  behind it: eastern front, 1.23 km     136 km, bearing 321.9, 0.85 deg below level (0.77 with refraction)
+  behind it: eastern front, 1.28 km     136 km, bearing 320.2, 0.83 deg below level (0.75 with refraction)
+  NOT behind it: The Brothers (2.09 km)     122 km, bearing 309.6 (11.8 deg left of the strike's 321.4), 0.42 deg below level
+  NOT behind it: Mount Constance (2.37 km)  131 km, bearing 314.4 (7.0 deg left of the strike's 321.4), 0.34 deg below level
+  NOT behind it: Mount Olympus (2.43 km)    167 km, bearing 304.9 (16.5 deg left of the strike's 321.4), 0.54 deg below level
+  200 m: fireball 2.65 deg wide from the pad (the Sun is 0.53), bearings 320.1 to 322.7; its top -0.17 deg above level (-0.12 with refraction), 0.66 deg above the skyline behind it
+  250 m: fireball 3.44 deg wide from the pad (the Sun is 0.53), bearings 319.7 to 323.1; its top 0.22 deg above level (0.28 with refraction), 1.06 deg above the skyline behind it
+
+== 9. The fragment as a star (albedo 0.15, assumption; H-G phase law, G = 0.15)
+  200 m: H 21.17; magnitude at zero phase: 1 h 4.3, 10 min 0.4, 2 min -3.1, 30 s -6.1; at a 60-degree phase angle 2.1 magnitudes dimmer
+  250 m: H 20.69; magnitude at zero phase: 1 h 3.8, 10 min -0.1, 2 min -3.6, 30 s -6.6; at a 60-degree phase angle 2.1 magnitudes dimmer
+  entry: 100 km of height at 45 degrees is 141.4 km of path, crossed in 8.1 s
+
+== 10. Recommended size 250 m: the timeline at the pad
+  flash peak +0.18 s; glow ends about +38 s; shaking +20 s; bulk of the stones +143 s; boom +237 s; stones launched at 80 deg land +337 s; at 85 deg +478 s
+  the boom at the pad by size: 150 m +263 s, 200 m +249 s, 250 m +237 s, 300 m +227 s, 350 m +216 s (the stones' +143 s does not depend on size)
+
+== 11. The fragments: one main body, the pieces it sheds, and the companions that travel with it
+  inputs: the path comes from bearing 315 (northwest) at 45 deg; the ground turns east at 313 m/s here, so a piece reaching the ground dt later on the same path lands 0.313 km x dt farther WEST
+  check, Chelyabinsk (19.8 m, 3,300 kg/m3, 19.16 km/s, 18.3 deg): the model breaks it at 52.9 km (observed: fragmentation "accelerated at 54 km") and bursts it at 30.8 km (observed peak 29.7 km)
+  check, a Tunguska-like body (60 m, 3,300 kg/m3, 15 km/s, 45 deg; assumption): bursts at 3.7 km (the main body "vaporised at ~8 km", Foschini and others 2018)
+  ram pressure rho v^2 in the paper's air at 17.5 km/s: 100 km 0.0011 MPa, 83 km 0.0096 MPa, 70 km 0.049 MPa, 60 km 0.17 MPa, 54 km 0.36 MPa, 47 km 0.86 MPa, 39 km 2.3 MPa, 30 km 7.2 MPa, 26 km 12 MPa, 20 km 25 MPa
+  the paper's strength for 3000 kg/m3 (eq 9): 0.335 MPa, reached at 54.5 km for every size here (eq 11)
+  the smallest stony piece that reaches the ground as a swarm at 17.5 km/s and 45 deg: 82 m; every smaller piece bursts in the air
+  the main body (250 m) breaks up at 54.5 km, 4.8 s before the strike, still at 17.50 km/s; a shed piece leaves its shock only if under 40 m
+  one piece of each size shed together is 0.23 per cent of the main body's mass: the main strike's figures stand
+   shed  2 m: bursts at 45.8 km at I-4.1 s, 0.0972 kt; sideways 21-179 m/s, so 14-125 m off the main path when it bursts; seen from the pad 16.4 deg up at bearing 319.5, 150 km away; light at the pad 0.22 J/m2
+   shed  5 m: bursts at 38.1 km at I-3.4 s, 2.13 kt; sideways 13-113 m/s, so 17-150 m off the main path when it bursts; seen from the pad 14.4 deg up at bearing 319.8, 141 km away; light at the pad 5.5 J/m2
+   shed 10 m: bursts at 30.2 km at I-2.8 s, 24.3 kt; sideways 9-80 m/s, so 18-157 m off the main path when it bursts; seen from the pad 11.9 deg up at bearing 320.0, 131 km away; light at the pad 72 J/m2
+   shed 20 m: bursts at 20.9 km at I-2.1 s, 281 kt; sideways 6-57 m/s, so 18-153 m off the main path when it bursts; seen from the pad 8.6 deg up at bearing 320.4, 120 km away; light at the pad 9.9e+2 J/m2
+   shed 30 m: bursts at 15.1 km at I-1.6 s, 1.15e+3 kt; sideways 5-46 m/s, so 17-147 m off the main path when it bursts; seen from the pad 6.2 deg up at bearing 320.6, 114 km away; light at the pad 4.5e+3 J/m2
+   the main body seen from the pad on its way down: 100 km at I-8.1 s: 25.7 deg up, bearing 318.5; 80 km at I-6.5 s: 23.1 deg up, bearing 318.8; 54 km at I-4.4 s: 18.3 deg up, bearing 319.3; 30 km at I-2.4 s: 11.9 deg up, bearing 320.0; 10 km at I-0.8 s: 3.9 deg up, bearing 320.8
+   the energy the main body gives the air above a height: 40 km 0.275 Mt (0.031%), 30 km 0.987 Mt (0.11%), 20 km 3.86 Mt (0.43%), 10 km 19.1 Mt (2.1%), 5 km 48.5 Mt (5.4%), 2 km 87.8 Mt (9.8%), 0 km 131 Mt (15%)
+   its light from above 10 km (the last 1.6 s from 30 km to 10 km carry most of it), at the pad (114 km): 1.5 kJ/m2 at the program's 0.003 share, 75 kJ/m2 at Chelyabinsk's 0.15; the program counts none of it
+  a companion that reaches the ground (a variant): 90 m: lands at 4.90 km/s, crater 1.2 km, 3.28 Mt; 100 m: lands at 6.84 km/s, crater 1.5 km, 8.79 Mt; 120 m: lands at 10.0 km/s, crater 2.0 km, 32.5 Mt
+  companions (a string of pieces on the same path; the times and sizes are data):
+   C1 20 m: bursts at 20.9 km at I-23.2 s, 281 kt; its point on the ground 6.7 km east of the strike; ground zero 16.9 km from the strike, bearing 331 (47.778 N, 122.803 W); its streak starts at 100 km at I-29.6 s
+        from the pad: 9.0 deg up, bearing 322.9, 116 km; peak magnitude -26.2 (0.59 times the Sun's brightness for an instant); light 1.06e+3 J/m2 (39% of sunlight if spread over 2 s); its boom at I+329 s at 286 Pa (2017 fit; the 2005 eqs say 143 Pa); under the burst 2.2 kPa (2005: 0.24 kPa); meteorites 3.8e+3-6.3e+3 kg
+   C2 10 m: bursts at 30.2 km at I-16.4 s, 24.3 kt; its point on the ground 4.4 km east of the strike; ground zero 27.2 km from the strike, bearing 321 (47.836 N, 122.922 W); its streak starts at 100 km at I-22.1 s
+        from the pad: 12.2 deg up, bearing 321.5, 129 km; peak magnitude -23.3 (0.042 times the Sun's brightness for an instant); light 74.8 J/m2 (3% of sunlight if spread over 2 s); its boom at I+373 s at 101 Pa (2017 fit; the 2005 eqs say 9.50 Pa); under the burst 0.53 kPa (2005: 0.011 kPa); meteorites 4.7e+2-7.9e+2 kg
+   C3  6 m: bursts at 36.2 km at I-10.9 s, 4.03 kt; its point on the ground 2.5 km east of the strike; ground zero 34.4 km from the strike, bearing 318 (47.874 N, 123.004 W); its streak starts at 100 km at I-16.1 s
+        from the pad: 14.0 deg up, bearing 320.6, 137 km; peak magnitude -21.2 (0.0061 times the Sun's brightness for an instant); light 10.9 J/m2 (0% of sunlight if spread over 2 s); its boom at I+404 s at 47.6 Pa (2017 fit; the 2005 eqs say 1.36 Pa); under the burst 0.22 kPa (2005: 0.0015 kPa); meteorites 1.0e+2-1.7e+2 kg
+   C4 14 m: bursts at 25.8 km at I+15.9 s, 80.1 kt; its point on the ground 5.6 km west of the strike; ground zero 30.1 km from the strike, bearing 307 (47.809 N, 123.014 W); its streak starts at 100 km at I+9.9 s
+        from the pad: 10.1 deg up, bearing 318.3, 130 km; peak magnitude -24.6 (0.13 times the Sun's brightness for an instant); light 242 J/m2 (9% of sunlight if spread over 2 s); its boom at I+409 s at 157 Pa (2017 fit; the 2005 eqs say 35.1 Pa); under the burst 1.0 kPa (2005: 0.047 kPa); meteorites 1.3e+3-2.2e+3 kg
+   C5 28 m: bursts at 16.1 km at I+56.7 s, 905 kt; its point on the ground 18.2 km west of the strike; ground zero 31.7 km from the strike, bearing 291 (47.747 N, 123.089 W); its streak starts at 100 km at I+49.9 s
+        from the pad: 5.9 deg up, bearing 314.3, 127 km; peak magnitude -27.2 (1.6 times the Sun's brightness for an instant); light 2.83e+3 J/m2 (104% of sunlight if spread over 2 s); its boom at I+443 s at 404 Pa (2017 fit; the 2005 eqs say 390 Pa); under the burst 5.4 kPa (2005: 1.3 kPa); meteorites 1.0e+4-1.7e+4 kg
+   the companions as stars, lit from the side (60 deg): C1 at I-105 s 3.3, at I-60 s 1.6; C2 at I-105 s 5.0, at I-60 s 3.5; C3 at I-105 s 6.2, at I-60 s 4.9; C4 at I-105 s 4.9, at I-60 s 3.9; C5 at I-105 s 4.0, at I-60 s 3.3 (the main body: -1.7 and -2.9)
+   check, Chelyabinsk by the 2017 fit (588 kt at 29.7 km): 1.94e+3 Pa under the burst, 431 Pa at 100 km (Popova and others: window damage, over 500 Pa, out to about 108-120 km); the 2005 eqs: 185 and 137 Pa
+  a meteorite's fall at terminal speed: 1 cm from 30 km 8.1 min, 10 cm from 30 km 2.5 min, 30 cm from 20 km 1.2 min, 10 cm from 15 km 1.8 min (drift at Chelyabinsk's 5-15 m/s winds: wind x time)
+  sunlit height for the Sun D degrees below the horizon, R (1 / cos D - 1): 4 deg 16 km, 6 deg 35 km, 8 deg 63 km, 9 deg 79 km, 10 deg 98 km
+  the star before the air, seen from the pad (Earth's gravity and turning included; path straight in the air): I-8.1 s: 25.5 deg up, azimuth 319, 221 km away (speed 17.7 km/s); I-30 s: 36.8 deg up, azimuth 317, 595 km away (speed 17.5 km/s); I-120 s: 40.9 deg up, azimuth 316, 2.13e+3 km away (speed 17.0 km/s); I-600 s: 41.2 deg up, azimuth 315, 9.80e+3 km away (speed 15.6 km/s) [section 9 takes 1.05e+4 km: the star is 0.15 magnitudes brighter than it prints]; I-3600 s: 45.9 deg up, azimuth 311, 5.31e+4 km away (speed 14.2 km/s) [section 9 takes 6.30e+4 km: the star is 0.37 magnitudes brighter than it prints]

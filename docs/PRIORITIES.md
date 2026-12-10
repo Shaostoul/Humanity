@@ -493,6 +493,17 @@ In order:
       docs/design/game-setting-and-intro.md (one mind on two supports, never copied; a recorder
       out of range; Hardcore per character, never a ban; the arrival beat by beat; rungs 1 to 9;
       thirteen questions for him in section 10). Rungs 1 to 7 need no decision on the jump.
+      THE DEPARTURE before it (his 2026-12-08 idea; his story answer 2026-12-09: the strike on
+      Silverdale watched from Mount Rainier, a large-scale evacuation, not world-ending): DESIGNED,
+      docs/design/intro-departure.md (a 250 m strike at 17.5 km/s, the largest round size within
+      Pinatubo's cooling by the 2025 study's dust rule, corrected 2026-12-09 against the paper's
+      2013 errata; every figure from the committed script beside it; the gantry view, then liftoff
+      at I+6 min after the boom; fourteen questions in section 8). His answers 2026-12-09:
+      Silverdale named publicly, nobody hurt, the gantry and liftoff at I+6 min, and "one big
+      asteroid and then various smaller ones" (designed in its 4.9). Question 12 is open: the
+      collision effect comes first, and if 250 m does not look great from the summit the scene
+      becomes a dream at any size; the fifteen rungs put the collision first and end it in his
+      look (rung 8). Paused with the other game items, not dropped.
     - THE NAVIGATION: DESIGNED, docs/design/navigation.md (eight categories as pages, a
       secondary row each, one layer order, the six question pages, browser-like history, the
       parity audit; eight rungs; twelve questions for him in section 16). His answers 2026-11-03

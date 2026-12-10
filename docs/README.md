@@ -59,6 +59,12 @@ Playing the game without the 3D world (your home's crops, animals, tanks and mac
 the desktop, on the same server state as the world; single player as your own server that your
 phone joins)? The plan, what needs your hands in 3D, the budget and the rungs are in
 **[design/companion-play.md](design/companion-play.md)**.
+Building the game's opening (why the fleet is between the stars, and arriving on a transport)? The
+setting and the arrival are in **[design/game-setting-and-intro.md](design/game-setting-and-intro.md)**;
+the departure before it (the strike watched from Mount Rainier, the climb to orbit, the gate, with
+the impact physics, accessibility, budgets and rungs) is in
+**[design/intro-departure.md](design/intro-departure.md)**, and the script that computes every
+strike figure sits beside it in `design/intro-departure/`.
 
 Sizing the mothership (homes, hangars, farms, livestock, the drum's steel, shielding, power)? The
 sourced, dated numbers are in

@@ -6,7 +6,8 @@ respawner's purpose by key; respawners as places, General Services, `wake_at`, t
 list, guests waking in General Services and the `body` ledger line (docs/FEATURES.md, "Respawners as
 places"). The pages use "the lifeline" (question 11, agreed) and the field lifeline of
 [respawn-and-revival.md](respawn-and-revival.md) in place of this design's recorder (his 10.1 words).
-The rest is not built.** The operator decides. Every recommendation here is the author's (an agent's) unless it is marked as the
+The rest is not built.** The departure before the arrival (2026-12-08/09) is designed in
+[intro-departure.md](intro-departure.md). The operator decides. Every recommendation here is the author's (an agent's) unless it is marked as the
 orchestrator's or as the operator's own words. Section 10 holds the questions only he can answer,
 each with a recommendation.
 
@@ -621,6 +622,9 @@ change), but a character never goes back in, and its record shows how long it wa
 ---
 
 ## 5. The intro, beat by beat
+
+The departure from Earth that plays before these beats, ending in beat 1, is in
+[intro-departure.md](intro-departure.md).
 
 ### 5.0 When it plays, and when it does not
 
