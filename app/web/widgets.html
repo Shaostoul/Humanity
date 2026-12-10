@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/unavailable.css?v=1">
   <style>
     body { min-height: 100vh; }
     #wg {
@@ -175,6 +176,17 @@
         <button class="wg-btn neutral">Neutral</button>
         <button class="wg-btn ghost">Ghost</button>
         <button class="wg-btn danger">Danger</button>
+      </div>
+    </div>
+
+    <div class="wg-card">
+      <h2 data-i18n="unavailable.playground_title">Greyed button that says why</h2>
+      <p class="why" data-i18n="unavailable.playground_why">A control that cannot be used here stays in its place, greyed with a lock, instead of vanishing. Point at it, tap it or reach it with the keyboard, and it opens to say why and what works instead. The title screen's Enter World on a phone is one.</p>
+      <div class="wg-row">
+        <button type="button" class="btn-unavailable" aria-describedby="wg-unavailable-why" data-i18n-tip="unavailable.playground_button_hint" data-tip-desc="Cannot be used here. Point at it, tap it or reach it with the keyboard to read why, and what works instead.">
+          <span class="btn-unavailable-head"><svg class="btn-unavailable-lock" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="22" width="28" height="22" rx="3"/><path d="M16,22 V14 A8,8 0 0 1 32,14 V22"/><circle cx="24" cy="33" r="3"/></svg><span data-i18n="title.enter_world">Enter World</span><span class="btn-unavailable-arrow" aria-hidden="true"></span></span>
+          <span class="btn-unavailable-why" id="wg-unavailable-why" data-i18n="device.world_3d">The 3D world is not on phones yet. It needs its own lighter graphics settings and a test on a phone's graphics chip first, and this build has the app's pages only. What works instead: Chat, Settings and the other pages work here, and the 3D world runs in the desktop app on Windows, macOS or Linux.</span>
+        </button>
       </div>
     </div>
 

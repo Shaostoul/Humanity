@@ -4618,8 +4618,8 @@ fn snapshot_title() {
 }
 
 /// The returning player's title screen on a phone (412 x 915 points, drawn at 2x, the status and
-/// navigation bars painted as grey strips): the card fits the width, and has no Enter World, since a
-/// phone has no 3D world yet (2026-12-10, every word by key and every button hinted).
+/// navigation bars painted as grey strips): the table of contents in one column, Enter World greyed
+/// with its lock, since a phone has no 3D world yet (2026-12-10).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_title_phone() {
@@ -4639,8 +4639,30 @@ fn snapshot_title_phone() {
     });
 }
 
-/// The same card on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads from
-/// the sofa. The whole app grows with Settings > Appearance > Font Size, this card with it.
+/// The same on a phone with Enter World tapped open: the reason written under its words
+/// (widgets/unavailable.rs, 2026-12-10).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_title_phone_why() {
+    struct PreviewOff;
+    impl Drop for PreviewOff {
+        fn drop(&mut self) {
+            humanity_core::platform::device::set_phone_preview(false);
+            crate::gui::pages::title::set_version_for_snapshot(None);
+        }
+    }
+    humanity_core::platform::device::set_phone_preview(true);
+    crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
+    let _off = PreviewOff;
+    render_page_png_covered("title_phone_why", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        state.onboarding_complete = true;
+        crate::gui::widgets::unavailable::set_open(ctx, "title_enter_world", true);
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The title screen on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads
+/// from the sofa. The whole app grows with Settings > Appearance > Font Size, this screen with it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_title_tv() {

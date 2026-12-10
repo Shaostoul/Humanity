@@ -1,0 +1,74 @@
+/* A control that cannot be used here, and says why: the desktop's widgets/unavailable.rs
+   (2026-12-10). It stays in its place greyed, a lock before its words and an arrow after them, and
+   opens in place to write the reason under its words: while the pointer is over it, while it has
+   focus (a tap gives a button focus on a phone, and a click keeps it until the next click
+   elsewhere), and while aria-expanded="true". The reason is its aria-describedby, so a screen reader
+   hears it closed too. Pressing it never does the thing.
+
+   <button type="button" class="btn-unavailable" aria-describedby="x-why">
+     <span class="btn-unavailable-head"><svg class="btn-unavailable-lock" ...></svg><span>Words</span><span class="btn-unavailable-arrow" aria-hidden="true"></span></span>
+     <span class="btn-unavailable-why" id="x-why">Why, and what works instead.</span>
+   </button>
+
+   .btn-unavailable-row: the list-row look (the title screen's table of contents): words at the
+   left after the lock, no box until it is pointed at or open. */
+.btn-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: center;
+  cursor: help;
+}
+.btn-unavailable-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.btn-unavailable-head > span:not(.btn-unavailable-arrow) { flex: 1; }
+.btn-unavailable-lock {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+}
+.btn-unavailable-arrow {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 0.3em solid transparent;
+  border-bottom: 0.3em solid transparent;
+  border-left: 0.45em solid currentColor;
+  transition: transform 0.12s;
+}
+.btn-unavailable-why {
+  display: none;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  text-align: left;
+}
+.btn-unavailable:hover,
+.btn-unavailable:focus-visible,
+.btn-unavailable:focus,
+.btn-unavailable[aria-expanded="true"] { background: var(--bg-tertiary); }
+.btn-unavailable:hover .btn-unavailable-why,
+.btn-unavailable:focus .btn-unavailable-why,
+.btn-unavailable[aria-expanded="true"] .btn-unavailable-why { display: block; }
+.btn-unavailable:hover .btn-unavailable-arrow,
+.btn-unavailable:focus .btn-unavailable-arrow,
+.btn-unavailable[aria-expanded="true"] .btn-unavailable-arrow { transform: rotate(90deg); }
+.btn-unavailable-row { background: transparent; border-color: transparent; text-align: left; }
+.btn-unavailable-row:hover,
+.btn-unavailable-row:focus,
+.btn-unavailable-row[aria-expanded="true"] { border-color: var(--border); }
+@media (prefers-reduced-motion: reduce) { .btn-unavailable-arrow { transition: none; } }

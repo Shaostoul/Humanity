@@ -27,6 +27,8 @@ pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
 // target (docs/design/phone-tester-path.md).
 pub mod touch;
+// A greyed control that cannot be used here and opens in place to say why (2026-12-10).
+pub mod unavailable;
 pub use touch::TouchField;
 // The app's text box through egui 0.37's widget themes: the margin and height of before (2026-12-07).
 pub mod text_box_style;

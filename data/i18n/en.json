@@ -6472,6 +6472,11 @@
     "help": "{{name}}: drag to turn it, scroll to zoom, right-drag or Shift-drag to move it, double-click to start over. {{triangles}} triangles.",
     "close_hint": "Stop showing the model here. The file stays where it is."
   },
+  "unavailable": {
+    "playground_button_hint": "Cannot be used here. Point at it, tap it or reach it with the keyboard to read why, and what works instead.",
+    "playground_title": "Greyed button that says why",
+    "playground_why": "A control that cannot be used here stays in its place, greyed with a lock, instead of vanishing. Point at it, tap it or reach it with the keyboard, and it opens to say why and what works instead. The title screen's Enter World on a phone is one."
+  },
   "unlock": {
     "forget_failed": "Something this device remembered for unlocking could not be forgotten. The details are in the app's log. Try again forgets it again, and HumanityOS also tries each time it starts.",
     "locked_rule_off": "This phone's key does not carry Android's rule that refuses it while the phone is locked: the rule needs Android 9 or later, and some phones refuse it (one without a screen lock, for example). The key works whenever HumanityOS runs.",

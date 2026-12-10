@@ -161,11 +161,27 @@ pub struct Separator {
     pub hint: String,
 }
 
-/// The Menu page's chapters after the categories (section 4).
-#[derive(Debug, Clone, Default, Deserialize)]
+/// The Menu page's chapters after the categories (section 4), and how many chapters the title
+/// screen's table of contents sets side by side.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MenuChapters {
+    /// The most chapters the title screen's table of contents sets side by side on a wide screen
+    /// (pages/title.rs `draw_hub`: as many as the width holds, up to this; a phone has one).
+    #[serde(default = "default_title_columns")]
+    pub title_columns: usize,
     pub chapters_after: Vec<Chapter>,
+}
+
+fn default_title_columns() -> usize {
+    4
+}
+
+impl Default for MenuChapters {
+    /// For a menu that could not be read at all: no chapters after the categories, four columns.
+    fn default() -> Self {
+        MenuChapters { title_columns: default_title_columns(), chapters_after: Vec::new() }
+    }
 }
 
 /// One chapter of the Menu page that is not a category: what it draws is its `kind`.

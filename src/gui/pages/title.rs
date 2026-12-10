@@ -1031,75 +1031,240 @@ fn where_you_start(state: &GuiState) -> &'static str {
     }
 }
 
-/// Returning user hub (after onboarding is complete).
+/// THE TITLE SCREEN, a returning player's (after onboarding is complete): a table of contents of
+/// the whole app (2026-12-10, operator: "Let's see what it'd look like if it were like a table of
+/// contents with organized buttons to all the pages").
 ///
-/// Every word by key (2026-12-10): the first run asks the language first, so the screen right after
-/// it reads in that language. The card is the theme's dialog width (`modal_width`) and as tall as
-/// what it holds, so a larger text size or a longer translation grows it instead of being cut off
-/// (it was a fixed 360 by 380); on the TV the whole app's zoom scales it, and on a phone
-/// `show_fitted` keeps it on the screen. The buttons are one even column the card's width, so each
-/// is a whole row to aim at, in the theme's large size.
+/// - **The top:** the name, the motto, Online or Offline, and Enter World. Where the 3D world cannot
+///   run (a phone, or a computer whose graphics draw only the pages), Enter World stays in its place
+///   greyed with a lock, and opens to say why (`widgets::unavailable`): on the pointer over it, a tap
+///   or the keyboard on it.
+/// - **The chapters:** every page of the app, read from data/gui/navigation.json, the file the top
+///   menu and the Menu page draw from, so a page added there is here too. Each category is a
+///   chapter: its heading is the button for its own page, its colour bar beside it, and its pages
+///   are listed under it, each its icon (as "How buttons show" says) and its name, its hint by key.
+///   The chapters fill columns side by side in the file's order, as many as the width holds at the
+///   theme's sidebar width, up to the file's `title_columns`, each at most the dialog width; a phone
+///   has one column the screen's width. An entry into the world (Characters) is greyed the same way
+///   where the world cannot run.
+/// - **The bottom:** Quit and the version.
+///
+/// Every word by key; one scroll, which a flick keeps going unless Reduce motion is on.
 fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    crate::gui::layers::window(ctx, egui::Id::unique("hub_menu"), "hub_menu", crate::gui::layers::Layer::PageFloat)
-        .title_bar(false)
-        .resizable(false)
-        .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
-        .min_width(theme.modal_width)
-        .max_width(theme.modal_width)
-        .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()).inner_margin(theme.spacing_lg))
-        .show_fitted(ctx, |ui| {
-            ui.vertical_centered(|ui| {
+    use humanity_core::platform::device::{self, Capability};
+    let menu = crate::gui::navigation::menu();
+    let world = device::has(Capability::World3d);
+    let show_icon = state.nav.display.show_icon();
+    let server_connected = state.server_connected;
+    let reduce = state.settings.reduce_motion;
+    let mut chosen: Option<crate::gui::navigation::NavButton> = None;
+    let mut enter = false;
+    let mut quit = false;
+    // Its height on the last frame, to stand it in the middle of a screen taller than it (the TV);
+    // measured again every frame, so it is never more than a frame old.
+    let height_id = egui::Id::unique("title_hub_height");
+    let last_height = ctx.data(|d| d.get_temp::<f32>(height_id));
+    let mut height = 0.0;
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.inner_margin(theme.spacing_md)).show(root, |ui| {
+        let room = ui.available_height();
+        let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
+        crate::gui::widgets::fling::vertical(ui, "title_hub_scroll", reduce, area, |ui| {
+            if let Some(h) = last_height {
+                ui.add_space(((room - h) * 0.5).max(0.0));
+            }
+            let avail = ui.available_width();
+            let gap = theme.spacing_xl;
+            let (cols, col_w) = toc_columns(avail, gap, theme.sidebar_width, theme.modal_width, menu.file.menu.title_columns);
+            let w = col_w * cols as f32 + gap * cols.saturating_sub(1) as f32;
+            let block = theme.modal_width.min(w);
+            height = centred(ui, avail, w, |ui| {
                 ui.add_space(theme.spacing_xl);
-                ui.label(RichText::new("HumanityOS").size(theme.font_size_title).color(theme.accent())); // i18n-exempt: the app's name
-                ui.add_space(theme.spacing_sm);
-                ui.label(RichText::new(t("humanity.mission")).size(theme.font_size_body).color(theme.text_secondary()));
-                ui.add_space(theme.spacing_sm);
-
-                let status = if state.server_connected { t("title.online") } else { t("title.offline") };
-                ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
-
-                ui.add_space(theme.spacing_xl);
-
-                // The theme's large buttons: four choices alone on the screen, each easy to hit
-                // with a finger or from the sofa across the room.
-                let big = widgets::ButtonSize::Large;
+                ui.vertical_centered(|ui| {
+                    ui.label(RichText::new("HumanityOS").size(theme.font_size_title).color(theme.accent())); // i18n-exempt: the app's name
+                    ui.add_space(theme.spacing_sm);
+                    ui.label(RichText::new(t("humanity.mission")).size(theme.font_size_body).color(theme.text_secondary()));
+                    ui.add_space(theme.spacing_sm);
+                    let status = if server_connected { t("title.online") } else { t("title.offline") };
+                    ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
+                });
+                ui.add_space(theme.spacing_lg);
                 // Enter World goes in with the home the start loaded, not Play's pairing (the "three
                 // doors into the world" of docs/design/top-menu-and-game-pages.md section 3), so it
                 // keeps its own words and hint rather than Play's "Enter the world".
-                use humanity_core::platform::device::{self, Capability};
-                if device::has(Capability::World3d) {
-                    if widgets::Button::primary(t("title.enter_world")).size(big).full_width().hint("title.enter_world_hint").show(ui, theme) {
-                        state.enter_world();
+                centred(ui, w, block, |ui| {
+                    if world {
+                        // Centred, so the button's words sit in its middle.
+                        ui.vertical_centered(|ui| {
+                            enter = widgets::Button::primary(t("title.enter_world")).size(widgets::ButtonSize::Large).full_width().hint("title.enter_world_hint").show(ui, theme);
+                        });
+                    } else {
+                        let reason = t(device::notice_key(Capability::World3d));
+                        widgets::unavailable::show(ui, theme, "title_enter_world", t("title.enter_world"), reason, theme.font_size_heading, widgets::unavailable::Look::Button);
                     }
-                } else {
-                    // A phone has no 3D world yet (Android rung A1), nor a computer whose graphics
-                    // draw only the pages: the button's place says why, what it needs and what works
-                    // instead, as Play's hub does (CLAUDE.md's hardware-notice rule).
-                    widgets::alert(ui, theme, widgets::AlertKind::Info, &t(device::notice_key(Capability::World3d)));
-                }
-                ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary(t("nav.chat")).size(big).full_width().hint("nav.chat_hint").show(ui, theme) {
-                    state.go(GuiPage::Chat, crate::gui::How::Beside);
-                }
-                ui.add_space(theme.spacing_sm);
-                if widgets::Button::secondary(t("nav.settings")).size(big).full_width().hint("nav.settings_hint").show(ui, theme) {
-                    state.go(GuiPage::Settings, crate::gui::How::Beside);
-                }
-                ui.add_space(theme.spacing_sm);
-                if widgets::Button::danger(t("title.quit")).size(big).full_width().hint("title.quit_hint").show(ui, theme) {
-                    state.quit_requested = true;
-                }
-
+                });
                 ui.add_space(theme.spacing_xl);
-                ui.label(RichText::new(format!("v{}", shown_version())).size(theme.font_size_small).color(theme.text_muted()));
-            });
+                let weights: Vec<usize> = menu.desktop.iter().map(|c| c.items.len() + 2).collect();
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    for range in split_columns(&weights, cols) {
+                        ui.vertical(|ui| {
+                            ui.set_width(col_w);
+                            for cat in &menu.desktop[range] {
+                                let colour = crate::gui::pages::escape_menu::colour(theme, cat);
+                                if let Some(b) = toc_entry(ui, theme, &cat.button, Some(colour), show_icon, world) {
+                                    chosen = Some(b);
+                                }
+                                for b in &cat.items {
+                                    if let Some(b) = toc_entry(ui, theme, b, None, show_icon, world) {
+                                        chosen = Some(b);
+                                    }
+                                }
+                                ui.add_space(theme.spacing_lg);
+                            }
+                        });
+                    }
+                });
+                ui.add_space(theme.spacing_md);
+                centred(ui, w, block, |ui| {
+                    ui.vertical_centered(|ui| {
+                        quit = widgets::Button::danger(t("title.quit")).size(widgets::ButtonSize::Large).full_width().hint("title.quit_hint").show(ui, theme);
+                    });
+                });
+                ui.add_space(theme.spacing_md);
+                ui.vertical_centered(|ui| {
+                    ui.label(RichText::new(format!("v{}", shown_version())).size(theme.font_size_small).color(theme.text_muted()));
+                });
+                ui.add_space(theme.spacing_xl);
+            })
+            .height();
         });
+    }));
+    if last_height.is_none_or(|h| (h - height).abs() > 0.5) {
+        ctx.data_mut(|d| d.insert_temp(height_id, height));
+        ctx.request_repaint();
+    }
+    if enter {
+        state.enter_world();
+    }
+    if quit {
+        state.quit_requested = true;
+    }
+    if let Some(b) = chosen {
+        crate::gui::pages::escape_menu::open(state, &b);
+    }
+}
+
+/// How many chapter columns the table of contents has in `avail` points, and how wide each is: as
+/// many as fit at `least` wide with `gap` between, at most `most_columns` (the menu file's
+/// `title_columns`; at least one), each at most `widest`; one column takes the whole width (a
+/// phone's).
+fn toc_columns(avail: f32, gap: f32, least: f32, widest: f32, most_columns: usize) -> (usize, f32) {
+    let fit = ((avail + gap) / (least + gap)).floor().max(1.0) as usize;
+    let cols = fit.min(most_columns.max(1));
+    if cols == 1 {
+        return (1, avail);
+    }
+    (cols, ((avail - gap * (cols - 1) as f32) / cols as f32).min(widest))
+}
+
+/// The chapters into `cols` columns, in order (a table of contents reads down one column, then the
+/// next): each chapter's `weights` (its rows), each column filled until it would pass an even
+/// share by more than it would fall short of it. Never more ranges than `cols`, never an empty one.
+fn split_columns(weights: &[usize], cols: usize) -> Vec<std::ops::Range<usize>> {
+    let total: usize = weights.iter().sum();
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut sum = 0;
+    for (i, w) in weights.iter().enumerate() {
+        let left = cols.saturating_sub(out.len() + 1);
+        let share = (total as f32 - out_sum(weights, &out) as f32) / (left + 1) as f32;
+        if i > start && left > 0 && (sum + w) as f32 - share > share - sum as f32 {
+            out.push(start..i);
+            start = i;
+            sum = 0;
+        }
+        sum += w;
+    }
+    if start < weights.len() {
+        out.push(start..weights.len());
+    }
+    out
+}
+
+/// The weight the ranges already made hold.
+fn out_sum(weights: &[usize], ranges: &[std::ops::Range<usize>]) -> usize {
+    ranges.iter().map(|r| weights[r.clone()].iter().sum::<usize>()).sum()
+}
+
+/// `add` in a block `inner` wide, centred in `outer`; where the block landed.
+fn centred(ui: &mut egui::Ui, outer: f32, inner: f32, add: impl FnOnce(&mut egui::Ui)) -> egui::Rect {
+    ui.horizontal(|ui| {
+        ui.add_space(((outer - inner) * 0.5).max(0.0));
+        ui.vertical(|ui| {
+            ui.set_width(inner);
+            add(ui);
+        });
+    })
+    .response
+    .rect
+}
+
+/// One entry of the table of contents, the column's width and at least a finger tall on a phone: a
+/// chapter's heading (`colour`, its bar beside it, the words at the heading size) or a page (its
+/// icon when `show_icon`, its name at the body size, set in under the heading). Its hint by key.
+/// An entry into the world where the world cannot run is greyed and opens to say why. The entry
+/// pressed, if it was.
+fn toc_entry(ui: &mut egui::Ui, theme: &Theme, b: &crate::gui::navigation::NavButton, colour: Option<egui::Color32>, show_icon: bool, world: bool) -> Option<crate::gui::navigation::NavButton> {
+    use egui::{CornerRadius, FontId, Rect, Sense};
+    use humanity_core::i18n::{t, t_dyn};
+    use humanity_core::platform::device::{self, Capability};
+    let heading = colour.is_some();
+    let size = if heading { theme.font_size_heading } else { theme.font_size_body };
+    let name = t_dyn(&b.label);
+    let pad = theme.spacing_sm;
+    let bar = if heading { theme.spacing_xs * 2.0 } else { 0.0 };
+    let indent = if heading { bar + pad } else { theme.spacing_lg };
+    if b.page == GuiPage::None && !world {
+        let reason = t(device::notice_key(Capability::World3d));
+        widgets::unavailable::show(ui, theme, &format!("title_toc_{}", b.id), name, reason, size, widgets::unavailable::Look::Row { indent });
+        return None;
+    }
+    let width = ui.available_width();
+    let icon = theme.nav_icon_size;
+    // A page's words start in one place whether or not it has a picture, so a column reads straight
+    // down; the place is kept only while "How buttons show" shows icons.
+    let icon_column = show_icon && !heading;
+    let painter = if icon_column { widgets::icons::named(&b.icon) } else { None };
+    let text_x = indent + if icon_column { icon + pad } else { 0.0 };
+    let ink = if heading { theme.text_strong() } else { theme.text_primary() };
+    let g = ui.painter().layout(name.to_string(), FontId::proportional(size), ink, (width - text_x - pad).max(40.0));
+    let h = (g.size().y + 2.0 * pad).max(widgets::touch::min(ui).y);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
+    let resp = ui.interact(rect, egui::Id::unique(("title_toc", b.id.as_str())), Sense::click()).hint_dyn(&b.hint);
+    let p = ui.painter();
+    if resp.hovered() || resp.has_focus() {
+        p.rect_filled(rect, CornerRadius::same(theme.border_radius as u8), theme.bg_tertiary());
+    }
+    if let Some(c) = colour {
+        p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(bar, rect.height())), CornerRadius::same(2), c);
+    }
+    if let Some(paint) = painter {
+        paint(p, Rect::from_min_size(egui::pos2(rect.left() + indent, rect.center().y - icon * 0.5), Vec2::splat(icon)), theme.text_secondary());
+    }
+    p.galley(egui::pos2(rect.left() + text_x, rect.center().y - g.size().y * 0.5), g, ink);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    widgets::focus_ring(ui, theme, &resp);
+    resp.clicked().then(|| b.clone())
 }
 
 #[cfg(test)]
 #[path = "title_restore_tests.rs"]
 mod restore_tests;
+
+#[cfg(test)]
+#[path = "title_toc_tests.rs"]
+mod toc_tests;
 
 // The phone's offer of staying connected while closed, between the identity and ready steps
 // (2026-11-30, gap C1 of docs/design/mobile-pilot.md).

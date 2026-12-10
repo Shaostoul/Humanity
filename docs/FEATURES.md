@@ -2828,8 +2828,13 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 - Data: `data/gui/theme.ron`
 
 ### Title
-The title screen: Enter World (not on a phone), Chat, Settings, Quit. Overlays on 3D scene.
-- Native: `src/gui/pages/title.rs`
+The title screen, a table of contents of the whole app (2026-12-10): Enter World, then every page by chapter read from `data/gui/navigation.json` (the top menu's and the Menu page's file), in columns as the width allows, then Quit. Where the 3D world cannot run, Enter World and Characters stay greyed with a lock and open to say why. Overlays on the 3D scene.
+- Native: `src/gui/pages/title.rs` (`draw_hub`, `toc_columns`, `split_columns`), tests `src/gui/pages/title_toc_tests.rs`
+
+### A control that cannot be used here, and says why (2026-12-10)
+Greyed in its place with a lock, opening on hover, a tap or the keyboard to write the reason under its words; never left out silently.
+- Native: `src/gui/widgets/unavailable.rs` (`show`, `Look::Button` or `Look::Row`), tests `src/gui/widgets/unavailable_tests.rs`
+- Web: `.btn-unavailable` in `web/shared/unavailable.css`, on the Widget Playground (`web/pages/widgets.html`)
 
 ### Top menu (the menu as data since 2026-11-03; two rows on the desktop since rung 2)
 The menu at the top of every app page, on both apps, drawn from one file (docs/design/navigation.md;
