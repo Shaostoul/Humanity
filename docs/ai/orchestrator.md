@@ -216,7 +216,14 @@ back from `Cargo.toml`. A `checkout-index` scratch tree is not a git checkout: t
 `dxc-dlls.test.js`, `release-files.test.js` and `web-root-retired.test.js` fail for that reason
 alone (run them in the real checkout), and a cargo run from inside `C:\Humanity` still finds the
 build slot's `.cargo\config.toml` (with `CARGO_TARGET_DIR=C:\Humanity\target` the dependencies are
-reused). A `node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`,
+reused). **But the build scripts' output is shared too (2026-12-10):** cargo hashes a path package by its
+place in the workspace, not its folder, so the scratch tree and the checkout are the same packages
+to the shared target, and `HUMANITY_REPO_ROOT` (written by `build.rs` and `crates/repo_root.rs`)
+names whichever tree ran them last. Once that tree is deleted, every build anywhere fails with
+`couldn't read <deleted tree>/data/items.csv` (seen that day, another session's scratch tree). So
+`touch crates/repo_root.rs build.rs` in the scratch tree before its build, and the same in
+`C:\Humanity` after deleting the scratch tree (the mtime alone; nothing changes in git), so each
+build reruns them with its own folder. A `node_modules` junction into the scratch tree goes first with `cmd //c rmdir <link>`,
 never `rm -rf` through it.
 
 **A merge conflict in a GENERATED file is resolved by regenerating it, never by

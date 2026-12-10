@@ -113,7 +113,9 @@
     link: '<path d="M18,30 L30,18" fill="none"/><path d="M14,34 A8,8 0 0 1 14,22 L20,16" fill="none"/><path d="M34,14 A8,8 0 0 1 34,26 L28,32" fill="none"/>',
     compass: '<circle cx="24" cy="24" r="18"/><polygon points="24,10 28,24 24,38 20,24" fill="none"/>',
     grid: '<rect x="6" y="6" width="36" height="36" rx="2"/><line x1="6" y1="18" x2="42" y2="18"/><line x1="6" y1="30" x2="42" y2="30"/><line x1="18" y1="6" x2="18" y2="42"/><line x1="30" y1="6" x2="30" y2="42"/>',
-    weather: '<circle cx="20" cy="18" r="8"/><path d="M14,32 A10,10 0 0 1 14,20" fill="none"/><path d="M34,28 A8,8 0 0 1 16,32 H36 A6,6 0 0 1 34,28 Z" fill="none"/>',
+    // The sun and its rays, a cloud of three bumps in front of its lower right (2026-12-10: the old
+    // arcs drew a hook and a bowl). The desktop draws it from the same numbers (icons.rs paint_weather).
+    weather: '<circle cx="16" cy="16" r="6"/><line x1="25" y1="16" x2="28" y2="16"/><line x1="16" y1="25" x2="16" y2="28"/><line x1="9.6" y1="22.4" x2="7.5" y2="24.5"/><line x1="7" y1="16" x2="4" y2="16"/><line x1="9.6" y1="9.6" x2="7.5" y2="7.5"/><line x1="16" y1="7" x2="16" y2="4"/><line x1="22.4" y1="9.6" x2="24.5" y2="7.5"/><path d="M17,40 A5,5 0 0 1 18.05,30.11 A8,8 0 0 1 33.49,28.2 A6,6 0 0 1 35,40 Z"/>',
     tool: '<path d="M28,20 L42,6" fill="none"/><circle cx="18" cy="30" r="12"/><line x1="18" y1="24" x2="18" y2="36"/><line x1="12" y1="30" x2="24" y2="30"/>',
     cube: '<path d="M24,4 L44,16 V32 L24,44 L4,32 V16 Z" fill="none"/><line x1="24" y1="24" x2="24" y2="44"/><line x1="4" y1="16" x2="24" y2="24"/><line x1="44" y1="16" x2="24" y2="24"/>',
     car: '<path d="M8,30 H40 V38 H8 Z" fill="none"/><path d="M10,30 L16,20 H32 L38,30" fill="none"/><circle cx="14" cy="38" r="4"/><circle cx="34" cy="38" r="4"/>',

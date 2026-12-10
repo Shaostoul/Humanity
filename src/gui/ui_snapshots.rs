@@ -4661,6 +4661,30 @@ fn snapshot_title_phone_why() {
     });
 }
 
+/// Every picture `widgets::icons::named` draws, with its name under it (2026-12-10): the one place
+/// to look at them all, each at 48 points and beside it at 18, the size the menus draw them.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_icons_named() {
+    render_page_png("icons_named", 1280, 900, |ctx, theme, _state| {
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
+            use crate::gui::widgets::icons;
+            let (cell_w, cell_h) = (150.0, 104.0);
+            let area = ui.max_rect();
+            let cols = (area.width() / cell_w).floor().max(1.0) as usize;
+            let painter = ui.painter().clone();
+            for (i, name) in icons::names_in_source().iter().enumerate() {
+                let corner = area.min + egui::vec2((i % cols) as f32 * cell_w, (i / cols) as f32 * cell_h);
+                let paint = icons::named(name).expect("every listed name draws");
+                paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(8.0, 8.0), egui::vec2(48.0, 48.0)), theme.text_primary());
+                paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(72.0, 23.0), egui::vec2(18.0, 18.0)), theme.text_primary());
+                let at = corner + egui::vec2(8.0, 64.0);
+                painter.text(at, egui::Align2::LEFT_TOP, name, egui::FontId::proportional(theme.font_size_body), theme.text_secondary()); // i18n-exempt: the icon names of the menu file, shown as they are spelled
+            }
+        }));
+    });
+}
+
 /// The title screen on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads
 /// from the sofa. The whole app grows with Settings > Appearance > Font Size, this screen with it.
 #[test]

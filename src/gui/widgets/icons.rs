@@ -1035,6 +1035,22 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
     })
 }
 
+/// Every icon name [`named`] draws, read from this file's own arms of `named` (the tests and the
+/// gallery snapshot `just snapshot icons_named`), so a name added there is walked with no second
+/// list to keep (2026-12-10).
+#[cfg(test)]
+pub(crate) fn names_in_source() -> Vec<String> {
+    let src = std::fs::read_to_string("src/gui/widgets/icons.rs").expect("src/gui/widgets/icons.rs is there");
+    // Both found at a line's start, so these two searches never find their own words.
+    let body = &src[src.find("\npub fn named(").expect("named is in icons.rs")..];
+    let body = &body[..body.find("\n        _ => return None").expect("named ends in its catch-all")];
+    body.lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('"') && l.contains("=>"))
+        .flat_map(|l| l.split("=>").next().unwrap_or("").split('|').map(|n| n.trim().trim_matches('"').to_string()).collect::<Vec<_>>())
+        .collect()
+}
+
 /// The desktop's own picture for an icon NAME of data/gui/navigation.json (navigation rung 2,
 /// 2026-11-03). The file's names are the website's (web/shared/icons.js draws them as SVG); the
 /// desktop keeps its own painted pictures, each the one its page already wore in the single row,
@@ -1073,6 +1089,22 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "lock" => paint_lock,
         "steps" => paint_stairs,
         "dev" => paint_robot,
+        // The menu file's other page icons (2026-12-10, after the title screen's table of contents
+        // showed thirteen pages with an empty icon column), each drawn on the website's 48 grid from
+        // the same numbers as its SVG; music keeps the note it already wears on Profile's links.
+        "shield" => paint_shield,
+        "rocket" => paint_rocket,
+        "video" => paint_video,
+        "monitor" => paint_monitor,
+        "users" => paint_users,
+        "map" => paint_map,
+        "market" => paint_market,
+        "edit" => paint_pencil,
+        "calendar" => paint_calendar,
+        "grid" => paint_grid,
+        "music" => paint_music,
+        "search" => paint_search,
+        "weather" => paint_weather,
         _ => return None,
     })
 }
@@ -1117,6 +1149,219 @@ pub fn paint_music(painter: &egui::Painter, rect: Rect, color: Color32) {
     painter.circle_filled(p(0.36, 0.76), w.min(h) * 0.15, color);
     painter.line_segment([p(0.50, 0.76), p(0.50, 0.14)], s);
     painter.line_segment([p(0.50, 0.14), p(0.78, 0.30)], s);
+}
+
+// ── The menu file's other page pictures (2026-12-10) ──────────────────────────────────────────
+// The title screen's table of contents showed thirteen pages with an empty icon column: their icon
+// names had no picture here. Each picture below is drawn on the website's 48 grid from the same
+// numbers as its SVG in web/shared/icons.js, so one name is one picture in both apps.
+
+/// The website's icon grid: web/shared/icons.js draws every icon name on a 48 by 48 viewBox. Maps a
+/// point of that grid into `rect`, square and centred.
+fn grid48(rect: Rect) -> impl Fn(f32, f32) -> Pos2 {
+    let side = rect.width().min(rect.height());
+    let origin = rect.center() - Vec2::splat(side * 0.5);
+    move |x, y| origin + Vec2::new(x, y) * (side / 48.0)
+}
+
+/// A length of the 48 grid in points, for a radius or a corner's rounding.
+fn len48(rect: Rect, n: f32) -> f32 {
+    rect.width().min(rect.height()) * n / 48.0
+}
+
+/// The line of a picture on the 48 grid: the weight of the desktop's other pictures.
+fn stroke48(rect: Rect, color: Color32) -> Stroke {
+    Stroke::new((rect.width().min(rect.height()) * 0.09).max(1.0), color)
+}
+
+/// A rectangle of the 48 grid from its corner (x, y), width and height, outlined with corners
+/// rounded by `round` (all as the SVG's `<rect>` writes them).
+fn rect48(painter: &egui::Painter, rect: Rect, color: Color32, (x, y, w, h): (f32, f32, f32, f32), round: f32) {
+    let g = grid48(rect);
+    let r = egui::CornerRadius::same(len48(rect, round).round() as u8);
+    painter.rect_stroke(Rect::from_min_max(g(x, y), g(x + w, y + h)), r, stroke48(rect, color), egui::StrokeKind::Middle);
+}
+
+/// A line through points of the 48 grid (an SVG `<polyline>` or `<line>`).
+fn line48(painter: &egui::Painter, rect: Rect, color: Color32, points: &[(f32, f32)]) {
+    let g = grid48(rect);
+    let pts: Vec<Pos2> = points.iter().map(|&(x, y)| g(x, y)).collect();
+    painter.add(egui::epaint::PathShape::line(pts, stroke48(rect, color)));
+}
+
+/// Points along an arc of the 48 grid around (cx, cy), radius r, from `a0` to `a1` degrees (0 to
+/// the right; the angle grows clockwise on screen, so 270 is straight up), added to `out`.
+fn arc48(g: &impl Fn(f32, f32) -> Pos2, (cx, cy): (f32, f32), r: f32, a0: f32, a1: f32, out: &mut Vec<Pos2>) {
+    let n = (((a1 - a0).abs() / 12.0).ceil() as usize).max(2);
+    for i in 0..=n {
+        let a = (a0 + (a1 - a0) * i as f32 / n as f32).to_radians();
+        out.push(g(cx + r * a.cos(), cy + r * a.sin()));
+    }
+}
+
+/// Points along a quadratic curve of the 48 grid from `a`, pulled toward `c`, to `b` (an SVG `Q`),
+/// added to `out` without `a`, which the path already ends at.
+fn quad48(g: &impl Fn(f32, f32) -> Pos2, a: (f32, f32), c: (f32, f32), b: (f32, f32), out: &mut Vec<Pos2>) {
+    const STEPS: usize = 8;
+    for i in 1..=STEPS {
+        let t = i as f32 / STEPS as f32;
+        let u = 1.0 - t;
+        out.push(g(u * u * a.0 + 2.0 * u * t * c.0 + t * t * b.0, u * u * a.1 + 2.0 * u * t * c.1 + t * t * b.1));
+    }
+}
+
+/// Points along a cubic curve of the 48 grid from `a` to `b` pulled by `c1` then `c2` (an SVG `C`),
+/// added to `out` without `a`.
+fn cubic48(g: &impl Fn(f32, f32) -> Pos2, a: (f32, f32), c1: (f32, f32), c2: (f32, f32), b: (f32, f32), out: &mut Vec<Pos2>) {
+    const STEPS: usize = 10;
+    for i in 1..=STEPS {
+        let t = i as f32 / STEPS as f32;
+        let u = 1.0 - t;
+        let (k0, k1, k2, k3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+        out.push(g(k0 * a.0 + k1 * c1.0 + k2 * c2.0 + k3 * b.0, k0 * a.1 + k1 * c1.1 + k2 * c2.1 + k3 * b.1));
+    }
+}
+
+/// A shield with a tick in it: the `shield` name (Laws).
+pub fn paint_shield(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    // Flat shoulders from the top point, straight sides, curving in to the point at the bottom.
+    let mut outline = vec![g(24.0, 4.0), g(42.0, 12.0), g(42.0, 24.0)];
+    cubic48(&g, (42.0, 24.0), (42.0, 36.0), (24.0, 44.0), (24.0, 44.0), &mut outline);
+    cubic48(&g, (24.0, 44.0), (24.0, 44.0), (6.0, 36.0), (6.0, 24.0), &mut outline);
+    outline.push(g(6.0, 12.0));
+    painter.add(egui::epaint::PathShape::closed_line(outline, stroke48(rect, color)));
+    line48(painter, rect, color, &[(16.0, 24.0), (22.0, 30.0), (32.0, 18.0)]);
+}
+
+/// A rocket, nose up, with a round window, two fins and a flame: the `rocket` name (Ship status).
+pub fn paint_rocket(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let s = stroke48(rect, color);
+    // The body: the nose curving out to straight sides, then in to a point over the flame.
+    let mut body = vec![g(24.0, 8.0)];
+    quad48(&g, (24.0, 8.0), (18.0, 18.0), (18.0, 32.0), &mut body);
+    body.push(g(24.0, 38.0));
+    body.push(g(30.0, 32.0));
+    quad48(&g, (30.0, 32.0), (30.0, 18.0), (24.0, 8.0), &mut body);
+    body.pop(); // the nose again, where the closed outline already joins
+    painter.add(egui::epaint::PathShape::closed_line(body, s));
+    painter.circle_stroke(g(24.0, 22.0), len48(rect, 3.0), s);
+    for (a, c, b) in [((18.0, 28.0), (12.0, 30.0), (10.0, 36.0)), ((30.0, 28.0), (36.0, 30.0), (38.0, 36.0))] {
+        let mut fin = vec![g(a.0, a.1)];
+        quad48(&g, a, c, b, &mut fin);
+        painter.add(egui::epaint::PathShape::line(fin, s));
+    }
+    line48(painter, rect, color, &[(20.0, 38.0), (24.0, 44.0), (28.0, 38.0)]);
+}
+
+/// A video camera: a box with a lens funnel to its right. The `video` name (Watch).
+pub fn paint_video(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (4.0, 12.0, 26.0, 24.0), 2.0);
+    line48(painter, rect, color, &[(30.0, 20.0), (44.0, 12.0), (44.0, 36.0), (30.0, 28.0)]);
+}
+
+/// A screen on a stand: the `monitor` name (Studio).
+pub fn paint_monitor(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (6.0, 6.0, 36.0, 28.0), 2.0);
+    line48(painter, rect, color, &[(24.0, 34.0), (24.0, 42.0)]);
+    line48(painter, rect, color, &[(14.0, 42.0), (34.0, 42.0)]);
+}
+
+/// Two people, one in front: the `users` name (Organisations).
+pub fn paint_users(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let s = stroke48(rect, color);
+    painter.circle_stroke(g(18.0, 16.0), len48(rect, 8.0), s);
+    let mut front = Vec::new();
+    arc48(&g, (18.0, 42.0), 14.0, 180.0, 360.0, &mut front);
+    painter.add(egui::epaint::PathShape::line(front, s));
+    painter.circle_stroke(g(34.0, 18.0), len48(rect, 6.0), s);
+    // The one behind: shoulders from x 32 to 44 on a circle of radius 10 (the SVG's small arc).
+    let mut behind = Vec::new();
+    arc48(&g, (38.0, 50.0), 10.0, 233.13, 306.87, &mut behind);
+    painter.add(egui::epaint::PathShape::line(behind, s));
+}
+
+/// A folded map in three panels: the `map` name (Maps).
+pub fn paint_map(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let outline = [(4.0, 8.0), (16.0, 14.0), (32.0, 8.0), (44.0, 14.0), (44.0, 40.0), (32.0, 34.0), (16.0, 40.0), (4.0, 34.0)];
+    painter.add(egui::epaint::PathShape::closed_line(outline.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
+    line48(painter, rect, color, &[(16.0, 14.0), (16.0, 40.0)]);
+    line48(painter, rect, color, &[(32.0, 8.0), (32.0, 34.0)]);
+}
+
+/// A shop front: a scalloped awning over a building with a door. The `market` name (Market), unlike
+/// the game Inventory's bag.
+pub fn paint_market(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    rect48(painter, rect, color, (6.0, 22.0, 36.0, 22.0), 1.0);
+    line48(painter, rect, color, &[(6.0, 22.0), (6.0, 12.0), (42.0, 12.0), (42.0, 22.0)]);
+    let mut awning = vec![g(6.0, 12.0)];
+    quad48(&g, (6.0, 12.0), (14.0, 20.0), (22.0, 12.0), &mut awning);
+    quad48(&g, (22.0, 12.0), (30.0, 20.0), (38.0, 12.0), &mut awning);
+    quad48(&g, (38.0, 12.0), (42.0, 16.0), (42.0, 22.0), &mut awning);
+    painter.add(egui::epaint::PathShape::line(awning, stroke48(rect, color)));
+    rect48(painter, rect, color, (18.0, 30.0, 12.0, 14.0), 1.0);
+}
+
+/// A pencil on a slant, its tip at the lower left: the `edit` name (Notes).
+pub fn paint_pencil(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let outline = [(6.0, 42.0), (12.0, 26.0), (36.0, 4.0), (44.0, 12.0), (20.0, 36.0)];
+    painter.add(egui::epaint::PathShape::closed_line(outline.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
+    line48(painter, rect, color, &[(30.0, 10.0), (38.0, 18.0)]);
+}
+
+/// A wall calendar: two rings on top, a header band and a grid of days. The `calendar` name.
+pub fn paint_calendar(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (6.0, 8.0, 36.0, 36.0), 3.0);
+    for line in [
+        [(6.0, 18.0), (42.0, 18.0)],
+        [(16.0, 8.0), (16.0, 4.0)],
+        [(32.0, 8.0), (32.0, 4.0)],
+        [(18.0, 18.0), (18.0, 44.0)],
+        [(30.0, 18.0), (30.0, 44.0)],
+        [(6.0, 28.0), (42.0, 28.0)],
+        [(6.0, 36.0), (42.0, 36.0)],
+    ] {
+        line48(painter, rect, color, &line);
+    }
+}
+
+/// A three by three grid: the `grid` name (Calculator's keys).
+pub fn paint_grid(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (6.0, 6.0, 36.0, 36.0), 2.0);
+    for line in [[(6.0, 18.0), (42.0, 18.0)], [(6.0, 30.0), (42.0, 30.0)], [(18.0, 6.0), (18.0, 42.0)], [(30.0, 6.0), (30.0, 42.0)]] {
+        line48(painter, rect, color, &line);
+    }
+}
+
+/// A magnifying glass: the `search` name (Performance, where you look into what each frame costs).
+pub fn paint_search(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    painter.circle_stroke(g(20.0, 20.0), len48(rect, 14.0), stroke48(rect, color));
+    line48(painter, rect, color, &[(30.0, 30.0), (42.0, 42.0)]);
+}
+
+/// The sun with its rays, a cloud in front of its lower right: the `weather` name (Planet Tuner).
+pub fn paint_weather(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let g = grid48(rect);
+    let s = stroke48(rect, color);
+    painter.circle_stroke(g(16.0, 16.0), len48(rect, 6.0), s);
+    // Rays every 45 degrees, but not the one toward the cloud.
+    for deg in [0.0_f32, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0] {
+        let (dx, dy) = (deg.to_radians().cos(), deg.to_radians().sin());
+        line48(painter, rect, color, &[(16.0 + 9.0 * dx, 16.0 + 9.0 * dy), (16.0 + 12.0 * dx, 16.0 + 12.0 * dy)]);
+    }
+    // The cloud: three bumps (circles at (17, 35) r 5, (26, 31) r 8 and (35, 34) r 6, joined where
+    // they cross) over a flat base at y 40.
+    let mut cloud = Vec::new();
+    arc48(&g, (17.0, 35.0), 5.0, 90.0, 282.1, &mut cloud);
+    arc48(&g, (26.0, 31.0), 8.0, 186.4, 339.5, &mut cloud);
+    arc48(&g, (35.0, 34.0), 6.0, 255.4, 450.0, &mut cloud);
+    painter.add(egui::epaint::PathShape::closed_line(cloud, s));
 }
 
 /// The Humanity tab's icon: the brand "H" itself.
@@ -1185,3 +1430,7 @@ pub fn paint_federation(painter: &egui::Painter, rect: Rect, color: Color32) {
         painter.circle_filled(*s, node_r, color);
     }
 }
+
+#[cfg(test)]
+#[path = "icons_tests.rs"]
+mod tests;
