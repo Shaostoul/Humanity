@@ -252,3 +252,9 @@ this person kept the power even after being removed from the group, is simply fi
 > Answer "1", "2" or "3".
 
 Until you answer, the rules are written with option 2 (design v17, section 10, Q10).
+
+**Simplified (2026-12-10).** Asked "I almost feel like we're overcomplicating this", he was offered dropping groups
+with no minute keeper and volumes from the first build, reversing the 2026-12-09 choice of both modes and volumes in
+the first build, and answered, verbatim: "Yeah, let's do that." Q10 is withdrawn; option A and the volume rules stay
+in design v17 as the record. Next: calendar, announcements and group chat in the existing pages ("I want to avoid as
+many duplicate pages as possible."), then votes with the minute book.

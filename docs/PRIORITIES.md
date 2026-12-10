@@ -77,12 +77,12 @@ same day: "Let's not worry about a release until the work is done").
    page corrected and merged. 2026-12-09: C2 S8 merged (the phone app fetches its two map packs when
    the Maps page first needs them, about 106 MB APK instead of 189 MB); the privacy gaps (video dates,
    WebM, TIFF, the relay log) and the Notepad-editable key file merged. Still open: C2 S6,
-   C9 (a) on a cheap phone, and every phone check on a real phone. Organize and vote: the round-eight design is
-   reviewed READY on paper (docs/reference/research/2026-12-08-org-round8/), not built. The operator
-   answered its seven questions 2026-12-09 (operator-brief.md, "His answers"): a minute book by
-   default, and volumes in the FIRST build so no group ever runs out. v14 (both) was reviewed
-   2026-12-09: the door (rung 0) passes D5; the book half of volumes is kept with added lines, the
-   no-book half is redesigned in v15 (being written), with a new question for the operator. The 14-day system-log limit is set on both servers (2026-12-09).
+   C9 (a) on a cheap phone, and every phone check on a real phone. Organize and vote: SIMPLIFIED by the operator 2026-12-10 ("Yeah, let's do that."): groups with no
+   minute keeper and volumes are dropped from the first build (the round-eight design stops at v17, kept as
+   the record in docs/reference/research/2026-12-08-org-round8/); next is organisations rung 3 (calendar,
+   announcements, group chat) built INTO the existing pages, no new ones (operator: "I want to avoid as
+   many duplicate pages as possible."), then votes with the minute book only. The door (rung 0) is being
+   finished. The 14-day system-log limit is set on both servers (2026-12-09).
 
 The game items below are PAUSED, not dropped.
 

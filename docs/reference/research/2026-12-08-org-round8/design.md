@@ -1,5 +1,12 @@
 # Organisation decisions: round eight rules, version 17 (design, 2026-12-10)
 
+> **Stopped at v17 (operator, 2026-12-10).** Asked whether groups with no minute keeper and volumes should leave the
+> first build, the operator answered: "Yeah, let's do that." So the first build has the minute book only and keeps
+> rung 1's cap of 10,000 changes a group; the no-book rules (option A, turns, Q10) and volumes stay here as the record,
+> to be picked up when a real group nears the cap. Section 3 (the door, rung 0) still governs the door being finished.
+> Q10 is withdrawn. Next: organisations rung 3 (calendar, announcements, group chat) inside the existing pages
+> (docs/design/organisations.md), then votes with the minute book.
+
 Version 17 answers the two critics' reviews of v16 (reviews/org-round8-v16-rules-review.md and
 reviews/org-round8-v16-delivery-review.md), with the operator's answers of 2026-12-09 standing (Q8 accepted; Q9
 option A, re-confirmed after he was told the split, the reset caveat and the member cap: "Let's just go with option

@@ -127,7 +127,10 @@ weird code nesting that adds unnecessary complexity/inefficiency. The goal is to
 Simple" because, that's where the most efficiency and security comes from." So an unused account,
 service, file, setting, branch or layer of nesting is removed, not kept "just in case"; the simplest
 design that does the job wins; a refactor pass for needless nesting and complexity is planned work
-(never trimming dev or debug tooling, the rule below).
+(never trimming dev or debug tooling, the rule below). **No duplicate pages (operator, 2026-12-10):** "I
+want to avoid as many duplicate pages as possible." A new feature folds into the page that already does
+that job (an organisation's events in the one Calendar, its chat in the one Chat); a new page only when
+none fits.
 
 **Nobody is using the platform yet (operator, restated 2026-07-31).** Do NOT weigh "live users" in
 engineering decisions until launch: prefer the RIGHT fix over the fast patch, never spend tokens or
