@@ -1479,6 +1479,25 @@ impl AppConfig {
         if let Some(p) = humanity_core::storage::portable_config_path() {
             return p;
         }
+        Self::per_user_config_path()
+    }
+
+    /// Where config.json is when the install is NOT portable: what [`Self::config_path`] answers
+    /// outside portable mode, and where Settings > Data's switch back to per-user storage carries
+    /// the person's files to while the app is still portable (BUG-480, `storage::migrate_to_per_user`).
+    pub fn per_user_config_path() -> std::path::PathBuf {
+        // The same two overrides first, as config_path (a second profile; a test build's stand-in).
+        if let Ok(dir) = std::env::var("HUMANITY_DATA_DIR") {
+            let dir = dir.trim();
+            if !dir.is_empty() {
+                let dir = std::path::PathBuf::from(dir);
+                let _ = std::fs::create_dir_all(&dir);
+                return dir.join("config.json");
+            }
+        }
+        if let Some(root) = humanity_core::storage::test_stand_in_root() {
+            return root.join("config.json");
+        }
         // Use %APPDATA%/HumanityOS/config.json for a stable location
         // that doesn't change when the exe moves between versioned binaries.
         #[cfg(target_os = "windows")]
@@ -3480,6 +3499,10 @@ pub mod keybinds_file;
 /// A test build never reaches the person's own folders (BUG-443).
 #[cfg(test)]
 mod stand_in_tests;
+
+/// A storage switch carries every store's file beside config.json (BUG-480).
+#[cfg(test)]
+mod person_files_tests;
 
 /// SAVES IN ORDER, AND THE FRAME'S SAVES OFF THE FRAME (2026-11-21). A save writes the file whole
 /// and flushes it to the disk before the rename (`atomic_write`), and the flush waits for the disk:

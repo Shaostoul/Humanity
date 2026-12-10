@@ -16,7 +16,7 @@ default = ["native"]
 # The desktop app's parts: the hot-reload watcher, the audio engine, the process memory reading, the
 # keychain unlock, the Windows registry reader and the debug console's panel. The root's `native`
 # turns it on; the server build (`--features relay --no-default-features`) leaves it off.
-native = ["dep:notify", "dep:memory-stats", "dep:kira", "dep:egui", "dep:keyring", "dep:aes-gcm", "dep:pbkdf2", "dep:sha2", "dep:base64", "dep:getrandom", "dep:windows", "dep:jni", "dep:ndk-context"]
+native = ["dep:notify", "dep:memory-stats", "dep:kira", "dep:egui", "dep:keyring", "dep:aes-gcm", "dep:pbkdf2", "dep:sha2", "dep:base64", "dep:getrandom", "dep:windows", "dep:jni", "dep:ndk-context", "dep:rusqlite"]
 wasm = ["dep:web-sys", "dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
 # The test helpers other crates' tests use: test_temp, test_clock, test_log, the frame-cost store's
 # reset and lock, and the fixtures named `fixtures` beside the tests they came from. A crate's
@@ -56,6 +56,10 @@ web-sys = { workspace = true, optional = true }
 js-sys = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
+# The storage switch's copy of a database in use (storage.rs copy_database, BUG-488): SQLite's own
+# online backup, so the desktop's relay goes on writing while its folder is copied. Already in every
+# desktop build through the root's relay feature (one SQLite, the workspace's): nothing new compiles.
+rusqlite = { workspace = true, optional = true }
 
 # The key store (auto_unlock.rs): not on Android, where keyring has no backend and its in-memory
 # mock would forget the key when the app closes (rung A1, docs/design/platforms.md).

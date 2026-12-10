@@ -433,6 +433,28 @@ fn default_db_path() -> String {
     dir.join("relay").join("relay.db").display().to_string()
 }
 
+/// The database path Start remembers (AppConfig `host_node_db`): EMPTY for the default one, so the
+/// node's database follows the settings folder when a storage switch moves it (the switch carries
+/// `relay/` there, storage.rs PERSON_DIRS, and an empty path opens [`default_db_path`] at the next
+/// launch); a path the person typed is kept as typed (BUG-490, 2026-12-09). Until then the default
+/// was remembered as its full path, so after a switch the node went on opening the old folder's
+/// database and the carried copy was never used (on another computer, a folder that is not there).
+fn db_to_save(db_input: &str) -> String {
+    let db = db_input.trim();
+    if db == default_db_path() {
+        String::new()
+    } else {
+        db.to_string()
+    }
+}
+
+/// Whether this app's own node has its database open now: starting, serving, or still stopping. The
+/// storage switch waits for it (settings/storage_switch.rs, BUG-488): what the node writes after the
+/// switch copied its database would stay behind in the old folder.
+pub(crate) fn node_holds_its_database() -> bool {
+    node().lock().is_ok_and(|n| matches!(n.status, NodeStatus::Starting | NodeStatus::Running | NodeStatus::Stopping))
+}
+
 /// A friendly default server name. The machine name is what a person would
 /// call this box, so it is a better first guess than a generic string.
 fn default_server_name() -> String {
@@ -1203,7 +1225,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                         // app restart brings this server back by itself.
                         state.host_node.autostart = true;
                         state.host_node.port = n.port_input.clone();
-                        state.host_node.db = n.db_input.clone();
+                        state.host_node.db = db_to_save(&n.db_input);
                         state.host_node.name = n.name_input.clone();
                         state.host_node.public = n.public_input.clone();
                         state.host_node.local_only = n.local_only;
@@ -1538,6 +1560,33 @@ mod tests {
         assert_eq!(n.port_input, "3210");
         assert!(!n.db_input.is_empty(), "a default database path must be offered");
         assert!(!n.name_input.is_empty(), "a default server name must be offered");
+    }
+
+    /// THE DEFAULT DATABASE FOLLOWS THE SETTINGS FOLDER (BUG-490, 2026-12-09): Start remembers the
+    /// default path as nothing, which the next launch reads as the default of THAT launch's settings
+    /// folder, where a storage switch carried `relay/`. A path the person typed is kept as typed.
+    /// Seen red first with the full path remembered (the way Start saved it until then):
+    ///   assertion `left == right` failed: the default database is remembered as "follow the settings
+    ///   folder" / left: "C:\\Users\\Shaos\\AppData\\Local\\Temp\\hum_testdata_22924\\relay\\relay.db"
+    ///   / right: ""
+    #[test]
+    fn start_remembers_the_default_database_as_following_the_settings_folder() {
+        assert_eq!(db_to_save(&default_db_path()), "", "the default database is remembered as \"follow the settings folder\"");
+        assert_eq!(db_to_save(&format!("  {}  ", default_db_path())), "", "spaces around the default change nothing");
+        let typed = "D:\\relays\\mine.db";
+        assert_eq!(db_to_save(typed), typed, "a path the person typed is kept");
+        // And the next launch's autostart reads nothing as that launch's default. Launched in the
+        // background, it fills the form and holds the start back, so nothing listens here.
+        let mut s = crate::gui::GuiState::default();
+        s.host_node.autostart = true;
+        s.host_node.db = db_to_save(&default_db_path());
+        let mut n = LocalNode::new();
+        n.db_input = "a form left over from earlier".to_string();
+        autostart(&mut n, &s, true);
+        assert!(n.autostart_waiting, "held back, not started");
+        assert_eq!(n.status, NodeStatus::Stopped);
+        assert_eq!(n.db_input, "a form left over from earlier", "an empty remembered path leaves the form's own default");
+        assert_eq!(LocalNode::new().db_input, default_db_path(), "and a fresh form's default is this launch's folder");
     }
 
     #[test]

@@ -56,9 +56,17 @@ thread_local! {
     pub(super) static TEST_HERE: std::cell::RefCell<Option<(std::path::PathBuf, bool)>> = const { std::cell::RefCell::new(None) };
 }
 
+/// The data folder the view reads its packs from.
+fn view_data_dir() -> std::path::PathBuf { humanity_core::storage::DATA_DIR.get().cloned().unwrap_or_else(|| "data".into()) }
+
+/// Cut the view's places now, on this thread (its snapshot: the worker's cut comes after its frames, BUG-483).
+#[cfg(test)]
+pub(crate) fn cut_places_now() { places::cut_now(&view_data_dir()) }
+
 pub(super) fn draw_planet_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    // A phone as every page asks (the seam review, 2026-12-09: `cfg!` alone drew the desktop's offer in the phone preview).
     #[allow(unused_mut)]
-    let (mut data, mut phone) = (humanity_core::storage::DATA_DIR.get().cloned().unwrap_or_else(|| std::path::PathBuf::from("data")), cfg!(target_os = "android"));
+    let (mut data, mut phone) = (view_data_dir(), humanity_core::platform::device::phone());
     #[cfg(test)]
     if let Some((d, p)) = TEST_HERE.with(|h| h.borrow().clone()) {
         (data, phone) = (d, p);

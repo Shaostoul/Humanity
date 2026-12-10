@@ -87,9 +87,12 @@ pub fn plan(manifest: &DataManifest, held: &Held, root: &Path) -> Planned {
     let mut never_had = Wanted::default();
     let mut keep = Vec::new();
     for f in &manifest.files {
-        // An optional file the folder does not hold (2026-12-09, the map packs: Settings > Data removed
-        // them, or the Maps page has not fetched them) is the person's to ask for, never an update's.
-        if f.compiled_in || !data_sync::safe_path(&f.path) || data_sync::not_asked_for(root, f) {
+        // An optional file the person removed (2026-12-09, the map packs: Settings > Data's Remove
+        // leaves a mark beside them) stays removed. One the desktop never had is fetched like any file
+        // the install never had: the phone leaves the packs to the person (`data_sync::not_asked_for`),
+        // but the desktop's 3D world draws its ground from them, and asking the phone's question here
+        // left a bare program without them, never offered (BUG-482, the seam review, 2026-12-09).
+        if f.compiled_in || !data_sync::safe_path(&f.path) || data_sync::removed_by_person(root, f) {
             continue;
         }
         let at = root.join(&f.path);

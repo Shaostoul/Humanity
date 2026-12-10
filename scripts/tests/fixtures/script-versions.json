@@ -992,7 +992,8 @@
     "2": "git:c6bed1e0b037",
     "3": "d0a3a951f4ecfac4d9f66de85fc2ec23fbc1e940a463262d06df7f64aee5874a",
     "4": "23d33226afc83ae5502ee7fa31a871b9950ab8c558d95fd4aa08955ccd3faaaf",
-    "5": "08b9456566bf9aaabcf568394bb7ecb78ac8dd481115f6dafda6355d7c62311b"
+    "5": "08b9456566bf9aaabcf568394bb7ecb78ac8dd481115f6dafda6355d7c62311b",
+    "6": "6f7cbb72d6c97c9375310dba60a583474de6e233f3764c14c4a3b7ebdb5a4f9b"
   },
   "shared/upload-window.js": {
     "1": "git:18f9bdcfab8d",

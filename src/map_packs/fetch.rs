@@ -74,6 +74,12 @@ pub fn fetch_all(packs: &[MapPack], sources: &[String], tag: &str, dir: &Path, p
 /// Remove every pack of `packs` from `dir`, and any part of one. Answers the bytes freed, or the first
 /// file that could not be removed.
 pub fn remove_all(packs: &[MapPack], dir: &Path) -> Result<u64, String> {
+    // The person removed them: the mark keeps a desktop's update from fetching them again
+    // (crate::updater::data_sync::removed_by_person, BUG-482). Written first, so a removal that stops
+    // part-way still sticks; a download the person asks for takes it away (crate::map_packs::ui::tick).
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mark = dir.join(crate::updater::data_sync::REMOVED_MARK);
+    std::fs::write(&mark, b"").map_err(|e| format!("{}: {e}", mark.display()))?;
     let mut freed = 0u64;
     for pack in packs {
         for path in [dir.join(&pack.file), part_path(dir, pack)] {

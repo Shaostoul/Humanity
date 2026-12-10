@@ -50,7 +50,7 @@ mod night_sky;
 mod orbits;
 pub mod overlays;
 mod panes;
-mod planet_view;
+pub(crate) mod planet_view;
 mod room_names;
 mod scene;
 pub mod ship_view;

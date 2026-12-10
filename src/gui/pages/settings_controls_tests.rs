@@ -81,3 +81,46 @@ fn a_refused_key_file_is_shown_with_the_line_to_fix() {
     assert!(drawn(&out, "Line 3: \"Spce\" is not a key name").is_some());
     assert!(drawn(&out, &tf("controls.problem_title", &[("file", &t("controls.person_file"))])).is_some());
 }
+
+/// THE PAGE SAYS PLAINLY WHAT HAPPENS TO A KEY FILE THAT DID NOT READ (BUG-479): which lines the game
+/// uses meanwhile, that a change here keeps the file in a copy first, and, once it did, where the
+/// copy is.
+///
+/// Seen red 2026-12-09 against the page as merged: "the page does not say what a change here does
+/// to a file that did not read" (it said only that the keys stay as they were).
+#[test]
+fn the_page_says_what_happens_to_a_refused_key_file_and_where_its_copy_went() {
+    let (ctx, theme, mut state) = setup();
+    state.keybind_file_problems = vec![(t("controls.person_file").to_string(), vec!["Line 3: \"Spce\" is not a key name".to_string()])];
+    let kept = std::path::PathBuf::from("settings").join("keybinds.kept-1.toml");
+    state.keybind_file_kept = Some(kept.clone());
+    frame(&ctx, &theme, &mut state, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    assert!(drawn(&out, t("controls.problem_kept_person")).is_some(), "the page does not say what a change here does to a file that did not read");
+    let kept_words = tf("controls.kept_copy", &[("path", &kept.display().to_string())]);
+    assert!(drawn(&out, &kept_words).is_some(), "the page does not say where the kept copy is");
+}
+
+/// ON A PHONE THE KEY FILE CARD OFFERS NO TEXT EDITOR (the seam review, 2026-12-09): a phone has none
+/// to open the file in, so "Open my key file", "Show the folder" and "Open the defaults" did nothing
+/// useful there (the first answered with English written in Rust). The card says so in words instead.
+///
+/// Seen red 2026-12-09 against the card as merged: "a phone was offered Open my key file".
+#[test]
+fn on_a_phone_the_key_file_card_offers_no_text_editor() {
+    struct Desktop;
+    impl Drop for Desktop {
+        fn drop(&mut self) {
+            humanity_core::platform::device::set_phone_preview_here(None);
+        }
+    }
+    let _back = Desktop;
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let (ctx, theme, mut state) = setup();
+    frame(&ctx, &theme, &mut state, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    for button in ["controls.open_file", "controls.show_folder", "controls.open_defaults"] {
+        assert!(drawn(&out, t(button)).is_none(), "a phone was offered {}", t(button));
+    }
+    assert!(drawn(&out, t("controls.phone_no_editor")).is_some(), "the card does not say a phone has no text editor");
+}

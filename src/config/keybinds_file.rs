@@ -32,6 +32,10 @@ use humanity_core::input::keymap_file::{self, Problem};
 /// The file's name, the same for both: data/keybinds.toml and the person's beside config.json.
 pub const FILE: &str = "keybinds.toml";
 
+/// A kept copy of the person's file, `keybinds.kept-<n>.toml` beside it: the file as it was when
+/// the Controls page wrote over it while it did not read (BUG-479). n counts up; none is deleted.
+pub const KEPT_PREFIX: &str = "keybinds.kept-";
+
 /// How the watcher reports a change to the person's own file (`HotReloadCoordinator::watch_file`):
 /// a name no file in data/ can have, so the two never mix.
 pub const PERSON_TAG: &str = "<settings folder>/keybinds.toml";
@@ -114,8 +118,10 @@ pub fn read(data_dir: &Path, person: &Path) -> Read {
 
 /// The keys at boot. A file refused at boot has no last good map to keep, so the closest one that
 /// reads is used: the built-in defaults for broken data/keybinds.toml (`note_builtin_copy` says so
-/// in the log, as for every data file), the defaults alone for a broken person's file. Either way
-/// the problems are shown on Settings > Controls until the file is fixed.
+/// in the log, as for every data file), and for a broken person's file every line of it that read,
+/// with the default for each line to fix (BUG-479: until 2026-12-09 the defaults alone, and the
+/// next key changed on the Controls page wrote the file from them, dropping every other line).
+/// Either way the problems are shown on Settings > Controls until the file is fixed.
 pub fn load_at_boot(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
     let got = read(data_dir, person);
     gui.keybind_file_problems = got.problems;
@@ -129,7 +135,10 @@ pub fn load_at_boot(gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Pa
                     Keymap::shipped()
                 }
             };
-            let changes = read_person(person).unwrap_or_default();
+            let changes = match read_person(person) {
+                Ok(changes) => changes,
+                Err(_) => std::fs::read_to_string(person).map(|text| keymap_file::person_lines_that_read(&text)).unwrap_or_default(),
+            };
             Keybinds::with_changes(defaults, &changes)
         }
     };
@@ -178,6 +187,29 @@ pub fn apply_changes(gui: &mut crate::gui::GuiState, changes: &[String], data_di
     changes.iter().any(|c| is_key_file_change(c)) && apply_changes_at(gui, changes, data_dir, &person_path())
 }
 
+/// THE STORAGE CHOICE MOVED THE KEY FILE (the seam review, 2026-12-09): the first-boot chooser's
+/// Portable puts config.json, and the key file beside it, beside the exe, while the engine watched it
+/// where it was at start. Once a frame, a cheap look at `storage::choices_made` (a count each choice
+/// bumps); when it moved, the watch is pointed at the file's new place and the keys are read from
+/// there. True when it did.
+pub fn follow_storage_choice(watch: &mut humanity_core::hot_reload::HotReloadCoordinator, gui: &mut crate::gui::GuiState, data_dir: &Path) -> bool {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEEN: AtomicU64 = AtomicU64::new(0);
+    let now = humanity_core::storage::choices_made();
+    if SEEN.swap(now, Ordering::Relaxed) == now {
+        return false;
+    }
+    follow_key_file_at(watch, gui, data_dir, &person_path());
+    true
+}
+
+/// Watch the person's key file at `person` (its one place: the watch of any other is dropped) and read
+/// the keys from there ([`follow_storage_choice`]; a test's scratch folder).
+pub fn follow_key_file_at(watch: &mut humanity_core::hot_reload::HotReloadCoordinator, gui: &mut crate::gui::GuiState, data_dir: &Path, person: &Path) {
+    watch.watch_file(person, PERSON_TAG);
+    reload(gui, data_dir, person);
+}
+
 /// [`apply_changes`] with the person's file named (a test's scratch folder).
 pub fn apply_changes_at(gui: &mut crate::gui::GuiState, changes: &[String], data_dir: &Path, person: &Path) -> bool {
     if !changes.iter().any(|c| is_key_file_change(c)) {
@@ -208,15 +240,56 @@ pub fn save_if_changed(gui: &mut crate::gui::GuiState) {
 }
 
 /// [`save_if_changed`] with the person's file named (a test's scratch folder).
+///
+/// NEVER WRITES OVER A FILE THAT DOES NOT READ WITHOUT KEEPING IT FIRST (BUG-479). The file is
+/// written whole from the keys in memory, so writing over one the game refused (a typo made in
+/// Notepad, at start or while running) would drop whatever the person wrote in it: it is first
+/// kept whole as `keybinds.kept-<n>.toml` beside it ([`keep_refused`]), and Settings > Controls and
+/// a toast say where. A file that could not be kept is not written at all.
 pub fn save_if_changed_at(gui: &mut crate::gui::GuiState, person: &Path) {
     if !gui.keybinds_dirty {
         return;
     }
     gui.keybinds_dirty = false;
+    if read_person(person).is_err() {
+        match keep_refused(person) {
+            Ok(kept) => {
+                log::warn!("{FILE} did not read, so it was kept whole at {} before the Controls page wrote it", kept.display());
+                let name = kept.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                gui.pending_toasts.push((tf("controls.kept_copy_toast", &[("file", &name)]), crate::gui::ToastKind::Info));
+                gui.keybind_file_kept = Some(kept);
+            }
+            Err(e) => {
+                log::warn!("{FILE} did not read and could not be kept ({e}), so it was not written");
+                gui.pending_toasts.push((tf("controls.not_saved_toast", &[("why", &e)]), crate::gui::ToastKind::Error));
+                return;
+            }
+        }
+    }
     if let Err(e) = save_to(&gui.keybinds, person) {
         log::warn!("{FILE}: could not be written: {e}");
         gui.pending_toasts.push((e, crate::gui::ToastKind::Error));
     }
+}
+
+/// Keep the person's file whole as the next `keybinds.kept-<n>.toml` beside it (n one more than
+/// the highest there; never written over). The kept copy's path, or why it could not be kept.
+pub fn keep_refused(person: &Path) -> Result<PathBuf, String> {
+    let dir = person.parent().ok_or_else(|| format!("{}: no folder", person.display()))?;
+    let next = std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter_map(|e| e.file_name().to_str()?.strip_prefix(KEPT_PREFIX)?.strip_suffix(".toml")?.parse::<u64>().ok())
+                .max()
+                .unwrap_or(0)
+        })
+        .unwrap_or(0)
+        + 1;
+    let kept = dir.join(format!("{KEPT_PREFIX}{next}.toml"));
+    let bytes = std::fs::read(person).map_err(|e| format!("{}: {e}", person.display()))?;
+    humanity_core::atomic_write::write_atomic(&kept, &bytes)?;
+    Ok(kept)
 }
 
 /// Open `file` in the system's text editor: Notepad on Windows, the default text editor on a Mac,

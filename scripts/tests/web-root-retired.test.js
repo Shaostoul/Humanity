@@ -21,8 +21,8 @@
 //  2. The check catches what it is for: with a removal taken out of the script it names exactly
 //     the file that would stay live.
 //  3. The data step publishes git's list of tracked JSON and CSV (the CSVs since 2026-12-08, for
-//     the Library's catalog of things), not a wildcard over data/, and refuses a folder that is
-//     not a git checkout.
+//     the Library's catalog of things; since 2026-12-09 only the CSVs a page reads), not a
+//     wildcard over data/, and refuses a folder that is not a git checkout.
 //  4. No removal names a file the website still ships. The removals run before the copy, so such
 //     a file survives only by being copied back. Red, 2026-10-20, on the script as v0.1526.1
 //     shipped it: "these files are shipped AND removed: + 'pages/shared-files-upload.js'" (the
@@ -166,9 +166,43 @@ test('the check names the file a missing removal would leave live (a check that 
 test('the deploy publishes only the data JSON and CSV the repo tracks', () => {
   const text = scriptText();
   assert.ok(!publishesWildcard(text), 'the data step publishes a wildcard over data/');
-  assert.match(text, /ls-files -z -- 'data\/\*\.json' 'data\/\*\.csv' \| rsync -a --from0 --files-from=- "\$SRC\/" "\$DST\/"/);
+  assert.match(text, /^web_data_files \| rsync -a --from0 --files-from=- "\$SRC\/" "\$DST\/"$/m);
+  assert.match(text, /src_git ls-files -z -- 'data\/\*\.json' /);
   assert.match(text, /not a git checkout[^\n]*refusing/);
   // The old line, which this check exists to catch.
   const old = `rsync -a --prune-empty-dirs \\\n  --include='*/' --include='*.json' --exclude='*' \\\n  "$SRC/data/" "$DST/data/"`;
   assert.ok(publishesWildcard(old), 'the wildcard check no longer recognises the old line');
+});
+
+// The files the data step publishes, as the script's own web_data_files lists them for this checkout.
+function webDataFiles(text) {
+  const fn = text.replace(/\r\n/g, '\n').match(/^web_data_files\(\) \{\n[\s\S]*?\n\}\n/m);
+  assert.ok(fn, 'the data step does not say which files it publishes (no web_data_files)');
+  const src = REPO.replace(/\\/g, '/');
+  const body = 'src_git() { git -c safe.directory="$SRC" -C "$SRC" "$@"; }\n' + fn[0] + 'web_data_files\n';
+  const out = execFileSync('bash', ['-c', body], { env: Object.assign({}, process.env, { SRC: src }), encoding: 'utf8', maxBuffer: 64 << 20 });
+  return out.split('\u0000').filter(Boolean);
+}
+
+// ONLY THE CSVS A PAGE READS (the seam review, 2026-12-09). The CSVs went out by a wildcard over the
+// tracked data/*.csv for the Library's catalog of things, which published data/stars.csv (33.9 MB)
+// that no page reads. Now: the catalog's two files, every list categories.csv names, and the Profile
+// page's skills (web/pages/profile-app.js reads data/skills/skills.csv), with every tracked JSON file.
+// Seen red 2026-12-09 against the script as merged: "the data step does not say which files it
+// publishes (no web_data_files)" (it published every tracked CSV, stars.csv included).
+test('the data step publishes the CSVs the pages read and no other', () => {
+  const files = webDataFiles(scriptText());
+  for (const want of ['data/things/categories.csv', 'data/things/columns.csv', 'data/plants.csv', 'data/chemistry/elements.csv', 'data/enchantments.csv', 'data/skills/skills.csv', 'data/skills/families.json']) {
+    assert.ok(files.includes(want), `${want} is not published (${files.length} files)`);
+  }
+  for (const not of ['data/stars.csv', 'data/game.csv', 'data/asteroids/types.csv']) {
+    assert.ok(!files.includes(not), `${not} is published, and no page reads it`);
+  }
+  // Every list the catalog names is published (a new list is one row in categories.csv and nothing else).
+  const rows = fs.readFileSync(path.join(REPO, 'data', 'things', 'categories.csv'), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')).slice(1);
+  assert.ok(rows.length >= 10, `categories.csv rows: ${rows.length}`);
+  for (const row of rows) {
+    const file = 'data/' + row.split(',')[2];
+    assert.ok(files.includes(file), `the catalog's ${file} is not published`);
+  }
 });

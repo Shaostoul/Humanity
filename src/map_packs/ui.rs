@@ -314,6 +314,9 @@ pub fn tick(state: &mut MapPacksUi, data_dir: &Path, on_wifi: bool) {
     let by_itself = !state.stopped_by_person && auto_start(on_wifi, wanted, metered, downloading, state.auto_after, now);
     if (asked || resume || by_itself) && !downloading {
         let needed = state.needed();
+        // Wanted again (a tap, or the Wi-Fi setting the person turned on): the mark of a past removal
+        // goes, so a desktop's update keeps them current again (fetch::remove_all, BUG-482).
+        let _ = std::fs::remove_file(dir.join(crate::updater::data_sync::REMOVED_MARK));
         if let (Some(c), false) = (state.catalog.clone(), needed.is_empty()) {
             start(state, needed, c.sources, release_tag(), dir.clone(), !asked);
         }

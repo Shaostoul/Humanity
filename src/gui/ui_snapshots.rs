@@ -6233,14 +6233,40 @@ fn snapshot_character_look() {
 
 /// The Maps page's Planet view (v0.1146): the Seattle Center OSM region
 /// rendered GPS-style (roads by class, building footprints, labels).
+///
+/// Since 2026-12-09 the places are cut from the packs on a worker thread, so the snapshot's first
+/// frames pictured "Reading the map packs..." and the picture stood in for a map that was never
+/// drawn (the seam review). The places are cut on this thread first (`planet_view::cut_places_now`), and
+/// the check refuses a picture without a place's name in the map's footer. Seen red 2026-12-09
+/// without the cut: "the Planet view drew no place (it pictured: Reading the map packs...)".
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_maps_planet() {
-    render_page_png("maps_planet", 1280, 900, |ctx, theme, state| {
-        state.maps.view = crate::gui::pages::maps::MapView::Planet;
-        state.maps.zoom = 2.0;
-        crate::gui::pages::maps::draw(ctx, theme, state);
-    });
+    crate::gui::pages::maps::planet_view::cut_places_now();
+    render_page_png_checked(
+        "maps_planet",
+        1280,
+        900,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            state.maps.view = crate::gui::pages::maps::MapView::Planet;
+            state.maps.zoom = 2.0;
+            crate::gui::pages::maps::draw(ctx, theme, state);
+        },
+        |_, out| {
+            // The map's footer, drawn only under a place's map: "<place> (<lat>, <lon>) · <n> roads,
+            // <n> buildings, <n> water in view · <the OpenStreetMap notice>", with roads in view.
+            let reading = humanity_core::i18n::t("map_packs.reading");
+            let footer = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, " roads, ");
+            match footer {
+                Some(f) if !f.text.contains(" · 0 roads, ") && !f.text.starts_with(" (") => Ok(()),
+                _ if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, reading).is_some() => {
+                    Err(format!("the Planet view drew no place (it pictured: {reading})"))
+                }
+                other => Err(format!("the Planet view drew no place with its roads: {:?}", other.map(|f| f.text))),
+            }
+        },
+    );
 }
 
 /// The Market's in-app publish view (v0.1143): the shop + offering forms

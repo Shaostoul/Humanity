@@ -57,12 +57,28 @@ fn line_at(text: &str, offset: usize) -> usize {
 
 /// Every action line of a file, in the file's order, or every problem with it.
 fn read_lines(text: &str) -> Result<Vec<Line>, Vec<Problem>> {
-    let doc = DeTable::parse(text).map_err(|e| {
-        vec![Problem {
-            line: e.span().map(|s| line_at(text, s.start)).unwrap_or(0),
-            words: tf("controls.problem.syntax", &[("detail", &e.message().trim())]),
-        }]
-    })?;
+    let (lines, problems) = read_all(text);
+    if problems.is_empty() {
+        Ok(lines)
+    } else {
+        Err(problems)
+    }
+}
+
+/// Every action line of a file that read, and every problem with it (sorted by line). Broken TOML
+/// reads no line at all. A line with a problem is never among the lines: a key name or action the
+/// game does not know drops its line, and of two lines naming one action or one key, the later.
+fn read_all(text: &str) -> (Vec<Line>, Vec<Problem>) {
+    let doc = match DeTable::parse(text) {
+        Ok(doc) => doc,
+        Err(e) => {
+            let problem = Problem {
+                line: e.span().map(|s| line_at(text, s.start)).unwrap_or(0),
+                words: tf("controls.problem.syntax", &[("detail", &e.message().trim())]),
+            };
+            return (Vec::new(), vec![problem]);
+        }
+    };
     let mut problems = Vec::new();
     let mut lines = Vec::new();
     // The map keeps its entries sorted by name; the spans give the file's own order back.
@@ -119,12 +135,11 @@ fn read_lines(text: &str) -> Result<Vec<Line>, Vec<Problem>> {
         }
         l.keys = own;
     }
-    if problems.is_empty() {
-        Ok(lines)
-    } else {
-        problems.sort_by_key(|p| p.line);
-        Err(problems)
-    }
+    problems.sort_by_key(|p| p.line);
+    // The lines a problem names (a doubled key or a second line for one action is named on the
+    // later line) are not among the lines that read.
+    lines.retain(|l| !problems.iter().any(|p| p.line == l.line));
+    (lines, problems)
 }
 
 /// Read one `id = [keys]` entry into `lines`, or its problems into `problems`.
@@ -204,6 +219,14 @@ pub fn parse_defaults(text: &str) -> Result<Keymap, Vec<Problem>> {
 /// its default). The `[group]` lines are for reading; an action may sit under any of them.
 pub fn parse_person(text: &str) -> Result<Vec<(GameAction, Vec<String>)>, Vec<Problem>> {
     Ok(read_lines(text)?.into_iter().map(|l| (l.action, l.keys)).collect())
+}
+
+/// The lines of a PERSON'S file that read, when the file as a whole is refused: what the game
+/// starts with (the default for each line to fix), so one typo made while the game was closed does
+/// not drop every other change of theirs (BUG-479, config/keybinds_file.rs `load_at_boot`). Broken
+/// TOML reads none.
+pub fn person_lines_that_read(text: &str) -> Vec<(GameAction, Vec<String>)> {
+    read_all(text).0.into_iter().map(|l| (l.action, l.keys)).collect()
 }
 
 /// One TOML list of keys as the files write it: `["W", "Ctrl+Shift+Z"]`, `[]`.

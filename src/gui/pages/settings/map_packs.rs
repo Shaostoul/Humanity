@@ -24,13 +24,58 @@ fn small(ui: &mut egui::Ui, theme: &Theme, color: Color32, text: impl Into<Strin
     ui.add(egui::Label::new(RichText::new(text.into()).color(color).size(theme.font_size_small)).wrap());
 }
 
-/// The subsection, drawn inside Settings > Data's card.
+/// The subsection, drawn inside Settings > Data's card. A phone is asked of the device (the Android
+/// build, or this thread's phone preview: the seam review, 2026-12-09, found the phone sweep drew the
+/// desktop's subsection, its Wi-Fi setting never measured, because this asked `cfg!` alone).
 pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     let mut on_wifi = state.settings.map_packs_on_wifi;
-    draw_section(ui, theme, hint, &mut crate::map_packs::ui::shared(), &mut on_wifi, cfg!(target_os = "android"));
+    let phone = humanity_core::platform::device::phone();
+    #[cfg(test)]
+    let drawn_here = PACKS_HERE.with(|here| match here.borrow_mut().as_mut() {
+        Some(packs) => {
+            draw_section(ui, theme, hint, packs, &mut on_wifi, phone);
+            true
+        }
+        None => false,
+    });
+    #[cfg(not(test))]
+    let drawn_here = false;
+    if !drawn_here {
+        draw_section(ui, theme, hint, &mut crate::map_packs::ui::shared(), &mut on_wifi, phone);
+    }
     if on_wifi != state.settings.map_packs_on_wifi {
         state.settings.map_packs_on_wifi = on_wifi;
         state.settings_dirty = true;
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// This thread's own map packs state for the subsection, in place of the process-wide one
+    /// (`crate::map_packs::ui::shared`, which tests on other threads change): the phone sweep draws a
+    /// fixed sample (`packs_sample`), so its count never follows what another test left there.
+    static PACKS_HERE: std::cell::RefCell<Option<MapPacksUi>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Draw the subsection over `packs` on this thread, or over the process-wide state again (`None`).
+#[cfg(test)]
+pub(crate) fn packs_here(packs: Option<MapPacksUi>) {
+    PACKS_HERE.with(|here| *here.borrow_mut() = packs);
+}
+
+/// A fixed map packs state for a test: two packs, one held and one not, on Wi-Fi, no download, so the
+/// subsection draws its size, what is held, Download with the size, Remove and (on a phone) the Wi-Fi
+/// setting.
+#[cfg(test)]
+pub(crate) fn packs_sample() -> MapPacksUi {
+    use crate::map_packs::catalog::{MapPack, MapPackCatalog};
+    let pack = |file: &str, bytes: u64| MapPack { file: file.into(), bytes, sha256: "0".repeat(64) };
+    let catalog = MapPackCatalog { sources: vec!["http://127.0.0.1:9/{tag}/{file}".into()], packs: vec![pack("f00-000001.hmpack", 42_422_485), pack("f00-000002.hmpack", 40_177_336)] };
+    MapPacksUi {
+        catalog: Some(catalog),
+        held: vec![OnDisk::Present, OnDisk::Missing],
+        metered_asked: Some((std::time::Instant::now(), false)),
+        ..Default::default()
     }
 }
 

@@ -62,9 +62,10 @@ fn only_the_files_that_changed_are_fetched() {
 
 /// AN OPTIONAL FILE IS THE PERSON'S TO ASK FOR, AND KEPT UP TO DATE ONCE HELD (2026-12-09, the map packs,
 /// docs/design/platforms.md S8): the phone app's APK leaves the map packs out and the Maps page fetches
-/// them when a person asks, so an update never fetches one the folder does not hold (that would put the
-/// 82.6 MB back into every phone's first update), on a phone or a desktop (Settings > Data removed
-/// them); one the folder holds with other bytes is fetched like any other changed file.
+/// them when a person asks, so a phone's update never fetches one the folder does not hold (that would
+/// put the 82.6 MB back into every phone's first update); a desktop's skips one the person removed on
+/// Settings > Data (`REMOVED_MARK`; one it never had is fetched: desktop_tests.rs, BUG-482); one the
+/// folder holds with other bytes is fetched like any other changed file.
 ///
 /// Seen red 2026-12-09 with `not_asked_for` answering false: "an optional file the folder does not
 /// hold was fetched: [\"data/maps/packs/f00-000002.hmpack\"]".
@@ -83,8 +84,9 @@ fn an_optional_file_is_fetched_only_when_the_folder_holds_it() {
     let want = vec!["data/maps/packs/f00-000001.hmpack".to_string()];
     let phone = plan(&manifest, root, true);
     assert_eq!(names(&phone), want, "an optional file the folder does not hold was fetched: {:?}", names(&phone));
+    std::fs::write(root.join("data/maps/packs").join(REMOVED_MARK), b"").unwrap();
     let desktop = crate::updater::desktop::plan(&manifest, &Held::default(), root);
-    assert_eq!(names(&desktop.wanted), want, "the desktop fetched an optional file the folder does not hold: {:?}", names(&desktop.wanted));
+    assert_eq!(names(&desktop.wanted), want, "the desktop fetched an optional file the person removed: {:?}", names(&desktop.wanted));
     assert!(desktop.never_had.files.is_empty(), "the desktop offered an optional file as one the install never had");
 }
 

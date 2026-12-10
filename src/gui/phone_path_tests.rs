@@ -107,6 +107,7 @@ impl Drop for PhoneHere {
         crate::gui::pages::settings::data_folder::not_used_here(None);
         crate::gui::pages::maps::set_clock_for_snapshot(None);
         crate::gui::pages::calendar::set_today_for_tests(None);
+        crate::gui::pages::settings::map_packs::packs_here(None);
     }
 }
 
@@ -142,6 +143,10 @@ fn headless() -> (egui::Context, Theme) {
     // of the scenes near Settings > Data from run to run, once those scenes were laid out within the
     // phone).
     crate::gui::pages::settings::data_folder::not_used_here(Some(crate::gui::pages::settings::data_folder::not_used_sample()));
+    // Settings > Data > Map packs over a fixed sample of this thread's own (the seam review, 2026-12-09),
+    // not the process-wide state other tests change: two packs, one held, on Wi-Fi, so the phone's
+    // subsection (its Download, Remove and Wi-Fi setting) is drawn and measured the same every run.
+    crate::gui::pages::settings::map_packs::packs_here(Some(crate::gui::pages::settings::map_packs::packs_sample()));
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
@@ -824,6 +829,51 @@ fn the_release_hold_form_is_never_drawn_at_a_phones_layout() {
         let layout = if phone { "in the phone preview" } else { "on a desktop" };
         assert_eq!(drawn, !phone, "the release-hold form drawn {layout}: {drawn}");
     }
+}
+
+/// THE SWEEP SEES SETTINGS > DATA > MAP PACKS WHOLE (the seam review, 2026-12-09). The section asked
+/// `cfg!(target_os = "android")` where every page asks `device::phone()`, so the phone preview drew
+/// the desktop's section, without the Wi-Fi setting; and it drew the process's own map packs state,
+/// which no test fills (the engine's tick does), so it stopped after its title. Drawn from a fixed
+/// sample on this thread now (`map_packs::packs_here`, set by `headless`), as Settings > Data's files
+/// not used are, so every row the phone shows is laid out and measured (`settings_is_laid_out_no_
+/// wider_than_a_phone` measures the whole page's width, these rows now among it). Drawn on a phone's
+/// width, jumped to Data as the sweep's scene is, on a screen tall enough for the whole Data section
+/// (the subsection is below a phone's first screenful of it), so what is checked is what the section
+/// draws, not where a screen ends.
+///
+/// Seen red 2026-12-09 against the section as merged, on a phone's own height (where the title was on
+/// the screen in that run): "the phone's Settings > Data does not show the map packs' Wi-Fi setting".
+#[test]
+fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
+    use humanity_core::i18n::t;
+    let _phone = PhoneHere;
+    let scene = Scene {
+        name: "settings_data_map_packs".into(),
+        held: false,
+        setup: Box::new(|_| {}),
+        draw: page_draw(GuiPage::Settings),
+    };
+    let (ctx, mut theme) = headless();
+    let mut state = GuiState::default();
+    state.settings.category = crate::gui::SettingsCategory::Data;
+    state.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Data);
+    let view = View { name: "phone, the whole Data section", screen: egui::vec2(VIEWS[0].screen.x, 6_000.0), bars: Covered::default(), keyboard: Covered::default() };
+    let mut out = None;
+    for _ in 0..SETTLE {
+        out = Some(frame(&ctx, &mut theme, &mut state, &scene, view, view.bars));
+    }
+    let drawn = texts(out.as_ref().unwrap());
+    let words: Vec<&str> = drawn.iter().map(|(w, _, _)| w.as_str()).collect();
+    let find = |want: &dyn Fn(&str) -> bool| drawn.iter().find(|(w, _, _)| want(w)).map(|(_, r, _)| *r);
+    assert!(find(&|w| w == t("map_packs.title")).is_some(), "the map packs section is not on the phone's Settings > Data: {words:?}");
+    let wifi = find(&|w| w == t("map_packs.on_wifi_setting"));
+    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting");
+    let download = t("map_packs.download").replace("({{size}})", "(");
+    assert!(find(&|w| w.starts_with(&download)).is_some(), "the phone's Settings > Data does not offer the download");
+    assert!(find(&|w| w == t("map_packs.remove")).is_some(), "the phone's Settings > Data does not offer Remove for the pack it holds");
+    let right = wifi.unwrap().right();
+    assert!(right <= view.screen.x, "the Wi-Fi setting runs past the phone's edge: x {right} on a {}-point screen", view.screen.x);
 }
 
 /// SETTINGS IS LAID OUT NO WIDER THAN A PHONE (BUG-432, 2026-11-29): its scroll content, the tallest

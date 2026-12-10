@@ -152,8 +152,9 @@
    *             in the file and in the stand-in);
    *   tail:     where the walk stopped in the file (its end when it read through).
    */
-  async function standIn(file) {
+  async function standIn(file, boxReadMax) {
     const size = file.size;
+    const boxMax = Number.isFinite(boxReadMax) ? boxReadMax : BOX_READ_MAX;
     const parts = [];
     const segments = [];
     let synLen = 0;
@@ -199,7 +200,7 @@
       }
       const nm = name4(head, 4);
       if (COPIED.has(nm)) {
-        if (boxSize > BOX_READ_MAX) return { tooLarge: true };
+        if (boxSize > boxMax) return { tooLarge: true };
         const whole = await readRange(file, pos, pos + boxSize);
         segments.push({ orig: pos, syn: synLen, len: boxSize });
         push(whole);
@@ -260,15 +261,18 @@
    *   details    [{key, words}] the plain-word details behind it
    *   unchecked  it could not be checked: where it was taken may still be in it
    *   heif       a HEIC or AVIF photo (which this port cannot clean yet)
+   *   serverCleans a video too big to read here (a WebM over WHOLE_MAX, an MP4 with a box over
+   *              BOX_READ_MAX): the relay's own strip reads it in place at any size, so for a
+   *              public place it goes for the server to clean (decide; the seam review, BUG-478)
    *   reason     the plain sentence why it could not be checked, or null
-   * `opts.wholeMax` overrides WHOLE_MAX (tests).
+   * `opts.wholeMax` overrides WHOLE_MAX, `opts.boxReadMax` BOX_READ_MAX (tests).
    */
   async function cleanFile(file, opts) {
     const o = opts || {};
     const wholeMax = Number.isFinite(o.wholeMax) ? o.wholeMax : WHOLE_MAX;
     const out = {
       original: file, cleaned: file, changed: false, kind: 'other', summary: null, details: [],
-      unchecked: false, heif: false, reason: null,
+      unchecked: false, heif: false, serverCleans: false, reason: null,
     };
     if (!S) {
       out.unchecked = true;
@@ -319,9 +323,10 @@
           d = S.describe(bytes, file);
           if (r.changed) parts = [r.bytes];
         } else {
-          const sin = await standIn(file);
+          const sin = await standIn(file, o.boxReadMax);
           if (sin.tooLarge) {
             out.unchecked = true;
+            out.serverCleans = true;
             out.reason = WORDS.boxTooLarge;
             return out;
           }
@@ -348,10 +353,12 @@
       }
 
       // A WebM (2026-12-08): read whole up to the same size as a video in the MP4 family, and cleaned
-      // (its date, title, programs and tags). A bigger one could not be checked on this device.
+      // (its date, title, programs and tags). A bigger one could not be checked on this device; the
+      // relay's own WebM strip reads it in place at any size, so a public one goes for it to clean.
       if (kind === 'webm') {
         if (size > wholeMax) {
           out.unchecked = true;
+          out.serverCleans = true;
           out.reason = WORDS.videoTooLarge;
           return out;
         }
@@ -416,6 +423,14 @@
     // clean, never with a choice to keep its details.
     if (c.heif && x.where !== 'private') {
       return { action: 'ask', file: c.original, keepMetadata: false, unchecked: false, words: T('upload_keep.question_heif') };
+    }
+    // A video too big to read here (a WebM over WHOLE_MAX, an MP4 with a location-holding box over
+    // BOX_READ_MAX) for a PUBLIC place: the relay's own strip reads it in place at any size. Until
+    // 2026-12-09 (the seam review, BUG-478) "Send anyway" sent it with keep_metadata and the signed
+    // keep choice, so the relay skipped that strip and it was published with where it was filmed;
+    // now, like a HEIC, it goes for the server to clean, never with a choice to keep its details.
+    if (c.serverCleans && x.where !== 'private') {
+      return { action: 'ask', file: c.original, keepMetadata: false, unchecked: false, words: T('upload_keep.question_video_server') };
     }
     if (x.where !== 'private') {
       return { action: 'ask', file: c.original, keepMetadata: true, unchecked: false, words: askWords(c.kind) };

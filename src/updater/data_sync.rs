@@ -197,11 +197,25 @@ pub fn plan(manifest: &DataManifest, root: &Path, skip_world: bool) -> Wanted {
     wanted
 }
 
-/// An optional file ([`DataFile::optional`]) the folder `root` does not hold: no update fetches it, on
-/// a phone or a desktop (src/updater/desktop.rs `plan` asks this too). Only the person asks for it, on
-/// the Maps page or in Settings > Data (crate::map_packs).
+/// An optional file ([`DataFile::optional`]) the folder `root` does not hold: no PHONE update fetches
+/// it. Only the person asks for it, on the Maps page or in Settings > Data (crate::map_packs). A
+/// desktop asks [`removed_by_person`] instead (its 3D world draws the real ground from the map packs).
 pub fn not_asked_for(root: &Path, f: &DataFile) -> bool {
     f.optional && !root.join(&f.path).is_file()
+}
+
+/// The mark Settings > Data's "Remove" leaves in the folder of the optional files it removed (the map
+/// packs: crate::map_packs::fetch::remove_all), and a download the person asks for takes away. Empty;
+/// only whether it is there counts.
+pub const REMOVED_MARK: &str = "removed-by-person";
+
+/// An optional file the folder `root` does not hold BECAUSE THE PERSON REMOVED IT ([`REMOVED_MARK`]
+/// beside where it goes): no desktop update fetches it (BUG-482, the seam review, 2026-12-09). One the
+/// desktop never had (a bare program holds only what it unpacks itself) is fetched like any file the
+/// install never had (src/updater/desktop.rs `plan`), since the desktop's 3D world uses the map packs.
+pub fn removed_by_person(root: &Path, f: &DataFile) -> bool {
+    let at = root.join(&f.path);
+    f.optional && !at.is_file() && at.with_file_name(REMOVED_MARK).is_file()
 }
 
 /// `path` percent-encoded for a URL, each '/'-separated part on its own (the release's paths are plain

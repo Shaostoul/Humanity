@@ -1844,6 +1844,10 @@ pub struct GuiState {
     /// Runtime: what is wrong with a key file the game refused (its name and each problem's words),
     /// shown on Settings > Controls until the file reads. Empty when both files read.
     pub keybind_file_problems: Vec<(String, Vec<String>)>,
+    /// Runtime: where the person's key file was kept whole (`keybinds.kept-<n>.toml`) when the
+    /// Controls page wrote over it while it did not read (BUG-479, `keybinds_file::save_if_changed`).
+    /// Settings > Controls says so, with the path, for the rest of the session.
+    pub keybind_file_kept: Option<std::path::PathBuf>,
     /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
@@ -3831,6 +3835,7 @@ impl Default for GuiState {
             keybinds: humanity_core::input::bindings::Keybinds::default(),
             keybinds_dirty: false,
             keybind_file_problems: Vec::new(),
+            keybind_file_kept: None,
             keybind_capture: None,
             keybind_capture_modifier: None,
             keybind_conflict: None,

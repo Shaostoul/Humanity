@@ -64,10 +64,24 @@ impl FileWatcher {
     /// folder it sits in is watched (not recursively), so the file may not exist yet, and a save
     /// that writes a new file and renames it over the old one (Notepad++, our own writes) is seen.
     /// Every other file in that folder is ignored.
+    ///
+    /// ONE PLACE PER NAME (the seam review, 2026-12-09): watching a file under a name already watched
+    /// elsewhere MOVES the watch (the first-boot chooser's Portable moves the key file beside the exe),
+    /// and the old folder's watch goes when no other watched file is in it, so a save to the old place
+    /// is no longer reported as the file.
     pub fn watch_file(&mut self, file: &std::path::Path, report_as: &str) -> Result<(), String> {
         use notify::{RecursiveMode, Watcher};
         let dir = file.parent().ok_or_else(|| format!("{} has no folder", file.display()))?;
         let _ = std::fs::create_dir_all(dir);
+        if let Some(at) = self.extra.iter().position(|(_, name)| name == report_as) {
+            let (old, _) = self.extra.remove(at);
+            if let Some(old_dir) = old.parent() {
+                if old_dir != dir && !self.extra.iter().any(|(f, _)| f.parent() == Some(old_dir)) {
+                    let _ = self.watcher.unwatch(old_dir);
+                }
+            }
+            log::info!("FileWatcher: no longer watching {}", old.display());
+        }
         if !self.extra.iter().any(|(f, _)| f.parent() == Some(dir)) {
             self.watcher
                 .watch(dir, RecursiveMode::NonRecursive)

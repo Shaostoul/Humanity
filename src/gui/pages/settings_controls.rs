@@ -167,9 +167,13 @@ pub(crate) fn status_and_conflict(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 }
 
 /// A key file that did not read: which file, that the keys stayed as they were, and each line to
-/// fix in words (`humanity_core::input::keymap_file`). Nothing when both files read.
+/// fix in words (`humanity_core::input::keymap_file`). For the person's own file it says too what the
+/// game uses meanwhile and that a change here keeps the file in a copy before writing it (BUG-479),
+/// and, once a copy was kept, where it is. Nothing when both files read.
 fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let person_file = t("controls.person_file");
     for (file, lines) in &state.keybind_file_problems {
+        let kept = if file == person_file { "controls.problem_kept_person" } else { "controls.problem_kept" };
         ui.add_space(theme.spacing_xs);
         egui::Frame::NONE
             .fill(theme.warning_bg())
@@ -177,17 +181,38 @@ fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             .inner_margin(Vec2::new(10.0, 8.0))
             .show(ui, |ui| {
                 ui.label(RichText::new(tf("controls.problem_title", &[("file", file)])).color(theme.warning()).strong());
-                ui.label(RichText::new(t("controls.problem_kept")).color(theme.text_primary()).size(theme.font_size_small));
+                ui.add(egui::Label::new(RichText::new(t(kept)).color(theme.text_primary()).size(theme.font_size_small)).wrap());
                 for line in lines {
                     ui.label(RichText::new(line).color(theme.text_primary()).size(theme.font_size_small));
                 }
             });
     }
+    if let Some(copy) = &state.keybind_file_kept {
+        ui.add_space(theme.spacing_xs);
+        let words = tf("controls.kept_copy", &[("path", &copy.display().to_string())]);
+        egui::Frame::NONE
+            .fill(theme.bg_card())
+            .corner_radius(CornerRadius::same(4))
+            .inner_margin(Vec2::new(10.0, 8.0))
+            .show(ui, |ui| {
+                ui.add(egui::Label::new(RichText::new(words).color(theme.text_primary()).size(theme.font_size_small)).wrap());
+            });
+    }
 }
 
 /// The card about the key files: that the keys are plain text anyone may change by hand, where
-/// the two files are, and buttons that open them in a text editor or show the folder.
+/// the two files are, and buttons that open them in a text editor or show the folder. On a phone,
+/// which has no text editor to open them in (the seam review, 2026-12-09: the buttons did nothing
+/// useful there), the card says so instead, with no buttons and no paths.
 pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if humanity_core::platform::device::phone() {
+        widgets::card(ui, theme, |ui| {
+            ui.label(RichText::new(t("controls.file_title")).color(theme.text_secondary()).strong());
+            ui.add_space(theme.spacing_xs);
+            ui.add(egui::Label::new(RichText::new(t("controls.phone_no_editor")).color(theme.text_primary())).wrap());
+        });
+        return;
+    }
     let hint = state.settings.hint_display;
     let person = keybinds_file::person_path();
     let defaults = keybinds_file::defaults_path(&humanity_core::storage::data_dir());

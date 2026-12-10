@@ -30,8 +30,20 @@ fn texts(out: &egui::FullOutput) -> Vec<String> {
 ///
 /// Seen red 2026-12-09 with the Planet view drawing no offer (the card the page drew before this
 /// change): "the Planet view without its packs did not offer them".
+/// Put back what a test of the view changed, when it ends, passed or failed: this thread's data folder
+/// and the process-wide map packs state, which other tests draw too (the seam review, 2026-12-09:
+/// a failed assertion left a scratch catalog and a "metered" answer there for every later test).
+struct PutBack;
+impl Drop for PutBack {
+    fn drop(&mut self) {
+        TEST_HERE.with(|h| *h.borrow_mut() = None);
+        *crate::map_packs::ui::shared() = Default::default();
+    }
+}
+
 #[test]
 fn the_maps_page_without_its_packs_offers_them_and_works() {
+    let _put_back = PutBack;
     let dir = humanity_core::test_temp::dir("maps_planet_no_packs");
     let data = dir.path();
     std::fs::create_dir_all(data.join("maps")).unwrap();
@@ -70,6 +82,4 @@ fn the_maps_page_without_its_packs_offers_them_and_works() {
     let drawn = texts(&ctx.run_pass(egui::RawInput::default(), |ctx| super::super::draw(ctx, &theme, &mut gs)));
     assert!(!drawn.iter().any(|s| s == t("map_packs.offer_title")), "the Solar System view offered the map packs");
     assert!(drawn.iter().any(|s| s == "Solar System"), "the Solar System view did not draw: {drawn:?}");
-    TEST_HERE.with(|h| *h.borrow_mut() = None);
-    *crate::map_packs::ui::shared() = Default::default();
 }

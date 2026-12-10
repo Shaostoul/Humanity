@@ -93,7 +93,9 @@ fn a_dropped_download_resumes() {
 
 /// EVERY PACK IN TURN, FROM THE FIRST SOURCE THAT HAS IT, AND REMOVED AGAIN: the release's own address
 /// first (here one that answers 404, a release cut before the packs were uploaded), then the raw host;
-/// the progress counts all the packs' bytes; Remove frees both packs and a part.
+/// the progress counts all the packs' bytes; Remove frees both packs and a part, and leaves only the
+/// mark that the person removed them (`data_sync::REMOVED_MARK`, so a desktop's update does not fetch
+/// them again: BUG-482).
 #[test]
 fn every_pack_comes_from_the_first_source_that_has_it_and_is_removed_again() {
     let dir = humanity_core::test_temp::dir("map_packs_all");
@@ -112,7 +114,8 @@ fn every_pack_comes_from_the_first_source_that_has_it_and_is_removed_again() {
     let mut with_c = packs.clone();
     with_c.push(MapPack { file: "f00-00000c.hmpack".into(), bytes: 10, sha256: "0".repeat(64) });
     assert_eq!(remove_all(&with_c, dir.path()), Ok(8004));
-    assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none(), "Remove left a file");
+    let left: Vec<String> = std::fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
+    assert_eq!(left, vec![crate::updater::data_sync::REMOVED_MARK.to_string()], "Remove left a file, or no mark that the person removed them");
 }
 
 /// THE CATALOG NAMES ONLY PLAIN PACK FILES: a name that leaves the packs folder, or a hash that is not
@@ -159,6 +162,35 @@ fn the_packs_a_device_lacks_are_the_ones_offered() {
     ui.refused.insert("f00-a.hmpack".into());
     assert_eq!(ui.needed_bytes(), 800, "a pack the Maps page refused was not offered again");
     assert_eq!(ui.held_whole(), (0, 0));
+}
+
+/// "REMOVE" STICKS UNTIL THE PERSON WANTS THE PACKS AGAIN (BUG-482, the seam review, 2026-12-09): the
+/// frame step's removal leaves the mark a desktop's update reads (`data_sync::removed_by_person`), and
+/// a download the person asks for takes it away, so the packs are kept current again.
+///
+/// Seen red 2026-12-09 with the frame step not taking the mark away: "a download the person asked for
+/// left the mark that they removed the packs".
+#[test]
+fn a_removal_leaves_its_mark_and_a_download_asked_for_takes_it_away() {
+    let dir = humanity_core::test_temp::dir("map_packs_removed_mark");
+    let data = dir.path();
+    let a = sample(300);
+    std::fs::create_dir_all(data.join("maps/packs")).unwrap();
+    std::fs::write(data.join("maps/packs.json"), format!(r#"{{"sources":[],"packs":[{{"file":"f00-a.hmpack","bytes":300,"sha256":"{}"}}]}}"#, sha256_hex(&a))).unwrap();
+    std::fs::write(data.join("maps/packs/f00-a.hmpack"), &a).unwrap();
+    let mark = data.join("maps/packs").join(crate::updater::data_sync::REMOVED_MARK);
+    let mut ui = MapPacksUi::default();
+    ui.request_remove = true;
+    super::ui::tick(&mut ui, data, false);
+    assert!(!data.join("maps/packs/f00-a.hmpack").exists(), "the pack was not removed");
+    assert!(mark.is_file(), "the removal left no mark that the person removed the packs");
+    // The pack back (as a finished download leaves it), and the person asks for the packs: the mark goes.
+    std::fs::write(data.join("maps/packs/f00-a.hmpack"), &a).unwrap();
+    ui.surveyed = None;
+    ui.request_download = true;
+    super::ui::tick(&mut ui, data, false);
+    assert!(!mark.exists(), "a download the person asked for left the mark that they removed the packs");
+    assert!(ui.download.is_none(), "a download started for a pack the folder holds");
 }
 
 /// THE FRAME STEP'S RULES: nothing starts by itself without the Wi-Fi setting, on mobile data, while

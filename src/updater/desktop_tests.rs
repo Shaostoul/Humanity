@@ -85,6 +85,37 @@ fn the_desktop_fetches_what_changed_between_the_releases() {
     assert_eq!(keep, vec!["data/edited_and_changed.json"], "the person's edit of a changed file is not kept: {keep:?}");
 }
 
+/// A DESKTOP THAT NEVER HAD THE MAP PACKS GETS THEM; ONE WHOSE PERSON REMOVED THEM DOES NOT (the seam
+/// review, 2026-12-09). The packs are optional so the PHONE never fetches them unasked, and the desktop
+/// asked the same question: a bare program (holding only what it unpacks itself) was never offered
+/// them, and its 3D world quietly drew the coarse ground. "Remove" on Settings > Data only has to
+/// stick: the removal leaves a mark in the packs' folder (`data_sync::REMOVED_MARK`), and only that
+/// keeps a desktop from fetching them.
+///
+/// Seen red 2026-12-09 against `plan` as merged: "a desktop that never had the map packs was not
+/// offered them: []".
+#[test]
+fn a_desktop_that_never_had_the_map_packs_gets_them_unless_the_person_removed_them() {
+    let root = humanity_core::test_temp::dir("desktop_plan_packs");
+    let mut pack = listed("data/maps/packs/f00-000001.hmpack", b"a map pack");
+    pack.optional = true;
+    let new = manifest("0.1600.8", vec![pack.clone()]);
+    // The install's own release listed the pack: a bare program never unpacked it.
+    let held = Held { base: None, base_files: [(pack.path.clone(), pack.sha256.clone())].into_iter().collect(), files: Default::default() };
+    let never: Vec<String> = plan(&new, &held, root.path()).never_had.files.into_iter().map(|f| f.path).collect();
+    assert_eq!(never, vec![pack.path.clone()], "a desktop that never had the map packs was not offered them: {never:?}");
+    // With no record of the install's files at all, it is simply fetched.
+    let wanted: Vec<String> = plan(&new, &Held::default(), root.path()).wanted.files.into_iter().map(|f| f.path).collect();
+    assert_eq!(wanted, vec![pack.path.clone()], "a desktop with no record was not given the map packs: {wanted:?}");
+
+    // The person removed them on Settings > Data: they stay removed.
+    let dir = root.path().join("data/maps/packs");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(data_sync::REMOVED_MARK), b"").unwrap();
+    let after = plan(&new, &held, root.path());
+    assert!(after.wanted.files.is_empty() && after.never_had.files.is_empty(), "the packs the person removed came back: {after:?}");
+}
+
 fn leak(s: String) -> &'static str {
     Box::leak(s.into_boxed_str())
 }

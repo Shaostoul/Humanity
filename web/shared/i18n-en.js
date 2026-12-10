@@ -2856,18 +2856,22 @@ window.HOS_I18N_EN = {
       "world": "World"
     },
     "keep_hint": "Keeps the keys as they are.",
+    "kept_copy": "When you changed a key here, your key file did not read, so the game kept it as it was in {{path}} and wrote your key file again with the keys on this page: every line that read, and your change. Copy anything you want back from the kept file.",
+    "kept_copy_toast": "Your key file did not read, so it was kept as {{file}} beside it before your change was saved.",
     "key_cell_hint": "Click, then press the key you want for this action.",
     "keybinds_hint": "Click a key to change it, then press the new key. {{back}} cancels, and Delete leaves the action without that key. Hold Ctrl, Shift or Alt as you press to make a combination. One key does one thing: choosing a key that is taken asks before moving it.",
     "keybinds_title": "Keys",
     "more_keys": "and {{n}} more in your key file",
     "move_to": "Move it to {{action}}",
     "move_to_hint": "Takes the key from the other action and gives it to this one.",
+    "not_saved_toast": "Your key change works now but was not saved: your key file did not read, and a copy of it could not be kept first. ({{why}})",
     "open_defaults": "Open the defaults",
     "open_defaults_hint": "Opens the game's default keys (data/keybinds.toml) in a text editor. Changing that file changes the keys for everyone who plays from this game folder.",
     "open_file": "Open my key file",
     "open_file_hint": "Opens your own key file in a text editor (Notepad on Windows). It is made first if it is not there yet.",
     "person_file": "Your key file",
     "person_file_header": "Your own key bindings for HumanityOS.\n\nThis file is yours. Change a line and save it, and the game uses it at once, even while it runs.\nSettings > Controls writes this file too, and writes it whole, so notes you add here are not kept.\n\nA line here wins over the game's default (its data/keybinds.toml, which explains the key names).\nA line that starts with # is only a note: the defaults are listed below that way. To change one,\ntake away the # and write the keys you want, like jump = [\"Space\"]. Write [] for no key.\n\nOne key does one thing. If a line is wrong (a key name or action the game does not know, or a key\ngiven to two actions), the game keeps the keys it had and says on screen which line to fix.",
+    "phone_no_editor": "A phone has no text editor to open your key file in yet, so change your keys on this page. They are saved in the same file, which a computer's text editor can open if you copy it there.",
     "press_a_key": "Press a key...",
     "problem": {
       "at_line": "Line {{line}}: {{what}}",
@@ -2886,6 +2890,7 @@ window.HOS_I18N_EN = {
       "unknown_modifier": "\"{{word}}\" is not Ctrl, Shift or Alt."
     },
     "problem_kept": "The keys stay as they were until the file reads. What to fix:",
+    "problem_kept_person": "Until it reads, the game uses the keys it had: when it starts, every line of the file that did read, with the default for each line to fix. If you change a key on this page first, your file as it is now is kept in a copy beside it. What to fix:",
     "problem_title": "{{file}} was not used",
     "problem_toast": "{{file}} was not used, so the keys stay as they were. {{what}}",
     "reloaded_toast": "{{file}} was read again: its keys work now.",
@@ -6477,6 +6482,7 @@ window.HOS_I18N_EN = {
     "question_video": "We couldn't remove the hidden details from this video (they can include where and when it was filmed). Send it anyway, or don't send?",
     "dont_send": "Don't send",
     "dont_send_hint": "Nothing is sent. The file stays only on your device.",
+    "question_video_server": "This video is too large to check on this device (its hidden details can include where and when it was filmed), so it leaves your device with them, and the server removes them when it arrives. Send it anyway, or don't send?",
     "send_anyway": "Send anyway",
     "send_anyway_hint": "Sends the file exactly as it is, hidden details and all. Your app signs this choice with your own key, so nothing else can make it for you.",
     "not_sent": "The file was not sent.",
@@ -11179,6 +11185,25 @@ window.HOS_I18N_EN = {
     "dismiss_hint": "Hide this note in this browser. It comes back only if this browser's data for the site is cleared.",
     "help": "Browsers are more likely to keep a site's data when you add it to your home screen or install it, bookmark it, or use it often.",
     "title": "This browser has not promised to keep this site's data"
+  },
+  "storage_switch": {
+    "cancel_hint": "Leaves your files where they are.",
+    "confirm": "Yes, move my files",
+    "confirm_hint": "Starts copying. You can keep using HumanityOS while it copies; nothing switches until every file is copied.",
+    "copied": {
+      "one": "Copied 1 file. The old copy stays where it was, as a backup.",
+      "other": "Copied {{n}} files. The old copies stay where they were, as a backup."
+    },
+    "copying": "Copying your files: {{done}} of {{total}}",
+    "copying_hint": "The copy runs in the background, so you can keep using HumanityOS. Nothing switches until every file is copied: if you close the app before then, your files stay where they are and you can switch again.",
+    "failed": "Nothing was changed: {{why}}",
+    "node_running": "Your node on this computer is running and writing to its database. Stop it first (Relays, Host a node on this PC), then switch, and start it again after HumanityOS restarts.",
+    "restart": "Restart HumanityOS to finish switching where your files are kept.",
+    "to_per_user": "Switch to per-user storage",
+    "to_per_user_hint": "Copies your files into your user folder so they survive app moves. The copies beside the app stay as a backup.",
+    "to_portable": "Switch to portable storage",
+    "to_portable_hint": "Copies your files (identity, saves, game data, logs) next to the app so the folder travels between machines. Your current files stay where they are as a backup.",
+    "worker_stopped": "the copy stopped before it finished"
   },
   "studio": {
     "pane_preview": "Preview",

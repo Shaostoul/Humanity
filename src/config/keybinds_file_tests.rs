@@ -158,3 +158,97 @@ fn the_controls_page_writes_the_persons_file_and_not_config_json() {
         assert!(!json.contains(word), "config.json carries a key ({word}): {json}");
     }
 }
+
+/// A FILE REFUSED AT START IS NEVER WRITTEN OVER (the seam review, 2026-12-09, BUG-479). A person
+/// with several changed keys makes one typo in Notepad while the game is closed: at start the game
+/// used the defaults alone, and the next key changed on the Controls page wrote the whole file from
+/// that, so every other line of theirs was gone. Now the start keeps every line that read (the
+/// default only for the line to fix), and before the page writes over a file that does not read,
+/// that file is kept whole as `keybinds.kept-<n>.toml` beside it, and the page says so.
+///
+/// Seen red 2026-12-09 against `load_at_boot` and `save_if_changed_at` as merged: "a line that read
+/// is used at start: T does [] where it opened the inventory" (left: [] / right: [Inventory]).
+#[test]
+fn a_file_refused_at_start_is_kept_and_its_good_lines_survive_the_next_save() {
+    let (_dir, data, person) = scratch();
+    let mine = "[interaction]\ninventory = [\"T\"]\n[movement]\njump = [\"Spce\"]\ncrouch = [\"X\"]\n[world]\ntoggle_roof = [\"Y\"]\n";
+    save(&person, mine);
+    let mut gui = crate::gui::GuiState::default();
+    load_at_boot(&mut gui, &data, &person);
+    assert!(!gui.keybind_file_problems.is_empty(), "the bad line is on screen");
+    assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "a line that read is used at start: T does {:?} where it opened the inventory", does(&gui, "KeyT"));
+    assert_eq!(does(&gui, "KeyX"), vec![GameAction::Crouch], "so is the line after the bad one");
+    assert_eq!(does(&gui, "KeyY"), vec![GameAction::ToggleRoof], "and the last");
+    assert_eq!(does(&gui, "Space"), vec![GameAction::Jump], "the line to fix keeps its default");
+
+    // A key changed on the Controls page, the frame's tail writes the file.
+    gui.keybinds.force_bind(GameAction::Interact, false, "KeyU");
+    gui.keybinds_dirty = true;
+    save_if_changed_at(&mut gui, &person);
+    let kept = person.with_file_name("keybinds.kept-1.toml");
+    assert_eq!(std::fs::read_to_string(&kept).unwrap_or_else(|e| panic!("the refused file was not kept: {e}")), mine, "kept whole, typo and all");
+    assert_eq!(gui.keybind_file_kept.as_deref(), Some(kept.as_path()), "the Controls page can say where it is");
+    let written = std::fs::read_to_string(&person).unwrap();
+    for line in ["inventory = [\"T\"]", "crouch = [\"X\"]", "toggle_roof = [\"Y\"]", "interact = [\"U\"]"] {
+        assert!(written.contains(line), "{line} survived the save: {written}");
+    }
+    assert!(gui.pending_toasts.iter().any(|(w, _)| w.contains("keybinds.kept-1.toml")), "a toast says so: {:?}", gui.pending_toasts.iter().map(|(w, _)| w).collect::<Vec<_>>());
+
+    // A second save over a file that now reads keeps no second copy.
+    gui.keybinds.force_bind(GameAction::Interact, false, "KeyK");
+    gui.keybinds_dirty = true;
+    save_if_changed_at(&mut gui, &person);
+    assert!(!person.with_file_name("keybinds.kept-2.toml").exists(), "a file that reads is written as before");
+}
+
+/// THE WATCH FOLLOWS THE KEY FILE WHEN THE FIRST-BOOT STORAGE CHOICE MOVES IT (the seam review,
+/// 2026-12-09). The engine watched the key file where it was at start (the per-user folder, while
+/// nothing was chosen); choosing Portable moves config.json, and the key file with it, beside the
+/// exe, so Notepad edits there were not read until a restart. Now the frame re-points the watch at
+/// the file's new place when the choice is made (`follow_storage_choice`), and the watch of the old
+/// place goes: one key file, watched in one place.
+///
+/// Seen red 2026-12-09 against the watcher as merged (a second `watch_file` added a place and kept
+/// the first): "the old folder's key file is still watched: [\"<settings folder>/keybinds.toml\"]".
+#[test]
+fn the_watch_follows_the_key_file_when_the_storage_choice_moves_it() {
+    let (dir, data, old) = scratch();
+    let new = dir.join("beside-the-exe").join(FILE);
+    std::fs::create_dir_all(new.parent().unwrap()).unwrap();
+    let mut gui = crate::gui::GuiState::default();
+    load_at_boot(&mut gui, &data, &old);
+    let mut watch = humanity_core::hot_reload::HotReloadCoordinator::new(&data);
+    watch.watch_file(&old, PERSON_TAG);
+
+    // Portable chosen: the key file is now beside the exe.
+    follow_key_file_at(&mut watch, &mut gui, &data, &new);
+    save(&new, "[interaction]\ninventory = [\"T\"]\n");
+    let changes = wait_for_change(&watch);
+    assert!(changes.iter().any(|c| c == PERSON_TAG), "a save to the key file in its new place was not seen: {changes:?}");
+    assert!(apply_changes_at(&mut gui, &changes, &data, &new));
+    assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "the edit in the new place works");
+
+    save(&old, "[interaction]\ninventory = [\"Y\"]\n");
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    let stale = watch.poll();
+    assert!(stale.is_empty(), "the old folder's key file is still watched: {stale:?}");
+}
+
+/// A file refused WHILE RUNNING (a Notepad save with a typo) is kept the same way before the page
+/// writes over it: the person's edits are in the kept copy, not lost.
+///
+/// Seen red 2026-12-09 against `save_if_changed_at` as merged: "the edit is kept whole" (left: "", no
+/// kept copy: the page had written over the file).
+#[test]
+fn a_file_refused_while_running_is_kept_before_the_page_writes() {
+    let (_dir, data, person) = scratch();
+    let mut gui = crate::gui::GuiState::default();
+    load_at_boot(&mut gui, &data, &person);
+    let edit = "[interaction]\ninventory = [\"T\"]\njump = [\"Spce\"]\n";
+    save(&person, edit);
+    reload(&mut gui, &data, &person);
+    gui.keybinds.force_bind(GameAction::Interact, false, "KeyU");
+    gui.keybinds_dirty = true;
+    save_if_changed_at(&mut gui, &person);
+    assert_eq!(std::fs::read_to_string(person.with_file_name("keybinds.kept-1.toml")).unwrap_or_default(), edit, "the edit is kept whole");
+}

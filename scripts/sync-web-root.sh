@@ -119,11 +119,20 @@ if ! src_git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "sync-web-root: $SRC is not a git checkout, so the game data's files cannot be told from the server's own; refusing to copy data/" >&2
   exit 1
 fi
-# And the tracked data CSVs (2026-12-08): the Library's catalog of things on the website
-# (web/pages/library-things.js) reads data/things/categories.csv and then every list it names
-# (plants.csv, items.csv, chemistry/elements.csv, ...), the same files the app reads. Tracked only,
-# for the reason above.
-src_git ls-files -z -- 'data/*.json' 'data/*.csv' | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
+# And the tracked data CSVs a page reads, no others (2026-12-08; narrowed 2026-12-09, the seam
+# review, after a wildcard over data/*.csv published data/stars.csv, 33.9 MB that no page reads):
+# the Library's catalog of things (web/pages/library-things.js) reads data/things/categories.csv and
+# data/things/columns.csv, then every list categories.csv names in its file column (plants.csv,
+# items.csv, chemistry/elements.csv, ...), the same files the app reads; the Profile page
+# (web/pages/profile-app.js) reads data/skills/skills.csv. Tracked only, for the reason above: git
+# lists only the tracked files among the names. NUL-separated, for rsync --from0.
+# (scripts/tests/web-root-retired.test.js runs this function on the checkout.)
+web_data_files() {
+  lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
+  # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
+  src_git ls-files -z -- 'data/*.json' data/things/categories.csv data/things/columns.csv data/skills/skills.csv $lists
+}
+web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents
 # the native Library reads from disk.
 rsync -a --delete "$SRC/data/library/" "$DST/data/library/"

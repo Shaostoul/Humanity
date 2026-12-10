@@ -162,6 +162,34 @@ test("a WebM and a TIFF are cleaned before they leave; a camera raw file, or a W
   assert.deepEqual([bmp.changed, bmp.unchecked, bmp.summary], [false, false, null], "a BMP has nothing to remove and goes as it is");
 });
 
+// A VIDEO TOO BIG TO READ HERE GOES FOR THE SERVER TO CLEAN (the seam review, 2026-12-09, BUG-478).
+// A WebM over the whole-file limit, or an MP4 one of whose location-holding boxes is too big to read
+// here, was asked about like a file nobody can clean, and "Send anyway" sent it to a PUBLIC place with
+// keep_metadata and the signed keep choice, so the relay skipped its own strip, which reads either in
+// place at any size. Like a HEIC, it now goes for the server to clean, never with a choice to keep.
+// Seen red against the page before: "a WebM too big to read here: could not be checked here, and the
+// server cleans it" (actual: undefined), and its decide() answered [ 'ask', true, 'clip.webm' ]
+// (keep_metadata on "Send anyway") where [ 'ask', false, 'clip.webm' ] is right.
+test("a video too big to read here goes to a public place for the server to clean, never with a choice to keep its details", async () => {
+  const fx = (n) => new Uint8Array(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "describe", n)));
+  const webm = await C.cleanFile(fileOf(fx("webm-dated.webm"), "clip.webm", "video/webm"), { wholeMax: 100 });
+  // An MP4 read by its headers whose movie index is over the box limit (here 100 bytes).
+  const mp4 = await C.cleanFile(fileOf(B.movie("mdatFirst", B.ftypMp4(), B.everything()), "clip.mp4", "video/mp4"), { wholeMax: 0, boxReadMax: 100 });
+  for (const [name, c, file] of [["a WebM too big to read here", webm, "clip.webm"], ["an MP4 whose movie index is too big to read here", mp4, "clip.mp4"]]) {
+    assert.ok(c.unchecked && c.serverCleans && !c.heif, `${name}: could not be checked here, and the server cleans it`);
+    const pub = C.decide(c, { where: "public", remove: true });
+    assert.deepEqual([pub.action, pub.keepMetadata, pub.file && pub.file.name], ["ask", false, file], `${name}: asked, then goes for the server to clean`);
+    assert.equal(pub.words, "upload_keep.question_video_server", `${name}: its own question, by key`);
+    assert.equal(C.stepNeeded(c, { where: "public", remove: true }), true, `${name}: the step says so before it is sent`);
+    // A private conversation's file is encrypted, so no server can clean it: asked as before.
+    const priv = C.decide(c, { where: "private", remove: true });
+    assert.deepEqual([priv.action, priv.keepMetadata, priv.unchecked, priv.words], ["ask", false, true, C.WORDS.askPrivate], `${name}: in private, asked, its marker saying so`);
+    const kept = C.decide(c, { where: "public", remove: false });
+    assert.deepEqual([kept.action, kept.keepMetadata], ["send", true], `${name}: kept by the switch, kept`);
+    assert.equal(C.decide(c, { where: "public", remove: true, protectedOn: true }).action, "refuse", `${name}: the protected setup sends only what it checked`);
+  }
+});
+
 // ── 4. A big video, by its box headers ───────────────────────────────────
 
 const LAYOUTS = [

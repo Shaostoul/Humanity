@@ -82,6 +82,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // that does not read keeps the keys as they were and says which line and why, on Settings >
     // Controls and in a toast (config/keybinds_file.rs).
     crate::config::keybinds_file::apply_changes(&mut state.gui_state, &changes, &state.data_dir);
+    // The first-boot storage choice can move the key file (Portable: beside the exe): the watch and
+    // the keys follow it the frame it is made, not at the next start.
+    crate::config::keybinds_file::follow_storage_choice(&mut state.hot_reload, &mut state.gui_state, &state.data_dir);
     // The sites the Social links recognise (2026-11-29): saving data/social/sites.json reads it again,
     // so a new site's name and icon show without a restart (pages/profile_links.rs).
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::gui::pages::profile_links::FILE)) {
