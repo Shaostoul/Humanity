@@ -7,7 +7,8 @@
 // message settings", signed with my Dilithium3 key (ML-DSA-65) over
 //   hum/org-pass/v1\n{aud}\n{issuer hex}\n{grantee hex}\n{serial}\n{until}
 // and written {"v":1,"aud","serial","until","sig"} (crates/humanity-protocol/src/pq_crypto.rs
-// build_org_pass; scripts/tests/fixtures/org-pass-v1.json is one, byte for byte). Its serial is the
+// build_org_pass; scripts/tests/fixtures/org-pass-v1.json is one, and this page's is that one byte
+// for byte but for `sig`, which window.pqSignMessage makes hedged: design v16). Its serial is the
 // first 16 bytes of BLAKE3 keyed with derive_key("hum/org-pass-serial/v1", seed) over
 // lp(organisation id) || lp(grantee hex), the same on every device of mine; a removal row's tag the
 // same with "hum/org-pass-tag/v1" over lp(keeping entry id) || lp(grantee hex). lp = a 4-byte
@@ -121,8 +122,12 @@ const k2 = (o, w) => o + '|' + w;
 export const pairKey = k2;
 const split = (k) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; };
 
+// `off`: (org, key or ALL) turned off: each member's own switch, and the whole organisation's, a row of
+// its own under the serial of ALL (D5, *Kinds*: turning ALL back on deletes only that row, BUG-497).
+// `confirmed`: a Map of switches the relay was seen holding to that row's org_until (BUG-496: one
+// missing after that day lapsed at the relay and is written again, never read as turned back on).
 export function newRecord() {
-  return { given: new Map(), held: new Map(), off: new Set(), confirmed: new Set(), unswitch: new Set(), owed: new Map(), lost: new Set(), marks: new Map(), forward: new Map() };
+  return { given: new Map(), held: new Map(), off: new Set(), confirmed: new Map(), unswitch: new Set(), owed: new Map(), lost: new Set(), marks: new Map(), forward: new Map() };
 }
 export function recordToJson(r) {
   const pairs = (s) => [...s].map((k) => { const [org, who] = split(k); return { org, who }; });
@@ -130,7 +135,9 @@ export function recordToJson(r) {
     v: 1,
     given: [...r.given].map(([k, g]) => { const [org, who] = split(k); return { org, who, serial: g.serial, until: g.until, pass: g.pass, sent_day: g.sentDay, used: g.used }; }),
     held: [...r.held].map(([k, h]) => { const [org, who] = split(k); return { org, who, serial: h.serial, until: h.until, pass: h.pass }; }),
-    off: pairs(r.off), confirmed: pairs(r.confirmed), unswitch: pairs(r.unswitch),
+    off: pairs(r.off),
+    confirmed: [...r.confirmed].map(([k, until]) => { const [org, who] = split(k); return { org, who, until }; }),
+    unswitch: pairs(r.unswitch),
     owed: [...r.owed].map(([k, days]) => { const [org, who] = split(k); return { org, who, days }; }),
     lost: pairs(r.lost),
     marks: [...r.marks].map(([serial, m]) => ({ serial, org: m.org, who: m.who, pending: m.pending, named: m.named })),
@@ -143,7 +150,8 @@ export function recordFromJson(v) {
   const list = (k) => (Array.isArray(v[k]) ? v[k] : []).filter((x) => x && typeof x.org === 'string' && typeof x.who === 'string');
   for (const g of list('given')) if (typeof g.serial === 'string' && Number.isInteger(g.until) && typeof g.pass === 'string') r.given.set(k2(g.org, g.who), { serial: g.serial, until: g.until, pass: g.pass, sentDay: Number(g.sent_day) || 0, used: !!g.used });
   for (const h of list('held')) if (typeof h.serial === 'string' && Number.isInteger(h.until) && typeof h.pass === 'string') r.held.set(k2(h.org, h.who), { serial: h.serial, until: h.until, pass: h.pass });
-  for (const name of ['off', 'confirmed', 'unswitch', 'lost']) for (const p of list(name)) r[name].add(k2(p.org, p.who));
+  for (const name of ['off', 'unswitch', 'lost']) for (const p of list(name)) r[name].add(k2(p.org, p.who));
+  for (const p of list('confirmed')) r.confirmed.set(k2(p.org, p.who), Number.isInteger(p.until) ? p.until : 0);
   for (const o of list('owed')) if (Number.isInteger(o.days)) r.owed.set(k2(o.org, o.who), o.days);
   for (const m of list('marks')) if (typeof m.serial === 'string') r.marks.set(m.serial, { org: m.org, who: m.who, pending: !!m.pending, named: Array.isArray(m.named) ? m.named.filter((x) => typeof x === 'string') : [] });
   for (const f of list('forward')) if (Array.isArray(f.passes) && f.passes.length) r.forward.set(k2(f.org, f.who), f.passes);
@@ -151,6 +159,20 @@ export function recordFromJson(v) {
 }
 
 export function isOff(r, org, who) { return r.off.has(k2(org, ALL)) || r.off.has(k2(org, who)); }
+
+/**
+ * Turn the door off (`off`) or on for `who` (a member's key hex, or ALL for the whole organisation) in
+ * `org`. The switch is one row: the member's own, or the organisation's under the serial of ALL (D5,
+ * *Kinds*), so turning ALL back on deletes only that row and a member turned off one by one stays off
+ * (BUG-497). Returns the frame's parts: [owner of the serial, true for cert_revoke / false for
+ * cert_restore]. The desktop's DoorRecord::set_switch.
+ */
+export function setSwitch(r, org, who, off) {
+  const k = k2(org, who);
+  r.confirmed.delete(k);
+  if (off) { r.unswitch.delete(k); r.off.add(k); } else { r.off.delete(k); r.unswitch.add(k); }
+  return [who, off];
+}
 export function heldFor(r, org, issuer, today) { const h = r.held.get(k2(org, issuer)); return h && h.until >= today ? h : null; }
 export function owe(r, org, who, days) { const k = k2(org, who); r.owed.set(k, Math.max(r.owed.get(k) || 0, days)); }
 /** Keep a pass `from` gave me, checked with me as grantee on the relay's `today`. False when it does not check. */
@@ -180,27 +202,71 @@ function left(st, key) {
 }
 function everJoined(st, key) { return eq(st.founder, key) || st.log.some((l) => eq(l.actor, key) && l.act && l.act.act === 'accept'); }
 export function isLost(st, key) { return !isMember(st, key) && everJoined(st, key) && !left(st, key); }
+/** Every key the history knows: members, the founder, everyone whose acceptance it holds. Map hex -> key. */
+function knownKeys(st) {
+  const out = new Map();
+  for (const m of st.members.values()) out.set(hex(m.key), m.key);
+  out.set(hex(st.founder), st.founder);
+  for (const l of st.log) if (l.act && l.act.act === 'accept') out.set(hex(l.actor), l.actor);
+  return out;
+}
+/** Whether `key` appears anywhere in the history (signer or subject of an entry, or founder). */
+function seen(st, key) { return eq(st.founder, key) || st.log.some((l) => eq(l.actor, key) || (l.subject && eq(l.subject, key))); }
+/**
+ * The keys (beside me) lost in `after` and not lost in `before` (D5), over every key `after` knows,
+ * "even when it stores the joining and the loss together" (BUG-501: only keys current in `before`
+ * were looked at, so a member whose joining and removal arrived in one merge kept an open door).
+ */
 export function turnedLost(before, after, me) {
   if (!isMember(before, me) && !isMember(after, me)) return [];
-  return [...before.members.values()].filter((m) => !eq(m.key, me) && isLost(after, m.key)).map((m) => m.key);
+  return [...knownKeys(after).values()].filter((k) => !eq(k, me) && isLost(after, k) && !isLost(before, k)).sort((a, b) => (hex(a) < hex(b) ? -1 : 1));
 }
-/** The entries keeping `key` lost, newest first (the desktop's keeping_entries, rung 0's reading). */
-export function keepingEntries(st, key) {
-  let accepted = null;
-  for (let i = st.log.length - 1; i >= 0 && accepted == null; i--) { const l = st.log[i]; if (l.act && l.act.act === 'accept' && eq(l.actor, key)) accepted = l.act.invite; }
-  const inv = accepted != null ? st.invites.get(accepted) : null;
-  const inviter = inv ? inv.by : null;
-  const out = [];
-  for (let i = st.log.length - 1; i >= 0; i--) {
-    const l = st.log[i];
+const against = (a, key) => !!a && (a.act === 'remove' || a.act === 'assign') && eq(a.who, key);
+/**
+ * The KEEPING ENTRIES of `key` in `st` (D5), newest stored first (`stored`: entry ids in the order this
+ * browser stored them; ids it lacks count as oldest; with `stored` empty the fold's order stands in).
+ * The desktop's keeping_entries, exactly D5's list (BUG-495): a loss in force (an applied removal of
+ * the key after its last applied joining, or an applied withdrawal of the invitation of an acceptance
+ * of its after that); for an acceptance voided by its invitation or inviter, the inviter's applied
+ * removals and reassignments; and a void of a void, to any depth.
+ */
+export function keepingEntries(st, key, stored = []) {
+  if (!isLost(st, key)) return [];
+  let joined = -1;
+  for (let i = st.log.length - 1; i >= 0; i--) { const l = st.log[i]; if (!l.refused && eq(l.actor, key) && l.act && l.act.act === 'accept') { joined = i; break; } }
+  const from = joined >= 0 ? joined + 1 : (eq(st.founder, key) ? 1 : 0);
+  const later = st.log.slice(from);
+  const accepts = later.filter((l) => eq(l.actor, key) && l.act && l.act.act === 'accept').map((l) => [l.act.invite, l.refused]);
+  const keep = new Set();
+  for (const l of later) {
     if (l.refused || !l.act) continue;
-    const a = l.act;
-    if ((a.act === 'remove' && (eq(a.who, key) || (inviter && eq(a.who, inviter)))) || (a.act === 'withdraw' && accepted === a.invite) || (a.act === 'assign' && inviter && eq(a.who, inviter))) out.push(l.entryId);
+    if ((l.act.act === 'remove' && eq(l.act.who, key)) || (l.act.act === 'withdraw' && accepts.some(([i]) => i === l.act.invite))) keep.add(l.entryId);
   }
-  if (!out.length) {
-    for (let i = st.log.length - 1; i >= 0; i--) { const l = st.log[i]; if (!l.refused && l.act && (l.act.act === 'remove' || l.act.act === 'assign')) { out.push(l.entryId); break; } }
+  for (const [invite, why] of accepts) {
+    if (why === 'voided') {
+      for (const l of st.log) if (!l.refused && against(l.act, key)) keep.add(l.entryId);
+      continue;
+    }
+    if (why !== 'no_such_invite' && why !== 'inviter_cannot') continue;
+    const line = st.log.find((l) => l.entryId === invite);
+    if (!line) continue;
+    for (const l of st.log) if (!l.refused && against(l.act, line.actor)) keep.add(l.entryId);
   }
-  return out;
+  const actorOf = (id) => { const l = st.log.find((x) => x.entryId === id); return l ? l.actor : null; };
+  const stopping = new Set(['voided', 'not_a_member', 'lacks_permission', 'rank_too_low']);
+  const todo = [...keep];
+  while (todo.length) {
+    const signer = actorOf(todo.pop());
+    if (!signer) continue;
+    for (const d of st.log) {
+      if (!d.refused || !stopping.has(d.refused) || !against(d.act, signer)) continue;
+      for (const l of st.log) if (!l.refused && against(l.act, d.actor) && !keep.has(l.entryId)) { keep.add(l.entryId); todo.push(l.entryId); }
+    }
+  }
+  const atStored = new Map(stored.map((id, i) => [id, i + 1]));
+  const atFold = new Map(st.log.map((l, i) => [l.entryId, i]));
+  const rank = (id) => (stored.length ? (atStored.get(id) || 0) : (atFold.get(id) || 0));
+  return [...keep].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : 1));
 }
 
 const openInvites = (st, now) => [...st.invites.values()].filter((i) => !i.used && !i.withdrawn && i.until >= now);
@@ -208,8 +274,13 @@ const openTransfer = (st, now) => (st.transfers ? [...st.transfers.values()].fin
 
 /**
  * The gate for a door note (D3): from `from` (key hex) carrying organisation `org`'s note, which came
- * through pass serial `pass` (null: a self-copy), into my fold `st` of it (null: not held).
- * 'take', ['drop', why] or 'drop_mark' (its sender lost membership here: mark the serial).
+ * through pass serial `pass` (null: a self-copy), into my fold `st` of it (null: not held; the
+ * member's fold where I am a member, else the invitation's fold). 'take', ['drop', why] or
+ * 'drop_mark' (its sender lost membership here: mark the serial). The desktop's gate: taken only from
+ * my own key, a current member (or an open invitee or handover recipient), or a key my copy has never
+ * seen; a key that left or whose joining was refused is dropped (BUG-498). Before I am a member, only
+ * while an invitation for me stands, and only from its inviter, a member in my stored copy, or my
+ * forwarder (a member whose pass I hold).
  */
 export function gate(r, keys, me, org, st, from, pass, now, blake3) {
   if (from === me) return 'take';
@@ -220,25 +291,50 @@ export function gate(r, keys, me, org, st, from, pass, now, blake3) {
   const meB = unhex(me); const fromB = unhex(from);
   if (isMember(st, meB)) {
     if (isMember(st, fromB) || openInvites(st, now).some((i) => eq(i.who, fromB)) || (openTransfer(st, now) && eq(openTransfer(st, now).who, fromB))) return 'take';
-    return isLost(st, fromB) ? 'drop_mark' : 'take';
+    if (isLost(st, fromB)) return 'drop_mark';
+    return seen(st, fromB) ? ['drop', 'not_a_member'] : 'take';
   }
-  if (openInvites(st, now).some((i) => eq(i.who, meB)) || (!everJoined(st, meB) && [...st.invites.values()].some((i) => eq(i.who, meB) && !i.withdrawn))) return 'take';
-  return ['drop', 'not_a_member'];
+  const invited = openInvites(st, now).some((i) => eq(i.who, meB)) || (!everJoined(st, meB) && [...st.invites.values()].some((i) => eq(i.who, meB) && !i.withdrawn));
+  if (!invited) return ['drop', 'not_a_member'];
+  const inviter = [...st.invites.values()].some((i) => eq(i.who, meB) && eq(i.by, fromB));
+  return inviter || isMember(st, fromB) || r.held.has(k2(org, from)) ? 'take' : ['drop', 'not_from_the_organisation'];
 }
 
-/** One switch against the rows (the desktop's switch_state). */
+/**
+ * The gate for an organisation note that came by the ORDINARY path, with no pass (BUG-492; the
+ * desktop's ordinary_gate): a note from a sender I turned off (or of an organisation I turned off for
+ * everyone) is dropped, and so is one from a key that lost membership in my copy while I am a member
+ * there. Everything else goes on to rung 2's judge.
+ */
+export function ordinaryGate(r, me, org, st, from, now) {
+  if (from === me) return 'take';
+  if (isOff(r, org, from)) return ['drop', 'switched_off'];
+  if (!st) return 'take';
+  const meB = unhex(me); const fromB = unhex(from);
+  const back = openInvites(st, now).some((i) => eq(i.who, fromB)) || (openTransfer(st, now) && eq(openTransfer(st, now).who, fromB));
+  if (isMember(st, meB) && !back && isLost(st, fromB)) return 'drop_mark';
+  return 'take';
+}
+
+/**
+ * One switch against the rows (the desktop's switch_state): a switch held off with no row is written,
+ * unless the relay held it before and its day is still ahead (another device of mine turned it back
+ * on); one missing after its day lapsed at the relay and is written again (BUG-496).
+ */
 function switchState(r, plan, org, who, s, row, today) {
   const k = k2(org, who);
   if (row && row.org === 'switch' && r.unswitch.has(k)) { plan.restore.push([s, 'switch']); return; }
   if (row && row.org === 'switch') {
-    r.off.add(k); r.confirmed.add(k);
+    r.off.add(k);
+    r.confirmed.set(k, row.org_until);
     if (row.org_until - today < RENEW_UNDER_DAYS) plan.revoke.push([s, 'switch', null]);
     return;
   }
   if (row) { r.unswitch.delete(k); return; }
   if (r.off.has(k)) {
-    if (r.confirmed.delete(k)) r.off.delete(k);
-    else plan.revoke.push([s, 'switch', null]);
+    const until = r.confirmed.get(k);
+    r.confirmed.delete(k);
+    if (until != null && today <= until) r.off.delete(k); else plan.revoke.push([s, 'switch', null]);
     return;
   }
   r.unswitch.delete(k);
@@ -247,10 +343,12 @@ function switchState(r, plan, org, who, s, row, today) {
 /**
  * What a read of my rows leads to (D5, *Reconciling*): the desktop's reconcile. `orgs` is [[id, fold]]
  * for each organisation held, `rows` the relay's cert_rows (`{serial, org, org_until, tag}`), `today`
- * its day. Returns {revoke: [[serial, kind, tag]], restore: [[serial, kind]], blocked: Set, mint:
- * [[org, who, days]], resend: [[org, who]]}.
+ * its day, `stored` a Map of organisation id to its entry ids in the order this browser stored them
+ * (for naming the newest keeping entry; one missing falls back to the fold's order). Returns
+ * {revoke: [[serial, kind, tag]], restore: [[serial, kind]], blocked: Set, mint: [[org, who, days]],
+ * resend: [[org, who]]}.
  */
-export function reconcile(r, keys, me, orgs, rows, today, blake3) {
+export function reconcile(r, keys, me, orgs, rows, today, blake3, stored = new Map()) {
   const plan = { revoke: [], restore: [], blocked: new Set(), mint: [], resend: [] };
   const meB = unhex(me);
   const bySerial = new Map(rows.map((x) => [x.serial, x]));
@@ -258,6 +356,7 @@ export function reconcile(r, keys, me, orgs, rows, today, blake3) {
   for (const [org, st] of orgs) {
     if (!isMember(st, meB)) continue;
     const ids = st.log.map((l) => l.entryId);
+    const order = stored.get(org) || [];
     const keySet = new Map();
     for (const m of st.members.values()) keySet.set(hex(m.key), m.key);
     for (const l of st.log) if (l.act && l.act.act === 'accept') keySet.set(hex(l.actor), l.actor);
@@ -281,14 +380,14 @@ export function reconcile(r, keys, me, orgs, rows, today, blake3) {
         if (m) m.pending = false;
       } else {
         if (lost && r.lost.delete(k)) {
-          const entry = keepingEntries(st, key)[0];
+          const entry = keepingEntries(st, key, order)[0];
           if (entry) { plan.revoke.push([s, 'removal', tagOf(keys, entry, who, blake3)]); rowCount++; plan.blocked.add(s); }
         }
         const m = r.marks.get(s);
         if (m && m.pending) {
           m.pending = false;
           if (lost && rowCount < ROWS_MAX) {
-            const entry = keepingEntries(st, key).find((e) => !m.named.includes(e));
+            const entry = keepingEntries(st, key, order).find((e) => !m.named.includes(e));
             if (entry) { m.named.push(entry); plan.revoke.push([s, 'removal', tagOf(keys, entry, who, blake3)]); rowCount++; plan.blocked.add(s); }
           }
         }
@@ -324,7 +423,13 @@ export function forwarder(r, org, st, me, today) {
 
 /** Whether my rows are read now: not yet on this connection, asked for, or a day since the last. */
 export function readDue(live, nowMs, every = READ_EVERY_MS) { return !!live.ask || !live.askedAt || nowMs - live.askedAt >= every; }
-/** Whether histories and answers wait (D4, *A reserve*): under 64 MiB of the day's budget left. */
-export function inReserve(live, today, budget = DAY_BUDGET) {
-  return live.budgetOut === today || (live.spent && live.spent[0] === today && live.spent[1] + RESERVE_BYTES > budget);
+/**
+ * Whether histories and answers wait (D4, *A reserve*): less than the reserve is left of the day's
+ * allowance (the relay's own, `live.budget`, stated in every dm_batch as door_day_mib, BUG-499; else
+ * `fallback`), or it is spent. The reserve is 64 MiB, or a quarter of an allowance under 256 MiB.
+ */
+export function inReserve(live, today, fallback = DAY_BUDGET) {
+  const budget = live.budget || fallback;
+  const reserve = Math.min(RESERVE_BYTES, Math.floor(budget / 4));
+  return live.budgetOut === today || (!!live.spent && live.spent[0] === today && live.spent[1] + reserve > budget);
 }

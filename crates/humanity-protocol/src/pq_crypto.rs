@@ -915,9 +915,10 @@ pub fn verify_file_pass(
 //
 // MINT AND CHECK LIVE TOGETHER (the friendship pass's and the file pass's rule): the minting refuses
 // what the check would refuse. The shared fixture scripts/tests/fixtures/org-pass-v1.json holds one
-// pass minted here from fixed seeds, a key's serial, the serial of `all` and one tag; both apps hold
-// their builders to it byte for byte (`org_pass_fixture_matches_the_builder` below,
-// scripts/tests/org-door-web.test.js).
+// pass minted here from fixed seeds, a key's serial, the serial of `all` and one tag. This builder
+// is held to it byte for byte (`org_pass_fixture_matches_the_builder` below); the website's serial,
+// tag and signed text are too, and its pass but for the signature, which its production signer makes
+// hedged (scripts/tests/org-door-web.test.js; design v16: passes need no byte identity).
 
 /// Organisation-pass signature domain: the first line of what is signed. Both apps MUST use the
 /// identical string.
@@ -1947,7 +1948,7 @@ pub(crate) mod tests {
         let pass_text = build_org_pass(&seed, aud, &issuer, &grantee, &serial, until, today).unwrap();
         let (_, sig) = parse_org_pass(&pass_text).unwrap();
         serde_json::json!({
-            "about": "One organisation pass and its derived values (the organisation door, rung 0, 2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md D1 and D5). Minted by crates/humanity-protocol/src/pq_crypto.rs build_org_pass (ML-DSA signing there is deterministic; the website reproduces it with noble's extraEntropy: false) from the BIP39 seed [issuer_master_byte; 32] for the grantee whose seed is [grantee_master_byte; 32], at the server address `aud`, on the relay's day `today`, good through `until` (today + 180). `preimage` is the exact text signed; `pass_text` the pass exactly as the builder writes it (keys v, aud, serial, until, sig). `serial` is the issuer's serial for the grantee in organisation `org` (BLAKE3 keyed with derive_key(\"hum/org-pass-serial/v1\", seed) over lp(org) || lp(grantee hex), first 16 bytes as hex); `serial_all` the same for the word `all`; `tag` the removal tag for the grantee naming `keeping_entry` (derive_key(\"hum/org-pass-tag/v1\", seed)). lp = a 4-byte big-endian length, then the bytes. Checked by pq_crypto.rs org_pass_fixture_matches_the_builder and scripts/tests/org-door-web.test.js.",
+            "about": "One organisation pass and its derived values (the organisation door, rung 0, 2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md D1 and D5). Minted by crates/humanity-protocol/src/pq_crypto.rs build_org_pass (ML-DSA signing there is deterministic; the website signs hedged, as its production signer /chat/pq.js pqSignMessage does, so its pass is this one byte for byte but for `sig`: design v16, passes stay hedged) from the BIP39 seed [issuer_master_byte; 32] for the grantee whose seed is [grantee_master_byte; 32], at the server address `aud`, on the relay's day `today`, good through `until` (today + 180). `preimage` is the exact text signed; `pass_text` the pass exactly as the builder writes it (keys v, aud, serial, until, sig). `serial` is the issuer's serial for the grantee in organisation `org` (BLAKE3 keyed with derive_key(\"hum/org-pass-serial/v1\", seed) over lp(org) || lp(grantee hex), first 16 bytes as hex); `serial_all` the same for the word `all`; `tag` the removal tag for the grantee naming `keeping_entry` (derive_key(\"hum/org-pass-tag/v1\", seed)). lp = a 4-byte big-endian length, then the bytes. Checked by pq_crypto.rs org_pass_fixture_matches_the_builder and scripts/tests/org-door-web.test.js.",
             "issuer_master_byte": ib,
             "grantee_master_byte": gb,
             "issuer": issuer,
@@ -1966,9 +1967,12 @@ pub(crate) mod tests {
         })
     }
 
-    /// The shared fixture is the builder's output, byte for byte, and the frozen pass verifies.
+    /// The shared fixture is the builder's output, byte for byte, and the frozen pass verifies; so
+    /// does `web_pass_text`, the same pass as the website's production signer made it (hedged, so it
+    /// differs only in its signature: design v16, D10, each side's signature verifying on the other).
     /// Seen red 2026-12-09 with the fixture still `{}`: "assertion `left == right` failed: the
-    /// fixture's issuer / left: Null".
+    /// fixture's issuer / left: Null"; and with one character of `web_pass_text`'s signature
+    /// changed: "the website's pass verifies here".
     #[test]
     fn org_pass_fixture_matches_the_builder() {
         let fx: serde_json::Value =
@@ -1984,6 +1988,10 @@ pub(crate) mod tests {
         assert_eq!(fx["sig"], want["sig"]);
         let (issuer, grantee, text) = (fx["issuer"].as_str().unwrap(), fx["grantee"].as_str().unwrap(), fx["pass_text"].as_str().unwrap());
         assert!(verify_org_pass(issuer, grantee, text, fx["today"].as_i64().unwrap()).is_ok(), "the frozen pass verifies");
+        let web = fx["web_pass_text"].as_str().expect("the website's pass, from its production signer");
+        let ((_, web_sig), (_, sig)) = (parse_org_pass(web).unwrap(), parse_org_pass(text).unwrap());
+        assert_eq!(web.replace(&web_sig, &sig), text, "the website's pass is this one but for its hedged signature");
+        assert!(verify_org_pass(issuer, grantee, web, fx["today"].as_i64().unwrap()).is_ok(), "the website's pass verifies here");
     }
 
     #[test]

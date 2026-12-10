@@ -49,7 +49,16 @@
 
   // ── The logs kept in this browser, encrypted: AES-256-GCM under window.getPqOrgsKey (HKDF of
   // the seed, info hum/orgs-web/v1), in IndexedDB (/shared/org-store.js: database humanity_orgs,
-  // store parts, `<did>:body` and `<did>:door`, each {v: 1, iv, ct} with the bytes as Uint8Array).
+  // store parts, each {v: 1, iv, ct} with the bytes as Uint8Array). `<did>:body` holds the small
+  // changing state (the outbox, the pinned key cards, the read positions); `<did>:o:<org tag>:<n>` ONE
+  // RECORD PER OBJECT, sealed and put once (2026-12-09, BUG-494: X5 and section 6 of the round-8
+  // design, v16, "nothing ever rewrites the whole copy"); `<did>:door` the door's record.
+  // SAVED ONCE PER BATCH (BUG-494): a change marks the copy; the write comes after a 2-second quiet
+  // spell (or 10 s after the first change, for a stream that never pauses): the objects stored since
+  // the last write, each once, and the small state, in ONE IndexedDB transaction. A mailbox page and
+  // the person's own acts write at once (`saveNow`), so an entry is saved before it is sent. Before,
+  // every note taken sealed and wrote the whole copy: a join of 8,200 entries spent 10.2 minutes
+  // sealing and wrote 143 GB; one record per object writes about the copy once (v16-store-parts).
   // A value that does not open is never written over: this session then saves nothing and the page
   // says so. The door's record is its own part, so it survives a body that cannot be opened. ──
   let unreadable = null;
@@ -61,11 +70,17 @@
   let kept = null;
   let keptFor = null;
   let db = null;
+  // How many objects of each organisation's log the store holds (the rest are put with the batch).
+  let savedLen = new Map();
+  let doorDirty = false;
+  let saveTimer = null;
+  let firstChange = 0;
   async function storeDb() { if (!db) db = await mods.ostore.openDb(window.indexedDB); return db; }
   async function load(did) {
     if (kept && keptFor === did) return kept.logs;
     kept = { logs: {}, outbox: [], pins: { pins: {}, changes: {} }, hw: {} };
     keptFor = did;
+    savedLen = new Map();
     await deps();
     door.rec = mods.door.newRecord();
     door.noSave = false;
@@ -77,36 +92,70 @@
       if (box) door.rec = mods.door.recordFromJson(await mods.ostore.unseal(key, box)) || mods.door.newRecord();
     } catch (_e) { door.noSave = true; } // does not open: never written over
     try {
+      // Every object record, in the order stored (one record per object, BUG-494).
+      const logs = {};
+      for (const [, rec] of await mods.ostore.getRange(base, did, 'o:')) {
+        const o = (await mods.ostore.unseal(key, rec)) || {};
+        if (typeof o.org !== 'string' || !o.sub) continue;
+        (logs[o.org] = logs[o.org] || []).push(o.sub);
+      }
+      for (const id of Object.keys(logs)) savedLen.set(id, logs[id].length);
       const box = await mods.ostore.getPart(base, did, 'body');
-      if (!box) return kept.logs;
-      const v = (await mods.ostore.unseal(key, box)) || {};
-      kept = { logs: v.logs || {}, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {} };
+      const v = box ? (await mods.ostore.unseal(key, box)) || {} : {};
+      kept = { logs, outbox: v.outbox || [], pins: v.pins || { pins: {}, changes: {} }, hw: v.hw || {} };
     } catch (e) {
       unreadable = String((e && e.message) || e);
     }
     return kept.logs;
   }
-  function saveBody() { return keptFor ? save(keptFor, kept.logs) : Promise.resolve(); }
-  function save(did, logs) {
-    if (kept && keptFor === did) kept.logs = logs;
-    if (unreadable) { say(t('orgs.store.unreadable', { why: unreadable })); return saving; }
+  /** Mark the copy changed: written with the batch (after a 2-second quiet spell, at most 10 s after
+   *  its first change). */
+  function saveBody() {
+    if (!keptFor) return Promise.resolve();
+    const now = Date.now();
+    if (!saveTimer) firstChange = now;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, Math.max(0, Math.min(2000, firstChange + 10000 - now)));
+    return Promise.resolve();
+  }
+  /** The tag naming an organisation's object records (so a key says nothing of the organisation). */
+  function orgTag(id) { return mods.org.hex(mods.blake3(new TextEncoder().encode('org part\n' + id))).slice(0, 24); }
+  function save(did, logs) { if (kept && keptFor === did) kept.logs = logs; return saveBody(); }
+  /** The door's record changed: written with the batch. */
+  function saveDoor() { doorDirty = true; return saveBody(); }
+  /** Write what changed now, in one transaction: the objects stored since the last write, each once
+   *  (and the records of organisations forgotten taken away), the body, the door's record. */
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!keptFor || !kept) return saving;
+    const did = keptFor;
     saving = saving.then(async () => {
       try {
-        await mods.ostore.putPart(await storeDb(), did, 'body', await mods.ostore.seal(await storeKey(), kept || { logs }));
-        await askPersistOnce();
+        const key = await storeKey();
+        const puts = [];
+        const gone = [];
+        let saved = null;
+        if (doorDirty && !door.noSave && door.rec) puts.push(['door', await mods.ostore.seal(key, mods.door.recordToJson(door.rec))]);
+        doorDirty = false;
+        if (unreadable) say(t('orgs.store.unreadable', { why: unreadable }));
+        else {
+          const plan = mods.ostore.recordsToSave(savedLen, kept.logs, orgTag);
+          for (const [part, value] of plan.puts) puts.push([part, await mods.ostore.seal(key, value)]);
+          gone.push(...plan.gone);
+          puts.push(['body', await mods.ostore.seal(key, { outbox: kept.outbox, pins: kept.pins, hw: kept.hw })]);
+          saved = plan.saved;
+        }
+        if (puts.length || gone.length) await mods.ostore.putParts(await storeDb(), did, puts, gone);
+        if (saved) savedLen = saved; // counted stored only once the transaction is done
+        if (!unreadable) await askPersistOnce();
       } catch (e) { say(t('orgs.store.unreadable', { why: String((e && e.message) || e) })); }
     });
     return saving;
   }
-  /** The door's record, saved at once (its own part). */
-  function saveDoor() {
-    if (!keptFor || door.noSave || !door.rec) return saving;
-    const did = keptFor;
-    saving = saving.then(async () => {
-      try { await mods.ostore.putPart(await storeDb(), did, 'door', await mods.ostore.seal(await storeKey(), mods.door.recordToJson(door.rec))); } catch (e) { console.warn('[orgs] the door record was not saved:', e && e.message); }
-    });
-    return saving;
-  }
+  // A page closed or hidden writes what waits.
+  window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) saveNow(); });
   // The browser is asked once, when the page first saves, to keep this site's storage under
   // pressure; what it answered is logged and, when it refused, said on the page.
   let persistAsked = false;
@@ -168,7 +217,7 @@
   const ui = { view: 'list', selected: null, tab: 'members', out: null, outNote: null, pending: null, persist: null };
   // The organisation door's state for this page: the record (saved as its own part), my serial and
   // tag keys, the relay's day, when my rows were last read, and what the page says.
-  const door = { rec: null, noSave: false, keys: null, today: null, askedAt: 0, ask: false, blocked: new Set(), removalRows: new Set(), budgetOut: null, spent: [0, 0], full: false, box: true };
+  const door = { rec: null, noSave: false, keys: null, today: null, askedAt: 0, ask: false, blocked: new Set(), removalRows: new Set(), budgetOut: null, spent: [0, 0], budget: null, full: false, box: true };
   function dayWord(day) { return new Date(day * DAY).toISOString().slice(0, 10); }
 
   function roleWord(st, id) {
@@ -207,7 +256,8 @@
       queue(om.deliveries(st, m.pub, built.objectId, act, inv ? [orgId, ...inv.support, built.objectId] : null));
       await doorOwed(orgId, st, act);
     }
-    await save(m.did, logs);
+    save(m.did, logs);
+    await saveNow(); // the person's own act is written at once
     pump();
     return { built, refused };
   }
@@ -228,10 +278,25 @@
   async function dmKeys() { return typeof window.getPqDmKeys === 'function' ? window.getPqDmKeys() : null; }
   function newRef() { return 'orgs-' + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 
+  /** Keep deliveries to send. One that waits already for the same recipient, organisation and
+   *  entries takes the new one's passes instead of being repeated: passes routed to a forwarder ride
+   *  on its waiting delivery, never dropped (BUG-493; the desktop's OrgStore::queue). */
   function queue(items) {
+    const same = (a, b) => a.pass === b.pass && (a.from || null) === (b.from || null) && (a.to || null) === (b.to || null);
     for (const it of items) {
-      if (!kept.outbox.some((x) => x.org === it.org && x.to === it.to && x.ids.join() === it.ids.join())) kept.outbox.push(it);
+      const have = kept.outbox.find((x) => x.org === it.org && x.to === it.to && x.ids.join() === it.ids.join());
+      if (!have) { kept.outbox.push(it); continue; }
+      for (const p of it.passes || []) {
+        have.passes = have.passes || [];
+        if (!have.passes.some((q) => same(q, p))) have.passes.push(p);
+      }
     }
+  }
+  /** Every note on its way goes back in the queue, passes and all (the connection ended, or the
+   *  relay skipped answers): the desktop's engine/org_mail.rs `unanswered`. */
+  function unanswered() {
+    queue([...mail.sent.values()].map((x) => x.it));
+    mail.sent.clear();
   }
 
   async function startMail() {
@@ -246,6 +311,10 @@
     mail.session.subscribe((ev, st) => {
       const bound = st.status === 'bound';
       if (bound && !mail.bound) { door.askedAt = 0; inOrder(() => fetchMail((kept && kept.hw[location.host]) || 0)); }
+      // A connection that ended takes the answers of everything on its way with it (the relay may
+      // even have ended it for a frame it would not take): back in the queue, passes and all, to go
+      // on the next connection (BUG-491; D4: "on reconnecting").
+      if (!bound && mail.bound && kept) { unanswered(); saveBody(); }
       mail.bound = bound;
       if (ev.type !== 'frame') return;
       const msg = ev.msg;
@@ -267,8 +336,7 @@
    *  each note on its way goes back in the queue, to go again once that fetch is read (a member's
    *  page keeps an object once), as the desktop's engine/org_mail.rs `unanswered`. */
   function resync() {
-    queue([...mail.sent.values()]);
-    mail.sent.clear();
+    unanswered();
     fetchMail((kept && kept.hw[location.host]) || 0);
   }
 
@@ -280,6 +348,8 @@
 
   async function takeBatch(msg) {
     if (Number.isInteger(msg.today) && msg.today > 0) door.today = msg.today; // the relay's day, whoever's page
+    // The relay's own daily door allowance (BUG-499): the reserve counts against it.
+    if (Number.isInteger(msg.door_day_mib) && msg.door_day_mib > 0) door.budget = msg.door_day_mib * 1024 * 1024;
     if (!mail.ref || msg.ref !== mail.ref) return; // another device's page of my mailbox
     let last = mail.after;
     for (const item of msg.messages || []) {
@@ -287,7 +357,7 @@
       if (item.content) await (item.door === 'org' ? takeDoor(item) : takeEnvelope(item.content));
     }
     if (last > (kept.hw[location.host] || 0)) kept.hw[location.host] = last;
-    await saveBody();
+    await saveNow(); // one write per mailbox page (BUG-494), the read position with what it read
     if (msg.done === false) { fetchMail(last); return; }
     mail.ref = null;
     render();
@@ -328,9 +398,32 @@
     const note = mods.om.parseNote(inner.text);
     return note ? { m, inner, note } : null;
   }
+  /** An organisation note by the ORDINARY path (no pass): the door's switches and losses hold here
+   *  too (BUG-492; /shared/org-door.js ordinaryGate), so a sender I turned off, or one lost here,
+   *  does not come round by a friendship or an "anyone" setting. */
   async function takeEnvelope(content) {
     const o = await openNote(content);
     if (!o) return false;
+    if (!kept || keptFor !== o.m.did) await load(o.m.did);
+    if (door.rec) {
+      const { org, door: dr, blake3, pqVerify } = await deps();
+      const mine = kept.logs[o.note.org] || [];
+      const st = mine.length ? (await org.fold(o.note.org, mine, Date.now(), { blake3, pqVerify })).state : null;
+      // The door's switches and losses hold on the ordinary path too (BUG-492).
+      const v = dr.ordinaryGate(door.rec, o.m.hex, o.note.org, st, o.inner.from, Date.now());
+      if (v === 'drop_mark') {
+        // Marked as a door note would be, under the serial of my pass for them (D5, *Reconciling*).
+        const keys = await doorKeys();
+        if (keys) {
+          const s = dr.serialOf(keys, o.note.org, o.inner.from, mods.noble.blake3);
+          const mk = door.rec.marks.get(s) || { org: o.note.org, who: o.inner.from, pending: false, named: [] };
+          mk.pending = true;
+          door.rec.marks.set(s, mk);
+          await saveDoor();
+        }
+      }
+      if (v !== 'take') return false;
+    }
     await take(o.m, o.note.org, hexToBytes(o.inner.from), o.note.objects, mods.door.passesOf(o.inner.text));
     return true;
   }
@@ -343,7 +436,9 @@
     if (!kept || keptFor !== o.m.did) await load(o.m.did);
     const now = Date.now();
     const mine = kept.logs[o.note.org] || [];
-    const st = mine.length ? (await org.fold(o.note.org, mine, now, { blake3, pqVerify })).state : null;
+    // My copy as a member sees it; where I am no member (yet), as the invitee sees the invitation.
+    let st = mine.length ? (await org.fold(o.note.org, mine, now, { blake3, pqVerify })).state : null;
+    if (mine.length && !(st && dr.isMember(st, o.m.pub))) st = (await org.foldInvitation(o.note.org, mine, now, { blake3, pqVerify })).state || st;
     const pass = typeof item.pass === 'string' ? item.pass : null;
     const v = dr.gate(door.rec, keys, o.m.hex, o.note.org, st, o.inner.from, pass, now, noble.blake3);
     if (v === 'take') {
@@ -419,17 +514,34 @@
   }
 
   function answer(msg) {
-    const it = mail.sent.get(msg.ref);
-    if (!it) return;
+    const sent = mail.sent.get(msg.ref);
+    if (!sent) return;
+    const it = sent.it;
     mail.sent.delete(msg.ref);
     const k = it.org + '|' + it.to;
     if (msg.type === 'dm_put_ok') { mail.unreachable.delete(k); return; }
     // The door's own refusals: the day's budget (nothing goes until the relay's next day), and a
-    // pass of theirs that no longer holds (forgotten, so the note goes the ordinary way).
+    // pass of theirs that ran out by the relay's day (forgotten, so the note goes the ordinary way).
+    // A pass still within its day that the relay refused was withdrawn (they switched me off, or
+    // count me as removed): the note does NOT go round by the ordinary way (BUG-492); they are
+    // listed as not reachable.
     if (msg.reason === 'door_budget') { door.budgetOut = door.today; queue([it]); render(); return; }
-    if (msg.reason === 'reach' && door.rec && door.rec.held.delete(mods.door.pairKey(it.org, it.to))) { saveDoor(); queue([it]); setTimeout(pump, 1000); return; }
-    if (msg.reason === 'reach') { mail.unreachable.add(k); render(); }
-    else if (msg.reason === 'rate') { queue([it]); setTimeout(pump, 5000); }
+    const held = door.rec ? door.rec.held.get(mods.door.pairKey(it.org, it.to)) : null;
+    if (msg.reason === 'reach' && held && held.until <= (door.today || 0)) { door.rec.held.delete(mods.door.pairKey(it.org, it.to)); saveDoor(); queue([it]); setTimeout(pump, 1000); return; }
+    if (msg.reason === 'reach') {
+      // The passes it forwarded go back on the waiting list (D4: a pass leaves it only once its note
+      // is put); my own wait in `given` for their resend.
+      const fw = (it.passes || []).filter((p) => p.from || p.to);
+      if (fw.length && door.rec) {
+        const fk = mods.door.pairKey(it.org, it.to);
+        const have = door.rec.forward.get(fk) || [];
+        for (const p of fw) if (!have.some((h) => h.pass === p.pass)) have.push(p);
+        door.rec.forward.set(fk, have);
+        saveDoor();
+      }
+      mail.unreachable.add(k);
+      render();
+    } else if (msg.reason === 'rate') { queue([it]); setTimeout(pump, 5000); }
   }
 
   /** One signed, padded, sealed DM carrying `text` to `to`, sealed to `kyberB64` (Chat's own shape). */
@@ -444,40 +556,67 @@
     inner.pad = ' '.repeat(Math.max(0, bucket - bare - 12));
     const sealed = await window.pqDmSeal(kyberB64, JSON.stringify(inner));
     if (!sealed) return null;
-    return { type: 'dm_put', to, content: JSON.stringify({ v: 2, ek_ct_b64: sealed.ek_ct_b64, nonce_b64: sealed.nonce_b64, ct_b64: sealed.ct_b64 }) };
+    return mods.om.noteFrame(to, JSON.stringify({ v: 2, ek_ct_b64: sealed.ek_ct_b64, nonce_b64: sealed.nonce_b64, ct_b64: sealed.ct_b64 }), undefined, null);
   }
 
-  /** Send what waits, at the server's pace (a burst of six, then one a second). */
+  // How long a note waits for the relay's answer before it goes again (D4, *An answer that never
+  // comes*; the receiving page keeps an object once, so a repeat changes nothing).
+  const ANSWER_WAIT_MS = 120000;
+  const BURST = 6;
+
+  /** Send what waits, at the server's pace (a burst of six, then one a second). The notes are
+   *  packed by bytes, a delivery's passes counted in them (/shared/org-mail.js packNotes, D6); at
+   *  most a burst of notes goes for one delivery and passes beyond it wait in one of their own; a
+   *  delivery that cannot be built or sent waits in the queue WITH its passes, and no frame past
+   *  FRAME_MAX is ever sent (BUG-491). */
   async function pump() {
     if (mail.pumping || !mail.session || !mail.bound || mail.ref || !kept) return;
     doorTick();
+    // No answer after two minutes: back in the queue.
+    const late = [...mail.sent].filter(([, x]) => Date.now() - x.at >= ANSWER_WAIT_MS);
+    for (const [r] of late) mail.sent.delete(r);
+    queue(late.map(([, x]) => x.it));
     if (!kept.outbox.length) return;
     mail.pumping = true;
     try {
-      const { org, om, blake3, door: dr } = await deps();
+      const { org, om, blake3 } = await deps();
       const m = await me();
       const keys = await dmKeys();
       if (!m || !keys) return;
       const want = [];
-      let burst = 5;
+      let burst = BURST - 1;
       for (let i = 0; i < kept.outbox.length;) {
         const it = kept.outbox[i];
         const sealTo = it.to === m.hex ? keys.kyberPublicB64 : (window.HosKeyCard ? window.HosKeyCard.sealingKey(kept.pins, it.to) : null);
         if (!sealTo) { if (!mail.asked.has(it.to) && !want.includes(it.to)) want.push(it.to); i++; continue; }
         const subs = (kept.logs[it.org] || []).filter((s) => it.ids.includes(org.objectIdOf(s, blake3)));
         if (it.to !== m.hex && waitsForReserve(m, subs)) { i++; continue; }
-        kept.outbox.splice(i, 1);
         const passes = await passesFor(m, it);
-        if (!subs.length && !passes.length) continue;
-        const texts = subs.length ? om.noteTexts(it.org, subs) : [om.bareNote(it.org)];
-        for (let n = 0; n < texts.length; n++) {
-          const carried = n === 0 ? passes : [];
-          const put = await sealedPut(m, it.to, sealTo, dr.withPasses(texts[n], carried));
-          if (!put) continue;
-          doorFields(m, it, put, carried.length > 0);
-          if (it.to !== m.hex) { put.ref = newRef(); mail.sent.set(put.ref, it); }
-          if (!mail.session.send(put)) { queue([it]); return; }
-          if (put.org_pass && door.today != null) { if (door.spent[0] !== door.today) door.spent = [door.today, 0]; door.spent[1] += JSON.stringify(put).length; }
+        const { go, later } = om.passesWithin(it.org, subs, passes, BURST);
+        if (!subs.length && (!passes.length || it.ids.length)) { kept.outbox.splice(i, 1); continue; } // forgotten here since it was queued
+        // Built whole before anything goes: a note that does not seal leaves the delivery waiting,
+        // passes and all.
+        const notes = om.packNotes(it.org, subs, go);
+        const puts = [];
+        for (const n of notes) {
+          const put = await sealedPut(m, it.to, sealTo, n.text);
+          if (!put) break;
+          doorFields(m, it, put, n.carries);
+          if (it.to !== m.hex) put.ref = newRef();
+          puts.push(put);
+        }
+        if (puts.length < notes.length) { kept.outbox[i] = { ...it, passes: [...go, ...later] }; i++; continue; }
+        kept.outbox.splice(i, 1);
+        if (later.length) queue([{ org: it.org, to: it.to, ids: [], passes: later }]);
+        const sentIt = { ...it, passes: go };
+        for (const put of puts) {
+          const text = JSON.stringify(put);
+          // The packer keeps every note far below this; a frame above it would make the relay end
+          // the connection, so it is never sent.
+          if (text.length > om.FRAME_MAX) { console.error('[orgs] a note of ' + text.length + ' bytes was not sent: over the ' + om.FRAME_MAX + '-byte frame limit'); continue; }
+          if (put.ref) mail.sent.set(put.ref, { it: sentIt, at: Date.now() });
+          if (!mail.session.send(put)) { unanswered(); queue([sentIt]); return; }
+          if (put.org_pass && door.today != null) { if (door.spent[0] !== door.today) door.spent = [door.today, 0]; door.spent[1] += text.length; }
           if (burst > 0) burst--; else await pause(1100);
         }
       }
@@ -525,7 +664,13 @@
       const st = (await org.fold(id, kept.logs[id], Date.now(), { blake3, pqVerify })).state;
       if (st) orgs.push([id, st]);
     }
-    const plan = dr.reconcile(door.rec, keys, m.hex, orgs, rows, door.today, noble.blake3);
+    // Entry ids in the order this browser stored them, for each organisation where a removal row may
+    // be written at this read: the newest keeping entry is named by that order (D5).
+    const stored = new Map();
+    const wanted = new Set([...door.rec.lost].map((k) => k.slice(0, k.indexOf('|'))));
+    for (const mk of door.rec.marks.values()) if (mk.pending) wanted.add(mk.org);
+    for (const id of wanted) if (kept.logs[id]) stored.set(id, kept.logs[id].map((s) => org.objectIdOf(s, blake3)));
+    const plan = dr.reconcile(door.rec, keys, m.hex, orgs, rows, door.today, noble.blake3, stored);
     for (const f of dr.planFrames(plan)) mail.session.send(f);
     door.blocked = plan.blocked;
     for (const [o, w, days] of plan.mint) dr.owe(door.rec, o, w, days);
@@ -659,30 +804,24 @@
     await saveDoor();
   }
 
-  /** Turn the door off or on for `who` (a member's key hex, or ALL, which turns every member's
-   *  switch with it): the record at once, the relay now when connected, else at the next read. */
+  /** Turn the door off or on for `who` (a member's key hex, or ALL for the whole organisation: one row
+   *  of its own, so turning it back on leaves each member's own switch as it was, BUG-497): the record
+   *  at once (/shared/org-door.js setSwitch), the relay now when connected, else at the next read. */
   async function setSwitch(orgId, who, off) {
     const m = await me();
     const keys = await doorKeys();
     if (!m || !keys || !door.rec) return;
     const { org, door: dr, blake3, pqVerify, noble } = await deps();
     const st = (await org.fold(orgId, kept.logs[orgId] || [], Date.now(), { blake3, pqVerify })).state;
-    const whos = [who];
-    if (who === dr.ALL && st) for (const x of st.members.values()) { const k = org.hex(x.key); if (k !== m.hex) whos.push(k); }
-    for (const w of whos) {
-      const k = dr.pairKey(orgId, w);
-      door.rec.confirmed.delete(k);
-      if (off) { door.rec.unswitch.delete(k); door.rec.off.add(k); } else {
-        door.rec.off.delete(k);
-        door.rec.unswitch.add(k);
-        // A key lost here keeps a removal row once its switch is back on (D5, *Kinds*).
-        if (st && w !== dr.ALL && dr.isLost(st, hexToBytes(w))) door.rec.lost.add(k);
-      }
+    for (const [w, revoke] of [dr.setSwitch(door.rec, orgId, who, off)]) {
+      // A key lost here keeps a removal row once its switch is back on (D5, *Kinds*).
+      if (!revoke && st && w !== dr.ALL && dr.isLost(st, hexToBytes(w))) door.rec.lost.add(dr.pairKey(orgId, w));
       const serial = dr.serialOf(keys, orgId, w, noble.blake3);
-      if (mail.session && mail.bound) mail.session.send(off ? { type: 'cert_revoke', serial, org: 'switch' } : { type: 'cert_restore', serial, org: 'switch' });
+      if (mail.session && mail.bound) mail.session.send(revoke ? { type: 'cert_revoke', serial, org: 'switch' } : { type: 'cert_restore', serial, org: 'switch' });
     }
     door.ask = true;
-    await saveDoor();
+    saveDoor();
+    await saveNow(); // the person's own act is written at once
   }
 
   /** "Updates from members" (D5): the whole organisation's switch, each member's, and the former
@@ -837,7 +976,8 @@
         const built = await org.buildFounding({ name: name.value.trim(), about: about.value.trim(), directory, roles: book.roles }, { authorPublicKey: m.pub, sign: m.sign, blake3 });
         logs[built.objectId] = [built.submission];
         queue(mods.om.chunked(built.objectId, m.hex, [built.objectId])); // my other devices
-        await save(m.did, logs);
+        save(m.did, logs);
+        await saveNow();
         pump();
         ui.view = 'org'; ui.selected = built.objectId; ui.tab = 'members';
         say(t('orgs.signed'));
@@ -857,7 +997,8 @@
       logs[parsed.org] = logs[parsed.org] || [];
       const added = org.merge(parsed.org, logs[parsed.org], parsed.objects, blake3);
       if (!logs[parsed.org].length) delete logs[parsed.org];
-      await save(m.did, logs);
+      save(m.did, logs);
+      await saveNow();
       const st = await viewFor(logs, parsed.org, { act: 'accept' }); // as the invitee sees it
       if (!st) { say(t('orgs.bad.no_founding')); return; }
       say(added ? tn('orgs.opened', added) : t('orgs.opened_nothing'));
@@ -1067,7 +1208,7 @@
         else body.append(btn('orgs.leave', 'orgs.leave_hint', async () => { await act({ act: 'leave' }); render(); }, 'danger'));
       }
       handover(body, st, m, act);
-      body.append(btn('orgs.forget', 'orgs.forget_hint', async () => { delete logs[orgId]; kept.outbox = kept.outbox.filter((x) => x.org !== orgId); await save(m.did, logs); ui.view = 'list'; ui.selected = null; render(); }, 'danger'));
+      body.append(btn('orgs.forget', 'orgs.forget_hint', async () => { delete logs[orgId]; kept.outbox = kept.outbox.filter((x) => x.org !== orgId); save(m.did, logs); await saveNow(); ui.view = 'list'; ui.selected = null; render(); }, 'danger'));
     }
   }
 

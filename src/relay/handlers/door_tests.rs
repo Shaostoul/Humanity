@@ -174,6 +174,10 @@ fn mute_and_the_rate_still_hold_door_notes() {
     let p = pair(&st);
     let today = today();
     let ok = pass(&st, &p, today + 180, today);
+    // The limiter's clock stopped, as dm_rate_tests.rs stops it: each put checks a Dilithium3 pass,
+    // and on a loaded machine a refill landed between two puts (2026-12-09, `just test-lib` beside
+    // two builds: "the ninth note in a burst waits" failed, then passed alone).
+    st.dm_rate.freeze();
     for i in 0..8 {
         assert_eq!(put(&st, &p.bo, &p.ada, envelope_of(10), through(&ok)).answer, Some(None), "burst note {i}");
     }
@@ -241,6 +245,52 @@ fn self_copies_and_pass_notes_are_marked_and_the_page_states_today() {
     assert_eq!(page["today"].as_i64(), Some(today), "the relay's day in every page");
     assert_eq!(page["messages"][0]["door"].as_str(), Some("org"), "a pass note delivers as an org note: {page}");
     assert_eq!(page["messages"][0]["until"].as_i64(), Some(today + 180));
+}
+
+/// THE PAGE STATES THE DAY'S DOOR BUDGET (BUG-499; D2 of the round-8 design, v16): beside `today`,
+/// every `dm_batch` carries `door_day_mib` as the admin set it, so an app reckons its reserve against
+/// this relay's real budget (a quarter of it, at most 64 MiB), never a constant of its own.
+/// Seen red 2026-12-09 with the page's field left at 0 (`day_mib` answering 0, as the build sent
+/// none): "assertion `left == right` failed: the default, stated / left: Some(0) / right:
+/// Some(256)".
+#[test]
+fn the_page_states_the_door_budget() {
+    let st = fresh_state("budget_stated");
+    let p = pair(&st);
+    let fetch = |r: &str| {
+        let mut rx = st.broadcast_tx.subscribe();
+        block(handle_dm_fetch(&st, &p.ada, 0, Some(r.into())));
+        let page = std::iter::from_fn(|| rx.try_recv().ok()).find(|m| matches!(m, RelayMessage::DmBatch { .. })).expect("a page");
+        serde_json::to_value(&page).unwrap()
+    };
+    assert_eq!(fetch("f1")["door_day_mib"].as_i64(), Some(256), "the default, stated");
+    let mut s = st.db.get_server_settings().unwrap();
+    s.door_day_mib = 64;
+    st.db.set_server_settings(&s, "admin").unwrap();
+    assert_eq!(fetch("f2")["door_day_mib"].as_i64(), Some(64), "the admin's 64 MiB, stated in the page");
+}
+
+/// THE BUDGET MAP IS NEVER CLEARED (BUG-500; D2, v16): at 100,000 senders, a new sender evicts the
+/// one that spent least today, and a heavy spender's count is kept (it stays refused past its day's
+/// budget). Clearing the map reset every budget on demand for anyone able to sign in 100,000 keys.
+/// Seen red 2026-12-09 with the build's `map.clear()` at the bound: "assertion failed: the heavy
+/// spender's count is kept: refused past its budget".
+#[test]
+fn the_budget_map_evicts_the_smallest_spender() {
+    let budget = DoorBudget::default();
+    let today = today();
+    let limit = 1_000;
+    assert!(budget.spend("heavy", 990, today, limit));
+    for i in 0..DOOR_BUDGET_KEYS_MAX - 2 {
+        assert!(budget.spend(&format!("k{i}"), 5, today, limit));
+    }
+    assert!(budget.spend("least", 1, today, limit));
+    // The map is full: one more sender comes in.
+    assert!(budget.spend("newcomer", 5, today, limit));
+    assert!(!budget.spend("heavy", 20, today, limit), "the heavy spender's count is kept: refused past its budget");
+    let map = budget.spent.lock().unwrap();
+    assert_eq!(map.len(), DOOR_BUDGET_KEYS_MAX, "the map stays at its bound");
+    assert!(!map.contains_key("least") && map.contains_key("newcomer") && map.contains_key("heavy"), "the smallest spender was evicted");
 }
 
 /// THE WIRE (D2, D5): `dm_put` reads `org_pass`, `door` and `carries_pass` as top-level fields;

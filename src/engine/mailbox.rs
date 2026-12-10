@@ -86,6 +86,9 @@ pub(crate) fn on_batch(gs: &mut GuiState, frame: &Value) {
             Err(_) => dropped += 1,
         }
     }
+    // What the page's organisation notes changed is written before the read position moves past
+    // them (gui/orgs_store.rs: saved once per batch, BUG-494).
+    gs.orgs_page.flush_store();
     crate::engine::dm::ensure_dm_store(gs);
     if let Some(store) = gs.dm_store.as_mut() {
         store.set_high_water(last_id);
@@ -151,6 +154,7 @@ pub(crate) fn on_new(gs: &mut GuiState, frame: &Value) -> Option<crate::notifica
             None
         }
     };
+    gs.orgs_page.flush_store(); // an organisation note is kept before it counts as read
     crate::engine::dm::ensure_dm_store(gs);
     let live = gs.dm_store.as_ref().map_or(Live::Hold, |s| gs.dm_fetch.live(mail_id, s.high_water()));
     if let Some(store) = gs.dm_store.as_mut() {

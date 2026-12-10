@@ -536,6 +536,7 @@ pub(crate) fn bg_dm_new(gs: &mut GuiState, ci: usize, val: &serde_json::Value) -
         // past it, so a poison envelope cannot wedge fetches.
         Some(Err(e)) => log::warn!("Parked-server DM envelope {mail_id} dropped: {e}"),
     }
+    gs.orgs_page.flush_store(); // an organisation note is kept before it counts as read (BUG-494)
     if live == Live::Move {
         store.set_high_water(mail_id);
     }
@@ -577,6 +578,7 @@ pub(crate) fn bg_dm_batch(gs: &mut GuiState, ci: usize, val: &serde_json::Value)
             }
         }
     }
+    gs.orgs_page.flush_store(); // the page's organisation notes are kept before it counts as read (BUG-494)
     store.set_high_water(last_id);
     store.save();
     let me = gs.profile_public_key.clone();

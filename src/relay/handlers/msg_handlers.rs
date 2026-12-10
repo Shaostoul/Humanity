@@ -633,6 +633,7 @@ pub async fn handle_dm_fetch(
         messages,
         done,
         today: super::door::today(),
+        door_day_mib: super::door::day_mib(state),
         fetch_ref: fetch_ref.filter(|r| super::dm_answer::valid_put_ref(r)),
     });
 }
@@ -4480,9 +4481,9 @@ mod dm_mailbox_tests {
         assert_eq!(seen, 40, "every envelope handed out exactly once");
         assert!(pages >= 2, "five megabytes of envelopes cannot fit one page");
         // Serialized: the ref rides as `ref`, and is left out when there is none.
-        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, fetch_ref: Some("f2".into()) }).unwrap();
+        let page = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, fetch_ref: Some("f2".into()) }).unwrap();
         assert_eq!(page["ref"], "f2");
-        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, fetch_ref: None }).unwrap();
+        let bare = serde_json::to_value(RelayMessage::DmBatch { target: None, messages: vec![], done: true, today: 0, door_day_mib: 0, fetch_ref: None }).unwrap();
         assert!(bare.get("ref").is_none(), "no ref field without a ref: {bare}");
         // And read from a dm_fetch as `ref`, leniently.
         let asked: RelayMessage = serde_json::from_value(serde_json::json!({ "type": "dm_fetch", "after_id": 5, "ref": "f3" })).unwrap();

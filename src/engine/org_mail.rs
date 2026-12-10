@@ -48,25 +48,24 @@ fn connected(gs: &GuiState) -> bool {
 
 /// The `dm_put` frames of one waiting delivery (built, not sent, so a test can open them): to my
 /// own mailbox for my other devices, or sealed to the recipient's checked key card with a `ref`
-/// for the relay's answer. None when it cannot be sealed yet (locked, or no card for them here).
+/// for the relay's answer. The notes are packed by bytes, the delivery's passes counted in them
+/// (gui/org_mail.rs `pack_notes`, D6), so a note carrying passes never grows past the limit and
+/// passes that do not fit go in notes of their own. None when it cannot be sealed yet (locked, or
+/// no card for them here).
 pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, at: u64) -> Option<Vec<(serde_json::Value, Option<String>)>> {
     let objects = gs.orgs_page.pick(&item.org, &item.ids);
     if objects.is_empty() && (item.passes.is_empty() || !item.ids.is_empty()) {
         return Some(Vec::new()); // forgotten here since it was queued: nothing to send
     }
     let mut out = Vec::new();
-    let texts = if objects.is_empty() { vec![mail::bare_note(&item.org)] } else { mail::note_texts(&item.org, &objects) };
-    for (n, bare) in texts.into_iter().enumerate() {
-        // The passes ride in the first note (gui/org_door.rs `with_passes`).
-        let carried: &[crate::gui::org_door::NotePass] = if n == 0 { &item.passes } else { &[] };
-        let text = crate::gui::org_door::with_passes(&bare, carried);
+    for note in mail::pack_notes(&item.org, &objects, &item.passes) {
         if item.to == gs.profile_public_key {
-            let (mut put, _id) = crate::engine::block::note_put_text(gs, &text, at)?;
+            let (mut put, _id) = crate::engine::block::note_put_text(gs, &note.text, at)?;
             crate::engine::org_door::door_of(gs, item, &mut put, false);
             out.push((put, None));
         } else {
-            let (mut theirs, _ours) = crate::engine::dm::control_puts_at(gs, &item.to, &text, None, at)?;
-            crate::engine::org_door::door_of(gs, item, &mut theirs, !carried.is_empty());
+            let (mut theirs, _ours) = crate::engine::dm::control_puts_at(gs, &item.to, &note.text, None, at)?;
+            crate::engine::org_door::door_of(gs, item, &mut theirs, note.carries);
             let reference = crate::net::put_answers::new_ref()?;
             theirs["ref"] = serde_json::Value::String(reference.clone());
             out.push((theirs, Some(reference)));
@@ -75,14 +74,38 @@ pub(crate) fn puts_for(gs: &GuiState, item: &OutItem, at: u64) -> Option<Vec<(se
     Some(out)
 }
 
+/// How long a note waits for the relay's answer before it goes again (D4, *An answer that never
+/// comes*): the receiving app keeps an object once, so a repeat changes nothing.
+const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(120);
+
 /// Send what waits, within the server's budget (every frame; cheap when nothing waits).
 pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
+    // A connection that ended takes the answers of everything on its way with it (the relay may
+    // even have ended it for a frame it would not take): each goes back in the queue, passes and
+    // all, to go out on the next connection (BUG-491; D4: "on reconnecting").
+    if !connected(gs) {
+        if !gs.orgs_page.mail.sent.is_empty() && ensure(gs) {
+            unanswered(gs);
+        }
+        gs.orgs_page.flush_due(now);
+        return;
+    }
     // The store is opened here too (once per identity), so what waited from an earlier run goes out
     // without the page ever being opened.
-    if !connected(gs) || !crate::engine::dm::mailbox_read(gs) || !ensure(gs) {
+    if !crate::engine::dm::mailbox_read(gs) || !ensure(gs) {
+        gs.orgs_page.flush_due(now);
         return;
     }
     crate::engine::org_door::tick(gs, now);
+    // No answer after two minutes: back in the queue.
+    let late: Vec<OutItem> = {
+        let sent = &mut gs.orgs_page.mail.sent;
+        let (late, waiting): (Vec<_>, Vec<_>) = std::mem::take(sent).into_iter().partition(|(_, _, at)| now.saturating_duration_since(*at) >= ANSWER_WAIT);
+        *sent = waiting;
+        late.into_iter().map(|(_, item, _)| item).collect()
+    };
+    gs.orgs_page.queue(late);
+    gs.orgs_page.flush_due(now);
     if gs.orgs_page.outbox_len() == 0 {
         return;
     }
@@ -102,28 +125,57 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
             i += 1;
             continue;
         }
+        // The passes owed to its recipient join it here (minted now, forwarded ones taken off the
+        // record). If it cannot be built, or the budget has no room for all its notes, it waits
+        // in the queue WITH them, so a failed build never loses a pass (BUG-491).
+        // At most a burst of notes goes for one delivery (the relay refuses past its own burst, and a
+        // refused note sends the whole delivery again); passes beyond it wait in a delivery of their
+        // own, sent next at the server's pace.
         let passes = crate::engine::org_door::passes_for(gs, &item);
-        let item = OutItem { passes, ..item };
-        let Some(puts) = puts_for(gs, &item, now_ms()) else {
+        let burst = crate::net::put_pacer::BURST as usize;
+        let (go, later) = mail::passes_within(&item.org, &gs.orgs_page.pick(&item.org, &item.ids), &passes, burst);
+        let item = OutItem { passes: go, ..item };
+        let built = puts_for(gs, &item, now_ms());
+        let room = built.as_ref().is_some_and(|p| gs.pass_pacer.has(p.len().clamp(1, burst) as u32, now));
+        let Some(puts) = built.filter(|_| room) else {
+            let mut back = item;
+            back.passes.extend(later);
+            gs.orgs_page.put_back(i, back);
+            changed = true;
+            if !room {
+                break;
+            }
             i += 1;
             continue;
         };
         gs.orgs_page.take_out(i);
+        if !later.is_empty() {
+            gs.orgs_page.queue(vec![OutItem { org: item.org.clone(), to: item.to.clone(), ids: Vec::new(), passes: later }]);
+        }
         changed = true;
         for (put, reference) in puts {
+            let text = put.to_string();
+            // The packer keeps every note far below this; a frame above it would make the relay
+            // end the connection, so it is never sent (only one object larger than a note can be).
+            if text.len() > mail::FRAME_MAX {
+                log::error!("[orgs] a note of {} bytes was not sent: over the {}-byte frame limit", text.len(), mail::FRAME_MAX);
+                continue;
+            }
             gs.pass_pacer.spend(1, now);
             if item.to == me {
-                crate::engine::block::to_my_mailboxes(gs, &put.to_string());
+                crate::engine::block::to_my_mailboxes(gs, &text);
             } else if let Some(c) = gs.ws_client.as_ref() {
-                c.send(&put.to_string());
+                c.send(&text);
                 crate::engine::org_door::spent(gs, &put);
                 if let Some(r) = reference {
-                    gs.orgs_page.mail.sent.push((r, item.clone()));
+                    gs.orgs_page.mail.sent.push((r, item.clone(), now));
                 }
             }
         }
-        let keep = gs.orgs_page.mail.sent.len().saturating_sub(256);
-        gs.orgs_page.mail.sent.drain(..keep);
+        // At most 256 wait for answers; an older one past that goes back in the queue (never forgotten).
+        let over = gs.orgs_page.mail.sent.len().saturating_sub(256);
+        let older: Vec<OutItem> = gs.orgs_page.mail.sent.drain(..over).map(|(_, item, _)| item).collect();
+        gs.orgs_page.queue(older);
     }
     if changed {
         gs.orgs_page.flush_store();
@@ -134,23 +186,40 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant) {
 /// an organisation note.
 pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Answer) -> bool {
     use crate::net::put_answers::Answer;
-    let Some(pos) = gs.orgs_page.mail.sent.iter().position(|(r, _)| r == answer.reference()) else { return false };
-    let (_, item) = gs.orgs_page.mail.sent.remove(pos);
+    let Some(pos) = gs.orgs_page.mail.sent.iter().position(|(r, _, _)| r == answer.reference()) else { return false };
+    let (_, item, _) = gs.orgs_page.mail.sent.remove(pos);
     let (org_id, to) = (item.org.clone(), item.to.clone());
     match answer {
         Answer::Taken(_) => {
             gs.orgs_page.mail.unreachable.remove(&(org_id, to));
         }
         // The door's own refusals: the day's budget (none go until the relay's next day), and a pass
-        // of theirs that no longer holds (forgotten, and the note tries the ordinary way).
+        // of theirs that ran out (forgotten, and the note tries the ordinary way). A pass still
+        // within its day that the relay refused was withdrawn: they switched me off, or count me
+        // as removed. The note does NOT go round by the ordinary way then (BUG-492: a friend or an
+        // "anyone" setting let it in all the same); they are listed as not reachable.
         Answer::Refused(_, reason) if reason == "door_budget" => {
             crate::engine::org_door::budget_out(gs);
             gs.orgs_page.queue(vec![item]);
         }
-        Answer::Refused(_, reason) if reason == "reach" && crate::engine::org_door::forget_held(gs, &item) => {
+        Answer::Refused(_, reason) if reason == "reach" && crate::engine::org_door::forget_ran_out(gs, &item) => {
             gs.orgs_page.queue(vec![item]);
         }
         Answer::Refused(_, reason) if reason == "reach" => {
+            // The passes it forwarded go back on the waiting list (D4: a pass leaves it only once
+            // the note carrying it is put); my own wait in `given` for their resend.
+            let back: Vec<crate::gui::org_door::NotePass> = item.passes.iter().filter(|p| p.from.is_some() || p.to.is_some()).cloned().collect();
+            if !back.is_empty() {
+                let key = (org_id.clone(), to.clone());
+                gs.orgs_page.door_edit(|r| {
+                    let waiting = r.forward.entry(key).or_default();
+                    for p in back {
+                        if !waiting.contains(&p) {
+                            waiting.push(p);
+                        }
+                    }
+                });
+            }
             log::info!("[orgs] a member's message settings kept a change out; the page offers the text to copy");
             gs.orgs_page.mail.unreachable.insert((org_id, to));
         }
@@ -169,12 +238,18 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &crate::net::put_answers::Ans
 /// server's pace. A member's app keeps an object once (`take`), so a note the server did store
 /// changes nothing the second time.
 pub(crate) fn unanswered(gs: &mut GuiState) {
-    let items: Vec<OutItem> = std::mem::take(&mut gs.orgs_page.mail.sent).into_iter().map(|(_, item)| item).collect();
+    let items: Vec<OutItem> = std::mem::take(&mut gs.orgs_page.mail.sent).into_iter().map(|(_, item, _)| item).collect();
     gs.orgs_page.queue(items);
 }
 
 /// An opened, signature-checked DM: true when it is an organisation note (taken or not, never
 /// stored, listed or shown as a message).
+///
+/// The door's switches and removal rows hold on THIS path too (BUG-492): a note of an organisation
+/// whose door I turned off for its sender (or for everyone) is dropped, and so is one from a key
+/// that lost membership in my copy, as the door's gate drops them (gui/org_door.rs `ordinary_gate`).
+/// Without this, a sender the relay refused at the door went round by the ordinary path (a friend,
+/// or a member whose setting is "anyone") and my copy kept updating though I had turned it off.
 pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     if !mail::is_note(&inner.text) {
         return false;
@@ -188,6 +263,29 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
     };
     if !ensure(gs) {
         return true;
+    }
+    let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok();
+    let verdict = gs.orgs_page.door().map_or(crate::gui::org_door::Gate::Take, |rec| crate::gui::org_door::ordinary_gate(rec, &gs.profile_public_key, &org_id, st.as_ref(), &inner.from, now_ms()));
+    match verdict {
+        crate::gui::org_door::Gate::Take => {}
+        crate::gui::org_door::Gate::Drop(why) => {
+            log::info!("[orgs] an organisation note by the ordinary path was dropped ({why})");
+            return true;
+        }
+        crate::gui::org_door::Gate::DropAndMark => {
+            // Marked as a door note would be (the serial of my pass for them, derived): the removal
+            // row is written at the next read of my rows, if none is there (D5, *Reconciling*).
+            if let Some(seed) = gs.private_key_bytes.clone() {
+                let serial = crate::gui::org_door::serial(&seed, &org_id, &inner.from);
+                let from = inner.from.clone();
+                gs.orgs_page.door_edit(|r| {
+                    let m = r.marks.entry(serial).or_insert_with(|| crate::gui::org_door::Mark { org: org_id.clone(), who: from, ..Default::default() });
+                    m.pending = true;
+                });
+            }
+            log::info!("[orgs] an organisation note by the ordinary path was dropped (its sender lost membership here)");
+            return true;
+        }
     }
     let passes = crate::gui::org_door::passes_of(&inner.text);
     take(gs, &org_id, &inner.from, objects, passes);

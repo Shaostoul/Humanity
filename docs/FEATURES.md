@@ -1694,8 +1694,18 @@ member, or a former member who can still send; a removal writes a removal row at
 (`cert_revoke` with `org` and a tag), and both apps reconcile their rows (`cert_list`,
 `cert_restore`) across your devices. The website's copy moved to IndexedDB, kept as bytes, with
 `navigator.storage.persist()` asked. Design: `docs/reference/research/2026-12-08-org-round8/design.md`,
-section 3.
-- Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`), engine `src/engine/org_door.rs`, controls `src/gui/pages/orgs_door.rs`, record `src/gui/orgs_store.rs` (`.door`); web `web/shared/org-door.js`, `web/shared/org-store.js`, the Door section of `web/pages/orgs-app.js`; test `scripts/tests/org-door-web.test.js`
+section 3 (v16). **The round-eight review fixes (2026-12-09, BUG-491 to BUG-501):** notes are packed
+by bytes with the passes they carry, so no frame passes the relay's limit (at most about 97.5 KB;
+what does not fit waits for the next note, and a note left unanswered goes again); the switches and
+removal rows hold on the ordinary message path too, and a refused door note never goes round by it;
+passes routed to a waiting delivery ride on it; both apps store one sealed record per object,
+appended once, and save the small changing state once per batch after a 2-second quiet spell;
+"all" is its own switch; a switch row that ran out is written again; the gate drops members who
+left and, before joining, anyone but the inviter, a member or the forwarder; the relay states
+`door_day_mib` in every `dm_batch` and the reserve is a quarter of it (at most 64 MiB); the relay's
+budget map evicts its smallest spender. The pass fixture also holds the pass as the website's
+hedged signer made it, and each app's check accepts the other's.
+- Door (rung 0): pass `crates/humanity-protocol/src/pq_crypto.rs` (`build_org_pass`, `verify_org_pass`, `org_pass_serial`, `org_pass_tag`; fixture `scripts/tests/fixtures/org-pass-v1.json`, with `web_pass_text`); relay `src/relay/handlers/door.rs` (+ `door_tests.rs`), rows `src/relay/storage/org_rows.rs` (+ `org_rows_tests.rs`), door marks `src/relay/storage/dms.rs`; desktop rules `src/gui/org_door.rs` (+ `org_door_tests.rs`: `gate`, `ordinary_gate`, `keeping_entries`, `turned_lost`, `in_reserve`), engine `src/engine/org_door.rs`, delivery `src/engine/org_mail.rs` (+ `org_mail_tests.rs`: the frame test, the join end to end with the inviter going offline), packing `src/gui/org_mail.rs` (`pack_notes`, `passes_within`, `NOTE_BYTES_MAX`, `FRAME_MAX`), controls `src/gui/pages/orgs_door.rs`, store `src/gui/orgs_store.rs` (one record per object, `.door`); web `web/shared/org-door.js`, `web/shared/org-mail.js`, `web/shared/org-store.js` (`recordsToSave`, `getRange`), the Door and Delivery sections of `web/pages/orgs-app.js`; tests `scripts/tests/org-door-web.test.js`, `scripts/tests/org-mail-web.test.js`
 - Rules: `crates/humanity-protocol/src/org.rs` (+ `org_tests.rs`), web twin `web/shared/org-log.js`; frozen cross-language log `scripts/tests/fixtures/org-log-v1.json` (`scripts/gen-org-fixture.mjs`), tests `scripts/tests/org-log-web.test.js`
 - Native: `src/gui/pages/orgs.rs` (+ `orgs_tests.rs`), `src/gui/orgs_store.rs`; Chat > Organisations
 - Delivery (rung 2): `src/gui/org_mail.rs` (+ `org_mail_tests.rs`, the rules), `src/engine/org_mail.rs` (+ `org_mail_tests.rs`, two apps end to end), web `web/shared/org-mail.js` and the Delivery section of `web/pages/orgs-app.js`; marker `CTL_ORG` in `src/net/dm_pq.rs` and `web/chat/crypto.js`; cross-language note fixture `scripts/tests/fixtures/org-note-v1.json` (`scripts/gen-org-note-fixture.mjs`), test `scripts/tests/org-mail-web.test.js`

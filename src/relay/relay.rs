@@ -1412,6 +1412,9 @@ pub enum RelayMessage {
         done: bool,
         /// The relay's day (Unix days): what organisation passes are minted from (handlers/door.rs).
         #[serde(default)] today: i64,
+        /// This server's daily door allowance per sender in MiB (`door_day_mib`), stated beside
+        /// `today` so the apps keep their reserve against it, not an assumed default (BUG-499).
+        #[serde(default)] door_day_mib: i64,
         /// The fetch's `ref`, when it carried a valid one (spec 10o).
         #[serde(default, rename = "ref", skip_serializing_if = "Option::is_none")]
         fetch_ref: Option<String>,

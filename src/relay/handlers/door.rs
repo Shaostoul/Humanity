@@ -80,18 +80,29 @@ pub struct DoorBudget {
 }
 
 /// At most this many senders' counts are kept; past it, counts of earlier days go first (they are
-/// spent anyway), then the map is cleared (a restart's worth of forgiveness, never a refusal).
-const DOOR_BUDGET_KEYS_MAX: usize = 100_000;
+/// spent anyway), then the sender with the smallest spend today is evicted to make room (D2 of the
+/// round-8 design, v16). The map is never cleared: clearing it reset every sender's day, the largest
+/// spender's too, whenever about 100,000 keys holding a pass from one account sent a note each
+/// (BUG-500). A sender evicted had spent least, so it restarts from zero having lost the least.
+pub const DOOR_BUDGET_KEYS_MAX: usize = 100_000;
 
 impl DoorBudget {
     /// Spend `bytes` of `sender`'s door budget on `today`, out of `limit` bytes. False, spending
     /// nothing, when it would go past.
     pub fn spend(&self, sender: &str, bytes: u64, today: i64, limit: u64) -> bool {
+        self.spend_within(sender, bytes, today, limit, DOOR_BUDGET_KEYS_MAX)
+    }
+
+    /// [`Self::spend`] with the map held to `keys_max` senders (a test uses a small one).
+    pub fn spend_within(&self, sender: &str, bytes: u64, today: i64, limit: u64, keys_max: usize) -> bool {
         let mut map = self.spent.lock().unwrap_or_else(|p| p.into_inner());
-        if map.len() >= DOOR_BUDGET_KEYS_MAX && !map.contains_key(sender) {
+        if map.len() >= keys_max && !map.contains_key(sender) {
             map.retain(|_, (day, _)| *day == today);
-            if map.len() >= DOOR_BUDGET_KEYS_MAX {
-                map.clear();
+            if map.len() >= keys_max {
+                // Evict the smallest spender (one scan of the map, only when it is full).
+                if let Some(least) = map.iter().min_by_key(|(_, (_, b))| *b).map(|(k, _)| k.clone()) {
+                    map.remove(&least);
+                }
             }
         }
         let entry = map.entry(sender.to_string()).or_insert((today, 0));
@@ -110,6 +121,13 @@ impl DoorBudget {
 /// checked against, and what organisation rows are dated by.
 pub fn today() -> i64 {
     unix_day_now()
+}
+
+/// This server's daily door allowance per sender, in MiB (`door_day_mib`, 256 unless the admin set
+/// another; at least 1). Every `dm_batch` states it beside `today`, so the apps keep their reserve
+/// against this server's own allowance (BUG-499).
+pub fn day_mib(state: &Arc<RelayState>) -> i64 {
+    state.db.get_server_settings().map(|s| s.door_day_mib).unwrap_or(256).max(1)
 }
 
 /// The organisation pass `text` that `issuer` (the recipient: the frame's `to`) gave `grantee` (the
@@ -162,7 +180,7 @@ pub fn spend(state: &Arc<RelayState>, sender: &str, to: &str, mark: Option<&Door
     if mark.is_none() || to == sender {
         return Ok(());
     }
-    let mib = state.db.get_server_settings().map(|s| s.door_day_mib).unwrap_or(256).max(1) as u64;
+    let mib = day_mib(state) as u64;
     if state.reach.door.spend(sender, bytes as u64, today(), mib * 1024 * 1024) {
         Ok(())
     } else {

@@ -114,6 +114,9 @@ test("Organisations (orgs-app.js sealedPut) pads by UTF-8 bytes", async () => {
   };
   ctx.Date = Date;
   ctx.JSON = JSON;
+  // sealedPut builds its frame with the shared org-mail.js noteFrame (BUG-491: the frame-size test
+  // measures the frame the page sends), so the page's `mods.om` is the real module here.
+  ctx.mods = { om: await import(require("node:url").pathToFileURL(path.join(REPO, "web", "shared", "org-mail.js")).href) };
   const sealedPut = orgsSealedPut(ctx);
   const me = (await keysOf(11)).key;
   const to = (await keysOf(22)).key;

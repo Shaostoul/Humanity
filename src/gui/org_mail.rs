@@ -39,10 +39,22 @@ use humanity_protocol::org::{self, Act, OrgState};
 
 use crate::net::dm_pq::CTL_ORG;
 
-/// The most text one note carries: with the inner payload's two keys and signature (about 12.3 KB)
-/// a note then fits the largest padding bucket (32,768, `dm_pq::DM_PAD_BUCKETS`), as a task note
-/// does (gui/mine_tasks.rs). An entry is about 7 KB of text, so two travel per note.
-pub const NOTE_TEXT_MAX: usize = 19_000;
+/// The most bytes of text one note carries, counted as the sealed inner payload carries it (the
+/// text JSON-escaped, passes included: D6 of docs/reference/research/2026-12-08-org-round8/
+/// design.md, "packing by bytes"). With the inner's two keys and signature (about 12.3 KB) the
+/// inner then fits the largest padding bucket, 65,536 (`dm_pq::DM_PAD_BUCKETS`), and the whole
+/// `dm_put` frame, with the recipient's key and an organisation pass of the 8,192-byte maximum on
+/// it, stays near 101,100 bytes: about 7 entries a note, or 6 that each follow 16 others.
+pub const NOTE_BYTES_MAX: usize = 53_000;
+
+/// The largest `dm_put` frame this app sends (D6): the relay ends the connection of a socket whose
+/// message passes 131,072 bytes (src/relay/mod.rs `max_message_size`, T2), so a frame stays under it
+/// by 8,192. The packer keeps every note far below; a frame still above it is never sent (BUG-491).
+pub const FRAME_MAX: usize = 131_072 - 8_192;
+
+/// How many objects one delivery waits with (`chunked`): D6's 7 entries a note. The packer splits a
+/// delivery whose objects are larger into more notes.
+pub const CHUNK_IDS: usize = 7;
 
 /// At most this many notes wait parked in memory for the log that proves their sender.
 pub const PARKED_MAX: usize = 64;
@@ -56,23 +68,72 @@ fn note_of(org_id: &str, objects: &[Object]) -> String {
     format!("{CTL_ORG}{}", org::bundle_text(org_id, objects))
 }
 
-/// The notes carrying `objects` of organisation `org_id`: as many whole objects per note as fit
-/// within [`NOTE_TEXT_MAX`] (one object always goes, even alone).
-pub fn note_texts(org_id: &str, objects: &[Object]) -> Vec<String> {
-    let mut notes = Vec::new();
+/// The bytes `text` takes inside the sealed inner payload: its JSON string, quotes and escapes
+/// included (the inner is JSON, so every `"` of a note's own JSON travels as `\"`).
+pub fn carried_bytes(text: &str) -> usize {
+    serde_json::to_string(text).map(|s| s.len()).unwrap_or(usize::MAX)
+}
+
+/// One note as it goes: its text, and whether it carries organisation passes (its `dm_put` is then
+/// marked `carries_pass`, so the relay keeps it 30 days, D7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Note {
+    pub text: String,
+    pub carries: bool,
+}
+
+/// The notes carrying `objects` of organisation `org_id` and the organisation `passes` (D6, packing
+/// by bytes): as many whole objects per note as fit [`NOTE_BYTES_MAX`] (one object always goes,
+/// even alone); each pass then goes into the first note with room left for it, counted in that
+/// note's bytes; passes that fit no note go in notes of their own (a bare note, passes only). So a
+/// note never grows past the limit however many passes wait (BUG-491: a forwarder holding ten
+/// passes for one member once built a 139,930-byte frame and the relay ended its connection).
+pub fn pack_notes(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass]) -> Vec<Note> {
+    use crate::gui::org_door::with_passes;
+    let mut notes: Vec<(String, Vec<crate::gui::org_door::NotePass>)> = Vec::new();
     let mut batch: Vec<Object> = Vec::new();
     for o in objects {
         batch.push(o.clone());
-        if batch.len() > 1 && note_of(org_id, &batch).len() > NOTE_TEXT_MAX {
+        if batch.len() > 1 && carried_bytes(&note_of(org_id, &batch)) > NOTE_BYTES_MAX {
             let last = batch.pop().expect("two or more");
-            notes.push(note_of(org_id, &batch));
+            notes.push((note_of(org_id, &batch), Vec::new()));
             batch = vec![last];
         }
     }
     if !batch.is_empty() {
-        notes.push(note_of(org_id, &batch));
+        notes.push((note_of(org_id, &batch), Vec::new()));
     }
-    notes
+    for p in passes {
+        let placed = notes.iter_mut().any(|(text, ps)| {
+            ps.push(p.clone());
+            let fits = carried_bytes(&with_passes(text, ps)) <= NOTE_BYTES_MAX;
+            if !fits {
+                ps.pop();
+            }
+            fits
+        });
+        if !placed {
+            notes.push((bare_note(org_id), vec![p.clone()]));
+        }
+    }
+    notes.into_iter().map(|(text, ps)| Note { carries: !ps.is_empty(), text: with_passes(&text, &ps) }).collect()
+}
+
+/// The `passes` that go with `objects` in at most `max_notes` notes ([`pack_notes`]), and those
+/// that would need more (they wait for a delivery of their own).
+pub fn passes_within(org_id: &str, objects: &[Object], passes: &[crate::gui::org_door::NotePass], max_notes: usize) -> (Vec<crate::gui::org_door::NotePass>, Vec<crate::gui::org_door::NotePass>) {
+    let notes = pack_notes(org_id, objects, passes);
+    if notes.len() <= max_notes {
+        return (passes.to_vec(), Vec::new());
+    }
+    let later: Vec<_> = notes[max_notes..].iter().flat_map(|n| crate::gui::org_door::passes_of(&n.text)).collect();
+    let go = passes.iter().filter(|p| !later.contains(p)).cloned().collect();
+    (go, later)
+}
+
+/// The notes carrying `objects` of organisation `org_id`, no passes ([`pack_notes`]).
+pub fn note_texts(org_id: &str, objects: &[Object]) -> Vec<String> {
+    pack_notes(org_id, objects, &[]).into_iter().map(|n| n.text).collect()
 }
 
 /// A note carrying no objects, only passes (the organisation door, gui/org_door.rs `with_passes`).
@@ -98,10 +159,11 @@ pub fn recipients(after: &OrgState, me: &[u8], act: &Act) -> Vec<Vec<u8>> {
     out.into_iter().collect()
 }
 
-/// Deliveries of the objects `ids` of `org_id` to `to`, two objects to a delivery (one note each:
-/// an entry is about 7 KB of text), so the pump sends them one at a time at the server's pace.
+/// Deliveries of the objects `ids` of `org_id` to `to`, [`CHUNK_IDS`] objects to a delivery (one
+/// note each for entries of the usual size, packed by bytes into more when larger), so the pump
+/// sends them a few notes at a time at the server's pace.
 pub fn chunked(org_id: &str, to: &str, ids: &[String]) -> Vec<OutItem> {
-    ids.chunks(2).map(|c| OutItem { org: org_id.to_string(), to: to.to_string(), ids: c.to_vec(), passes: Vec::new() }).collect()
+    ids.chunks(CHUNK_IDS).map(|c| OutItem { org: org_id.to_string(), to: to.to_string(), ids: c.to_vec(), passes: Vec::new() }).collect()
 }
 
 /// What to queue when this device signed entry `entry_id`, applied in `after`: the entry to my own
@@ -214,8 +276,9 @@ impl OutItem {
 /// What the page shows of delivery for one organisation, kept in memory by the engine.
 #[derive(Debug, Default, Clone)]
 pub struct MailState {
-    /// Sends whose answer has not come: their `ref` and what they carried.
-    pub sent: Vec<(String, OutItem)>,
+    /// Sends whose answer has not come: their `ref`, what they carried, and when they went (one
+    /// unanswered for two minutes, or when the connection ends, goes back in the queue, BUG-491).
+    pub sent: Vec<(String, OutItem, std::time::Instant)>,
     /// (org, member key hex) the server refused because of the member's "who can reach me".
     pub unreachable: BTreeSet<(String, String)>,
     /// Notes from people not yet known here as members: (org, from hex, objects).

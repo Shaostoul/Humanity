@@ -27,8 +27,8 @@ use crate::gui::GuiState;
 /// The longest a connection goes without reading its rows (D5: at least once a day).
 const READ_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 
-/// The door budget the reserve counts against: the relay's default `door_day_mib` (the client is
-/// not told the server's own setting; a lower one shows as `door_budget` refusals).
+/// The door allowance the reserve counts against until the relay has stated its own (`door_day_mib`
+/// beside `today` in every `dm_batch`, BUG-499): the relay's default.
 const DAY_BUDGET: u64 = 256 * 1024 * 1024;
 
 fn now_ms() -> u64 {
@@ -47,10 +47,23 @@ fn folded(gs: &GuiState) -> Vec<(String, OrgState)> {
     gs.orgs_page.org_ids().into_iter().filter_map(|id| org::fold(&id, gs.orgs_page.objects(&id), now).ok().map(|st| (id, st))).collect()
 }
 
-/// The relay's day, from a `dm_batch` page (engine/mailbox.rs, engine/bg_connections.rs).
+/// The entry ids, in the order this device stored them, of each organisation where a removal row
+/// may be written at this read (a key waiting for its row, or a dropped note's mark): the newest
+/// keeping entry is named by that order (D5). Others are not hashed.
+fn stored_order(gs: &GuiState) -> std::collections::BTreeMap<String, Vec<String>> {
+    let Some(rec) = gs.orgs_page.door() else { return Default::default() };
+    let wanted: std::collections::BTreeSet<&str> = rec.lost.iter().map(|(o, _)| o.as_str()).chain(rec.marks.values().filter(|m| m.pending).map(|m| m.org.as_str())).collect();
+    wanted.into_iter().map(|o| (o.to_string(), gs.orgs_page.objects(o).iter().filter_map(|x| x.object_id().ok().map(|h| h.to_hex())).collect())).collect()
+}
+
+/// The relay's day and its own daily door allowance, from a `dm_batch` page (engine/mailbox.rs,
+/// engine/bg_connections.rs).
 pub(crate) fn note_today(gs: &mut GuiState, frame: &Value) {
     if let Some(t) = frame.get("today").and_then(Value::as_i64).filter(|t| *t > 0) {
         gs.orgs_page.door_live.today = Some(t);
+    }
+    if let Some(mib) = frame.get("door_day_mib").and_then(Value::as_u64).filter(|m| *m > 0) {
+        gs.orgs_page.door_live.budget = Some(mib * 1024 * 1024);
     }
 }
 
@@ -93,7 +106,8 @@ pub(crate) fn on_rows(gs: &mut GuiState, frame: &Value) {
     live.removal_rows = rows.iter().filter(|r| r.kind == "removal").map(|r| r.serial.clone()).collect();
     live.full = rows.len() >= door::ROWS_MAX && rows.iter().all(|r| r.kind == "switch");
     let orgs = folded(gs);
-    let Some(plan) = gs.orgs_page.door_edit(|rec| door::reconcile(rec, &seed, &me, &orgs, &rows, today)) else { return };
+    let stored = stored_order(gs);
+    let Some(plan) = gs.orgs_page.door_edit(|rec| door::reconcile(rec, &seed, &me, &orgs, &stored, &rows, today)) else { return };
     for (serial, kind, tag) in &plan.revoke {
         let mut f = serde_json::json!({ "type": "cert_revoke", "serial": serial, "org": kind });
         if let Some(t) = tag {
@@ -230,6 +244,7 @@ pub(crate) fn door_of(gs: &GuiState, item: &OutItem, put: &mut Value, carries: b
 /// budget left, only this person's own changes (and their passes) go; histories and answers wait.
 pub(crate) fn waits_for_reserve(gs: &GuiState, item: &OutItem) -> bool {
     let Some(today) = gs.orgs_page.door_live.today else { return false };
+    // The allowance is the relay's own when it stated one (`in_reserve` reads it), else the default.
     if !gs.orgs_page.door_live.in_reserve(today, DAY_BUDGET) {
         return false;
     }
@@ -254,10 +269,19 @@ pub(crate) fn budget_out(gs: &mut GuiState) {
     gs.orgs_page.door_live.budget_out = gs.orgs_page.door_live.today;
 }
 
-/// The relay refused a door note as reach: the pass I held for that member is no good (withdrawn
-/// or past its day). Forgotten, so the next try goes the ordinary way. True when one was held.
-pub(crate) fn forget_held(gs: &mut GuiState, item: &OutItem) -> bool {
-    gs.orgs_page.door_edit(|r| r.held.remove(&(item.org.clone(), item.to.clone())).is_some()).unwrap_or(false)
+/// The relay refused a door note as reach. A pass of theirs I held that ran out by the relay's day
+/// (its last day today or before) is forgotten, and true is returned: the note goes again the
+/// ordinary way. A pass still within its day that was refused was WITHDRAWN (they switched me off,
+/// or count me as removed): it is kept, false is returned, and the note does not go round by the
+/// ordinary way (BUG-492). False too when I held none (an ordinary refusal).
+pub(crate) fn forget_ran_out(gs: &mut GuiState, item: &OutItem) -> bool {
+    let today = gs.orgs_page.door_live.today.unwrap_or(0);
+    let key = (item.org.clone(), item.to.clone());
+    let ran_out = gs.orgs_page.door().and_then(|r| r.held.get(&key)).is_some_and(|h| h.until <= today);
+    if ran_out {
+        gs.orgs_page.door_edit(|r| r.held.remove(&key));
+    }
+    ran_out
 }
 
 /// The passes a taken note carried (engine/org_mail.rs `take`, after the judge let it in), from
@@ -328,7 +352,10 @@ pub(crate) fn door_item(gs: &mut GuiState, item: &Value) -> bool {
         return true;
     }
     let pass = item.get("pass").and_then(Value::as_str);
-    let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok();
+    // My copy as a member sees it; where I am no member (yet), as the invitee sees the invitation
+    // (a member's fold holds the invitation's own entries, whose `prev` it lacks).
+    let me_b = hex::decode(&me).unwrap_or_default();
+    let st = org::fold(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok().filter(|s| door::is_member(s, &me_b)).or_else(|| org::fold_invitation(&org_id, gs.orgs_page.objects(&org_id), now_ms()).ok());
     let verdict = match gs.orgs_page.door() {
         Some(rec) => door::gate(rec, &seed, &me, &org_id, st.as_ref(), &inner.from, pass, now_ms()),
         None => Gate::Drop("no_store"),
@@ -370,43 +397,30 @@ pub(crate) fn on_refused(gs: &mut GuiState, frame: &Value) {
 }
 
 /// Turn the door off (`off`) or on for `who` (a member's key hex, or "all" for the whole
-/// organisation, which turns every member's switch with it). The record changes at once, so their
-/// notes are dropped from now; the relay is told now when connected, and at the next read otherwise.
+/// organisation: one row of its own, D5 *Kinds*, so turning it back on leaves each member's own
+/// switch as it was, BUG-497). The record changes at once, so their notes are dropped from now;
+/// the relay is told now when connected, and at the next read otherwise.
 pub(crate) fn set_switch(gs: &mut GuiState, org: &str, who: &str, off: bool) {
     let Some(seed) = gs.private_key_bytes.clone() else { return };
-    let mut keys = vec![who.to_string()];
-    if who == ORG_PASS_ALL {
-        if let Ok(st) = org::fold(org, gs.orgs_page.objects(org), now_ms()) {
-            keys.extend(st.members.values().map(|m| hex::encode(&m.key)).filter(|k| k != &gs.profile_public_key));
-        }
-    }
     let st = org::fold(org, gs.orgs_page.objects(org), now_ms()).ok();
-    for k in keys {
-        let serial = door::serial(&seed, org, &k);
+    let Some(frame) = gs.orgs_page.door_edit(|r| r.set_switch(org, who, off)) else { return };
+    {
+        let (k, revoke) = frame;
         // A key lost here keeps a removal row once its switch is back on: the relay brings back the
         // one beneath, and where none comes back the next read writes one (D5, *Kinds*).
-        let lost = st.as_ref().is_some_and(|s| hex::decode(&k).is_ok_and(|b| door::is_lost(s, &b)));
-        gs.orgs_page.door_edit(|r| {
-            let key = (org.to_string(), k.clone());
-            if !off && lost {
-                r.lost.insert(key.clone());
-            }
-            r.confirmed.remove(&key);
-            if off {
-                r.unswitch.remove(&key);
-                r.off.insert(key);
-            } else {
-                r.off.remove(&key);
-                r.unswitch.insert(key);
-            }
-        });
-        let frame = if off {
+        let lost = k != ORG_PASS_ALL && st.as_ref().is_some_and(|s| hex::decode(&k).is_ok_and(|b| door::is_lost(s, &b)));
+        if !revoke && lost {
+            gs.orgs_page.door_edit(|r| r.lost.insert((org.to_string(), k.clone())));
+        }
+        let serial = door::serial(&seed, org, &k);
+        let frame = if revoke {
             serde_json::json!({ "type": "cert_revoke", "serial": serial, "org": "switch" })
         } else {
             serde_json::json!({ "type": "cert_restore", "serial": serial, "org": "switch" })
         };
         send(gs, frame);
     }
+    gs.orgs_page.flush_store(); // the person's own act is written at once
     gs.orgs_page.door_live.ask = true;
 }
 

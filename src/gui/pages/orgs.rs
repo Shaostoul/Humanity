@@ -275,16 +275,29 @@ impl OrgsPage {
     pub(crate) fn take_out(&mut self, i: usize) -> Option<OutItem> {
         self.store.as_mut().and_then(|s| s.take_out(i))
     }
-    pub(crate) fn flush_store(&self) {
-        if let Some(s) = self.store.as_ref() {
+    /// Put a delivery that could not go yet back in its place, with the passes that joined it.
+    pub(crate) fn put_back(&mut self, i: usize, item: OutItem) {
+        if let Some(s) = self.store.as_mut() {
+            s.put_back(i, item);
+        }
+    }
+    /// Write what changed now (gui/orgs_store.rs: saved once per batch).
+    pub(crate) fn flush_store(&mut self) {
+        if let Some(s) = self.store.as_mut() {
             s.flush();
+        }
+    }
+    /// Write what changed when the batch is due (quiet for 250 ms, or 2 s since it began).
+    pub(crate) fn flush_due(&mut self, now: std::time::Instant) {
+        if let Some(s) = self.store.as_mut() {
+            s.flush_due(now);
         }
     }
     /// The organisation door's record (rung 0, gui/org_door.rs), when a store is open.
     pub(crate) fn door(&self) -> Option<&crate::gui::org_door::DoorRecord> {
         self.store.as_ref().map(|s| s.door())
     }
-    /// Change the door's record and save it at once (its own file).
+    /// Change the door's record (its own file, written with the batch).
     pub(crate) fn door_edit<T>(&mut self, f: impl FnOnce(&mut crate::gui::org_door::DoorRecord) -> T) -> Option<T> {
         self.store.as_mut().map(|s| s.door_edit(f))
     }
@@ -342,6 +355,7 @@ impl OrgsPage {
         // My other devices hold it too (rung 2).
         let me = hex::encode(keypair(seed).public_key());
         self.queue(org_mail::chunked(&id, &me, std::slice::from_ref(&id)));
+        self.flush_store(); // the person's own act is written at once
         Ok(id)
     }
 
@@ -383,6 +397,7 @@ impl OrgsPage {
             self.queue(items);
             self.door_owed(org_id, st, &act);
         }
+        self.flush_store(); // the person's own act is written at once
         Ok((o, refused))
     }
 
@@ -423,6 +438,7 @@ impl OrgsPage {
         let st = org::fold_invitation(&org_id, self.objects(&org_id), now_ms()).map_err(|_| "no_founding")?;
         let pending = st.open_invites(now_ms()).into_iter().find(|i| i.who == me && st.member(me).is_none()).map(|i| i.id.clone());
         self.pending_invite = pending.map(|i| (org_id.clone(), i));
+        self.flush_store();
         Ok((org_id, added))
     }
 

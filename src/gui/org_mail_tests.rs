@@ -47,28 +47,89 @@ impl Log {
 /// as the same objects in any order.
 ///
 /// Red first, 2026-11-15: with the limit in `note_texts` made a hundred times larger, every object
-/// went in one note and "seven objects of about 7 KB do not fit one note" failed.
+/// went in one note and "seven objects of about 7 KB do not fit one note" failed. (2026-12-09: the
+/// limit counts bytes as the sealed payload carries them, D6, so nineteen objects now.)
 #[test]
 fn a_change_goes_in_whole_notes_and_reads_back() {
     let (owner, a) = (key(1), key(2));
     let mut log = Log::found(&owner);
     log.join(&owner, &a, ADMIN);
-    for n in 0..4 {
+    for n in 0..16 {
         log.sign(&a, Act::Listing { name: format!("Al {n}"), level: Listing::Members });
     }
     let notes = note_texts(&log.org, &log.objects);
-    assert!(notes.len() >= 3, "seven objects of about 7 KB do not fit one note");
+    assert!(notes.len() >= 3, "nineteen objects of about 7 KB do not fit two notes");
     let mut back = Vec::new();
     for n in &notes {
         assert!(is_note(n));
         let (org, objs) = parse_note(n).expect("a note reads");
         assert_eq!(org, log.org);
         assert!(!objs.is_empty(), "every note carries an object");
-        assert!(n.len() <= NOTE_TEXT_MAX || objs.len() == 1, "a note is within the limit unless one object is alone");
+        assert!(carried_bytes(n) <= NOTE_BYTES_MAX || objs.len() == 1, "a note is within the limit unless one object is alone");
         back.extend(objs);
     }
     let ids = |v: &[Object]| v.iter().map(|o| o.object_id().unwrap().to_hex()).collect::<Vec<_>>();
     assert_eq!(ids(&back), ids(&log.objects));
+}
+
+/// PACKING BY BYTES, PASSES COUNTED (D6; BUG-491): real signed entries and real organisation passes
+/// (about 4,500 bytes each, the grantee's whole key in hex) packed together: every note stays within
+/// [`NOTE_BYTES_MAX`] as the sealed payload carries it, every pass goes exactly once, the objects
+/// read back in order, and passes for a forwarder alone go in bare notes of their own. At most a
+/// burst of notes goes for one delivery; the passes beyond it wait.
+/// Seen red 2026-12-09 with the old packer (every pass in the first note): "a note carrying passes
+/// stays within the limit: 196881 bytes".
+#[test]
+fn notes_are_packed_by_bytes_with_their_passes() {
+    use crate::gui::org_door::{passes_of, NotePass};
+    use humanity_protocol::pq_crypto::{build_org_pass, derive_dilithium_seed, org_pass_serial};
+    let (owner, a) = (key(1), key(2));
+    let mut log = Log::found(&owner);
+    log.join(&owner, &a, ADMIN);
+    for n in 0..16 {
+        log.sign(&a, Act::Listing { name: format!("Al {n}"), level: Listing::Members });
+    }
+    // Real passes: twelve members' passes for one newcomer, as a forwarder carries them.
+    let person = |n: u8| {
+        let seed = vec![n; 32];
+        let hex = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&seed)).public_key());
+        (seed, hex)
+    };
+    let (_, newcomer) = person(90);
+    let passes: Vec<NotePass> = (0..12u8)
+        .map(|i| {
+            let (seed, issuer) = person(100 + i);
+            let serial = org_pass_serial(&seed, &log.org, &newcomer);
+            let pass = build_org_pass(&seed, "united-humanity.us", &issuer, &newcomer, &serial, 20_830, 20_800).unwrap();
+            NotePass { from: Some(issuer), to: Some(newcomer.clone()), pass }
+        })
+        .collect();
+    assert!(passes[0].pass.len() > 4_000, "a pass with the grantee's key is about 4,500 bytes");
+    let notes = pack_notes(&log.org, &log.objects, &passes);
+    let mut back = Vec::new();
+    let mut carried = Vec::new();
+    for n in &notes {
+        let (_, objs) = parse_note(&n.text).expect("a note reads");
+        let ps = passes_of(&n.text);
+        let bytes = carried_bytes(&n.text);
+        assert!(bytes <= NOTE_BYTES_MAX || (objs.len() == 1 && ps.is_empty()), "a note carrying passes stays within the limit: {bytes} bytes");
+        assert_eq!(n.carries, !ps.is_empty(), "a note is marked as carrying passes exactly when it does");
+        back.extend(objs);
+        carried.extend(ps);
+    }
+    let ids = |v: &[Object]| v.iter().map(|o| o.object_id().unwrap().to_hex()).collect::<Vec<_>>();
+    assert_eq!(ids(&back), ids(&log.objects), "the objects read back in order");
+    assert_eq!(carried.len(), passes.len(), "every pass goes once");
+    assert!(passes.iter().all(|p| carried.contains(p)));
+    // A forwarder's note of passes alone: bare notes, each within the limit (one note of ten passes
+    // was a 139,930-byte frame, and the relay ended the connection).
+    let alone = pack_notes(&log.org, &[], &passes);
+    assert!(alone.len() >= 2, "twelve passes do not fit one note");
+    assert!(alone.iter().all(|n| carried_bytes(&n.text) <= NOTE_BYTES_MAX && n.carries));
+    // At most one note for this delivery: the passes that would need a second wait.
+    let (go, later) = passes_within(&log.org, &[], &passes, 1);
+    assert!(!later.is_empty() && go.len() + later.len() == passes.len(), "the passes past the burst wait");
+    assert_eq!(pack_notes(&log.org, &[], &go).len(), 1, "and what goes fits the burst");
 }
 
 /// A removed member stops receiving: the removal itself goes to them (so they learn it), nothing

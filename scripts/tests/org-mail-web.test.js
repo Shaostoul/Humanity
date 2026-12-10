@@ -32,12 +32,16 @@ async function deps() {
   return { org, mail, noble, blake3, d: { blake3, pqVerify } };
 }
 
-test('the marker and the note limit are the desktop app\'s', async () => {
+test('the marker and the note limits are the desktop app\'s', async () => {
   const { mail } = await deps();
   const rs = fs.readFileSync(path.join(REPO, 'src', 'net', 'dm_pq.rs'), 'utf8');
   assert.equal(rs.match(/pub const CTL_ORG: &str = "([^"]+)";/)[1], mail.CTL_ORG);
   const om = fs.readFileSync(path.join(REPO, 'src', 'gui', 'org_mail.rs'), 'utf8');
-  assert.equal(Number(om.match(/pub const NOTE_TEXT_MAX: usize = ([0-9_]+);/)[1].replace(/_/g, '')), mail.NOTE_TEXT_MAX);
+  const num = (name) => om.match(new RegExp(`pub const ${name}: usize = ([0-9_ +-]+);`))[1].replace(/_/g, '').split(/\s*-\s*/).map(Number).reduce((a, b) => a - b);
+  assert.equal(num('NOTE_BYTES_MAX'), mail.NOTE_BYTES_MAX, 'NOTE_BYTES_MAX');
+  assert.equal(num('FRAME_MAX'), mail.FRAME_MAX, 'FRAME_MAX');
+  assert.equal(num('CHUNK_IDS'), mail.CHUNK_IDS, 'CHUNK_IDS');
+  assert.equal(num('PARKED_MAX'), mail.PARKED_MAX, 'PARKED_MAX');
   const chat = fs.readFileSync(path.join(REPO, 'web', 'chat', 'crypto.js'), 'utf8');
   assert.equal(chat.match(/const CTL_ORG = '([^']+)';/)[1], mail.CTL_ORG, 'the chat swallows the same marker');
 });
@@ -101,7 +105,8 @@ test('a change goes in whole notes no longer than the limit', async () => {
   for (const t of notes) {
     const objs = mail.parseNote(t).objects;
     assert.ok(objs.length >= 1);
-    assert.ok(t.length <= mail.NOTE_TEXT_MAX || objs.length === 1);
+    // Counted as it is carried: the bytes of its JSON string, quotes and escapes included (D6).
+    assert.ok(mail.carriedBytes(t) <= mail.NOTE_BYTES_MAX || objs.length === 1);
   }
   assert.equal(notes.flatMap((t) => mail.parseNote(t).objects).length, all.length);
 });
@@ -147,7 +152,9 @@ function orgsMailbox(hw) {
     mail: { ref: null, after: 0, session: { send: (f) => sent.push(f) } },
     newRef: () => 'orgs-ref-' + ++refs,
     takeEnvelope: async (content) => { taken.push(content); return true; },
+    door: { today: null, budget: null },
     saveBody: async () => {},
+    saveNow: async () => {},
     render: () => {},
     pump: () => { pumped++; },
   };
@@ -211,8 +218,9 @@ test('BUG-466: a resync fetches the mailbox again, and a note on its way goes ba
   const p = orgsMailbox(n0);
   const item = { org: 'org-1', to: 'b2'.repeat(32), ids: ['obj-1'] };
   p.ctx.kept.outbox = [];
-  p.ctx.mail.sent = new Map([['orgs-ref-a', item], ['orgs-ref-b', item]]); // one item, two notes
+  p.ctx.mail.sent = new Map([['orgs-ref-a', { it: item, at: 0 }], ['orgs-ref-b', { it: item, at: 0 }]]); // one item, two notes
   p.ctx.queue = orgsFunction(p.ctx, 'function queue(');
+  p.ctx.unanswered = orgsFunction(p.ctx, 'function unanswered(');
   const resync = orgsFunction(p.ctx, 'function resync(');
   resync();
   assert.deepEqual(p.fetches().map((f) => f.after_id), [n0], 'the mailbox is fetched again from the read position');
@@ -222,4 +230,206 @@ test('BUG-466: a resync fetches the mailbox again, and a note on its way goes ba
   assert.equal(p.pumped(), 1, 'and goes once that fetch is read');
   const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
   assert.match(src, /msg\.type === 'resync'\) inOrder\(\(\) => resync\(\)\)/, "the page's socket hands `resync` to it, in order with the mail");
+});
+
+// ── The organisation door's delivery on the page (BUG-491, BUG-492, BUG-493; D4, D6 and D10 of
+// docs/reference/research/2026-12-08-org-round8/design.md, v16). The page's own pump, sealedPut,
+// doorFields, queue, unanswered and answer, taken from orgs-app.js as written, as above. ──────────
+
+const DOOR_DAY = 20_800;
+const T_DOOR = 1_800_000_000_000;
+
+/** A person from a 32-byte seed, derived as /chat/pq.js pqDeriveIdentity derives. */
+function person(x, n) {
+  const enc = new TextEncoder();
+  const seed = new Uint8Array(32).fill(n);
+  const dil = x.noble.blake3.create({ context: enc.encode('hum/dilithium3/v1'), dkLen: 32 }).update(seed).digest();
+  const kp = x.noble.ml_dsa65.keygen(dil);
+  // Hedged, as /chat/pq.js pqSignMessage signs (passes need no byte identity, v16).
+  const sign = (b) => x.noble.ml_dsa65.sign(b, kp.secretKey);
+  return { seed, pub: kp.publicKey, secret: kp.secretKey, hex: Buffer.from(kp.publicKey).toString('hex'), keys: x.door.passKeys(seed, x.noble.blake3), sign };
+}
+
+/** The page's pump for `fa` writing to `nu` (whose pass `fa` holds), the relay played by the test:
+ *  every frame sent, and each opened (ML-KEM-768 and AES-256-GCM, the real primitives at their real
+ *  sizes; the key derivation, which changes no size, is left out). */
+function doorPump(x, fa, nu, logs, nuPass) {
+  const enc = new TextEncoder();
+  const kyber = x.noble.ml_kem768.keygen(new Uint8Array(64).fill(2));
+  const b64 = (u8) => Buffer.from(u8).toString('base64');
+  const frames = [];
+  const ctx = {
+    Date, console, TextEncoder, btoa, setTimeout,
+    mail: { session: { send: (f) => { frames.push(JSON.stringify(f)); return true; } }, bound: true, ref: null, sent: new Map(), asked: new Set(), unreachable: new Set(), pumping: false },
+    kept: { outbox: [], logs, pins: {} },
+    door: { today: DOOR_DAY, rec: x.door.newRecord(), spent: [DOOR_DAY, 0], budget: null },
+    mods: { om: x.mail, door: x.door },
+    deps: async () => ({ org: x.org, om: x.mail, blake3: x.blake3 }),
+    me: async () => ({ hex: fa.hex, pub: fa.pub, id: { dilithiumSecret: fa.secret } }),
+    dmKeys: async () => ({ kyberPublicB64: 'mine' }),
+    window: {
+      HosKeyCard: { sealingKey: (_pins, to) => (to === nu.hex ? b64(kyber.publicKey) : null) },
+      pqSignMessage: async (sk, bytes) => x.noble.ml_dsa65.sign(bytes, sk),
+      pqDmSeal: async (pubB64, plaintext) => {
+        const { cipherText, sharedSecret } = x.noble.ml_kem768.encapsulate(Buffer.from(pubB64, 'base64'));
+        const key = await crypto.subtle.importKey('raw', sharedSecret, { name: 'AES-GCM' }, false, ['encrypt']);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext)));
+        return { ek_ct_b64: b64(cipherText), nonce_b64: b64(iv), ct_b64: b64(ct) };
+      },
+    },
+    waitsForReserve: () => false,
+    passesFor: async (_m, it) => (Array.isArray(it.passes) ? it.passes.slice() : []),
+    doorTick: () => {},
+    pause: async () => {},
+    saveBody: async () => {},
+    render: () => {},
+    BURST: 6,
+    ANSWER_WAIT_MS: 120000,
+  };
+  let refs = 0;
+  ctx.newRef = () => 'orgs-' + String(++refs).padStart(24, '0');
+  vm.createContext(ctx);
+  ctx.b64 = b64; // the page's b64 is a one-line btoa of the bytes
+  ctx.queue = orgsFunction(ctx, 'function queue(');
+  ctx.unanswered = orgsFunction(ctx, 'function unanswered(');
+  ctx.sealedPut = orgsFunction(ctx, 'async function sealedPut(');
+  ctx.doorFields = orgsFunction(ctx, 'function doorFields(');
+  ctx.pump = orgsFunction(ctx, 'async function pump(');
+  const open = async (frame) => {
+    const env = JSON.parse(JSON.parse(frame).content);
+    const shared = x.noble.ml_kem768.decapsulate(Buffer.from(env.ek_ct_b64, 'base64'), kyber.secretKey);
+    const key = await crypto.subtle.importKey('raw', shared, { name: 'AES-GCM' }, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(env.nonce_b64, 'base64') }, key, Buffer.from(env.ct_b64, 'base64'));
+    return JSON.parse(new TextDecoder().decode(plain)).text;
+  };
+  return { ctx, frames, open, held: () => x.door.keepHeld(ctx.door.rec, Object.keys(logs)[0], nu.hex, fa.hex, nuPass, DOOR_DAY, x.pqVerify) };
+}
+
+async function doorDeps() {
+  const base = await deps();
+  const door = await import(pathToFileURL(path.join(REPO, 'web', 'shared', 'org-door.js')).href);
+  const pqVerify = async (pub, msg, sig) => !!base.noble.ml_dsa65.verify(sig, msg, pub);
+  return { ...base, door, pqVerify };
+}
+
+// D10'S FRAME-SIZE TEST, website (BUG-491; D6; rung 0's acceptance, v16): a delivery of 62 waiting
+// passes and no changes (a forwarder's week, as v16-pass-packing models it), then one of 7 real
+// changes (a full note) with 10 passes, signed by the production signer and sealed: every frame
+// the page sends is at most FRAME_MAX (131,072 less 8,192 of room: the relay ends the connection of
+// a socket whose message passes 131,072 bytes), and every pass and change arrives. A note left
+// unanswered two minutes goes again.
+// Seen red 2026-12-09 with packNotes putting every pass in the first note (the build's packing):
+// "every pass arrives" (actual 0 of 62: each over-limit frame held back by the send guard; before
+// the guard, the relay ended the connection).
+test('BUG-491: no frame the page sends passes the limit, however many passes wait', async () => {
+  const x = await doorDeps();
+  const [fa, nu] = [person(x, 1), person(x, 2)];
+  const roles = x.org.roleBookFrom(JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'orgs', 'roles.json'), 'utf8'))).roles;
+  const f = await x.org.buildFounding({ name: 'Cart crew', about: '', directory: 'members', roles }, { authorPublicKey: fa.pub, sign: fa.sign, blake3: x.blake3, createdAt: T_DOOR });
+  const orgId = f.objectId;
+  const subs = [f.submission];
+  for (let i = 1; i < 7; i++) {
+    const st = (await x.org.fold(orgId, subs, T_DOOR + i * 1000, x.d)).state;
+    const e = await x.org.buildEntry(orgId, { act: 'settings', about: 'Saturday cans, week ' + i + '. ' + 'x'.repeat(900) }, { authorPublicKey: fa.pub, sign: fa.sign, blake3: x.blake3, createdAt: T_DOOR + i * 1000, prev: st.heads });
+    subs.push(e.submission);
+  }
+  const ids = subs.map((s) => x.org.objectIdOf(s, x.blake3));
+  const passFor = async (issuer, grantee) => x.door.buildPass(issuer.sign, { aud: 'united-humanity.us', me: issuer.hex, grantee: grantee.hex, serial: x.door.serialOf(issuer.keys, orgId, grantee.hex, x.noble.blake3), until: DOOR_DAY + 180, today: DOOR_DAY });
+  const members = [];
+  for (let i = 0; i < 62; i++) members.push(person(x, 10 + i));
+  const waiting = [];
+  for (const m of members) waiting.push({ pass: await passFor(m, nu), from: m.hex });
+  const p = doorPump(x, fa, nu, { [orgId]: subs }, await passFor(nu, fa));
+  assert.ok(await p.held(), 'set up: the page holds the recipient\'s pass');
+  const arrived = async (from) => {
+    const got = { passes: [], ids: [] };
+    for (const fr of p.frames.slice(from)) {
+      assert.ok(fr.length <= x.mail.FRAME_MAX, `a frame of ${fr.length} bytes stays under the relay's limit`);
+      const put = JSON.parse(fr);
+      assert.equal(typeof put.org_pass, 'string', 'each note goes through the door');
+      const text = await p.open(fr);
+      const carried = x.door.passesOf(text);
+      assert.equal(put.carries_pass === true, carried.length > 0, 'marked as carrying passes exactly when it does');
+      got.passes.push(...carried.map((c) => c.pass));
+      got.ids.push(...x.mail.parseNote(text).objects.map((s) => x.org.objectIdOf(s, x.blake3)));
+    }
+    return got;
+  };
+  p.ctx.queue([{ org: orgId, to: nu.hex, ids: [], passes: waiting }]);
+  await p.ctx.pump();
+  let got = await arrived(0);
+  assert.equal(got.passes.length, 62, 'every pass arrives');
+  assert.ok(waiting.every((w) => got.passes.includes(w.pass)), 'each one');
+  assert.equal(p.ctx.kept.outbox.length, 0, 'nothing waits');
+  console.log(`62 passes: ${p.frames.length} frames, the largest ${Math.max(...p.frames.map((fr) => fr.length))} bytes`);
+  const before = p.frames.length;
+  p.ctx.queue([{ org: orgId, to: nu.hex, ids, passes: waiting.slice(0, 10) }]);
+  await p.ctx.pump();
+  got = await arrived(before);
+  assert.equal(got.passes.length, 10, 'with seven changes, every pass arrives');
+  assert.ok(ids.every((id) => got.ids.includes(id)), 'and every change');
+  console.log(`7 changes and 10 passes: ${p.frames.length - before} frames of ${p.frames.slice(before).map((fr) => fr.length).join(', ')} bytes`);
+  // No answer in two minutes: the note goes again.
+  const [ref, sent] = [...p.ctx.mail.sent][0];
+  sent.at = Date.now() - 120_001;
+  const again = p.frames.length;
+  await p.ctx.pump();
+  assert.ok(p.frames.length > again && !p.ctx.mail.sent.has(ref), 'a note left unanswered two minutes goes again');
+});
+
+// PASSES JOIN A WAITING DELIVERY (BUG-493): passes routed to a forwarder whose delivery waits ride
+// on it; none is dropped, none repeated. The critic's orgdel15-queue-dedup.js routed 62 passes and
+// found one delivery carrying one.
+// Seen red 2026-12-09 with queue as the build had it (a delivery for the same recipient and entries
+// dropped whole): "every pass rides on the waiting delivery, once" (actual 1, expected 62).
+test('BUG-493: passes routed to a waiting delivery ride on it, never dropped', () => {
+  const ctx = { kept: { outbox: [] } };
+  vm.createContext(ctx);
+  const queue = orgsFunction(ctx, 'function queue(');
+  const to = 'b2'.repeat(32);
+  for (let i = 0; i < 62; i++) queue([{ org: 'o1', to, ids: [], passes: [{ pass: 'p' + i, from: 'a' + i }] }]);
+  queue([{ org: 'o1', to, ids: [], passes: [{ pass: 'p0', from: 'a0' }] }]);
+  assert.equal(ctx.kept.outbox.length, 1, 'one delivery');
+  assert.equal(ctx.kept.outbox[0].passes.length, 62, 'every pass rides on the waiting delivery, once');
+  queue([{ org: 'o1', to, ids: ['e1'], passes: [] }]);
+  assert.equal(ctx.kept.outbox.length, 2, 'a delivery of entries is its own');
+});
+
+// A REFUSED DOOR NOTE (BUG-492; D4): while the pass I hold is within the relay's day, a reach
+// refusal means they withdrew it: the note does not go round by the ordinary way, they are listed
+// as not reachable, and the passes it forwarded go back on the waiting list (a pass leaves it only
+// once its note is put). Once the pass ran out by the relay's day, the refusal forgets it and the
+// note goes again.
+// Seen red 2026-12-09 with answer as the build had it (every reach refusal forgetting the pass and
+// queueing the note): "a withdrawn pass sends nothing round the ordinary way" (actual 1).
+test('BUG-492: a refused door note does not go round by the ordinary way, and its passes wait again', async () => {
+  const x = await doorDeps();
+  const ctx = {
+    kept: { outbox: [] },
+    mail: { sent: new Map(), unreachable: new Set() },
+    door: { today: DOOR_DAY, rec: x.door.newRecord() },
+    mods: { door: x.door },
+    render: () => {}, saveDoor: async () => {}, setTimeout: () => {}, pump: () => {},
+  };
+  vm.createContext(ctx);
+  ctx.queue = orgsFunction(ctx, 'function queue(');
+  const answer = orgsFunction(ctx, 'function answer(');
+  const [o, to] = ['o1', 'b2'.repeat(32)];
+  const k = x.door.pairKey(o, to);
+  ctx.door.rec.held.set(k, { pass: 'theirs', serial: 's', until: DOOR_DAY + 20 });
+  const forwarded = [{ pass: 'p1', from: 'a1'.repeat(32) }, { pass: 'p2', to: 'c3'.repeat(32) }];
+  ctx.mail.sent.set('r1', { it: { org: o, to, ids: ['e1'], passes: [...forwarded, { pass: 'mine' }] }, at: 0 });
+  answer({ type: 'dm_put_refused', ref: 'r1', reason: 'reach' });
+  assert.equal(ctx.kept.outbox.length, 0, 'a withdrawn pass sends nothing round the ordinary way');
+  assert.ok(ctx.mail.unreachable.has(o + '|' + to), 'they are listed as not reachable');
+  assert.ok(ctx.door.rec.held.has(k), 'the pass is kept');
+  assert.deepEqual(ctx.door.rec.forward.get(k).map((q) => q.pass), ['p1', 'p2'], 'the passes it forwarded wait again; mine waits in given');
+  ctx.door.today = DOOR_DAY + 20;
+  ctx.mail.sent.set('r2', { it: { org: o, to, ids: ['e1'], passes: [] }, at: 0 });
+  answer({ type: 'dm_put_refused', ref: 'r2', reason: 'reach' });
+  assert.ok(!ctx.door.rec.held.has(k), 'a pass that ran out by the relay\'s day is forgotten');
+  assert.equal(ctx.kept.outbox.length, 1, 'and the note goes again the ordinary way');
+  const src = fs.readFileSync(path.join(REPO, 'web', 'pages', 'orgs-app.js'), 'utf8');
+  assert.match(src, /if \(!bound && mail\.bound && kept\) \{ unanswered\(\); saveBody\(\); \}/, 'a connection that ended sends its unanswered notes again');
 });

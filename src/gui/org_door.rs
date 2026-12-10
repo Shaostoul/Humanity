@@ -128,11 +128,15 @@ pub struct DoorRecord {
     pub given: BTreeMap<(String, String), Given>,
     /// (org, issuer hex) -> the pass they gave me.
     pub held: BTreeMap<(String, String), Held>,
-    /// (org, grantee hex or "all") I turned off.
+    /// (org, grantee hex or "all") I turned off: each member's own switch, and the whole
+    /// organisation's, a row of its own under the serial of "all" (D5, *Kinds*: turning "all" back
+    /// on deletes only that row, so a member turned off one by one stays off, BUG-497).
     pub off: BTreeSet<(String, String)>,
-    /// Switches the relay was seen holding (a switch row read back): one later missing was turned
-    /// back on by another device of mine.
-    pub confirmed: BTreeSet<(String, String)>,
+    /// Switches the relay was seen holding (a switch row read back), with that row's `org_until`:
+    /// one later missing while that day is still ahead was turned back on by another device of
+    /// mine; one missing after it ran out at the relay is written again (BUG-496: a device away
+    /// longer than the row's days read it as turned back on, and minted a pass).
+    pub confirmed: BTreeMap<(String, String), i64>,
     /// Switches turned back on here that the relay may still hold (turned on while offline): the
     /// next read restores them rather than adopting them.
     pub unswitch: BTreeSet<(String, String)>,
@@ -158,7 +162,7 @@ impl DoorRecord {
             "given": self.given.iter().map(|((o, w), g)| json!({ "org": o, "who": w, "serial": g.serial, "until": g.until, "pass": g.pass, "sent_day": g.sent_day, "used": g.used })).collect::<Vec<_>>(),
             "held": self.held.iter().map(|((o, w), h)| json!({ "org": o, "who": w, "serial": h.serial, "until": h.until, "pass": h.pass })).collect::<Vec<_>>(),
             "off": self.off.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
-            "confirmed": self.confirmed.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
+            "confirmed": self.confirmed.iter().map(|((o, w), u)| json!({ "org": o, "who": w, "until": u })).collect::<Vec<_>>(),
             "unswitch": self.unswitch.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
             "owed": self.owed.iter().map(|((o, w), d)| json!({ "org": o, "who": w, "days": d })).collect::<Vec<_>>(),
             "lost": self.lost.iter().map(|(o, w)| json!({ "org": o, "who": w })).collect::<Vec<_>>(),
@@ -184,7 +188,7 @@ impl DoorRecord {
             r.held.insert(k, Held { serial: serial.into(), until, pass: pass.into() });
         }
         r.off = list("off").iter().filter_map(pair_key).collect();
-        r.confirmed = list("confirmed").iter().filter_map(pair_key).collect();
+        r.confirmed = list("confirmed").iter().filter_map(|c| Some((pair_key(c)?, c["until"].as_i64().unwrap_or(0)))).collect();
         r.unswitch = list("unswitch").iter().filter_map(pair_key).collect();
         r.owed = list("owed").iter().filter_map(|o| Some((pair_key(o)?, o["days"].as_i64()?))).collect();
         r.lost = list("lost").iter().filter_map(pair_key).collect();
@@ -206,6 +210,25 @@ impl DoorRecord {
     /// Whether the door is off for `who`'s notes of `org` (the whole organisation, or that member).
     pub fn is_off(&self, org: &str, who: &str) -> bool {
         self.off.contains(&(org.to_string(), ORG_PASS_ALL.to_string())) || self.off.contains(&(org.to_string(), who.to_string()))
+    }
+
+    /// Turn the door off (`off`) or on for `who` (a member's key hex, or "all" for the whole
+    /// organisation) in `org`. The switch is one row: the member's own, or the organisation's under
+    /// the serial of "all" (D5, *Kinds*). Turning "all" back on deletes only the "all" row, so a
+    /// member turned off one by one stays off (BUG-497: every member's switch was cleared with it).
+    /// Returns the frame to send: (serial owner `who`, true for `cert_revoke`, false for
+    /// `cert_restore`).
+    pub fn set_switch(&mut self, org: &str, who: &str, off: bool) -> (String, bool) {
+        let k = (org.to_string(), who.to_string());
+        self.confirmed.remove(&k);
+        if off {
+            self.unswitch.remove(&k);
+            self.off.insert(k);
+        } else {
+            self.off.remove(&k);
+            self.unswitch.insert(k);
+        }
+        (who.to_string(), off)
     }
 
     /// The pass `issuer` gave me for `org`, while it is good on `today`.
@@ -274,42 +297,117 @@ pub fn is_lost(st: &OrgState, key: &[u8]) -> bool {
     !is_member(st, key) && ever_joined(st, key) && !left(st, key)
 }
 
-/// The keys current in `before` (beside me) that are lost in `after` (D5, *Removal rows follow
-/// membership*). A key that left is not lost; an invitee who never joined is not either.
+/// Every key `st`'s history knows: its members, its founder, and everyone whose acceptance it holds
+/// (applied or not).
+fn known_keys(st: &OrgState) -> BTreeSet<Vec<u8>> {
+    let mut keys: BTreeSet<Vec<u8>> = st.members.values().map(|m| m.key.clone()).collect();
+    keys.insert(st.founder.clone());
+    keys.extend(st.log.iter().filter(|l| matches!(l.act, Some(Act::Accept { .. }))).map(|l| l.actor.clone()));
+    keys
+}
+
+/// Whether `key` appears anywhere in `st`'s history (signer or subject of an entry, or founder).
+fn seen(st: &OrgState, key: &[u8]) -> bool {
+    st.founder == key || st.log.iter().any(|l| l.actor == key || l.subject.as_deref() == Some(key))
+}
+
+/// The keys (beside me) that are lost in `after` and were not lost in `before` (D5, *Removal rows
+/// follow membership*), over every key `after` knows, "even when it stores the joining and the loss
+/// together" (BUG-501: only keys current in `before` were looked at, so a member whose joining and
+/// removal arrived in one merge kept an open door). A key that left is not lost; an invitee who
+/// never joined is not either.
 pub fn turned_lost(before: &OrgState, after: &OrgState, me: &[u8]) -> Vec<Vec<u8>> {
     if !is_member(before, me) && !is_member(after, me) {
         return Vec::new();
     }
-    before.members.values().filter(|m| m.key.as_slice() != me && is_lost(after, &m.key)).map(|m| m.key.clone()).collect()
+    known_keys(after).into_iter().filter(|k| k.as_slice() != me && is_lost(after, k) && !is_lost(before, k)).collect()
 }
 
-/// The entries that keep `key` lost in `st`, newest first (the tag of a removal row names the first,
-/// D5). Rung 0's reading of "keeping entry": the applied removals of `key`, the withdrawal of the
-/// invitation it accepted, and the entries that voided its inviter (a removal or a reassignment of
-/// the inviter); when none of these is found (a void of a void), the newest applied removal or
-/// reassignment. The full rule (X2's catch-up, volumes' summaries) lands with later rungs.
-pub fn keeping_entries(st: &OrgState, key: &[u8]) -> Vec<String> {
-    let accepted: Option<&str> = st.log.iter().rev().find_map(|l| match &l.act {
-        Some(Act::Accept { invite }) if l.actor == key => Some(invite.as_str()),
-        _ => None,
-    });
-    let inviter: Option<&[u8]> = accepted.and_then(|i| st.invites.get(i)).map(|i| i.by.as_slice());
-    let mut out: Vec<String> = st
-        .log
-        .iter()
-        .rev()
-        .filter(|l| l.refused.is_none())
-        .filter(|l| match &l.act {
-            Some(Act::Remove { who }) => who == key || inviter.is_some_and(|b| b == who.as_slice()),
-            Some(Act::Withdraw { invite }) => accepted == Some(invite.as_str()),
-            Some(Act::Assign { who, .. }) => inviter.is_some_and(|b| b == who.as_slice()),
-            _ => false,
-        })
-        .map(|l| l.entry_id.clone())
-        .collect();
-    if out.is_empty() {
-        out = st.log.iter().rev().filter(|l| l.refused.is_none() && matches!(l.act, Some(Act::Remove { .. }) | Some(Act::Assign { .. }))).map(|l| l.entry_id.clone()).take(1).collect();
+/// Whether an act takes `key`'s standing away: a removal of them, or a reassignment of their role.
+fn against(act: &Option<Act>, key: &[u8]) -> bool {
+    matches!(act, Some(Act::Remove { who }) | Some(Act::Assign { who, .. }) if who.as_slice() == key)
+}
+
+/// The KEEPING ENTRIES of `key` in `st` (D5): the entries that keep it lost, newest stored first
+/// (`stored`: this device's entry ids in the order it stored them; ids it lacks count as oldest, and
+/// with `stored` empty the fold's order stands in). A removal row's tag names the first. Exactly
+/// D5's list (BUG-495: removals since undone by a rejoin, any removal or reassignment of the
+/// inviter, and a fallback to anyone's newest removal were named too, so a device behind on the real
+/// loss could match the tag and delete the row):
+/// - a loss in force: an applied removal of `key` after its last applied joining (its last applied
+///   acceptance, or the founding), or an applied withdrawal of the invitation of an acceptance of
+///   its after that joining;
+/// - its joining voided: for an acceptance voided by a checkpoint against the key, that checkpoint;
+///   for one whose invitation was voided or whose inviter could no longer invite, the applied
+///   removals and reassignments of that inviter;
+/// - a void of a void, to any depth: for each keeping entry, an applied removal or reassignment of
+///   the signer of an entry that would have taken that keeping entry's signer's standing away and
+///   was refused because its own signer had lost standing (voided, not a member, lacking the
+///   permission or the rank), so the loss stands again.
+pub fn keeping_entries(st: &OrgState, key: &[u8], stored: &[String]) -> Vec<String> {
+    if !is_lost(st, key) {
+        return Vec::new();
     }
+    let joined = st.log.iter().rposition(|l| l.refused.is_none() && l.actor == key && matches!(l.act, Some(Act::Accept { .. })));
+    let from = match joined {
+        Some(at) => at + 1,
+        None if st.founder == key => 1,
+        None => 0,
+    };
+    let later = &st.log[from.min(st.log.len())..];
+    let accepts: Vec<(&str, Option<humanity_protocol::org::Refusal>)> = later
+        .iter()
+        .filter(|l| l.actor == key)
+        .filter_map(|l| match &l.act {
+            Some(Act::Accept { invite }) => Some((invite.as_str(), l.refused)),
+            _ => None,
+        })
+        .collect();
+    let mut keep: BTreeSet<String> = BTreeSet::new();
+    for l in later.iter().filter(|l| l.refused.is_none()) {
+        let loss = match &l.act {
+            Some(Act::Remove { who }) => who == key,
+            Some(Act::Withdraw { invite }) => accepts.iter().any(|(i, _)| i == invite),
+            _ => false,
+        };
+        if loss {
+            keep.insert(l.entry_id.clone());
+        }
+    }
+    use humanity_protocol::org::Refusal;
+    for (invite, why) in &accepts {
+        // The joining itself voided (a checkpoint against the key): that checkpoint.
+        if matches!(why, Some(Refusal::Voided)) {
+            keep.extend(st.log.iter().filter(|l| l.refused.is_none() && against(&l.act, key)).map(|l| l.entry_id.clone()));
+            continue;
+        }
+        // Its invitation voided, or its inviter no longer able to invite: what took the inviter's
+        // standing away.
+        if !matches!(why, Some(Refusal::NoSuchInvite) | Some(Refusal::InviterCannot)) {
+            continue;
+        }
+        let Some(inviter) = st.log.iter().find(|l| l.entry_id == *invite).map(|l| l.actor.clone()) else { continue };
+        keep.extend(st.log.iter().filter(|l| l.refused.is_none() && against(&l.act, &inviter)).map(|l| l.entry_id.clone()));
+    }
+    let actor = |id: &str| st.log.iter().find(|l| l.entry_id == id).map(|l| l.actor.clone());
+    // The refusals that mean the signer had lost standing (removed or demoted) when it signed.
+    let stopping = |r: Option<Refusal>| matches!(r, Some(Refusal::Voided) | Some(Refusal::NotAMember) | Some(Refusal::LacksPermission) | Some(Refusal::RankTooLow));
+    let mut todo: Vec<String> = keep.iter().cloned().collect();
+    while let Some(e) = todo.pop() {
+        let Some(signer) = actor(&e) else { continue };
+        let stopped: Vec<Vec<u8>> = st.log.iter().filter(|l| stopping(l.refused) && against(&l.act, &signer)).map(|l| l.actor.clone()).collect();
+        for d in stopped {
+            for l in st.log.iter().filter(|l| l.refused.is_none() && against(&l.act, &d)) {
+                if keep.insert(l.entry_id.clone()) {
+                    todo.push(l.entry_id.clone());
+                }
+            }
+        }
+    }
+    let at_stored: BTreeMap<&str, usize> = stored.iter().enumerate().map(|(i, id)| (id.as_str(), i + 1)).collect();
+    let at_fold: BTreeMap<&str, usize> = st.log.iter().enumerate().map(|(i, l)| (l.entry_id.as_str(), i)).collect();
+    let mut out: Vec<String> = keep.into_iter().collect();
+    out.sort_by_key(|id| std::cmp::Reverse(if stored.is_empty() { at_fold.get(id.as_str()).copied().unwrap_or(0) } else { at_stored.get(id.as_str()).copied().unwrap_or(0) }));
     out
 }
 
@@ -325,7 +423,14 @@ pub enum Gate {
 }
 
 /// The gate for a door note (D3): from `from` (key hex) carrying organisation `org`'s note, which
-/// came through pass serial `pass` (None: a self-copy), into my copy `st` of it (None: not held).
+/// came through pass serial `pass` (None: a self-copy), into my copy `st` of it (None: not held;
+/// the member's fold where I am a member, else the invitation's fold, `org::fold_invitation`).
+/// Taken only from my own key, a current member (or an open invitee or handover recipient), or a
+/// key my copy has never seen (its joining has not reached me yet; rung 2's judge parks it). A key
+/// that lost membership here is dropped and its serial marked; one that left, or whose joining was
+/// refused, is dropped (BUG-498: any key not lost was taken). Before I am a member, only while an
+/// invitation for me stands, and only from its inviter, a member in my stored copy, or my
+/// forwarder (a member whose pass I hold).
 pub fn gate(rec: &DoorRecord, seed: &[u8], me: &str, org: &str, st: Option<&OrgState>, from: &str, pass: Option<&str>, now_ms: u64) -> Gate {
     if from == me {
         return Gate::Take; // a self-copy: my own key
@@ -343,14 +448,45 @@ pub fn gate(rec: &DoorRecord, seed: &[u8], me: &str, org: &str, st: Option<&OrgS
         if is_member(st, &from_b) || st.open_invites(now_ms).iter().any(|i| i.who == from_b) || st.open_transfer(now_ms).is_some_and(|t| t.who == from_b) {
             return Gate::Take;
         }
-        return if is_lost(st, &from_b) { Gate::DropAndMark } else { Gate::Take }; // unknown yet: rung 2 parks it
+        if is_lost(st, &from_b) {
+            return Gate::DropAndMark;
+        }
+        return if seen(st, &from_b) { Gate::Drop("not_a_member") } else { Gate::Take };
     }
-    // Not a member: only while an invitation for me is open (from its inviter, forwarder or anyone
-    // my stored copy counts as a member); after leaving or removal, door notes are dropped.
-    if st.open_invites(now_ms).iter().any(|i| i.who == me_b) || (!ever_joined(st, &me_b) && st.invites.values().any(|i| i.who == me_b && !i.withdrawn)) {
+    // Not a member: only while an invitation for me is open; after leaving or removal, door notes
+    // are dropped.
+    let invited = st.open_invites(now_ms).iter().any(|i| i.who == me_b) || (!ever_joined(st, &me_b) && st.invites.values().any(|i| i.who == me_b && !i.withdrawn));
+    if !invited {
+        return Gate::Drop("not_a_member");
+    }
+    let inviter = st.invites.values().any(|i| i.who == me_b && i.by == from_b);
+    if inviter || is_member(st, &from_b) || rec.held.contains_key(&(org.to_string(), from.to_string())) {
+        Gate::Take
+    } else {
+        Gate::Drop("not_from_the_organisation")
+    }
+}
+
+/// The gate for an organisation note that came by the ORDINARY path, with no pass (a friend, or a
+/// member whose setting is "anyone"; engine/org_mail.rs `screens_dm`, the website's
+/// `takeEnvelope`): the door's switches and losses hold here too (BUG-492). A note from a sender I
+/// turned off (or of an organisation I turned off for everyone) is dropped, and so is one from a
+/// key that lost membership in my copy while I am a member there. Everything else goes on to rung
+/// 2's judge, which still decides what merges (an invitation for me, a member's note, a parked
+/// note from a key not known yet).
+pub fn ordinary_gate(rec: &DoorRecord, me: &str, org: &str, st: Option<&OrgState>, from: &str, now_ms: u64) -> Gate {
+    if from == me {
         return Gate::Take;
     }
-    Gate::Drop("not_a_member")
+    if rec.is_off(org, from) {
+        return Gate::Drop("switched_off");
+    }
+    let (Some(st), Ok(me_b), Ok(from_b)) = (st, hex::decode(me), hex::decode(from)) else { return Gate::Take };
+    let back = st.open_invites(now_ms).iter().any(|i| i.who == from_b) || st.open_transfer(now_ms).is_some_and(|t| t.who == from_b);
+    if is_member(st, &me_b) && !back && is_lost(st, &from_b) {
+        return Gate::DropAndMark;
+    }
+    Gate::Take
 }
 
 /// One organisation row as `cert_list` gives it.
@@ -383,24 +519,30 @@ pub struct Plan {
     pub resend: Vec<(String, String)>,
 }
 
-/// Decide what a read of my rows leads to. `orgs` is each organisation I hold, folded; `rows` the
-/// relay's answer and `today` its day.
-pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, OrgState)], rows: &[Row], today: i64) -> Plan {
+/// Decide what a read of my rows leads to. `orgs` is each organisation I hold, folded; `stored`
+/// each one's entry ids in the order this device stored them (for naming the newest keeping entry;
+/// an organisation missing from it falls back to the fold's order); `rows` the relay's answer and
+/// `today` its day.
+pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, OrgState)], stored: &BTreeMap<String, Vec<String>>, rows: &[Row], today: i64) -> Plan {
     let mut plan = Plan::default();
     let Ok(me_b) = hex::decode(me) else { return plan };
     let by_serial: BTreeMap<&str, &Row> = rows.iter().map(|r| (r.serial.as_str(), r)).collect();
     let mut row_count = rows.len();
+    let none: Vec<String> = Vec::new();
     for (org, st) in orgs {
         if !is_member(st, &me_b) {
             continue;
         }
         let ids: Vec<&str> = st.log.iter().map(|l| l.entry_id.as_str()).collect();
+        let order = stored.get(org).unwrap_or(&none);
         // Every key this organisation's history knows beside me (members, former members).
         let mut keys: BTreeSet<Vec<u8>> = st.members.values().map(|m| m.key.clone()).collect();
         keys.extend(st.log.iter().filter(|l| matches!(l.act, Some(Act::Accept { .. }))).map(|l| l.actor.clone()));
         keys.remove(&me_b);
-        // The whole organisation's switch (the serial of "all", which no pass carries).
-        switch_state(rec, &mut plan, org, ORG_PASS_ALL, &serial(seed, org, ORG_PASS_ALL), by_serial.get(serial(seed, org, ORG_PASS_ALL).as_str()).copied(), today);
+        // The whole organisation's switch (the serial of "all", which no pass carries): a row of its
+        // own beside each member's (D5, *Kinds*).
+        let all_s = serial(seed, org, ORG_PASS_ALL);
+        switch_state(rec, &mut plan, org, ORG_PASS_ALL, &all_s, by_serial.get(all_s.as_str()).copied(), today);
         for key in keys {
             let who = hex::encode(&key);
             let s = serial(seed, org, &who);
@@ -434,7 +576,7 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
                 _ => {
                     // No row. A key that turned lost here gets its removal row now.
                     if lost && rec.lost.remove(&off_key) {
-                        if let Some(entry) = keeping_entries(st, &key).into_iter().next() {
+                        if let Some(entry) = keeping_entries(st, &key, order).into_iter().next() {
                             plan.revoke.push((s.clone(), "removal".into(), Some(org_pass_tag(seed, &entry, &who))));
                             row_count += 1;
                             plan.blocked.insert(s.clone());
@@ -444,7 +586,7 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
                     if let Some(m) = rec.marks.get_mut(&s).filter(|m| m.pending) {
                         m.pending = false;
                         if lost && row_count < ROWS_MAX {
-                            if let Some(entry) = keeping_entries(st, &key).into_iter().find(|e| !m.named.contains(e)) {
+                            if let Some(entry) = keeping_entries(st, &key, order).into_iter().find(|e| !m.named.contains(e)) {
                                 m.named.push(entry.clone());
                                 plan.revoke.push((s.clone(), "removal".into(), Some(org_pass_tag(seed, &entry, &who))));
                                 row_count += 1;
@@ -472,9 +614,10 @@ pub fn reconcile(rec: &mut DoorRecord, seed: &[u8], me: &str, orgs: &[(String, O
 }
 
 /// One switch against the rows (D5, *One record*): a switch row is mine to keep (another device of
-/// mine may have written it) and is withdrawn again when fewer than 90 days remain; a switch this
-/// device holds off with no row is written, unless the relay held it before (`confirmed`), when
-/// another device of mine has turned it back on.
+/// mine may have written it) and is withdrawn again when fewer than 90 days remain. A switch this
+/// device holds off with no row is written, unless the relay held it before (`confirmed`) and its
+/// day is still ahead: then another device of mine has turned it back on. One missing after its day
+/// passed lapsed at the relay (a device away longer than its days) and is written again (BUG-496).
 fn switch_state(rec: &mut DoorRecord, plan: &mut Plan, org: &str, who: &str, s: &str, row: Option<&Row>, today: i64) {
     let k = (org.to_string(), who.to_string());
     match row {
@@ -483,7 +626,7 @@ fn switch_state(rec: &mut DoorRecord, plan: &mut Plan, org: &str, who: &str, s: 
         }
         Some(r) if r.kind == "switch" => {
             rec.off.insert(k.clone());
-            rec.confirmed.insert(k);
+            rec.confirmed.insert(k, r.org_until);
             if r.org_until - today < RENEW_UNDER_DAYS {
                 plan.revoke.push((s.to_string(), "switch".into(), None));
             }
@@ -491,13 +634,12 @@ fn switch_state(rec: &mut DoorRecord, plan: &mut Plan, org: &str, who: &str, s: 
         Some(_) => {
             rec.unswitch.remove(&k);
         }
-        None if rec.off.contains(&k) => {
-            if rec.confirmed.remove(&k) {
+        None if rec.off.contains(&k) => match rec.confirmed.remove(&k) {
+            Some(until) if today <= until => {
                 rec.off.remove(&k);
-            } else {
-                plan.revoke.push((s.to_string(), "switch".into(), None));
             }
-        }
+            _ => plan.revoke.push((s.to_string(), "switch".into(), None)),
+        },
         None => {
             rec.unswitch.remove(&k);
         }
@@ -522,6 +664,9 @@ pub fn forwarder(rec: &DoorRecord, org: &str, st: &OrgState, me: &[u8], today: i
 pub struct DoorLive {
     /// The relay's day, from its last `dm_batch` (passes are minted from it, never the clock).
     pub today: Option<i64>,
+    /// The relay's own daily door allowance in bytes (its `door_day_mib`, stated beside `today` in
+    /// every `dm_batch`), which the reserve counts against (BUG-499: the default was assumed).
+    pub budget: Option<u64>,
     /// When `cert_list` last went out on this connection (once per connection, then daily).
     pub asked_at: Option<std::time::Instant>,
     /// Serials holding a removal row at the last read (a former member there is refused already).
@@ -552,10 +697,14 @@ impl DoorLive {
         }
         self.spent.1 += bytes;
     }
-    /// Whether answering and streaming histories should wait (D4, *A reserve*): less than 64 MiB of
-    /// the day's `budget` bytes is left, or the budget is spent.
-    pub fn in_reserve(&self, today: i64, budget: u64) -> bool {
-        self.budget_out == Some(today) || (self.spent.0 == today && self.spent.1 + RESERVE_BYTES > budget)
+    /// Whether answering and streaming histories should wait (D4, *A reserve*): less than the
+    /// reserve is left of the day's allowance (the relay's stated one, else `default`), or the
+    /// allowance is spent. The reserve is 64 MiB, or a quarter of an allowance smaller than 256 MiB,
+    /// so a server set low still lets histories go before the reserve is reached.
+    pub fn in_reserve(&self, today: i64, default: u64) -> bool {
+        let budget = self.budget.unwrap_or(default);
+        let reserve = RESERVE_BYTES.min(budget / 4);
+        self.budget_out == Some(today) || (self.spent.0 == today && self.spent.1 + reserve > budget)
     }
 }
 
