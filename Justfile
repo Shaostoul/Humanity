@@ -57,7 +57,7 @@ bump kind="patch":
 # minutes on its two cores) and restarted it, on top of the deploy the push had already started.
 ship msg="chore: update":
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
-    @just bump
+    @node scripts/bump-version.js patch --changed-list .git/HUMANITY_BUMPED
     @just theme
     @just bundle-web
     @just _stage-generated
@@ -69,7 +69,13 @@ ship msg="chore: update":
 # the bundled app/web tree). These are ship's own output, so they belong in the
 # commit, but they must be added by NAME rather than by `git add -A`, which
 # would also sweep in whatever the other sessions have open.
+#
+# The version stamps come from the bump's own list of what it changed (.git/HUMANITY_BUMPED,
+# 2026-12-10): the fixed list below had fallen behind the bump, which also stamps Cargo.lock,
+# the pages whose ?v= moved and the script-version table, so v0.1589.3 shipped without them
+# and every session staged them by hand. The fixed list stays for the theme and the bundle.
 _stage-generated:
+    -@if [ -f .git/HUMANITY_BUMPED ]; then git add --pathspec-from-file=.git/HUMANITY_BUMPED; rm -f .git/HUMANITY_BUMPED; fi
     -@git add -- Cargo.toml web/shared/sw.js web/pages/settings-app.js web/pages/ops.html web/shared/shell.js web/pages/download.html 2>/dev/null
     -@git add -- web/shared/theme.css web/shared/theme-presets.js 2>/dev/null
     -@git add -- app/web 2>/dev/null
